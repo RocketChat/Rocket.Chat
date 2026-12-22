@@ -1,4 +1,4 @@
-import { db } from '../../../database/utils';
+import { getDb } from '@rocket.chat/models';
 
 async function fallbackMongoInfo(): Promise<{
 	mongoVersion: string;
@@ -8,7 +8,7 @@ async function fallbackMongoInfo(): Promise<{
 	let mongoStorageEngine;
 
 	try {
-		const { version } = await db.command({ buildinfo: 1 });
+		const { version } = await getDb().command({ buildinfo: 1 });
 		mongoVersion = version;
 		mongoStorageEngine = 'unknown';
 	} catch (e) {
@@ -37,7 +37,7 @@ export async function getMongoInfo(): Promise<{
 	let mongoStorageEngine;
 
 	try {
-		const { version, storageEngine } = await db.command({ serverStatus: 1 });
+		const { version, storageEngine } = await getDb().command({ serverStatus: 1 });
 
 		mongoVersion = version;
 		mongoStorageEngine = storageEngine.name;

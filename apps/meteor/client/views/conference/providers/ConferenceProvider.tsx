@@ -7,9 +7,9 @@ import { Suspense, useCallback, useMemo, useState } from 'react';
 
 import PageLoading from '../../../components/PageLoading';
 import { ReactiveUserStatus } from '../../../components/UserStatus';
+import { useJumpToMessage } from '../../../hooks/useJumpToMessage';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
-import { setMessageJumpQueryStringParameter } from '../../../lib/utils/setMessageJumpQueryStringParameter';
 import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCallProviders';
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
 import ConferenceUserPicker from '../components/ConferenceUserPicker';
@@ -85,7 +85,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 		ignored: subscription?.ignored,
 	});
 
-	const jumpToMessage = useCallback((mid: string) => void setMessageJumpQueryStringParameter(mid), []);
+	const jumpToMessageInRoom = useJumpToMessage();
+	const jumpToMessage = useCallback((mid: string) => jumpToMessageInRoom(mid), [jumpToMessageInRoom]);
 
 	/**
 	 * Which panel the window is showing, held here rather than in the window because a provider's page can carry
@@ -255,7 +256,13 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 
 	return (
 		<Suspense fallback={<PageLoading />}>
-			<EmbeddedCallProvider callId={callId} connect={conference.joined && embedded} preferences={callPreferences} onEnded={leaveNow}>
+			<EmbeddedCallProvider
+				callId={callId}
+				members={call.members}
+				connect={conference.joined && embedded}
+				preferences={callPreferences}
+				onEnded={leaveNow}
+			>
 				{conferenceWindow}
 			</EmbeddedCallProvider>
 		</Suspense>

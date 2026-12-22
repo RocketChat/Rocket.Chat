@@ -98,7 +98,7 @@ type BadRequestErrorResponse = {
 	details?: string | object | object[];
 };
 
-const BadRequestErrorResponseSchema = {
+export const BadRequestErrorResponseSchema = {
 	$id: 'BadRequestError',
 	type: 'object',
 	properties: {

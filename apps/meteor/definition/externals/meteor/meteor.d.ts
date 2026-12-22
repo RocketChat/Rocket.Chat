@@ -1,7 +1,7 @@
 import 'meteor/meteor';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import type { DDPCommon, IStreamerConstructor, IStreamer } from 'meteor/ddp-common';
+import type { IStreamerConstructor, IStreamer } from 'meteor/ddp-common';
 
 type StringifyBuffers<T extends unknown[]> = {
 	[P in keyof T]: T[P] extends Buffer ? string : T[P];
@@ -26,8 +26,7 @@ declare module 'meteor/meteor' {
 		}
 
 		const server: {
-			options: { disconnectGracePeriod: number };
-			sessions: Map<string, { userId: string; heartbeat: DDPCommon.Heartbeat; connectionHandle: Meteor.Connection }>;
+			onConnectionHook: { each(iterator: (callback: (connection: unknown) => void) => boolean): void };
 		};
 
 		function userAsync(): Promise<IUser | null>;

@@ -23,13 +23,13 @@ const messageFileListFrame = {
 	render: 'div',
 	width: '100%',
 	maxWidth: 480,
-	marginBlock: '$space.x4',
+	marginBlock: 'x4',
 	overflow: 'hidden',
-	backgroundColor: '$rcx-surface-light',
-	borderRadius: '$radius.medium',
-	borderWidth: '$borderWidth.default',
+	backgroundColor: 'rcx-surface-light',
+	borderRadius: 'medium',
+	borderWidth: 'default',
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-extra-light',
+	borderColor: 'rcx-stroke-extra-light',
 } as const;
 
 // end of generated

@@ -64,6 +64,7 @@ const appRoot = mockAppRoot().withJohnDoe().withTranslations('en', 'core', {
 	Call_actions_for_participant: 'Call actions for {{name}}',
 	External_participant: 'External participant',
 	In_call: 'In call',
+	Add_people: 'Add people',
 	Members: 'Members',
 	Not_in_the_call: 'Not in the call',
 	People: 'People',
@@ -86,9 +87,35 @@ const renderPanel = (provider?: ProviderPluginControls, members: ConferenceMembe
 
 const group = (name: string) => within(screen.getByRole('list', { name }));
 
+const renderPanelFor = (call: { canAddPeople: boolean }) => {
+	const AppRoot = appRoot.build();
+	const conference = buildConferenceContext({ call: { members: [ada], ...call }, room: { rid: 'room-id' } });
+
+	return render(<CallMembersPanel onClose={jest.fn()} />, {
+		wrapper: ({ children }: { children: ReactNode }) => (
+			<AppRoot>
+				<ConferenceContext.Provider value={conference}>{children}</ConferenceContext.Provider>
+			</AppRoot>
+		),
+	});
+};
+
 beforeEach(() => jest.clearAllMocks());
 
 describe('CallMembersPanel', () => {
+	it('offers to add people to the call', () => {
+		renderPanelFor({ canAddPeople: true });
+
+		expect(screen.getByRole('button', { name: 'Add people' })).toBeInTheDocument();
+	});
+
+	// A federated call takes only the room's members, and the people the picker offers are the ones outside it.
+	it('does not offer to add people to a call that takes nobody from outside the room', () => {
+		renderPanelFor({ canAddPeople: false });
+
+		expect(screen.queryByRole('button', { name: 'Add people' })).not.toBeInTheDocument();
+	});
+
 	// Every provider that doesn't speak the protocol, and every call before its plugin has said anything.
 	it('is our own membership, with nothing to press, when no provider is speaking', () => {
 		renderPanel();

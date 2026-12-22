@@ -26,6 +26,7 @@ Under **Admin → Settings → Federation → XMPP Server (Native)**. The sectio
 | `XMPP_Server_MUC_Subdomain` | MUC Subdomain | `conference` | Subdomain of the MUC service (`conference.chat.example.com`) |
 | `XMPP_Server_Domain_Allow_List` | Domain Allow List | empty | Comma-separated remote domains allowed to federate; empty allows all. Matched exactly, see below |
 | `XMPP_Server_Presence_Enabled` | Exchange Presence | on | Toggle presence exchange (both directions) |
+| `XMPP_Server_Chat_States_Enabled` | Exchange Typing Indicators | on | Toggle typing indicators (XEP-0085 chat states) in DMs and rooms, both directions, for the whole workspace |
 
 A hidden setting, `XMPP_Server_Message_Id_Secret`, is generated once at first start. Inbound
 message ids are derived from it, and corrections depend on those ids staying stable
@@ -157,7 +158,8 @@ XMPP domain** ([ADR 0012](adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-
 - `decoded`: running totals of every inbound event the protocol core has decoded, by event name.
 - `inflight`, `completed`, `failed`: the Rocket.Chat-side handling of those events. A handler
   counts as in flight from the moment its event is decoded until its database writes and
-  broker calls settle.
+  broker calls settle. `room.user-activity`, a local user's typing in any room, is counted
+  here too, though it is not decoded from XMPP.
 - `decodeOnly`: whether the service runs with `XMPP_DECODE_ONLY=true`.
 - `durations`: handler latency per event, as cumulative histogram buckets (`le` in seconds,
   `counts`) and a `total`.
@@ -256,10 +258,10 @@ The suite in `tests/end-to-end/` runs against servers you already have, or again
 
 What the servers need:
 
-- **ejabberd**: `mod_register` allows registration and `registration_timeout: infinity` is
-  set (otherwise one registration per IP every ten minutes); `mod_muc` and `mod_mam` are on,
-  so rooms archive and stamp XEP-0359 stanza ids, which some of the duplicate cases depend
-  on; `s2s_use_starttls: optional` when Rocket.Chat has no TLS certificate.
+- **XMPP server**: in-band registration (XEP-0077) is open, with no limit on registrations
+  per IP, since every suite registers fresh accounts; MUC is on, and rooms can archive
+  (XEP-0313) and stamp XEP-0359 stanza ids, which some of the duplicate cases depend on; S2S
+  accepts a peer without STARTTLS when Rocket.Chat has no TLS certificate.
 - **Rocket.Chat**: the repo's test admin exists (as under `TEST_MODE`,
   `apps/meteor/tests/data/user.ts`); the XMPP server is enabled; the allow list is empty or
   includes both the XMPP server's domain and its MUC domain. The suite checks the domain

@@ -41,18 +41,7 @@ describe('MCP tool catalog', () => {
 								},
 							},
 							'/api/v1/rooms.get': {
-								get: {
-									tags: ['Rooms'],
-									parameters: [
-										{
-											schema: {
-												type: 'object',
-												properties: { updatedSince: { type: 'string' } },
-												additionalProperties: { type: 'string', nullable: true },
-											},
-										},
-									],
-								},
+								get: { tags: ['Rooms'] },
 							},
 							'/api/v1/channels.create': {
 								post: {
@@ -67,78 +56,16 @@ describe('MCP tool catalog', () => {
 								},
 							},
 							'/api/v1/channels.list.joined': {
-								get: {
-									tags: ['Missing Documentation'],
-									parameters: [{ schema: { type: 'object', properties: { count: { type: 'number' } } } }],
-								},
+								get: { tags: ['Missing Documentation'] },
 							},
 							'/api/v1/rooms.isMember': {
-								get: {
-									tags: ['Rooms'],
-									parameters: [
-										{
-											schema: {
-												type: 'object',
-												properties: {
-													roomId: { type: 'string' },
-													userId: { type: 'string' },
-													username: { type: 'string' },
-												},
-												oneOf: [
-													{ type: 'object', required: ['roomId', 'userId'] },
-													{ type: 'object', required: ['roomId', 'username'] },
-												],
-												additionalProperties: false,
-											},
-										},
-									],
-								},
+								get: { tags: ['Rooms'] },
 							},
 							'/api/v1/teams.listRoomsOfUser': {
-								get: {
-									tags: ['Teams'],
-									parameters: [
-										{
-											schema: {
-												type: 'object',
-												properties: {
-													teamId: { type: 'string' },
-													teamName: { type: 'string' },
-													userId: { type: 'string' },
-												},
-												oneOf: [
-													{ type: 'object', required: ['teamId'] },
-													{ type: 'object', required: ['teamName'] },
-												],
-												required: ['userId'],
-												additionalProperties: false,
-											},
-										},
-									],
-								},
+								get: { tags: ['Teams'] },
 							},
 							'/api/v1/dm.files': {
-								get: {
-									tags: ['DM'],
-									parameters: [
-										{
-											schema: {
-												oneOf: [
-													{
-														type: 'object',
-														properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha: { type: 'string' } },
-														required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha'],
-													},
-													{
-														type: 'object',
-														properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta: { type: 'string' } },
-														required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta'],
-													},
-												],
-											},
-										},
-									],
-								},
+								get: { tags: ['DM'] },
 							},
 							'/api/v1/rooms.saveDraft': {
 								post: {
@@ -174,6 +101,65 @@ describe('MCP tool catalog', () => {
 											},
 										},
 									},
+								},
+							},
+						},
+						querySchemas: {
+							'/api/v1/rooms.get': {
+								get: {
+									type: 'object',
+									properties: { updatedSince: { type: 'string' } },
+									additionalProperties: { type: 'string', nullable: true },
+								},
+							},
+							'/api/v1/channels.list.joined': {
+								get: { type: 'object', properties: { count: { type: 'number' } } },
+							},
+							'/api/v1/rooms.isMember': {
+								get: {
+									type: 'object',
+									properties: {
+										roomId: { type: 'string' },
+										userId: { type: 'string' },
+										username: { type: 'string' },
+									},
+									oneOf: [
+										{ type: 'object', required: ['roomId', 'userId'] },
+										{ type: 'object', required: ['roomId', 'username'] },
+									],
+									additionalProperties: false,
+								},
+							},
+							'/api/v1/teams.listRoomsOfUser': {
+								get: {
+									type: 'object',
+									properties: {
+										teamId: { type: 'string' },
+										teamName: { type: 'string' },
+										userId: { type: 'string' },
+									},
+									oneOf: [
+										{ type: 'object', required: ['teamId'] },
+										{ type: 'object', required: ['teamName'] },
+									],
+									required: ['userId'],
+									additionalProperties: false,
+								},
+							},
+							'/api/v1/dm.files': {
+								get: {
+									oneOf: [
+										{
+											type: 'object',
+											properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha: { type: 'string' } },
+											required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha'],
+										},
+										{
+											type: 'object',
+											properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta: { type: 'string' } },
+											required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta'],
+										},
+									],
 								},
 							},
 						},

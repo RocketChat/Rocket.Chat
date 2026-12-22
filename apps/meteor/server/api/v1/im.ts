@@ -117,6 +117,43 @@ const isDmDeleteProps = ajv.compile<DmDeleteProps>({
 });
 
 const dmDeleteEndpointsProps = {
+	summary: 'Delete DM',
+	tags: ['Direct Messages'] as const,
+	description: `Delete a DM. Permission required: \`view-room-administration\`.
+
+### Changelog
+| Version      | Description | 
+| ------------ | ------------|
+|3.18.0        | Added       |`,
+	examples: {
+		body: {
+			Example: {
+				value: {
+					roomId: 'hdy9972092873h8s7s0',
+				},
+			},
+		},
+		response: {
+			400: {
+				'Example 1': {
+					value: {
+						success: false,
+						error: `must have required property 'roomId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+						errorType: 'error-invalid-params',
+					},
+				},
+				'Invalid room ID or username': {
+					value: {
+						success: false,
+						error: '[invalid-channel]',
+						errorType: 'invalid-channel',
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmDeleteProps,
 	response: {
@@ -150,6 +187,40 @@ const DmClosePropsSchema = {
 const isDmCloseProps = ajv.compile<DmCloseProps>(DmClosePropsSchema);
 
 const dmCloseEndpointsProps = {
+	summary: 'Close DM',
+	tags: ['Direct Messages'] as const,
+	description: `Removes the direct message from the user's list of direct messages.
+
+### Changelog
+| Version      | Description | 
+| ------------ | ------------|
+| 0.48.0       | Added       |`,
+	examples: {
+		body: {
+			Example: {
+				value: {
+					roomId: 'ByehQjC44FwMeiLbX',
+				},
+			},
+		},
+		response: {
+			400: {
+				'RoomId is required': {
+					value: {
+						success: false,
+						error: 'Body param "roomId" is required [error-room-param-not-provided]',
+						errorType: 'error-room-param-not-provided',
+					},
+				},
+				'Invalid room ID or user is not member of room': {
+					value: {
+						success: false,
+						error: 'The user is not subscribed to the room',
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmCloseProps,
 	response: {
@@ -235,6 +306,34 @@ const isDmOpenProps = ajv.compile<{ roomId: string }>({
 });
 
 const dmOpenEndpointsProps = {
+	summary: 'Open DM',
+	tags: ['Direct Messages'] as const,
+	description: `Adds a DM back to the user's list of direct messages.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+| 0.48.0           | Added       |`,
+	examples: {
+		body: {
+			Example: {
+				value: {
+					roomId: '5fRTXMt7DMJbpPJfhrbAXPnMktTFbNpwtJ',
+				},
+			},
+		},
+		response: {
+			400: {
+				'Missing Parameter': {
+					value: {
+						success: false,
+						error: 'Body param "roomId" is required [error-room-param-not-provided]',
+						errorType: 'error-room-param-not-provided',
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmOpenProps,
 	response: {
@@ -288,6 +387,43 @@ const dmSetTopicResponseSchema = ajv.compile<{ topic?: string }>({
 });
 
 const dmSetTopicEndpointsProps = {
+	summary: 'Set DM Topic',
+	tags: ['Direct Messages'] as const,
+	description: `Set the topic of a DM.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+| 0.48.0           | Added       |`,
+	examples: {
+		body: {
+			Example: {
+				value: {
+					roomId: 'ByehQjC44FwMeiLbX',
+					topic: 'Discuss all of the testing',
+				},
+			},
+		},
+		response: {
+			200: {
+				Example: {
+					value: {
+						topic: 'Discuss all of the testing',
+						success: true,
+					},
+				},
+			},
+			400: {
+				Example: {
+					value: {
+						success: false,
+						error: 'Body param "roomId" is required [error-room-param-not-provided]',
+						errorType: 'error-room-param-not-provided',
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmSetTopicProps,
 	response: {
@@ -363,6 +499,45 @@ const dmCountersResponseSchema = ajv.compile<{
 });
 
 const dmCountersEndpointsProps = {
+	summary: 'Get DM Counters',
+	tags: ['Direct Messages'] as const,
+	description: `Gets counters and information of direct messages. Permission required: \`view-room-administration\`.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+| 0.65.0           | Added       |`,
+	examples: {
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						joined: true,
+						members: 2,
+						unreads: 4,
+						unreadsFrom: '2023-10-30T20:30:47.975Z',
+						msgs: 10,
+						latest: '2023-10-30T20:37:17.160Z',
+						userMentions: 0,
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Example 1': {
+					value: {
+						success: false,
+						error: 'Query param "roomId" is required [error-room-param-not-provided]',
+						errorType: 'error-room-param-not-provided',
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		roomId: 'The DM room ID',
+		userId: 'The user ID to provide counters for.',
+	},
 	authRequired: true,
 	query: isDmCountersProps,
 	response: {
@@ -447,6 +622,80 @@ const dmFilesResponseSchema = ajv.compile<PaginatedResult<{ files: IUploadWithUs
 });
 
 const dmFilesEndpointsProps = {
+	summary: 'Get DM Files',
+	tags: ['Direct Messages'] as const,
+	description: `Get all files in a DM. 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+|0.64.0            | Change \`userId\` to \`user\` object in response|
+|0.59.0            | Added       |`,
+	examples: {
+		query: {
+			offset: 50,
+			count: 50,
+			typeGroup: 'images',
+			name: 'logo',
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						files: [
+							{
+								_id: '6542e355a2f73c7460e18ef6',
+								name: '2023-11-01_21-13-38.snagx',
+								size: 652277,
+								type: 'application/octet-stream',
+								rid: '5fRTXMt7DMJbpPJfhgzvcvpov9G4TxbGFS',
+								userId: '5fRTXMt7DMJbpPJfh',
+								store: 'GridFS:Uploads',
+								_updatedAt: '2023-11-01T23:46:29.216Z',
+								complete: true,
+								etag: '7qDc9jBurptfmrAxr',
+								path: '/file-upload/6542e355a2f73c7460e18ef6/2023-11-01_21-13-38.snagx',
+								progress: 1,
+								token: 'eAD959d9A8',
+								uploadedAt: '2023-11-01T23:46:29.196Z',
+								uploading: false,
+								url: 'http://localhost:3000/file-upload/6542e355a2f73c7460e18ef6/2023-11-01_21-13-38.snagx',
+								typeGroup: 'application',
+								user: {
+									_id: '5fRTXMt7DMJbpPJfh',
+									username: 'test.john',
+									name: 'Test John',
+								},
+							},
+						],
+						count: 1,
+						offset: 0,
+						total: 1,
+						success: true,
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		typeGroup: `Filter results by the type of file. Available options:
+- \`all\`: Return all file types.
+- \`image\`: Filter by image files.
+- \`video\`: Filter by video files.
+- \`audio\`: Filter by audio files.
+- \`text\`: Filter by text documents.
+- \`application\`: Filter by other file types.`,
+		name: 'The name of the file to search for.',
+		roomId: 'The roomId of the DM. It is required if `username` is not provided.',
+		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
+	},
 	authRequired: true,
 	query: isDmFileProps,
 	response: {
@@ -517,6 +766,87 @@ const dmMembersResponseSchema = ajv.compile<
 });
 
 const dmMembersEndpointsProps = {
+	summary: 'List DM Members',
+	tags: ['Direct Messages'] as const,
+	description: `List all the members of a DM. 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0   | Removed the \`query\` parameter.       |
+|0.59.0             | Added       |`,
+	examples: {
+		query: {
+			offset: 50,
+			count: 50,
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						members: [
+							{
+								_id: '5fRTXMt7DMJbpPJfh',
+								username: 'test.john',
+								status: 'online',
+								name: 'Test John',
+								utcOffset: 1,
+								statusText: '',
+							},
+							{
+								_id: 'rbAXPnMktTFbNpwtJ',
+								username: 'roxie',
+								status: 'offline',
+								name: 'test test',
+								utcOffset: 1,
+								statusText: 'On a vacation',
+							},
+							{
+								_id: 'hFDuCPam7sWziWFYa',
+								status: 'offline',
+								name: 'Hookdeck Write',
+								utcOffset: 1,
+								username: 'hookdeck.write',
+							},
+						],
+						count: 3,
+						offset: 0,
+						total: 3,
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Example 1': {
+					value: {
+						success: false,
+						error: `must have required property 'roomId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+						errorType: 'error-invalid-params',
+					},
+				},
+				'Example 2': {
+					value: {
+						success: false,
+						error: '[invalid-channel]',
+						errorType: 'invalid-channel',
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		filter: 'Text to search the members by, matched against the fields listed in the `Accounts_SearchFields` setting.',
+		status: 'Only returns members whose status is one of the given values.',
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		roomId: 'The room ID of the DM. It is required if `username` is not provided.',
+		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
+	},
 	authRequired: true,
 	query: isDmMemberProps,
 	response: {
@@ -616,6 +946,153 @@ const dmMessagesResponseSchema = ajv.compile<{ messages: IMessage[]; count: numb
 });
 
 const dmMessagesEndpointsProps = {
+	summary: 'List DM Messages',
+	tags: ['Direct Messages'] as const,
+	description: `List all the messages in a DM. 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 7.0.0  | Added \`mentionIds\`, \`starredIds\`, \`pinned\` query parameters.|         
+|0.59.0            | Added       |`,
+	examples: {
+		query: {
+			offset: 50,
+			count: 50,
+			mentionIds: '838ndhd79w',
+			starredIds: 'dud0wu900',
+			pinned: 'true',
+		},
+		response: {
+			200: {
+				Example: {
+					value: {
+						messages: [
+							{
+								_id: 'dGNzxH29pFm4Qhufh',
+								rid: '5fRTXMt7DMJbpPJfhgzvcvpov9G4TxbGFS',
+								msg: 'DO we have any updates today?',
+								ts: '2023-11-01T23:20:57.357Z',
+								u: {
+									_id: '5fRTXMt7DMJbpPJfh',
+									username: 'test.john',
+									name: 'Test John',
+								},
+								_updatedAt: '2023-11-01T23:20:57.406Z',
+								urls: [],
+								mentions: [],
+								channels: [],
+								md: [
+									{
+										type: 'PARAGRAPH',
+										value: [
+											{
+												type: 'PLAIN_TEXT',
+												value: 'DO we have any updates today?',
+											},
+										],
+									},
+								],
+							},
+							{
+								_id: 'aiaCSRkxPcNGHqvtC',
+								rid: '5fRTXMt7DMJbpPJfhgzvcvpov9G4TxbGFS',
+								msg: 'Hows it going?',
+								ts: '2023-11-01T23:20:51.504Z',
+								u: {
+									_id: '5fRTXMt7DMJbpPJfh',
+									username: 'test.john',
+									name: 'Test John',
+								},
+								_updatedAt: '2023-11-01T23:20:51.549Z',
+								urls: [],
+								mentions: [],
+								channels: [],
+								md: [
+									{
+										type: 'PARAGRAPH',
+										value: [
+											{
+												type: 'PLAIN_TEXT',
+												value: 'Hows it going?',
+											},
+										],
+									},
+								],
+							},
+							{
+								_id: 'dLjcNr8ovyeCqqJW5',
+								rid: '5fRTXMt7DMJbpPJfhgzvcvpov9G4TxbGFS',
+								msg: 'Hi buddy',
+								ts: '2023-11-01T23:20:47.991Z',
+								u: {
+									_id: '5fRTXMt7DMJbpPJfh',
+									username: 'test.john',
+									name: 'Test John',
+								},
+								_updatedAt: '2023-11-01T23:20:48.085Z',
+								urls: [],
+								mentions: [],
+								channels: [],
+								md: [
+									{
+										type: 'PARAGRAPH',
+										value: [
+											{
+												type: 'PLAIN_TEXT',
+												value: 'Hi buddy',
+											},
+										],
+									},
+								],
+							},
+						],
+						count: 3,
+						offset: 0,
+						total: 3,
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Missing Parameter': {
+					value: {
+						success: false,
+						error: `must have required property 'roomId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+						errorType: 'error-invalid-params',
+					},
+				},
+				'Invalid Channel': {
+					value: {
+						success: false,
+						error: '[invalid-channel]',
+						errorType: 'invalid-channel',
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		roomId: 'The room ID of the DM. It is required if `username` is not provided.',
+		username: 'The username of the user in the DM. It is required if `roomId` is not provided.',
+		mentionIds:
+			'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
+		starredIds: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
+		pinned: 'Filter pinned messages.',
+		sort: `Sort the order in which messages are returned, ascending (\`1\`) or descending (\`-1\`). The options are:
+ * \`ts\`: Sort by message timestamp. For example, \`{"ts": -1}\`, this is the default sorting mechanism.
+ * \`u.username\`: Sort by username. For example, \`{"u.username": 1}\`.
+ * \`msg\`: Sort by message content. For example, \`{"msg": 1}\`.
+ * \`_id\`: Sort by message ID. For example, \`{"_id": -1}\`.
+ * \`mentions._id\`: Sort by mentioned user IDs. For example, \`{"mentions._id": 1}\`.`,
+	},
 	authRequired: true,
 	query: isDmMessagesProps,
 	response: {
@@ -690,6 +1167,114 @@ const dmHistoryResponseSchema = ajv.compile<{ messages: IMessage[]; firstUnread?
 });
 
 const dmHistoryEndpointsProps = {
+	summary: 'DM History',
+	tags: ['Direct Messages'] as const,
+	description: `Retrieves the message history from a direct message.
+### Change Log
+| Version | Description             |
+| ------- | ----------------------- |
+| 0.75.0  | Added \`offset\` property |
+| 0.48.0  | Added                   |`,
+	examples: {
+		query: {
+			roomId: '6GFJ3tbmHiyHbahmC',
+			offset: 50,
+			count: 50,
+			latest: '2016-09-30T13:42:25.304Z',
+			oldest: '2016-05-30T13:42:25.304Z',
+			showThreadMessages: 'true',
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						messages: [
+							{
+								_id: 'AkzpHAvZpdnuchw2a',
+								rid: 'ByehQjC44FwMeiLbX',
+								msg: 'hi',
+								ts: '2016-12-09T12:50:51.555Z',
+								u: {
+									_id: 'y65tAmHs93aDChMWu',
+									username: 'testing',
+								},
+								_updatedAt: '2016-12-09T12:50:51.562Z',
+							},
+							{
+								_id: 'vkLMxcctR4MuTxreF',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-08T15:41:37.730Z',
+								msg: 'testing2',
+								u: {
+									_id: 'bRtgdhzM6PD9F8pSx',
+									username: 'testing2',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-08T16:03:25.235Z',
+							},
+							{
+								_id: 'bfRW658nEyEBg75rc',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-07T15:47:49.099Z',
+								msg: 'testing',
+								u: {
+									_id: 'nSYqWzZ4GsKTX4dyK',
+									username: 'testing1',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-07T15:47:49.099Z',
+							},
+							{
+								_id: 'pbuFiGadhRZTKouhB',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-06T17:57:38.635Z',
+								msg: 'testing',
+								u: {
+									_id: 'y65tAmHs93aDChMWu',
+									username: 'testing',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-06T17:57:38.635Z',
+							},
+						],
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Example 1': {
+					value: {
+						success: false,
+						error: "must have required property 'roomId' [error-invalid-params]",
+						errorType: 'error-invalid-params',
+					},
+				},
+				'Example 2': {
+					value: {
+						success: false,
+						error: '[invalid-channel]',
+						errorType: 'invalid-channel',
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		roomId: 'The room ID.',
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		latest: 'The end of time range of messages to retrieve.',
+		oldest: 'The start of the time range of messages to retrieve.',
+		inclusive: 'Whether messages which land on the `latest` and `oldest` dates should be included.',
+		showThreadMessages: 'Choose to display thread message in the message history.',
+		unreads: 'Whether the number of unread messages should be included.',
+	},
 	authRequired: true,
 	query: isDmHistoryProps,
 	response: {
@@ -778,6 +1363,119 @@ const paginatedImsResponseSchema = ajv.compile<{ ims: IRoom[]; offset: number; c
 });
 
 const dmMessagesOthersEndpointsProps = {
+	summary: 'Message Others',
+	tags: ['Direct Messages'] as const,
+	description: `Retrieves the messages from any direct message in the server.  For this method to work, navigate to  **Manage > Workspace > Settings > General > REST API > Enable Direct Message History Endpoint** and enable it. 
+
+Permission required: \`view-room-administration\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+|0.50.0  | Added                   |`,
+	examples: {
+		query: {
+			roomId: '6GFJ3tbmHiyHbahmC',
+			offset: 50,
+			count: 50,
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						messages: [
+							{
+								_id: 'AkzpHAvZpdnuchw2a',
+								rid: 'ByehQjC44FwMeiLbX',
+								msg: 'hi',
+								ts: '2016-12-09T12:50:51.555Z',
+								u: {
+									_id: 'y65tAmHs93aDChMWu',
+									username: 'testing',
+								},
+								_updatedAt: '2016-12-09T12:50:51.562Z',
+							},
+							{
+								_id: 'vkLMxcctR4MuTxreF',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-08T15:41:37.730Z',
+								msg: 'testing2',
+								u: {
+									_id: 'bRtgdhzM6PD9F8pSx',
+									username: 'testing2',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-08T16:03:25.235Z',
+							},
+							{
+								_id: 'bfRW658nEyEBg75rc',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-07T15:47:49.099Z',
+								msg: 'testing',
+								u: {
+									_id: 'nSYqWzZ4GsKTX4dyK',
+									username: 'testing1',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-07T15:47:49.099Z',
+							},
+							{
+								_id: 'pbuFiGadhRZTKouhB',
+								t: 'uj',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2016-12-06T17:57:38.635Z',
+								msg: 'testing',
+								u: {
+									_id: 'y65tAmHs93aDChMWu',
+									username: 'testing',
+								},
+								groupable: false,
+								_updatedAt: '2016-12-06T17:57:38.635Z',
+							},
+						],
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Example 1': {
+					value: {
+						success: false,
+						error: 'This endpoint is disabled [error-endpoint-disabled]',
+						errorType: 'error-endpoint-disabled',
+						details: {
+							route: '/api/v1/dm.messages.others',
+						},
+					},
+				},
+				'Example 2': {
+					value: {
+						success: false,
+						error: 'The parameter "roomId" is required [error-roomid-param-not-provided]',
+						errorType: 'error-roomid-param-not-provided',
+					},
+				},
+				'Example 3': {
+					value: {
+						success: false,
+						error: 'No direct message room found by the id of: john [error-room-not-found]',
+						errorType: 'error-room-not-found',
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		roomId: 'The room ID.',
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+	},
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {
@@ -833,6 +1531,143 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 	};
 
 const dmListEndpointsProps = {
+	summary: 'List DMs',
+	tags: ['Direct Messages'] as const,
+	description: `List all the DMs of the authenticated user. 
+
+### Change Log
+
+| Version | Description                                  |
+| ------- | -------------------------------------------- |
+|9.0.0   | Removed the \`fields\` parameter.       |
+| 0.67.0  | Remove \`query\` parameter support.            |
+| 0.62.0  | Add \`query\` parameter support.               |
+| 0.49.0  | Count and offset query parameters supported. |
+| 0.48.0  | Added                                        |`,
+	examples: {
+		query: {
+			offset: 50,
+			count: 50,
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						ims: [
+							{
+								_id: '5fRTXMt7DMJbpPJfhrbAXPnMktTFbNpwtJ',
+								t: 'd',
+								usernames: ['roxie', 'test.john'],
+								usersCount: 2,
+								msgs: 10,
+								ts: '2023-07-11T01:37:04.552Z',
+								uids: ['5fRTXMt7DMJbpPJfh', 'rbAXPnMktTFbNpwtJ'],
+								encrypted: true,
+								default: false,
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2023-10-30T20:37:17.317Z',
+								_USERNAMES: ['test.test', 'test.test'],
+								e2eKeyId: 'eyJhbGciOiJB',
+								lastMessage: {
+									_id: 'qpx24HcNoTZCoj7jZ',
+									rid: '5fRTXMt7DMJbpPJfhrbAXPnMktTFbNpwtJ',
+									msg: 'gvjkbvjjgi',
+									ts: '2023-10-30T20:37:17.160Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-10-30T20:37:17.267Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'gvjkbvjjgi',
+												},
+											],
+										},
+									],
+								},
+								lm: '2023-10-30T20:37:17.160Z',
+								topic: 'Discuss all of the testing',
+							},
+							{
+								_id: '65400fc3a2f73c7460e18e9f',
+								t: 'd',
+								usernames: ['roxie', 'hookdeck.write', 'test.john'],
+								usersCount: 3,
+								msgs: 8,
+								ts: '2023-10-30T20:19:15.092Z',
+								uids: ['5fRTXMt7DMJbpPJfh', 'hFDuCPam7sWziWFYa', 'rbAXPnMktTFbNpwtJ'],
+								encrypted: true,
+								default: false,
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2023-10-30T20:36:41.696Z',
+								_USERNAMES: ['roxie', 'hookdeck.write', 'test.john'],
+								topic: 'Discuss all of the testing',
+								lastMessage: {
+									_id: 'dgDTvDAXN4eCLptr8',
+									rid: '65400fc3a2f73c7460e18e9f',
+									msg: '@test.john',
+									ts: '2023-10-30T20:36:41.494Z',
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									_updatedAt: '2023-10-30T20:36:41.613Z',
+									urls: [],
+									mentions: [
+										{
+											_id: '5fRTXMt7DMJbpPJfh',
+											username: 'test.john',
+											name: 'Test John',
+											type: 'user',
+										},
+									],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'MENTION_USER',
+													value: {
+														type: 'PLAIN_TEXT',
+														value: 'test.john',
+													},
+												},
+											],
+										},
+									],
+								},
+								lm: '2023-10-30T20:36:41.494Z',
+							},
+						],
+						offset: 0,
+						count: 2,
+						total: 2,
+						success: true,
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+	},
 	authRequired: true as const,
 	response: {
 		200: paginatedImsResponseSchema,
@@ -873,6 +1708,141 @@ const dmListAction = <Path extends string>(_name: Path): TypedAction<typeof dmLi
 	};
 
 const dmListEveryoneEndpointsProps = {
+	summary: 'List All DMs',
+	tags: ['Direct Messages'] as const,
+	description: `List all DMs in the workspace.  
+
+Permission required:\`view-room-administration\`.
+
+### Changelog
+| Version      | Description | 
+| ------------ | ------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+|0.49.0        | Added       |`,
+	examples: {
+		query: {
+			offset: 50,
+			count: 50,
+		},
+		response: {
+			200: {
+				'Example 1': {
+					value: {
+						ims: [
+							{
+								_id: 'rYhzFRd2QZjNwAAXXrocket.cat',
+								t: 'd',
+								usernames: ['rocket.cat', 'rodriq'],
+								usersCount: 2,
+								msgs: 20,
+								ts: '2023-01-25T02:00:18.095Z',
+								uids: ['rYhzFRd2QZjNwAAXX', 'rocket.cat'],
+								default: false,
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2023-06-22T02:00:10.474Z',
+								_USERNAMES: ['rocket.cat', 'rodriq'],
+								lastMessage: {
+									rid: 'rYhzFRd2QZjNwAAXXrocket.cat',
+									msg: `*Update your Rocket.Chat*
+New version available (6.2.8)
+https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8`,
+									ts: '2023-06-22T02:00:10.367Z',
+									u: {
+										_id: 'rocket.cat',
+										username: 'rocket.cat',
+										name: 'Rocket.Cat',
+									},
+									_id: 'T2KoWNeAgJM4zvTvt',
+									_updatedAt: '2023-06-22T02:00:10.453Z',
+									urls: [
+										{
+											url: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8',
+											meta: {},
+										},
+									],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'BOLD',
+													value: [
+														{
+															type: 'PLAIN_TEXT',
+															value: 'Update your Rocket.Chat',
+														},
+													],
+												},
+											],
+										},
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'New version available (6.2.8)',
+												},
+											],
+										},
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'LINK',
+													value: {
+														src: {
+															type: 'PLAIN_TEXT',
+															value: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8',
+														},
+														label: [
+															{
+																type: 'PLAIN_TEXT',
+																value: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.2.8',
+															},
+														],
+													},
+												},
+											],
+										},
+									],
+								},
+								lm: '2023-06-22T02:00:10.367Z',
+							},
+							{
+								_id: '6xia7f5JEYM4Fjxzt',
+								t: 'd',
+								usernames: ['rodriq'],
+								usersCount: 2,
+								msgs: 0,
+								ts: '2023-01-30T11:43:22.047Z',
+								uids: ['rYhzFRd2QZjNwAAXX'],
+								default: false,
+								ro: false,
+								sysMes: true,
+								_updatedAt: '2023-01-31T14:40:37.483Z',
+								_USERNAMES: ['rodriq'],
+								lm: '2023-01-30T11:43:30.046Z',
+							},
+						],
+						offset: 0,
+						count: 2,
+						total: 2,
+						success: true,
+					},
+				},
+			},
+		},
+	},
+	parameterDescriptions: {
+		offset:
+			'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		count:
+			'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+	},
 	authRequired: true as const,
 	permissionsRequired: ['view-room-administration'],
 	response: {
@@ -909,6 +1879,97 @@ const dmListEveryoneAction = <Path extends string>(_name: Path): TypedAction<typ
 	};
 
 const dmCreateEndpointsProps = {
+	summary: 'Create DM',
+	tags: ['Direct Messages'] as const,
+	description: `Create a direct message session with another user or more than one user.
+
+The username must belong to a user in the workspace, unless it is a federated username and federation is enabled. 
+
+### Changelog
+| Version | Description              |
+| ------- | ------------------------ |
+| 9.0.0   | Required the \`create-d-other-users\` permission instead of \`view-room-administration\` to use \`excludeSelf\`. Limited the response \`room\` object to \`_id\`, \`rid\`, \`t\`, and \`usernames\`. Rejected usernames that do not exist instead of creating the room without them. |
+| 3.18.0  | Added excludeSelf option |
+| 3.1.0   | Added usernames fields   |
+| 0.59.0  | Added                    |`,
+	examples: {
+		body: {
+			'Example': {
+				value: {
+					username: 'kim.dok',
+				},
+			},
+			'Exclude Self': {
+				value: {
+					usernames: 'kim.dok,g1',
+					excludeSelf: true,
+				},
+			},
+		},
+		response: {
+			200: {
+				'Example': {
+					value: {
+						room: {
+							_id: '6a1f0c9e2b7d4e8f9a3c5b21',
+							t: 'd',
+							rid: '6a1f0c9e2b7d4e8f9a3c5b21',
+							usernames: ['g1', 'rocket.cat'],
+						},
+						success: true,
+					},
+				},
+				'Exclude Self': {
+					value: {
+						room: {
+							_id: '64f1a2b3c4d5e6f708192a3b',
+							rid: '64f1a2b3c4d5e6f708192a3b',
+							t: 'd',
+							usernames: ['kim.dok', 'g1'],
+						},
+						success: true,
+					},
+				},
+			},
+			400: {
+				'Empty Usernames': {
+					value: {
+						success: false,
+						error: 'invalid username',
+					},
+				},
+				'Missing parameter': {
+					value: {
+						success: false,
+						error: `must have required property 'usernames'
+ must have required property 'username'
+ must match exactly one schema in oneOf`,
+						errorType: 'error-invalid-params',
+					},
+				},
+				'Invalid User': {
+					value: {
+						success: false,
+						error: 'Invalid user [error-invalid-user]',
+						errorType: 'error-invalid-user',
+						details: {
+							method: 'createDirectMessage',
+						},
+					},
+				},
+				'Permission Error': {
+					value: {
+						success: false,
+						error: 'Not allowed [error-not-allowed]',
+						errorType: 'error-not-allowed',
+						details: {
+							method: 'createDirectMessage',
+						},
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmCreateProps,
 	response: {
@@ -944,6 +2005,8 @@ const dmCreateAction = <Path extends string>(_path: Path): TypedAction<typeof dm
 	};
 
 const dmLeaveEndpointsProps = {
+	summary: 'Leave a Direct Message',
+	tags: ['Direct Messages'] as const,
 	authRequired: true,
 	body: isDmLeaveProps,
 	response: {
@@ -973,6 +2036,41 @@ const dmLeaveAction = <Path extends string>(_path: Path): TypedAction<typeof dmL
 	};
 
 const dmBlockUserEndpointsProps = {
+	summary: 'Block User in DM',
+	tags: ['Direct Messages'] as const,
+	description: `Blocks or unblocks the other user in a direct message room. This endpoint replaces the \`blockUser\` and \`unblockUser\` DDP methods, which were removed in 9.0.0.
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+| 8.6.0        | Added       |`,
+	examples: {
+		body: {
+			'Block User': {
+				value: {
+					roomId: 'ByehQjC44FwMeiLbX',
+					block: true,
+				},
+			},
+			'Unblock User': {
+				value: {
+					roomId: 'ByehQjC44FwMeiLbX',
+					block: false,
+				},
+			},
+		},
+		response: {
+			400: {
+				'Invalid room': {
+					value: {
+						success: false,
+						error: '[invalid-channel]',
+						errorType: 'invalid-channel',
+					},
+				},
+			},
+		},
+	},
 	authRequired: true,
 	body: isDmBlockUserProps,
 	response: {

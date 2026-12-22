@@ -21,23 +21,23 @@ const messageFileListItemChip = {
 	justifyContent: 'center',
 	flexShrink: 0,
 	render: 'div',
-	width: '$size.x32',
-	height: '$size.x32',
-	borderRadius: '$radius.medium',
+	width: 'x32',
+	height: 'x32',
+	borderRadius: 'medium',
 } as const;
 
 const chipLooks = {
 	danger: {
-		backgroundColor: '$rcx-status-background-danger',
-		color: '$rcx-status-font-on-danger',
+		backgroundColor: 'rcx-status-background-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	success: {
-		backgroundColor: '$rcx-status-background-success',
-		color: '$rcx-status-font-on-success',
+		backgroundColor: 'rcx-status-background-success',
+		color: 'rcx-status-font-on-success',
 	},
 	info: {
-		backgroundColor: '$rcx-status-background-info',
-		color: '$rcx-status-font-on-info',
+		backgroundColor: 'rcx-status-background-info',
+		color: 'rcx-status-font-on-info',
 	},
 } as const;
 

@@ -794,5 +794,24 @@ describe('Router', () => {
 			expect(operation.responses[200].description).toBeTruthy();
 			expect(operation.security).toEqual([{ userId: [], authToken: [] }]);
 		});
+
+		it('should keep the whole query schema of a route under its openapi path', () => {
+			const api = new Router('/api');
+			const inner = new Router('/v1');
+			const querySchema = {
+				type: 'object',
+				properties: { userId: { type: 'string' }, username: { type: 'string' } },
+				oneOf: [{ required: ['userId'] }, { required: ['username'] }],
+			};
+
+			inner.get('users/:id', { authRequired: true, query: ajv.compile(querySchema), response: { 200: dummyValidator } }, async () => ({
+				statusCode: 200,
+				body: { success: true },
+			}));
+
+			api.use(inner);
+
+			expect(api.querySchemas['/api/v1/users/{id}'].get).toEqual(querySchema);
+		});
 	});
 });

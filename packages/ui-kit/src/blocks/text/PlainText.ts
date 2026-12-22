@@ -1,7 +1,12 @@
-import type { WithTranslations } from '../WithTranslations.js';
+import * as z from 'zod';
 
-export type PlainText = WithTranslations<{
-	type: 'plain_text';
-	text: string;
-	emoji?: boolean;
-}>;
+import { withTranslationsShape } from '../WithTranslations.js';
+
+export const PlainTextSchema = z.object({
+	type: z.literal('plain_text'),
+	text: z.string(),
+	emoji: z.boolean().optional(),
+	...withTranslationsShape,
+});
+
+export type PlainText = z.infer<typeof PlainTextSchema>;

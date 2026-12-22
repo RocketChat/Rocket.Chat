@@ -7,6 +7,9 @@ import sinon from 'sinon';
 
 import { buildGroupCall, buildMember, cloneFixture, createService, resetAll } from './testHarness';
 
+/** Everyone is joined to the room, unless a test says otherwise. */
+const SubscriptionsCountMock = sinon.stub().resolves(1);
+
 // Mirrors `ringing.spec.ts`'s approach: `fixture` is the single canonical record and
 // `VideoConference.findOneById` hands out a clone of it on every call, regardless of projection.
 let fixture: VideoConference;
@@ -47,7 +50,11 @@ describe('VideoConfService.declineCall', () => {
 	before(() => {
 		VideoConfService = createService({
 			broadcast: broadcastStub,
-			models: { Users: UsersMock, VideoConference: VideoConferenceModelMock },
+			models: {
+				Users: UsersMock,
+				VideoConference: VideoConferenceModelMock,
+				Subscriptions: { findByRoomId: sinon.stub().returns({ toArray: async () => [] }), countByRoomIdAndUserId: SubscriptionsCountMock },
+			},
 		});
 	});
 
@@ -76,6 +83,22 @@ describe('VideoConfService.declineCall', () => {
 		});
 		UsersMock.findOneById.resolves({ _id: 'roomMember', username: 'roomMember.user', name: 'Room Member' });
 		broadcastStub.resolves();
+		SubscriptionsCountMock.reset();
+		SubscriptionsCountMock.resolves(1);
+	});
+
+	// A decline puts the decliner on the roster, and only the room's members can be in a federated call's.
+	it('refuses a decline from someone neither in a federated conference nor joined to its room', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'host' })], {
+			providerName: 'livekit',
+			federation: { mrid: '!room:rc1', slotId: 'm.call#ROOM' },
+		});
+		SubscriptionsCountMock.resolves(0);
+
+		await expect(service.declineCall('roomMember', 'call1')).to.be.rejectedWith('error-videoconf-federation-non-member');
+
+		expect(VideoConferenceModelMock.addMemberById.called).to.be.false;
+		expect(VideoConferenceModelMock.setUserDeclinedById.called).to.be.false;
 	});
 
 	it("records the decline on the caller's own entry", async () => {

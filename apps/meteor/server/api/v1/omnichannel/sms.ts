@@ -101,6 +101,46 @@ const normalizeLocationSharing = (payload: ServiceData) => {
 const livechatSmsIncomingEndpoints = API.v1.post(
 	'livechat/sms-incoming/:service',
 	{
+		summary: 'Livechat SMS Incoming (Twilio)',
+		tags: ['Livechat'],
+		description: `Receive SMS.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.42.0            | Added      |`,
+		examples: {
+			params: {
+				service: 'twilio',
+			},
+			body: {
+				'Example 1': {
+					value: {
+						From: '5551123456789',
+						To: '5551987654321',
+						Body: 'SMS message',
+						ToCountry: 'Brazil',
+						ToState: 'RS',
+						ToCity: 'Porto Alegre',
+						ToZip: '',
+						FromCountry: 'Brazil',
+						FromState: 'RS',
+						FromCity: 'Porto Alegre',
+						FromZip: '',
+					},
+				},
+			},
+			response: {
+				200: {
+					default: {
+						value: '<Response></Response>',
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			service: 'Only the server `twilio` is accepted at moment.',
+		},
 		authRequired: false,
 		query: ajvQuery.compile<{ department?: string }>({
 			type: 'object',

@@ -24,6 +24,16 @@ const callConfigResponseSchema = ajv.compile<CallConfig>({
 			required: ['serverUrl', 'token', 'roomName'],
 			additionalProperties: false,
 		},
+		federation: {
+			type: 'object',
+			properties: {
+				serverName: { type: 'string' },
+				transport: { type: 'string' },
+				livekitIdentity: { type: 'string' },
+			},
+			required: ['serverName', 'transport', 'livekitIdentity'],
+			additionalProperties: false,
+		},
 	},
 	required: ['success', 'providerName'],
 	additionalProperties: false,
@@ -40,6 +50,19 @@ const callIdQuerySchema = ajv.compile<{ callId: string }>({
 API.v1.get(
 	'video-conference.callConfig',
 	{
+		summary: 'Get Video Conference Call Configuration',
+		tags: ['Video Conference'],
+		description: `Returns what a member needs to set their call up.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Answers a \`federation\` block in a federated call: the member's server name, transport and LiveKit identity. |
+| 9.2.0   | Refuses, in a federated call, a caller not joined to the call's room (\`error-videoconf-federation-non-member\`). |
+| 8.10.0  | Added |`,
+		parameterDescriptions: {
+			callId: 'ID of the video conference call whose configuration is returned.',
+		},
 		authRequired: true,
 		query: callIdQuerySchema,
 		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 60000 },

@@ -5,10 +5,10 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { useEffect, useState } from 'react';
 import type { WindowVirtualizerHandle } from 'virtua';
 
+import { useJumpToMessage } from '../../../../hooks/useJumpToMessage';
 import { messagesQueryKeys } from '../../../../lib/queryKeys';
 import { RoomHistoryManager } from '../../../../lib/RoomHistoryManager';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
-import { setMessageJumpQueryStringParameter } from '../../../../lib/utils/setMessageJumpQueryStringParameter';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
 import { useRoomMessages } from '../../hooks/useRoomMessages';
 import { clearHighlightMessage, setHighlightMessage } from '../providers/messageHighlightSubscription';
@@ -45,6 +45,7 @@ const useTryToJumpToMessage = ({
 	const getMessage = useEndpoint('GET', '/v1/chat.getMessage');
 
 	const goToRoom = useGoToRoom();
+	const jumpToMessage = useJumpToMessage();
 
 	const { data: message, isError } = useQuery({
 		queryKey: messageJumpParam ? messagesQueryKeys.message(messageJumpParam) : [],
@@ -89,7 +90,7 @@ const useTryToJumpToMessage = ({
 		}
 		if (isError) {
 			setIsJumpingToMessage(false);
-			setMessageJumpQueryStringParameter(null);
+			jumpToMessage(null);
 			return;
 		}
 		if (!message) {
@@ -128,7 +129,7 @@ const useTryToJumpToMessage = ({
 		setTimeout(() => {
 			setIsJumpingToMessage(false);
 			if (targetId === messageJumpParam) {
-				setMessageJumpQueryStringParameter(null);
+				jumpToMessage(null);
 			}
 		}, 500);
 	}, [
@@ -142,6 +143,7 @@ const useTryToJumpToMessage = ({
 		isLoadingMoreMessages,
 		targetId,
 		goToRoom,
+		jumpToMessage,
 		leadingRows,
 	]);
 };

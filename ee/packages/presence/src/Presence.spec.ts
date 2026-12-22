@@ -26,10 +26,14 @@ const sessionsModel = {
 	removeConnectionsFromOtherInstanceIds: jest.fn(),
 };
 
-class SettingsService extends ServiceClass implements Pick<ISettingsService, 'set'> {
+class SettingsService extends ServiceClass implements Pick<ISettingsService, 'get' | 'set'> {
 	protected name = 'settings';
 
 	values = new Map<string, SettingValue>();
+
+	async get<T extends SettingValue>(settingId: string): Promise<T> {
+		return this.values.get(settingId) as T;
+	}
 
 	async set<T extends SettingValue>(settingId: string, value: T): Promise<void> {
 		this.values.set(settingId, value);
@@ -194,6 +198,62 @@ describe('Presence', () => {
 
 			await expect(presence.setStatus('alice', UserStatus.BUSY, 'Focus')).resolves.toBe(true);
 			expect(broadcastStatuses()).toEqual([UserStatus.BUSY]);
+		});
+	});
+
+	describe('status a user sets for themselves', () => {
+		const allow = (message: boolean, invisible: boolean) => {
+			settings.values.set('Accounts_AllowUserStatusMessageChange', message);
+			settings.values.set('Accounts_AllowInvisibleStatusOption', invisible);
+		};
+
+		it('should apply the status and message when the workspace allows them', async () => {
+			allow(true, true);
+			aliceIsConnected();
+
+			await presence.setOwnStatus('alice', UserStatus.OFFLINE, 'Heads down');
+
+			expect(listener.received).toEqual([expect.objectContaining({ statusDefault: UserStatus.OFFLINE, statusText: 'Heads down' })]);
+		});
+
+		it('should keep the chosen status when only a message is given', async () => {
+			allow(true, true);
+			usersModel.findOneById.mockResolvedValue(alice({ statusDefault: UserStatus.BUSY }));
+			aliceIsConnected();
+
+			await presence.setOwnStatus('alice', undefined, 'Lunch');
+
+			expect(listener.received).toEqual([expect.objectContaining({ statusDefault: UserStatus.BUSY, statusText: 'Lunch' })]);
+		});
+
+		it('should refuse a message when status messages are disabled', async () => {
+			allow(false, true);
+
+			await expect(presence.setOwnStatus('alice', UserStatus.BUSY, 'Lunch')).rejects.toMatchObject({ error: 'error-not-allowed' });
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+		});
+
+		it('should refuse going invisible when the invisible status is disabled, also through the chosen status', async () => {
+			allow(true, false);
+
+			await expect(presence.setOwnStatus('alice', UserStatus.OFFLINE)).rejects.toMatchObject({ error: 'error-status-not-allowed' });
+
+			usersModel.findOneById.mockResolvedValue(alice({ statusDefault: UserStatus.OFFLINE }));
+			await expect(presence.setOwnStatus('alice', undefined, 'Lunch')).rejects.toMatchObject({ error: 'error-status-not-allowed' });
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
+		});
+
+		it('should refuse a status or message that is not one a client can choose', async () => {
+			allow(true, true);
+
+			await expect(presence.setOwnStatus('alice', 'not-a-status' as UserStatus)).rejects.toMatchObject({ error: 'error-invalid-status' });
+			await expect(presence.setOwnStatus('alice', { nested: 'object' } as unknown as UserStatus)).rejects.toMatchObject({
+				error: 'error-invalid-status',
+			});
+			await expect(presence.setOwnStatus('alice', UserStatus.BUSY, { text: 'x' } as unknown as string)).rejects.toMatchObject({
+				error: 'error-invalid-status',
+			});
+			expect(usersModel.updatePresenceAndStatus).not.toHaveBeenCalled();
 		});
 	});
 

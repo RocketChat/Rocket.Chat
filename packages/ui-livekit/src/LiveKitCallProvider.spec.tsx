@@ -53,6 +53,7 @@ jest.mock('@rocket.chat/ui-contexts', () => ({
 	useToastMessageDispatch: () => dispatchToastMessage,
 	useUser: () => null,
 	useUserAvatarPath: () => () => '',
+	useSetModal: () => jest.fn(),
 }));
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -70,7 +71,10 @@ jest.mock('@rocket.chat/ui-conference/window', () => ({
 	},
 	VideoQualityProvider: ({ children }: { children: ReactNode }) => children,
 	NoiseSuppressionProvider: ({ children }: { children: ReactNode }) => children,
+	BackgroundEffectProvider: ({ children }: { children: ReactNode }) => children,
+	CameraWithoutEffectModal: () => null,
 	CallDiagnosticsProvider: ({ children }: { children: ReactNode }) => children,
+	ScreenInkProvider: ({ children }: { children: ReactNode }) => children,
 	playJoinChime: jest.fn(),
 	playMutedReminder: jest.fn(),
 	useUpdateCallPreferences: () => jest.fn(),
@@ -84,10 +88,22 @@ jest.mock('./useCallDataChannel', () => ({
 	useCallDataChannel: () => ({ raisedHands: [], localHandRaised: false, activeReactions: [] }),
 }));
 jest.mock('./useCallDiagnostics', () => ({ useCallDiagnostics: () => null }));
+jest.mock('./useScreenInk', () => ({ useScreenInk: () => ({ shapes: {} }) }));
 jest.mock('./useSendResolution', () => ({ useSendResolution: () => undefined }));
 jest.mock('./useSpeakingWhileMuted', () => ({ useSpeakingWhileMuted: () => false }));
 jest.mock('./useVideoQuality', () => ({ useVideoQuality: () => ({}) }));
 jest.mock('./useNoiseSuppression', () => ({ useNoiseSuppression: () => ({}) }));
+jest.mock('./backgroundEffects/useBackgroundEffect', () => ({
+	useBackgroundEffect: () => ({
+		selection: {},
+		wanted: { kind: 'none' },
+		reportStartFailure: jest.fn(),
+		sourceFor: jest.fn(),
+		bareCameraUnconfirmed: false,
+		confirmBareCamera: jest.fn(),
+	}),
+}));
+jest.mock('./backgroundEffects/effectProcessor', () => ({ processorOf: () => undefined }));
 
 jest.mock('./useLiveKitTransport', () => ({
 	useLiveKitTransport: () => ({ data: { serverUrl: 'wss://lk', token: 'token' }, error: null }),

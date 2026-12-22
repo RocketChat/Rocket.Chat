@@ -30,6 +30,70 @@ const livechatMessageEndpoints = API.v1
 	.post(
 		'livechat/message',
 		{
+			summary: 'Send New Livechat Message',
+			tags: ['Livechat Messages'],
+			description: 'Send a new message in a Livechat room.',
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							token: '54fc5544030bcecda053311cb6b',
+							rid: 'hGFwSKA28nRKut3pD',
+							msg: 'Hello World!',
+							agent: {
+								agentId: 'CkCPNcvsvCDfmWLqC',
+								username: 'kim.jane',
+							},
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								message: {
+									_id: 'djsajdkscks787',
+									rid: 'hGFwSKA28nRKut3pD',
+									msg: 'Hello World!',
+									token: '54fc5544030bcecda053311cb6b98920bdf953f242c129d7b8065000b1f9b2e9',
+									alias: 'Baek',
+									ts: '2023-10-31T13:14:29.804Z',
+									u: {
+										_id: '6523dc0ba2f73c7460e18d4d',
+										username: 'guest-35',
+										name: 'Baek',
+									},
+									_updatedAt: '2023-10-31T13:14:29.960Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'Hello World!',
+												},
+											],
+										},
+									],
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			body: isPOSTLivechatMessageParams,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -101,6 +165,77 @@ const livechatMessageEndpoints = API.v1
 	.get(
 		'livechat/message/:_id',
 		{
+			summary: 'Get a Livechat Message',
+			tags: ['Livechat Messages'],
+			description: 'Retrieve specific livechat message information.',
+			examples: {
+				params: {
+					_id: 'ZKWP8LfGnRHQ3ozWa',
+				},
+				query: {
+					token: '8s7e9ony6ctl27e1qf8kue',
+					rid: 'mmqCzYgiL8fzRYfuY',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								message: {
+									_id: 'AgRFdj96mbHDPrTHq',
+									rid: 'mmqCzYgiL8fzRYfuY',
+									msg: 'hi',
+									token: '8s7e9ony6ctl27e1qf8kue',
+									alias: 'Mary',
+									ts: '2021-07-13T16:20:26.672Z',
+									u: {
+										_id: '47Dajwh9DjpnTAugW',
+										username: 'guest-165',
+										name: 'Mary',
+									},
+									unread: true,
+									_updatedAt: '2021-07-13T16:20:26.776Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'hi',
+												},
+											],
+										},
+									],
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'rid' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				_id: 'The message ID that you want to update.',
+				token: 'The visitor token.',
+				rid: 'The room ID.',
+			},
 			query: isGETLivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -148,6 +283,45 @@ const livechatMessageEndpoints = API.v1
 	.put(
 		'livechat/message/:_id',
 		{
+			summary: 'Update Livechat Message',
+			tags: ['Livechat Messages'],
+			description: 'Update a specific livechat message.',
+			examples: {
+				params: {
+					_id: 'ZKWP8LfGnRHQ3ozWa',
+				},
+				body: {
+					'Example 1': {
+						value: {
+							token: '54fc5544030bcecda053311cb6b9892',
+							rid: 'hGFwSKA28nRKut3pD',
+							msg: 'editing livechat message..',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								message: {
+									_id: 'ZKWP8LfGnRHQ3ozWa',
+									msg: 'editing livechat message..',
+									u: {
+										_id: 'YgEoq2djbGdjjZnsL',
+										username: 'guest-4',
+										name: 'Livechat Visitor',
+									},
+									ls: '2018-09-14T13:31:33.201Z',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				_id: 'The message ID that you want to update.',
+			},
 			body: isPUTLivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -209,6 +383,48 @@ const livechatMessageEndpoints = API.v1
 	.delete(
 		'livechat/message/:_id',
 		{
+			summary: 'Delete Livechat Message',
+			tags: ['Livechat Messages'],
+			description:
+				'Remove a specific livechat message. You can only delete your messages if the **Allow Message Deleting** setting is enabled in the Rocket.Chat workspace.',
+			examples: {
+				params: {
+					_id: 'ZKWP8LfGnRHQ3ozWa',
+				},
+				body: {
+					'Example 1': {
+						value: {
+							token: '54fc5544030bcecda053311cb6b989',
+							rid: 'hGFwSKA28nRKut3pD',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								message: {
+									_id: 'ZKWP8LfGnRHQ3ozWa',
+									ls: '2018-09-14T13:31:33.279Z',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				_id: 'The message ID that you want to update.',
+			},
 			body: isDELETELivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: { _id: string; ts: string } }>({
@@ -266,6 +482,68 @@ const livechatMessageEndpoints = API.v1
 	.get(
 		'livechat/messages.history/:rid',
 		{
+			summary: 'Get Livechat Message History',
+			tags: ['Livechat Messages'],
+			description: 'Get the entire message history of a conversation.',
+			examples: {
+				query: {
+					token: 'iNKE8a6k6cjbqWhWd',
+					ls: '2018-09-14T13:31:33.201Z',
+					end: '2018-09-14T14:31:33.201Z',
+					limit: 25,
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								messages: [
+									{
+										_id: 'ZKWP8LfGnRHQ3ozWa',
+										rid: 'KuACMJ5MpN6SfAFWg',
+										msg: 'editing livechat message..',
+										token: 'iNKE8a6k6cjbqWhWd',
+										alias: 'Livechat Visitor',
+										ls: '2018-09-14T13:31:33.201Z',
+										u: {
+											_id: 'YgEoq2djbGdjjZnsL',
+											username: 'guest-4',
+											name: 'Livechat Visitor',
+										},
+										mentions: [],
+										channels: [],
+										_updatedAt: '2018-09-14T13:31:33.222Z',
+										editedAt: '2018-09-14T13:31:33.219Z',
+										editedBy: {
+											_id: 'YgEoq2djbGdjjZnsL',
+											username: 'guest-4',
+										},
+										urls: [],
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'token' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				searchText: 'Accepted for compatibility; not used by this endpoint.',
+				sort: 'Accepted for compatibility; not used by this endpoint.',
+				rid: 'The room ID.',
+				token: 'The visitor token.',
+				ls: 'The timestamp to start loading the messages.',
+				end: 'Returns only messages sent before this timestamp.',
+				limit: 'The number of messages to load.',
+			},
 			query: isGETLivechatMessagesHistoryRidParams,
 			response: {
 				200: ajv.compile<{ messages: Omit<IMessage, '_updatedAt'>[] }>({
@@ -331,6 +609,58 @@ const livechatMessageEndpoints = API.v1
 	.post(
 		'livechat/messages',
 		{
+			summary: 'Send Array of Messages',
+			tags: ['Livechat Messages'],
+			description: 'Send an array of messsages in a Livechat room.',
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							visitor: {
+								token: '54fc5544030bcecda053311cb6b98920b',
+							},
+							messages: [
+								{
+									msg: 'test',
+								},
+								{
+									msg: 'hello',
+								},
+							],
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								messages: [
+									{
+										username: 'guest-35',
+										msg: 'test',
+										ts: '2023-10-31T08:41:29.724Z',
+									},
+									{
+										username: 'guest-35',
+										msg: 'hello',
+										ts: '2023-10-31T08:41:29.725Z',
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'visitor' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isGETLivechatMessagesParams,
 			response: {

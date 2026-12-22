@@ -153,7 +153,7 @@
 		"displayContents": 0
 	},
 	"Item/Item.styles.scss": {
-		"rules": 24,
+		"rules": 26,
 		"nested": 7,
 		"combinators": 0,
 		"important": 0,

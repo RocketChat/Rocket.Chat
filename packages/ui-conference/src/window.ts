@@ -35,6 +35,7 @@ export {
 	useCallDevicesInitialState,
 	useCallRingPreference,
 	useVideoQualityPreference,
+	useBackgroundEffectPreference,
 	useNoiseSuppressionPreference,
 	callPreferencesStorageKey,
 	useUpdateCallPreferences,
@@ -70,8 +71,9 @@ export type { CallParticipantControl, CallParticipantEntry, CallParticipantGroup
 export { buildJoinableCall, buildConferenceMember, buildChatAccess } from './fixtures/testFixtures.js';
 
 // A call running in this window: the provider that runs it fills these, and the window's call parts read them.
-export { CallStateProvider, CallActionsProvider, CallDiagnosticsProvider } from './call/context.js';
+export { CallStateProvider, CallActionsProvider, CallDiagnosticsProvider, ScreenInkProvider } from './call/context.js';
 export type {
+	ScreenInk,
 	CallState,
 	CallSelf,
 	CallConnectionState,
@@ -85,7 +87,24 @@ export { VideoQualityProvider } from './devices/VideoQualityContext.js';
 export type { VideoQualitySelection } from './devices/VideoQualityContext.js';
 export { NoiseSuppressionProvider, supportsRnnoise } from './devices/NoiseSuppressionContext.js';
 export type { NoiseSuppressionSelection } from './devices/NoiseSuppressionContext.js';
+export {
+	BackgroundEffectProvider,
+	BACKGROUND_EFFECTS_UNAVAILABLE,
+	NO_BACKGROUND_EFFECT,
+	isSameEffect,
+} from './devices/BackgroundEffectContext.js';
+export { useBackgroundImages } from './hooks/useBackgroundImages.js';
+export { default as CameraWithoutEffectModal } from './backgrounds/CameraWithoutEffectModal.js';
+export type {
+	BackgroundEffect,
+	BackgroundEffectSelection,
+	BackgroundImage,
+	BackgroundPreset,
+	BlurLevel,
+} from './devices/BackgroundEffectContext.js';
 export { playHandRaiseChime, playJoinChime, playMutedReminder } from './call/lib/callChimes.js';
+export { parseInkShape, putInkShape } from './call/lib/ink.js';
+export type { InkShape } from './call/lib/ink.js';
 // Filled by the call with what its room has open, so the in-call device menus switch the room's devices.
 export { PreviewVideoContext } from './call/previewVideo.js';
 export type { PreviewVideo, PreviewVideoProviderProps, PreviewVideoTrack } from './call/previewVideo.js';

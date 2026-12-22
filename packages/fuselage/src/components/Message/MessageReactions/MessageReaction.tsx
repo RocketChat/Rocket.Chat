@@ -22,21 +22,21 @@ const messageReactionFrame = {
 	render: 'div',
 	padding: 2,
 	cursor: 'pointer',
-	color: '$rcx-font-hint',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-hover',
+	color: 'rcx-font-hint',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-hover',
 	borderWidth: 1,
 	borderStyle: 'solid',
 	borderColor: {
-		'default': '$rcx-stroke-light',
-		'hover': '$rcx-stroke-dark',
-		'focus-visible': '$rcx-stroke-highlight',
+		'default': 'rcx-stroke-light',
+		'hover': 'rcx-stroke-dark',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 	outlineWidth: {
 		'focus-visible': 0,
 	},
 	boxShadow: {
-		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
+		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
@@ -45,17 +45,17 @@ const messageReactionFrame = {
 } as const;
 
 const messageReactionMine = {
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	backgroundColor: {
-		default: '$rcx-surface-selected',
-		hover: '$rcx-surface-hover',
+		default: 'rcx-surface-selected',
+		hover: 'rcx-surface-hover',
 	},
 	borderWidth: 1,
 	borderStyle: 'solid',
 	borderColor: {
-		'default': '$rcx-stroke-dark',
-		'hover': '$rcx-stroke-dark',
-		'focus-visible': '$rcx-stroke-highlight',
+		'default': 'rcx-stroke-dark',
+		'hover': 'rcx-stroke-dark',
+		'focus-visible': 'rcx-stroke-highlight',
 	},
 } as const;
 

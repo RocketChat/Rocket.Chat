@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISetting, ISettingColor, LoginServiceConfiguration, OAuthConfiguration } from '@rocket.chat/core-typings';
-import { isActionSettingWithEndpoint, isSettingAction, isSettingColor } from '@rocket.chat/core-typings';
+import { isSettingColor } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Settings } from '@rocket.chat/models';
 import {
 	ajv,
@@ -8,14 +8,12 @@ import {
 	isSettingsGetParams,
 	isSettingsPublicWithPaginationProps,
 	isSettingsUpdatePropDefault,
-	isSettingsUpdatePropsActions,
 	isSettingsUpdatePropsColor,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { Meteor } from 'meteor/meteor';
 import type { FindOptions } from 'mongodb';
 import _ from 'underscore';
 
@@ -112,11 +110,10 @@ const settingByIdPostResponseSchema = ajv.compile<void>({
 	additionalProperties: false,
 });
 
-const settingsUpdateBodySchema = ajv.compile<{ value?: unknown; execute?: boolean; editor?: string }>({
+const settingsUpdateBodySchema = ajv.compile<{ value?: ISetting['value']; editor?: ISettingColor['editor'] }>({
 	type: 'object',
 	properties: {
 		value: {},
-		execute: { type: 'boolean' },
 		editor: { type: 'string' },
 	},
 	additionalProperties: true,
@@ -135,6 +132,50 @@ const serviceConfigurationsResponseSchema = ajv.compile<{ configurations: LoginS
 API.v1.get(
 	'settings.public',
 	{
+		summary: 'Get Public Settings',
+		tags: ['Settings'],
+		description: `List all public settings. Learn how this can be used in configuring your workspace in this <a href="https://docs.rocket.chat/docs/manage-settings-using-environmental-variables" target="_blank">guide</a>.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0            | Removed the \`fields\` and \`query\` parameters.       |
+|7.0.0            | Added the \`_id\` query parameter for filtering.|`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+				_id: 'Site_Url, LDAP_Enable',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							settings: [
+								{
+									_id: 'API_Embed',
+									value: true,
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			_id: 'Filter by the `_id` of the settings.',
+			sort: `Sort the settings in ascending or descending order. By default, settings are sorted by setting ID in ascending order. The sort options are:
+ * \`createdAt\`: Sort by creation date. \`sort={"createdAt": 1}\` or \`sort={"createdAt": -1}\`
+ * \`_id\`: Sort by setting ID. \`sort={"_id": 1}\` or \`sort={"_id": -1}\``,
+		},
 		authRequired: false,
 		query: isSettingsPublicWithPaginationProps,
 		response: {
@@ -168,6 +209,74 @@ API.v1.get(
 API.v1.get(
 	'settings.oauth',
 	{
+		summary: 'Get OAuth Settings',
+		tags: ['Settings'],
+		description: `Lists the <a href="https://docs.rocket.chat/docs/oauth" target="_blank">login service</a> configurations available to login clients. This public endpoint does not require authentication.
+
+For SAML, the response contains the stored service configuration but excludes the \`secret\` object. \`hideButtonOnMobile\` is \`true\` for SAML: mobile and desktop apps can open SAML authentication in the system browser and receive the credential through the \`rocketchat://auth\` link.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Updated \`hideButtonOnMobile\` for the SAML system-browser login flow. |
+|0.64.0            | Renamed field \`appId\` to \`clientId\` and added flag \`custom\` to indicate whether the OAuth service is customized and fix \`id\` inconsistence (set all cases to \`_id\`)       |
+|0.63.0            | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							services: [
+								{
+									_id: 'iJeY7x4wxnh2p3pLr',
+									name: 'github',
+									clientId: 'test',
+									buttonLabelText: '',
+									buttonColor: '',
+									buttonLabelColor: '',
+									custom: false,
+								},
+								{
+									_id: '5RQ4SBL3NuZKsqxaF',
+									service: 'test',
+									clientId: 'test',
+									custom: true,
+									serverURL: '/test/test',
+									tokenPath: '/oauth/token',
+									identityPath: '/me',
+									authorizePath: '/oauth/authorize',
+									scope: 'openid',
+									buttonLabelText: 'test',
+									buttonLabelColor: '#FFFFFF',
+									loginStyle: 'popup',
+									buttonColor: '#13679A',
+									tokenSentVia: 'payload',
+									identityTokenSentVia: 'default',
+									usernameField: 'dfsgdfgdfgdfgsd',
+									mergeUsers: true,
+								},
+								{
+									_id: '8kEcbW7Yz3zJnHgqL',
+									service: 'saml',
+									buttonLabelText: 'Sign in with SAML',
+									buttonColor: '#13679A',
+									buttonLabelColor: '#FFFFFF',
+									clientConfig: {
+										provider: 'my-saml-provider',
+									},
+									entryPoint: 'https://idp.example.com/sso/saml',
+									idpSLORedirectURL: 'https://idp.example.com/slo/saml',
+									issuer: 'https://chat.example.com/_saml/metadata/my-saml-provider',
+									userDataFieldMap: '{"username":"username","email":"email","name":"cn"}',
+									hideButtonOnMobile: true,
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: false,
 		response: {
 			200: settingsOAuthResponseSchema,
@@ -214,6 +323,41 @@ API.v1.get(
 API.v1.post(
 	'settings.addCustomOAuth',
 	{
+		summary: 'Add Custom OAuth',
+		tags: ['Settings'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Add a <a href="https://docs.rocket.chat/docs/oauth#add-custom-oauth" target="_blank">custom OAuth integration</a> to your workspace. Two-factor authentication is required.
+
+From Rocket.Chat 9.0.0, Custom OAuth is available on Starter workspaces and on all premium plans (Commercial, Government, and Defense). It is not available on Community workspaces, where this endpoint returns \`error-action-not-allowed\`. See <a href="https://docs.rocket.chat/docs/our-plans" target="_blank">Our Plans</a> for details.
+
+**Permission required**:
+- \`add-oauth-service\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0            | Added premium plan availability details.       |`,
+		examples: {
+			response: {
+				400: {
+					'Missing name param': {
+						value: {
+							success: false,
+							error: 'The parameter "name" is required [error-name-param-not-provided]',
+							errorType: 'error-name-param-not-provided',
+						},
+					},
+					'Not available on Community workspaces': {
+						value: {
+							success: false,
+							error: 'This is an enterprise feature [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		twoFactorRequired: true,
 		license: ['oauth-enterprise'],
@@ -248,6 +392,39 @@ API.v1.post(
 API.v1.post(
 	'settings.removeCustomOAuth',
 	{
+		summary: 'Remove Custom OAuth',
+		tags: ['Settings'],
+		description: `Remove a <a href=" https://docs.rocket.chat/docs/oauth#add-custom-oauth" target="_blank">custom OAuth integration</a> from your workspace. All the \`Accounts_OAuth_Custom-<Name>-*\` settings of the named service are deleted. This endpoint requires 2FA.
+
+It replaces the \`removeOAuthService\` real-time method, which was removed in 9.0.0.
+
+**Permission required**:
+- \`add-oauth-service\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						name: 'myProvider',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Missing name param': {
+						value: {
+							success: false,
+							error: 'The parameter "name" is required [error-name-param-not-provided]',
+							errorType: 'error-name-param-not-provided',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		twoFactorRequired: true,
 		permissionsRequired: {
@@ -281,6 +458,19 @@ API.v1.post(
 API.v1.post(
 	'settings.refreshOAuthServices',
 	{
+		summary: 'Refresh OAuth Services',
+		tags: ['Settings'],
+		description: `Reload the workspace <a href=" https://docs.rocket.chat/docs/oauth" target="_blank">OAuth service</a> configurations from the current settings. Use it after adding or removing a custom OAuth service so that the login services are rebuilt. This endpoint takes no body and requires 2FA.
+
+It replaces the \`refreshOAuthService\` real-time method, which was removed in 9.0.0.
+
+**Permission required**:
+- \`add-oauth-service\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.8.0            | Added       |`,
 		authRequired: true,
 		twoFactorRequired: true,
 		permissionsRequired: {
@@ -307,6 +497,78 @@ API.v1.post(
 API.v1.get(
 	'settings',
 	{
+		summary: 'Get Private Settings',
+		tags: ['Settings'],
+		description: `List all private settings. Learn how this can be used in configuring your server in this <a href="https://docs.rocket.chat/docs/deployment-environment-variables" target="_blank">guide</a>.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0            | Removed the \`fields\` and \`query\` parameters.       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							settings: [
+								{
+									_id: 'API_Allow_Infinite_Count',
+									value: true,
+								},
+								{
+									_id: 'API_CORS_Origin',
+									value: '*',
+								},
+							],
+							count: 50,
+							offset: 0,
+							total: 299,
+							success: true,
+						},
+					},
+					'success example with query parameter': {
+						value: {
+							settings: [
+								{
+									_id: 'API_Allow_Infinite_Count',
+									value: true,
+									packageValue: true,
+									enterprise: false,
+								},
+								{
+									_id: 'API_Apply_permission_view-outside-room_on_users-list',
+									value: false,
+									packageValue: false,
+									enterprise: false,
+								},
+								{
+									_id: 'API_CORS_Origin',
+									value: '*',
+									packageValue: '*',
+									enterprise: false,
+								},
+							],
+							count: 3,
+							offset: 0,
+							total: 10,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_id": 1}`.',
+			includeDefaults: 'When set to true, it fetches both the current value and the default value (packageValue) of the settings',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		query: isSettingsGetParams,
 		response: {
@@ -345,6 +607,30 @@ API.v1.get(
 API.v1.get(
 	'settings/:_id',
 	{
+		summary: 'Get Setting',
+		tags: ['Settings'],
+		description: `Get details of a setting by ID.
+Permission required: \`view-privileged-setting\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.42.0            | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							_id: 'Livechat_enabled',
+							value: false,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			_id: 'The unique ID of the setting that you want to update or fetch.',
+		},
 		authRequired: true,
 		permissionsRequired: {
 			GET: { permissions: ['view-privileged-setting'], operation: 'hasAll' },
@@ -374,6 +660,33 @@ API.v1.get(
 API.v1.post(
 	'settings/:_id',
 	{
+		summary: 'Update Setting',
+		tags: ['Settings'],
+		description: `Permission required: \`edit-privileged-setting\`
+
+The \`_id\` of a setting is the first argument of the \`RocketChat.settings.add\` method used in \`Rocket.Chat/packages/rocketchat-lib/server/startup/settings.js\` (among other files).
+
+For example, the following code in \`settings.js\` file:
+  \`\`\`json
+  this.add('Accounts_AllowAnonymousRead', false, {
+    type: 'boolean',
+    public: true  });
+  \`\`\`
+  This means that the setting labeled \`Allow anonymous read\` in the section \`Accounts\` has \`_id\` equal to \`Accounts_AllowAnonymousRead\`. The second argument is the default value (false). The third argument specifies the variable's type and whether it is public, hidden, and so on.
+
+  To set a color, you can send:
+  \`\`\`json
+  { value: '<color-code>',
+    editor: 'color' }
+  \`\`\`  ### Changelog
+  | Version      | Description |
+  | ---------------- | ------------|
+  |9.2.0             | Removed the \`execute\` option. Settings buttons call their own endpoints. |
+  |0.65.0            | Added option to set a color and trigger an action       |
+  |0.42.0            | Added       |`,
+		parameterDescriptions: {
+			_id: 'The unique ID of the setting that you want to update or fetch.',
+		},
 		authRequired: true,
 		permissionsRequired: {
 			POST: { permissions: ['edit-privileged-setting'], operation: 'hasAll' },
@@ -404,16 +717,6 @@ API.v1.post(
 		}
 
 		const { bodyParams } = this;
-
-		if (
-			isSettingAction(setting) &&
-			isSettingsUpdatePropsActions(bodyParams) &&
-			bodyParams.execute &&
-			!isActionSettingWithEndpoint(setting.value)
-		) {
-			await Meteor.callAsync(setting.value);
-			return API.v1.success();
-		}
 
 		const auditSettingOperation = updateAuditedByUser({
 			_id: this.userId,
@@ -474,6 +777,66 @@ API.v1.post(
 API.v1.post(
 	'settings',
 	{
+		summary: 'Update Settings in Bulk',
+		tags: ['Settings'],
+		description: `Updates multiple private workspace settings in a single request.
+
+Permission required: \`edit-privileged-setting\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.1.0            | Added cron expression validation for cron-based settings. Invalid expressions return \`error-setting-validation-failed\`. |
+|8.6.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						settings: [
+							{
+								_id: 'API_Allow_Infinite_Count',
+								value: false,
+							},
+							{
+								_id: 'API_CORS_Origin',
+								value: 'https://example.com',
+							},
+						],
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Params': {
+						value: {
+							success: false,
+							error: "must have required property 'settings' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Invalid Cron Expression': {
+						value: {
+							success: false,
+							error: 'LDAP_Background_Sync_Avatars_Interval_Invalid',
+							errorType: 'error-setting-validation-failed',
+						},
+					},
+				},
+				403: {
+					'Permission Error': {
+						value: {
+							success: false,
+							error: 'Editing settings is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+							details: {
+								method: 'saveSettings',
+								settingIds: ['API_Allow_Infinite_Count', 'API_CORS_Origin'],
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		twoFactorRequired: true,
 		twoFactorOptions: { disableRememberMe: true },
@@ -506,6 +869,32 @@ API.v1.post(
 API.v1.get(
 	'service.configurations',
 	{
+		summary: 'Get OAuth Service Configuration',
+		tags: ['Settings'],
+		description: 'List out all the active OAuth services configured with details.',
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							configurations: [
+								{
+									_id: 'Hq5ahzz9MWWCdeDJ8',
+									service: 'google',
+									clientId: 'xxxxx',
+								},
+								{
+									_id: '57kavS22achLH33PE',
+									service: 'apple',
+									clientId: 'xxxxxx',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: false,
 		response: {
 			200: serviceConfigurationsResponseSchema,

@@ -10,7 +10,7 @@ const generate = () => {
 		render: 'button',
 		display: 'inline',
 		flexDirection: 'row',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexShrink: 1,
 		minWidth: 'auto',
 		minHeight: 'auto',

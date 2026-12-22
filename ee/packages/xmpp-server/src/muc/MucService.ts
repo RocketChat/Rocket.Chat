@@ -2,20 +2,44 @@ import type { Emitter } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
-import type { XMPPServerEventMap } from '../events';
+import type { MucLeaveReason, XMPPServerEventMap } from '../events';
 import type { MucRoomDescription } from '../iq/disco';
 import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
-import { buildStanzaError } from '../xml/errors';
+import { buildStanzaError, stanzaErrorCondition } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
 import { MucRoom } from './MucRoom';
+import type { MucRoomDeps, MucRoomEvents } from './MucRoom';
 import { parseMucInvite, splitOccupantJid } from './stanzas';
+
+/**
+ * The message errors that say the occupant is gone: XEP-0045 §18.1.2's list, plus the three
+ * Prosody and ejabberd also act on (hosted-muc R22).
+ */
+const DELIVERY_ERROR_CONDITIONS: ReadonlySet<string> = new Set([
+	'gone',
+	'internal-server-error',
+	'item-not-found',
+	'jid-malformed',
+	'recipient-unavailable',
+	'redirect',
+	'remote-server-not-found',
+	'remote-server-timeout',
+	'service-unavailable',
+]);
+
+/** Why the room concluded an occupant can no longer be reached. */
+export type UnreachableCause =
+	| { kind: 'bounce'; stanza: 'message' | 'presence'; condition?: string }
+	| { kind: 'connection-failed'; err: Error };
 
 export type MucServiceDeps = {
 	config: ResolvedXMPPServerConfig;
 	events: Emitter<XMPPServerEventMap>;
 	logger: Logger;
 	send: (stanza: Element) => void;
+	chatStates: MucRoomDeps['chatStates'];
+	chatStatesEnabled: () => boolean;
 };
 
 /** Registry of hosted rooms: routes MUC-domain stanzas to them and lists the public ones. */
@@ -54,6 +78,8 @@ export class MucService {
 			subject: params.subject,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
+			chatStates: this.deps.chatStates,
+			chatStatesEnabled: this.deps.chatStatesEnabled,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
 		});
 		this.rooms.set(params.roomId, room);
@@ -79,6 +105,14 @@ export class MucService {
 		return this.rooms.get(roomId);
 	}
 
+	/** Sends the `<paused/>` that ends a local member's `<composing/>` in a hosted room (chat-states R18). */
+	sendLocalPaused({ memberJid, roomJid }: { memberJid: string; roomJid: string }): void {
+		const at = roomJid.lastIndexOf('@');
+		if (roomJid.slice(at + 1) === this.deps.config.mucDomain) {
+			this.rooms.get(roomJid.slice(0, at))?.sendLocalPaused(memberJid);
+		}
+	}
+
 	listPublicRooms(): { jid: string; name?: string }[] {
 		return [...this.rooms.entries()].filter(([roomId]) => this.publicRooms.has(roomId)).map(([, room]) => ({ jid: room.roomJid }));
 	}
@@ -93,6 +127,12 @@ export class MucService {
 		}
 		// RFC 6120 §8.3.1: an error is never answered
 		if (stanza.attrs.type === 'error') {
+			const { from } = stanza.attrs;
+			const condition = stanzaErrorCondition(stanza);
+			// Any error presence counts; an error message only when it says it could not be delivered
+			if (from && (stanza.name === 'presence' || (condition && DELIVERY_ERROR_CONDITIONS.has(condition)))) {
+				this.removeUnreachable(from, { kind: 'bounce', stanza: stanza.name, condition });
+			}
 			return true;
 		}
 
@@ -110,6 +150,19 @@ export class MucService {
 		return true;
 	}
 
+	/** Takes a remote occupant who can no longer be reached out of every room they are in (hosted-muc R22). */
+	removeUnreachable(realJid: string, cause: UnreachableCause): void {
+		for (const room of this.rooms.values()) {
+			for (const occupant of room.removeUnreachable(realJid)) {
+				const { kind, ...details } = cause;
+				this.logger.warn(
+					{ room: room.roomJid, nick: occupant.nick, jid: realJid, cause: kind, ...details },
+					'Removed an unreachable occupant from a hosted room',
+				);
+			}
+		}
+	}
+
 	/** Joins and leaves only: rooms take part in no presence subscription and answer no probe. */
 	private handlePresence(stanza: Element, room: MucRoom | undefined, namesRoom: boolean): void {
 		const { type } = stanza.attrs;
@@ -124,7 +177,8 @@ export class MucService {
 
 	/** Detects and emits a MUC invitation addressed to a local user. */
 	handlePossibleInvite(stanza: Element, localRecipientJid: string): boolean {
-		if (stanza.name !== 'message') {
+		// A bounced invitation is an error about one the room sent, never a new one
+		if (stanza.name !== 'message' || stanza.attrs.type === 'error') {
 			return false;
 		}
 		const invite = parseMucInvite(stanza, localRecipientJid);
@@ -171,13 +225,18 @@ export class MucService {
 				break;
 			}
 			case 'occupantLeft': {
-				const [occupant, reason] = args as [{ nick: string; realJid: string }, 'left' | 'kicked' | 'banned'];
+				const [occupant, reason] = args as [{ nick: string; realJid: string }, MucLeaveReason];
 				this.deps.events.emit('muc.occupantLeft', { roomId, nick: occupant.nick, jid: occupant.realJid, reason });
 				break;
 			}
 			case 'message': {
-				const [msg] = args as [{ fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element }];
+				const [msg] = args as Parameters<MucRoomEvents['message']>;
 				this.deps.events.emit('muc.messageReceived', { roomId, ...msg });
+				break;
+			}
+			case 'chatStateReceived': {
+				const [chatState] = args as Parameters<MucRoomEvents['chatStateReceived']>;
+				this.deps.events.emit('muc.chatStateReceived', { roomId, ...chatState });
 				break;
 			}
 			default:

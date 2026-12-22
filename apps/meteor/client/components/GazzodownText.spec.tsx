@@ -25,6 +25,7 @@ jest.mock('../views/room/hooks/useGoToRoom', () => ({
 
 const mockUseMessageListHighlights = useMessageListHighlights as jest.MockedFunction<typeof useMessageListHighlights>;
 const wrapper = mockAppRoot().withUserPreference('useEmojis', true).withSetting('UI_Use_Real_Name', false).withJohnDoe();
+const regExpSearchWrapper = mockAppRoot().withSetting('Message_AlwaysSearchRegExp', true);
 
 const HighlightTester = ({ text }: { text: string }) => {
 	return (
@@ -244,6 +245,55 @@ describe('GazzodownText search text', () => {
 		);
 
 		expect(screen.getByText('(', { selector: 'mark' })).toBeInTheDocument();
+	});
+
+	it('should mark the regular expression matches when the workspace always searches using RegExp', () => {
+		render(
+			<GazzodownText searchText='hel+o|world'>
+				<HighlightTester text='Hellooo world' />
+			</GazzodownText>,
+			{ wrapper: regExpSearchWrapper.build() },
+		);
+
+		expect(screen.getByText('Hello', { selector: 'mark' })).toBeInTheDocument();
+		expect(screen.getByText('world', { selector: 'mark' })).toBeInTheDocument();
+	});
+
+	it('should keep the message text when the regular expression has its own groups', () => {
+		render(
+			<GazzodownText searchText='(hel)+o'>
+				<section aria-label='message'>
+					<HighlightTester text='helo world' />
+				</section>
+			</GazzodownText>,
+			{ wrapper: regExpSearchWrapper.build() },
+		);
+
+		expect(screen.getByRole('region', { name: 'message' })).toHaveTextContent(/^helo world$/);
+		expect(screen.getByText('helo', { selector: 'mark' })).toBeInTheDocument();
+	});
+
+	it('should mark the matches of a /pattern/flags search with its own flags', () => {
+		render(
+			<GazzodownText searchText='/hel+o/'>
+				<HighlightTester text='Hello and hellooo' />
+			</GazzodownText>,
+			{ wrapper: wrapper.build() },
+		);
+
+		expect(screen.getByText('hello', { selector: 'mark' })).toBeInTheDocument();
+		expect(screen.queryByText('Hello', { selector: 'mark' })).not.toBeInTheDocument();
+	});
+
+	it('should still render the message when the search text is an invalid regular expression', () => {
+		render(
+			<GazzodownText searchText='('>
+				<HighlightTester text='call foo(bar) now' />
+			</GazzodownText>,
+			{ wrapper: regExpSearchWrapper.build() },
+		);
+
+		expect(screen.getByText('call foo(bar) now')).toBeInTheDocument();
 	});
 });
 

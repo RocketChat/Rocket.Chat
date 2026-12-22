@@ -22,8 +22,8 @@ const messageMediaMosaicFrame = {
 	minHeight: 'auto',
 	display: 'grid',
 	render: 'div',
-	gap: '$space.x4',
-	marginBlock: '$space.x4',
+	gap: 'x4',
+	marginBlock: 'x4',
 } as const;
 
 const mosaicLayouts = {

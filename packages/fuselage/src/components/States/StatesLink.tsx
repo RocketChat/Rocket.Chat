@@ -15,8 +15,8 @@ export type StatesLinkProps = WebAnchorProps<StatesPartContract> & { tabIndex?: 
 const statesLinkFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	marginBlock: '$space.x16',
-	color: '$rcx-font-info',
+	marginBlock: 'x16',
+	color: 'rcx-font-info',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

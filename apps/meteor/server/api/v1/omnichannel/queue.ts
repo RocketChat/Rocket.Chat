@@ -14,6 +14,67 @@ import { findQueueMetrics } from './lib/queue';
 const livechatQueueEndpoints = API.v1.get(
 	'livechat/queue',
 	{
+		summary: 'Get Livechat Queue',
+		tags: ['Livechat'],
+		description: `Permission required: \`view-l-room\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.4.0             | Added       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 25,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							queue: [
+								{
+									chats: 1,
+									user: {
+										_id: 'CaevAPDbXN252kyXa',
+										username: 'marcos.defendi',
+										status: 'online',
+									},
+									department: {
+										_id: '457diLwcQMmdpaTjo',
+										name: 'Department 1',
+									},
+								},
+								{
+									chats: 2,
+									user: {
+										_id: 'CaevAPDbXN252kyXa',
+										username: 'marcos.defendi',
+										status: 'online',
+									},
+									department: {
+										_id: '5mt9oEtQxuMMH23Co',
+										name: 'Department 2',
+									},
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			departmentId: 'The department ID.',
+			agentId: 'The agent ID.',
+			includeOfflineAgents: 'Whether you want to include offline agents or not.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		permissionsRequired: ['view-l-room'],
 		query: isGETLivechatQueueParams,

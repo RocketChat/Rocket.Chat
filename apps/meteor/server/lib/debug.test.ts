@@ -3,10 +3,9 @@ import { after, before, describe, it, mock } from 'node:test';
 
 import sinon from 'sinon';
 
-describe('Meteor method and publication tracing', () => {
+describe('Meteor method tracing', () => {
 	const registerMethod = sinon.stub();
-	const registerPublication = sinon.stub();
-	const meteor = { methods: registerMethod, publish: registerPublication, userId: () => null };
+	const meteor = { methods: registerMethod, userId: () => null };
 	const end = sinon.stub();
 	const metric = { startTimer: () => end };
 	before(async () => {
@@ -17,15 +16,13 @@ describe('Meteor method and publication tracing', () => {
 			exports: {
 				Logger: class {
 					method = sinon.stub();
-
-					subscription = sinon.stub();
 				},
 			},
 		});
 		mock.module('../settings', { exports: { settings: { watch: sinon.stub() } } });
 		mock.module('./metrics', {
 			exports: {
-				metrics: { meteorMethods: metric, meteorMethodsSeconds: metric, meteorSubscriptions: metric, meteorSubscriptionsSeconds: metric },
+				metrics: { meteorMethods: metric, meteorMethodsSeconds: metric },
 			},
 		});
 		await import('./debug');
@@ -39,19 +36,6 @@ describe('Meteor method and publication tracing', () => {
 			},
 		});
 		assert.equal(await registerMethod.lastCall.args[0].echo.call(context, 'hello'), 'alice:hello');
-		assert.equal(end.callCount, 2);
-	});
-	it('forwards the publication and completes both timers when it becomes ready', () => {
-		end.resetHistory();
-		const ready = sinon.stub();
-		const ctx = { connection: null, userId: null, ready };
-		meteor.publish(null, function (this: typeof ctx, value: string) {
-			assert.equal(end.callCount, 0);
-			this.ready();
-			return value;
-		});
-		assert.equal(registerPublication.lastCall.args[1].call(ctx, 'published'), 'published');
-		assert.equal(ready.callCount, 1);
 		assert.equal(end.callCount, 2);
 	});
 });

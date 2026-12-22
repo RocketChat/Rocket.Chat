@@ -70,6 +70,43 @@ const livechatAnalyticsDashboardsReportsEndpoints = API.v1
 	.get(
 		'livechat/analytics/dashboards/conversations-by-source',
 		{
+			summary: 'Get Conversations By Source',
+			tags: ['Reports'],
+			description: `
+<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+Use this endpoint to view the list of sources of Omnichannel conversation during the specified time range. Permission required: \`view-livechat-reports\`'`,
+			examples: {
+				query: {
+					start: '2025-06-01',
+					end: '2025-12-01',
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								total: 19,
+								data: [
+									{
+										label: 'widget',
+										value: 18,
+									},
+									{
+										label: 'twilio',
+										value: 1,
+									},
+								],
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
+				start: 'Enter the start date. Format: YYYY-MM-DD',
+				end: 'Enter the end date. Format: YYYY-MM-DD',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-reports'],
 			query: isGETDashboardConversationsByType,
@@ -98,6 +135,57 @@ const livechatAnalyticsDashboardsReportsEndpoints = API.v1
 	.get(
 		'livechat/analytics/dashboards/conversations-by-status',
 		{
+			summary: 'Get Conversations by Status',
+			tags: ['Reports'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+View the metrics of omnichannel conversations in your workspace during a selected time range based on their status: **Open**, **Queued**, **On Hold**, or **Closed**.
+
+Permission required: \`view-livechat-reports\`
+
+### Changelog
+| Version      | Description |
+| -----------  | ------------|
+|6.4.0         | Added       |`,
+			examples: {
+				query: {
+					start: '2020-09-10T23:59:22.345Z',
+					end: '2020-09-09T00:11:22.345Z',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								total: 25,
+								data: [
+									{
+										label: 'Closed',
+										value: 24,
+									},
+									{
+										label: 'Open',
+										value: 1,
+									},
+									{
+										label: 'Queued',
+										value: 0,
+									},
+									{
+										label: 'On_Hold',
+										value: 0,
+									},
+								],
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				sort: 'Accepted for compatibility; not used by this endpoint.',
+				start: 'The start date.',
+				end: 'The end date.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-reports'],
 			query: isGETDashboardConversationsByType,
@@ -125,6 +213,55 @@ const livechatAnalyticsDashboardsReportsEndpoints = API.v1
 	.get(
 		'livechat/analytics/dashboards/conversations-by-department',
 		{
+			summary: 'Get Conversations by Departments',
+			tags: ['Reports'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+
+View the metrics of omnichannel conversations in your workspace during a selected time range based on their departments.
+
+Permission required: \`view-livechat-reports\`
+
+### Changelog
+| Version      | Description |
+| -----------  | ------------|
+|6.4.0         | Added       |`,
+			examples: {
+				query: {
+					start: '2020-09-10T23:59:22.345Z',
+					end: '2020-09-09T00:11:22.345Z',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								total: 18,
+								data: [
+									{
+										label: 'TestQueue',
+										value: 1,
+									},
+									{
+										label: 'TestBH',
+										value: 1,
+									},
+									{
+										label: 'Missing',
+										value: 16,
+									},
+								],
+								unspecified: 43,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				start: 'The start date.',
+				end: 'The end date.',
+				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-reports'],
 			query: isGETDashboardConversationsByType,
@@ -153,6 +290,58 @@ const livechatAnalyticsDashboardsReportsEndpoints = API.v1
 	.get(
 		'livechat/analytics/dashboards/conversations-by-tags',
 		{
+			summary: 'Get Conversations by Tags',
+			tags: ['Reports'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+View the metrics of omnichannel conversations in your workspace during a selected time range based on their tags.
+
+Permission required: \`view-livechat-reports\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.4.0         | Added       |`,
+			examples: {
+				query: {
+					start: '2020-09-10T23:59:22.345Z',
+					end: '2020-09-09T00:11:22.345Z',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								total: 5,
+								data: [
+									{
+										label: 'tech',
+										value: 1,
+									},
+									{
+										label: 'solved',
+										value: 1,
+									},
+									{
+										label: 'self',
+										value: 1,
+									},
+									{
+										label: 'testtags',
+										value: 2,
+									},
+								],
+								unspecified: 55,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				sort: 'JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
+				start: 'The start date.',
+				end: 'The end date.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-reports'],
 			query: isGETDashboardConversationsByType,
@@ -181,6 +370,83 @@ const livechatAnalyticsDashboardsReportsEndpoints = API.v1
 	.get(
 		'livechat/analytics/dashboards/conversations-by-agent',
 		{
+			summary: 'Get Conversation by Agents',
+			tags: ['Reports'],
+			description: `
+<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto;"></div>
+
+View the metrics of omnichannel conversations in your workspace during a selected time range based on the agents in your workspace.
+
+Permission required: \`view-livechat-reports\`
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|6.4.0         | Added       |`,
+			examples: {
+				query: {
+					start: '2020-09-10T23:59:22.345Z',
+					end: '2020-09-09T00:11:22.345Z',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								total: 51,
+								data: [
+									{
+										label: '9iN96PXnDK7XAYESA',
+										value: 4,
+									},
+									{
+										label: 'Dialog Bot',
+										value: 1,
+									},
+									{
+										label: 'Jane Kim',
+										value: 15,
+									},
+									{
+										label: 'Baek Kim',
+										value: 1,
+									},
+									{
+										label: 'agent5',
+										value: 5,
+									},
+									{
+										label: 'Rod',
+										value: 5,
+									},
+									{
+										label: 'User One',
+										value: 6,
+									},
+									{
+										label: 'oDCQTTquRFJWZtFxY',
+										value: 1,
+									},
+									{
+										label: 'sDNa65jXv4JaiGKQP',
+										value: 1,
+									},
+									{
+										label: 'testC',
+										value: 12,
+									},
+								],
+								unspecified: 9,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				sort: 'JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
+				start: 'The start date.',
+				end: 'The end date.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-reports'],
 			query: isGETDashboardConversationsByType,

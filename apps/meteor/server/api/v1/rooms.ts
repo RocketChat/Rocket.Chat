@@ -145,6 +145,36 @@ export async function findRoomByIdOrName({
 API.v1.get(
 	'rooms.nameExists',
 	{
+		summary: 'Check if Room Name Exists',
+		tags: ['Rooms'],
+		description: 'Check if the room name exists',
+		examples: {
+			query: {
+				roomName: 'test-room',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							exists: true,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'roomName is required': {
+						value: {
+							success: false,
+							error: "must have required property 'roomName' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			roomName: 'Enter the room name that you want to check.',
+		},
 		authRequired: true,
 		query: isGETRoomsNameExists,
 		response: {
@@ -173,6 +203,50 @@ API.v1.get(
 const roomDeleteEndpoint = API.v1.post(
 	'rooms.delete',
 	{
+		summary: 'Delete Room',
+		tags: ['Rooms'],
+		description: `Delete a room from the workspace. The following permissions are required:
+* \`delete-c\`: To delete a public room.
+* \`delete-d\`: To delete direct messages.
+* \`delete-p\`: To delete private rooms.
+* \`delete-team\`: To delete a team.
+* \`delete-team-channel\`: To delete a channel within a team, also requires the \`delete-c\` permission.
+* \`delete-team-group\`: To delete a private channel within a team, also requires the \`delete-p\` permission.
+
+> You can't use this endpoint to delete a team's main room. Use [Delete a Team endpoint](https://docs.rocket.chat/apidocs/delete-a-team) instead.
+
+### Changelog
+| Version | Description   |
+| ------- | --------------|
+| 5.4.0   | Added         |`,
+		examples: {
+			response: {
+				400: {
+					'Example 1: Missing roomId': {
+						value: {
+							success: false,
+							error: "The 'roomId' param is required",
+						},
+					},
+					'Example 2: Missing Permission': {
+						value: {
+							success: true,
+							error: 'string',
+						},
+					},
+					'Example 3: Cannot Delete Team Channel': {
+						value: {
+							success: false,
+							error: 'Cannot delete a team channel [error-cannot-delete-team-channel]',
+							errorType: 'error-cannot-delete-team-channel',
+							details: {
+								method: 'eraseRoom',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: ajv.compile<{ roomId: string }>({
 			type: 'object',
@@ -228,6 +302,188 @@ const roomDeleteEndpoint = API.v1.post(
 API.v1.get(
 	'rooms.get',
 	{
+		summary: 'Get Rooms',
+		tags: ['Rooms'],
+		description: `Get all opened rooms (all joined public & private channels and all DMs) of the authenticated user.
+
+### Changelog
+| Version | Description   |
+| ------- | --------------|
+| 0.72.0  | Added         |`,
+		examples: {
+			query: {
+				updatedSince: '2017-11-25T15:08:17.248Z',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							update: [
+								{
+									_id: 'GENERAL',
+									ts: '2024-02-14T14:34:49.365Z',
+									t: 'c',
+									name: 'general',
+									usernames: [],
+									msgs: 55,
+									usersCount: 36,
+									_updatedAt: '2024-07-16T08:49:34.732Z',
+									u: {
+										_id: 'rocket.cat',
+										username: 'rocket.cat',
+										name: 'Rocket.Cat',
+									},
+									default: true,
+									lastMessage: {
+										_id: '668fc2bbffe932842327c1ff',
+										t: 'discussion-created',
+										rid: 'GENERAL',
+										ts: '2024-07-11T11:32:11.220Z',
+										msg: 'Discussion',
+										u: {
+											_id: '5m4hjvzCTRCqwPrD2',
+											username: 'Rama',
+											name: 'Raghav Ram',
+										},
+										groupable: false,
+										drid: '668fc2bbffe932842327c1fd',
+										_updatedAt: '2024-07-11T11:32:11.220Z',
+									},
+									lm: '2024-07-11T11:32:11.220Z',
+								},
+								{
+									_id: 'WbYJfC5kTArcECGkpfZ3bvXC72pobjFPLJ',
+									t: 'd',
+									usernames: ['user2', 'user1'],
+									usersCount: 2,
+									msgs: 2,
+									ts: '2024-07-10T13:48:14.998Z',
+									uids: ['WbYJfC5kTArcECGkp', 'fZ3bvXC72pobjFPLJ'],
+									default: false,
+									ro: false,
+									sysMes: true,
+									_updatedAt: '2024-07-10T13:48:28.300Z',
+									lastMessage: {
+										_id: 'XHjLcN3pCe8snaoTm',
+										rid: 'WbYJfC5kTArcECGkpfZ3bvXC72pobjFPLJ',
+										msg: 'again',
+										ts: '2024-07-10T13:48:28.262Z',
+										u: {
+											_id: 'fZ3bvXC72pobjFPLJ',
+											username: 'user1',
+											name: 'user1',
+										},
+										_updatedAt: '2024-07-10T13:48:28.296Z',
+										urls: [],
+										mentions: [],
+										channels: [],
+										md: [
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'PLAIN_TEXT',
+														value: 'again',
+													},
+												],
+											},
+										],
+									},
+									lm: '2024-07-10T13:48:28.262Z',
+								},
+								{
+									_id: 'fZ3bvXC72pobjFPLJrocket.cat',
+									t: 'd',
+									usernames: ['user1', 'rocket.cat'],
+									usersCount: 2,
+									msgs: 15,
+									ts: '2024-02-21T02:00:01.657Z',
+									uids: ['fZ3bvXC72pobjFPLJ', 'rocket.cat'],
+									default: false,
+									ro: false,
+									sysMes: true,
+									_updatedAt: '2024-07-17T02:00:05.203Z',
+									lastMessage: {
+										rid: 'fZ3bvXC72pobjFPLJrocket.cat',
+										msg: `*Update your Rocket.Chat*
+New version available (6.10.0)
+https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0`,
+										ts: '2024-07-17T02:00:05.161Z',
+										u: {
+											_id: 'rocket.cat',
+											username: 'rocket.cat',
+											name: 'Rocket.Cat',
+										},
+										_id: 'c4PzLLTy4fDSCmm4F',
+										_updatedAt: '2024-07-17T02:00:05.198Z',
+										urls: [
+											{
+												url: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0',
+												meta: {},
+											},
+										],
+										mentions: [],
+										channels: [],
+										md: [
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'BOLD',
+														value: [
+															{
+																type: 'PLAIN_TEXT',
+																value: 'Update your Rocket.Chat',
+															},
+														],
+													},
+												],
+											},
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'PLAIN_TEXT',
+														value: 'New version available (6.10.0)',
+													},
+												],
+											},
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'LINK',
+														value: {
+															src: {
+																type: 'PLAIN_TEXT',
+																value: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0',
+															},
+															label: [
+																{
+																	type: 'PLAIN_TEXT',
+																	value: 'https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0',
+																},
+															],
+														},
+													},
+												],
+											},
+										],
+									},
+									lm: '2024-07-17T02:00:05.161Z',
+								},
+							],
+							remove: [],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			updatedSince:
+				'A date as an ISO string. When you provide the `updatedSince` query parameter, then the update and remove in the response will contain only those updated and removed since the specified date and time.',
+		},
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ update: IRoom[]; remove: IRoom[] }>({
@@ -301,6 +557,34 @@ const saveNotificationResponseSchema = ajv.compile<{ success: boolean }>({
 const roomsSaveNotificationEndpoint = API.v1.post(
 	'rooms.saveNotification',
 	{
+		summary: 'Set Room Notifications',
+		tags: ['Rooms'],
+		description: `Set the <a href='https://docs.rocket.chat/docs/room-actions#manage-room-notifications' target='_blank'>notification settings</a> of a specific room.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|0.63.0  | Added        |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: '5of4weEXaH7yncxz9',
+						notifications: {
+							desktopNotifications: 'all',
+							disableNotifications: 0,
+							emailNotifications: 'nothing',
+							audioNotificationValue: 'beep',
+							desktopNotificationDuration: '2',
+							audioNotifications: 'all',
+							unreadAlert: 'nothing',
+							hideUnreadStatus: 0,
+							mobilePushNotifications: 'mentions',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: saveNotificationBodySchema,
 		response: {
@@ -347,6 +631,58 @@ const saveDraftResponseSchema = ajv.compile<void>({
 const roomsSaveDraftEndpoint = API.v1.post(
 	'rooms.saveDraft',
 	{
+		summary: 'Save Room Draft',
+		tags: ['Rooms'],
+		description: `Save or clear the authenticated user's message draft for a room or an existing thread. The user must have a subscription to the room.
+
+To save a room draft, omit \`tmid\`. To save a thread draft, provide the ID of the thread's main message in \`tmid\`. Send an empty \`draft\` to clear the corresponding room or thread draft. The draft cannot exceed the workspace's \`Message_MaxAllowedSize\` setting.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.8.0   | Added the optional \`tmid\` parameter to save thread drafts |
+| 8.5.0   | Added |`,
+		examples: {
+			body: {
+				'Save room draft': {
+					value: {
+						rid: 'GENERAL',
+						draft: 'Remember to share the report',
+					},
+				},
+				'Save thread draft': {
+					value: {
+						rid: 'GENERAL',
+						draft: 'I will check this and reply',
+						tmid: '7aDSXtjMA3KPLxLjt',
+					},
+				},
+				'Clear thread draft': {
+					value: {
+						rid: 'GENERAL',
+						draft: '',
+						tmid: '7aDSXtjMA3KPLxLjt',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid subscription': {
+						value: {
+							success: false,
+							error: 'Invalid subscription [error-invalid-subscription]',
+							errorType: 'error-invalid-subscription',
+						},
+					},
+					'Draft exceeds maximum size': {
+						value: {
+							success: false,
+							error: 'error-message-size-exceeded',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: saveDraftBodySchema,
 		response: {
@@ -376,6 +712,29 @@ const roomsSaveDraftEndpoint = API.v1.post(
 API.v1.post(
 	'rooms.cleanHistory',
 	{
+		summary: 'Clear Room History',
+		tags: ['Rooms'],
+		description: `Cleans up a room by removing messages from the provided time range. For details, see the <a href='https://docs.rocket.chat/docs/room-actions#prune-messages-from-a-room' target='_blank'>Prune messages from a room</a> section.
+
+Permission required: \`clean-channel-history\`
+
+### Changelog
+| Version | Description            |
+| ------- | ---------------------- |
+| 9.1.0   | Added the \`ignoreDiscussionOrigin\` parameter. |
+| 0.67.0  | Added fields \`limit\`, \`excludePinned\`, \`filesOnly\` and \`users\` |
+| 0.64.0  | Added                  |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'roomId',
+						latest: '2016-12-09T13:42:25.304Z',
+						oldest: '2016-08-30T13:42:25.304Z',
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsCleanHistoryProps,
 		response: {
@@ -436,6 +795,224 @@ API.v1.post(
 API.v1.get(
 	'rooms.info',
 	{
+		summary: 'Get Room Information',
+		tags: ['Rooms'],
+		description: `Retrieves the information about the room.
+
+Users with the \`view-room-administration\` permission can also retrieve public and private rooms they are not a member of, except private rooms managed by ABAC. Users without this permission who request a private room they are not a member of receive a \`400\` error with \`not-allowed\`.
+
+The endpoint ignores the removed \`fields\` and \`query\` parameters and returns the full room object.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.0.0   | Removed the \`fields\` parameter. Users with \`view-room-administration\` can read rooms they are not a member of, except ABAC-managed rooms. |
+| 9.0.0   | Added the \`classificationBanner\` and \`abacRequiredAttributes\` response fields. |
+|0.72.0   | Added       |`,
+		examples: {
+			query: {
+				roomId: 'dlpfuijw7ej',
+				roomName: 'general',
+			},
+			response: {
+				200: {
+					'Success': {
+						value: {
+							room: {
+								_id: '66ed2dba40141d95f32c292b',
+								fname: 'new-channel',
+								_updatedAt: '2024-09-20T12:29:08.284Z',
+								customFields: {},
+								topic: '',
+								broadcast: false,
+								encrypted: false,
+								name: 'new-channel',
+								t: 'p',
+								msgs: 3,
+								usersCount: 2,
+								u: {
+									_id: 'C38WSSzrGd2NCjzqJ',
+									username: 'test.cat',
+									name: 'test.cat',
+								},
+								ts: '2024-09-20T08:09:30.417Z',
+								ro: false,
+								teamId: '66c82d78237405fc05fc1ef1',
+								default: false,
+								sysMes: true,
+								lastMessage: {
+									_id: 'xZhJfE4rmaosjHZCe',
+									rid: '66ed2dba40141d95f32c292b',
+									msg: 'testing',
+									alias: null,
+									ts: '2024-09-20T12:27:53.356Z',
+									u: {
+										_id: 'C38WSSzrGd2NCjzqJ',
+										username: 'test.cat',
+										name: 'test.cat',
+									},
+									_updatedAt: '2024-09-20T12:27:53.397Z',
+									urls: [],
+									mentions: [],
+									channels: [],
+									md: [
+										{
+											type: 'PARAGRAPH',
+											value: [
+												{
+													type: 'PLAIN_TEXT',
+													value: 'testing',
+												},
+											],
+										},
+									],
+								},
+								lm: '2024-09-20T12:27:53.356Z',
+							},
+							team: {
+								_id: '66c82d78237405fc05fc1ef1',
+								name: 'test-team',
+								type: 0,
+								roomId: '66c82d78237405fc05fc1eef',
+							},
+							parent: {
+								_id: '66c82d78237405fc05fc1eef',
+								fname: 'test-team',
+								name: 'test-team',
+								t: 'c',
+							},
+							success: true,
+						},
+					},
+					'ABAC enforcement on': {
+						value: {
+							room: {
+								_id: '66ed2dba40141d95f32c292c',
+								fname: 'locked-room',
+								_updatedAt: '2026-10-28T14:44:10.512Z',
+								name: 'locked-room',
+								t: 'p',
+								msgs: 0,
+								usersCount: 1,
+								u: {
+									_id: 'C38WSSzrGd2NCjzqJ',
+									username: 'test.cat',
+									name: 'test.cat',
+								},
+								ts: '2026-10-28T14:40:02.118Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+							},
+							abacRequiredAttributes: ['clearance'],
+							success: true,
+						},
+					},
+					'ABAC room with classification banner': {
+						value: {
+							room: {
+								_id: '66ed2dba40141d95f32c292d',
+								fname: 'navigation-control',
+								_updatedAt: '2026-10-28T18:20:41.208Z',
+								name: 'navigation-control',
+								t: 'p',
+								msgs: 0,
+								usersCount: 1,
+								u: {
+									_id: 'C38WSSzrGd2NCjzqJ',
+									username: 'test.cat',
+									name: 'test.cat',
+								},
+								ts: '2026-10-28T18:20:40.917Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+							},
+							classificationBanner: {
+								style: 'classic',
+								uppercase: false,
+								monospace: false,
+								text: 'NAV CONTROL',
+								segments: [
+									{
+										attrId: 'dept',
+										text: 'NAV CONTROL',
+									},
+								],
+								backgroundColor: '#007a33',
+								color: '#FFFFFF',
+							},
+							success: true,
+						},
+					},
+					'Non-ABAC room with classification banner': {
+						value: {
+							room: {
+								_id: '66ed2dba40141d95f32c292e',
+								fname: 'general-updates',
+								_updatedAt: '2026-10-28T18:05:12.330Z',
+								name: 'general-updates',
+								t: 'c',
+								msgs: 0,
+								usersCount: 1,
+								u: {
+									_id: 'C38WSSzrGd2NCjzqJ',
+									username: 'test.cat',
+								},
+								ts: '2026-10-28T18:05:12.104Z',
+								ro: false,
+								default: false,
+								sysMes: true,
+							},
+							classificationBanner: {
+								style: 'classic',
+								uppercase: false,
+								monospace: false,
+								text: 'UNCLASSIFIED',
+								segments: [],
+								backgroundColor: '#1d74f5',
+								color: '#FFFFFF',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: 'The parameter "roomId" or "roomName" is required [error-roomid-param-not-provided]',
+							errorType: 'error-roomid-param-not-provided',
+						},
+					},
+					'Room not found': {
+						value: {
+							success: false,
+							error: 'The required "roomId" or "roomName" param provided does not match any channel [error-room-not-found]',
+							errorType: 'error-room-not-found',
+						},
+					},
+					'ABAC room the caller cannot access': {
+						value: {
+							success: false,
+							error: 'not-allowed',
+							errorType: 'Not Allowed',
+						},
+					},
+					'Private room the caller is not a member of': {
+						value: {
+							success: false,
+							error: 'not-allowed',
+							errorType: 'Not Allowed',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			roomId: 'The room ID. It is required if the `roomName` is not provided.',
+			roomName: 'The room name.  It is required if the `roomId` is not provided.',
+		},
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ room: IRoom | null }>({
@@ -493,6 +1070,78 @@ API.v1.get(
 API.v1.post(
 	'rooms.createDiscussion',
 	{
+		summary: 'Create Discussion',
+		tags: ['Rooms'],
+		description: `Creates a new discussion for the room. It requires at least one of the following permissions: \`start-discussion\` OR \`start-discussion-other-user\`, AND must be with the following setting enabled: \`Discussion_enabled\`.
+The caller must be a member of the parent room. Apps are exempt from this check.
+
+When **Force end-to-end encryption on private rooms** is enabled, you cannot create a discussion under an unencrypted private room. Make the parent room public or enable encryption on it before creating the discussion.
+
+### Changelog
+| Version | Description                                                                                   |
+| ------- | --------------------------------------------------------------------------------------------- |
+| 9.0.0   | Requires the caller to be a member of the parent room. Apps are exempt.                       |
+| 8.8.0   | Added forced encryption checks for private-room discussions.                                      |
+| 1.0.0   | Added                                                                                         |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						prid: 'GENERAL',
+						t_name: 'Discussion Name',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							discussion: {
+								rid: 'cgk88DHLHexwMaFWh',
+								name: 'WJNEAM7W45wRYitHo',
+								fname: 'Discussion Name',
+								t: 'p',
+								msgs: 0,
+								usersCount: 0,
+								u: {
+									_id: 'rocketchat.internal.admin.test',
+									username: 'rocketchat.internal.admin.test',
+								},
+								topic: 'general',
+								prid: 'GENERAL',
+								ts: '2019-04-03T01:35:32.271Z',
+								ro: false,
+								sysMes: true,
+								default: false,
+								_updatedAt: '2019-04-03T01:35:32.280Z',
+								_id: 'cgk88DHLHexwMaFWh',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Private room encryption is enforced': {
+						value: {
+							success: false,
+							error:
+								'Workspace policy requires all private rooms to be encrypted. To create this discussion, make the parent channel public or enable encryption on it. [error-encrypted-private-rooms-enforced-discussion]',
+							errorType: 'error-encrypted-private-rooms-enforced-discussion',
+						},
+					},
+					'Not a member of the parent room': {
+						value: {
+							success: false,
+							error: 'You must join the room to create a discussion [error-user-not-in-room]',
+							errorType: 'error-user-not-in-room',
+							details: {
+								method: 'DiscussionCreation',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsCreateDiscussionProps,
 		response: {
@@ -531,6 +1180,97 @@ API.v1.post(
 API.v1.get(
 	'rooms.getDiscussions',
 	{
+		summary: 'Get Room Discussions',
+		tags: ['Rooms'],
+		description: `Get all <a href='https://docs.rocket.chat/docs/discussions' target='_blank'>discussions</a> of a room. 
+
+### Changelog
+| Version | Description   |
+| ------- | --------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+| 1.0.0   | Added         |`,
+		examples: {
+			query: {
+				roomName: 'general',
+				roomId: 'dlpfuijw7ej',
+				count: 50,
+				offset: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							discussions: [
+								{
+									_id: '6514d34ea2f73c7460e18cb4',
+									fname: 'test-discussion',
+									_updatedAt: '2023-09-28T01:14:04.275Z',
+									topic: 'general',
+									prid: 'GENERAL',
+									encrypted: false,
+									name: 'M75nSgA3uYsnTbKRu',
+									t: 'c',
+									msgs: 1,
+									usersCount: 1,
+									u: {
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'roxie',
+										name: 'test test',
+									},
+									ts: '2023-09-28T01:13:50.574Z',
+									ro: false,
+									default: false,
+									sysMes: true,
+									lastMessage: {
+										_id: 'pnm4kh84HfncDEZj7',
+										rid: '6514d34ea2f73c7460e18cb4',
+										msg: 'Hi guys , this is for SWE team',
+										ts: '2023-09-28T01:14:04.119Z',
+										u: {
+											_id: 'rbAXPnMktTFbNpwtJ',
+											username: 'roxie',
+											name: 'test test',
+										},
+										_updatedAt: '2023-09-28T01:14:04.233Z',
+										urls: [],
+										mentions: [],
+										channels: [],
+										md: [
+											{
+												type: 'PARAGRAPH',
+												value: [
+													{
+														type: 'PLAIN_TEXT',
+														value: 'Hi guys , this is for SWE team',
+													},
+												],
+											},
+										],
+									},
+									lm: '2023-09-28T01:14:04.119Z',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			roomName: 'The room name.  It is required if the `roomId` is not provided.',
+			roomId: 'The room ID. It is required if the `roomName` is not provided.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
+ * \`fname\`: Sort by discussion name. For example, \`sort={"fname":1}\` (this is the default sorting mechanism).
+ * \`ts\`: Sort by creation timestamp. For example, \`sort={"ts":-1}\`
+ * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\``,
+		},
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ discussions: IRoom[]; count: number; offset: number; total: number }>({
@@ -580,6 +1320,102 @@ API.v1.get(
 API.v1.get(
 	'rooms.images',
 	{
+		summary: 'Get Room Images',
+		tags: ['Rooms'],
+		description: 'Retrieves the images of a room that you are a member of.',
+		examples: {
+			query: {
+				roomId: '654c9d1ca2f73c7460e1918b',
+				startingFromId: '666fdecb4ac1a8e6404ededd',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							files: [
+								{
+									_id: '666fdecb4ac1a8e6404ededd',
+									name: 'oauth-screen.png',
+									size: 78441,
+									type: 'image/png',
+									rid: '6630e42b72f069422b1022c1',
+									userId: 'yuT9xp9eEd6HqB3n8',
+									store: 'GridFS:Uploads',
+									_updatedAt: '2024-06-17T06:59:23.608Z',
+									identify: {
+										format: 'png',
+										size: {
+											width: 1580,
+											height: 884,
+										},
+									},
+									complete: true,
+									etag: 'yvaG9cjz6YRRdMg4L',
+									path: '/file-upload/666fdecb4ac1a8e6404ededd/oauth-screen.png',
+									progress: 1,
+									token: '1888eA0A0B',
+									uploadedAt: '2024-06-17T06:59:23.602Z',
+									uploading: false,
+									url: 'https://pro.writing-demo.dev.rocket.chat/file-upload/666fdecb4ac1a8e6404ededd/oauth-screen.png',
+									typeGroup: 'image',
+								},
+								{
+									_id: '666fddea4ac1a8e6404eded7',
+									name: '11.jpg',
+									size: 83832,
+									type: 'image/jpeg',
+									rid: '6630e42b72f069422b1022c1',
+									userId: 'yuT9xp9eEd6HqB3n8',
+									store: 'GridFS:Uploads',
+									_updatedAt: '2024-06-17T06:55:38.044Z',
+									identify: {
+										format: 'jpeg',
+										size: {
+											width: 839,
+											height: 932,
+										},
+									},
+									complete: true,
+									etag: '3jZf7SJZFCPpf9JK8',
+									path: '/file-upload/666fddea4ac1a8e6404eded7/11.jpg',
+									progress: 1,
+									token: '498bb849C8',
+									uploadedAt: '2024-06-17T06:55:38.029Z',
+									uploading: false,
+									url: 'https://pro.writing-demo.dev.rocket.chat/file-upload/666fddea4ac1a8e6404eded7/11.jpg',
+									typeGroup: 'image',
+								},
+							],
+							count: 50,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid Params': {
+						value: {
+							success: false,
+							error: "must have required property 'roomId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			direction:
+				'`older` (default) returns the starting image and the ones uploaded before it, newest first; `newer` returns the images uploaded after the starting image, oldest first.',
+			roomId: 'The room ID.',
+			startingFromId: 'Filter images using the file ID.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 		authRequired: true,
 		query: isRoomsImagesProps,
 		response: {
@@ -651,6 +1487,78 @@ API.v1.get(
 API.v1.get(
 	'rooms.adminRooms',
 	{
+		summary: 'Get All Room Admins',
+		tags: ['Rooms'],
+		description: `Retrieves all rooms and admin information.
+
+Permission required: \`view-room-administration\`
+
+### Changelog
+| Version | Description  |
+| ------- |--------------|
+| 8.7.0  | Restored \`customFields\` in the response |
+| 2.4.0  | Added         |`,
+		examples: {
+			query: {
+				count: 50,
+				offset: 50,
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							rooms: [
+								{
+									_id: '654c9d1ca2f73c7460e1918b',
+									fname: 'animalGeography',
+									topic: '',
+									broadcast: false,
+									name: 'animalGeography',
+									t: 'p',
+									msgs: 4,
+									usersCount: 1,
+									u: {
+										_id: 'CkCPNcvsvCDfmWLqC',
+										username: 'kim.jane',
+										name: 'kim.jane',
+									},
+									ro: false,
+									default: false,
+									customFields: {
+										department: 'engineering',
+										priority: 'high',
+									},
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
+			types: `The room types. The possible room types are:
+ - \`d\`: Direct messages
+ - \`c\`: Public channel
+ - \`p\`: Private channel
+ - \`discussions\`: Team or channel discussions
+ - \`teams\`: Workspace teams
+ - \`l\`: Livechat
+ - \`v\`: Omnichannel VoIP rooms`,
+			filter: 'The rooms name',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
+ * \`ts\`: Sort by creation timestamp. For example, \`sort={"ts":-1}\`
+ * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\`
+ * \`name\`: Sort by the room name. For example, \`sort={"name":1}\``,
+		},
 		authRequired: true,
 		query: isRoomsAdminRoomsProps,
 		response: {
@@ -697,6 +1605,56 @@ API.v1.get(
 API.v1.get(
 	'rooms.autocomplete.adminRooms',
 	{
+		summary: 'Admin Autocomplete Room Name for Private and Public Rooms',
+		tags: ['Rooms'],
+		description: `List public and private rooms whose names match a given string, excluding <a href="https://docs.rocket.chat/docs/direct-messages" target="_blank">DMs</a>, and <a href="https://docs.rocket.chat/docs/omnichannel" target="_blank">omnichannel rooms</a>. This endpoint is valuable when performing search operations. Only workspace administrators can use it. Any one of the following permissions are required:
+* \`view-room-administration\`
+* \`can-audit\``,
+		examples: {
+			query: {
+				selector: '{"name":"ran"}',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							items: [
+								{
+									_id: '664f0d815df46832f75b1877',
+									fname: 'rangig',
+									name: 'Ch9xkYwGHnsLe7CQR',
+									t: 'c',
+								},
+								{
+									_id: '664f0d525df46832f75b1860',
+									fname: 'rancher',
+									name: 'rancher',
+									t: 'p',
+								},
+								{
+									_id: '6630e94ad2226209149c67e2',
+									fname: 'random',
+									name: 'random',
+									t: 'c',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Selector Param Required': {
+						value: {
+							success: false,
+							error: "The 'selector' param is required",
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			selector: 'The term to be completed. It applies to room name and display name.',
+		},
 		authRequired: true,
 		query: isRoomsAutocompleteAdminRoomsPayload,
 		response: {
@@ -729,6 +1687,50 @@ API.v1.get(
 API.v1.get(
 	'rooms.adminRooms.getRoom',
 	{
+		summary: 'Get Admin of Room',
+		tags: ['Rooms'],
+		description: `Retrieves the admin of a room.
+
+Permission required: \`view-room-administration\`
+
+### Changelog
+| Version | Description     |
+| ------- | --------------- |
+| 8.7.0   | Restored \`customFields\` in the response |
+| 2.4.0   | Added           |`,
+		examples: {
+			query: {
+				rid: '654c9d1ca2f73c7460e1918b',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							_id: 'ukFsHiySDhMkQyyyF',
+							name: 'freightwave',
+							fname: 'freightwave',
+							t: 'p',
+							msgs: 4,
+							usersCount: 1,
+							u: {
+								_id: 'Gd6iymRZBK4C6wqHN',
+								username: 'bruno.raymundo',
+							},
+							ro: false,
+							default: false,
+							customFields: {
+								department: 'engineering',
+								priority: 'high',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			rid: 'The room ID.',
+		},
 		authRequired: true,
 		query: isRoomsAdminRoomsGetRoomProps,
 		response: {
@@ -767,6 +1769,55 @@ API.v1.get(
 API.v1.get(
 	'rooms.autocomplete.channelAndPrivate',
 	{
+		summary: 'Autocomplete Room Name for Private and Public Rooms',
+		tags: ['Rooms'],
+		description:
+			'List the public and private rooms whose names match a given string, excluding <a href="https://docs.rocket.chat/docs/discussions" target="_blank">discussions</a>, <a href="https://docs.rocket.chat/docs/direct-messages" target="_blank">DMs</a>, and <a href="https://docs.rocket.chat/docs/omnichannel" target="_blank">omnichannel rooms</a>. The endpoint is valuable when performing search operations. It returns only rooms that the user belongs to.',
+		examples: {
+			query: {
+				selector: '{"name":"ran"}',
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							items: [
+								{
+									_id: '664f0d525df46832f75b1860',
+									fname: 'rancher',
+									name: 'rancher',
+									t: 'p',
+								},
+								{
+									_id: '6630e94ad2226209149c67e2',
+									fname: 'random',
+									name: 'random',
+									t: 'c',
+								},
+								{
+									_id: '664f148f5df46832f75b18b2',
+									fname: 'ranmowe',
+									name: 'ranmowe',
+									t: 'p',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Selector Param Required': {
+						value: {
+							success: false,
+							error: "The 'selector' param is required",
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			selector: 'The term to be completed. It only applies to room name.',
+		},
 		authRequired: true,
 		query: isRoomsAutoCompleteChannelAndPrivateProps,
 		response: {
@@ -798,6 +1849,58 @@ API.v1.get(
 API.v1.get(
 	'rooms.autocomplete.channelAndPrivate.withPagination',
 	{
+		summary: 'Autocomplete Room Name With Pagination',
+		tags: ['Rooms'],
+		description:
+			'List the public and private rooms whose names match a given string, excluding discussions, DMs, and omnichannel rooms. The endpoint is valuable when performing search operations. It returns only rooms that the user belongs to. This endpoint includes pagination query parameters.',
+		examples: {
+			query: {
+				count: 50,
+				offset: 50,
+				selector: '{"name":"api"}',
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							items: [
+								{
+									_id: '66c82e1e237405fc05fc1ef4',
+									fname: 'api-team',
+									name: 'api-team',
+									t: 'c',
+								},
+								{
+									_id: '66c88dae237405fc05fc1f06',
+									fname: 'api-team2',
+									name: 'api-team2',
+									t: 'p',
+								},
+							],
+							total: 4,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "The 'selector' param is required",
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			query: 'Accepted for compatibility; not used by this endpoint.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			selector: 'The search term to be completed. It only applies to the room name.',
+		},
 		authRequired: true,
 		query: isRoomsAutocompleteChannelAndPrivateWithPaginationProps,
 		response: {
@@ -837,6 +1940,34 @@ API.v1.get(
 API.v1.get(
 	'rooms.autocomplete.availableForTeams',
 	{
+		summary: 'Autocomplete Room Name for Team',
+		tags: ['Rooms'],
+		description: 'Autocompletes room name available for conversion to team.',
+		examples: {
+			query: {
+				name: 'data-loss-prevention',
+			},
+			response: {
+				200: {
+					'Match error': {
+						value: {
+							items: [
+								{
+									_id: 'siyr2oWQJBjQjhLwr',
+									fname: 'try',
+									name: 'try',
+									t: 'c',
+								},
+							],
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			name: 'The name of the room',
+		},
 		authRequired: true,
 		query: isRoomsAutocompleteAvailableForTeamsProps,
 		response: {
@@ -868,6 +1999,76 @@ API.v1.get(
 API.v1.post(
 	'rooms.saveRoomSettings',
 	{
+		summary: 'Save Room Settings',
+		tags: ['Rooms'],
+		description: `Updates the settings of an existing room.
+
+For ABAC-managed rooms, the following guardrails apply:
+
+- Changing \`roomAnnouncement\`, \`roomTopic\`, or \`roomDescription\` is rejected with \`error-action-not-allowed\`.
+- Setting \`default: true\` on an ABAC-managed room is rejected with \`error-action-not-allowed\`.
+- Changing \`roomType\` from \`p\` to \`c\` is rejected with \`error-action-not-allowed\`. The same guard applies to private rooms in ABAC-managed private teams.
+- When \`roomType\` changes to \`c\` (public) and conversion is allowed, existing room ABAC attributes are cleared as part of the conversion.
+
+Permission required: \`edit-room\`
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 8.5.0   | Added ABAC guardrails: announcement, topic, description, default flag, and conversion to public are blocked on ABAC-managed rooms. |
+| 3.13.0  | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						rid: 'JZ8Y2dLfYhsg323Rf',
+						roomName: 'Test-Save-Room',
+						roomDescription: 'This is a test room.',
+					},
+				},
+			},
+			response: {
+				200: {
+					Success: {
+						value: {
+							rid: 'JZ8Y2dLfYhsg323Rf',
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid room': {
+						value: {
+							success: false,
+							error: 'Invalid room [error-invalid-room]',
+							errorType: 'error-invalid-room',
+						},
+					},
+					'ABAC-managed room type conversion blocked': {
+						value: {
+							success: false,
+							error: 'Changing an ABAC managed private room to public is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+							details: {
+								method: 'saveRoomSettings',
+								action: 'Change_Room_Type',
+							},
+						},
+					},
+					'ABAC-managed room default blocked': {
+						value: {
+							success: false,
+							error: 'Setting an ABAC managed room as default is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+							details: {
+								method: 'saveRoomSettings',
+								action: 'Viewing_room_administration',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsSaveRoomSettingsProps,
 		response: {
@@ -903,6 +2104,40 @@ const successResponseSchema = ajv.compile<void>({
 API.v1.post(
 	'rooms.changeArchivationState',
 	{
+		summary: 'Change Room Archive State',
+		tags: ['Rooms'],
+		description: `Archive or unarchive a room. Permissions required:
+* \`archive-room\`: To archive a room.
+* \`unarchive-room\`: To unarchive a room.
+
+### Changelog
+| Version | Description      |
+| ------- | ---------------- |
+| 3.3.0  | Added             |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						rid: 'iu7jtPAhvEeAS5tNq',
+						action: 'archive',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Room': {
+						value: {
+							success: false,
+							error: 'Invalid room [error-invalid-room]',
+							errorType: 'error-invalid-room',
+							details: {
+								method: 'unarchiveRoom',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsChangeArchivationStateProps,
 		response: {
@@ -927,6 +2162,59 @@ API.v1.post(
 API.v1.post(
 	'rooms.export',
 	{
+		summary: 'Export Room',
+		tags: ['Rooms'],
+		description: `Export room messages to a file or email. When exporting to a file, the ZIP file is stored in the \`/tmp\` directory on the Rocket.Chat server, and its details are recorded in the \`rocketchat_user_data_files\` collection in MongoDB.
+
+Permission required: \`mail-messages\`
+
+### Changelog
+
+| Version | Description                          |
+| ------- | ------------------------------------ |
+| 3.8.0   | Added                                |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						rid: 'iu7jtPAhvEeAS5tNq',
+						type: 'file',
+						dateFrom: '2000-01-01',
+						dateTo: '2021-11-25',
+						format: 'html',
+						toUsers: ['test.user'],
+						toEmails: ['test@test.com'],
+						messages: ['yd6NBgNoiWATgDoFt', 'BoCjicj9DdYoMHHeo', 'tajMB3aX3sawFWe8W'],
+						subject: 'Test Subject',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Room ID': {
+						value: {
+							success: false,
+							error: '[error-invalid-room]',
+							errorType: 'error-invalid-room',
+						},
+					},
+					'Invalid Format': {
+						value: {
+							success: false,
+							error: '[error-invalid-format]',
+							errorType: 'error-invalid-format',
+						},
+					},
+					'Invalid Params': {
+						value: {
+							success: false,
+							error: '[error-invalid-params]',
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsExportProps,
 		response: {
@@ -1014,6 +2302,45 @@ API.v1.post(
 API.v1.get(
 	'rooms.isMember',
 	{
+		summary: 'Check Room Member',
+		tags: ['Rooms'],
+		description:
+			'Use this endpoint to check whether or not a user is a member of a specific room. If the user is not a member of the room, an error response (`error-user-not-found`) is returned. You can only get the results for the rooms that you are a member of. Otherwise, you get a forbidden error response.',
+		examples: {
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							isMember: true,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'User not available in room': {
+						value: {
+							success: false,
+							error: 'error-user-not-found',
+						},
+					},
+					'Missing user ID parameter': {
+						value: {
+							success: false,
+							error: `must have required property 'userId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			username: 'Username of the user to check; an alternative to `userId`.',
+			roomId: 'Enter the room ID in which you want to check for the user.',
+			userId:
+				'Enter the user ID that you want to check. Alternatively, you can use the `username` parameter and provide the user name instead of the user ID.',
+		},
 		authRequired: true,
 		query: isRoomsIsMemberProps,
 		response: {
@@ -1057,6 +2384,95 @@ API.v1.get(
 API.v1.get(
 	'rooms.membersOrderedByRole',
 	{
+		summary: 'Get Room Members Ordered by Role',
+		tags: ['Rooms'],
+		description: `Get room members ordered by their roles. This endpoint sorts the members according to their role in the room in the order \`Owners\` > \`Moderators\` > all other members. This can be reversed using the query paramter \`sort={"rolePriority":-1}\`. You need not be a member of the room.
+
+If the room is a broadcast room, you need the \`view-broadcast-member-list\` permission to view the room members.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | Returns \`403\` instead of \`401\` when the caller is not authorized.       |
+| 7.3.0   | Added       |`,
+		examples: {
+			query: {
+				roomId: '66cd971f6fcbb8e8b3cf8e69',
+				roomName: 'test-team',
+				filter: 'user',
+				offset: 50,
+				count: 50,
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							members: [
+								{
+									_id: 'C38WSSzrGd2NCjzqJ',
+									username: 'test.cat',
+									status: 'online',
+									_updatedAt: '2025-01-22T07:49:47.830Z',
+									name: 'test.cat',
+									roles: ['owner'],
+								},
+								{
+									_id: 'P2dgWPPw5veigwcdK',
+									status: 'offline',
+									_updatedAt: '2025-01-22T07:13:19.734Z',
+									name: 'Fun Smith',
+									username: 'fun.smith',
+									roles: ['moderator'],
+								},
+								{
+									_id: 'CNmyTxexxauJ4wrTW',
+									username: 'agent1',
+									status: 'offline',
+									_updatedAt: '2025-01-22T07:32:57.238Z',
+									name: 'agent1',
+								},
+								{
+									_id: 'FSA63o85Poa2EQvAH',
+									status: 'offline',
+									name: 'cat kate',
+									username: 'cat.kate',
+									_updatedAt: '2025-01-22T08:04:12.251Z',
+									roles: ['leader'],
+								},
+							],
+							count: 4,
+							offset: 0,
+							total: 4,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: `must have required property 'roomId'
+ must have required property 'roomName'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
+		parameterDescriptions: {
+			roomId: 'Enter the room ID.',
+			roomName: 'Instead of using the room ID, you can enter the room name.',
+			filter: 'Filter the results by using the text that you want to view.',
+			offset:
+				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			count:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+			sort: `Sort the rooms in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON string. The options are as follows:
+ * \`rolePriority\`: Sort by priority of role (\`Owners\` > \`Moderators\` > all other members). For example, \`sort={"rolePriority":-1}\`
+ * \`username\`: Sort by usernames. For example, \`sort={"username":-1}\``,
+			status: 'Enter the user status for which you want the results. For example, `online`, `away`, `offline`.',
+		},
 		authRequired: true,
 		query: isRoomsMembersOrderedByRoleProps,
 		response: {
@@ -1127,6 +2543,37 @@ API.v1.get(
 API.v1.post(
 	'rooms.muteUser',
 	{
+		summary: 'Mute User in Room',
+		tags: ['Rooms'],
+		description: `Mute a particular user in a room. Permission required: \`mute-user\`. The room becomes read-only for the muted user. They can still view messages but cannot send any until unmuted.
+
+### Changelog
+
+| Version | Description                          |
+| ------- | ------------------------------------ |
+| 6.8.0   | Added                                |`,
+		examples: {
+			response: {
+				400: {
+					'Invalid User': {
+						value: {
+							success: false,
+							error: 'The required "userId" or "username" param provided does not match any users [error-invalid-user]',
+							errorType: 'error-invalid-user',
+						},
+					},
+					'Invalid Params': {
+						value: {
+							success: false,
+							error: `must have required property 'userId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsMuteUnmuteUserProps,
 		response: {
@@ -1151,6 +2598,37 @@ API.v1.post(
 API.v1.post(
 	'rooms.unmuteUser',
 	{
+		summary: 'Unmute User in Room',
+		tags: ['Rooms'],
+		description: `Unmute a particular user in a room. Permission required: \`mute-user\`
+
+### Changelog
+
+| Version | Description                          |
+| ------- | ------------------------------------ |
+| 6.8.0   | Added                                |`,
+		examples: {
+			response: {
+				400: {
+					'Invalid User': {
+						value: {
+							success: false,
+							error: 'The required "userId" or "username" param provided does not match any users [error-invalid-user]',
+							errorType: 'error-invalid-user',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: `must have required property 'userId'
+ must have required property 'username'
+ must match exactly one schema in oneOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsMuteUnmuteUserProps,
 		response: {
@@ -1175,6 +2653,30 @@ API.v1.post(
 API.v1.post(
 	'rooms.open',
 	{
+		summary: 'Open a Room',
+		tags: ['Rooms'],
+		description: `Marks a room as "open" for the user, i.e. removes it from the
+user's list of hidden rooms and puts it back in the sidebar.`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roomId: 'GENERAL',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Missing roomId': {
+						value: {
+							success: false,
+							error: "must have required property 'roomId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsOpenProps,
 		response: {
@@ -1195,6 +2697,71 @@ API.v1.post(
 API.v1.post(
 	'rooms.join',
 	{
+		summary: 'Join a Room',
+		tags: ['Rooms'],
+		description: `Join a room of any type, including public channels, private groups, and discussions. Unlike the <a href='https://docs.rocket.chat/apidocs/join-a-channel' target='_blank'>channels.join</a> endpoint, which only joins public channels, this endpoint applies to all kinds of rooms. 
+
+### Changelog
+| Version      | Description |
+| ------------ | ----------- |
+| 8.6.0   | Added       |`,
+		examples: {
+			body: {
+				'Join by room ID': {
+					value: {
+						roomId: 'ByehQjC44FwMeiLbX',
+						joinCode: '1234',
+					},
+				},
+				'Join by room name': {
+					value: {
+						roomName: 'general',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							room: {
+								_id: 'ByehQjC44FwMeiLbX',
+								name: 'general',
+								fname: 'general',
+								t: 'c',
+								msgs: 8,
+								usersCount: 2,
+								u: {
+									_id: 'rocketchat.internal.admin.test',
+									username: 'rocketchat.internal.admin.test',
+								},
+								ts: '2026-01-16T12:00:04.783Z',
+								ro: false,
+								sysMes: true,
+								default: true,
+								_updatedAt: '2026-01-16T12:06:30.426Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid params': {
+						value: {
+							success: false,
+							error: "Match error: Missing key 'roomId'",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Room not found': {
+						value: {
+							success: false,
+							error: 'The required "roomId" or "roomName" param provided does not match any channel [error-room-not-found]',
+							errorType: 'error-room-not-found',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsJoinProps,
 		response: {
@@ -1226,6 +2793,57 @@ API.v1.post(
 API.v1.post(
 	'rooms.hide',
 	{
+		summary: 'Hide Room',
+		tags: ['Rooms'],
+		description: `Hide rooms without restrictions based on type. You can only hide a room if you have access to it.
+
+### Changelog
+
+| Version | Description                          |
+| ------- | ------------------------------------ |
+|9.0.0   | Returns \`403\` instead of \`401\` when the caller is not authorized.       |
+| 7.4.0   | Added                                |`,
+		examples: {
+			body: {
+				'Request body with roomId': {
+					value: {
+						roomId: '6759dea438288929cff551c',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Example 1': {
+						value: {
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Error due to missing roomId': {
+						value: {
+							success: false,
+							error: "must have required property 'roomId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Room already hidden error': {
+						value: {
+							success: false,
+							error: 'error-room-already-hidden',
+						},
+					},
+				},
+				403: {
+					Forbidden: {
+						value: {
+							success: false,
+							error: 'forbidden',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isRoomsHideProps,
 		response: {
@@ -1426,6 +3044,29 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.media/:rid',
 		{
+			summary: 'Upload Media Files to a Room',
+			tags: ['Rooms'],
+			examples: {
+				params: {
+					rid: '674eca3e43725ce31dd9a2e8',
+				},
+				response: {
+					200: {
+						Example: {
+							value: {
+								file: {
+									_id: '67109d6c25682c7469486008',
+									url: '/file-upload/67109d6c25682c7469486008/Screenshot%202024-10-15%20at%2010.17.39.png',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'The ID of the room where the file will be uploaded.',
+			},
 			authRequired: true,
 			description: 'Attach a file to a room using a required multipart file field and optional content metadata.',
 			bodyContentType: 'multipart/form-data',
@@ -1487,7 +3128,118 @@ export const roomEndpoints = API.v1
 	)
 	.post(
 		'rooms.mediaConfirm/:rid/:fileId',
-		{ authRequired: true, body: mediaConfirmBody, response: { 200: mediaConfirmResponse, ...mediaErrors } },
+		{
+			summary: 'Send Uploaded File to a Room',
+			tags: ['Rooms'],
+			description: `Use this endpoint to send an uploaded file to a room. You can use this endpoint only after calling the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Media Files to a Room</a> endpoint and getting the file ID.
+
+Call it within 24 hours of the upload, using the same user account and room that uploaded the file. Otherwise, the request fails with \`invalid-file\`.
+
+To let clients show files sent together as one message, send the same \`mediaGroupId\` with each of them, and a \`mediaGroupType\` of \`album\` when all are images or \`files\` otherwise.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added the \`mediaGroupId\` and \`mediaGroupType\` body parameters and message fields. |`,
+			examples: {
+				params: {
+					rid: '66cd971f6fcbb8e8b3cf8e69',
+					fileId: '69424442ddfe6ceaf280f93f',
+				},
+				body: {
+					Example: {
+						value: {
+							alias: 'test',
+							avatar: 'https://picsum.photos/200',
+							description: 'file upload description parameter',
+							groupable: false,
+							msg: 'file upload message parameter',
+							customFields: '{"priority": "low"}',
+							emoji: ':one:',
+							tmid: 'ZSnsznbWKqppnRny5',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								message: {
+									_id: '2ZABtFgt89fYYSw3Q',
+									rid: 'GENERAL',
+									ts: '2025-12-17T05:49:55.825Z',
+									msg: '',
+									file: {
+										_id: '69424442ddfe6ceaf280f93f',
+										name: '44.jpg',
+										type: 'image/jpeg',
+										size: 71224,
+										format: 'jpeg',
+									},
+									files: [
+										{
+											_id: '69424442ddfe6ceaf280f93f',
+											name: '44.jpg',
+											type: 'image/jpeg',
+											size: 71224,
+											format: 'jpeg',
+										},
+										{
+											_id: '69424483ddfe6ceaf280f941',
+											name: 'thumb-44.jpg',
+											type: 'image/jpeg',
+											size: 13473,
+											format: 'jpeg',
+										},
+									],
+									attachments: [
+										{
+											title: '44.jpg',
+											title_link: '/file-upload/69424442ddfe6ceaf280f93f/44.jpg',
+											title_link_download: true,
+											image_dimensions: {
+												width: 368,
+												height: 360,
+											},
+											image_preview: '/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQgsW+OGY6OKR5o3hGJfr6n3n5JkvPdSpXal1BmuoReom//Z',
+											image_url: '/file-upload/69424483ddfe6ceaf280f941/44.jpg',
+											image_type: 'image/jpeg',
+											image_size: 71224,
+											type: 'file',
+										},
+									],
+									u: {
+										_id: 'C38WSSzrGd2NCjzqJ',
+										username: 'test.cat',
+										name: 'test cat',
+									},
+									_updatedAt: '2025-12-17T05:49:55.959Z',
+									urls: [],
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: '[invalid-file]',
+								errorType: 'invalid-file',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'The ID of the room where the file will be sent.',
+				fileId:
+					"The file ID you get from the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Files to a Room</a> endpoint.",
+			},
+			authRequired: true,
+			body: mediaConfirmBody,
+			response: { 200: mediaConfirmResponse, ...mediaErrors },
+		},
 		async function action() {
 			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
 				return API.v1.forbidden();
@@ -1532,6 +3284,80 @@ export const roomEndpoints = API.v1
 	.get(
 		'rooms.roles',
 		{
+			summary: 'Get Room Roles',
+			tags: ['Rooms'],
+			description: `Get the list of roles in a specific room. This endpoint returns users with the \`Owner\`, \`Leader\`, and \`Moderator\` room roles. You can refer to the <a href='https://docs.rocket.chat/docs/roles-in-rocketchat' target='_blank'>Roles user guide</a> for more details on roles in Rocket.Chat.
+
+### Changelog
+| Version | Description                          |
+| ------- | ------------------------------------ |
+| 7.10.0   | Added                               |`,
+			examples: {
+				query: {
+					rid: '658282732dd9f928ad989e98',
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								roles: [
+									{
+										_id: '668c75b2b319fc80bf0ed3a1',
+										rid: '658282732dd9f928ad989e98',
+										u: {
+											_id: 'P2dgWPPw5veigwcdK',
+											username: 'jane.doe',
+											name: 'Jane Doe',
+										},
+										roles: ['moderator'],
+									},
+									{
+										_id: '6819edfa30c9c71254e45d18',
+										rid: '658282732dd9f928ad989e98',
+										u: {
+											_id: '74HrDgvTTxT56o8R8',
+											username: 'mary.shelley',
+											name: 'Mary Shelley',
+										},
+										roles: ['leader'],
+									},
+									{
+										_id: '668c7717b319fc80bf0ed3b0',
+										rid: '658282732dd9f928ad989e98',
+										u: {
+											_id: 'qHWhoJwwgk4bwcoNq',
+											username: 'test.user',
+										},
+										roles: ['moderator'],
+									},
+									{
+										_id: '6690c37ab319fc80bf0ed407',
+										rid: '658282732dd9f928ad989e98',
+										u: {
+											_id: 'C38WSSzrGd2NCjzqJ',
+											username: 'test.cat',
+										},
+										roles: ['owner'],
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								errorType: 'error-invalid-params',
+								error: "must have required property 'rid'",
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'Enter the room ID for which you want to view the room roles.',
+			},
 			authRequired: true,
 			query: ajvQuery.compile<{
 				rid: string;
@@ -1578,6 +3404,12 @@ export const roomEndpoints = API.v1
 	.get(
 		'rooms.adminRooms.privateRooms',
 		{
+			summary: 'List Private Rooms as Admin',
+			tags: ['Rooms'],
+			parameterDescriptions: {
+				filter: 'Text used to filter the rooms by name.',
+				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`; defaults to `{"default": -1, "name": 1}`.',
+			},
 			authRequired: true,
 			permissionsRequired: ['view-room-administration'],
 			query: ajvQuery.compile<{
@@ -1645,6 +3477,8 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.invite',
 		{
+			summary: 'Accept or Reject a Federated Room Invite',
+			tags: ['Federation'],
 			authRequired: true,
 			body: isRoomsInviteProps,
 			response: {
@@ -1674,6 +3508,24 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.favorite',
 		{
+			summary: 'Favorite/Unfavourite a Room',
+			tags: ['Rooms'],
+			description: `Mark/Unmark a room as favourite.
+
+### Changelog
+| Version | Description   |
+| ------- | --------------|
+| 0.64.0   | Added        |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							roomId: 'GENERAL',
+							favorite: true,
+						},
+					},
+				},
+			},
 			authRequired: true,
 			body: isRoomsFavoriteProps,
 			response: {
@@ -1706,6 +3558,16 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.leave',
 		{
+			summary: 'Leave Room',
+			tags: ['Rooms'],
+			description: `Leave a room. The following permissions are required:
+* \`leave-c\`: To leave a public room.
+* \`leave-p\`: To leave private room.
+
+### Changelog
+| Version | Description   |
+| ------- | --------------|
+| 0.72.0  | Added         |`,
 			authRequired: true,
 			body: isRoomsLeaveProps,
 			response: {
@@ -1738,6 +3600,8 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.banUser',
 		{
+			summary: 'Ban User from Room',
+			tags: ['Rooms'],
 			authRequired: true,
 			body: isRoomsBanUserProps,
 			response: {
@@ -1766,6 +3630,8 @@ export const roomEndpoints = API.v1
 	.post(
 		'rooms.unbanUser',
 		{
+			summary: 'Unban User from Room',
+			tags: ['Rooms'],
 			authRequired: true,
 			body: isRoomsUnbanUserProps,
 			response: {
@@ -1794,6 +3660,11 @@ export const roomEndpoints = API.v1
 	.get(
 		'rooms.bannedUsers',
 		{
+			summary: 'List Banned Users of a Room',
+			tags: ['Rooms'],
+			parameterDescriptions: {
+				roomId: 'ID of the room whose banned users are listed.',
+			},
 			authRequired: true,
 			query: isRoomsBannedUsersProps,
 			response: {
@@ -1835,6 +3706,120 @@ export const roomEndpoints = API.v1
 	.get(
 		'rooms.history',
 		{
+			summary: 'Get Room History',
+			tags: ['Rooms'],
+			description: `Returns the message history of a room of any type, with cursor-based pagination. Hidden system messages are excluded.
+
+When the **Allow Anonymous Read** (\`Accounts_AllowAnonymousRead\`) setting is enabled, public channels can be read without authentication.
+
+This endpoint replaces the \`loadHistory\`, \`loadNextMessages\`, and \`loadSurroundingMessages\` Realtime API methods, which were removed in 9.0.0.
+
+Permission required: \`preview-c-room\` (only to read a public channel you have not joined)
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.9.0   | Added       |`,
+			examples: {
+				query: {
+					roomId: '6GFJ3tbmHiyHbahmC',
+					count: 20,
+					previous: '1790157600000',
+					next: '1790157900000',
+					aroundId: 'Xq8sLpW3nZr2TmKeA',
+					lastSeen: '2026-09-23T09:00:00.000Z',
+					showThreadMessages: true,
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								messages: [
+									{
+										_id: 'Xq8sLpW3nZr2TmKeA',
+										rid: '6GFJ3tbmHiyHbahmC',
+										msg: 'The release checklist is ready for review.',
+										ts: '2026-09-23T10:05:00.000Z',
+										u: {
+											_id: 'rbAXPnMktTFbNpwtJ',
+											username: 'dana.reyes',
+											name: 'Dana Reyes',
+										},
+										_updatedAt: '2026-09-23T10:05:00.000Z',
+										mentions: [],
+										channels: [],
+									},
+									{
+										_id: 'Bv5nTq7RkWz3YpLcD',
+										rid: '6GFJ3tbmHiyHbahmC',
+										msg: 'Thanks, I will take a look this afternoon.',
+										ts: '2026-09-23T10:00:00.000Z',
+										u: {
+											_id: 'kP3wQz8LmNvT5rXyB',
+											username: 'sam.okafor',
+											name: 'Sam Okafor',
+										},
+										_updatedAt: '2026-09-23T10:00:00.000Z',
+										mentions: [],
+										channels: [],
+									},
+								],
+								cursor: {
+									next: null,
+									previous: '1790157600000',
+								},
+								unreadNotLoaded: 0,
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Cursor Conflict': {
+							value: {
+								success: false,
+								error: 'Only one of "next", "previous" and "aroundId" can be provided [error-cursor-conflict]',
+								errorType: 'error-cursor-conflict',
+							},
+						},
+						'Invalid Cursor': {
+							value: {
+								success: false,
+								error: 'Invalid pagination cursor [error-invalid-cursor]',
+								errorType: 'error-invalid-cursor',
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'forbidden',
+							},
+						},
+					},
+					404: {
+						'Not Found': {
+							value: {
+								success: false,
+								error: 'Resource not found',
+							},
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				roomId: 'The room ID. You must have access to the room.',
+				count:
+					'The number of messages to return. The default is 20. The value is capped by the **Max Record Amount** (`API_Upper_Count_Limit`) setting.',
+				previous:
+					'The `cursor.previous` value from a previous response. Returns the messages older than that position. If `cursor.previous` is `null`, there are no older messages. Cannot be combined with `next` or `aroundId`.',
+				next: 'The `cursor.next` value from a previous response. Returns the messages newer than that position. If `cursor.next` is `null`, there are no newer messages. Cannot be combined with `previous` or `aroundId`.',
+				aroundId:
+					'The ID of a message in the room. It loads messages centered around that message, including the message itself. Use it to jump to a specific message, such as a quoted message or a search result. Cannot be combined with `next` or `previous`.',
+				lastSeen:
+					"An ISO 8601 date-time for the user's last-read position. It does not limit the returned messages. When the oldest returned message is newer than this value, the response includes `firstUnread` and `unreadNotLoaded`.",
+				showThreadMessages: 'Whether to include thread replies that were not also sent to the room. The default is `true`.',
+			},
 			authOrAnonRequired: true,
 			query: isRoomsHistoryProps,
 			response: {

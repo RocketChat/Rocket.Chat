@@ -1,5 +1,6 @@
 import { renderHook, act, createEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { RefCallback } from 'react';
 
 import { useItemListNavigation } from './useItemListNavigation';
 
@@ -21,6 +22,21 @@ afterEach(() => {
 	detachers.splice(0).forEach((detach) => detach());
 	document.body.innerHTML = '';
 });
+
+const attach = (ref: RefCallback<HTMLElement>, list: HTMLElement) => {
+	let cleanup: (() => void) | undefined;
+	act(() => {
+		const returned = ref(list);
+		cleanup = typeof returned === 'function' ? returned : undefined;
+	});
+	const detach = () => {
+		act(() => {
+			cleanup?.();
+		});
+	};
+	detachers.push(detach);
+	return detach;
+};
 
 const createRow = (label: string, { withAction = false } = {}) => {
 	const row = document.createElement('div');
@@ -72,10 +88,9 @@ const setup = ({ rowCount = 3, withAction = false } = {}) => {
 	});
 
 	const { result } = renderHook(() => useItemListNavigation());
-	act(() => result.current(list));
-	detachers.push(() => act(() => result.current(null)));
+	const detach = attach(result.current, list);
 
-	return { before, after, scroller, list, rows, ref: result.current };
+	return { before, after, scroller, list, rows, detach };
 };
 
 const pressKey = (target: HTMLElement, key: string, init: KeyboardEventInit = {}) => {
@@ -135,8 +150,8 @@ describe('arrow keys between rows', () => {
 	});
 
 	it('stops listening when the ref is detached', () => {
-		const { rows, ref } = setup();
-		act(() => ref(null));
+		const { rows, detach } = setup();
+		detach();
 		rows[0].link.focus();
 
 		pressKey(rows[0].link, 'ArrowDown');
@@ -348,8 +363,7 @@ describe('Tab', () => {
 
 		const isTitle = (node: Element) => node.classList.contains('rcx-item-group-title');
 		const { result } = renderHook(() => useItemListNavigation({ isItem: isTitle }));
-		act(() => result.current(list));
-		detachers.push(() => act(() => result.current(null)));
+		attach(result.current, list);
 		title.focus();
 
 		pressKey(title, 'Tab');
@@ -373,8 +387,7 @@ describe('in a row matched as a whole, as a sidebar row is', () => {
 
 		const isSidebarRow = (node: Element) => node.classList.contains('rcx-sidebar-item') || node.classList.contains('rcx-item__link');
 		const { result } = renderHook(() => useItemListNavigation({ isItem: isSidebarRow }));
-		act(() => result.current(list));
-		detachers.push(() => act(() => result.current(null)));
+		attach(result.current, list);
 		action.focus();
 
 		pressKey(action, 'Tab', { shiftKey: true });
@@ -451,11 +464,10 @@ describe('coming back by keyboard', () => {
 	});
 
 	it('lands on the last row first with `enterAtLast`', () => {
-		const { before, list, rows, ref } = setup();
-		act(() => ref(null));
+		const { before, list, rows, detach } = setup();
+		detach();
 		const { result } = renderHook(() => useItemListNavigation({ enterAtLast: true }));
-		act(() => result.current(list));
-		detachers.push(() => act(() => result.current(null)));
+		attach(result.current, list);
 		before.focus();
 
 		mockFocusVisible(rows[0].link);
@@ -467,16 +479,15 @@ describe('coming back by keyboard', () => {
 
 describe('onLeave', () => {
 	it('moves the focus where the list asks when Tab leaves it', () => {
-		const { list, rows, before, ref } = setup();
-		act(() => ref(null));
+		const { list, rows, before, detach } = setup();
+		detach();
 		const onLeave = jest.fn((direction: 'next' | 'previous') => {
 			if (direction === 'previous') return false;
 			before.focus();
 			return true;
 		});
 		const { result } = renderHook(() => useItemListNavigation({ onLeave }));
-		act(() => result.current(list));
-		detachers.push(() => act(() => result.current(null)));
+		attach(result.current, list);
 		rows[0].link.focus();
 
 		const event = pressKey(rows[0].link, 'Tab');
@@ -502,8 +513,7 @@ describe('with a custom `isItem`', () => {
 		document.body.appendChild(list);
 
 		const { result } = renderHook(() => useItemListNavigation({ isItem: isRow }));
-		act(() => result.current(list));
-		detachers.push(() => act(() => result.current(null)));
+		attach(result.current, list);
 		rows[0].focus();
 
 		pressKey(rows[0], 'ArrowDown');
@@ -529,8 +539,7 @@ describe('with a custom `isItem`', () => {
 			list.appendChild(row);
 
 			const { result } = renderHook(() => useItemListNavigation({ isItem: isRow, rowSelector: '[role="listitem"]' }));
-			act(() => result.current(list));
-			detachers.push(() => act(() => result.current(null)));
+			attach(result.current, list);
 
 			return { row, link, actions, after };
 		};

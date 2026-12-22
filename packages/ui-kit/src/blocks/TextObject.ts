@@ -1,4 +1,8 @@
-import type { Markdown } from './text/Markdown.js';
-import type { PlainText } from './text/PlainText.js';
+import * as z from 'zod';
 
-export type TextObject = PlainText | Markdown;
+import { MarkdownSchema } from './text/Markdown.js';
+import { PlainTextSchema } from './text/PlainText.js';
+
+export const TextObjectSchema = z.discriminatedUnion('type', [PlainTextSchema, MarkdownSchema]);
+
+export type TextObject = z.infer<typeof TextObjectSchema>;

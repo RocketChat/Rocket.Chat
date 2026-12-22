@@ -2,7 +2,7 @@ export { refreshMediaDevices } from './devices/mediaDevicesStore.js';
 export { useMediaDevices } from './devices/useMediaDevices.js';
 export { SYSTEM_DEFAULT_DEVICE_ID, deviceGroupsOf, deviceName, isSameDevice, orderDevices } from './devices/deviceLabels.js';
 export { default as DeviceMenu } from './devices/DeviceMenu.js';
-export type { DeviceMenuProps, DeviceMenuChoice, DeviceMenuChoices } from './devices/DeviceMenu.js';
+export type { DeviceMenuProps, DeviceMenuChoice, DeviceMenuChoices, DeviceMenuAction, DeviceMenuRow } from './devices/DeviceMenu.js';
 export { deviceMenuSelection } from './devices/deviceMenuRows.js';
 export { DeviceSelectionProvider, useDeviceSelection } from './devices/DeviceSelectionContext.js';
 export type { DeviceSelection } from './devices/DeviceSelectionContext.js';

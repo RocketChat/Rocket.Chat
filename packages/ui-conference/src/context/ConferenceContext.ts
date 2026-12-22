@@ -11,7 +11,7 @@ import type {
 } from './definitions.js';
 
 /** What the window can show beside the call. */
-export type ConferencePanel = 'members' | 'chat' | 'diagnostics';
+export type ConferencePanel = 'members' | 'chat' | 'diagnostics' | 'backgrounds';
 
 /**
  * One call, as the window that shows it needs to know it.
@@ -76,6 +76,7 @@ export const defaultConferenceContextValue: ConferenceContextValue = {
 		name: '',
 		createdAt: undefined,
 		canRename: false,
+		canAddPeople: true,
 		capabilities: {},
 		placing: false,
 	},
