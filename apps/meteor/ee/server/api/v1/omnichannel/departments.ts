@@ -101,17 +101,6 @@ Gives the number of chat rooms by department. Permission required: \`view-livech
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				start: 'The start date.',
-				end: 'The end date.',
-				answered: 'Whether the chats are answered or not.',
-				departmentId: 'Enter the department ID for which you want the number of chats.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsDepartmentsAmountOfChatsProps,
@@ -196,16 +185,6 @@ Returns average service time (in seconds) for chats by department. Permission re
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the average service time.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsDepartmentsAverageServiceTimeProps,
@@ -284,16 +263,6 @@ Returns the average chat duration of each department. Permission required: \`vie
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the average chat duration.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
@@ -376,16 +345,6 @@ Gives the total service time (in seconds) by department. Permission required: \`
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the total service time.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsDepartmentsTotalServiceTimeProps,
@@ -464,16 +423,6 @@ Gives the average visitor waiting time (in seconds) by department. Permission re
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the average waiting time.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
@@ -557,16 +506,6 @@ Gives the total number of transferred chats by department. Permission required: 
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the total transferred chats.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
@@ -667,16 +606,6 @@ Gives the total number of abandoned chats (rooms) by department. Permission requ
 					},
 				},
 			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the total abandoned chats.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsDepartmentsTotalAbandonedChatsProps,
@@ -759,16 +688,6 @@ Gives the percentage of abandoned chats per department. Permission required: \`v
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				start: 'The start date.',
-				end: 'The end date.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				departmentId: 'Enter the department ID for which you want the percentage of abandoned chats.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],

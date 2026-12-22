@@ -10,11 +10,13 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { addManager, addAgent, removeAgent, removeManager } from '../../../lib/omnichannel/omni-users';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findAgents, findManagers } from './lib/users';
 
@@ -121,20 +123,9 @@ const livechatUsersEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				type: 'The type of user that you want to register. The value can either be `agent` or `manager`.',
-				onlyAvailable:
-					'When set to `true`, it only list agents whose [livechat status](https://docs.rocket.chat/docs/omnichannel-users#edit-agent) (`statusLivechat`) is `available`.',
-				showIdleAgents:
-					'When set to `false`, offline agents will be excluded from the response. This filter does not apply to bots. All bot agents will be returned in the response.',
-				excludeId: 'The ID of a specific agent to exclude from the list.',
-				text: 'Enter the text you want to filter the search result with.',
-			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user that you want to register. The value can either be `agent` or `manager`.'),
+			}),
 			authRequired: true,
 			query: isLivechatUsersManagerGETProps,
 			response: {
@@ -275,9 +266,9 @@ Requests without the required permission return a \`403\` response.
 					},
 				},
 			},
-			parameterDescriptions: {
-				type: 'The type of user that you want to register. The value can either be `agent` or `manager`.',
-			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user that you want to register. The value can either be `agent` or `manager`.'),
+			}),
 			authRequired: true,
 			body: isPOSTLivechatUsersTypeProps,
 			response: {
@@ -368,10 +359,10 @@ Permission required: \`view-livechat-manager\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				type: 'The type of user. The value can either be `agent` or `manager`.',
-				_id: 'The user ID.',
-			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user. The value can either be `agent` or `manager`.'),
+				_id: z.string().describe('The user ID.'),
+			}),
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
@@ -453,10 +444,10 @@ Requests without the required permission return a \`403\` response.
 					},
 				},
 			},
-			parameterDescriptions: {
-				type: 'The type of user. The value can either be `agent` or `manager`.',
-				_id: 'The user ID.',
-			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user. The value can either be `agent` or `manager`.'),
+				_id: z.string().describe('The user ID.'),
+			}),
 			authRequired: true,
 			permissionsRequired: emptyStringArray,
 			response: {

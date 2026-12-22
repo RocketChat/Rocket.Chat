@@ -29,6 +29,9 @@ const permissionListAllSchema = {
 		updatedSince: {
 			type: 'string',
 			nullable: true,
+			description: `Date as ISO string. If you include this parameter, the \`update\` and
+\`remove\` fields in the response will contain only those permissions
+updated and removed since this date and time.`,
 		},
 	},
 	required: [],
@@ -120,11 +123,6 @@ const permissionsEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				updatedSince: `Date as ISO string. If you include this parameter, the \`update\` and
-\`remove\` fields in the response will contain only those permissions
-updated and removed since this date and time.`,
 			},
 			authRequired: true,
 			query: isPermissionsListAll,

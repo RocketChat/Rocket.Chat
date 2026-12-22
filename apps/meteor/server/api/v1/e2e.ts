@@ -74,6 +74,7 @@ const e2eGetUsersOfRoomWithoutKeyParamsGETSchema = {
 	properties: {
 		rid: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 	},
 	additionalProperties: false,
@@ -105,6 +106,8 @@ const E2EFetchUsersWaitingForGroupKeySchema = {
 			items: {
 				type: 'string',
 			},
+			description:
+				'The IDs of the rooms to check. To check several rooms, repeat the parameter, for example `roomIds=wCiXndNp5NqNY3uCc&roomIds=GENERAL`.',
 		},
 	},
 	required: ['roomIds'],
@@ -342,9 +345,6 @@ const e2eEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-			},
 			authRequired: true,
 			query: ise2eGetUsersOfRoomWithoutKeyParamsGET,
 			response: {
@@ -570,10 +570,6 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				roomIds:
-					'The IDs of the rooms to check. To check several rooms, repeat the parameter, for example `roomIds=wCiXndNp5NqNY3uCc&roomIds=GENERAL`.',
 			},
 			authRequired: true,
 			query: isE2EFetchUsersWaitingForGroupKeyProps,

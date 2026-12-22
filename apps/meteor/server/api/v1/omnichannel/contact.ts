@@ -182,9 +182,6 @@ The response does not include the contact's visitor \`token\`.
 					},
 				},
 			},
-			parameterDescriptions: {
-				contactId: 'The contact ID.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isGETOmnichannelContactProps,
@@ -273,11 +270,6 @@ The response does not include the contact's visitor \`token\`.
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				email: "The contact's email address.",
-				phone: "The contact's phone number.",
-				custom: 'The defined custom fields.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
@@ -731,9 +723,6 @@ Required permission: \`view-livechat-contact\`.`,
 					},
 				},
 			},
-			parameterDescriptions: {
-				contactId: "The contact's unique ID.",
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-contact'],
 			query: isGETOmnichannelContactsProps,
@@ -858,15 +847,6 @@ Permission required: \`view-livechat-contact\`.
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				searchText: 'Text to search for in contact details.',
-				unknown: "Filter by contact's unknown status.",
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-contact'],
 			query: isGETOmnichannelContactsSearchProps,
@@ -943,11 +923,6 @@ Permission required: \`view-livechat-contact\`.
 					},
 				},
 			},
-			parameterDescriptions: {
-				contactId: "The contact's unique ID.",
-				email: "The omnichannel contact's email address.",
-				phone: 'Phone number of the omnichannel contact.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-contact'],
 			query: isGETOmnichannelContactsCheckExistenceProps,
@@ -1008,15 +983,6 @@ Permission required: \`view-livechat-contact\`.
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				contactId: "The contact's ID.",
-				source: "The source of the contact's interaction with your organization.",
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-contact-history'],
@@ -1111,9 +1077,6 @@ Permission required: \`view-livechat-contact\`.
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				contactId: "The contact's ID.",
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-contact'],

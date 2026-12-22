@@ -7,7 +7,12 @@ export type UsersRequestDataDownloadParamsGET = {
 const UsersRequestDataDownloadParamsGetSchema = {
 	type: 'object',
 	properties: {
-		fullExport: { type: 'string', enum: ['true', 'false'], nullable: true },
+		fullExport: {
+			type: 'string',
+			enum: ['true', 'false'],
+			nullable: true,
+			description: 'Whether you want a full export or not. By default, the value is false.',
+		},
 	},
 	additionalProperties: false,
 };

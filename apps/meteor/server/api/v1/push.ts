@@ -441,9 +441,6 @@ const pushGetInfoEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				id: 'The message ID.',
-			},
 			authRequired: true,
 			query: isPushGetProps,
 			response: {

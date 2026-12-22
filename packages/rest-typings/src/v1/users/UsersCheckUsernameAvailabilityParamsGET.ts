@@ -10,6 +10,7 @@ const UsersCheckUsernameAvailabilityParamsGETSchema = {
 	properties: {
 		username: {
 			type: 'string',
+			description: 'The username to check for availability',
 		},
 	},
 	required: ['username'],

@@ -256,7 +256,15 @@ export type DocumentedOptions = TypedOptions & {
  * Documentation-only options, left out of the endpoint types callers see: they say nothing about the
  * request or the response, and hundreds of them weigh the type graph down.
  */
-export type RouteDocumentationKeys = 'summary' | 'description' | 'tags' | 'examples' | 'parameterDescriptions';
+export type RouteDocumentationKeys =
+	| 'summary'
+	| 'description'
+	| 'tags'
+	| 'examples'
+	| 'params'
+	| 'querySchema'
+	| 'alternativeBodySchemas'
+	| 'security';
 
 export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> = {
 	readonly logger: Logger;

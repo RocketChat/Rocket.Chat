@@ -26,6 +26,7 @@ import { CloudOfflineLicenseError } from '../../../../lib/errors/CloudOfflineLic
 import { Info } from '../../../../rocketchat.info';
 import { API } from '../../../../server/api';
 import type { APIClass } from '../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../server/api/lib/documentedParameters';
 import { getUploadFormData } from '../../../../server/api/lib/getUploadFormData';
 import { loggerMiddleware } from '../../../../server/api/v1/middlewares/logger';
 import { metricsMiddleware } from '../../../../server/api/v1/middlewares/metrics';
@@ -425,15 +426,17 @@ export class AppsRestApi {
 			{
 				summary: 'Get Incompatible App Modal URL',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					action: 'Action the incompatibility notice is for; used as the last segment of the returned URL.',
-					appId: 'ID of the incompatible app.',
-					appVersion: 'Version of the incompatible app.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/incompatibleModal'>>>({
 					type: 'object',
-					properties: { action: { type: 'string' }, appId: { type: 'string' }, appVersion: { type: 'string' } },
+					properties: {
+						action: {
+							type: 'string',
+							description: 'Action the incompatibility notice is for; used as the last segment of the returned URL.',
+						},
+						appId: { type: 'string', description: 'ID of the incompatible app.' },
+						appVersion: { type: 'string', description: 'Version of the incompatible app.' },
+					},
 					additionalProperties: true,
 				}),
 				response: {
@@ -458,13 +461,15 @@ export class AppsRestApi {
 			{
 				summary: 'List Marketplace Apps',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					isAdminUser: 'Set to `false` to list the Marketplace apps as an end user instead of an administrator.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/marketplace'>>>({
 					type: 'object',
-					properties: { isAdminUser: { type: 'string' } },
+					properties: {
+						isAdminUser: {
+							type: 'string',
+							description: 'Set to `false` to list the Marketplace apps as an end user instead of an administrator.',
+						},
+					},
 					additionalProperties: true,
 				}),
 				response: {
@@ -541,19 +546,21 @@ export class AppsRestApi {
 			{
 				summary: 'Build Marketplace URL',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					appId: 'ID of the app to buy or subscribe to.',
-					details:
-						'Set to `true` to link to the subscription details page instead of the plain subscription page; ignored when `purchaseType` is `buy`.',
-					purchaseType: 'Kind of purchase, either `buy` or `subscription`.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalUrl'>>>({
 					type: 'object',
 					properties: {
-						purchaseType: { type: 'string', enum: ['buy', 'subscription'] },
-						appId: { type: 'string' },
-						details: { type: 'string' },
+						purchaseType: {
+							type: 'string',
+							enum: ['buy', 'subscription'],
+							description: 'Kind of purchase, either `buy` or `subscription`.',
+						},
+						appId: { type: 'string', description: 'ID of the app to buy or subscribe to.' },
+						details: {
+							type: 'string',
+							description:
+								'Set to `true` to link to the subscription details page instead of the plain subscription page; ignored when `purchaseType` is `buy`.',
+						},
 					},
 					required: ['purchaseType'],
 					additionalProperties: true,
@@ -591,13 +598,15 @@ export class AppsRestApi {
 			{
 				summary: 'List Installed Apps',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					includeClusterStatus: 'Set to `true` to include the status of each app on every server instance of the cluster.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/installed'>>>({
 					type: 'object',
-					properties: { includeClusterStatus: { type: 'string' } },
+					properties: {
+						includeClusterStatus: {
+							type: 'string',
+							description: 'Set to `true` to include the status of each app on every server instance of the cluster.',
+						},
+					},
 					additionalProperties: true,
 				}),
 				response: {
@@ -830,13 +839,10 @@ export class AppsRestApi {
 			{
 				summary: 'Build App Request URL',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					appId: 'ID of the app the access request URL is built for.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/buildExternalAppRequest'>>>({
 					type: 'object',
-					properties: { appId: { type: 'string', minLength: 1 } },
+					properties: { appId: { type: 'string', minLength: 1, description: 'ID of the app the access request URL is built for.' } },
 					required: ['appId'],
 					additionalProperties: true,
 				}),
@@ -981,9 +987,7 @@ export class AppsRestApi {
 			{
 				summary: 'List Apps in a Bundle',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the Marketplace bundle whose apps are listed.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the Marketplace bundle whose apps are listed.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1074,22 +1078,15 @@ export class AppsRestApi {
 			{
 				summary: 'List App Requests',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					appId: 'Only lists requests made for this app.',
-					limit: 'Maximum number of requests to return; defaults to 25.',
-					offset: 'Number of requests to skip; defaults to 0.',
-					q: 'Search text forwarded to the Marketplace to filter the requests.',
-					sort: 'Sort expression forwarded to the Marketplace to order the requests.',
-				},
 				authRequired: true,
 				query: ajvQuery.compile<Partial<OperationParams<'GET', '/apps/app-request'>>>({
 					type: 'object',
 					properties: {
-						appId: { type: 'string' },
-						q: { type: 'string' },
-						sort: { type: 'string' },
-						limit: { type: 'string' },
-						offset: { type: 'string' },
+						appId: { type: 'string', description: 'Only lists requests made for this app.' },
+						q: { type: 'string', description: 'Search text forwarded to the Marketplace to filter the requests.' },
+						sort: { type: 'string', description: 'Sort expression forwarded to the Marketplace to order the requests.' },
+						limit: { type: 'string', description: 'Maximum number of requests to return; defaults to 25.' },
+						offset: { type: 'string', description: 'Number of requests to skip; defaults to 0.' },
 					},
 					additionalProperties: true,
 				}),
@@ -1280,25 +1277,28 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Info',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					appVersion:
-						'Version string sent to the Marketplace as `appVersion` when looking up the latest release; only used together with `marketplace` and `update`.',
-					id: 'ID of the app.',
-					marketplace:
-						'When set together with `version`, or with `update` and `appVersion`, the app is fetched from the Marketplace instead of the installed apps.',
-					update: 'When set together with `marketplace` and `appVersion`, returns the latest Marketplace release of the app.',
-					version: 'Marketplace version of the app to fetch; only used together with `marketplace`.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the app.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
 				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>({
 					type: 'object',
 					properties: {
-						marketplace: { type: 'string' },
-						version: { type: 'string' },
-						appVersion: { type: 'string' },
-						update: { type: 'string' },
+						marketplace: {
+							type: 'string',
+							description:
+								'When set together with `version`, or with `update` and `appVersion`, the app is fetched from the Marketplace instead of the installed apps.',
+						},
+						version: { type: 'string', description: 'Marketplace version of the app to fetch; only used together with `marketplace`.' },
+						appVersion: {
+							type: 'string',
+							description:
+								'Version string sent to the Marketplace as `appVersion` when looking up the latest release; only used together with `marketplace` and `update`.',
+						},
+						update: {
+							type: 'string',
+							description: 'When set together with `marketplace` and `appVersion`, returns the latest Marketplace release of the app.',
+						},
 					},
 					additionalProperties: true,
 				}),
@@ -1386,9 +1386,7 @@ export class AppsRestApi {
 			{
 				summary: 'Update an App',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app to update.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app to update.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -1547,9 +1545,7 @@ export class AppsRestApi {
 			{
 				summary: 'Uninstall an App',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the app to uninstall.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the app to uninstall.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				applyMeteorContext: true,
@@ -1589,9 +1585,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Versions',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the app whose Marketplace versions are listed.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the app whose Marketplace versions are listed.') }),
 				authRequired: true,
 				response: {
 					200: appListResponse,
@@ -1642,9 +1636,7 @@ export class AppsRestApi {
 			{
 				summary: 'Sync an App with the Marketplace',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the app to sync with the Marketplace.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the app to sync with the Marketplace.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1704,9 +1696,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Icon',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose icon is returned.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose icon is returned.') }),
 				authRequired: false,
 				response: {
 					200: iconResponse,
@@ -1746,9 +1736,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Screenshots',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the app whose Marketplace screenshots are returned.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the app whose Marketplace screenshots are returned.') }),
 				authRequired: false,
 				response: {
 					200: screenshotsResponse,
@@ -1784,9 +1772,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Languages',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose translations are returned.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose translations are returned.') }),
 				authRequired: false,
 				response: {
 					200: appLanguagesResponse,
@@ -1811,9 +1797,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Settings',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose settings are returned.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose settings are returned.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1846,9 +1830,7 @@ export class AppsRestApi {
 			{
 				summary: 'Update App Settings',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose settings are updated.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose settings are updated.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/settings'>>({
@@ -1894,10 +1876,10 @@ export class AppsRestApi {
 			{
 				summary: 'Get an App Setting',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app.',
-					settingId: 'ID of the app setting to return.',
-				},
+				params: documentedParameters({
+					id: z.string().describe('ID of the installed app.'),
+					settingId: z.string().describe('ID of the app setting to return.'),
+				}),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -1930,10 +1912,10 @@ export class AppsRestApi {
 			{
 				summary: 'Update an App Setting',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app.',
-					settingId: 'ID of the app setting to update.',
-				},
+				params: documentedParameters({
+					id: z.string().describe('ID of the installed app.'),
+					settingId: z.string().describe('ID of the app setting to update.'),
+				}),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/settings/:settingId'>>({
@@ -1972,9 +1954,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App APIs',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose registered APIs are listed.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose registered APIs are listed.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -2001,9 +1981,7 @@ export class AppsRestApi {
 			{
 				summary: 'Get App Status',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose status is returned.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose status is returned.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				response: {
@@ -2041,9 +2019,7 @@ export class AppsRestApi {
 			{
 				summary: 'Update App Status',
 				tags: ['Apps'],
-				parameterDescriptions: {
-					id: 'ID of the installed app whose status is changed.',
-				},
+				params: documentedParameters({ id: z.string().describe('ID of the installed app whose status is changed.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
 				body: ajv.compile<OperationParams<'POST', '/apps/:id/status'>>({
