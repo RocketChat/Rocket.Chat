@@ -69,7 +69,7 @@ const clipFrame = {
 	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
-	minHeight: 'auto',
+	minHeight: 0,
 	render: 'div',
 } as const;
 

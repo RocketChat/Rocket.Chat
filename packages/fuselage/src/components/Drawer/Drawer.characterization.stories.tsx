@@ -148,6 +148,43 @@ export const ClosedLeavesTheTabOrder: Story = {
 	},
 };
 
+const Scrolling = ({ type }: { type: DrawerProps['type'] }) => (
+	<div style={{ position: 'relative', display: 'flex', height: 300 }}>
+		<Drawer type={type} role='navigation' open aria-label='Navigation'>
+			<div data-testid='scroller' style={{ width: 200, height: '100%', overflowY: 'auto' }}>
+				<div style={{ height: 1000 }} />
+			</div>
+		</Drawer>
+	</div>
+);
+
+const expectContentScrollsInside = async (canvasElement: HTMLElement) => {
+	// jsdom lays nothing out
+	if (isJsdom()) {
+		return;
+	}
+
+	const drawer = canvasElement.querySelector<HTMLElement>('.rcx-drawer');
+	const scroller = within(canvasElement).getByTestId('scroller');
+	if (!drawer) {
+		throw new Error('The drawer renders an element of class rcx-drawer');
+	}
+
+	// Content taller than the drawer gets the drawer's height and scrolls, instead of being cut off below it
+	await expect(scroller.clientHeight).toBe(drawer.clientHeight);
+	await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+};
+
+export const InlineContentScrollsInside: Story = {
+	render: () => <Scrolling type='inline' />,
+	play: async ({ canvasElement }) => expectContentScrollsInside(canvasElement),
+};
+
+export const OverlayContentScrollsInside: Story = {
+	render: () => <Scrolling type='overlay' />,
+	play: async ({ canvasElement }) => expectContentScrollsInside(canvasElement),
+};
+
 export const Forwarding: Story = {
 	render: () => (
 		<div style={{ position: 'relative', display: 'flex', height: 300 }}>

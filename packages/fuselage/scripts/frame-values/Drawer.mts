@@ -46,8 +46,9 @@ const generate = () => {
 		'overlay-end': { ...overlay, justifyContent: 'start', insetInlineEnd: 0 },
 	};
 
-	// The column's only cell: it may get narrower than the panel, which then overflows it
-	const clip = webDefaults({ render: 'div', display: 'flex', minWidth: 0 });
+	// The column's only cell: it may get narrower than the panel, which then overflows it, and it is never taller than
+	// the drawer, so what the panel holds scrolls inside it
+	const clip = webDefaults({ render: 'div', display: 'flex', minWidth: 0, minHeight: 0 });
 
 	const clipPositions = { start: { justifyContent: 'flex-end' }, end: { justifyContent: 'flex-start' } };
 
