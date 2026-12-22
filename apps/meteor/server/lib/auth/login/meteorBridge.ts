@@ -1,0 +1,18 @@
+// Meteor's accounts code still runs the login methods, so its hooks hand every attempt and logout to Rocket.Chat's.
+import type { IUser } from '@rocket.chat/core-typings';
+import { Accounts } from 'meteor/accounts-base';
+
+import type { ILoginAttempt } from '../ILoginAttempt';
+import type { LoginConnection } from './hooks';
+import { runOnLogin, runOnLoginFailure, runOnLogout, validateLogin } from './hooks';
+
+Accounts.validateLoginAttempt(async ({ connection, ...attempt }: ILoginAttempt) => {
+	const before = attempt.error;
+	await validateLogin(connection, attempt);
+	// oxlint-disable-next-line typescript/only-throw-error -- validators may throw any value, and Meteor records whatever is thrown
+	if (attempt.error !== before) throw attempt.error;
+	return attempt.allowed;
+});
+Accounts.onLogin(({ connection, ...attempt }: ILoginAttempt) => runOnLogin(connection, attempt));
+Accounts.onLoginFailure(({ connection, ...attempt }: ILoginAttempt) => runOnLoginFailure(connection, attempt));
+Accounts.onLogout(({ user, connection }: { user?: IUser; connection: LoginConnection }) => runOnLogout(connection, user?._id, user));

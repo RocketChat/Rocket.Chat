@@ -1,7 +1,7 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import type { IUser } from '@rocket.chat/core-typings';
-import { Accounts } from 'meteor/accounts-base';
 
+import { loginHooks } from '../lib/auth/login/hooks';
 import { afterLogoutCleanUpCallback } from '../lib/callbacks/afterLogoutCleanUpCallback';
 
 export const runUserLogoutCleanUp = async (user: IUser): Promise<void> => {
@@ -12,7 +12,7 @@ export const runUserLogoutCleanUp = async (user: IUser): Promise<void> => {
 	await Apps.self?.triggerEvent(AppEvents.IPostUserLoggedOut, user);
 };
 
-Accounts.onLogout(async ({ user }: { user?: IUser }) => {
+loginHooks.onLogout(async ({ user }) => {
 	if (!user) {
 		return;
 	}

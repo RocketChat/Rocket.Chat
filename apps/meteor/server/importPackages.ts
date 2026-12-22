@@ -85,4 +85,5 @@ import './lib/notifications/core';
 import './lib/messaging/reactions/setReaction';
 import './lib/omnichannel';
 import './hooks/auth/login';
+import './lib/auth/login/meteorBridge';
 import './lib/auth/startup';

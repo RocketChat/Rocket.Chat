@@ -1,0 +1,83 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
+import type { DistributiveOmit, IMethodConnection, IUser } from '@rocket.chat/core-typings';
+import { Users } from '@rocket.chat/models';
+import EJSON from 'ejson';
+
+import { reportException } from '../../error-handler/reportException';
+import type { ILoginAttempt } from '../ILoginAttempt';
+
+export type LoginConnection = IMethodConnection;
+
+export type Attempt = DistributiveOmit<ILoginAttempt, 'connection'>;
+
+type AttemptCallback = (attempt: ILoginAttempt) => unknown;
+
+type LogoutCallback = (info: { user?: IUser; connection: LoginConnection }) => unknown;
+
+const validators: AttemptCallback[] = [];
+const loginCallbacks: AttemptCallback[] = [];
+const loginFailureCallbacks: AttemptCallback[] = [];
+const logoutCallbacks: LogoutCallback[] = [];
+
+export const loginHooks = {
+	validateLoginAttempt: (callback: AttemptCallback) => void validators.push(callback),
+	onLogin: (callback: AttemptCallback) => void loginCallbacks.push(callback),
+	onLoginFailure: (callback: AttemptCallback) => void loginFailureCallbacks.push(callback),
+	onLogout: (callback: LogoutCallback) => void logoutCallbacks.push(callback),
+};
+
+const withConnection = (connection: LoginConnection, attempt: Attempt): ILoginAttempt => ({ ...EJSON.clone(attempt), connection });
+
+const runReportingErrors = async (name: string, run: () => unknown): Promise<void> => {
+	try {
+		await run();
+	} catch (error) {
+		reportException(`Exception in ${name} callback`, error);
+	}
+};
+
+/**
+ * Runs every validator on the attempt, rejecting it when one throws or returns a falsy value.
+ */
+export const validateLogin = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
+	for (const validator of validators) {
+		try {
+			if (await validator(withConnection(connection, attempt))) {
+				continue;
+			}
+		} catch (error) {
+			attempt.allowed = false;
+			attempt.error = error as ClientSafeError;
+			continue;
+		}
+		attempt.allowed = false;
+		attempt.error ||= new ClientSafeError(403, 'Login forbidden');
+	}
+};
+
+export const runOnLogin = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
+	for (const callback of loginCallbacks) {
+		await runReportingErrors('onLogin', () => callback(withConnection(connection, attempt)));
+	}
+};
+
+export const runOnLoginFailure = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
+	for (const callback of loginFailureCallbacks) {
+		await runReportingErrors('onLoginFailure', () => callback(withConnection(connection, attempt)));
+	}
+};
+
+/**
+ * Tells the logout callbacks who logged out, without waiting for them.
+ */
+export const runOnLogout = async (connection: LoginConnection, userId?: string | null, user?: IUser): Promise<void> => {
+	if (!logoutCallbacks.length) {
+		return;
+	}
+	if (!user && userId) {
+		user = (await Users.findOneById(userId)) ?? undefined;
+	}
+	for (const callback of logoutCallbacks) {
+		void runReportingErrors('onLogout', () => callback({ user, connection }));
+	}
+};

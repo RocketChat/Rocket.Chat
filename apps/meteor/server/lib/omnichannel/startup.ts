@@ -1,14 +1,13 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, isOmnichannelRoom } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { LivechatContacts, LivechatRooms } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { validateEmail, wrapExceptions } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
 
 import { maybeMigrateLivechatRoom } from '../../api/lib/maybeMigrateLivechatRoom';
 import { settings } from '../../settings';
+import { loginHooks } from '../auth/login/hooks';
 import { hasPermissionAsync } from '../authorization/hasPermission';
 import { callbacks } from '../callbacks';
 import { beforeLeaveRoomCallback } from '../callbacks/beforeLeaveRoomCallback';
@@ -128,7 +127,7 @@ export const startOmnichannel = async (): Promise<void> => {
 	);
 
 	// Remove when accounts.onLogout is async
-	Accounts.onLogout(({ user }: { user?: IUser }) => {
+	loginHooks.onLogout(({ user }) => {
 		if (!user?.roles?.includes('livechat-agent') || user?.roles?.includes('bot')) {
 			return;
 		}

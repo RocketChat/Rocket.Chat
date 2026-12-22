@@ -12,7 +12,7 @@ describe('logMethodCallError', () => {
 	let logMethodCallError: (method: string, err: unknown) => void;
 
 	before(async () => {
-		mock.module('../../lib/error-handler/RocketChat.ErrorHandler', {
+		mock.module('../../lib/error-handler/reportException', {
 			exports: { reportException: reportExceptionMock },
 		});
 		mock.module('../../lib/logger/system', {
