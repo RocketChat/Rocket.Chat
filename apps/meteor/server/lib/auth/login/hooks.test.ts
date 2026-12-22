@@ -49,6 +49,7 @@ describe('login hooks', () => {
 		await hooks.validateLogin(connection, attempt);
 
 		validators.forEach((validator) => expect(validator.calledOnce).to.be.true);
+		sinon.assert.callOrder(...validators);
 		expect(attempt.allowed).to.be.false;
 		expect(attempt.error).to.equal(last);
 	});

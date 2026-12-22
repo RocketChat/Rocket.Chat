@@ -9,7 +9,7 @@ import { runOnLogin, runOnLoginFailure, runOnLogout, validateLogin } from './hoo
 Accounts.validateLoginAttempt(async ({ connection, ...attempt }: ILoginAttempt) => {
 	const before = attempt.error;
 	await validateLogin(connection, attempt);
-	// oxlint-disable-next-line typescript/only-throw-error -- validators may throw any value, and Meteor records whatever is thrown
+	// oxlint-disable-next-line typescript/only-throw-error -- validators may throw any value, though none of ours throws a falsy one
 	if (attempt.error !== before) throw attempt.error;
 	return attempt.allowed;
 });

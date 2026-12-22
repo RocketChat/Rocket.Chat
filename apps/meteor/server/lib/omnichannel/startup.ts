@@ -126,7 +126,6 @@ export const startOmnichannel = async (): Promise<void> => {
 			: undefined,
 	);
 
-	// Remove when accounts.onLogout is async
 	loginHooks.onLogout(({ user }) => {
 		if (!user?.roles?.includes('livechat-agent') || user?.roles?.includes('bot')) {
 			return;
