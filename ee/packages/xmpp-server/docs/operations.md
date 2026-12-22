@@ -39,6 +39,8 @@ Do not change or clear it.
   restarts at once and every open S2S connection is dropped. Reordering, re-casing or
   repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
+- **License loses `xmpp-federation`**: the listener stops at once. When Rocket.Chat was down as
+  it happened, for example restarted with another license, it stops within about a minute.
 - **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
   The read is retried at intervals that grow to at most a minute; each failure logs
   `Failed to read native XMPP server configuration`. A change made meanwhile, such as

@@ -58,6 +58,8 @@ const HOSTED_ROOM_PROJECTION = { _id: 1, t: 1, u: 1, topic: 1, xmppFederation: 1
 
 const RECHECK_FIRST_MS = 1_000;
 const RECHECK_MAX_MS = 60_000;
+/** How often a running server confirms its license. */
+const LICENSE_CHECK_MS = 30_000;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
 
@@ -176,6 +178,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private stopRequested = false;
 
+	private licenseCheck: NodeJS.Timeout | undefined;
+
+	private licenseWasMissing = false;
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -220,11 +226,14 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	override async started(): Promise<void> {
 		this.stopRequested = false;
+		clearInterval(this.licenseCheck);
+		this.licenseCheck = setInterval(() => void this.checkLicense(), LICENSE_CHECK_MS).unref();
 		await this.reconfigure();
 	}
 
 	override async stopped(): Promise<void> {
 		this.stopRequested = true;
+		clearInterval(this.licenseCheck);
 		await this.stopServer();
 		await this.reconfiguring;
 		this.scheduleRecheck(false);
@@ -277,6 +286,22 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const delayMs = this.recheckMs;
 		this.recheckMs = Math.min(delayMs * 2, RECHECK_MAX_MS);
 		this.recheck = setTimeout(() => void this.reconfigure(), delayMs);
+	}
+
+	/** Stops a running server whose license lost the module with no `license.module` event to say so (configuration-and-lifecycle R15). */
+	private async checkLicense(): Promise<void> {
+		// Only an explicit `false` counts: anything else is a license that could not be read
+		const granted: unknown = this.isRunning() ? await License.hasModule('xmpp-federation').catch(() => undefined) : undefined;
+		if (granted !== false) {
+			this.licenseWasMissing = false;
+			return;
+		}
+		if (!this.licenseWasMissing) {
+			this.licenseWasMissing = true;
+			return;
+		}
+		this.licenseWasMissing = false;
+		await this.reconfigure();
 	}
 
 	private async applyConfiguration(config: XMPPServerConfiguration): Promise<void> {

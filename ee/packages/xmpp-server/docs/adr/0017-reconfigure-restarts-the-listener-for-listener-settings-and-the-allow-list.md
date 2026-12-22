@@ -1,6 +1,6 @@
 # Reconfiguration restarts the listener only when a listener setting or the allow list changed
 
-- **Status:** accepted
+- **Status:** superseded by 0019
 - **Date:** 2026-12
 - **Scope:** `src/service/XMPPServerService.ts` (`reconfigure`, `scheduleRecheck`, `stopped`, `applyConfiguration`, `fingerprintOf`), `src/service/configuration.ts`
 

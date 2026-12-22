@@ -154,6 +154,67 @@ describe('XMPPServerService lifecycle', () => {
 		expect(service.isRunning()).toBe(false);
 	});
 
+	describe('once the license stops granting the module without an event', () => {
+		const LICENSE_CHECK_MS = 30_000;
+
+		beforeEach(async () => {
+			jest.useFakeTimers({
+				doNotFake: [
+					'Date',
+					'hrtime',
+					'nextTick',
+					'performance',
+					'queueMicrotask',
+					'setImmediate',
+					'clearImmediate',
+					'setTimeout',
+					'clearTimeout',
+				],
+			});
+			settings.set('XMPP_Server_Enabled', true);
+			hasModule.mockResolvedValue(true);
+			await service.started();
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		const passLicenseCheck = async () => {
+			jest.advanceTimersByTime(LICENSE_CHECK_MS);
+			await sleep(200);
+		};
+
+		it('stops after two checks in a row (configuration-and-lifecycle R15)', async () => {
+			hasModule.mockResolvedValue(false);
+
+			await passLicenseCheck();
+			expect(service.isRunning()).toBe(true);
+
+			await passLicenseCheck();
+			expect(service.isRunning()).toBe(false);
+		});
+
+		it('keeps running when the license is back by the next check, as while Rocket.Chat restarts (configuration-and-lifecycle R15)', async () => {
+			hasModule.mockResolvedValueOnce(false).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+			await passLicenseCheck();
+			await passLicenseCheck();
+			await passLicenseCheck();
+
+			expect(service.isRunning()).toBe(true);
+		});
+
+		it('keeps running while the license cannot be read (configuration-and-lifecycle R15)', async () => {
+			hasModule.mockResolvedValueOnce(new Error('method-not-available') as unknown as boolean);
+			await passLicenseCheck();
+			hasModule.mockRejectedValueOnce(new Error('license service unavailable'));
+			await passLicenseCheck();
+
+			expect(service.isRunning()).toBe(true);
+		});
+	});
+
 	it('keeps reading after a failed read of the license (configuration-and-lifecycle R14)', async () => {
 		settings.set('XMPP_Server_Enabled', true);
 		hasModule.mockRejectedValueOnce(new Error('license service unavailable')).mockResolvedValue(true);

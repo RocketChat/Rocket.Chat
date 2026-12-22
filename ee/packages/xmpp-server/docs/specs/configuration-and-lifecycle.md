@@ -1,7 +1,7 @@
 ---
 status: implemented
 standards: []
-adrs: [0002, 0004, 0012, 0017]
+adrs: [0002, 0004, 0012, 0019]
 code:
   [
     src/config.ts,
@@ -57,7 +57,7 @@ under load.
 - **R5** The service applies its configuration on start and again on every `watch.settings`
   event for an `XMPP_Server_*` key and every `license.module` event for
   `xmpp-federation`.
-  Applications are serialized ([ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)).
+  Applications are serialized ([ADR 0019](../adr/0019-a-running-server-confirms-its-license-on-a-timer.md)).
 - **R6** A change to the domain, port, MUC subdomain, certificate, key or the entries of the
   allow list stops the server and starts a new one; reordering, re-casing or repeating
   entries is not a change. Any other change to a running server is applied without a restart.
@@ -74,6 +74,11 @@ under load.
   again, at intervals that grow to at most a minute. A license installed while the service
   is still starting, whose `license.module` event does not reach it, enables the server
   within a minute. Once the service has stopped it reads nothing more and starts no server.
+- **R15** While the server runs, the service checks every 30 seconds that the license still
+  has the `xmpp-federation` module, and stops the server when two checks in a row find it
+  missing. This covers a module lost while Rocket.Chat was down, which no `license.module`
+  event announces. A single miss stops nothing, since Rocket.Chat answers before it has
+  loaded its license when it starts; a check that cannot read the license counts as neither.
 
 **Microservice**
 
