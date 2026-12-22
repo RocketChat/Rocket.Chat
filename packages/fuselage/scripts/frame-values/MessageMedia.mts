@@ -23,7 +23,6 @@ const generateTile = () =>
 			minHeight: 0,
 			render: 'div',
 			position: 'relative',
-			overflow: 'hidden',
 			width: percent(100),
 			height: percent(100),
 			backgroundColor: themed('surface-tint'),
@@ -31,7 +30,15 @@ const generateTile = () =>
 			...hairline,
 			group: 'tile',
 		}),
-		constant('messageMediaTileImage', { display: 'block', render: 'img', width: percent(100), height: percent(100), objectFit: 'cover' }),
+		// The image and its overlay round their own corners, so the tile doesn't clip a toolbar wider than itself
+		constant('messageMediaTileImage', {
+			display: 'block',
+			render: 'img',
+			width: percent(100),
+			height: percent(100),
+			objectFit: 'cover',
+			borderRadius: radius('large'),
+		}),
 		constant('messageMediaTilePress', {
 			display: 'block',
 			render: 'button',
@@ -47,7 +54,7 @@ const generateTile = () =>
 			outlineStyle: { 'default': 'none', 'focus-visible': 'solid' },
 			outlineColor: { 'focus-visible': 'transparent' },
 			outlineOffset: { 'focus-visible': -2 },
-			// The same ring as an Item, drawn inside because the tile clips what spills past its edge
+			// The same ring as an Item, drawn inside so it doesn't cover the next tile
 			boxShadow: { 'focus-visible': `inset 0 0 0 2px ${themed('stroke-highlight')}` },
 		}),
 		// Names the image of a tile that does nothing when pressed
@@ -59,6 +66,7 @@ const generateTile = () =>
 			justifyContent: 'center',
 			render: 'div',
 			...fill,
+			borderRadius: radius('large'),
 			pointerEvents: 'none',
 			backgroundColor: themed('surface-overlay'),
 			color: themed('font-pure-white'),

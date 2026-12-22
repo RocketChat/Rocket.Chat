@@ -23,7 +23,6 @@ const messageMediaTileFrame = {
 	minHeight: 0,
 	render: 'div',
 	position: 'relative',
-	overflow: 'hidden',
 	width: '100%',
 	height: '100%',
 	backgroundColor: 'rcx-surface-tint',
@@ -40,6 +39,7 @@ const messageMediaTileImage = {
 	width: '100%',
 	height: '100%',
 	objectFit: 'cover',
+	borderRadius: 'large',
 } as const;
 
 const messageMediaTilePress = {
@@ -95,6 +95,7 @@ const messageMediaTileOverflow = {
 	right: 0,
 	bottom: 0,
 	left: 0,
+	borderRadius: 'large',
 	pointerEvents: 'none',
 	backgroundColor: 'rcx-surface-overlay',
 	color: 'rcx-font-pure-white',
