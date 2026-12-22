@@ -23,24 +23,20 @@ describe('ensureServiceIdIndex', () => {
 		error.resetHistory();
 	});
 
-	it('should create the index once per service', async () => {
+	it('should create the index every time the service is configured, so a service added again after its removal gets it back', async () => {
 		createServiceIdIndex.resolves('services.github.id_1');
 
 		await ensureServiceIdIndex('github');
 		await ensureServiceIdIndex('github');
-		await ensureServiceIdIndex('gitlab');
 
-		expect(createServiceIdIndex.args).to.deep.equal([['github'], ['gitlab']]);
+		expect(createServiceIdIndex.args).to.deep.equal([['github'], ['github']]);
 	});
 
-	it('should log a failure without throwing and try again the next time the service is configured', async () => {
-		createServiceIdIndex.onFirstCall().rejects(new Error('E11000 duplicate key error'));
-		createServiceIdIndex.onSecondCall().resolves('services.google.id_1');
+	it('should log a failure without throwing', async () => {
+		createServiceIdIndex.rejects(new Error('E11000 duplicate key error'));
 
-		await ensureServiceIdIndex('google');
 		await ensureServiceIdIndex('google');
 
 		expect(error.calledOnce).to.be.true;
-		expect(createServiceIdIndex.calledTwice).to.be.true;
 	});
 });
