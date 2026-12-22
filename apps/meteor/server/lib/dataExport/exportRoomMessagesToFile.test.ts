@@ -72,6 +72,12 @@ describe('exportRoomMessagesToFile', () => {
 			);
 		});
 
+		it('should preserve line breaks and blank lines in HTML exports while escaping message text', () => {
+			const message = { ...messagesData[3], msg: 'first <br>\nsecond\r\n\r\nlast\rtail' };
+
+			expect(exportMessageObject('html', message)).to.contain('first &lt;br&gt;<br/>second<br/><br/>last<br/>tail');
+		});
+
 		it('should correctly format system messages when exporting message object as html', async () => {
 			const result = await exportMessageObject('html', messagesData[0]);
 
@@ -184,7 +190,7 @@ describe('exportRoomMessagesToFile', () => {
 		});
 
 		it('should not escape plain JSON exports (escaping is html-only)', async () => {
-			const messageObject = { msg: '<b>x</b>', username: 'attacker', ts };
+			const messageObject = { msg: '<b>x</b>\r\nsecond\nthird', username: 'attacker', ts };
 			const result = await exportMessageObject('json', messageObject);
 
 			expect(result).to.equal(JSON.stringify(messageObject));
