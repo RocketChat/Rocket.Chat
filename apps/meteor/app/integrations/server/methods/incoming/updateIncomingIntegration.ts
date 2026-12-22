@@ -2,6 +2,7 @@ import type { IIntegration, INewIncomingIntegration, IUpdateIncomingIntegration 
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Integrations, Subscriptions, Users, Rooms } from '@rocket.chat/models';
 import { wrapExceptions } from '@rocket.chat/tools';
+import { check } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../../../authorization/server/functions/hasPermission';
@@ -199,6 +200,7 @@ export const updateIncomingIntegration = async (
 
 Meteor.methods<ServerMethods>({
 	async updateIncomingIntegration(integrationId, integration) {
+		check(integrationId, String);
 		methodDeprecationLogger.method('updateIncomingIntegration', '9.0.0', '/v1/integrations.update');
 		if (!this.userId) {
 			throw new Meteor.Error('error-invalid-user', 'Invalid user', {
