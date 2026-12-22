@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 import { promises as fsPromises } from 'node:fs';
 
@@ -67,15 +66,15 @@ describe('LocalStore', () => {
 	});
 
 	describe('file write permissions', () => {
+		const fileId = 'testfile';
+		const file = { extension: 'txt' };
+
 		afterEach(async () => {
-			const files = await fsPromises.readdir(TMP_DIR);
-			await Promise.all(files.map((f) => fsPromises.rm(path.join(TMP_DIR, f))));
+			const filePath = await store.getFilePath(fileId, file);
+			await fsPromises.rm(filePath, { force: true });
 		});
 
 		it('writes uploaded files without execute bit (0644)', async () => {
-			const fileId = 'testfile';
-			const file = { extension: 'txt' };
-
 			const writeStream = await store.getWriteStream(fileId, file);
 			await new Promise<void>((resolve, reject) => {
 				writeStream.on('error', reject);
