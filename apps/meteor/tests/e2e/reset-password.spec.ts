@@ -79,7 +79,7 @@ test.describe('Reset Password from the email link', () => {
 		const token = faker.string.alphanumeric(43);
 		await setPasswordResetToken(user.data.username, email, token);
 
-		await poRegistration.gotoResetPassword(token);
+		await page.goto(`/reset-password/${token}`);
 		await poRegistration.inputPassword.fill(newPassword);
 		await poRegistration.inputPasswordConfirm.fill(newPassword);
 		await poRegistration.btnReset.click();
