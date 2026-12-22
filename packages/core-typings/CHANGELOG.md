@@ -1,5 +1,7 @@
 # @rocket.chat/core-typings
 
+## 8.5.7
+
 ## 8.5.6
 
 ## 8.5.5
