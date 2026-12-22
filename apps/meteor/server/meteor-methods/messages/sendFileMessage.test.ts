@@ -18,7 +18,7 @@ let sendFileMessage: (typeof import('./sendFileMessage'))['sendFileMessage'];
 describe('sendFileMessage', () => {
 	before(() => {
 		mock.module('../../lib/media/file-upload/lib/FileUpload', { exports: { FileUpload: { getPath } } });
-		mock.module('../../lib/media/file-upload/isImagePreviewSupported', { exports: { isImagePreviewSupported } });
+		mock.module('../../../lib/utils/isImagePreviewSupported', { exports: { isImagePreviewSupported } });
 		mock.module('../../../lib/utils/getFileExtension', { exports: { getFileExtension } });
 		mock.module('../../lib/callbacks', { exports: { callbacks: { runAsync: sinon.stub() } } });
 		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });

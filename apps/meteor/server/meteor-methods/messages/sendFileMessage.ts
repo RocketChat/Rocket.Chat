@@ -13,10 +13,10 @@ import { Rooms, Uploads, Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
 import { getFileExtension } from '../../../lib/utils/getFileExtension';
+import { isImagePreviewSupported } from '../../../lib/utils/isImagePreviewSupported';
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import { callbacks } from '../../lib/callbacks';
 import { SystemLogger } from '../../lib/logger/system';
-import { isImagePreviewSupported } from '../../lib/media/file-upload/isImagePreviewSupported';
 import { FileUpload } from '../../lib/media/file-upload/lib/FileUpload';
 import { executeSendMessage } from './sendMessage';
 
