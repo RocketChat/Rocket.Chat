@@ -1,5 +1,6 @@
 import type { ILivechatCustomField, Serialized } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import type { OperationResult } from '@rocket.chat/rest-typings';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -81,7 +82,7 @@ it('should search, sort, paginate, and reset to first page when search or sort c
 
 	await waitFor(() =>
 		expect(getCustomFields).toHaveBeenCalledWith({
-			sort: '{"label":1}',
+			sort: '{"label":1,"_id":1}',
 			offset: 0,
 			count: 25,
 		}),
@@ -94,7 +95,7 @@ it('should search, sort, paginate, and reset to first page when search or sort c
 
 	await waitFor(() =>
 		expect(getCustomFields).toHaveBeenCalledWith({
-			sort: '{"label":-1}',
+			sort: '{"label":-1,"_id":1}',
 			offset: 0,
 			count: 25,
 		}),
@@ -114,7 +115,7 @@ it('should search, sort, paginate, and reset to first page when search or sort c
 	await waitFor(() =>
 		expect(getCustomFields).toHaveBeenCalledWith({
 			text: 'field-01',
-			sort: '{"label":-1}',
+			sort: '{"label":-1,"_id":1}',
 			offset: 0,
 			count: 25,
 		}),
@@ -205,4 +206,69 @@ it('should render error state and retry when fetching fails', async () => {
 	await user.click(screen.getByRole('button', { name: 'Reload_page' }));
 
 	expect(await screen.findByText('field-01')).toBeInTheDocument();
+});
+
+it('should not render the loading table alongside the error state when a supplemental page fails', async () => {
+	const fields = createCustomFields(30);
+	type CustomFieldsResponse = Serialized<OperationResult<'GET', '/v1/livechat/custom-fields'>>;
+	let resolvePendingSupplemental: ((value: CustomFieldsResponse) => void) | undefined;
+	const getCustomFields = jest.fn(({ offset = 0 }: { offset?: number }): Promise<CustomFieldsResponse> => {
+		if (offset === 0) {
+			return Promise.resolve({
+				customFields: fields.slice(0, 10),
+				count: 10,
+				offset: 0,
+				total: fields.length,
+			});
+		}
+
+		if (offset === 10) {
+			return Promise.reject(new Error('Supplemental request failed'));
+		}
+
+		return new Promise<CustomFieldsResponse>((resolve) => {
+			resolvePendingSupplemental = resolve;
+		});
+	});
+
+	const { unmount } = render(<CustomFieldsTable />, {
+		wrapper: mockAppRoot().withEndpoint('GET', '/v1/livechat/custom-fields', getCustomFields).build(),
+	});
+
+	expect(await screen.findByText('Something_went_wrong')).toBeInTheDocument();
+	expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+	unmount();
+	resolvePendingSupplemental?.({ customFields: [], count: 0, offset: 20, total: fields.length });
+});
+
+it('should restore the initial empty state after deleting the last field when only sort changed', async () => {
+	const user = userEvent.setup();
+	let fields = createCustomFields(1);
+	const getCustomFields = jest.fn((params: { text?: string; sort?: string; offset?: number; count?: number }) =>
+		createPaginatedEndpointMock(fields)(params),
+	);
+	const deleteCustomField = jest.fn(({ customFieldId }: { customFieldId: string }) => {
+		fields = fields.filter((field) => field._id !== customFieldId);
+		return null;
+	});
+
+	render(<CustomFieldsTable />, {
+		wrapper: mockAppRoot()
+			.withEndpoint('GET', '/v1/livechat/custom-fields', getCustomFields)
+			.withEndpoint('POST', '/v1/livechat/custom-fields.delete', deleteCustomField)
+			.build(),
+	});
+
+	expect(await screen.findByText('field-01')).toBeInTheDocument();
+
+	await user.click(screen.getByRole('columnheader', { name: 'Label' }));
+	expect(await screen.findByText('field-01')).toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Remove' }));
+	await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+	await waitFor(() => expect(deleteCustomField).toHaveBeenCalledWith({ customFieldId: 'field-01' }));
+	expect(await screen.findByText('No_custom_fields_yet')).toBeInTheDocument();
+	expect(screen.queryByRole('textbox', { name: 'Search' })).not.toBeInTheDocument();
 });
