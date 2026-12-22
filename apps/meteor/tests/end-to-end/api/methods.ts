@@ -3806,4 +3806,62 @@ describe('Meteor.methods', () => {
 			});
 		});
 	});
+
+	const integrationRemovalMethods = [
+		{ method: 'deleteIncomingIntegration', permission: 'manage-own-incoming-integrations', type: 'incoming' },
+		{ method: 'deleteOutgoingIntegration', permission: 'manage-own-outgoing-integrations', type: 'outgoing' },
+		{ method: 'clearIntegrationHistory', permission: 'manage-own-outgoing-integrations', type: 'outgoing' },
+	] as const;
+
+	integrationRemovalMethods.forEach(({ method, permission, type }) => {
+		describe(`[@${method}]`, () => {
+			const { integration } = integrationUpdateMethods.find((entry) => entry.type === type) as (typeof integrationUpdateMethods)[number];
+			let user: TestUser<IUser>;
+			let userCredentials: Credentials;
+			let adminIntegration: IIntegration;
+			let userIntegration: IIntegration;
+
+			const call = async (integrationId: unknown) => {
+				const res = await request
+					.post(methodCall(method))
+					.set(userCredentials)
+					.send({ message: JSON.stringify({ method, params: [integrationId], id: 'id', msg: 'method' }) });
+
+				return JSON.parse(res.body.message);
+			};
+
+			const getIntegration = (integrationId: string) => request.get(api('integrations.get')).set(credentials).query({ integrationId });
+
+			before(async () => {
+				await updatePermission(permission, ['admin', 'user']);
+				user = await createUser({ joinDefaultChannels: true });
+				userCredentials = await login(user.username, password);
+				adminIntegration = await createIntegration({ ...integration, name: `admin-${method}-${Date.now()}` }, credentials);
+				userIntegration = await createIntegration({ ...integration, name: `user-${method}-${Date.now()}` }, userCredentials);
+			});
+
+			after(async () => {
+				await removeIntegration(adminIntegration._id, type);
+				await removeIntegration(userIntegration._id, type);
+				await deleteUser(user);
+				await updatePermission(permission, ['admin']);
+			});
+
+			it("should throw an error if the integration id isn't a string", async () => {
+				const response = await call({ $in: [adminIntegration._id, userIntegration._id] });
+
+				expect(response).to.have.nested.property('error.sanitizedError.error', 400);
+				await getIntegration(adminIntegration._id).expect(200);
+				await getIntegration(userIntegration._id).expect(200);
+			});
+
+			it("should still work for the user's own integration id", async () => {
+				const response = await call(userIntegration._id);
+
+				expect(response).to.have.property('result', true);
+				await getIntegration(adminIntegration._id).expect(200);
+				await getIntegration(userIntegration._id).expect(method === 'clearIntegrationHistory' ? 200 : 400);
+			});
+		});
+	});
 });
