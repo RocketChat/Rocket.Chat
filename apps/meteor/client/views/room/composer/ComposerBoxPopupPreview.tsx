@@ -119,9 +119,7 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 				)}
 				{!showsPreviewList(items) ? (
 					<Item inset='md' role='status'>
-						<ItemContent>
-							<ItemTitle>{t('No_results_found')}</ItemTitle>
-						</ItemContent>
+						<ItemTitle>{t('No_results_found')}</ItemTitle>
 					</Item>
 				) : (
 					<Box
