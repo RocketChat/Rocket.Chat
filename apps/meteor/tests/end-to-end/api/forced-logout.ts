@@ -4,16 +4,12 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
 import { api, credentials, getCredentials, request } from '../../data/api-data';
-import type { DdpSession } from '../../data/ddp.helper';
-import { closeDdpSessions, openDdpSession } from '../../data/ddp.helper';
+import { closeDdpSessions, closesWithin, openDdpSession } from '../../data/ddp.helper';
 import { retry } from '../../data/retry';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
-
-const closesWithin = (session: DdpSession, ms: number) =>
-	Promise.race([session.closed.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))]);
 
 describe('[Forced logout of DDP sessions]', () => {
 	let user: TestUser<IUser>;
