@@ -296,9 +296,9 @@ and deny lists refuse ([addressing R5](addressing.md)). **An XMPP room** is a ro
   of an XMPP room, of any role: a DM with an XMPP user, a hosted room or a mirrored
   channel. It is refused the way Rocket.Chat already refuses it for a member of a Matrix
   federated room: with the API error `error-not-allowed`, on every path that changes a
-  username. The user's JID is their username ([display-names R4](display-names.md),
-  [addressing R1](addressing.md)), so a rename would show their remote contacts and rooms a
-  different person. A change of their name is not refused (display-names R6). A user who
+  username. The user's JID is their username
+  ([addressing R1](addressing.md)), so a rename would show their remote contacts and rooms a
+  different person. A change of their name is not refused. A user who
   has left every XMPP room can be renamed, as one who has left every Matrix room can (a
   Rocket.Chat decision, as Matrix federation does, Q8).
 
@@ -467,7 +467,10 @@ Decided in the plan.
 - Renaming remote users, and the role remote users hold: the permission is read for users
   of this server only.
 - How Matrix federation uses its permission.
-- Display names and room nicks, in both directions: [display-names](display-names.md).
+- Display names and room nicks, in both directions, which the intent asks for: left to a
+  spec of their own. Until it is agreed, a remote user is named as
+  [addressing R10](addressing.md) says, and a local member occupies a room under their
+  username ([hosted-muc R16](hosted-muc.md), [remote-muc R2](remote-muc.md)).
 - Telling DM partners of a permission lost or regained while the service was stopped or
   while the partner's domain was suspended (R42, R15): no presence is sent when the
   service stops or starts or when a suspension ends, which [presence](presence.md) Q1 and
@@ -645,7 +648,7 @@ None; not implemented.
   [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md),
   [ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md),
   [ADR 0018](../adr/0018-presence-probes-are-answered-for-dm-partners.md)
-- [display-names](display-names.md), [addressing](addressing.md),
+- [addressing](addressing.md),
   [direct-messages](direct-messages.md),
   [hosted-muc](hosted-muc.md), [remote-muc](remote-muc.md), [presence](presence.md),
   [s2s-connectivity](s2s-connectivity.md),
