@@ -212,23 +212,17 @@ describe('login hooks', () => {
 		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;
 	});
 
-	it('logs callback errors and keeps running when no error reporter was set', async () => {
+	it('logs callback errors as well as reporting them', async () => {
 		const logError = sinon.stub(Logger.prototype, 'error');
-		delete require.cache[require.resolve('./loginHooks')];
-		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state, so each test loads a fresh copy
-		const unset: typeof import('./loginHooks') = require('./loginHooks');
-		const next = sinon.stub();
-		unset.loginHooks.onLogin(() => {
+		hooks.loginHooks.onLogin(() => {
 			throw new Error('boom');
 		});
-		unset.loginHooks.onLogin(next);
 
-		await unset.runOnLogin(connection, makeAttempt());
+		await hooks.runOnLogin(connection, makeAttempt());
 		logError.restore();
 
-		expect(next.calledOnce).to.be.true;
-		expect(reportException.called).to.be.false;
 		expect(logError.calledOnce).to.be.true;
 		expect(logError.firstCall.args[0]).to.include({ msg: 'Exception in onLogin callback' });
+		expect(reportException.calledOnceWith('Exception in onLogin callback')).to.be.true;
 	});
 });

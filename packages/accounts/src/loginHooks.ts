@@ -18,10 +18,10 @@ type ErrorReporter = (message: string, error: unknown) => void;
 
 const logger = new Logger('LoginHooks');
 
-let reportException: ErrorReporter = (message, error) => logger.error({ msg: message, err: error });
+let reportException: ErrorReporter = () => undefined;
 
 /**
- * Sends the errors login callbacks throw to the app's exception reporting instead of only the log.
+ * Sends the errors login callbacks throw to the app's exception reporting as well as the log.
  */
 export const setLoginHookErrorReporter = (reporter: ErrorReporter): void => {
 	reportException = reporter;
@@ -45,6 +45,7 @@ const runReportingErrors = async (name: string, run: () => unknown): Promise<voi
 	try {
 		await run();
 	} catch (error) {
+		logger.error({ msg: `Exception in ${name} callback`, err: error });
 		reportException(`Exception in ${name} callback`, error);
 	}
 };
