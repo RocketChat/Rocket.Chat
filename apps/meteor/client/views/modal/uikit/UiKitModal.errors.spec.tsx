@@ -11,9 +11,10 @@ jest.mock('../../../lib/getURL', () => ({ getURL: (path: string) => path }));
 jest.mock('../../../lib/RoomManager', () => ({ useOpenedRoom: () => 'GENERAL' }));
 
 const on = jest.fn();
+const emitInteraction = jest.fn(async () => undefined);
 
 const actionManager = {
-	emitInteraction: jest.fn(async () => undefined),
+	emitInteraction,
 	on,
 	off: jest.fn(),
 	disposeView: jest.fn(),
@@ -46,10 +47,12 @@ const renderModal = () =>
 			.build(),
 	});
 
-const receiveErrors = (errors: Record<string, string>) => {
+const receive = (interaction: Record<string, unknown>) => {
 	const [, handleUpdate] = on.mock.calls.find(([viewId]) => viewId === view.id) ?? [];
-	act(() => handleUpdate({ type: 'errors', appId: view.appId, viewId: view.id, errors }));
+	act(() => handleUpdate({ appId: view.appId, viewId: view.id, ...interaction }));
 };
+
+const receiveErrors = (errors: Record<string, string>) => receive({ type: 'errors', errors });
 
 let modalRoot: HTMLElement;
 
@@ -85,4 +88,24 @@ it('keeps the errors of the other fields', async () => {
 
 	expect(screen.getByText('Name is required')).toBeInTheDocument();
 	expect(screen.queryByText('Notes are required')).not.toBeInTheDocument();
+});
+
+it('drops the errors of the previous submit when the user submits again', async () => {
+	renderModal();
+	receiveErrors({ name: 'Name is required', notes: 'Notes are required' });
+
+	await userEvent.type(screen.getByRole('textbox', { name: 'Notes' }), 'Done');
+	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+	receive({ type: 'modal.update', view });
+
+	expect(emitInteraction).toHaveBeenCalledWith('app', expect.objectContaining({ type: 'viewSubmit' }));
+	expect(screen.queryByText('Name is required')).not.toBeInTheDocument();
+});
+
+it('keeps the errors when the app updates the view without a submit', () => {
+	renderModal();
+	receiveErrors({ name: 'Name is required' });
+	receive({ type: 'modal.update', view });
+
+	expect(screen.getByText('Name is required')).toBeInTheDocument();
 });

@@ -77,6 +77,8 @@ type UseUiKitViewReturnType<TView extends UiKit.View> = {
 	errors?: { [field: string]: string }[];
 	/** The errors as the app sent them. It changes only when the app answers, so focus can follow it without moving while the user types. */
 	receivedErrors?: { [field: string]: string }[];
+	/** Drops the errors of the previous submit, whose values the app is about to judge again. */
+	clearErrors: () => void;
 	values: { [actionId: string]: { value: unknown; blockId?: string } };
 	updateValues: Dispatch<{ actionId: string; payload: { value: unknown; blockId?: string } }>;
 	state: {
@@ -97,6 +99,7 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		},
 		[dispatchValues, setErrors],
 	);
+	const clearErrors = useCallback(() => setErrors(undefined), [setErrors]);
 	const [view, updateView] = useSafely(useState(initialView));
 	const actionManager = useUiKitActionManager();
 
@@ -139,5 +142,5 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		};
 	}, [actionManager, setErrors, setReceivedErrors, updateView, dispatchValues, viewId]);
 
-	return { view, errors, receivedErrors, values, updateValues, state };
+	return { view, errors, receivedErrors, clearErrors, values, updateValues, state };
 }
