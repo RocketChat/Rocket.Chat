@@ -5,7 +5,7 @@ export type { Publication } from './Publication';
 export type { IPacket } from './IPacket';
 export { ConnectionLifecycle } from './lifecycle';
 export { ConnectionRegistry } from './ConnectionRegistry';
-export { encodeAdded } from './codec';
+export { encodeAdded, selectProtocol } from './codec';
 export { WS_ERRORS } from './constants';
 export { createStreamAdapter } from './streams/StreamAdapter';
 export { MeteorCollection } from './lib/MeteorCollection';

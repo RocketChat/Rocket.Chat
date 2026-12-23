@@ -97,4 +97,5 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
   - [fuselage-tokens.md](docs/features/fuselage-tokens.md) — how the design tokens are layered (base colors, specialized colors per theme, scales), a token's path against its `dist` shape, who reads each output, the names Fuselage writes, Fuselage's Tamagui config, adding a token and its dark and high-contrast values
 - [docs/proposals/](docs/proposals/) — design proposals, not yet implemented
   - [finish-moving-http-and-ddp-off-meteor.md](docs/proposals/finish-moving-http-and-ddp-off-meteor.md) — what still reaches Meteor's HTTP and DDP servers, and the order to move it
+  - [lighter-ddp-wire.md](docs/proposals/lighter-ddp-wire.md) — fewer bytes and round trips on the DDP socket: measurements, an opt-in `rc-ddp.2` wire, steps, open questions
   - [view-isolation-migration.md](docs/proposals/view-isolation-migration.md) — what still ties the views to Meteor and the browser, and the phases to apply the view isolation rules

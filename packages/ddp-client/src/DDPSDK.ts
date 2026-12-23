@@ -1,11 +1,12 @@
 import { RestClient } from '@rocket.chat/api-client';
 
 import { ClientStreamImpl, ConnectionLostError } from './ClientStream';
+import { AUTH_PROTOCOL_PREFIX, COMPACT_WIRE_PROTOCOL, HANDSHAKE_LOGIN_ID } from './compactWire';
 import type { Connection, WebSocketConstructor } from './Connection';
 import { ConnectionImpl } from './Connection';
 import { DDPDispatcher } from './DDPDispatcher';
 import { TimeoutControl } from './TimeoutControl';
-import type { Account } from './types/Account';
+import type { Account, LoginResult } from './types/Account';
 import { AccountImpl } from './types/Account';
 import type { ClientStream } from './types/ClientStream';
 import type { ServerMethodName, ServerMethodParameters, ServerMethodReturn } from './types/methods';
@@ -51,6 +52,11 @@ export type DDPSDKOptions = {
 	 * Defaults to `true`. Pass `false` when another layer owns the session and recovers it.
 	 */
 	logoutOnRefusedResume?: boolean;
+	/**
+	 * Offers the server the compact wire (`rc-ddp.2`), carrying the stored token in the WebSocket handshake so the
+	 * session is logged in before its first frame. A server that doesn't speak it keeps the client on DDP. Defaults to `false`.
+	 */
+	compactWire?: boolean;
 };
 
 /** The REST base URL for a server URL given with an http(s) or ws(s) scheme. */
@@ -85,6 +91,15 @@ export const handleConnectionLoss = (connection: Connection, stream: ClientStrea
 // Meteor answers a resume login with an unknown or expired token with a 401/403 error; anything else is transient.
 const isRefusedToken = (error: unknown): boolean =>
 	typeof error === 'object' && error !== null && [401, 403].includes((error as { error?: unknown }).error as number);
+
+const waitForHandshakeLogin = (ddp: DDPDispatcher): Promise<LoginResult> =>
+	new Promise((resolve, reject) => {
+		const stop = ddp.onResult(HANDSHAKE_LOGIN_ID, (payload) => {
+			stop();
+			// oxlint-disable-next-line typescript/prefer-promise-reject-errors -- rejects with the server's error, as a login call does
+			return 'error' in payload && payload.error ? reject(payload.error) : resolve(payload.result as LoginResult);
+		});
+	});
 
 export class DDPSDK implements SDK {
 	constructor(
@@ -223,11 +238,22 @@ export class DDPSDK implements SDK {
 			WebSocket: WebSocketImpl = globalThis.WebSocket,
 			inFlightMethods = 'reject',
 			logoutOnRefusedResume = true,
+			compactWire = false,
 		} = { ...this.defaultOptions, ...options };
 
 		const ddp = new DDPDispatcher(undefined, encode, decode);
 
-		const connection = ConnectionImpl.create(url, WebSocketImpl, ddp, { retryCount, retryTime });
+		// The token the current socket's handshake carried, so the login the server made from it is awaited, not repeated.
+		let handshakeToken: string | undefined;
+		const getProtocols = (): string[] | undefined => {
+			if (!compactWire) {
+				return undefined;
+			}
+			handshakeToken = account.user?.token;
+			return [COMPACT_WIRE_PROTOCOL, ...(handshakeToken ? [`${AUTH_PROTOCOL_PREFIX}${handshakeToken}`] : [])];
+		};
+
+		const connection = ConnectionImpl.create(url, WebSocketImpl, ddp, { retryCount, retryTime }, getProtocols);
 
 		const stream = new ClientStreamImpl(ddp, ddp);
 
@@ -252,6 +278,23 @@ export class DDPSDK implements SDK {
 		handleConnectionLoss(connection, stream, inFlightMethods);
 
 		connection.on('connected', async () => {
+			if (handshakeToken && connection.protocol === COMPACT_WIRE_PROTOCOL) {
+				const login = waitForHandshakeLogin(ddp);
+				// The server runs the handshake's login before any frame of this socket, so nothing waits for it.
+				stream.releaseHeld();
+				[...stream.subscriptions.entries()].forEach(([, sub]) => {
+					ddp.subscribeWithId(sub.id, sub.name, sub.params);
+				});
+				try {
+					account.setCredentials(await login);
+				} catch (error) {
+					if (logoutOnRefusedResume && isRefusedToken(error)) {
+						account.clearCredentials();
+					}
+				}
+				return;
+			}
+
 			const token = account.user?.token;
 			if (token) {
 				try {
