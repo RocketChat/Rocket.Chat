@@ -207,9 +207,9 @@ export class MessageBuilder implements IMessageBuilder {
 	public addBlocks(blocks: BlockBuilder | Array<IBlock | LayoutBlock>) {
 		if (!Array.isArray(this.msg.blocks)) {
 			this.msg.blocks = [];
-						}
+		}
 		this.changes.blocks = this.msg.blocks;
-		
+
 		if (blocks instanceof BlockBuilder) {
 			this.msg.blocks.push(...blocks.getBlocks());
 		} else {
