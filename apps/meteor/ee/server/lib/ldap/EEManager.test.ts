@@ -119,6 +119,17 @@ describe('EEManager', () => {
 			expect(removeUserFromRoomStub.calledWith('ridC', user)).to.be.true;
 		});
 
+		it('should remove the user from the remaining channels when one refuses the removal', async () => {
+			setupSettings({ groupA: 'channel-a', groupB: 'channel-b', groupC: 'channel-c' });
+			roomsStub.findOneByNonValidatedName.withArgs('channel-c').resolves({ _id: 'ridC' });
+			removeUserFromRoomStub.withArgs('ridB', user).rejects(new Error('error-xmpp-federation-disabled'));
+
+			await syncUserChannels(['groupA']);
+
+			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
+			expect(removeUserFromRoomStub.calledWith('ridC', user)).to.be.true;
+		});
+
 		it('should keep adding and removing channels when an unresolved channel fails to be created on the add pass', async () => {
 			sinon.stub(LDAPEEManager as any, 'createRoomForSync').resolves(undefined);
 
