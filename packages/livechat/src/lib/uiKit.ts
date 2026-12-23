@@ -4,6 +4,7 @@ import { Livechat } from '../api';
 import { UiKitModal, type UiKitModalView } from '../components/uiKit/modal';
 import store from '../store';
 import { createRandomId } from './random';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 export const UIKitInteractionType = {
 	MODAL_OPEN: 'modal.open',
@@ -242,7 +243,7 @@ export const triggerAction = async ({ appId, type, actionId, rid, mid, viewId, c
 					payload,
 				} as Parameters<typeof Livechat.sendUiInteraction>[0],
 				appId,
-			),
+			).catch(rejectWithErrorBody),
 
 			new Promise((_, reject) => {
 				setTimeout(() => {

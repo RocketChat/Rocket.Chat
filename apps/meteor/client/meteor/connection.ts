@@ -2,6 +2,7 @@
 import { Random } from '@rocket.chat/random';
 
 import { process2faAsyncReturn } from '../lib/2fa/process2faReturn';
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { APIClient } from '../lib/RestApiClient';
 import { parseDDP, stringifyDDP } from '../lib/sdk/ddpProtocol';
 import { getDdpSdk } from '../lib/sdk/ddpSdk';
@@ -61,7 +62,7 @@ const callOverREST = async (method: string, params: unknown[]): Promise<any> => 
 	try {
 		body = await APIClient.post(`/v1/${endpoint}/${encodeURIComponent(method.replace(/\//g, ':'))}` as any, {
 			message: stringifyDDP({ msg: 'method', id: Random.id(), method, params }),
-		});
+		}).catch(rejectWithErrorBody);
 	} catch (error) {
 		// Method errors (e.g. totp-required) come back as a 400 whose body still carries the DDP result frame.
 		const message = (error as { message?: unknown })?.message;

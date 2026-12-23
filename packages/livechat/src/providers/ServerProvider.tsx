@@ -15,6 +15,7 @@ import { compile } from 'path-to-regexp';
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { useStore } from '../store';
 import { useSDK } from './SDKProvider';
 
@@ -67,7 +68,8 @@ const ServerProvider = ({ children, serverURL: host }: ServerProviderProps) => {
 			}
 		};
 
-		const uploadToEndpoint = (endpoint: PathFor<'POST'>, formData: any): Promise<UploadResult> => sdk.rest.post(endpoint as any, formData);
+		const uploadToEndpoint = (endpoint: PathFor<'POST'>, formData: any): Promise<UploadResult> =>
+			sdk.rest.post(endpoint as any, formData).catch(rejectWithErrorBody);
 
 		const getStream = <N extends StreamNames, K extends StreamKeys<N>>(
 			streamName: N,

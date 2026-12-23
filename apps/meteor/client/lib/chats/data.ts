@@ -5,6 +5,7 @@ import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
 import { Messages, Rooms, Subscriptions } from '../../stores';
 import { hasAtLeastOnePermission, hasPermission } from '../authorization';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId } from '../user';
@@ -36,7 +37,10 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 
 	const findMessageByID = async (mid: IMessage['_id']): Promise<IMessage | null> =>
 		Messages.state.find((record) => record._id === mid && record._hidden !== true) ??
-		sdk.rest.get('/v1/chat.getMessage', { msgId: mid }).then((response) => mapMessageFromApi(response.message));
+		sdk.rest
+			.get('/v1/chat.getMessage', { msgId: mid })
+			.catch(rejectWithErrorBody)
+			.then((response) => mapMessageFromApi(response.message));
 
 	const getMessageByID = async (mid: IMessage['_id']): Promise<IMessage> => {
 		const message = await findMessageByID(mid);
@@ -189,7 +193,7 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 					text: message.msg,
 				};
 
-		await sdk.rest.post('/v1/chat.update', params);
+		await sdk.rest.post('/v1/chat.update', params).catch(rejectWithErrorBody);
 	};
 
 	const canDeleteMessage = async (message: IMessage): Promise<boolean> => {
@@ -244,7 +248,7 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			roomId = msgIdOrMsg.rid;
 		}
 
-		await sdk.rest.post('/v1/chat.delete', { msgId, roomId });
+		await sdk.rest.post('/v1/chat.delete', { msgId, roomId }).catch(rejectWithErrorBody);
 	};
 
 	const drafts = new Map<IMessage['_id'] | undefined, string>();
@@ -274,7 +278,7 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 	const isSubscribedToRoom = async (): Promise<boolean> => !!Subscriptions.state.find((record) => record.rid === rid);
 
 	const joinRoom = async (): Promise<void> => {
-		await sdk.rest.post('/v1/rooms.join', { roomId: rid });
+		await sdk.rest.post('/v1/rooms.join', { roomId: rid }).catch(rejectWithErrorBody);
 	};
 
 	const findDiscussionByID = async (drid: IRoom['_id']): Promise<IRoom | undefined> =>

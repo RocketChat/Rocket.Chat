@@ -1,10 +1,9 @@
 /**
  * Whether the server answered, and its answer was no.
  *
- * Two shapes, because the app's client rewrites one of them: `RestClient` rejects with the `Response` for
- * anything that is not ok, and `RestApiClient`'s middleware then replaces it with the error body that response
- * carried — so in the browser what arrives is the body, and in a spec against the bare client it is the
- * `Response`.
+ * Two shapes, because the app hands callers a different one: `RestClient` rejects with the `Response` for
+ * anything that is not ok, and `useEndpoint` rejects with the error body that response carried — so in the
+ * browser what arrives is the body, and in a spec against the bare client it is the `Response`.
  *
  * Worth telling apart wherever a failure decides what the reader is shown: an answer is about the thing they
  * asked for — it is gone, or was never theirs — and a request that never arrived says nothing about it at all.

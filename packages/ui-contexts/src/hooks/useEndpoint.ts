@@ -1,3 +1,4 @@
+import { RestClientError } from '@rocket.chat/api-client';
 import type { Serialized } from '@rocket.chat/core-typings';
 import type { Method, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
 import { useCallback, useContext, useRef } from 'react';
@@ -14,6 +15,16 @@ type EndpointOptions = {
 	 * was a way to ask for it from here.
 	 */
 	keepalive?: boolean;
+	/**
+	 * Rejects a failed request with the `RestClientError`, which carries the response next to its body.
+	 *
+	 * Without it the rejection is the body alone, as callers written before the error existed expect.
+	 */
+	throwRestClientError?: boolean;
+};
+
+const rejectWithErrorBody = (error: unknown): never => {
+	throw error instanceof RestClientError ? error.body : error;
 };
 
 export type EndpointFunction<TMethod extends Method, TPathPattern extends PathPattern> =
@@ -37,15 +48,18 @@ export function useEndpoint<TMethod extends Method, TPathPattern extends PathPat
 	keysRef.current = keys;
 
 	return useCallback(
-		(params: OperationParams<TMethod, TPathPattern> | undefined, options?: EndpointOptions) =>
-			callEndpoint({
+		(params: OperationParams<TMethod, TPathPattern> | undefined, options?: EndpointOptions) => {
+			const request = callEndpoint({
 				method,
 				pathPattern,
 				keys: keysRef.current as UrlParams<TPathPattern>,
 				params: params as OperationParams<TMethod, TPathPattern>,
 				signal: options?.signal,
 				keepalive: options?.keepalive,
-			}),
+			});
+
+			return options?.throwRestClientError ? request : request.catch(rejectWithErrorBody);
+		},
 		[callEndpoint, pathPattern, method],
 	);
 }

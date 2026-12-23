@@ -7,6 +7,7 @@ import { trim } from '../../../../lib/utils/stringUtils';
 import { Messages, Rooms } from '../../../stores';
 import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
+import { rejectWithErrorBody } from '../../rejectWithErrorBody';
 import { messagesBeingUpserted } from '../../RoomHistoryManager';
 import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
@@ -95,7 +96,7 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	chat.composer?.clear();
 	await runOptimisticSendMessage(message);
 
-	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls }).catch(rejectWithErrorBody);
 
 	const isStillPending = Messages.state.some((record) => record._id === message._id && record.temp === true);
 

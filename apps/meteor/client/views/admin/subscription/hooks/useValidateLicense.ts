@@ -7,7 +7,7 @@ export const MIN_LICENSE_LENGTH = 100;
 
 export const isPlausibleLicense = (license: string): boolean => license.trim().length >= MIN_LICENSE_LENGTH;
 
-// RestApiClient unwraps failures into their parsed body, so a rejection is the failure body, not a Response.
+// `useEndpoint` rejects with the parsed body of a failure, so a rejection is the failure body, not a Response.
 const isValidationFailure = (error: unknown): error is { reasons: BehaviorWithContext[] } =>
 	typeof error === 'object' && error !== null && Array.isArray((error as { reasons?: unknown }).reasons);
 

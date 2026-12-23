@@ -12,6 +12,7 @@ import Commands from './commands';
 import { loadConfig, processUnread } from './main';
 import { parentCall } from './parentCall';
 import { createToken } from './random';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { normalizeMessage, normalizeMessages } from './threads';
 import { handleTranscript } from './transcript';
 import Triggers from './triggers';
@@ -149,7 +150,7 @@ export const initRoom = async () => {
 	let roomAgent = agent;
 	if (!roomAgent) {
 		if (servedBy) {
-			roomAgent = await Livechat.agent(rid);
+			roomAgent = await Livechat.agent(rid).catch(rejectWithErrorBody);
 			store.setState({ agent: roomAgent, queueInfo: undefined });
 			parentCall('callback', 'assign-agent', normalizeAgent(roomAgent));
 		}
@@ -254,7 +255,8 @@ export const loadMessages = async () => {
 	const previousMessages = getGreetingMessages(storedMessages) ?? [];
 	store.setState({ loading: true });
 
-	const rawMessages: any[] = (await Livechat.loadMessages(rid, {} as Parameters<typeof Livechat.loadMessages>[1])) ?? [];
+	const rawMessages: any[] =
+		(await Livechat.loadMessages(rid, {} as Parameters<typeof Livechat.loadMessages>[1]).catch(rejectWithErrorBody)) ?? [];
 
 	if (rawMessages?.length < 20) {
 		const triggers = previousMessages.length === 0 ? renderedTriggers : previousMessages;
@@ -294,7 +296,7 @@ export const loadMoreMessages = async () => {
 
 	const rawMessages = await Livechat.loadMessages(rid, {
 		limit: messages.length + 10,
-	} as Parameters<typeof Livechat.loadMessages>[1]);
+	} as Parameters<typeof Livechat.loadMessages>[1]).catch(rejectWithErrorBody);
 	const moreMessages = (await normalizeMessages(rawMessages)).map(transformAgentInformationOnMessage);
 
 	const newNoMoreMessages = messages.length + 10 > moreMessages.length;

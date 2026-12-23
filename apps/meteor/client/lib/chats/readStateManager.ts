@@ -4,6 +4,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { Messages } from '../../stores';
 import { LegacyRoomManager } from '../LegacyRoomManager';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { RoomHistoryManager } from '../RoomHistoryManager';
 import { sdk } from '../SDKClient';
 import { getUserId } from '../user';
@@ -162,8 +163,11 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
-		return sdk.rest.post('/v1/subscriptions.read', { rid: this.rid }).then(() => {
-			RoomHistoryManager.updateRoom(this.rid, { unreadNotLoaded: 0 });
-		});
+		return sdk.rest
+			.post('/v1/subscriptions.read', { rid: this.rid })
+			.catch(rejectWithErrorBody)
+			.then(() => {
+				RoomHistoryManager.updateRoom(this.rid, { unreadNotLoaded: 0 });
+			});
 	}
 }

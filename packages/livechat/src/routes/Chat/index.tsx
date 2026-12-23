@@ -9,6 +9,7 @@ import { createClassName } from '../../helpers/createClassName';
 import { formatAgent } from '../../helpers/formatAgent';
 import { parentCall, runCallbackEventEmitter } from '../../lib/parentCall';
 import { createToken } from '../../lib/random';
+import { rejectWithErrorBody } from '../../lib/rejectWithErrorBody';
 import { defaultRoomParams, getGreetingMessages, initRoom } from '../../lib/room';
 import { useStore } from '../../store';
 import ChatContent from './ChatContent';
@@ -69,7 +70,7 @@ const Chat = (_: ChatProps) => {
 		}
 
 		const visitor = { token, ...guest };
-		const { visitor: newUser } = await Livechat.grantVisitor({ visitor });
+		const { visitor: newUser } = await Livechat.grantVisitor({ visitor }).catch(rejectWithErrorBody);
 		dispatch({ user: newUser });
 	});
 
@@ -83,7 +84,7 @@ const Chat = (_: ChatProps) => {
 		dispatch({ loading: true });
 		try {
 			const params = defaultRoomParams();
-			const newRoom = await Livechat.room(params as Parameters<typeof Livechat.room>[0]);
+			const newRoom = await Livechat.room(params as Parameters<typeof Livechat.room>[0]).catch(rejectWithErrorBody);
 			dispatch({ room: newRoom, messages: previousMessages, noMoreMessages: false });
 			await initRoom();
 

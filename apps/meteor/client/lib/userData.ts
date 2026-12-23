@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { Users } from '../stores';
 import { clearLocalStorageKeepingSearchIndexSyncTimes } from './e2eeSearch/searchIndexSyncTime';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { clearStoredCredentials } from './sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
 import { sdk } from './SDKClient';
@@ -92,7 +93,7 @@ export const synchronizeUserData = async (uid: IUser['_id']): Promise<RawUserDat
 	cancel = result.stop;
 	await result.ready();
 
-	const { success: _success, ldap, lastLogin, services: rawServices, ...fromMe } = await sdk.rest.get('/v1/me');
+	const { success: _success, ldap, lastLogin, services: rawServices, ...fromMe } = await sdk.rest.get('/v1/me').catch(rejectWithErrorBody);
 
 	if (fromMe._id) {
 		const existingUser = Users.state.get(uid);

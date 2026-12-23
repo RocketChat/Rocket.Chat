@@ -39,7 +39,7 @@ describe('useRegistrationStatus', () => {
 			expect(mockGetRegistrationStatus).toHaveBeenCalled();
 		});
 
-		expect(result.current.isRegistered).toBe(true);
+		await waitFor(() => expect(result.current.isRegistered).toBe(true));
 		expect(result.current.canViewRegistrationStatus).toBe(true);
 	});
 

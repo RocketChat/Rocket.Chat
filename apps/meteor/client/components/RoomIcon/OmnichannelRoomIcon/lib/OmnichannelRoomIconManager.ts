@@ -1,6 +1,7 @@
 import { Emitter } from '@rocket.chat/emitter';
 import DOMPurify from 'dompurify';
 
+import { rejectWithErrorBody } from '../../../../lib/rejectWithErrorBody';
 import { sdk } from '../../../../lib/SDKClient';
 
 const OmnichannelRoomIconManager = new (class extends Emitter {
@@ -22,6 +23,7 @@ const OmnichannelRoomIconManager = new (class extends Emitter {
 
 		sdk.rest
 			.send(`/apps/public/${appId}/get-sidebar-icon?icon=${icon}`, 'GET')
+			.catch(rejectWithErrorBody)
 			.then((response) => {
 				response.text().then((text: string) => {
 					this.icons.set(

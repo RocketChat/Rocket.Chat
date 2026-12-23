@@ -8,6 +8,7 @@ import CustomFields from './customFields';
 import { loadConfig, updateBusinessUnit } from './main';
 import { getParentWindowTarget, parentCall, parentOrigin } from './parentCall';
 import { createToken } from './random';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { loadMessages } from './room';
 import Triggers from './triggers';
 
@@ -69,7 +70,7 @@ export const createOrUpdateGuest = async (guest: StoreState['guest']) => {
 		await Livechat.unsubscribeAll();
 	}
 
-	const { visitor: newUser } = await Livechat.grantVisitor({ visitor: { ...guest } });
+	const { visitor: newUser } = await Livechat.grantVisitor({ visitor: { ...guest } }).catch(rejectWithErrorBody);
 
 	if (!newUser) {
 		return;
@@ -305,7 +306,7 @@ const api = {
 		}
 
 		const { _id: rid } = room;
-		await Livechat.transferChat({ rid, department: dep });
+		await Livechat.transferChat({ rid, department: dep }).catch(rejectWithErrorBody);
 	},
 
 	setLanguage: async (language: StoreState['iframe']['language']) => {

@@ -4,6 +4,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { subscriptionRemovals } from '../lib/e2eeSearch/subscriptionRemovals';
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { sdk } from '../lib/SDKClient';
 import { Rooms, Subscriptions } from '../stores';
 
@@ -95,7 +96,7 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 	protected override async restoreOmittedDrafts(records: SubscriptionWithRoom[]): Promise<void> {
 		if (records.length === 0) return;
 		try {
-			const { update } = await sdk.rest.get('/v1/subscriptions.get', {});
+			const { update } = await sdk.rest.get('/v1/subscriptions.get', {}).catch(rejectWithErrorBody);
 			const byId = new Map(update.map((subscription) => [subscription._id, subscription]));
 			for (const { _id } of records) {
 				const subscription = byId.get(_id);

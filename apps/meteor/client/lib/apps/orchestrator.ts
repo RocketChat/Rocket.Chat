@@ -8,6 +8,7 @@ import type { IAppExternalURL } from '../../definitions/IAppExternalURL';
 import type { ICategory } from '../../definitions/ICategory';
 import type { App } from '../../views/marketplace/types';
 import { hasAtLeastOnePermission } from '../authorization';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
 import { RealAppsEngineUIHost } from './RealAppsEngineUIHost';
@@ -48,7 +49,7 @@ class AppClientOrchestrator {
 	}
 
 	public async getInstalledApps(): Promise<App[]> {
-		const result = await sdk.rest.get<'/apps/installed'>('/apps/installed', { includeClusterStatus: 'true' });
+		const result = await sdk.rest.get<'/apps/installed'>('/apps/installed', { includeClusterStatus: 'true' }).catch(rejectWithErrorBody);
 
 		if ('apps' in result) {
 			// TODO: chapter day: multiple results are returned, but we only need one
@@ -60,7 +61,9 @@ class AppClientOrchestrator {
 	public async getAppsFromMarketplace(isAdminUser?: boolean): Promise<{ apps: App[]; error?: unknown }> {
 		let result: App[] = [];
 		try {
-			result = await sdk.rest.get('/apps/marketplace', { isAdminUser: isAdminUser ? isAdminUser.toString() : 'false' });
+			result = await sdk.rest
+				.get('/apps/marketplace', { isAdminUser: isAdminUser ? isAdminUser.toString() : 'false' })
+				.catch(rejectWithErrorBody);
 		} catch (e) {
 			if (isErrorObject(e)) {
 				return { apps: [], error: e.error };
@@ -94,36 +97,40 @@ class AppClientOrchestrator {
 	}
 
 	public async getAppsOnBundle(bundleId: string): Promise<App[]> {
-		const { apps } = await sdk.rest.get(`/apps/bundles/${bundleId}/apps`);
+		const { apps } = await sdk.rest.get(`/apps/bundles/${bundleId}/apps`).catch(rejectWithErrorBody);
 		return apps;
 	}
 
 	public async getApp(appId: string): Promise<App> {
-		const { app } = await sdk.rest.get(`/apps/${appId}` as any);
+		const { app } = await sdk.rest.get(`/apps/${appId}` as any).catch(rejectWithErrorBody);
 		return app;
 	}
 
 	public async setAppSettings(appId: string, settings: ISetting[]): Promise<void> {
-		await sdk.rest.post(`/apps/${appId}/settings`, { settings });
+		await sdk.rest.post(`/apps/${appId}/settings`, { settings }).catch(rejectWithErrorBody);
 	}
 
 	public async installApp(appId: string, version: string, permissionsGranted?: IPermission[]): Promise<App> {
-		const { app } = (await sdk.rest.post<'/apps'>('/apps', {
-			appId,
-			marketplace: true,
-			version,
-			permissionsGranted,
-		})) as { app: App };
+		const { app } = (await sdk.rest
+			.post<'/apps'>('/apps', {
+				appId,
+				marketplace: true,
+				version,
+				permissionsGranted,
+			})
+			.catch(rejectWithErrorBody)) as { app: App };
 		return app;
 	}
 
 	public async updateApp(appId: string, version: string, permissionsGranted?: IPermission[]): Promise<App> {
-		const result = await sdk.rest.post<'/apps/:id'>(`/apps/${appId}`, {
-			appId,
-			marketplace: true,
-			version,
-			permissionsGranted,
-		});
+		const result = await sdk.rest
+			.post<'/apps/:id'>(`/apps/${appId}`, {
+				appId,
+				marketplace: true,
+				version,
+				permissionsGranted,
+			})
+			.catch(rejectWithErrorBody);
 
 		if ('app' in result) {
 			return result.app;
@@ -132,11 +139,13 @@ class AppClientOrchestrator {
 	}
 
 	public async buildExternalUrl(appId: string, purchaseType: 'buy' | 'subscription' = 'buy', details = false): Promise<IAppExternalURL> {
-		const result = await sdk.rest.get('/apps/buildExternalUrl', {
-			appId,
-			purchaseType,
-			details: `${details}`,
-		});
+		const result = await sdk.rest
+			.get('/apps/buildExternalUrl', {
+				appId,
+				purchaseType,
+				details: `${details}`,
+			})
+			.catch(rejectWithErrorBody);
 
 		if ('url' in result) {
 			return result;
@@ -146,9 +155,11 @@ class AppClientOrchestrator {
 	}
 
 	public async buildExternalAppRequest(appId: string) {
-		const result = await sdk.rest.get('/apps/buildExternalAppRequest', {
-			appId,
-		});
+		const result = await sdk.rest
+			.get('/apps/buildExternalAppRequest', {
+				appId,
+			})
+			.catch(rejectWithErrorBody);
 
 		if ('url' in result) {
 			return result;
@@ -157,11 +168,13 @@ class AppClientOrchestrator {
 	}
 
 	public async buildIncompatibleExternalUrl(appId: string, appVersion: string, action: string): Promise<IAppExternalURL> {
-		const result = await sdk.rest.get('/apps/incompatibleModal', {
-			appId,
-			appVersion,
-			action,
-		});
+		const result = await sdk.rest
+			.get('/apps/incompatibleModal', {
+				appId,
+				appVersion,
+				action,
+			})
+			.catch(rejectWithErrorBody);
 
 		if ('url' in result) {
 			return result;
@@ -171,7 +184,7 @@ class AppClientOrchestrator {
 	}
 
 	public async getCategories(): Promise<Serialized<ICategory[]>> {
-		const result = await sdk.rest.get('/apps/categories');
+		const result = await sdk.rest.get('/apps/categories').catch(rejectWithErrorBody);
 
 		if (Array.isArray(result)) {
 			// TODO: chapter day: multiple results are returned, but we only need one
