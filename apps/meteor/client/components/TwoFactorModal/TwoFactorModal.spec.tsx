@@ -104,13 +104,24 @@ describe('TwoFactorModal', () => {
 		await userEvent.type(input, '1256');
 		input.setSelectionRange(2, 2);
 
-		await userEvent.paste('3-');
-		expect(input).toHaveValue('12356');
+		const frames: FrameRequestCallback[] = [];
+		const rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+			frames.push(cb);
+			return frames.length;
+		});
 
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		await userEvent.keyboard('4');
+		try {
+			await userEvent.paste('3-');
+			expect(input).toHaveValue('12356');
+			expect(frames).toHaveLength(1);
 
-		expect(input).toHaveValue('123456');
+			frames.forEach((cb) => cb(0));
+			await userEvent.keyboard('4');
+
+			expect(input).toHaveValue('123456');
+		} finally {
+			rafSpy.mockRestore();
+		}
 	});
 
 	it('should keep a user-moved caret instead of overwriting it after a sanitized paste', async () => {
@@ -120,14 +131,25 @@ describe('TwoFactorModal', () => {
 		await userEvent.type(input, '1256');
 		input.setSelectionRange(2, 2);
 
-		await userEvent.paste('3-');
-		expect(input).toHaveValue('12356');
+		const frames: FrameRequestCallback[] = [];
+		const rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+			frames.push(cb);
+			return frames.length;
+		});
 
-		input.setSelectionRange(0, 0);
-		await new Promise((resolve) => requestAnimationFrame(resolve));
-		await userEvent.keyboard('4');
+		try {
+			await userEvent.paste('3-');
+			expect(input).toHaveValue('12356');
+			expect(frames).toHaveLength(1);
 
-		expect(input).toHaveValue('412356');
+			input.setSelectionRange(0, 0);
+			frames.forEach((cb) => cb(0));
+			await userEvent.keyboard('4');
+
+			expect(input).toHaveValue('412356');
+		} finally {
+			rafSpy.mockRestore();
+		}
 	});
 
 	it('should preserve hyphens when pasting into the password modal', async () => {
