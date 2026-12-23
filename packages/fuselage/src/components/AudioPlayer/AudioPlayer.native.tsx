@@ -1,34 +1,87 @@
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View, useColorScheme } from 'react-native';
+import { Pressable as NativePressable } from 'react-native';
 
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import Spinner from '../../helpers/Spinner.native';
+import { Pressable, styled, Text, View } from '../../primitives';
+import { iconCharacter } from '../../primitives/Icon/iconGlyph';
 
 export type AudioPlayerProps = {
 	src: string;
 	headers?: Record<string, string>;
 };
 
-const { c1 } = typographyTokens.fontScale;
-const { radius } = borderTokens;
+type LayoutEvent = { nativeEvent: { layout: { width: number } } };
+type PressEvent = { nativeEvent: { locationX: number } };
 
 const LOAD_TIMEOUT_MS = 15000;
 
+const AudioPlayerFrame = styled(View, {
+	flexDirection: 'row',
+	alignItems: 'center',
+	gap: 8,
+	padding: 8,
+	borderWidth: 1,
+	borderColor: 'rcx-stroke-extra-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
+});
+
+const PlayButtonFrame = styled(View, {
+	width: 32,
+	height: 32,
+	borderRadius: 'full',
+	alignItems: 'center',
+	justifyContent: 'center',
+	variants: {
+		look: {
+			ready: { backgroundColor: 'rcx-button-background-primary-default' },
+			waiting: { backgroundColor: 'rcx-button-background-primary-disabled' },
+		},
+	},
+});
+
+const PlayButtonGlyph = styled(Text, {
+	fontFamily: 'RocketChat',
+	fontSize: 16,
+	color: 'rcx-button-font-on-primary',
+});
+
+const PlayButtonSpinner = styled(Text, { render: <Spinner />, color: 'rcx-button-font-on-primary' });
+
+const ErrorText = styled(Text, {
+	flex: 1,
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	color: 'rcx-font-danger',
+});
+
+const SeekFrame = styled(View, {
+	flex: 1,
+	height: 24,
+	justifyContent: 'center',
+});
+
+const SeekTrack = styled(View, {
+	height: 4,
+	borderRadius: 2,
+	backgroundColor: 'rcx-stroke-light',
+	overflow: 'hidden',
+});
+
+const SeekFill = styled(View, {
+	height: 4,
+	backgroundColor: 'rcx-button-background-primary-default',
+});
+
+const TimeText = styled(Text, {
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	color: 'rcx-font-hint',
+});
+
 function AudioPlayer({ src, headers }: AudioPlayerProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const btn = buttonTokens[themeKey];
-	const font = fontTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
 	const source = headers ? { uri: src, headers } : src;
 	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const player = useAudioPlayer(source);
@@ -63,100 +116,44 @@ function AudioPlayer({ src, headers }: AudioPlayerProps) {
 	};
 
 	return (
-		<View
-			style={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				gap: 8,
-				padding: 8,
-				borderWidth: 1,
-				borderColor: stroke.extraLight,
-				borderRadius: radius.medium,
-				backgroundColor: surface.light,
-			}}
-		>
+		<AudioPlayerFrame>
 			<Pressable
-				role='button'
-				aria-label={status.playing ? 'Pause' : 'Play'}
-				disabled={!status.isLoaded}
-				onPress={toggle}
-				style={{
-					width: 32,
-					height: 32,
-					borderRadius: radius.full,
-					alignItems: 'center',
-					justifyContent: 'center',
-					backgroundColor: status.isLoaded ? btn.backgroundPrimaryDefault : btn.backgroundPrimaryDisabled,
-				}}
+				press={{ 'role': 'button', 'aria-label': status.playing ? 'Pause' : 'Play', 'disabled': !status.isLoaded, 'onPress': toggle }}
+				frame
 			>
-				{loading ? (
-					<ActivityIndicator size='small' color={btn.fontOnPrimary} />
-				) : (
-					<Text
-						style={{
-							fontFamily: 'RocketChat',
-							fontSize: 16,
-							color: btn.fontOnPrimary,
-						}}
-					>
-						{status.playing ? nameToCharacterMapping.pause : nameToCharacterMapping.play}
-					</Text>
-				)}
+				<PlayButtonFrame look={status.isLoaded ? 'ready' : 'waiting'}>
+					{loading ? <PlayButtonSpinner /> : <PlayButtonGlyph>{iconCharacter(status.playing ? 'pause' : 'play')}</PlayButtonGlyph>}
+				</PlayButtonFrame>
 			</Pressable>
 			{failed ? (
-				<Text
-					role='alert'
-					style={{
-						flex: 1,
-						fontSize: c1.fontSize,
-						lineHeight: c1.lineHeight,
-						color: font.danger,
-					}}
-				>
-					Audio could not be loaded
-				</Text>
+				<ErrorText role='alert'>Audio could not be loaded</ErrorText>
 			) : (
 				<>
-					<Pressable
-						role='progressbar'
-						aria-valuenow={Math.round(ratio * 100)}
-						aria-valuemin={0}
-						aria-valuemax={100}
-						disabled={!status.isLoaded}
-						onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-						// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
-						onPress={(event) => width > 0 && player.seekTo((event.nativeEvent.locationX / width) * status.duration)}
-						style={{ flex: 1, height: 24, justifyContent: 'center' }}
-					>
-						<View
-							style={{
-								height: 4,
-								borderRadius: 2,
-								backgroundColor: stroke.light,
-								overflow: 'hidden',
-							}}
-						>
-							<View
-								style={{
-									width: `${ratio * 100}%`,
-									height: 4,
-									backgroundColor: btn.backgroundPrimaryDefault,
-								}}
+					<SeekFrame
+						render={
+							// React Native's own, because seeking needs the position of the press
+							<NativePressable
+								role='progressbar'
+								aria-valuenow={Math.round(ratio * 100)}
+								aria-valuemin={0}
+								aria-valuemax={100}
+								disabled={!status.isLoaded}
+								onLayout={(event: LayoutEvent) => setWidth(event.nativeEvent.layout.width)}
+								// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
+								onPress={(event: PressEvent) => width > 0 && player.seekTo((event.nativeEvent.locationX / width) * status.duration)}
 							/>
-						</View>
-					</Pressable>
-					<Text
-						style={{
-							fontSize: c1.fontSize,
-							lineHeight: c1.lineHeight,
-							color: font.hint,
-						}}
+						}
 					>
+						<SeekTrack>
+							<SeekFill width={`${ratio * 100}%`} />
+						</SeekTrack>
+					</SeekFrame>
+					<TimeText>
 						{formatMediaTime(status.currentTime)} / {formatMediaTime(status.duration)}
-					</Text>
+					</TimeText>
 				</>
 			)}
-		</View>
+		</AudioPlayerFrame>
 	);
 }
 

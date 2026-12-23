@@ -1,12 +1,10 @@
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useRef } from 'react';
-import { ActivityIndicator, Pressable, Text, View, useColorScheme } from 'react-native';
+
+import Spinner from '../../helpers/Spinner.native';
+import { Pressable, styled, Text, View } from '../../primitives';
+import { iconCharacter } from '../../primitives/Icon/iconGlyph';
 
 export type VideoPlayerProps = {
 	src: string;
@@ -17,10 +15,49 @@ export type VideoPlayerProps = {
 	errorLabel?: string;
 };
 
-const { c1 } = typographyTokens.fontScale;
-const { radius } = borderTokens;
+const VideoPlayerFrame = styled(View, {
+	aspectRatio: 16 / 9,
+	width: '100%',
+	borderRadius: 'medium',
+	overflow: 'hidden',
+	backgroundColor: '#000',
+});
 
-const scrim = 'rgba(0, 0, 0, 0.6)';
+const VideoPlayerLayer = styled(View, {
+	position: 'absolute',
+	inset: 0,
+	alignItems: 'center',
+	justifyContent: 'center',
+});
+
+const VideoPlayerError = styled(Text, {
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	color: 'rcx-font-pure-white',
+});
+
+const VideoPlayerSpinner = styled(Text, { render: <Spinner />, color: 'rcx-button-font-on-primary' });
+
+const ControlFrame = styled(View, {
+	borderRadius: 'full',
+	alignItems: 'center',
+	justifyContent: 'center',
+	backgroundColor: 'rgba(0, 0, 0, 0.6)',
+	variants: {
+		control: {
+			play: { width: 48, height: 48 },
+			fullScreen: { position: 'absolute', right: 8, bottom: 8, width: 32, height: 32 },
+		},
+	},
+});
+
+const ControlGlyph = styled(Text, {
+	fontFamily: 'RocketChat',
+	color: 'rcx-button-font-on-primary',
+	variants: {
+		control: { play: { fontSize: 24 }, fullScreen: { fontSize: 16 } },
+	},
+});
 
 function VideoPlayer({
 	src,
@@ -30,11 +67,6 @@ function VideoPlayer({
 	loadingLabel = 'Loading',
 	errorLabel = 'Video could not be loaded',
 }: VideoPlayerProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const btn = buttonTokens[themeKey];
-	const font = fontTokens[themeKey];
 	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const player = useVideoPlayer(src);
 	const viewRef = useRef<VideoView>(null);
@@ -47,98 +79,44 @@ function VideoPlayer({
 		status: player.status,
 	});
 
-	const controlStyle = {
-		width: 32,
-		height: 32,
-		borderRadius: radius.full,
-		alignItems: 'center',
-		justifyContent: 'center',
-		backgroundColor: scrim,
-	} as const;
-
 	return (
-		<View
-			style={{
-				aspectRatio: 16 / 9,
-				width: '100%',
-				borderRadius: radius.medium,
-				overflow: 'hidden',
-				backgroundColor: '#000',
-			}}
-		>
+		<VideoPlayerFrame>
 			<VideoView ref={viewRef} player={player} nativeControls={false} allowsFullscreen contentFit='contain' style={{ flex: 1 }} />
-			{status === 'error' ? (
-				<View
-					style={{
-						position: 'absolute',
-						inset: 0,
-						alignItems: 'center',
-						justifyContent: 'center',
-					}}
-				>
-					<Text
-						role='alert'
-						style={{
-							fontSize: c1.fontSize,
-							lineHeight: c1.lineHeight,
-							color: font.pureWhite,
-						}}
-					>
-						{errorLabel}
-					</Text>
-				</View>
-			) : (
-				<View
-					style={{
-						position: 'absolute',
-						inset: 0,
-						alignItems: 'center',
-						justifyContent: 'center',
-					}}
-				>
-					{status === 'loading' ? (
-						<ActivityIndicator aria-label={loadingLabel} color={btn.fontOnPrimary} />
-					) : (
-						<Pressable
-							role='button'
-							aria-label={isPlaying ? pauseLabel : playLabel}
+			<VideoPlayerLayer>
+				{status === 'error' && <VideoPlayerError role='alert'>{errorLabel}</VideoPlayerError>}
+				{status === 'loading' && <VideoPlayerSpinner aria-label={loadingLabel} />}
+				{status !== 'error' && status !== 'loading' && (
+					<Pressable
+						press={{
+							'role': 'button',
+							'aria-label': isPlaying ? pauseLabel : playLabel,
 							// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
-							onPress={() => (isPlaying ? player.pause() : player.play())}
-							style={{ ...controlStyle, width: 48, height: 48 }}
-						>
-							<Text
-								style={{
-									fontFamily: 'RocketChat',
-									fontSize: 24,
-									color: btn.fontOnPrimary,
-								}}
-							>
-								{isPlaying ? nameToCharacterMapping.pause : nameToCharacterMapping.play}
-							</Text>
-						</Pressable>
-					)}
-				</View>
-			)}
+							'onPress': () => (isPlaying ? player.pause() : player.play()),
+						}}
+						frame
+					>
+						<ControlFrame control='play'>
+							<ControlGlyph control='play'>{iconCharacter(isPlaying ? 'pause' : 'play')}</ControlGlyph>
+						</ControlFrame>
+					</Pressable>
+				)}
+			</VideoPlayerLayer>
 			{status === 'readyToPlay' && (
 				<Pressable
-					role='button'
-					aria-label={fullScreenLabel}
-					// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
-					onPress={() => viewRef.current?.enterFullscreen()}
-					style={{ ...controlStyle, position: 'absolute', right: 8, bottom: 8 }}
+					press={{
+						'role': 'button',
+						'aria-label': fullScreenLabel,
+						// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- Animated API types unresolved in lint environment
+						'onPress': () => viewRef.current?.enterFullscreen(),
+					}}
+					frame
 				>
-					<Text
-						style={{
-							fontFamily: 'RocketChat',
-							fontSize: 16,
-							color: btn.fontOnPrimary,
-						}}
-					>
-						{nameToCharacterMapping['arrow-expand']}
-					</Text>
+					<ControlFrame control='fullScreen'>
+						<ControlGlyph control='fullScreen'>{iconCharacter('arrow-expand')}</ControlGlyph>
+					</ControlFrame>
 				</Pressable>
 			)}
-		</View>
+		</VideoPlayerFrame>
 	);
 }
 
