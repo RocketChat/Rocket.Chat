@@ -44,7 +44,7 @@ const createPasteEvent = ({
 		preventDefault,
 	} as unknown as ClipboardEvent<HTMLInputElement>;
 
-	return { event, preventDefault, setSelectionRange };
+	return { event, currentTarget, preventDefault, setSelectionRange };
 };
 
 describe('handleVerificationCodePaste', () => {
@@ -93,12 +93,16 @@ describe('handleVerificationCodePaste', () => {
 			cb(0);
 			return 0;
 		});
-		const onValueChange = jest.fn();
-		const { event, preventDefault, setSelectionRange } = createPasteEvent({
+		const { event, currentTarget, preventDefault, setSelectionRange } = createPasteEvent({
 			pastedText: '2-34-5',
 			value: '1996',
 			selectionStart: 1,
 			selectionEnd: 3,
+		});
+		const onValueChange = jest.fn((nextValue: string) => {
+			currentTarget.value = nextValue;
+			currentTarget.selectionStart = nextValue.length;
+			currentTarget.selectionEnd = nextValue.length;
 		});
 
 		try {
@@ -112,18 +116,61 @@ describe('handleVerificationCodePaste', () => {
 		}
 	});
 
+	it('should skip restoring the caret if the user moves the caret or edits before the frame runs', () => {
+		const frames: FrameRequestCallback[] = [];
+		const rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+			frames.push(cb);
+			return frames.length;
+		});
+		const movedCaret = createPasteEvent({ pastedText: '3-', value: '1256', selectionStart: 2, selectionEnd: 2 });
+		const editedValue = createPasteEvent({ pastedText: '3-', value: '1256', selectionStart: 2, selectionEnd: 2 });
+
+		try {
+			handleVerificationCodePaste(movedCaret.event, (nextValue) => {
+				movedCaret.currentTarget.value = nextValue;
+				movedCaret.currentTarget.selectionStart = nextValue.length;
+				movedCaret.currentTarget.selectionEnd = nextValue.length;
+			});
+			movedCaret.currentTarget.selectionStart = 0;
+			movedCaret.currentTarget.selectionEnd = 0;
+
+			handleVerificationCodePaste(editedValue.event, (nextValue) => {
+				editedValue.currentTarget.value = nextValue;
+				editedValue.currentTarget.selectionStart = nextValue.length;
+				editedValue.currentTarget.selectionEnd = nextValue.length;
+			});
+			editedValue.currentTarget.value = '123569';
+			editedValue.currentTarget.selectionStart = 6;
+			editedValue.currentTarget.selectionEnd = 6;
+
+			frames.forEach((cb) => cb(0));
+
+			expect(movedCaret.setSelectionRange).not.toHaveBeenCalled();
+			expect(editedValue.setSelectionRange).not.toHaveBeenCalled();
+		} finally {
+			rafSpy.mockRestore();
+		}
+	});
+
 	it('should not restore the caret if the input is disconnected or unfocused before the frame runs', () => {
 		const rafSpy = jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
 			cb(0);
 			return 0;
 		});
-		const onValueChange = jest.fn();
 		const disconnected = createPasteEvent({ pastedText: '123-456', isConnected: false });
 		const unfocused = createPasteEvent({ pastedText: '123-456', isFocused: false });
 
 		try {
-			handleVerificationCodePaste(disconnected.event, onValueChange);
-			handleVerificationCodePaste(unfocused.event, onValueChange);
+			handleVerificationCodePaste(disconnected.event, (nextValue) => {
+				disconnected.currentTarget.value = nextValue;
+				disconnected.currentTarget.selectionStart = nextValue.length;
+				disconnected.currentTarget.selectionEnd = nextValue.length;
+			});
+			handleVerificationCodePaste(unfocused.event, (nextValue) => {
+				unfocused.currentTarget.value = nextValue;
+				unfocused.currentTarget.selectionStart = nextValue.length;
+				unfocused.currentTarget.selectionEnd = nextValue.length;
+			});
 
 			expect(disconnected.setSelectionRange).not.toHaveBeenCalled();
 			expect(unfocused.setSelectionRange).not.toHaveBeenCalled();
