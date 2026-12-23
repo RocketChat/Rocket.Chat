@@ -1,5 +1,4 @@
 declare module 'meteor/accounts-base' {
-	import type { LoginHandlerResult } from '@rocket.chat/accounts';
 	import type { IMethodConnection } from '@rocket.chat/core-typings';
 	import type { Meteor } from 'meteor/meteor';
 
@@ -25,8 +24,6 @@ declare module 'meteor/accounts-base' {
 		function _generateStampedLoginToken(): { token: string; when: Date };
 
 		function _insertLoginToken(userId: string, token: { token: string; when: Date }): Promise<void>;
-
-		function _runLoginHandlers(methodInvocation: unknown, loginRequest: Record<string, any>): Promise<LoginHandlerResult>;
 
 		function _checkPasswordAsync(user: Meteor.User, password: Password): Promise<{ userId: string; error?: any }>;
 

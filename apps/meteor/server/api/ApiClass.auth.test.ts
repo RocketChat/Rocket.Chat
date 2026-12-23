@@ -10,7 +10,10 @@ import request from 'supertest';
 
 import type { APIClass } from './ApiClass';
 
-const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', false]]);
+const mockSettingsStore = new Map<string, unknown>([
+	['API_Enable_Rate_Limiter', false],
+	['Accounts_LoginExpiration', 30],
+]);
 
 const mockLogin = sinon.stub();
 const logoutSession = sinon.stub();
@@ -18,10 +21,13 @@ const user = { _id: 'user-id', username: 'alice' };
 
 let api: APIClass<'/auth-test'>;
 let app: ReturnType<typeof createNodeServer>;
+let onError: typeof import('../lib/auth/login/loginContext').onError;
 
 describe('APIClass login and logout', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { callAsync: mockLogin } } });
+		const accounts = await import('@rocket.chat/accounts');
+		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod: mockLogin } });
+		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
 		mock.module(require.resolve('meteor/ddp'), {
 			exports: { DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } },
@@ -39,12 +45,14 @@ describe('APIClass login and logout', () => {
 				},
 			},
 		});
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../lib/notifyListener', { exports: { notifyOnUserChangeAsync: sinon.stub() } });
 		mock.module('./lib/getUserInfo', { exports: { getUserInfo: (u: unknown) => u } });
 		mockModel('Users', { findOne: sinon.stub().resolves(user), updateOne: sinon.stub() });
 		mockModel('TwoFactorChallenges', { findOneByPendingChallengeId: sinon.stub().resolves(null) });
 		mockModel('Sessions', { logoutBySessionIdAndUserId: logoutSession });
 
+		({ onError } = await import('../lib/auth/login/loginContext'));
 		const { API } = await import('./api');
 		await import('./v1/twoFactorChallenges');
 		const { APIClass } = await import('./ApiClass');
@@ -64,7 +72,11 @@ describe('APIClass login and logout', () => {
 	it('passes provider-specific login fields through and returns the authenticated user', async () => {
 		mockLogin.onFirstCall().resolves({ id: user._id, token: 'session-token' });
 		const response = await request(app).post('/auth-test/login').send({ resume: 'resume-token' }).expect(200);
-		expect(mockLogin.calledWith('login', { resume: 'resume-token' })).to.be.true;
+		const [[invocation, options, context]] = mockLogin.args;
+		expect(options).to.deep.equal({ resume: 'resume-token' });
+		expect(invocation).to.have.all.keys('connection');
+		expect(invocation.connection).to.include({ clientAddress: '' }).and.not.have.property('token');
+		expect(context).to.deep.equal({ onError, loginExpirationInDays: 30 });
 		expect(response.body).to.deep.equal({
 			success: true,
 			status: 'success',

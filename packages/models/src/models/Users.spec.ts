@@ -88,6 +88,15 @@ describe('UsersRaw', () => {
 		expect(updateOne.mock.lastCall).toEqual([{ _id: 'alice' }, { $pull: { 'services.resume.loginTokens': { token: 'plain' } } }]);
 	});
 
+	it('should pull a login token stored hashed or plain without touching _updatedAt', async () => {
+		await users.unsetOneLoginTokenHashedOrPlain('alice', 'token');
+
+		expect(updateOne.mock.lastCall).toEqual([
+			{ _id: 'alice' },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: 'token' }, { token: 'token' }] } } },
+		]);
+	});
+
 	it('should set the bcrypt password hash without touching _updatedAt', async () => {
 		await users.setBcryptPasswordHash('alice', 'hash');
 

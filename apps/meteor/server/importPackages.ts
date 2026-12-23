@@ -85,4 +85,5 @@ import './lib/messaging/reactions/setReaction';
 import './lib/omnichannel';
 import './hooks/auth/login';
 import './lib/auth/login/meteorBridge';
+import './lib/auth/login/methods';
 import './lib/auth/startup';

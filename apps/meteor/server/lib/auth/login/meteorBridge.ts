@@ -1,8 +1,7 @@
-// Meteor's accounts code still runs the login methods, so its handler runner, hooks and connection login tokens are Rocket.Chat's.
+// Meteor's accounts code still runs the password and token methods, so its hooks and connection login tokens are Rocket.Chat's.
 import type { ILoginAttempt } from '@rocket.chat/accounts';
 import {
 	getConnectionLoginToken,
-	runLoginHandlers,
 	runOnLogin,
 	runOnLoginFailure,
 	runOnLogout,
@@ -13,10 +12,7 @@ import {
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { Accounts } from 'meteor/accounts-base';
 
-import { getLoginContext } from './loginContext';
-import { onError } from './onError';
-
-Accounts._runLoginHandlers = (invocation, options) => runLoginHandlers(invocation, options, getLoginContext());
+import { onError } from './loginContext';
 
 Accounts._getLoginToken = getConnectionLoginToken;
 Accounts._setLoginToken = (userId, connection, hashedToken) => setConnectionLoginToken(userId, connection, hashedToken, onError);

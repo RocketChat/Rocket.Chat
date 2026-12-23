@@ -39,9 +39,9 @@ error.
 
 ## Logging in
 
-`login` and `logout` call Meteor's own `login` and `logout` methods for the session. Everything that hangs off
-Meteor's accounts keeps working: the `Accounts` login hooks and validators, two-factor checks, login restrictions,
-the SAU monitor and device management. After a login the session is sent its own user document, as Meteor's default
+`login` and `logout` run the login and logout of `@rocket.chat/accounts` for the session. Everything that hangs off
+them runs: the login hooks and validators, two-factor checks, login restrictions, the SAU monitor and device
+management. After a login the session is sent its own user document, as Meteor's default
 publication did. A logout closes the socket once the result is sent, so the client reconnects with its default
 subscriptions.
 

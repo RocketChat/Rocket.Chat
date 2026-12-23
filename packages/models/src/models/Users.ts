@@ -1747,6 +1747,13 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
+	unsetOneLoginTokenHashedOrPlain(_id: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: token }, { token }] } } },
+		);
+	}
+
 	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
 		return this.findOne<Pick<IUser, '_id' | 'services'>>(
 			{ 'services.resume.loginTokens.hashedToken': hashedToken },

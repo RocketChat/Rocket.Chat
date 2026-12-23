@@ -1,4 +1,5 @@
 export * from './ILoginAttempt.js';
+export * from './attemptLogin.js';
 export * from './connectionTokens.js';
 export * from './handlers.js';
 export * from './loginHooks.js';

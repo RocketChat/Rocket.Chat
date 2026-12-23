@@ -1,6 +1,6 @@
 export interface IMethodConnection {
 	id: string;
-	close(fn: (...args: any[]) => void): void;
+	close(): void;
 	onClose(fn: (...args: any[]) => void): void;
 	clientAddress: string;
 	httpHeaders: Record<string, any>;

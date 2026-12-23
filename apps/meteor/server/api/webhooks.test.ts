@@ -120,6 +120,7 @@ describe('Webhooks API', () => {
 			},
 		});
 		mock.module('../lib/metrics', { exports: { metrics } });
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mockModel('Integrations', mockIntegrations);
 		mockModel('Users', mockUsers);
 		await import('./api');

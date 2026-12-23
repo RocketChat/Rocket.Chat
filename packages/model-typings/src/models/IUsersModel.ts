@@ -378,6 +378,8 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	unsetOneLoginToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
 
+	unsetOneLoginTokenHashedOrPlain(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
 	removeNonPATLoginTokensExcept(userId: any, authToken: any): any;
 
 	removeNonLoginTokensExcept(userId: any, authToken: any): any;

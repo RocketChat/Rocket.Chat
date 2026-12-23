@@ -58,6 +58,7 @@ describe('APIClass refusals', () => {
 			},
 		});
 		mock.module('../lib/metrics', { exports: { metrics: {} } });
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		await import('./api');
 		const { APIClass } = await import('./ApiClass');
 		const api = new APIClass({ apiPath: 'refusals/', useDefaultAuth: false, enableCors: false, prettyJson: false }).get(
