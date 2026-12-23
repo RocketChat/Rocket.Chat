@@ -1,5 +1,5 @@
 import { getObjectKeys } from '@rocket.chat/tools';
-import { useEndpoint, useMethod, useRouter, useUserId } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useRouter, useUserId } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
@@ -9,6 +9,7 @@ import { RoomsCachedStore, SubscriptionsCachedStore } from '../../../cachedStore
 import PageLoading from '../../../components/PageLoading';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
+import { mapRoomFromApi } from '../../../lib/utils/mapRoomFromApi';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms } from '../../../stores';
 import { useMainReady } from '../hooks/useMainReady';
@@ -39,7 +40,7 @@ const EmbeddedPreload = ({ children }: EmbeddedPreloadProps) => {
 		return directives.extractOpenRoomParams(router.getRouteParameters());
 	}, [router]);
 
-	const getRoomByTypeAndName = useMethod('getRoomByTypeAndName');
+	const getRoomByTypeAndName = useEndpoint('GET', '/v1/rooms.getByTypeAndName');
 	const getSubscription = useEndpoint('GET', '/v1/subscriptions.getOne');
 
 	const shouldFetch = !!roomParams && !!uid;
@@ -51,7 +52,7 @@ const EmbeddedPreload = ({ children }: EmbeddedPreloadProps) => {
 				return null;
 			}
 
-			const roomData = await getRoomByTypeAndName(roomParams.type, roomParams.reference);
+			const roomData = mapRoomFromApi((await getRoomByTypeAndName({ type: roomParams.type, name: roomParams.reference })).room);
 			if (!roomData?._id) {
 				return null;
 			}
