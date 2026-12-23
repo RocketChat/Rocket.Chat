@@ -1,6 +1,6 @@
+import { loginHooks } from '@rocket.chat/accounts';
 import { cronJobs } from '@rocket.chat/cron';
 
-import { loginHooks } from '../../auth/login/hooks';
 import { callbacks } from '../../callbacks';
 import { BusinessHourManager } from './BusinessHourManager';
 import { DefaultBusinessHour } from './Default';

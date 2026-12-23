@@ -1,3 +1,5 @@
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+import { isLoginAttempt, loginHooks } from '@rocket.chat/accounts';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { User, ClientSafeError } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
@@ -11,9 +13,6 @@ import { getMaxLoginTokens } from '../getMaxLoginTokens';
 import { SystemLogger } from '../logger/system';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
 import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
-import type { ILoginAttempt } from './ILoginAttempt';
-import { isLoginAttempt } from './ILoginAttempt';
-import { loginHooks } from './login/hooks';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 
 Accounts.config({

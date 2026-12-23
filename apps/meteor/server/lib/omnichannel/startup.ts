@@ -1,3 +1,4 @@
+import { loginHooks } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { ILivechatAgentStatus, isOmnichannelRoom } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
@@ -7,7 +8,6 @@ import { validateEmail, wrapExceptions } from '@rocket.chat/tools';
 
 import { maybeMigrateLivechatRoom } from '../../api/lib/maybeMigrateLivechatRoom';
 import { settings } from '../../settings';
-import { loginHooks } from '../auth/login/hooks';
 import { hasPermissionAsync } from '../authorization/hasPermission';
 import { callbacks } from '../callbacks';
 import { beforeLeaveRoomCallback } from '../callbacks/beforeLeaveRoomCallback';

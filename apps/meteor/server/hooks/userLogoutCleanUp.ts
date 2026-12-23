@@ -1,7 +1,7 @@
+import { loginHooks } from '@rocket.chat/accounts';
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { loginHooks } from '../lib/auth/login/hooks';
 import { afterLogoutCleanUpCallback } from '../lib/callbacks/afterLogoutCleanUpCallback';
 
 export const runUserLogoutCleanUp = async (user: IUser): Promise<void> => {

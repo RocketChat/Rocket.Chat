@@ -1,11 +1,10 @@
 import { hashLoginToken } from '@rocket.chat/account-utils';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+import { getLoginOptions, loginHooks } from '@rocket.chat/accounts';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { getHeader } from '@rocket.chat/tools';
 import { Meteor } from 'meteor/meteor';
 
-import { getLoginOptions } from '../lib/auth/ILoginAttempt';
-import type { ILoginAttempt } from '../lib/auth/ILoginAttempt';
-import { loginHooks } from '../lib/auth/login/hooks';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 

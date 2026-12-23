@@ -1,10 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { DistributiveOmit, IMethodConnection, IUser } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import EJSON from 'ejson';
 
-import { reportException } from '../../error-handler/reportException';
-import type { ILoginAttempt } from '../ILoginAttempt';
+import type { ILoginAttempt } from './ILoginAttempt';
 
 export type LoginConnection = IMethodConnection;
 
@@ -13,6 +13,19 @@ export type Attempt = DistributiveOmit<ILoginAttempt, 'connection'>;
 type AttemptCallback = (attempt: ILoginAttempt) => unknown;
 
 type LogoutCallback = (info: { user?: IUser; connection: LoginConnection }) => unknown;
+
+type ErrorReporter = (message: string, error: unknown) => void;
+
+const logger = new Logger('LoginHooks');
+
+let reportException: ErrorReporter = (message, error) => logger.error({ msg: message, err: error });
+
+/**
+ * Sends the errors login callbacks throw to the app's exception reporting instead of only the log.
+ */
+export const setLoginHookErrorReporter = (reporter: ErrorReporter): void => {
+	reportException = reporter;
+};
 
 const validators: AttemptCallback[] = [];
 const loginCallbacks: AttemptCallback[] = [];

@@ -1,13 +1,11 @@
 import { after, before, describe, it, mock } from 'node:test';
 
+import type { ILoginAttempt, LoginConnection } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
-
-import type { ILoginAttempt } from '../ILoginAttempt';
-import type { LoginConnection } from './hooks';
 
 const Accounts = {
 	validateLoginAttempt: sinon.stub(),
@@ -17,6 +15,7 @@ const Accounts = {
 };
 
 const findOneById = sinon.stub();
+const reportException = sinon.stub();
 
 const connection = { id: 'connection-id' } as LoginConnection;
 const makeAttempt = (): ILoginAttempt => ({
@@ -33,13 +32,13 @@ describe('meteorBridge', () => {
 	let result: unknown;
 	let rejection: unknown;
 
-	let hooks: typeof import('./hooks');
+	let hooks: typeof import('@rocket.chat/accounts');
 
 	before(async () => {
 		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
-		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
-		hooks = await import('./hooks');
+		mock.module('../../error-handler/reportException', { exports: { reportException } });
+		hooks = await import('@rocket.chat/accounts');
 		const { loginHooks } = hooks;
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
@@ -109,5 +108,17 @@ describe('meteorBridge', () => {
 
 		expect(findOneById.called).to.be.false;
 		expect(onLogout.calledOnceWithExactly({ user, connection })).to.be.true;
+	});
+
+	it("reports callback errors through the app's exception reporting", async () => {
+		const err = new Error('boom');
+		hooks.loginHooks.onLogin(() => {
+			throw err;
+		});
+		const [[onLoginAdapter]] = Accounts.onLogin.args;
+
+		await onLoginAdapter(makeAttempt());
+
+		expect(reportException.calledWithExactly('Exception in onLogin callback', err)).to.be.true;
 	});
 });

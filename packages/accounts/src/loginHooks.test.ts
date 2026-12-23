@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
@@ -6,7 +6,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { Attempt, LoginConnection } from './hooks';
+import type { Attempt, LoginConnection } from './loginHooks';
 
 const reportException = sinon.stub();
 const findOneById = sinon.stub();
@@ -24,7 +24,7 @@ const makeAttempt = (): Attempt => ({
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('login hooks', () => {
-	let hooks: typeof import('./hooks');
+	let hooks: typeof import('./loginHooks');
 
 	before(() => {
 		mockModel('Users', { findOneById });
@@ -33,11 +33,11 @@ describe('login hooks', () => {
 	beforeEach(async () => {
 		reportException.reset();
 		findOneById.reset();
-		mock.module('../../error-handler/reportException', { exports: { reportException } });
-		hooks = await import('./hooks');
+		delete require.cache[require.resolve('./loginHooks')];
+		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state, so each test loads a fresh copy
+		hooks = require('./loginHooks');
+		hooks.setLoginHookErrorReporter(reportException);
 	});
-
-	afterEach(() => mock.restoreAll());
 
 	it('runs every validator even after one throws, keeping the last error', async () => {
 		const first = new ClientSafeError('first');
