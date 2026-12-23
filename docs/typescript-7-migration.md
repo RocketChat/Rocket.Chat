@@ -6,13 +6,7 @@ the constraints that keep them there, and the follow-ups to finish the move.
 
 ## Still pinned to `typescript@~5.9.3`
 
-Their build/lint toolchain still links the TS compiler JS API, which
-`typescript@7` no longer ships. Unpinning each is a version bump once its tool
-supports TS7.
-
-| Package | Blocker |
-| --- | --- |
-| `@rocket.chat/message-parser` | webpack-cli loads `webpack.config.ts` through ts-node. |
+None: every workspace is on TS7.
 
 ## Constraints to respect when migrating the rest
 
@@ -34,7 +28,6 @@ supports TS7.
 ## Follow-ups
 
 - Drop each pin as its tool ships TS7 (or a TS6-bridge) support:
-  ts-node (→ Node native type
-  stripping), typedoc.
+  typedoc.
 - Add a non-blocking TS7 typecheck job to track the remaining pinned packages,
   then promote it to a required check once they are all green.
