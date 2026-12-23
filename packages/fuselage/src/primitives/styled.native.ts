@@ -1,8 +1,8 @@
 import { styled as tamaguiStyled } from '@tamagui/core';
 
+import type { Styled } from './Frame';
 import { Image } from './Image/Image.native';
 import { styledImage } from './Image/styledImage.native';
-import type { Styled } from './styled';
 
 const declare = tamaguiStyled as unknown as Styled;
 
