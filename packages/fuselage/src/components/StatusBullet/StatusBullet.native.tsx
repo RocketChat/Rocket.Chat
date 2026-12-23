@@ -1,39 +1,29 @@
-import { View } from 'react-native';
-
+import { styled, View } from '../../primitives';
 import type { CommonAttributes } from '../../types/Attributes.contract';
 import type { StatusBulletContract } from './StatusBullet.contract';
 
 export type StatusBulletProps = CommonAttributes & StatusBulletContract;
 
-const statusColors = {
-	online: '#2de0a5',
-	away: '#ac892f',
-	busy: '#f5455c',
-	disabled: '#cbced1',
-	offline: undefined,
-	loading: undefined,
-} as const;
+const StatusBulletFrame = styled(View, {
+	borderRadius: 'full',
+	variants: {
+		sizing: {
+			regular: { width: 12, height: 12 },
+			small: { width: 10, height: 10 },
+		},
+		status: {
+			online: { backgroundColor: 'rcx-status-bullet-online' },
+			away: { backgroundColor: 'rcx-status-bullet-away' },
+			busy: { backgroundColor: 'rcx-status-bullet-busy' },
+			disabled: { backgroundColor: 'rcx-status-bullet-disabled' },
+			offline: { borderWidth: 2, borderColor: 'rcx-status-bullet-offline' },
+			loading: { borderWidth: 2, borderColor: 'rcx-status-bullet-loading', opacity: 0.5 },
+		},
+	},
+});
 
 function StatusBullet({ status = 'loading', size, testID }: StatusBulletProps) {
-	const diameter = size === 'small' ? 10 : 12;
-	const fill = statusColors[status];
-	const isRing = status === 'offline' || status === 'loading';
-
-	return (
-		<View
-			testID={testID}
-			accessibilityRole='image'
-			aria-hidden
-			style={{
-				width: diameter,
-				height: diameter,
-				borderRadius: diameter / 2,
-				...(isRing
-					? { borderWidth: 2, borderColor: fill ?? '#cbced1', ...(status === 'loading' && { opacity: 0.5 }) }
-					: { backgroundColor: fill }),
-			}}
-		/>
-	);
+	return <StatusBulletFrame testID={testID} role='img' aria-hidden sizing={size === 'small' ? 'small' : 'regular'} status={status} />;
 }
 
 export default StatusBullet;
