@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useOwnerDocument } from '../../contexts';
+import type { OverlayContract } from './Overlay.contract';
 
-export type OverlayProps = {
-	children: ReactNode;
+export type OverlayProps = OverlayContract & {
 	/** The element under `<body>` this overlay shares with the others of its kind. Without it the overlay sits on `<body>` itself. */
 	containerId?: string;
 };
@@ -56,11 +55,9 @@ const useSharedContainer = (ownerDocument: Document, containerId: string | undef
 };
 
 /** Renders its children above the page, out of the layout and the clipping of the place it is declared in. */
-const Overlay = ({ children, containerId }: OverlayProps) => {
+export const Overlay = ({ children, containerId }: OverlayProps) => {
 	const { document: ownerDocument } = useOwnerDocument();
 	const container = useSharedContainer(ownerDocument, containerId);
 
 	return createPortal(children, container ?? ownerDocument.body);
 };
-
-export default Overlay;

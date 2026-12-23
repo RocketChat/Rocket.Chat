@@ -2,6 +2,7 @@
 export type { Frame, Primitive } from './Frame';
 export { Icon, type IconColor, type IconProps } from './Icon';
 export { Image } from './Image';
+export { Overlay } from './Overlay';
 export { Pressable } from './Pressable';
 export { ScrollArea } from './ScrollArea';
 export { styled } from './styled';
