@@ -4,10 +4,9 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { Pressable, styled, Text } from '../../primitives';
+import { Icon, Pressable, styled, Text } from '../../primitives';
 import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
-import { Icon } from '../Icon';
 import type { ButtonContract } from './Button.contract';
 import { SegmentContext } from './SegmentContext';
 

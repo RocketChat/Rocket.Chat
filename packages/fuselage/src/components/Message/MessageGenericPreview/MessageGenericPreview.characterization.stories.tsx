@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
+import { Icon } from '../../../primitives';
 import {
 	ariaSnapshot,
 	classContract,
@@ -11,7 +12,6 @@ import {
 	isJsdom,
 	skipA11yRules,
 } from '../../../testing/g0';
-import { Icon } from '../../Icon';
 import MessageGenericPreview from './MessageGenericPreview';
 import MessageGenericPreviewContent from './MessageGenericPreviewContent';
 import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage';

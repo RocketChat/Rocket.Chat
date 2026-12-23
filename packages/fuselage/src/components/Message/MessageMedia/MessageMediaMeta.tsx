@@ -1,9 +1,8 @@
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import { styled, Text } from '../../../primitives';
+import { Icon, styled, Text } from '../../../primitives';
 import type { WebDivProps } from '../../../types/WebBoundProps';
-import { Icon } from '../../Icon';
 import type { MessageMediaMetaContract } from './MessageMedia.contract';
 
 export type MessageMediaMetaProps = WebDivProps<MessageMediaMetaContract>;

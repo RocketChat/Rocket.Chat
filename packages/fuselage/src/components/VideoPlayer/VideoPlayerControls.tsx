@@ -3,9 +3,8 @@ import { useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
-import { styled, View, Text } from '../../primitives';
+import { Icon, styled, Text, View } from '../../primitives';
 import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
 

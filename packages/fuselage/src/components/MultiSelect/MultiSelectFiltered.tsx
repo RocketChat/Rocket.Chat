@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useState } from 'react';
 
-import type { IconProps } from '../Icon';
+import type { IconProps } from '../../primitives';
 import type { MultiSelectProps } from './MultiSelect';
 import MultiSelect from './MultiSelect';
 import MultiSelectFilteredAnchor from './MultiSelectFilteredAnchor';

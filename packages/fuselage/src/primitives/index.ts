@@ -1,5 +1,6 @@
 // The zero-runtime build takes `View`, `Text` and `styled` from `@tamagui/core` instead, and each other primitive from the module of its name
 export type { Frame, Primitive } from './Frame';
+export { Icon, type IconColor, type IconProps } from './Icon';
 export { Pressable } from './Pressable';
 export { styled } from './styled';
 export { Text } from './Text';

@@ -2,11 +2,10 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { Pressable, styled, Text, View } from '../../primitives';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 import type { WebButtonProps } from '../../types/WebAttributes';
 import { Avatar } from '../Avatar';
 import { BoxTransforms } from '../Box/BoxTransforms';
-import { Icon } from '../Icon';
 import type { ChipContract } from './Chip.contract';
 
 export type ChipProps = WebButtonProps<ChipContract>;

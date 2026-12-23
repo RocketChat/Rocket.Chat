@@ -26,7 +26,7 @@ export * from './FieldGroup';
 export * from './Flex';
 export * from './FramedIcon';
 export * from './Grid';
-export * from './Icon';
+export { Icon, type IconColor, type IconProps } from '../primitives';
 export * from './InputBox';
 export * from './Item';
 export * from './Label';

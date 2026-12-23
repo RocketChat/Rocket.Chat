@@ -4,7 +4,7 @@ import { memo, use } from 'react';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prevent } from '../../helpers/prevent';
 import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
-import { Icon, type IconProps } from '../Icon';
+import { Icon, type IconProps } from '../../primitives';
 import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item';
 import { wrapText } from '../Item/wrapText';
 import { OptionListPointerContext } from './OptionListPointerContext';

@@ -2,9 +2,9 @@ import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, MouseEvent, RefAttributes } from 'react';
 import { useState, useRef, useEffect, useMemo, useId } from 'react';
 
+import { Icon, type IconProps } from '../../primitives';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Icon, type IconProps } from '../Icon';
 import type { OptionType } from '../Options';
 import { Options, useCursor } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';

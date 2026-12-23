@@ -3,9 +3,9 @@ import nameToCharacterMapping from '@rocket.chat/icons';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
-import { Box } from '../Box';
-import { Divider } from '../Divider';
-import { InputBox } from '../InputBox';
+import { Box } from '../../components/Box';
+import { Divider } from '../../components/Divider';
+import { InputBox } from '../../components/InputBox';
 import Icon from './Icon';
 import { iconSizes } from './Icon.contract';
 

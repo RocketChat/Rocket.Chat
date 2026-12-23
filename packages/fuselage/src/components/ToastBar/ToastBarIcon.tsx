@@ -1,5 +1,5 @@
 import { cx } from '../../helpers/composeClassNames';
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia';
 import { useToastBarVariant } from './ToastBarContext';
 

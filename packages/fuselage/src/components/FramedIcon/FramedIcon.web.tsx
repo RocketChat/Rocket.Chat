@@ -1,7 +1,7 @@
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { styled, Text } from '../../primitives';
-import { iconCharacter, iconClassName } from '../Icon/iconGlyph';
+import { iconCharacter, iconClassName } from '../../primitives/Icon/iconGlyph';
 import type { FramedIconProps } from './FramedIcon';
 import { framedIconKinds } from './FramedIcon.contract';
 

@@ -11,9 +11,9 @@ import type {
 } from 'react';
 import { useEffect, useRef, useMemo, useState, useId } from 'react';
 
+import { Icon } from '../../primitives';
 import { AnimatedVisibility } from '../AnimatedVisibility';
 import { Chip } from '../Chip';
-import { Icon } from '../Icon';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectBox from '../Select/SelectBox';

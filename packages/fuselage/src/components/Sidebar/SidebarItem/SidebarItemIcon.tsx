@@ -2,7 +2,7 @@ import type { Keys as IconKeys } from '@rocket.chat/icons';
 import { isValidElement, type ReactElement } from 'react';
 
 import { cx } from '../../../helpers/composeClassNames';
-import { Icon, type IconProps } from '../../Icon';
+import { Icon, type IconProps } from '../../../primitives';
 import { ItemIcon } from '../../Item';
 
 export type SidebarItemIconProps = Omit<IconProps, 'name' | 'label'> & {

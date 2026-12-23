@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Icon } from '../../primitives';
 import { Badge } from '../Badge';
 import { Box } from '../Box';
 import { Button, IconButton } from '../Button';
 import type { CardProps } from '../Card';
 import { Card, CardBody, CardCol, CardControls, CardHeader, CardRow, CardTitle } from '../Card';
-import { Icon } from '../Icon';
 import { Tag } from '../Tag';
 import CardGroup from './CardGroup';
 

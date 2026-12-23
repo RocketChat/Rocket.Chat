@@ -1,6 +1,6 @@
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import { InputBox, type InputBoxProps } from '../InputBox';
 
 // TODO: fix a11y issues

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
-import { Icon } from '../Icon';
 import Accordion from './Accordion';
 import AccordionItem, { type AccordionItemProps } from './AccordionItem';
 

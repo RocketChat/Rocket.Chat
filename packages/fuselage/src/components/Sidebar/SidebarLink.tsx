@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { appendClassName } from '../../helpers/appendClassName';
 import { cx } from '../../helpers/composeClassNames';
 import { patchChildren } from '../../helpers/patchChildren';
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import { Item, ItemActions, ItemIcon, ItemTitle, type ItemAttributes } from '../Item';
 
 export type SidebarLinkProps = {

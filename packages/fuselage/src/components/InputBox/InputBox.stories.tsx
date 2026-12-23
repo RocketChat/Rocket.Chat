@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
 import { Input, InputBox, InputBoxSkeleton } from '.';
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
 import { Button } from '../Button';
-import { Icon } from '../Icon';
 
 export default {
 	title: 'Inputs/InputBox',

@@ -1,4 +1,4 @@
-import { Icon } from '../../Icon';
+import { Icon } from '../../../primitives';
 import ItemActions from '../../Item/ItemActions';
 
 const ThreadMessageFollow = () => (

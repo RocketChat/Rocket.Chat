@@ -7,12 +7,12 @@ import { userEvent, within } from 'storybook/test';
 
 import type { MenuItemIconProps } from '.';
 import { Menu, MenuItem, MenuSection, MenuSubmenuTrigger, MenuItemColumn, MenuItemContent, MenuItemIcon, MenuItemInput } from '.';
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
 import type { IconButtonProps } from '../Button';
 import { Button, IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
 import { CheckBox } from '../CheckBox';
-import { Icon } from '../Icon';
 import { ItemActions, ItemContent, ItemIcon, ItemTitle } from '../Item';
 import { NavBarGroup, NavBarItem } from '../NavBar';
 import { RadioButton } from '../RadioButton';

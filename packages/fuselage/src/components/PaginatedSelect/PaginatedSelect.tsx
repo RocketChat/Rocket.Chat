@@ -3,8 +3,8 @@ import { type ElementType, useState, useRef, useId } from 'react';
 
 import type { OptionType, SelectOption, SelectProps } from '..';
 import { prevent } from '../../helpers/prevent';
+import { Icon } from '../../primitives';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Icon } from '../Icon';
 import { Option } from '../Option';
 import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';

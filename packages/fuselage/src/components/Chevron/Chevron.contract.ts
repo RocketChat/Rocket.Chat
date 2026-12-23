@@ -1,5 +1,5 @@
+import type { IconProps } from '../../primitives';
 import type { DisplayContract } from '../../types/Display.contract';
-import type { IconProps } from '../Icon';
 
 export type ChevronContract = Omit<DisplayContract, 'children'> & {
 	size?: IconProps['size'];

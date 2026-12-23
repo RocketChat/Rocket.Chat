@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { Pressable, styled, View } from '../../../primitives';
+import { Icon, Pressable, styled, View } from '../../../primitives';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { Icon } from '../../Icon';
 import type { MessageReactionActionContract } from './MessageReactions.contract';
 
 export type MessageReactionActionProps = WebPressableDivProps<MessageReactionActionContract> & { title?: string };

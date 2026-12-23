@@ -3,9 +3,8 @@ import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { Pressable, styled, Text, View } from '../../primitives';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
 import type { CalloutContract } from './Callout.contract';
 
 export type CalloutProps = WebSectionProps<CalloutContract>;

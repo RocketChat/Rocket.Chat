@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import Banner from './Banner';
 
 export default {
