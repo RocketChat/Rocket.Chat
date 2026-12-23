@@ -61,10 +61,13 @@ const successSchema = ajv.compile<void>({
 const labelKey = ({ policyId, classification, categories }: ISecurityLabel): string =>
 	[policyId, classification, ...categories.map(categoryKey).sort()].join('#');
 
+const isCatalogEntry = (value: unknown): value is CatalogEntry =>
+	typeof value === 'object' && value !== null && 'label' in value && typeof value.label === 'object' && value.label !== null;
+
 const configuredCatalog = (): CatalogEntry[] => {
 	try {
-		const parsed = JSON.parse(settings.get<string>('DCS_Catalog') || '[]');
-		return Array.isArray(parsed) ? parsed : [];
+		const parsed: unknown = JSON.parse(settings.get<string>('DCS_Catalog') || '[]');
+		return Array.isArray(parsed) ? parsed.filter(isCatalogEntry) : [];
 	} catch {
 		return [];
 	}
