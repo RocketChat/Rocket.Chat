@@ -376,9 +376,9 @@ describe('CalendarService', () => {
 				toArray: sinon.stub().resolves([{ _id: 'remaining', endTime: new Date(t - 1000) }]),
 			});
 
-						await service.update(fakeEventId, { busy: false });
+			await service.update(fakeEventId, { busy: false });
 
-						sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 	});
@@ -941,6 +941,28 @@ describe('CalendarService', () => {
 			await service.refreshBusyPresence(fakeUserId);
 
 			expect(PresenceMock.setActiveState.firstCall.args[1]).to.deep.include({ statusExpiresAt: later });
+		});
+
+		it('ends the claim when the remaining event expires while the claim is being set', async () => {
+			const now = new Date();
+			const clock = sinon.useFakeTimers({ now, toFake: ['Date'] });
+			CalendarEventMock.findOverlappingEvents.returns({
+				toArray: sinon.stub().resolves([inProgress(new Date(now.getTime() + 60 * 1000))]),
+			});
+			PresenceMock.setActiveState.callsFake(async () => {
+				clock.tick(61 * 1000);
+				throw new Error('statusExpiresAt must be a future date');
+			});
+
+			try {
+				await service.refreshBusyPresence(fakeUserId);
+			} finally {
+				clock.restore();
+				PresenceMock.setActiveState.resetBehavior();
+				PresenceMock.setActiveState.resolves();
+			}
+
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
 		});
 
 		it('does nothing at all while busy status is disabled', async () => {
