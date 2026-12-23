@@ -3,7 +3,7 @@
 	"compilerOptions": {
 		"rootDir": "src",
 		"lib": ["es2024"],
-		"types": ["node", "chai-as-promised"]
+		"types": ["node"]
 	},
 	"include": ["src"]
 }

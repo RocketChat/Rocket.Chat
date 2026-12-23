@@ -1,6 +1,7 @@
 import { after, before, describe, it, mock } from 'node:test';
 
 import type { ILoginAttempt, LoginConnection } from '@rocket.chat/accounts';
+import { loginHooks } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -32,14 +33,10 @@ describe('meteorBridge', () => {
 	let result: unknown;
 	let rejection: unknown;
 
-	let hooks: typeof import('@rocket.chat/accounts');
-
 	before(async () => {
 		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
-		hooks = await import('@rocket.chat/accounts');
-		const { loginHooks } = hooks;
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
 		loginHooks.validateLoginAttempt(() => {
@@ -84,8 +81,8 @@ describe('meteorBridge', () => {
 	it('hands onLogin and onLoginFailure callbacks the attempt with its connection', async () => {
 		const onLogin = sinon.stub();
 		const onLoginFailure = sinon.stub();
-		hooks.loginHooks.onLogin(onLogin);
-		hooks.loginHooks.onLoginFailure(onLoginFailure);
+		loginHooks.onLogin(onLogin);
+		loginHooks.onLoginFailure(onLoginFailure);
 		const [[onLoginAdapter]] = Accounts.onLogin.args;
 		const [[onLoginFailureAdapter]] = Accounts.onLoginFailure.args;
 
@@ -100,7 +97,7 @@ describe('meteorBridge', () => {
 
 	it('hands onLogout callbacks the logged-out user without fetching it again', async () => {
 		const onLogout = sinon.stub();
-		hooks.loginHooks.onLogout(onLogout);
+		loginHooks.onLogout(onLogout);
 		const [[onLogoutAdapter]] = Accounts.onLogout.args;
 		const user = { _id: 'user-id' } as IUser;
 
@@ -112,7 +109,7 @@ describe('meteorBridge', () => {
 
 	it("reports callback errors through the app's exception reporting", async () => {
 		const err = new Error('boom');
-		hooks.loginHooks.onLogin(() => {
+		loginHooks.onLogin(() => {
 			throw err;
 		});
 		const [[onLoginAdapter]] = Accounts.onLogin.args;

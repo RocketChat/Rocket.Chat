@@ -15,8 +15,8 @@
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
-		"test": "node --test --experimental-test-module-mocks --require tsx --require ./tests/setup/chaiPlugins.ts 'src/**/*.test.ts'",
-		"testunit": "node --test --experimental-test-module-mocks --require tsx --require ./tests/setup/chaiPlugins.ts 'src/**/*.test.ts'",
+		"test": "yarn testunit",
+		"testunit": "node --test --experimental-test-module-mocks --require tsx 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -30,12 +30,10 @@
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/chai": "~4.3.20",
-		"@types/chai-as-promised": "^7.1.8",
 		"@types/ejson": "^2.2.2",
 		"@types/node": "~26.6.12",
 		"@types/sinon": "^10.0.20",
 		"chai": "^4.5.0",
-		"chai-as-promised": "^7.1.2",
 		"sinon": "^19.0.5",
 		"tsx": "~4.22.5",
 		"typescript": "~7.0.2"
