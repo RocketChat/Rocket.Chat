@@ -1,4 +1,6 @@
 /bundle-report*.html
 /test-results
 /playwright-report
+/visual-changes.html
+/test/snapshots
 /.tamagui
