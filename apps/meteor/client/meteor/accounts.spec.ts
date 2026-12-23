@@ -1,6 +1,7 @@
 import type { useUserIdStore as UserIdStore } from '../lib/user';
 
 const mockLogin = jest.fn();
+const mockHandshakeLogin = jest.fn();
 const mockRestLogin = jest.fn();
 
 jest.mock('../lib/RestApiClient', () => ({
@@ -12,6 +13,7 @@ jest.mock('../lib/sdk/ddpSdk', () => ({
 		connection: { status: 'connected' },
 		client: { callAsyncWithOptions: mockLogin },
 		account: { clearCredentials: jest.fn(), setCredentials: jest.fn() },
+		handshakeLogin: mockHandshakeLogin,
 	}),
 	adoptAccountFromMeteorLoginResult: jest.fn(),
 }));
@@ -27,7 +29,7 @@ const loadAccounts = (): { useUserIdStore: typeof UserIdStore; accounts: typeof 
 
 describe('page load resume', () => {
 	beforeEach(() => {
-		jest.clearAllMocks();
+		jest.resetAllMocks();
 		jest.useFakeTimers();
 		localStorage.setItem('Meteor.userId', 'user-id');
 		localStorage.setItem('Meteor.loginToken', 'token');
@@ -59,6 +61,17 @@ describe('page load resume', () => {
 
 		expect(useUserIdStore.getState()).toBeUndefined();
 		expect(localStorage.getItem('Meteor.loginToken')).toBeNull();
+	});
+
+	it('adopts the login the server made from the handshake instead of logging in again', async () => {
+		mockHandshakeLogin.mockImplementation((token: string) => (token === 'token' ? Promise.resolve({ id: 'user-id', token }) : undefined));
+
+		const { useUserIdStore, accounts } = loadAccounts();
+		await jest.advanceTimersByTimeAsync(0);
+
+		expect(mockLogin).not.toHaveBeenCalled();
+		expect(accounts.isLoggingIn()).toBe(false);
+		expect(useUserIdStore.getState()).toBe('user-id');
 	});
 });
 
