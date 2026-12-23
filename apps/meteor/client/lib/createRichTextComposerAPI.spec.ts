@@ -301,6 +301,15 @@ describe('RichText Composer API - insertText', () => {
 		expect(getSelectionRange(input)).toEqual({ selectionStart: 2, selectionEnd: 2 });
 	});
 
+	it('replaces the selected text and leaves a collapsed caret after the inserted text', () => {
+		const { composer, input } = setupComposer('this is a test message', { start: 10, end: 14 });
+
+		composer.insertText('hello');
+
+		expect(stripLineEnd(input.textContent)).toBe('this is a hello message');
+		expect(getSelectionRange(input)).toEqual({ selectionStart: 15, selectionEnd: 15 });
+	});
+
 	it('renders the markup instead of leaving it raw until the next keystroke', () => {
 		const { composer, input } = setupComposer('', { start: 0, end: 0 });
 
