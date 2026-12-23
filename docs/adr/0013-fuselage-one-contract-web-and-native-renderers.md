@@ -45,8 +45,9 @@ of L1 and L3, and in the few L2 components that differ structurally.
 
 ### Decisions
 
-1. **Tokens and themes live in the Tamagui config.** Frames reference `$tokens` and theme keys, never
-   `var(--rcx-*)`. Units are unitless numbers; direction uses logical properties.
+1. **Tokens and themes live in the Tamagui config.** Frames reference tokens and theme keys by their bare
+   names (`'x20'`, `'rcx-font-default'`), without the `$` prefix of Tamagui 2, never `var(--rcx-*)`. Units are unitless
+   numbers; direction uses logical properties.
 2. **The contract is neutral.** Props are the declared variations, `children`, and the neutral set: `role`, a
    declared subset of `aria-*`, `testID`, `ref`. Events are semantic: `onPress`, `onLongPress`, `onChange(value)`,
    `onOpenChange`, `onSelect`, `onDismiss`, with no DOM event object. Each component declares its contract in
@@ -81,7 +82,7 @@ of L1 and L3, and in the few L2 components that differ structurally.
     visual component; the application decides when it appears (row hover and keyboard focus on web, long-press or
     swipe on native). Library primitives accept `onLongPress` and swipe gestures without depending on a gesture
     handler.
-11. **Light, dark and high-contrast are build-time themes in the config.** Frames use `$keys`. On web,
+11. **Light, dark and high-contrast are build-time themes in the config.** Frames use theme keys. On web,
     `PaletteStyleTag` stays the only run-time palette writer and emits both variable families on the scope selectors
     it uses today: the theme keys a frame reads, `--rcx-<key>`, and the palette variables the stylesheets read,
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.
