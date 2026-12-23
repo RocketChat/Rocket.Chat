@@ -104,7 +104,7 @@ Decided once, so no component reopens them.
 
 ## Approval
 
-`ggazzo` approves API changes and visible changes (the "intended" rows of G6). A visible change is reviewed in the page linked in the job summary of the visual regression check, which shows each story before, after and their diff, and is approved with the `visual-change-approved` label. The label tolerates only pixel differences. Baselines are not committed: CI publishes them for each `develop` commit ([how to compare locally](../../packages/fuselage/README.md#development)).
+`ggazzo` approves API changes and visible changes (the "intended" rows of G6). A visible change is reviewed in the page that the visual regression check publishes to the pull request's Artifacts tab and links in its job summary, which shows each story before, after and their diff, and is approved with the `visual-change-approved` label. The label tolerates only pixel differences. Baselines are not committed: CI publishes them for each `develop` commit ([how to compare locally](../../packages/fuselage/README.md#development)).
 
 ## Deviations
 

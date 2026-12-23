@@ -216,10 +216,13 @@ page with only those to `visual-changes.html`. A story with no baseline is new a
 screenshots instead of the published ones, for example between two steps of a refactor, render them first with
 `yarn workspace @rocket.chat/fuselage visual-regression-update`.
 
-On a pull request, CI compares with the base commit and, when stories are new or look different, links the same page in the
-job summary, where it opens in the browser. If a change is intended, have the pull request labelled
-`visual-change-approved` and re-run the failed jobs, or all of them if the run is more than five days old and its artifacts
-have expired. There is nothing to commit: merging it publishes the new baselines.
+On a pull request, CI compares with the base commit and, when stories are new or look different, publishes the same page to
+the pull request's Artifacts tab. To see that tab, turn on "Pull Request Artifacts" in the feature preview settings of your
+GitHub account. The job summary also links the page, which is the only way to it on a pull request from a fork.
+
+If a change is intended, have the pull request labelled `visual-change-approved` and re-run the failed jobs, or all of them
+if the run is more than five days old and its artifacts have expired. There is nothing to commit: merging it publishes the
+new baselines.
 
 To leave a story out of these tests, for example because it moves for a long time, give it the `no-visual-regression` tag.
 

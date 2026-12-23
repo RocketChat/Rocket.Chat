@@ -668,7 +668,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-      pull-requests: read
+      pull-requests: write
     uses: ./.github/workflows/ci-test-visual-regression.yml
     with:
       node-version: ${{ needs.release-versions.outputs.node-version }}
