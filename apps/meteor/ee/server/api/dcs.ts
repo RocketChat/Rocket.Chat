@@ -2,7 +2,7 @@ import type { ISecurityClearance, ISecurityLabel, IUser, SecurityLabelCatalogIte
 import { buildCatalog, canAccess, categoryKey, clearanceForPolicy, defaultCatalogEntries, validateLabel } from '@rocket.chat/dcs';
 import type { CatalogEntry } from '@rocket.chat/dcs';
 import { Rooms, Users } from '@rocket.chat/models';
-import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
+import { ajv } from '@rocket.chat/rest-typings';
 import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
@@ -87,7 +87,6 @@ const dcsEndpoints = API.v1
 			tags: ['ABAC'],
 			params: documentedParameters({ rid: z.string().describe('ID of the room whose permitted labels are listed.') }),
 			authRequired: true,
-			query: ajvQuery.compile<Record<string, never>>({ type: 'object', additionalProperties: true }),
 			response: {
 				200: ajv.compile<{ items: SecurityLabelCatalogItem[] }>({
 					type: 'object',

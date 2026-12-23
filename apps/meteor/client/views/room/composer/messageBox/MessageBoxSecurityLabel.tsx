@@ -25,7 +25,7 @@ const MessageBoxSecurityLabel = ({ disabled }: MessageBoxSecurityLabelProps) => 
 	const { data: items = [] } = useQuery({
 		queryKey: [...roomsQueryKeys.room(room._id), 'securityLabelCatalog', room.securityClearance, room.defaultSecurityLabel],
 		queryFn: async () =>
-			(await getCatalog({})).items.map((item) => ({
+			(await getCatalog()).items.map((item) => ({
 				...item,
 				label: { policyId: item.label.policyId, classification: item.label.classification, categories: item.label.categories },
 			})),
