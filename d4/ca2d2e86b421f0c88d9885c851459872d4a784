@@ -16,6 +16,7 @@ packages/accounts/src/loginHooks.test.ts
   s_d16b9df2786b0f::t_35bd66748b32ae 136
   s_d16b9df2786b0f::t_b4ef1656bac4a4 139-141
   s_d16b9df2786b0f::t_cb568187b086c8 142-144
+  s_d16b9df2786b0f::t_6c266822e4b966 10
 ---
 {
   "schema_version": "authorship/3.0.0",
