@@ -1,0 +1,25 @@
+packages/accounts/src/loginHooks.ts
+  s_d16b9df2786b0f::t_805952b235bac4 14,30,34,60,63,67-68,70-71,76-81,89
+apps/meteor/server/lib/auth/login/meteorBridge.test.ts
+  s_d16b9df2786b0f::t_805952b235bac4 6,122,124-145
+apps/meteor/server/lib/auth/login/meteorBridge.ts
+  s_d16b9df2786b0f::t_805952b235bac4 3,5,10-15,24-28
+packages/accounts/src/loginHooks.test.ts
+  s_d16b9df2786b0f::t_805952b235bac4 11,34,84,104,106,116,118,138,152,161,166,172,180,187-188,199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7760add974acea8c86a227147fc6815f4e93e78a",
+  "prompts": {},
+  "sessions": {
+    "s_d16b9df2786b0f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc520eb7-1a81-4976-81db-54cb1c3ebdff",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
