@@ -1,5 +1,5 @@
 import { Message, ClientSafeError } from '@rocket.chat/core-services';
-import type { IMessage, IThreadMainMessage, MessageUrl } from '@rocket.chat/core-typings';
+import type { IMessage, IMessageSearchProvider, IThreadMainMessage, MessageUrl } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, Users, Rooms, Subscriptions } from '@rocket.chat/models';
 import {
@@ -53,6 +53,7 @@ import { messageSearch } from '../../meteor-methods/messages/messageSearch';
 import { executeSendMessage } from '../../meteor-methods/messages/sendMessage';
 import { unfollowMessage } from '../../meteor-methods/messages/unfollowMessage';
 import { executeUpdateMessage } from '../../meteor-methods/messages/updateMessage';
+import { getActiveSearchProvider } from '../../meteor-methods/platform/search';
 import { ignoreUser } from '../../meteor-methods/users/ignoreUser';
 import { getMessageHistory } from '../../publications/messages';
 import { settings } from '../../settings';
@@ -1801,11 +1802,12 @@ The request body accepts only the top-level properties listed here. Any other pr
 		{
 			summary: 'Search Message',
 			tags: ['Chat'],
-			description: `Search for messages by room ID and text message. 
+			description: `Search for messages by room ID and text message. An empty \`searchText\` returns no messages. Without a room ID, the search covers every room the user is subscribed to and can access, when **Search** → **Global Search** is on; otherwise it returns no messages.
 
 ### Changelog
 | Version      | Description | 
 | -------------| ------------|
+| 9.3.0        | \`roomId\` is optional: without it, the search covers every room the user is subscribed to and can access, instead of returning \`error-roomId-param-not-provided\`. An empty \`searchText\` returns no messages instead of returning \`error-searchText-param-not-provided\`. Replaces the \`rocketchatSearch.search\` method. |
 | 0.67.0       | Changed limit query parameter to count|
 | 0.60.0       | Added       |`,
 			examples: {
@@ -1839,18 +1841,11 @@ The request body accepts only the top-level properties listed here. Any other pr
 						},
 					},
 					400: {
-						'Missing roomId': {
-							value: {
-								success: false,
-								error: 'The required "roomId" query param is missing. [error-roomId-param-not-provided]',
-								errorType: 'error-roomId-param-not-provided',
-							},
-						},
 						'Missing searchText': {
 							value: {
 								success: false,
-								error: 'The required "searchText" query param is missing. [error-searchText-param-not-provided]',
-								errorType: 'error-searchText-param-not-provided',
+								error: "must have required property 'searchText'",
+								errorType: 'error-invalid-params',
 							},
 						},
 					},
@@ -1876,14 +1871,6 @@ The request body accepts only the top-level properties listed here. Any other pr
 			const { roomId, searchText } = this.queryParams;
 			const { offset, count } = await getPaginationItems(this.queryParams);
 
-			if (!roomId) {
-				throw new ClientSafeError('error-roomId-param-not-provided', 'The required "roomId" query param is missing.');
-			}
-
-			if (!searchText) {
-				throw new ClientSafeError('error-searchText-param-not-provided', 'The required "searchText" query param is missing.');
-			}
-
 			const searchResult = await messageSearch(this.userId, searchText, roomId, count, offset);
 			if (searchResult === false) {
 				return API.v1.failure();
@@ -1896,6 +1883,85 @@ The request body accepts only the top-level properties listed here. Any other pr
 			return API.v1.success({
 				messages: await normalizeMessagesForUser(result, this.userId),
 			});
+		},
+	)
+	.get(
+		'chat.getSearchProvider',
+		{
+			summary: 'Get Message Search Provider',
+			tags: ['Chat'],
+			description: `Gets the message search provider that the workspace uses, set in **Search** → **Search Provider**, and the values of its settings. The message search of the web client reads it to know whether global search is on. Without a session, it can be read only when **Accounts** → **Allow Anonymous Read** is on.
+
+No provider is active for a moment after the search settings change, while the provider restarts; the endpoint then returns \`error-search-provider-not-active\`.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Added. Replaces the \`rocketchatSearch.getProvider\` method. |`,
+			examples: {
+				response: {
+					200: {
+						Success: {
+							value: {
+								provider: {
+									key: 'defaultProvider',
+									description: 'You_can_search_using_RegExp_eg',
+									icon: 'magnifier',
+									resultTemplate: 'DefaultSearchResultTemplate',
+									supportsSuggestions: false,
+									suggestionItemTemplate: 'DefaultSuggestionItemTemplate',
+									settings: { GlobalSearchEnabled: false, PageSize: 10 },
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Provider Not Active': {
+							value: {
+								success: false,
+								error: 'No message search provider is active [error-search-provider-not-active]',
+								errorType: 'error-search-provider-not-active',
+							},
+						},
+					},
+				},
+			},
+			authOrAnonRequired: true,
+			response: {
+				200: ajv.compile<{ provider: IMessageSearchProvider }>({
+					type: 'object',
+					properties: {
+						provider: {
+							type: 'object',
+							properties: {
+								key: { type: 'string' },
+								description: { type: 'string' },
+								icon: { type: 'string' },
+								resultTemplate: { type: 'string' },
+								supportsSuggestions: { type: 'boolean' },
+								suggestionItemTemplate: { type: 'string' },
+								settings: { type: 'object' },
+							},
+							required: ['key', 'description', 'icon', 'resultTemplate', 'supportsSuggestions', 'settings'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['provider', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+			},
+		},
+		async function action() {
+			const provider = getActiveSearchProvider();
+			if (!provider) {
+				throw new ClientSafeError('error-search-provider-not-active', 'No message search provider is active');
+			}
+
+			return API.v1.success({ provider });
 		},
 	)
 	// The difference between `chat.postMessage` and `chat.sendMessage` is that `chat.sendMessage` allows

@@ -39,6 +39,24 @@ describe('Authorization service', () => {
 		service = new Authorization();
 	});
 
+	describe('filterAccessibleRoomIds', () => {
+		it('should query each room once and leave out rooms that no longer exist', async () => {
+			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1')]));
+
+			expect(await service.filterAccessibleRoomIds(['rid-1', 'rid-1', 'deleted'], user)).toEqual(['rid-1']);
+			expect(roomsModel.findByIds).toHaveBeenCalledWith(['rid-1', 'deleted'], expect.anything());
+		});
+
+		it('should return only the rooms the user can access, loading the rooms once', async () => {
+			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1'), room('rid-2'), room('rid-3')]));
+			canAccessRoomMock.mockImplementation(async (r) => r?._id !== 'rid-2');
+
+			expect(await service.filterAccessibleRoomIds(['rid-1', 'rid-2', 'rid-3'], user)).toEqual(['rid-1', 'rid-3']);
+			expect(roomsModel.findByIds).toHaveBeenCalledTimes(1);
+			expect(canAccessRoomMock).toHaveBeenCalledWith(expect.objectContaining({ _id: 'rid-1' }), user);
+		});
+	});
+
 	describe('canAccessRoomIds', () => {
 		it('should return true when every room is accessible', async () => {
 			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1'), room('rid-2')]));

@@ -3169,6 +3169,86 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.property('messages').and.to.be.deep.equal([]);
 				});
 		});
+
+		it('should return no messages for an empty search text', async () => {
+			const res = await request.get(api('chat.search')).set(credentials).query({ roomId: testChannel._id, searchText: '' }).expect(200);
+
+			expect(res.body.messages).to.deep.equal([]);
+		});
+
+		describe('without a roomId', () => {
+			const searchText = `globalsearch${Random.id()}`;
+			let otherUser: TestUser<IUser>;
+			let otherUserChannel: IRoom;
+
+			before(async () => {
+				otherUser = await createUser();
+				const otherUserCredentials = await login(otherUser.username, password);
+				otherUserChannel = (await createRoom({ type: 'c', name: `chat.search-${Random.id()}`, credentials: otherUserCredentials })).body
+					.channel;
+
+				await Promise.all([
+					sendMessage({ message: { rid: testChannel._id, msg: searchText } }),
+					sendMessage({ message: { rid: protectedChannel._id, msg: searchText } }),
+					sendMessage({ message: { rid: otherUserChannel._id, msg: searchText }, requestCredentials: otherUserCredentials }),
+				]);
+			});
+
+			after(() =>
+				Promise.all([
+					updateSetting('Search.defaultProvider.GlobalSearchEnabled', false),
+					deleteRoom({ type: 'c', roomId: otherUserChannel._id }),
+					deleteUser(otherUser),
+				]),
+			);
+
+			it('should return no messages while global search is off', async () => {
+				await updateSetting('Search.defaultProvider.GlobalSearchEnabled', false);
+
+				const res = await request.get(api('chat.search')).set(credentials).query({ searchText }).expect(200);
+
+				expect(res.body).to.have.property('messages').and.to.be.deep.equal([]);
+			});
+
+			it('should search only the rooms the user is subscribed to while global search is on', async () => {
+				await updateSetting('Search.defaultProvider.GlobalSearchEnabled', true);
+
+				const res = await request.get(api('chat.search')).set(credentials).query({ searchText }).expect(200);
+
+				expect(res.body.messages.map(({ rid }: IMessage) => rid)).to.have.members([testChannel._id, protectedChannel._id]);
+			});
+		});
+	});
+
+	describe('/chat.getSearchProvider', () => {
+		it('should return the active message search provider and its settings', async () => {
+			await retry(
+				'the provider restarts, debounced, after a search setting changes',
+				async () => {
+					const res = await request.get(api('chat.getSearchProvider')).set(credentials).expect(200);
+
+					expect(res.body.provider).to.include({ key: 'defaultProvider', description: 'You_can_search_using_RegExp_eg' });
+					expect(res.body.provider.settings).to.have.property('GlobalSearchEnabled').that.is.a('boolean');
+				},
+				{ retries: 10, delayMs: 300 },
+			);
+		});
+
+		it('should require a session while anonymous read is off', async () => {
+			await request.get(api('chat.getSearchProvider')).expect(401);
+		});
+
+		describe('while anonymous read is on', () => {
+			before(() => updateSetting('Accounts_AllowAnonymousRead', true));
+
+			after(() => updateSetting('Accounts_AllowAnonymousRead', false));
+
+			it('should return the active message search provider without a session', async () => {
+				const res = await request.get(api('chat.getSearchProvider')).expect(200);
+
+				expect(res.body.provider).to.have.property('key', 'defaultProvider');
+			});
+		});
 	});
 
 	describe('[/chat.react]', () => {
