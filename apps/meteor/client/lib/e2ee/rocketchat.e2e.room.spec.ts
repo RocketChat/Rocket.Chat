@@ -314,6 +314,14 @@ describe('E2ERoom.decrypt', () => {
 		expect(await room.decrypt(encrypted)).toEqual(content);
 	});
 
+	it.each([
+		['too short to hold a key id', 'short'],
+		['missing its fields', { algorithm: 'rc.v2.aes-sha2', kid: '', iv: '', ciphertext: '' } as const],
+		['misplacing the base64 padding', `${'k'.repeat(12)}====`],
+	])('reports content %s as undecryptable instead of throwing', async (_, content) => {
+		await expect(makeRoom().decrypt(content)).resolves.toEqual({ msg: 'E2E_indecipherable', decryptFailed: true });
+	});
+
 	it('maps the old text field to msg', async () => {
 		const room = roomDecrypting({ text: 'old', ...forged });
 
@@ -368,5 +376,24 @@ describe('E2ERoom.decrypt', () => {
 		const result = await room.decryptMessage(message as any);
 
 		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: 'hi' });
+	});
+});
+
+describe('E2ERoom.importSuggestedKey', () => {
+	it('refuses a malformed key instead of throwing', async () => {
+		await expect(makeRoom().importSuggestedKey('malformed')).resolves.toBe(false);
+	});
+});
+
+describe('E2ERoom.handshake', () => {
+	it('does not become ready with a malformed room key', async () => {
+		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
+		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(createFakeSubscription({ rid: 'room-1', E2EKey: 'malformed' }));
+		const room = makeRoom();
+
+		await room.handshake();
+
+		expect(room.getState()).toBe('ERROR');
+		jest.restoreAllMocks();
 	});
 });

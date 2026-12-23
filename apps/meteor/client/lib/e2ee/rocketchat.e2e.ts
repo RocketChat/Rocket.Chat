@@ -149,7 +149,7 @@ class E2E extends Emitter {
 		}
 
 		if (sub.E2ESuggestedKey) {
-			if (await e2eRoom.importGroupKey(sub.E2ESuggestedKey)) {
+			if (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey)) {
 				await this.acceptSuggestedKey(sub.rid);
 				e2eRoom.keyReceived();
 			} else {
@@ -234,7 +234,7 @@ class E2E extends Emitter {
 						return;
 					}
 
-					if (sub.E2ESuggestedKey && (await e2eRoom.importGroupKey(sub.E2ESuggestedKey))) {
+					if (sub.E2ESuggestedKey && (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey))) {
 						span.info('importedE2ESuggestedKey');
 						await e2e.acceptSuggestedKey(sub.rid);
 						e2eRoom.keyReceived();

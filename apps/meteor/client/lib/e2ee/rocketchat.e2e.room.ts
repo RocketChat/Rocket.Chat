@@ -421,6 +421,16 @@ export class E2ERoom extends Emitter {
 		return Binary.encode(decryptedKey.buffer);
 	}
 
+	/** Another member wrote this key, so a malformed one counts as refused. */
+	async importSuggestedKey(suggestedKey: string): Promise<boolean> {
+		try {
+			return await this.importGroupKey(suggestedKey);
+		} catch (error) {
+			log.span('importSuggestedKey').set('error', error).error('Malformed suggested key');
+			return false;
+		}
+	}
+
 	async importGroupKey(groupKey: string) {
 		const span = log.span('importGroupKey');
 		const [kid, decodedKey] = PrefixedBase64.decode(groupKey);
@@ -813,7 +823,13 @@ export class E2ERoom extends Emitter {
 		kind: ContentKind = 'message',
 	): Promise<Record<string, unknown> & Pick<Partial<IMessage>, 'attachments' | 'files' | 'file' | 'msg'> & { decryptFailed?: true }> {
 		const span = log.span('decrypt').set('rid', this.roomId);
-		const payload = decodeEncryptedContent(message);
+		let payload: ReturnType<typeof decodeEncryptedContent>;
+		try {
+			payload = decodeEncryptedContent(message);
+		} catch (error) {
+			span.set('error', error).error('Malformed encrypted content');
+			return { msg: t('E2E_indecipherable'), decryptFailed: true };
+		}
 		span.set('payload', payload);
 		const { kid, iv, ciphertext } = payload;
 
