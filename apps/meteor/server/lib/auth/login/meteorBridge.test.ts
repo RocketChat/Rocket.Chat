@@ -15,6 +15,11 @@ const Accounts = {
 	onLoginFailure: sinon.stub(),
 	onLogout: sinon.stub(),
 	_runLoginHandlers: undefined as ((invocation: unknown, options: Record<string, unknown>) => Promise<unknown>) | undefined,
+	_getLoginToken: undefined as unknown,
+	_setLoginToken: undefined as
+		| ((userId: string, connection: { id: string; close(): void }, hashedToken: string | null) => void)
+		| undefined,
+	_removeTokenFromConnection: undefined as unknown,
 };
 
 const settingsGet = sinon.stub();
@@ -35,6 +40,7 @@ const makeAttempt = (): ILoginAttempt => ({
 describe('meteorBridge', () => {
 	let loginHooks: typeof import('@rocket.chat/accounts').loginHooks;
 	let registerLoginHandler: typeof import('@rocket.chat/accounts').registerLoginHandler;
+	let accounts: typeof import('@rocket.chat/accounts');
 	let validate: (attempt: ILoginAttempt) => Promise<boolean>;
 	let result: unknown;
 	let rejection: unknown;
@@ -44,9 +50,7 @@ describe('meteorBridge', () => {
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
 		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-		const accounts: typeof import('@rocket.chat/accounts') = await import(
-			`${pathToFileURL(require.resolve('@rocket.chat/accounts')).href}?suite=meteorBridge`
-		);
+		accounts = await import(`${pathToFileURL(require.resolve('@rocket.chat/accounts')).href}?suite=meteorBridge`);
 		mock.module('@rocket.chat/accounts', { exports: accounts });
 		({ loginHooks, registerLoginHandler } = accounts);
 		await import('./meteorBridge');
@@ -84,6 +88,19 @@ describe('meteorBridge', () => {
 		}
 		expect(logError.calledWithExactly({ msg: 'Exception in defer callback', err })).to.be.true;
 		expect(reportException.calledWithExactly('Exception in defer callback', err)).to.be.true;
+	});
+
+	it("keeps connection login tokens in Rocket.Chat's store", () => {
+		expect(Accounts._getLoginToken).to.equal(accounts.getConnectionLoginToken);
+		expect(Accounts._removeTokenFromConnection).to.equal(accounts.stopConnectionLoginTokenWatcher);
+
+		const bridged = { id: 'bridged-connection', close: sinon.stub() };
+		accounts.registerConnection(bridged);
+		accounts.seedConnectionLoginToken(bridged, 'hashed');
+		Accounts._setLoginToken?.('user-id', bridged, null);
+
+		expect(accounts.getConnectionLoginToken('bridged-connection')).to.be.undefined;
+		accounts.releaseConnection('bridged-connection');
 	});
 
 	it('allows an attempt every validator passes', async () => {

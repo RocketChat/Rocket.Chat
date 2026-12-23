@@ -38,7 +38,6 @@ describe('APIClass refusals', () => {
 
 	before(async () => {
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {

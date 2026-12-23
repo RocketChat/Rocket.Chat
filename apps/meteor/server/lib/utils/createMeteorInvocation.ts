@@ -1,4 +1,4 @@
-import { Accounts } from 'meteor/accounts-base';
+import { seedConnectionLoginToken } from '@rocket.chat/accounts';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
 
@@ -22,12 +22,7 @@ export const createMeteorInvocation = (
 		userId,
 	});
 
-	Accounts._accountData[connection.id] = {
-		connection,
-	};
-	if (token) {
-		Accounts._setAccountData(connection.id, 'loginToken', token);
-	}
+	seedConnectionLoginToken(connection, token);
 
 	return {
 		applyInvocation: <F extends () => Promise<unknown>>(action: F): ReturnType<F> => {

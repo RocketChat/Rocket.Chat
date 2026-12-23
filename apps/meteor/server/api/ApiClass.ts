@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/accounts';
+import { hashLoginToken, releaseConnection } from '@rocket.chat/accounts';
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import type { Router } from '@rocket.chat/http-router';
@@ -17,7 +17,6 @@ import type { Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
 import type { Next } from 'hono';
-import { Accounts } from 'meteor/accounts-base';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
@@ -798,7 +797,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			} catch (e: any) {
 				result = api.errorResult(e);
 			} finally {
-				delete Accounts._accountData[connection.id];
+				releaseConnection(connection.id);
 			}
 
 			return result;

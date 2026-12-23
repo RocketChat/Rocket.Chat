@@ -45,7 +45,7 @@ const connectionWith = (httpHeaders: Record<string, string> = {}) => ({ id: 'con
 
 describe('checkCodeForUser - code verification', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _getLoginToken: getLoginToken } } });
+		mock.module('@rocket.chat/accounts', { exports: { getConnectionLoginToken: getLoginToken } });
 		mock.module('./TOTPCheck', { exports: { TOTPCheck: buildCheck('totp', totp) } });
 		mock.module('./EmailCheck', { exports: { EmailCheck: buildCheck('email', email) } });
 		mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback: buildCheck('password', password) } });

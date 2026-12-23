@@ -23,7 +23,6 @@ describe('APIClass login and logout', () => {
 	before(async () => {
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { callAsync: mockLogin } } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
 		mock.module(require.resolve('meteor/ddp'), {
 			exports: { DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } },
 		});
