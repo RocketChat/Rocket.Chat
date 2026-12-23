@@ -10,7 +10,7 @@ const TAMAGUI_PRIMITIVES = ['View', 'Text', 'styled'];
 
 const isPrimitives = (specifier, importer) => {
 	const target = resolve(dirname(importer), specifier);
-	return target === primitives || target === join(primitives, 'index');
+	return target === primitives || ['index', ...TAMAGUI_PRIMITIVES].some((module) => target === join(primitives, module));
 };
 
 /** Takes Tamagui's primitives from `@tamagui/core`, and each of the others from the module of its name. */
@@ -54,7 +54,7 @@ export const resolvePrimitives = () => ({
 		order: 'pre',
 		handler(code, id) {
 			const file = id.split('?')[0];
-			if (!/\.tsx?$/.test(file) || !code.includes('primitives')) {
+			if (!/\.tsx?$/.test(file) || !(code.includes('primitives') || file.startsWith(primitives))) {
 				return null;
 			}
 

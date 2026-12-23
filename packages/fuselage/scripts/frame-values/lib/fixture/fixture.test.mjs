@@ -59,8 +59,17 @@ test("the zero build takes Tamagui's primitives from Tamagui, and the others fro
 		splitPrimitives("import { Pressable as Press } from '../../../../src/primitives/index';"),
 		"import { Pressable as Press } from '../../../../src/primitives/Pressable';",
 	);
+	assert.equal(splitPrimitives("import { View } from '../../../../src/primitives/View';"), "import { View } from '@tamagui/core';");
 	assert.equal(splitPrimitives("import type { Frame } from '../../../../src/primitives';"), undefined);
 	assert.equal(splitPrimitives("import { View } from '../primitives';"), undefined);
+});
+
+test("a primitive of Fuselage's own can be a frame made of Tamagui's", () => {
+	const icon = join(import.meta.dirname, '../../../../src/primitives/Icon/Icon.tsx');
+	assert.equal(
+		resolvePrimitives().transform.handler("import { styled } from '../styled';", icon)?.code,
+		"import { styled } from '@tamagui/core';",
+	);
 });
 
 test('the zero build rejects an import of the primitives it cannot split', () => {
