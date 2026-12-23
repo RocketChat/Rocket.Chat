@@ -1,8 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { Rsa } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
-import { generate } from '../e2ee/crypto/rsa';
 import { createSearchIndexRuntime, toSearchIndexRooms } from './searchIndexRuntime';
 import { createSearchIndexSession } from './searchIndexSession';
 import { createSearchIndexWriter } from './searchIndexWriter';
@@ -25,7 +25,7 @@ const message = (id: string, rid: string, text: string, encrypted = true): IMess
 let privateKey: CryptoKey;
 
 beforeAll(async () => {
-	privateKey = (await generate()).privateKey;
+	privateKey = (await Rsa.generate()).privateKey;
 });
 
 const disposers: Array<() => void> = [];

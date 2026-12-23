@@ -10,6 +10,17 @@ import type {
 	EncryptedContent,
 } from '@rocket.chat/core-typings';
 import { isEncryptedMessageContent, isFileAttachment, isRemovedFileAttachment } from '@rocket.chat/core-typings';
+import {
+	Aes,
+	Binary,
+	PrefixedBase64,
+	Rsa,
+	createSha256HashFromText,
+	decodeEncryptedContent,
+	encryptAESCTR,
+	generateAESCTRKey,
+	sha256HashFromArrayBuffer,
+} from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 import { isTruthy } from '@rocket.chat/tools';
 import type { Optional } from '@tanstack/react-query';
@@ -20,14 +31,8 @@ import { t } from '../../../lib/i18n';
 import { Messages, Rooms, Subscriptions } from '../../stores';
 import { roomCoordinator } from '../rooms/roomCoordinator';
 import { sdk } from '../SDKClient';
-import { Binary } from './binary';
-import { decodeEncryptedContent } from './content';
-import * as Aes from './crypto/aes';
-import * as Rsa from './crypto/rsa';
 import type { E2ERoomState } from './E2ERoomState';
-import { encryptAESCTR, generateAESCTRKey, sha256HashFromArrayBuffer, createSha256HashFromText } from './helper';
 import { createLogger } from './logger';
-import { PrefixedBase64 } from './prefixed';
 import { e2e } from './rocketchat.e2e';
 
 const log = createLogger('E2E:Room');

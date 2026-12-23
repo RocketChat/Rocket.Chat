@@ -170,6 +170,18 @@ declare module '@rocket.chat/ddp-client' {
 }
 ```
 
+### End-to-end encryption
+
+`@rocket.chat/ddp-client/e2ee` reads and writes Rocket.Chat's encrypted formats: the password-protected backup of the user's private key (`Keychain`), room keys (`Rsa`, `PrefixedBase64`) and messages (`Aes`, `decodeEncryptedContent`). It does not exchange keys with the server or decrypt messages on its own.
+
+It uses the global `crypto`. Where there is none, or it lacks `subtle`, such as in React Native, pass a Web Crypto implementation once, before anything else:
+
+```ts
+import { setCrypto } from '@rocket.chat/ddp-client/e2ee';
+
+setCrypto(webCrypto);
+```
+
 ### Livechat
 
 `LivechatClientImpl` extends `DDPSDK` with the visitor-side Livechat endpoints (`config`, `room`, `sendMessage`, `closeChat`, `uploadFile`, ...) and room listeners (`onRoomMessage`, `onAgentChange`, `onQueuePositionChange`, ...).

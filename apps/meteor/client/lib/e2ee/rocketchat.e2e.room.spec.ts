@@ -1,17 +1,18 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { Aes, PrefixedBase64, Rsa } from '@rocket.chat/ddp-client/e2ee';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
 import { Rooms, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
-import * as Aes from './crypto/aes';
-import * as Rsa from './crypto/rsa';
-import { PrefixedBase64 } from './prefixed';
 import { e2e } from './rocketchat.e2e';
 import { E2ERoom } from './rocketchat.e2e.room';
 
-jest.mock('./crypto/aes');
-jest.mock('./crypto/rsa', () => ({ ...jest.requireActual('./crypto/rsa'), decrypt: jest.fn() }));
+jest.mock('@rocket.chat/ddp-client/e2ee', () => ({
+	...jest.requireActual('@rocket.chat/ddp-client/e2ee'),
+	Aes: jest.createMockFromModule<typeof import('@rocket.chat/ddp-client/e2ee')>('@rocket.chat/ddp-client/e2ee').Aes,
+	Rsa: { ...jest.requireActual('@rocket.chat/ddp-client/e2ee').Rsa, decrypt: jest.fn() },
+}));
 jest.mock('../../../client/lib/SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(), get: jest.fn() } },
 }));

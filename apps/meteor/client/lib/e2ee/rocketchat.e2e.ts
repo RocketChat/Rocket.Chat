@@ -1,5 +1,6 @@
 import type { IE2EEMessage, IMessage, IRoom, IUser, IUploadWithUser, Serialized, IE2EEPinnedMessage } from '@rocket.chat/core-typings';
 import { isE2EEMessage, isEncryptedMessageContent } from '@rocket.chat/core-typings';
+import { Keychain, Rsa, generatePassphrase } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 import { isTruthy } from '@rocket.chat/tools';
 import { imperativeModal } from '@rocket.chat/ui-client';
@@ -45,10 +46,7 @@ import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { clearDecryptedFilesCache } from './clearDecryptedFilesCache';
-import * as Rsa from './crypto/rsa';
 import type { E2EEState } from './E2EEState';
-import { generatePassphrase } from './helper';
-import { Keychain } from './keychain';
 import { createLogger } from './logger';
 import { E2ERoom } from './rocketchat.e2e.room';
 

@@ -7,6 +7,25 @@
 		"directory": "packages/ddp-client"
 	},
 	"license": "MIT",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./e2ee": {
+			"types": "./dist/e2ee/index.d.ts",
+			"default": "./dist/e2ee/index.js"
+		},
+		"./dist": "./dist/index.js",
+		"./dist/*.js": "./dist/*.js",
+		"./dist/*.d.ts": "./dist/*.d.ts",
+		"./dist/*.map": "./dist/*.map",
+		"./dist/*": {
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json"
+	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
