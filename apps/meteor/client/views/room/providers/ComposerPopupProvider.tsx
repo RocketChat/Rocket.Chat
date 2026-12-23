@@ -37,8 +37,9 @@ const getToneRegexes = () => {
 	return [exactFinalTone, colorBlind, seeColor];
 };
 
-// Prevent ASCII emoticons such as `:-D` and `:-P` from opening the emoji popup while keeping `:-1:`
-const EMOJI_MATCH_SELECTOR_REGEX = /(?:^|\s)(:)((?!-(?!\d))[^\s]*)$/;
+// Prevent ASCII emoticons such as `:-D`, `:-P`, and `:-)` from opening the emoji popup
+// while keeping `:-1:` and hyphen-leading custom emoji shortcodes such as `:-dog` and `:-dog:`
+const EMOJI_MATCH_SELECTOR_REGEX = /(?:^|\s)(:)((?:[^-\s]|-(?:\d|[\p{L}\d_-]+:|[\p{Ll}\d_][\p{Ll}\d_-]|-[\p{Ll}\d_]))[^\s]*)$/u;
 
 const matchesEmojiSuggestion = (id: string, key: string, filterRegex: RegExp, [exactFinalTone, colorBlind, seeColor]: RegExp[]) => {
 	// Require a prefix match for `:-` filters so emoticons do not match mid-word hyphens like `:fleur-de-lis:`

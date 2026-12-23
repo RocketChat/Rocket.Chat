@@ -36,6 +36,8 @@ beforeEach(() => {
 		':+1:': { emojiPackage: 'native', unicode: '👍' },
 		':smiley:': { emojiPackage: 'native', unicode: '😃' },
 		':cool-dog:': { emojiPackage: 'emojiCustom', name: 'cool-dog' },
+		':-dog:': { emojiPackage: 'emojiCustom', name: '-dog' },
+		':-alias:': { emojiPackage: 'emojiCustom', aliasOf: 'cool-dog' },
 	} as unknown as typeof emoji.list;
 });
 
@@ -51,7 +53,26 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 
 		expect(emojiPopup?.matchSelectorRegex).toBeDefined();
 
-		for (const input of [':-D', 'hello :-D', ':-d', ':-P', ':-p', ':-)', ':-(', ':-O', ':-', ' :-']) {
+		for (const input of [
+			':-D',
+			'hello :-D',
+			':-d',
+			':-DD',
+			':-P',
+			':-p',
+			':-PP',
+			':-)',
+			':-))',
+			':-(',
+			':-((',
+			':-O',
+			':-/',
+			':-',
+			' :-',
+			':--',
+			':---',
+			':-):',
+		]) {
 			expect(emojiPopup?.matchSelectorRegex?.test(input)).toBe(false);
 		}
 	});
@@ -67,6 +88,13 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 		expect(emojiPopup?.matchSelectorRegex?.exec(':fleur')?.slice(1)).toEqual([':', 'fleur']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':de-lis')?.slice(1)).toEqual([':', 'de-lis']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':non-potable')?.slice(1)).toEqual([':', 'non-potable']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-do')?.slice(1)).toEqual([':', '-do']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-dog')?.slice(1)).toEqual([':', '-dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec('hello :-dog')?.slice(1)).toEqual([':', '-dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-dog:')?.slice(1)).toEqual([':', '-dog:']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-d:')?.slice(1)).toEqual([':', '-d:']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':--dog')?.slice(1)).toEqual([':', '--dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-_dog')?.slice(1)).toEqual([':', '-_dog']);
 	});
 
 	it('should not return mid-word hyphen matches for :- emoticon filters', async () => {
@@ -74,9 +102,17 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 		const emojiPopup = result.current.find((option) => option.trigger === ':');
 		const reactionPopup = result.current.find((option) => option.trigger === '\\+:');
 
-		for (const filter of ['-D', '-d', '-P', '-p']) {
+		for (const filter of ['-P', '-p']) {
 			await expect(emojiPopup?.getItemsFromLocal?.(filter)).resolves.toEqual([]);
 			await expect(reactionPopup?.getItemsFromLocal?.(filter)).resolves.toEqual([]);
+		}
+
+		for (const filter of ['-D', '-d']) {
+			const emojiItems = await emojiPopup?.getItemsFromLocal?.(filter);
+			const reactionItems = await reactionPopup?.getItemsFromLocal?.(filter);
+
+			expect(emojiItems?.map((item) => item._id)).toEqual([':-dog:']);
+			expect(reactionItems?.map((item) => item._id)).toEqual([':-dog:']);
 		}
 	});
 
@@ -101,5 +137,14 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 
 		const customDog = await emojiPopup?.getItemsFromLocal?.('cool-dog');
 		expect(customDog?.map((item) => item._id)).toEqual([':cool-dog:']);
+
+		const leadingHyphenDog = await emojiPopup?.getItemsFromLocal?.('-dog');
+		expect(leadingHyphenDog?.map((item) => item._id)).toEqual([':-dog:']);
+
+		const leadingHyphenDogClosed = await emojiPopup?.getItemsFromLocal?.('-dog:');
+		expect(leadingHyphenDogClosed?.map((item) => item._id)).toEqual([':-dog:']);
+
+		const leadingHyphenAlias = await emojiPopup?.getItemsFromLocal?.('-alias');
+		expect(leadingHyphenAlias?.map((item) => item._id)).toEqual([':-alias:']);
 	});
 });
