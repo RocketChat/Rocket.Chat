@@ -391,10 +391,11 @@ stopped, so that turning XMPP off and on is no way round it (a Rocket.Chat decis
   refused the same way, but the refusal MUST NOT stop the rest of it: the username stays as
   it is, the refusal is logged with the user's id, and everything else the operation does,
   such as a change of their name, a deactivation, a sync of their roles or the login itself,
-  MUST complete. A member of a Matrix federated room is handled as before, this being about
-  XMPP rooms only. A change of their name is not refused. A user who is no longer a member
-  of any XMPP room can be renamed. A DM with an XMPP user cannot be left, so it counts until
-  it is deleted, which by default only an administrator can do (a Rocket.Chat decision, Q8).
+  MUST complete, with the result it would have had if the rename had gone through. A member
+  of a Matrix federated room is handled as before, this being about XMPP rooms only. A
+  change of their name is not refused. A user who is no longer a member of any XMPP room can
+  be renamed. A DM with an XMPP user cannot be left, so it counts until it is deleted, which
+  by default only an administrator can do (a Rocket.Chat decision, Q8).
 
 **Suspension**
 
