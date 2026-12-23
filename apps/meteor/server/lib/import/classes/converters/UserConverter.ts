@@ -1,4 +1,4 @@
-import { hashPassword } from '@rocket.chat/account-utils';
+import { hashPassword } from '@rocket.chat/accounts';
 import type { IImportUser, IImportUserRecord, IUser, IUserEmail } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';

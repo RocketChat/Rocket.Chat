@@ -8,6 +8,12 @@
 	},
 	"overrides": [
 		{
+			"files": ["src/**/*.ts"],
+			"rules": {
+				"new-cap": ["error", { "capIsNewExceptions": ["SHA256"] }]
+			}
+		},
+		{
 			"files": ["**/*.{test,spec}.ts"],
 			"rules": {
 				"no-unused-expressions": "off"

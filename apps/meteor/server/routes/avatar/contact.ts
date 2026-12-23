@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import type { IContact, IIncomingMessage, IUser } from '@rocket.chat/core-typings';
 import { Avatars, Contacts, Users } from '@rocket.chat/models';
 import type { NextFunction } from 'connect';

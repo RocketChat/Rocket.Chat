@@ -1,4 +1,4 @@
-import { hashPassword } from '@rocket.chat/account-utils';
+import { hashPassword } from '@rocket.chat/accounts';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { ClientSafeError, Presence } from '@rocket.chat/core-services';
 import type { IUserPhoneNumber, UserStatus, IUser } from '@rocket.chat/core-typings';

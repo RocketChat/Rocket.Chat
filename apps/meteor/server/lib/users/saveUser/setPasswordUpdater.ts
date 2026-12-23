@@ -1,4 +1,4 @@
-import { hashPassword } from '@rocket.chat/account-utils';
+import { hashPassword } from '@rocket.chat/accounts';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/model-typings';
 

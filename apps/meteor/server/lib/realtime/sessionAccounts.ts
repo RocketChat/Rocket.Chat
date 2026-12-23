@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import type { LoginResult, SessionAccounts } from '@rocket.chat/ddp-server';
 
 import { callMeteorMethod } from './meteorMethods';

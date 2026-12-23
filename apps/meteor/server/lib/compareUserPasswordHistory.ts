@@ -1,4 +1,4 @@
-import { verifyPassword } from '@rocket.chat/account-utils';
+import { verifyPassword } from '@rocket.chat/accounts';
 import type { IUser, IPassword } from '@rocket.chat/core-typings';
 
 import { settings } from '../settings';
