@@ -1,4 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Stack } from '@rocket.chat/fuselage';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
@@ -58,10 +58,10 @@ const MessageBoxSecurityLabel = ({ disabled }: MessageBoxSecurityLabelProps) => 
 	];
 
 	return (
-		<Box display='flex' alignItems='center'>
+		<Stack direction='row' align='center'>
 			<GenericMenu title={t('Security_label')} icon='shield' detached disabled={disabled} sections={sections} />
 			<SecurityMarkingTag marking={current.marking} />
-		</Box>
+		</Stack>
 	);
 };
 
