@@ -248,8 +248,10 @@ test.describe.serial('message-actions', () => {
 			await test.step(`expect forward ${kind} to channel`, async () => {
 				await content.sendFileMessage(filename);
 				await composer.btnSend.click();
-				await expect(content.lastUserMessage).toContainText(filename);
-				await content.forwardMessage(channel);
+				const upload = content.messageListItems.filter({ hasText: filename });
+				await expect(upload).toBeVisible();
+				await expect(upload).not.toHaveClass(/rcx-message--pending/);
+				await content.forwardMessage(channel, upload);
 				await expect(destination.content.lastUserMessage).toContainText(filename);
 			});
 		}

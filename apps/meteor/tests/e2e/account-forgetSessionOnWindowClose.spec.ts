@@ -38,28 +38,22 @@ test.describe.serial('Forget session on window close setting', () => {
 			await api.post('/settings/Accounts_ForgetUserSessionOnWindowClose', { value: false });
 		});
 
-		test('Login using credentials and reload to stay logged in', async ({ page }) => {
+		test('Session survives reload but a new tab requires credentials', async ({ page, context }) => {
 			await poLogin.login('user1', DEFAULT_USER_CREDENTIALS.password);
-
 			await expect(page.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
 
-			await page.reload();
+			await test.step('Login using credentials and reload to stay logged in', async () => {
+				await page.reload();
+				await expect(page.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
+			});
 
-			await expect(page.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
-		});
-
-		test('Login using credentials in a new tab after first tab logged in', async ({ page, context }) => {
-			await poLogin.login('user1', DEFAULT_USER_CREDENTIALS.password);
-
-			await expect(page.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
-
-			const newPage = await context.newPage();
-			const newPoLogin = new Login(newPage);
-			await newPoLogin.goto();
-
-			await newPoLogin.login('user1', DEFAULT_USER_CREDENTIALS.password);
-
-			await expect(newPage.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
+			await test.step('Login using credentials in a new tab after first tab logged in', async () => {
+				const newPage = await context.newPage();
+				const newPoLogin = new Login(newPage);
+				await newPoLogin.goto();
+				await newPoLogin.login('user1', DEFAULT_USER_CREDENTIALS.password);
+				await expect(newPage.locator('role=heading[name="Welcome to Rocket.Chat"]')).toBeVisible();
+			});
 		});
 
 		test.describe('E2EE save password flow', () => {

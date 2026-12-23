@@ -6,6 +6,7 @@ import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
 import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChat } from '../page-objects/omnichannel';
+import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect } from '../utils/test';
 
 const firstVisitor = createFakeVisitor();
@@ -23,7 +24,11 @@ test.describe('OC - Livechat - Queue Management', () => {
 
 	const waitingQueueMessage = 'This is a message from Waiting Queue';
 
+	preserveSettings(['Omnichannel_queue_delay_timeout']);
+
 	test.beforeAll(async ({ api, browser }) => {
+		// Leave time for a queue cycle and delivery of each position update within the assertion window.
+		await expect(await api.post('/settings/Omnichannel_queue_delay_timeout', { value: 2 })).toBeOK();
 		await Promise.all([
 			api.post('/settings/Livechat_Routing_Method', { value: 'Auto_Selection' }),
 			api.post('/settings/Livechat_accept_chats_with_no_agents', { value: true }),

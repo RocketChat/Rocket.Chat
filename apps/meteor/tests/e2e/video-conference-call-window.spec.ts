@@ -519,7 +519,7 @@ test.describe('video conference call window', () => {
 	});
 
 	// Qase cases 12, 27, 30, 41 and 52.
-	test('name a group call, verify its listing and switch panels with persistent chat off', async ({ api, page, browser }) => {
+	test('name a group call, verify its listing and switch panels with persistent chat off', async ({ api, page, browser, request }) => {
 		const [{ name: channel }] = await Promise.all([
 			createSharedChannel(api),
 			setSettingValueById(api, 'VideoConf_Enable_Persistent_Chat', false),
@@ -602,6 +602,8 @@ test.describe('video conference call window', () => {
 			await callWindow.btnClosePanel.click();
 			await expect(callWindow.panelTitle).toHaveCount(0);
 		});
+
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase cases 34 and 46.
@@ -678,7 +680,7 @@ test.describe('video conference call window', () => {
 	});
 
 	// Qase cases 35, 36 and 37.
-	test('should add participants from the call, ring them, and change no room doing it', async ({ api, page, browser }) => {
+	test('should add participants from the call, ring them, and change no room doing it', async ({ api, page, browser, request }) => {
 		const { name: channel } = await createSharedChannel(api);
 		const callName = `Add people ${faker.string.uuid()}`;
 
@@ -706,6 +708,8 @@ test.describe('video conference call window', () => {
 		await test.step('and membership of the call is not membership of the room', async () => {
 			expect(await isChannelMember(api, channel, 'user3')).toBe(false);
 		});
+
+		await leaveCallerWindow(request, callWindow);
 	});
 
 	// Qase case 63.
