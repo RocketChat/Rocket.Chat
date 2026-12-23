@@ -3,6 +3,7 @@ declare module 'react-native' {
 
 	// A stand-in until the repository depends on `react-native`: a component `styled()` takes, whose props are open
 	export const Image: ForwardRefExoticComponent<Record<string, unknown> & RefAttributes<unknown>>;
+	export const Modal: ElementType;
 	export const Pressable: ElementType;
 	export const ScrollView: ElementType;
 	export const Text: ElementType;
