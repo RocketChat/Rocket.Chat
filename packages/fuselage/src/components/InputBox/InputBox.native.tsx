@@ -1,9 +1,8 @@
 import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, Text as RNText, View } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import { styled, TextField, View as TamaguiView } from '../../primitives';
+import { Pressable, styled, Text, TextField, View } from '../../primitives';
 import type { InputBoxContract } from './InputBox.contract';
 
 export type InputBoxProps = InputBoxContract & {
@@ -20,7 +19,7 @@ export type InputBoxProps = InputBoxContract & {
 	testID?: string;
 };
 
-const InputBoxFrame = styled(TamaguiView, {
+const InputBoxFrame = styled(View, {
 	flexDirection: 'row',
 	paddingVertical: 'x8',
 	paddingHorizontal: 15,
@@ -48,6 +47,16 @@ const InputFrame = styled(TextField, {
 	placeholderTextColor: 'rcx-font-hint',
 });
 
+const InputAddonFrame = styled(View, {
+	variants: {
+		side: { start: { marginRight: 8 }, end: { marginLeft: 8 } },
+	},
+});
+
+const InputAddonAction = styled(View, {
+	hitSlop: 8,
+});
+
 type PressableAddon = { onClick?: () => void; onPress?: () => void };
 
 const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
@@ -56,16 +65,14 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 	if (!Object.keys(handlers).length) {
 		return (
 			<View pointerEvents={disabled ? 'none' : 'auto'}>
-				{Children.map(addon, (child) =>
-					typeof child === 'string' || typeof child === 'number' ? <RNText>{String(child)}</RNText> : child,
-				)}
+				{Children.map(addon, (child) => (typeof child === 'string' || typeof child === 'number' ? <Text>{String(child)}</Text> : child))}
 			</View>
 		);
 	}
 
 	return (
-		<Pressable accessibilityRole='button' hitSlop={8} onPress={handlers.onPress}>
-			{addon}
+		<Pressable press={{ role: 'button', onPress: () => handlers.onPress?.() }} frame>
+			<InputAddonAction>{addon}</InputAddonAction>
 		</Pressable>
 	);
 };
@@ -115,7 +122,7 @@ function InputBox({
 			pointerEvents={invisible ? 'none' : 'auto'}
 			aria-hidden={invisible}
 		>
-			{startAddon ? <View style={{ marginRight: 8 }}>{renderAddon(startAddon, disabled)}</View> : null}
+			{startAddon ? <InputAddonFrame side='start'>{renderAddon(startAddon, disabled)}</InputAddonFrame> : null}
 			<InputFrame
 				testID={testID}
 				type={multiline ? 'text' : type}
@@ -140,7 +147,7 @@ function InputBox({
 				multiline={multiline}
 				aria-invalid={!!error}
 			/>
-			{endAddon ? <View style={{ marginLeft: 8 }}>{renderAddon(endAddon, disabled)}</View> : null}
+			{endAddon ? <InputAddonFrame side='end'>{renderAddon(endAddon, disabled)}</InputAddonFrame> : null}
 		</InputBoxFrame>
 	);
 }

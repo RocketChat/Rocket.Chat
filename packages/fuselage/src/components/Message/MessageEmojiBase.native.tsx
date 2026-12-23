@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
 
-import { Image, styled } from '../../primitives';
+import { Image, styled, Text } from '../../primitives';
 
 export type MessageEmojiBaseProps = {
 	name: string;
