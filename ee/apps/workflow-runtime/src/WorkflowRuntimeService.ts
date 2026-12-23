@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { Mastra } from '@mastra/core/mastra';
 import type { AnyWorkflow } from '@mastra/core/workflows';
 import { ServiceClass } from '@rocket.chat/core-services';
@@ -18,6 +20,21 @@ const findRun = async (workflow: AnyWorkflow, runId: string) => {
 	const run = await workflow.getWorkflowRunById(runId, { withNestedWorkflows: false });
 	if (!run) {
 		throw new Error(`Run "${runId}" of workflow "${workflow.id}" does not exist`);
+	}
+
+	return run;
+};
+
+const ERROR_WAIT_MS = 2_000;
+const ERROR_POLL_MS = 50;
+
+/** Reads a run, and gives a failed one a limited time to get its error, which can be stored after its status. */
+const findSettledRun = async (workflow: AnyWorkflow, runId: string) => {
+	const deadline = Date.now() + ERROR_WAIT_MS;
+	let run = await findRun(workflow, runId);
+	while (run.status === 'failed' && !run.error && Date.now() < deadline) {
+		await sleep(ERROR_POLL_MS);
+		run = await findRun(workflow, runId);
 	}
 
 	return run;
@@ -93,7 +110,7 @@ export class WorkflowRuntimeService extends ServiceClass implements IWorkflowRun
 	}
 
 	async getRun({ workflowId, runId }: { workflowId: string; runId: string }): Promise<WorkflowRun> {
-		const { status, steps = {}, suspendedPaths = {}, result, error } = await findRun(findWorkflow(this.mastra, workflowId), runId);
+		const { status, steps = {}, suspendedPaths = {}, result, error } = await findSettledRun(findWorkflow(this.mastra, workflowId), runId);
 
 		if (status === 'suspended') {
 			const [stepId] = Object.keys(suspendedPaths);
@@ -103,11 +120,13 @@ export class WorkflowRuntimeService extends ServiceClass implements IWorkflowRun
 			return { status, suspendPayload };
 		}
 
+		const failure = error || (status === 'failed' && { name: 'Error', message: `The store holds no error for run "${runId}"` });
+
 		return {
 			status,
 			...(status === 'success' && { result }),
 			// A stored error keeps its other properties, which can hold the full request of a provider
-			...(error && { error: { name: error.name, message: error.message } }),
+			...(failure && { error: { name: failure.name, message: failure.message } }),
 		};
 	}
 }

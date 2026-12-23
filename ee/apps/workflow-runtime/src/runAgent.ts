@@ -69,7 +69,7 @@ export const createRunAgentWorkflow = (config: Config, mastraLogger: IMastraLogg
 					throw new Error(`The turn reached its step limit of ${steps.length} without a final text`);
 				}
 
-				return { text };
+				return { text: redact(text) };
 			} catch (err) {
 				// A new error, because Mastra stores the run with all properties of the one it gets
 				// oxlint-disable-next-line preserve-caught-error -- a `cause` would put the secrets of the provider error in the stored run

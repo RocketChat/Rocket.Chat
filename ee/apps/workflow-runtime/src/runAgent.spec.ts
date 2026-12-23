@@ -6,6 +6,7 @@ import type { ModelRequest } from './fixtures/fakeServers';
 
 const API_KEY = 'sk-secret-api-key';
 
+const QUOTED_KEY = 'sk-quoted-api-key';
 const DENIED_TOKEN = 'denied-mcp-token';
 const LOOP_INSTRUCTIONS = 'Search forever.';
 
@@ -37,11 +38,19 @@ describe('run-agent', () => {
 				return { toolCall: 'docs_search' };
 			}
 
+			if (request.authorization === `Bearer ${QUOTED_KEY}`) {
+				return { text: `The key is ${QUOTED_KEY}.` };
+			}
+
 			return answerWithTool(request);
 		});
 
 		harness.writeConfig({
-			providers: { local: { url: `${model.url}/v1` }, rejecting: { url: `${model.url}/v1`, apiKeyEnv: 'REJECTED_KEY' } },
+			providers: {
+				local: { url: `${model.url}/v1` },
+				rejecting: { url: `${model.url}/v1`, apiKeyEnv: 'REJECTED_KEY' },
+				quoting: { url: `${model.url}/v1`, apiKeyEnv: 'QUOTED_KEY' },
+			},
 			mcpServers: {
 				docs: { url: `${mcp.url}/mcp`, headersEnv: { Authorization: 'DOCS_MCP_AUTH' } },
 				down: { url: 'http://127.0.0.1:1/mcp' },
@@ -50,6 +59,7 @@ describe('run-agent', () => {
 			agents: {
 				support: { ...agent, mcpServers: ['docs'] },
 				locked: { ...agent, provider: 'rejecting' },
+				quoting: { ...agent, provider: 'quoting' },
 				isolated: { ...agent, mcpServers: ['down'] },
 				refused: { ...agent, mcpServers: ['denied'] },
 				looping: { ...agent, instructions: LOOP_INSTRUCTIONS, mcpServers: ['docs'] },
@@ -57,6 +67,7 @@ describe('run-agent', () => {
 		});
 		runtime = await harness.startRuntime({
 			REJECTED_KEY: API_KEY,
+			QUOTED_KEY,
 			DOCS_MCP_AUTH: 'Bearer mcp-token',
 			DENIED_MCP_AUTH: `Bearer ${DENIED_TOKEN}`,
 		});
@@ -129,6 +140,17 @@ describe('run-agent', () => {
 		expect(stored).not.toContain('mcp-token');
 		expect(runtime.output()).not.toContain(API_KEY);
 		expect(runtime.output()).not.toContain('mcp-token');
+	});
+
+	it('should keep an API key that the answer quotes out of the result, the log and the stored run', async () => {
+		const { runId, run } = await runAgent('quoting', 'success');
+
+		expect(run).toEqual({ status: 'success', result: { text: 'The key is [REDACTED].' } });
+
+		const stored = await harness.dumpStore();
+		expect(stored).toContain(runId);
+		expect(stored).not.toContain(QUOTED_KEY);
+		expect(runtime.output()).not.toContain(QUOTED_KEY);
 	});
 
 	it('should keep a token that an MCP server quotes out of the log and the stored run', async () => {

@@ -35,6 +35,21 @@ const createApprovalWorkflow = () => {
 		.commit();
 };
 
+const createFailingWorkflow = () => {
+	const schemas = { inputSchema: z.object({}), outputSchema: z.object({}) };
+	const fail = createStep({
+		id: 'fail',
+		...schemas,
+		execute: async () => {
+			throw new Error('The deploy failed');
+		},
+	});
+
+	return createWorkflow({ id: 'failing', ...schemas })
+		.then(fail)
+		.commit();
+};
+
 const executed: string[] = [];
 
 /** Pauses two workflows deep. */
@@ -84,11 +99,16 @@ describe('WorkflowRuntimeService', () => {
 
 	let mongo: MongoMemoryReplSet;
 	let service: WorkflowRuntimeService;
+	let storage: ReturnType<typeof createStorage>;
 
 	const startService = async () => {
-		const storage = createStorage({ url: mongo.getUri(), dbName: 'runtime' });
+		storage = createStorage({ url: mongo.getUri(), dbName: 'runtime' });
 		service = new WorkflowRuntimeService(
-			createMastra(config, storage, { approval: createApprovalWorkflow(), nested: createNestedWorkflow() }),
+			createMastra(config, storage, {
+				approval: createApprovalWorkflow(),
+				nested: createNestedWorkflow(),
+				failing: createFailingWorkflow(),
+			}),
 		);
 		await service.started();
 	};
@@ -195,6 +215,32 @@ describe('WorkflowRuntimeService', () => {
 
 		await expect(waitForStatus(runId, 'success', 'nested')).resolves.toEqual({ status: 'success', result: { subject: 'deploy' } });
 		expect(executed).toEqual(['prepare', 'confirm: true']);
+	});
+
+	it('should never answer `failed` without the error of the run', async () => {
+		for (let attempt = 0; attempt < 10; attempt++) {
+			const { runId } = await service.startRun({ workflowId: 'failing', input: {} });
+
+			let run: WorkflowRun;
+			do {
+				run = await service.getRun({ workflowId: 'failing', runId });
+			} while (run.status !== 'failed');
+
+			expect(run).toEqual({ status: 'failed', error: { name: 'Error', message: 'The deploy failed' } });
+		}
+	});
+
+	it('should answer `failed` in a limited time when the store holds no error', async () => {
+		const runId = await startPausedRun();
+		const workflows = await storage.getStore('workflows');
+		await workflows?.updateWorkflowState({ workflowName: 'approval', runId, opts: { status: 'failed' } });
+		const start = Date.now();
+
+		await expect(service.getRun({ workflowId: 'approval', runId })).resolves.toEqual({
+			status: 'failed',
+			error: { name: 'Error', message: `The store holds no error for run "${runId}"` },
+		});
+		expect(Date.now() - start).toBeLessThan(5_000);
 	});
 
 	it('should say that an unknown run does not exist', async () => {

@@ -75,12 +75,11 @@ export const createHarness = async () => {
 		const waitForRun = async (workflowId: string, runId: string, status: WorkflowRun['status']): Promise<WorkflowRun> => {
 			for (;;) {
 				const run = await call<WorkflowRun>('getRun', { workflowId, runId });
-				// Mastra stores the status `failed` shortly before it stores the error
-				if (run.status === status && (status !== 'failed' || run.error)) {
+				if (run.status === status) {
 					return run;
 				}
 
-				if (run.status === 'success' || (run.status === 'failed' && run.error)) {
+				if (run.status === 'success' || run.status === 'failed') {
 					throw new Error(`Run ended as ${JSON.stringify(run)}:\n${output}`);
 				}
 

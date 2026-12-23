@@ -128,7 +128,7 @@ The config file is JSON. The service reads it once, at startup.
 
 The service exits with a non-zero code when the file is missing or invalid, or when a named variable is not set. The log names the faulty entry.
 
-Never put a secret in the file. The service removes the values of the named variables from its logs and from the errors of agent runs.
+Never put a secret in the file. The service removes the values of the named variables from its logs, and from the final text and the errors of agent runs.
 
 ## Broker actions
 
