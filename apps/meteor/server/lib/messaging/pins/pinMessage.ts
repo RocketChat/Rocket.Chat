@@ -147,11 +147,6 @@ export const unpinMessage = async (userId: string, message: IMessage) => {
 		throw new ClientSafeError('error-invalid-user', 'Invalid user', { method: 'unpinMessage' });
 	}
 
-	// If we keep history of edits, insert a new message to store history information
-	if (settings.get('Message_KeepHistory') && isRegisterUser(me)) {
-		await Messages.cloneAndSaveAsHistoryById(originalMessage._id, me);
-	}
-
 	originalMessage.pinned = false;
 	originalMessage.pinnedBy = {
 		_id: userId,
@@ -168,6 +163,11 @@ export const unpinMessage = async (userId: string, message: IMessage) => {
 	}
 
 	originalMessage = await Message.beforeSave({ message: originalMessage, room, user: me });
+
+	// If we keep history of edits, insert a new message to store history information, once nothing can refuse the change
+	if (settings.get('Message_KeepHistory') && isRegisterUser(me)) {
+		await Messages.cloneAndSaveAsHistoryById(originalMessage._id, me);
+	}
 
 	if (isTheLastMessage(room, message)) {
 		await Rooms.setLastMessagePinned(room._id, originalMessage.pinnedBy, originalMessage.pinned);
