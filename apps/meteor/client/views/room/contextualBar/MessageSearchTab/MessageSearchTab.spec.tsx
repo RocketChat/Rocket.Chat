@@ -254,8 +254,7 @@ describe('MessageSearchTab local search', () => {
 		);
 		expect(serverSearch).toHaveBeenCalled();
 		// The key of an encrypted message in the room marks the hits of the local index only.
-		const encryptedMark = (name: RegExp) =>
-			screen.getByRole('button', { name }).querySelector('[data-qa="local-message-search-hit-encrypted"]');
+		const encryptedMark = (name: RegExp) => within(screen.getByRole('button', { name })).queryByRole('img', { name: 'Encrypted_message' });
 		expect(encryptedMark(/second note/)).not.toBeNull();
 		expect(encryptedMark(/plain note/)).toBeNull();
 		expect(screen.queryByText('ciphertext')).not.toBeInTheDocument();
@@ -575,10 +574,10 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 		await userEvent.type(input, '   ');
 		await new Promise((resolve) => setTimeout(resolve, 400));
-		expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
+		expect(screen.queryByRole('progressbar', { name: 'Loading' })).not.toBeInTheDocument();
 
 		await userEvent.type(input, 'secret');
-		await waitFor(() => expect(document.querySelector('.rcx-throbber__circle')).not.toBeNull());
+		expect(await screen.findByRole('progressbar', { name: 'Loading' })).toBeInTheDocument();
 	});
 
 	it.each(['failed', 'closed'] as const)(
@@ -593,7 +592,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 			expect(screen.getByText(status === 'failed' ? 'E2E_Local_Search_Index_Failed' : 'E2E_Local_Search_Index_Closed')).toBeInTheDocument();
 			expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
-			expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
+			expect(screen.queryByRole('progressbar', { name: 'Loading' })).not.toBeInTheDocument();
 			// The server search still runs, so a screen reader hears its result.
 			expect(screen.getByRole('status')).toHaveTextContent('No_results_found');
 		},
