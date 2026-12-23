@@ -2,6 +2,7 @@ import type { IMessageSearchProvider, IRoom, IUser } from '@rocket.chat/core-typ
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { SearchLogger } from '../../lib/search/logger/logger';
 import type { IRawSearchResult, ISearchResult } from '../../lib/search/model/ISearchResult';
 import { searchProviderService, validationService } from '../../lib/search/service';
@@ -13,25 +14,30 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
+export const getActiveSearchProvider = (): IMessageSearchProvider | undefined => {
+	const provider = searchProviderService.activeProvider;
+	if (!provider) {
+		return undefined;
+	}
+
+	return {
+		key: provider.key,
+		description: provider.i18nDescription,
+		icon: provider.iconName,
+		resultTemplate: provider.resultTemplate,
+		supportsSuggestions: provider.supportsSuggestions,
+		suggestionItemTemplate: provider.suggestionItemTemplate,
+		settings: Object.fromEntries(Object.values(provider.settingsAsMap).map((setting) => [setting.key, setting.value] as const)),
+	};
+};
+
 Meteor.methods<ServerMethods>({
 	/**
 	 * Get the current provider with key, description, resultTemplate, suggestionItemTemplate and settings (as Map)
 	 */
 	'rocketchatSearch.getProvider'() {
-		const provider = searchProviderService.activeProvider;
-		if (!provider) {
-			return undefined;
-		}
-
-		return {
-			key: provider.key,
-			description: provider.i18nDescription,
-			icon: provider.iconName,
-			resultTemplate: provider.resultTemplate,
-			supportsSuggestions: provider.supportsSuggestions,
-			suggestionItemTemplate: provider.suggestionItemTemplate,
-			settings: Object.fromEntries(Object.values(provider.settingsAsMap).map((setting) => [setting.key, setting.value] as const)),
-		};
+		methodDeprecationLogger.method('rocketchatSearch.getProvider', '10.0.0', '/v1/chat.getSearchProvider');
+		return getActiveSearchProvider();
 	},
 	/**
 	 * Search using the current search provider and check if results are valid for the user. The search result has
@@ -41,6 +47,7 @@ Meteor.methods<ServerMethods>({
 	 * @param payload custom payload (e.g. for paging)
 	 */
 	async 'rocketchatSearch.search'(text, context, payload) {
+		methodDeprecationLogger.method('rocketchatSearch.search', '10.0.0', '/v1/chat.search');
 		payload = payload !== null ? payload : undefined; // TODO is this cleanup necessary?
 
 		if (!searchProviderService.activeProvider) {

@@ -105,18 +105,8 @@ export class Authorization extends ServiceClass implements IAuthorization {
 		return this.canAccessRoom(room, { _id: user });
 	}
 
-	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
-		const uniqueRids = [...new Set(rids)];
-
-		if (!uniqueRids.length) {
-			return false;
-		}
-
-		if (!user) {
-			return false;
-		}
-
-		const rooms = await Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(uniqueRids, {
+	private findRoomsForAccessCheck(rids: IRoom['_id'][]) {
+		return Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(rids, {
 			projection: {
 				_id: 1,
 				t: 1,
@@ -125,7 +115,23 @@ export class Authorization extends ServiceClass implements IAuthorization {
 				abacAttributes: 1,
 			},
 		}).toArray();
+	}
 
+	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
+		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
+		const allowed = await Promise.all(rooms.map((room) => this.canAccessRoom(room, user)));
+
+		return rooms.filter((_, index) => allowed[index]).map(({ _id }) => _id);
+	}
+
+	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
+		const uniqueRids = [...new Set(rids)];
+
+		if (!uniqueRids.length || !user) {
+			return false;
+		}
+
+		const rooms = await this.findRoomsForAccessCheck(uniqueRids);
 		if (rooms.length !== uniqueRids.length) {
 			return false;
 		}
