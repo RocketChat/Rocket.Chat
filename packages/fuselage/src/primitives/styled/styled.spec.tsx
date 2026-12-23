@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { styled } from '.';
-import { Image, Pressable, Text, View } from '..';
+import { Image, Pressable, ScrollArea, Text, View } from '..';
 import { render } from '../../testing';
 
 const Base = styled(View, {
@@ -94,6 +94,8 @@ it('declares no frame from a primitive that is not frameable, or from a componen
 	const declare = () => [
 		// @ts-expect-error a pressable is given the frame it renders
 		styled(Pressable, {}),
+		// @ts-expect-error a scroll area is more than one element
+		styled(ScrollArea, {}),
 		// @ts-expect-error a component is not a frame
 		styled(() => null, {}),
 	];

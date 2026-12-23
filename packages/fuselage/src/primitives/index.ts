@@ -2,6 +2,7 @@
 export type { Frame, FrameablePrimitive } from './Frame';
 export { Image } from './Image';
 export { Pressable } from './Pressable';
+export { ScrollArea } from './ScrollArea';
 export { styled } from './styled';
 export { Text } from './Text';
 export { View } from './View';
