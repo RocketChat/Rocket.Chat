@@ -483,6 +483,11 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 		const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(uid, { projection: { language: 1 } });
 		const lng = user?.language || settings.get<string>('Language') || 'en';
 
+		// The remaining events may have ended while recalculating; an expired claim would be rejected.
+		if (statusExpiresAt <= new Date()) {
+			await Presence.endActiveState(uid, this.name);
+			return;
+		}
 		await Presence.setActiveState(uid, {
 			statusDefault: UserStatus.BUSY,
 			statusText: i18n.t('Presence_status_outlook_in_a_meeting', { lng }),
