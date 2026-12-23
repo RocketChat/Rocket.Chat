@@ -23,6 +23,12 @@ const findRun = async (workflow: AnyWorkflow, runId: string) => {
 	return run;
 };
 
+type StepNode = { resumeSchema?: Schema; steps?: Record<string, StepNode> };
+
+/** The step that waits for the resume payload, which can be inside nested workflows. */
+const findPausedStep = (workflow: AnyWorkflow, path: string[]): StepNode | undefined =>
+	path.reduce<StepNode | undefined>((parent, stepId) => parent?.steps?.[stepId], workflow as StepNode);
+
 const assertValid = async (schema: Schema | undefined, value: unknown, subject: string): Promise<void> => {
 	const result = await schema?.['~standard'].validate(value);
 	if (result?.issues) {
@@ -64,7 +70,7 @@ export class WorkflowRuntimeService extends ServiceClass implements IWorkflowRun
 	/** Resumes a paused run in the background. Mastra only logs a bad resume, so it is rejected here. */
 	async resumeRun({ workflowId, runId, payload }: { workflowId: string; runId: string; payload: unknown }): Promise<{ runId: string }> {
 		const workflow = findWorkflow(this.mastra, workflowId);
-		const { status, suspendedPaths = {} } = await findRun(workflow, runId);
+		const { status, steps = {}, suspendedPaths = {} } = await findRun(workflow, runId);
 		if (status !== 'suspended') {
 			throw new Error(`Run "${runId}" is not paused: its status is "${status}"`);
 		}
@@ -74,7 +80,12 @@ export class WorkflowRuntimeService extends ServiceClass implements IWorkflowRun
 			throw new Error(`Run "${runId}" is paused on more than one step, which cannot be resumed`);
 		}
 
-		await assertValid(workflow.steps[stepId]?.resumeSchema, payload, `payload for step "${stepId}"`);
+		// `suspendedPaths` names only the top step. The pause payload of that step holds the rest of the path.
+		const step = steps[stepId];
+		const nestedPath: string[] = (step && 'suspendPayload' in step && step.suspendPayload?.__workflow_meta?.path) || [];
+		const path = [stepId, ...nestedPath];
+
+		await assertValid(findPausedStep(workflow, path)?.resumeSchema, payload, `payload for step "${path.join('.')}"`);
 
 		const run = await workflow.createRun({ runId });
 

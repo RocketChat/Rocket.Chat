@@ -35,6 +35,50 @@ const createApprovalWorkflow = () => {
 		.commit();
 };
 
+const executed: string[] = [];
+
+/** Pauses two workflows deep. */
+const createNestedWorkflow = () => {
+	const schemas = { inputSchema: z.object({ subject: z.string() }), outputSchema: z.object({ subject: z.string() }) };
+
+	const prepare = createStep({
+		id: 'prepare',
+		...schemas,
+		execute: async ({ inputData }) => {
+			executed.push('prepare');
+
+			return inputData;
+		},
+	});
+
+	const confirm = createStep({
+		id: 'confirm',
+		...schemas,
+		resumeSchema: z.object({ approved: z.boolean() }),
+		execute: async ({ inputData, resumeData, suspend }) => {
+			if (!resumeData) {
+				return suspend({});
+			}
+
+			executed.push(`confirm: ${resumeData.approved}`);
+
+			return inputData;
+		},
+	});
+
+	const inner = createWorkflow({ id: 'inner', ...schemas })
+		.then(prepare)
+		.then(confirm)
+		.commit();
+	const middle = createWorkflow({ id: 'middle', ...schemas })
+		.then(inner)
+		.commit();
+
+	return createWorkflow({ id: 'nested', ...schemas })
+		.then(middle)
+		.commit();
+};
+
 describe('WorkflowRuntimeService', () => {
 	jest.setTimeout(120_000);
 
@@ -43,7 +87,9 @@ describe('WorkflowRuntimeService', () => {
 
 	const startService = async () => {
 		const storage = createStorage({ url: mongo.getUri(), dbName: 'runtime' });
-		service = new WorkflowRuntimeService(createMastra(config, storage, { approval: createApprovalWorkflow() }));
+		service = new WorkflowRuntimeService(
+			createMastra(config, storage, { approval: createApprovalWorkflow(), nested: createNestedWorkflow() }),
+		);
 		await service.started();
 	};
 
@@ -62,9 +108,9 @@ describe('WorkflowRuntimeService', () => {
 		await mongo?.stop();
 	});
 
-	const waitForStatus = async (runId: string, status: WorkflowRun['status']): Promise<WorkflowRun> => {
+	const waitForStatus = async (runId: string, status: WorkflowRun['status'], workflowId = 'approval'): Promise<WorkflowRun> => {
 		for (;;) {
-			const run = await service.getRun({ workflowId: 'approval', runId });
+			const run = await service.getRun({ workflowId, runId });
 			if (run.status === status) {
 				return run;
 			}
@@ -133,6 +179,22 @@ describe('WorkflowRuntimeService', () => {
 			status: 'success',
 			result: { answer: 'deploy: false' },
 		});
+	});
+
+	it('should check the resume payload against the step that is paused inside a nested workflow', async () => {
+		executed.length = 0;
+		const { runId } = await service.startRun({ workflowId: 'nested', input: { subject: 'deploy' } });
+		await waitForStatus(runId, 'suspended', 'nested');
+
+		await expect(service.resumeRun({ workflowId: 'nested', runId, payload: { approved: 'yes' } })).rejects.toThrow(
+			'Invalid payload for step "middle.inner.confirm": approved',
+		);
+		await expect(service.getRun({ workflowId: 'nested', runId })).resolves.toMatchObject({ status: 'suspended' });
+
+		await service.resumeRun({ workflowId: 'nested', runId, payload: { approved: true } });
+
+		await expect(waitForStatus(runId, 'success', 'nested')).resolves.toEqual({ status: 'success', result: { subject: 'deploy' } });
+		expect(executed).toEqual(['prepare', 'confirm: true']);
 	});
 
 	it('should say that an unknown run does not exist', async () => {

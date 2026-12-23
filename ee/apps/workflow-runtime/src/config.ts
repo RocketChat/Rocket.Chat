@@ -86,7 +86,7 @@ const readJson = (path: string): unknown => {
 	}
 };
 
-const mapValues = <T, U>(record: Record<string, T>, map: (value: T, key: string) => U): Record<string, U> =>
+export const mapValues = <T, U>(record: Record<string, T>, map: (value: T, key: string) => U): Record<string, U> =>
 	Object.fromEntries(Object.entries(record).map(([key, value]) => [key, map(value, key)]));
 
 /**
