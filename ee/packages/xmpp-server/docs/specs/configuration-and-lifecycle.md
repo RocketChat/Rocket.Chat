@@ -112,21 +112,23 @@ under load.
   over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting, editing,
   pinning, reacting, deleting a message, starting a discussion, leaving, removing a member, and
   changing the name or topic are refused with `error-xmpp-federation-disabled`. A refused edit
-  or unpin saves nothing in the message history, and a user whose removal from a team is refused
-  stays a member of it. A webhook that posts to several rooms sends to
-  none of them when one is refused, unless it asks for a response per room. A notice takes
-  the place of the message box and says whether the license or the setting is the reason; a
-  missing or malformed domain shows no notice, only the refusal. The room is writable again once
-  XMPP is on. A client follows a license change on its next load, and an open one within
-  seconds, except when a V2 license is added, which Rocket.Chat does not announce to clients. A
-  message posted before the room became read-only and not sent stays unsent. What a remote user
-  sends is still accepted, since the server can run for up to a minute after the license is lost
-  (R15) and a peer does not send a refused message again. Losing access always takes effect, even
-  while XMPP is off: a user whom LDAP channel or team sync removes is removed at once, and once
-  XMPP is on again is neither an occupant of the hosted room nor rejoined to the remote one
-  ([remote-muc R4](remote-muc.md)). Banning is not refused either: it is a security action that
-  lets an administrator remove someone urgently, and in a hosted room the ban applies once XMPP is
-  on again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not
+  or unpin saves nothing in the message history. Leaving a team, or removing a user from it,
+  changes nothing when the team's own room or a channel selected along with it is one of these
+  rooms: the user stays in the team and in every channel. A webhook that posts to several rooms
+  sends to none of them when one is refused, unless it asks for a response per room. A notice
+  takes the place of the message box and says whether the license or the setting is the reason;
+  a missing or malformed domain shows no notice, only the refusal. The room is writable
+  again once XMPP is on. A client follows a license change on its next load, and an open one
+  within seconds, except when a V2 license is added, which Rocket.Chat does not announce to
+  clients. A message posted before the room became read-only and not sent stays unsent. What a
+  remote user sends is still accepted, since the server can run for up to a minute after the
+  license is lost (R15) and a peer does not send a refused message again. Losing access always
+  takes effect, even while XMPP is off: a user whom LDAP channel or team sync removes is removed
+  at once, and once XMPP is on again is neither an occupant of the hosted room nor rejoined to
+  the remote one ([remote-muc R4](remote-muc.md)). An app can still refuse such a removal, as it
+  can in any room. Banning is not refused either: it is a security action that lets an
+  administrator remove someone urgently, and in a hosted room the ban applies once XMPP is on
+  again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not
   make the rooms read-only.
 
 **Microservice**
