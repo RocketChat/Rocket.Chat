@@ -2,8 +2,9 @@ import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { Children, createContext, useCallback, useMemo, useState } from 'react';
-import { ScrollView, View, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 
+import { ScrollArea } from '../../primitives';
 import type { MarkupTableContract } from './Markup.contract';
 
 export type MarkupTableProps = MarkupTableContract & { id?: string; className?: string };
@@ -57,15 +58,12 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 	const rows = Children.toArray(children);
 
 	return (
-		<ScrollView
-			horizontal
-			testID={testID}
-			showsHorizontalScrollIndicator={false}
-			style={{ marginTop: spacedBefore ? 16 : 0, marginBottom: spacedAfter ? 16 : 0 }}
-		>
+		<ScrollArea direction='horizontal' testID={testID}>
 			<View
 				style={{
 					alignSelf: 'flex-start',
+					marginTop: spacedBefore ? 16 : 0,
+					marginBottom: spacedAfter ? 16 : 0,
 					borderWidth: 1,
 					borderColor: colors.stroke.light,
 					borderRadius: 6,
@@ -83,7 +81,7 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 					))}
 				</MarkupTableNativeContext.Provider>
 			</View>
-		</ScrollView>
+		</ScrollArea>
 	);
 };
 

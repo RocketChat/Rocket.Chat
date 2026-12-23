@@ -139,8 +139,6 @@ const generateHeroImage = () =>
 		constant('heroImageFrame', webDefaults({ render: 'img', display: 'block', width: percent(100), height: 'auto', objectFit: 'contain' })),
 	].join('\n\n');
 
-const generateContentScroller = () => constant('contentFrame', webDefaults({ render: 'div' }));
-
 const generateContent = () =>
 	[
 		constant('contentWrapperFrame', textFrame(webDefaults({ render: 'div', marginInline: gutter }))),
@@ -176,7 +174,6 @@ export default [
 	{ file: component('ModalTagline.tsx'), generate: generateTagline },
 	{ file: component('ModalIcon.tsx'), generate: generateIcon },
 	{ file: component('ModalHeroImage.tsx'), generate: generateHeroImage },
-	{ file: component('ModalContentScroller.tsx'), generate: generateContentScroller },
 	{ file: component('ModalContent.tsx'), generate: generateContent },
 	{ file: component('ModalFooter.tsx'), generate: generateFooter },
 	{ file: component('ModalFooterAnnotation.tsx'), generate: generateFooterAnnotation },
