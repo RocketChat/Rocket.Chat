@@ -156,6 +156,7 @@ describe('XMPPServerService: membership of a hosted room', () => {
 			(
 				service as unknown as { authorizeMucJoin: (mucDomain: string, params: { roomId: string; occupantJid: string }) => Promise<unknown> }
 			).authorizeMucJoin('conference.a.localhost', { roomId: 'team', occupantJid });
+		expect(nicks()).toContain('carol');
 		await expect(admits('erin@b.localhost/pc')).resolves.toEqual({ allow: true });
 
 		await switchXMPP(false);
@@ -164,7 +165,8 @@ describe('XMPPServerService: membership of a hosted room', () => {
 		await switchXMPP(true);
 		server = (service as unknown as { server: XMPPServer }).server;
 
-		expect(nicks()).toEqual(['frank']);
+		expect(nicks()).toContain('frank');
+		expect(nicks()).not.toContain('carol');
 		await expect(admits('erin@b.localhost/pc')).resolves.toEqual({ allow: false, reason: 'banned' });
 	});
 

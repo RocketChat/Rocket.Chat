@@ -38,6 +38,9 @@ describe('PublicSettingsCachedStore (configuration-and-lifecycle R16)', () => {
 
 	beforeEach(() => {
 		jest.useFakeTimers();
+		mockCall.mockImplementation(async (_method: string, updatedSince?: Date) =>
+			updatedSince ? { update: [licensed(true)], remove: [] } : [licensed(false)],
+		);
 	});
 
 	afterEach(() => {
@@ -45,9 +48,6 @@ describe('PublicSettingsCachedStore (configuration-and-lifecycle R16)', () => {
 	});
 
 	it('takes the values of licensed settings again when the license changes', async () => {
-		mockCall.mockImplementation(async (_method: string, updatedSince?: Date) =>
-			updatedSince ? { update: [licensed(true)], remove: [] } : [licensed(false)],
-		);
 		await PublicSettingsCachedStore.init();
 		expect(PublicSettings.useStore.getState().get('XMPP_Server_Enabled')?.value).toBe(false);
 
