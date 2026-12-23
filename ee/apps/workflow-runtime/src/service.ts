@@ -3,10 +3,10 @@ import { Logger } from '@rocket.chat/logger';
 import { getConnection, registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
 import { startTracing } from '@rocket.chat/tracing';
-import polka from 'polka';
 
 import { loadConfig } from './config';
 import type { Config } from './config';
+import { createHealthServer } from './health';
 import { createMastra, createStorage } from './mastra';
 import { WorkflowRuntimeService } from './WorkflowRuntimeService';
 
@@ -30,24 +30,17 @@ void (async () => {
 
 	registerServiceModels();
 
-	api.setBroker(startBroker());
+	const broker = startBroker();
+	api.setBroker(broker);
 
 	const storage = createStorage({ url: MONGO_URL, dbName: db.databaseName });
 	api.registerService(new WorkflowRuntimeService(createMastra(config, storage, {})));
 
 	await api.start();
 
-	polka()
-		.get('/health', async function (_req, res) {
-			try {
-				await api.nodeList();
-				res.end('ok');
-			} catch (err) {
-				console.error('Service not healthy', err);
-
-				res.writeHead(500);
-				res.end('not healthy');
-			}
-		})
-		.listen(PORT);
+	createHealthServer({
+		nodeList: () => api.nodeList(),
+		isTransporterConnected: () => broker.isTransporterConnected(),
+		db,
+	}).listen(PORT);
 })();

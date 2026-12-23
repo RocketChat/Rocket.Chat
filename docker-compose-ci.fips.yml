@@ -40,3 +40,8 @@ services:
     build:
       target: release-fips
     image: ghcr.io/${LOWERCASE_REPOSITORY}/xmpp-server-service:${DOCKER_TAG}-fips
+
+  workflow-runtime-service:
+    build:
+      target: release-fips
+    image: ghcr.io/${LOWERCASE_REPOSITORY}/workflow-runtime-service:${DOCKER_TAG}-fips

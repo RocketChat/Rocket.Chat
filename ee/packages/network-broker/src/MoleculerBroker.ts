@@ -13,6 +13,9 @@ const events: { [k: string]: string } = {
 	onNodeDisconnected: '$node.disconnected',
 };
 
+// A connection that drops without a close leaves a round trip unanswered
+const ROUND_TRIP_TIMEOUT_MS = 5000;
+
 const lifecycle: { [k: string]: string } = {
 	created: 'created',
 	started: 'started',
@@ -193,6 +196,41 @@ export class MoleculerBroker implements IBroker {
 
 	async nodeList(): Promise<IBrokerNode[]> {
 		return this.broker.call('$node.list');
+	}
+
+	/** Tells whether messages can reach other nodes now. A broker without a transporter has no connection to lose. */
+	async isTransporterConnected(): Promise<boolean> {
+		const tx = this.broker.transit?.tx as { connected: boolean; client?: { rtt?: () => Promise<number> } } | undefined;
+		if (!tx) {
+			return true;
+		}
+
+		if (!tx.connected) {
+			return false;
+		}
+
+		// The NATS transporter stays "connected" while its client reconnects, so only a round trip tells
+		const { client } = tx;
+		if (!client?.rtt) {
+			return true;
+		}
+
+		let timeout: NodeJS.Timeout | undefined;
+
+		try {
+			await Promise.race([
+				client.rtt(),
+				new Promise((_resolve, reject) => {
+					timeout = setTimeout(reject, ROUND_TRIP_TIMEOUT_MS);
+				}),
+			]);
+
+			return true;
+		} catch {
+			return false;
+		} finally {
+			clearTimeout(timeout);
+		}
 	}
 
 	async start(): Promise<void> {

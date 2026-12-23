@@ -100,6 +100,21 @@ services:
     depends_on:
       - nats
 
+  workflow-runtime-service:
+    platform: linux/amd64
+    image: ghcr.io/${LOWERCASE_REPOSITORY}/workflow-runtime-service:${DOCKER_TAG}
+    environment:
+      - MONGO_URL=${MONGO_URL}
+      - 'TRANSPORTER=${TRANSPORTER}'
+      - MOLECULER_LOG_LEVEL=info
+      - WORKFLOW_RUNTIME_CONFIG_PATH=/app/workflow-runtime.json
+    volumes:
+      - ${WORKFLOW_RUNTIME_CONFIG_FILE:-./development/workflow-runtime/config.json}:/app/workflow-runtime.json:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    depends_on:
+      - nats
+
   mongo:
     image: mongodb/mongodb-community-server:${MONGODB_VERSION:-8.0}-ubi8
     restart: on-failure

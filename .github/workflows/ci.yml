@@ -411,7 +411,7 @@ jobs:
         service:
           [
             [authorization-service, queue-worker-service, ddp-streamer-service, xmpp-server-service],
-            [account-service, presence-service, omnichannel-transcript-service],
+            [account-service, presence-service, omnichannel-transcript-service, workflow-runtime-service],
             [rocketchat],
           ]
         type:

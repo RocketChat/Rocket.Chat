@@ -203,6 +203,30 @@ services:
     depends_on:
       - nats
 
+  workflow-runtime-service:
+    build:
+      dockerfile: ${GITHUB_WORKSPACE:-}/ee/apps/Dockerfile
+      context: out/workflow-runtime
+      target: release-standard
+      x-bake:
+        platforms:
+          - linux/amd64
+          - linux/arm64
+      args:
+        SERVICE: workflow-runtime
+    image: ghcr.io/${LOWERCASE_REPOSITORY}/workflow-runtime-service:${DOCKER_TAG}
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/rocketchat?replicaSet=rs0
+      - 'TRANSPORTER=${TRANSPORTER:-}'
+      - MOLECULER_LOG_LEVEL=info
+      - WORKFLOW_RUNTIME_CONFIG_PATH=/app/workflow-runtime.json
+    volumes:
+      - ./development/workflow-runtime/config.json:/app/workflow-runtime.json:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    depends_on:
+      - nats
+
   nats:
     image: nats:2.6-alpine
 

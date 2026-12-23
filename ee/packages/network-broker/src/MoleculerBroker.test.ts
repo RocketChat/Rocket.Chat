@@ -81,3 +81,42 @@ describe('MoleculerBroker', () => {
 		]);
 	});
 });
+
+describe('MoleculerBroker.isTransporterConnected', () => {
+	const isConnected = (transit?: unknown) => new MoleculerBroker({ transit } as any).isTransporterConnected();
+
+	it('should be true for a broker without a transporter', async () => {
+		expect(await isConnected()).to.be.true;
+	});
+
+	it('should be false when the transporter is disconnected', async () => {
+		expect(await isConnected({ tx: { connected: false } })).to.be.false;
+	});
+
+	it('should be true for a connected transporter whose client has no round trip', async () => {
+		expect(await isConnected({ tx: { connected: true, client: {} } })).to.be.true;
+	});
+
+	it('should be true when the server answers the round trip', async () => {
+		expect(await isConnected({ tx: { connected: true, client: { rtt: sinon.stub().resolves(1) } } })).to.be.true;
+	});
+
+	it('should be false while the client of a connected transporter reconnects', async () => {
+		const rtt = sinon.stub().rejects(new Error('DISCONNECT'));
+
+		expect(await isConnected({ tx: { connected: true, client: { rtt } } })).to.be.false;
+	});
+
+	it('should be false when the server does not answer the round trip in time', async () => {
+		const clock = sinon.useFakeTimers();
+
+		try {
+			const connected = isConnected({ tx: { connected: true, client: { rtt: () => new Promise(() => undefined) } } });
+			await clock.tickAsync(5000);
+
+			expect(await connected).to.be.false;
+		} finally {
+			clock.restore();
+		}
+	});
+});
