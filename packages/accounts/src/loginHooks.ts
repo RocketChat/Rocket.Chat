@@ -1,6 +1,5 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { DistributiveOmit, IMethodConnection, IUser } from '@rocket.chat/core-typings';
-import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import EJSON from 'ejson';
 
@@ -12,18 +11,7 @@ type AttemptCallback = (attempt: ILoginAttempt) => unknown;
 
 type LogoutCallback = (info: { user?: IUser; connection: IMethodConnection }) => unknown;
 
-type ErrorReporter = (message: string, error: unknown) => void;
-
-const logger = new Logger('LoginHooks');
-
-let reportException: ErrorReporter = () => undefined;
-
-/**
- * Sends the errors login callbacks throw to the app's exception reporting as well as the log.
- */
-export const setLoginHookErrorReporter = (reporter: ErrorReporter): void => {
-	reportException = reporter;
-};
+type ErrorHandler = (message: string, error: unknown) => void;
 
 const validators: AttemptCallback[] = [];
 const loginCallbacks: AttemptCallback[] = [];
@@ -39,12 +27,11 @@ export const loginHooks = {
 
 const withConnection = (connection: IMethodConnection, attempt: Attempt): ILoginAttempt => ({ ...EJSON.clone(attempt), connection });
 
-const runReportingErrors = async (name: string, run: () => unknown): Promise<void> => {
+const runCatchingErrors = async (name: string, run: () => unknown, onError: ErrorHandler): Promise<void> => {
 	try {
 		await run();
 	} catch (error) {
-		logger.error({ msg: `Exception in ${name} callback`, err: error });
-		reportException(`Exception in ${name} callback`, error);
+		onError(`Exception in ${name} callback`, error);
 	}
 };
 
@@ -70,22 +57,28 @@ const runAttemptCallbacks = async (
 	callbacks: AttemptCallback[],
 	connection: IMethodConnection,
 	attempt: Attempt,
+	onError: ErrorHandler,
 ): Promise<void> => {
 	for (const callback of callbacks) {
-		await runReportingErrors(name, () => callback(withConnection(connection, attempt)));
+		await runCatchingErrors(name, () => callback(withConnection(connection, attempt)), onError);
 	}
 };
 
-export const runOnLogin = (connection: IMethodConnection, attempt: Attempt): Promise<void> =>
-	runAttemptCallbacks('onLogin', loginCallbacks, connection, attempt);
+export const runOnLogin = (connection: IMethodConnection, attempt: Attempt, onError: ErrorHandler): Promise<void> =>
+	runAttemptCallbacks('onLogin', loginCallbacks, connection, attempt, onError);
 
-export const runOnLoginFailure = (connection: IMethodConnection, attempt: Attempt): Promise<void> =>
-	runAttemptCallbacks('onLoginFailure', loginFailureCallbacks, connection, attempt);
+export const runOnLoginFailure = (connection: IMethodConnection, attempt: Attempt, onError: ErrorHandler): Promise<void> =>
+	runAttemptCallbacks('onLoginFailure', loginFailureCallbacks, connection, attempt, onError);
 
 /**
  * Tells the logout callbacks who logged out, without waiting for them.
  */
-export const runOnLogout = async (connection: IMethodConnection, userId?: string | null, user?: IUser): Promise<void> => {
+export const runOnLogout = async (
+	connection: IMethodConnection,
+	userId: string | null | undefined,
+	user: IUser | undefined,
+	onError: ErrorHandler,
+): Promise<void> => {
 	if (!logoutCallbacks.length) {
 		return;
 	}
@@ -93,6 +86,6 @@ export const runOnLogout = async (connection: IMethodConnection, userId?: string
 		user = (await Users.findOneById(userId)) ?? undefined;
 	}
 	for (const callback of logoutCallbacks) {
-		void runReportingErrors('onLogout', () => callback({ user, connection }));
+		void runCatchingErrors('onLogout', () => callback({ user, connection }), onError);
 	}
 };

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -113,15 +114,29 @@ describe('meteorBridge', () => {
 		expect(onLogout.calledOnceWithExactly({ user, connection })).to.be.true;
 	});
 
-	it("reports callback errors through the app's exception reporting", async () => {
+	it("logs callback errors and reports them through the app's exception reporting", async () => {
 		const err = new Error('boom');
-		loginHooks.onLogin(() => {
-			throw err;
-		});
-		const [[onLoginAdapter]] = Accounts.onLogin.args;
+		const [onLoginAdapter, onLoginFailureAdapter, onLogoutAdapter] = [Accounts.onLogin, Accounts.onLoginFailure, Accounts.onLogout].map(
+			(stub) => stub.args[0][0],
+		);
+		const logError = sinon.stub(Logger.prototype, 'error');
+		loginHooks.onLogin(sinon.stub().throws(err));
+		loginHooks.onLoginFailure(sinon.stub().rejects(err));
+		loginHooks.onLogout(sinon.stub().rejects(err));
 
-		await onLoginAdapter(makeAttempt());
+		try {
+			await onLoginAdapter(makeAttempt());
+			await onLoginFailureAdapter({ ...makeAttempt(), allowed: false });
+			await onLogoutAdapter({ connection });
+			await new Promise((resolve) => setImmediate(resolve));
+		} finally {
+			logError.restore();
+		}
 
-		expect(reportException.calledWithExactly('Exception in onLogin callback', err)).to.be.true;
+		for (const hook of ['onLogin', 'onLoginFailure', 'onLogout']) {
+			const msg = `Exception in ${hook} callback`;
+			expect(logError.calledWithExactly({ msg, err })).to.be.true;
+			expect(reportException.calledWithExactly(msg, err)).to.be.true;
+		}
 	});
 });

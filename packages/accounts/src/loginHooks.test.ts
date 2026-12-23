@@ -3,7 +3,6 @@ import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
-import { Logger } from '@rocket.chat/logger';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -12,7 +11,7 @@ import type { Attempt } from './loginHooks.js';
 // The models package has no exports map, so only CommonJS resolution finds its testing entry.
 const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
-const reportException = sinon.stub();
+const onError = sinon.stub();
 const findOneById = sinon.stub();
 
 const connection = { id: 'connection-id' } as IMethodConnection;
@@ -36,10 +35,9 @@ describe('login hooks', () => {
 	});
 
 	beforeEach(async () => {
-		reportException.reset();
+		onError.reset();
 		findOneById.reset();
 		hooks = await import(`./loginHooks.js?test=${++loadCount}`);
-		hooks.setLoginHookErrorReporter(reportException);
 	});
 
 	it('runs every validator even after one throws, keeping the last error', async () => {
@@ -85,7 +83,7 @@ describe('login hooks', () => {
 		const attempt = makeAttempt();
 
 		await hooks.validateLogin(connection, attempt);
-		await hooks.runOnLogin(connection, attempt);
+		await hooks.runOnLogin(connection, attempt, onError);
 
 		expect(attempt.type).to.equal('password');
 		expect(new Set(received).size).to.equal(3);
@@ -105,9 +103,9 @@ describe('login hooks', () => {
 		});
 		hooks.loginHooks.onLogin(next);
 
-		await hooks.runOnLogin(connection, makeAttempt());
+		await hooks.runOnLogin(connection, makeAttempt(), onError);
 
-		expect(reportException.calledOnceWithExactly('Exception in onLogin callback', err)).to.be.true;
+		expect(onError.calledOnceWithExactly('Exception in onLogin callback', err)).to.be.true;
 		expect(next.calledOnce).to.be.true;
 	});
 
@@ -117,9 +115,9 @@ describe('login hooks', () => {
 		hooks.loginHooks.onLoginFailure(sinon.stub().rejects(err));
 		hooks.loginHooks.onLoginFailure(next);
 
-		await hooks.runOnLoginFailure(connection, { ...makeAttempt(), allowed: false });
+		await hooks.runOnLoginFailure(connection, { ...makeAttempt(), allowed: false }, onError);
 
-		expect(reportException.calledOnceWithExactly('Exception in onLoginFailure callback', err)).to.be.true;
+		expect(onError.calledOnceWithExactly('Exception in onLoginFailure callback', err)).to.be.true;
 		expect(next.calledOnce).to.be.true;
 	});
 
@@ -139,7 +137,7 @@ describe('login hooks', () => {
 				calls.push('second');
 			});
 
-			await hooks[run](connection, { ...makeAttempt(), allowed } as Attempt);
+			await hooks[run](connection, { ...makeAttempt(), allowed } as Attempt, onError);
 
 			expect(calls).to.deep.equal(['first', 'second']);
 		});
@@ -153,7 +151,7 @@ describe('login hooks', () => {
 		hooks.loginHooks.onLogout(onLogout);
 		let resolved = false;
 
-		const logout = hooks.runOnLogout(connection, 'user-id').then(() => {
+		const logout = hooks.runOnLogout(connection, 'user-id', undefined, onError).then(() => {
 			resolved = true;
 		});
 		await flush();
@@ -162,18 +160,18 @@ describe('login hooks', () => {
 		fetched.resolve(user);
 		await logout;
 		expect(onLogout.calledOnceWithExactly({ user, connection })).to.be.true;
-		expect(reportException.called).to.be.false;
+		expect(onError.called).to.be.false;
 
 		const err = new Error('boom');
 		callback.reject(err);
 		await flush();
-		expect(reportException.calledOnceWithExactly('Exception in onLogout callback', err)).to.be.true;
+		expect(onError.calledOnceWithExactly('Exception in onLogout callback', err)).to.be.true;
 	});
 
 	it('fetches the user once, only when a callback exists and none was given', async () => {
 		findOneById.resolves(user);
 
-		await hooks.runOnLogout(connection, 'user-id');
+		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
 		expect(findOneById.called).to.be.false;
 
 		const first = sinon.stub();
@@ -181,15 +179,15 @@ describe('login hooks', () => {
 		hooks.loginHooks.onLogout(first);
 		hooks.loginHooks.onLogout(second);
 
-		await hooks.runOnLogout(connection, 'user-id');
+		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
 		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
 		expect(first.calledOnceWithExactly({ user, connection })).to.be.true;
 		expect(second.calledOnceWithExactly({ user, connection })).to.be.true;
 
 		findOneById.resetHistory();
 		const given = { _id: 'user-id', username: 'given' } as IUser;
-		await hooks.runOnLogout(connection, 'user-id', given);
-		await hooks.runOnLogout(connection, null);
+		await hooks.runOnLogout(connection, 'user-id', given, onError);
+		await hooks.runOnLogout(connection, null, undefined, onError);
 		expect(findOneById.called).to.be.false;
 		expect(first.secondCall.args[0]).to.deep.equal({ user: given, connection });
 		expect(first.thirdCall.args[0]).to.deep.equal({ user: undefined, connection });
@@ -200,23 +198,9 @@ describe('login hooks', () => {
 		const onLogout = sinon.stub();
 		hooks.loginHooks.onLogout(onLogout);
 
-		await hooks.runOnLogout(connection, 'user-id');
+		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
 
 		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
 		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;
-	});
-
-	it('logs callback errors as well as reporting them', async () => {
-		const logError = sinon.stub(Logger.prototype, 'error');
-		hooks.loginHooks.onLogin(() => {
-			throw new Error('boom');
-		});
-
-		await hooks.runOnLogin(connection, makeAttempt());
-		logError.restore();
-
-		expect(logError.calledOnce).to.be.true;
-		expect(logError.firstCall.args[0]).to.include({ msg: 'Exception in onLogin callback' });
-		expect(reportException.calledOnceWith('Exception in onLogin callback')).to.be.true;
 	});
 });
