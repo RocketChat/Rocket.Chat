@@ -41,30 +41,50 @@ const rateLimitOf = (headers: Headers): SyncMessagesRateLimit | undefined => {
 	return { limit, remaining, resetAt };
 };
 
+/** A request that the server does not answer, body included, within this time fails, so it does not hold the crawler. */
+export const SYNC_MESSAGES_TIMEOUT_MS = 60_000;
+
 /** Calls `chat.syncMessages` for the crawler. A failed call rejects with the `Response`, so the scheduler can read its headers. */
 export const createSyncMessagesFetcher =
 	({ baseUrl, getCredentials, fetch: fetchFn = (...args) => fetch(...args) }: SyncMessagesFetcherOptions) =>
 	async (params: SyncMessagesParams): Promise<SyncMessagesPage> => {
+		const credentials = getCredentials();
+		// The login is not back yet (a reconnect): the scheduler waits and tries again, as after an expired login.
+		if (!credentials) throw Object.assign(new Error('No credentials for chat.syncMessages'), { status: 401 });
+
 		const query = new URLSearchParams();
 		for (const [key, value] of Object.entries(params)) {
 			if (value !== undefined) query.set(key, String(value));
 		}
 
-		const response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
-			method: 'GET',
-			headers: { ...getCredentials() },
-		});
-		// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
-		if (!response.ok) throw response;
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), SYNC_MESSAGES_TIMEOUT_MS);
+		let response: Response | undefined;
+		try {
+			response = await fetchFn(`${baseUrl}/api/v1/chat.syncMessages?${query}`, {
+				method: 'GET',
+				headers: { ...credentials },
+				signal: controller.signal,
+			});
+			// oxlint-disable-next-line typescript/only-throw-error -- the scheduler reads the rate-limit headers of the failed Response
+			if (!response.ok) throw response;
 
-		const { result } = (await response.json()) as SyncMessagesBody;
-		const rateLimit = rateLimitOf(response.headers);
-		return {
-			updated: result.updated.map((message) => mapMessageFromApi(message)),
-			deleted: result.deleted,
-			...(result.cursor && { cursor: result.cursor }),
-			...(rateLimit && { rateLimit }),
-		};
+			const { result } = (await response.json()) as SyncMessagesBody;
+			const rateLimit = rateLimitOf(response.headers);
+			return {
+				updated: result.updated.map((message) => mapMessageFromApi(message)),
+				deleted: result.deleted,
+				...(result.cursor && { cursor: result.cursor }),
+				...(rateLimit && { rateLimit }),
+			};
+		} catch (error) {
+			// The same status as a request timeout of the server, so the scheduler tries again and skips no room.
+			if (controller.signal.aborted) throw Object.assign(new Error('No answer from chat.syncMessages in time'), { status: 408 });
+			throw error;
+		} finally {
+			// The time limit goes on for the body of a failed answer, which the scheduler reads.
+			if (!response || response.ok) clearTimeout(timer);
+		}
 	};
 
 type RoomLike = { rid: string; encrypted?: boolean; lm?: Date | string; lastMessage?: { ts?: Date | string }; ts?: Date | string };
@@ -135,11 +155,20 @@ export const searchIndexTuningFromPreferences = (
 	};
 };
 
-export type SearchIndexSyncTime = { read(): number | undefined; write(at: number): void };
+export type SearchIndexSyncTime = {
+	read(): number | undefined;
+	write(at: number): void;
+	/** The time of the last catch-up of each room that an error skipped in the catch-ups after it. */
+	readRooms(): Record<string, number>;
+	/** Returns false when the times were not saved. */
+	writeRooms(rooms: Record<string, number>): boolean;
+};
 
 /** The server keeps deletion records (`rocketchat__trash`) for 30 days. Some days of margin cover a client clock that is wrong. */
 export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 export const REINDEX_AFTER_MS = DELETION_RECORDS_KEPT_MS - 5 * 24 * 60 * 60 * 1000;
+/** How often a connected index that is caught up saves the time again. */
+const CONNECTED_SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
 type SearchIndexRuntimeOptions = {
 	session: Pick<SearchIndexSession, 'getActiveBackend' | 'subscribe'>;
@@ -161,6 +190,10 @@ type SearchIndexRuntimeOptions = {
 	onError?: (error: unknown) => void;
 	/** The time of the last full catch-up. An old or unknown time makes the next open index the rooms again. */
 	syncTime?: SearchIndexSyncTime;
+	/** Whether every indexed room got its deletes live since `onCatchUpStart`. Only then does connected time count as caught up. */
+	deletesAreLive?: () => boolean;
+	/** A catch-up of every room starts, which also reads the deletes that were missed before it. */
+	onCatchUpStart?: () => void;
 	now?: () => number;
 	/** Builds the crawler and its scheduler for an open index. Specs replace it. */
 	createScheduler?: (backend: ISearchIndexBackend) => SearchIndexScheduler;
@@ -169,12 +202,18 @@ type SearchIndexRuntimeOptions = {
 export type SearchIndexRuntime = {
 	/** The scheduler of the open index, or `undefined` while no index is open. */
 	getScheduler(): SearchIndexScheduler | undefined;
+	/** The open index, or `undefined` while it can still find deleted messages: an out-of-date index that is not emptied yet. */
+	getSearchableBackend(): ISearchIndexBackend | undefined;
 	/** The indexing progress of the open index, or `undefined` while no index is open. */
 	getProgress(): SearchIndexProgress | undefined;
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 	/** Catches up every room, after the connection to the server came back. */
 	onReconnect(): void;
+	/** Saves the time up to which the index is caught up, after the connection to the server dropped. */
+	onDisconnect(): void;
+	/** Catches up the room when the removal of messages that were deleted live failed: the catch-up reads the deletes again. */
+	followLiveDelete(rid: string, removal: Promise<void>): Promise<void>;
 	/** Catches up the room before the next backfill page, and moves its backfill first. */
 	requestRoomCatchUp(rid: string): void;
 	/** Catches up the rooms whose activity moved, after the user's subscriptions changed. */
@@ -212,6 +251,8 @@ export const createSearchIndexRuntime = ({
 	getTuning = () => ({}),
 	onError = () => undefined,
 	syncTime,
+	deletesAreLive = () => false,
+	onCatchUpStart = () => undefined,
 	now = () => Date.now(),
 	createScheduler,
 }: SearchIndexRuntimeOptions): SearchIndexRuntime => {
@@ -246,6 +287,10 @@ export const createSearchIndexRuntime = ({
 	let catchUpStartedAt: number | undefined;
 	/** False while the rooms of an out-of-date index could not be emptied: no catch-up time is saved for it then. */
 	let recordsSync = false;
+	/** The time of the last catch-up of every room of the open index, or `undefined` when its open emptied it. */
+	let syncedAt: number | undefined;
+	let searchable = false;
+	let connected = true;
 	const listeners = new Set<() => void>();
 
 	const notify = () => {
@@ -260,16 +305,44 @@ export const createSearchIndexRuntime = ({
 		scheduler = next;
 		if (next) {
 			unsubscribeScheduler = next.subscribe(() => {
-				const { status, roomsSkipped } = next.getProgress();
-				// A skipped room was not caught up, so the time is not saved: its deletions can still be missing.
-				if (catchUpStartedAt !== undefined && status !== 'stopped' && roomsSkipped === 0 && next.isCaughtUp()) {
-					syncTime?.write(catchUpStartedAt);
+				if (catchUpStartedAt !== undefined && next.getProgress().status !== 'stopped' && next.isCaughtUp()) {
+					saveCatchUp(catchUpStartedAt, next.getSkippedRooms());
 					catchUpStartedAt = undefined;
 				}
+				saveConnectedTime(CONNECTED_SYNC_INTERVAL_MS);
 				notify();
 			});
 		}
 		notify();
+	};
+
+	/**
+	 * Saves the time of a catch-up of every room. A room that an error skipped keeps the time of its own last catch-up,
+	 * so its deletions are not taken as read: the open after its deletion records expired empties it.
+	 */
+	const saveCatchUp = (at: number, skipped: string[]) => {
+		if (!syncTime) return;
+		const listed = new Set(getRooms().map(({ rid }) => rid));
+		const rooms = Object.fromEntries(Object.entries(syncTime.readRooms()).filter(([rid]) => !listed.has(rid) || skipped.includes(rid)));
+		for (const rid of skipped) rooms[rid] ??= syncedAt ?? at;
+		// Without the times of the skipped rooms, the time of every room is not saved either.
+		if (!syncTime.writeRooms(rooms)) return;
+		syncTime.write(at);
+		syncedAt = at;
+	};
+
+	/** While connected and caught up, the delete streams remove deleted messages live: the index is caught up now. */
+	const saveConnectedTime = (minIntervalMs: number) => {
+		const current = scheduler;
+		if (!connected || !recordsSync || catchUpStartedAt !== undefined || !current || !deletesAreLive()) return;
+		if (current.getProgress().status === 'stopped' || !current.isCaughtUp()) return;
+		if (syncedAt !== undefined && now() - syncedAt < minIntervalMs) return;
+		saveCatchUp(now(), current.getSkippedRooms());
+	};
+
+	const beginCatchUp = () => {
+		catchUpStartedAt = now();
+		onCatchUpStart();
 	};
 
 	const startScheduler = (built: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
@@ -282,21 +355,41 @@ export const createSearchIndexRuntime = ({
 		}
 		startedScheduler = started;
 		recordsSync = recordSync;
-		if (recordSync) catchUpStartedAt = now();
+		if (recordSync) beginCatchUp();
 		started.start();
 	};
 
-	/** Empties every room of an index too old for the server's deletion records, so a deleted message does not stay searchable. */
-	const reindexIfOutOfSync = async (opened: ISearchIndexBackend) => {
-		const syncedAt = syncTime?.read();
-		const age = syncedAt === undefined ? undefined : now() - syncedAt;
-		// A time in the future was saved with a clock that was ahead: the real age of the index is unknown.
-		if (age !== undefined && age >= 0 && age <= REINDEX_AFTER_MS) return;
+	// A time in the future was saved with a clock that was ahead: the real age of the index is unknown.
+	const isRecent = (at: number | undefined) => at !== undefined && now() - at >= 0 && now() - at <= REINDEX_AFTER_MS;
 
+	/**
+	 * Empties every room of an index too old for the server's deletion records, or only the skipped rooms too old for
+	 * them, so a deleted message does not stay searchable.
+	 */
+	const reindexIfOutOfSync = async (opened: ISearchIndexBackend) => {
+		if (!syncTime) return;
+		syncedAt = syncTime.read();
+		if (isRecent(syncedAt)) {
+			const rooms = syncTime.readRooms();
+			for (const [rid, at] of Object.entries(rooms)) {
+				if (backend !== opened) return;
+				if (isRecent(at)) continue;
+				await opened.removeRoom(rid);
+				// The next user can be logged in now, and the saved times are theirs.
+				if (backend !== opened) return;
+				rooms[rid] = now();
+				syncTime.writeRooms(rooms);
+			}
+			return;
+		}
+
+		syncedAt = undefined;
 		for (const rid of await opened.listRooms()) {
 			if (backend !== opened) return;
 			await opened.removeRoom(rid);
 		}
+		if (backend !== opened) return;
+		syncTime.writeRooms({});
 	};
 
 	// Removes the rows of the rooms that the user left while the index was closed: no removal event reached it then.
@@ -306,16 +399,22 @@ export const createSearchIndexRuntime = ({
 		await whenRoomsReady();
 		if (backend !== opened) return;
 
-		const subscribed = getSubscribedRids();
-		const left = (await opened.listRooms()).filter((rid) => !subscribed.has(rid));
-		for (const rid of left) {
+		for (const rid of await opened.listRooms()) {
 			if (backend !== opened) return;
+			// The user can join a room again while the rooms before it are removed.
+			if (getSubscribedRids().has(rid)) continue;
 			await (scheduler ? scheduler.removeRoom(rid) : opened.removeRoom(rid));
 		}
 	};
 
-	/** Replaces the running scheduler of the index with a new one. A scheduler that was not started yet is left alone. */
-	const replaceStartedScheduler = async (opened: ISearchIndexBackend, onStopped?: (lastRoom: string | undefined) => Promise<void>) => {
+	/**
+	 * Replaces the running scheduler of the index with a new one. A scheduler that was not started yet is left alone.
+	 * `onStopped` returns whether the new scheduler saves its catch-up time, or nothing to keep what the old one did.
+	 */
+	const replaceStartedScheduler = async (
+		opened: ISearchIndexBackend,
+		onStopped?: (lastRoom: string | undefined) => Promise<boolean | undefined>,
+	) => {
 		const stopped = scheduler;
 		if (backend !== opened || !stopped || stopped !== startedScheduler) return;
 
@@ -324,13 +423,30 @@ export const createSearchIndexRuntime = ({
 		setScheduler(undefined);
 		const lastRoom = await stopping;
 		if (backend !== opened) return;
-		await onStopped?.(lastRoom);
+		const savesSync = await onStopped?.(lastRoom);
 		if (backend !== opened) return;
 
 		const created = buildScheduler(opened);
 		setScheduler(created);
-		startScheduler(created, { recordSync });
+		startScheduler(created, { recordSync: savesSync ?? recordSync });
 	};
+
+	const isOutOfSync = () => !!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));
+
+	/** Empties the out-of-date rooms after a disconnect longer than the server keeps its deletion records, then indexes again. */
+	const reindexAfterReconnect = (opened: ISearchIndexBackend) =>
+		replaceStartedScheduler(opened, async () => {
+			try {
+				await reindexIfOutOfSync(opened);
+			} catch (error) {
+				onError(error);
+				return false;
+			}
+			if (backend !== opened) return false;
+			searchable = true;
+			notify();
+			return true;
+		});
 
 	/**
 	 * Restarts the crawler after the desktop app lost rows of the index. The room of the last request starts over: its page
@@ -338,7 +454,19 @@ export const createSearchIndexRuntime = ({
 	 */
 	const restartAfterLoss = (lost: ISearchIndexBackend) =>
 		replaceStartedScheduler(lost, async (lastRoom) => {
-			if (lastRoom) await lost.removeRoom(lastRoom).catch(onError);
+			if (!lastRoom) return undefined;
+			// No crawler reads that room's position before the room is emptied: the tries go on while the index stays open.
+			const { backoffBaseMs = DEFAULT_BACKOFF_BASE_MS, backoffMaxMs = DEFAULT_BACKOFF_MAX_MS } = getTuning();
+			for (let delay = backoffBaseMs; backend === lost; delay = Math.min(delay * 2, backoffMaxMs)) {
+				try {
+					await lost.removeRoom(lastRoom);
+					return undefined;
+				} catch (error) {
+					onError(error);
+				}
+				await new Promise((resolve) => setTimeout(resolve, delay));
+			}
+			return undefined;
 		});
 
 	const watchIndexEvents = (opened: ISearchIndexBackend) => {
@@ -362,6 +490,7 @@ export const createSearchIndexRuntime = ({
 		unsubscribeIndexEvents = undefined;
 		backend = next;
 		tuningChanged = false;
+		searchable = !syncTime;
 		if (!next) return;
 		watchIndexEvents(next);
 
@@ -375,12 +504,16 @@ export const createSearchIndexRuntime = ({
 
 		pruning = reindexIfOutOfSync(next).then(
 			() => {
+				if (backend === next) {
+					searchable = true;
+					notify();
+				}
 				startScheduler(created, { recordSync: true });
 				return pruneLeftRooms(next).catch(onError);
 			},
 			(error) => {
 				onError(error);
-				// The rooms were not emptied: the index runs, but no catch-up time is saved, so the next open tries again.
+				// The rooms were not emptied: the index runs, but no catch-up time is saved, so the next reconnect or open tries again.
 				startScheduler(created, { recordSync: false });
 				return pruneLeftRooms(next).catch(onError);
 			},
@@ -395,6 +528,7 @@ export const createSearchIndexRuntime = ({
 
 	return {
 		getScheduler: () => scheduler,
+		getSearchableBackend: () => (searchable ? backend : undefined),
 		getProgress: () => scheduler?.getProgress(),
 		subscribe(listener) {
 			listeners.add(listener);
@@ -404,10 +538,24 @@ export const createSearchIndexRuntime = ({
 		},
 		whenSettled: () => Promise.all([pruning, restarting]).then(() => undefined),
 		onReconnect: () => {
+			connected = true;
 			if (!scheduler) return;
-			if (recordsSync && catchUpStartedAt === undefined) catchUpStartedAt = now();
+			const opened = backend;
+			if (opened && scheduler === startedScheduler && isOutOfSync()) {
+				// The index can still find deleted messages, and the request in flight can take a while to end.
+				searchable = false;
+				notify();
+				restarting = restarting.then(() => reindexAfterReconnect(opened)).catch(onError);
+				return;
+			}
+			if (recordsSync && catchUpStartedAt === undefined) beginCatchUp();
 			scheduler.requestCatchUpBetweenBackfill();
 		},
+		onDisconnect: () => {
+			saveConnectedTime(0);
+			connected = false;
+		},
+		followLiveDelete: (rid, removal) => removal.catch(() => scheduler?.requestCatchUpBetweenBackfill([rid])),
 		requestRoomCatchUp(rid) {
 			scheduler?.resumeAfterFull();
 			scheduler?.requestCatchUp([rid]);

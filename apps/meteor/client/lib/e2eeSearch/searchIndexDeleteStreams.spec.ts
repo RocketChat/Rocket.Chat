@@ -23,6 +23,22 @@ const setup = (maxRooms?: number) => {
 };
 
 describe('createSearchIndexDeleteStreams', () => {
+	it('tells whether it followed every room since the last catch-up started, false once a room was past the most rooms', () => {
+		const { streams } = setup(2);
+		expect(streams.followsAll()).toBe(true);
+
+		streams.sync(new Set(['r1', 'r2', 'r3']));
+		expect(streams.followsAll()).toBe(false);
+
+		// The catch-up does not cover the deletes that r3 misses while the catch-up runs.
+		streams.noteCatchUpStart();
+		streams.sync(new Set(['r1', 'r2']));
+		expect(streams.followsAll()).toBe(false);
+
+		streams.noteCatchUpStart();
+		expect(streams.followsAll()).toBe(true);
+	});
+
 	it('follows only the first rooms up to the most rooms, and keeps them while they stay in the set', () => {
 		const { streams, handlers, stops } = setup(2);
 

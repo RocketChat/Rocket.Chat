@@ -3,11 +3,13 @@ import type { E2EESearchIndexEvent, ISearchIndexBackend } from '@rocket.chat/des
 
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
+import { createSearchIndexDeleteStreams } from './searchIndexDeleteStreams';
 import {
 	backfillMonthsToMaxAgeMs,
 	createSearchIndexRuntime,
 	createSyncMessagesFetcher,
 	REINDEX_AFTER_MS,
+	SYNC_MESSAGES_TIMEOUT_MS,
 	searchIndexTuningFromPreferences,
 	toSearchIndexRooms,
 } from './searchIndexRuntime';
@@ -48,6 +50,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	removeRoom: jest.fn(),
 	getProgress: jest.fn(),
 	isCaughtUp: jest.fn(() => false),
+	getSkippedRooms: jest.fn(() => []),
 	subscribe: jest.fn((_listener: () => void) => jest.fn()),
 });
 
@@ -179,6 +182,37 @@ describe('createSearchIndexRuntime', () => {
 		expect(schedulers[1].scheduler.removeRoom).toHaveBeenCalledWith('r1');
 	});
 
+	it('keeps the rows of a left room that the user joined again while the index listed its rooms', async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		await backend.setRoomState('rejoined', { backfillDone: true });
+		await backend.setRoomState('left', { backfillDone: true });
+		const subscribed = new Set<string>();
+		const listRooms = backend.listRooms.bind(backend);
+		jest.spyOn(backend, 'listRooms').mockImplementation(async () => {
+			const rids = await listRooms();
+			subscribed.add('rejoined');
+			return rids;
+		});
+		const schedulers: jest.Mocked<SearchIndexScheduler>[] = [];
+		const runtime = createSearchIndexRuntime({
+			session: createSessionStub(backend),
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			getSubscribedRids: () => new Set(subscribed),
+			createScheduler: () => {
+				schedulers.push(createSchedulerStub());
+				return schedulers[0];
+			},
+		});
+
+		await runtime.whenSettled();
+
+		expect(schedulers[0].removeRoom.mock.calls).toEqual([['left']]);
+	});
+
 	it('passes a change of the room list to the scheduler of the open index, and does nothing with no index open', () => {
 		const { session, schedulers, runtime } = stubRuntime();
 
@@ -250,6 +284,30 @@ describe('createSearchIndexRuntime', () => {
 		expect(listenerCount()).toBe(0);
 	});
 
+	it('empties the room of the last request again before the new scheduler starts, when the first try after the loss failed', async () => {
+		jest.useFakeTimers();
+		try {
+			const removeRoom = jest.fn(async (_rid: string) => undefined).mockRejectedValueOnce(new Error('index busy'));
+			const { backend, emit } = withIndexEvents({ name: 'A', removeRoom } as unknown as ISearchIndexBackend);
+			const { schedulers, runtime } = stubRuntime(backend);
+			schedulers[0].scheduler.stop.mockResolvedValue('r1');
+
+			emit({ type: 'lost' });
+			await jest.advanceTimersByTimeAsync(0);
+			expect(removeRoom).toHaveBeenCalledTimes(1);
+			expect(schedulers).toHaveLength(1);
+
+			await jest.advanceTimersByTimeAsync(60_000);
+			await runtime.whenSettled();
+
+			expect(removeRoom.mock.calls).toEqual([['r1'], ['r1']]);
+			expect(schedulers).toHaveLength(2);
+			expect(schedulers[1].scheduler.start).toHaveBeenCalledTimes(1);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	it('restarts the crawler of the open index with the current tuning, and keeps every row', async () => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
@@ -296,7 +354,7 @@ describe('createSearchIndexRuntime', () => {
 			syncMessages: jest.fn(),
 			decryptMessage: async (message) => message,
 			getRooms: () => [],
-			syncTime: { read: () => undefined, write: jest.fn() },
+			syncTime: { read: () => undefined, write: jest.fn(), readRooms: () => ({}), writeRooms: () => true },
 			createScheduler: () => {
 				const scheduler = createSchedulerStub();
 				built.push({ pauseMs, scheduler });
@@ -444,7 +502,20 @@ describe('createSearchIndexRuntime', () => {
 describe('createSearchIndexRuntime after the server dropped old deletion records', () => {
 	const DAY = 24 * 60 * 60 * 1000;
 
-	const setup = async (syncedAt: number | undefined, { failRemove = false } = {}) => {
+	const setup = async (
+		syncedAt: number | undefined,
+		{
+			failRemove = false,
+			skippedRooms = {},
+			deletesAreLive = () => true,
+			onCatchUpStart,
+		}: {
+			failRemove?: boolean;
+			skippedRooms?: Record<string, number>;
+			deletesAreLive?: () => boolean;
+			onCatchUpStart?: () => void;
+		} = {},
+	) => {
 		const backend = createFakeSearchIndexBackend();
 		await backend.open({ userId: 'u1' });
 		await backend.upsert([
@@ -454,7 +525,17 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		if (failRemove) jest.spyOn(backend, 'removeRoom').mockRejectedValue(new Error('disk full'));
 
 		const saved: number[] = [];
-		const syncTime = { read: () => saved.at(-1) ?? syncedAt, write: (at: number) => saved.push(at) };
+		let clock = NOW;
+		let savedRooms = skippedRooms;
+		const syncTime = {
+			read: () => saved.at(-1) ?? syncedAt,
+			write: (at: number) => saved.push(at),
+			readRooms: () => savedRooms,
+			writeRooms: (rooms: Record<string, number>) => {
+				savedRooms = rooms;
+				return true;
+			},
+		};
 		const session = createSessionStub();
 		const schedulers: jest.Mocked<SearchIndexScheduler>[] = [];
 		const onError = jest.fn();
@@ -463,9 +544,11 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 			writer: { remove: async () => undefined, flush: async () => undefined },
 			syncMessages: jest.fn(),
 			decryptMessage: async (message) => message,
-			getRooms: () => [],
+			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW - DAY }],
 			syncTime,
-			now: () => NOW,
+			deletesAreLive,
+			onCatchUpStart,
+			now: () => clock,
 			onError,
 			createScheduler: () => {
 				const scheduler = createSchedulerStub();
@@ -490,22 +573,38 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 		const report = ({
 			status = 'done',
-			roomsSkipped = 0,
+			skipped = [],
 			caughtUp = true,
-		}: { status?: 'indexing' | 'done'; roomsSkipped?: number; caughtUp?: boolean } = {}) => {
+		}: { status?: 'indexing' | 'done'; skipped?: string[]; caughtUp?: boolean } = {}) => {
 			schedulers[0].isCaughtUp.mockReturnValue(caughtUp);
+			schedulers[0].getSkippedRooms.mockReturnValue(skipped);
 			schedulers[0].getProgress.mockReturnValue({
 				status,
 				rooms: 1,
-				roomsDone: 1 - roomsSkipped,
-				roomsSkipped,
+				roomsDone: 1 - skipped.length,
+				roomsSkipped: skipped.length,
 				indexed: 0,
 				pendingDecrypt: 0,
 			});
 			for (const [listener] of schedulers[0].subscribe.mock.calls) listener();
 		};
-		const reportDone = (options: { roomsSkipped?: number } = {}) => report(options);
-		return { backend, session, runtime, scheduler: schedulers[0], saved, roomsAtStart, report, reportDone, onError };
+		const reportDone = (options: { skipped?: string[] } = {}) => report(options);
+		return {
+			backend,
+			session,
+			runtime,
+			scheduler: schedulers[0],
+			schedulers,
+			setNow: (at: number) => {
+				clock = at;
+			},
+			saved,
+			savedRooms: () => savedRooms,
+			roomsAtStart,
+			report,
+			reportDone,
+			onError,
+		};
 	};
 
 	it('empties every room before the crawler starts when the last full catch-up is older than the deletion records', async () => {
@@ -556,21 +655,42 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(saved).toEqual([NOW]);
 	});
 
-	it('saves no time when a room was skipped after an error, as that room was not caught up', async () => {
-		const { saved, reportDone } = await setup(NOW - DAY);
+	it('saves the time when a room was skipped after an error, and keeps the time of the last catch-up of that room', async () => {
+		const { saved, savedRooms, reportDone } = await setup(NOW - DAY);
 
-		reportDone({ roomsSkipped: 1 });
+		reportDone({ skipped: ['r1'] });
 
-		expect(saved).toEqual([]);
+		expect(saved).toEqual([NOW]);
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
+
+		reportDone({ skipped: ['r1'] });
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
 	});
 
-	it('saves no time when the rooms could not be emptied, so the next open tries again', async () => {
+	it('forgets the time of a skipped room once a catch-up covered it', async () => {
+		const { savedRooms, reportDone } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+
+		reportDone();
+
+		expect(savedRooms()).toEqual({});
+	});
+
+	it('empties only the skipped rooms whose last catch-up is older than the deletion records, at the next open', async () => {
+		const stale = await setup(NOW - DAY, { skippedRooms: { r1: NOW - REINDEX_AFTER_MS - DAY } });
+		expect(await stale.backend.listRooms()).toEqual([]);
+		expect(stale.savedRooms()).toEqual({ r1: NOW });
+		expect(stale.saved).toEqual([]);
+
+		const recent = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+		expect(await recent.backend.listRooms()).toEqual(['r1']);
+	});
+
+	it('saves no time when the rooms could not be emptied, so the next reconnect or open tries again', async () => {
 		const { backend, session, scheduler, saved, reportDone, onError, runtime } = await setup(undefined, { failRemove: true });
 
 		expect(onError).toHaveBeenCalled();
 		expect(scheduler.start).toHaveBeenCalledTimes(1);
 		expect(backend.removeRoom).toHaveBeenCalledTimes(1);
-		runtime.onReconnect();
 		reportDone();
 
 		expect(saved).toEqual([]);
@@ -581,6 +701,208 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 
 		expect(backend.removeRoom).toHaveBeenCalledTimes(2);
 		expect(backend.removeRoom).toHaveBeenLastCalledWith('r1');
+	});
+
+	it('catches up the rooms after a short disconnect, and empties them after one longer than the deletion records are kept', async () => {
+		const { backend, runtime, scheduler, schedulers, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+		expect(saved).toEqual([NOW]);
+
+		setNow(NOW + DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+		expect(await backend.listRooms()).toEqual(['r1']);
+
+		setNow(NOW + REINDEX_AFTER_MS + DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+		expect(await backend.listRooms()).toEqual([]);
+		expect(schedulers).toHaveLength(2);
+		expect(schedulers[1].start).toHaveBeenCalledTimes(1);
+		expect(runtime.getSearchableBackend()).toBe(backend);
+		expect(saved).toEqual([NOW]);
+	});
+
+	it('advances the catch-up time at most once an hour while connected and caught up, so a reconnect after weeks online keeps the rooms', async () => {
+		const HOUR = DAY / 24;
+		const { backend, runtime, scheduler, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+		setNow(NOW + HOUR / 2);
+		reportDone();
+		expect(saved).toEqual([NOW]);
+
+		const online = NOW + REINDEX_AFTER_MS + DAY;
+		for (let at = NOW + HOUR; at <= online; at += HOUR) {
+			setNow(at);
+			reportDone();
+		}
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(saved.at(-1)).toBe(online);
+		expect(await backend.listRooms()).toEqual(['r1']);
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
+	});
+
+	it('saves the time when the connection drops, so only the time offline counts at the reconnect', async () => {
+		const { backend, runtime, setNow, saved, reportDone } = await setup(NOW - DAY);
+		reportDone();
+
+		setNow(NOW + 10 * DAY);
+		runtime.onDisconnect();
+		expect(saved).toEqual([NOW, NOW + 10 * DAY]);
+
+		setNow(NOW + 30 * DAY);
+		runtime.onReconnect();
+		await runtime.whenSettled();
+		expect(await backend.listRooms()).toEqual(['r1']);
+	});
+
+	it('does not advance the catch-up time while some indexed room gets no live deletes', async () => {
+		const { runtime, setNow, saved, reportDone } = await setup(NOW - DAY, { deletesAreLive: () => false });
+		reportDone();
+
+		setNow(NOW + 2 * DAY);
+		reportDone();
+		runtime.onDisconnect();
+
+		expect(saved).toEqual([NOW]);
+	});
+
+	it('does not advance the catch-up time after some room got no live deletes for a while, until the next catch-up of every room', async () => {
+		const streams = createSearchIndexDeleteStreams({
+			maxRooms: 1,
+			subscribe: () => () => undefined,
+			onDelete: jest.fn(),
+			onDeleteBulk: jest.fn(),
+		});
+		const { runtime, setNow, saved, reportDone } = await setup(NOW - DAY, {
+			deletesAreLive: () => streams.followsAll(),
+			onCatchUpStart: () => streams.noteCatchUpStart(),
+		});
+		reportDone();
+		// The user closes r2 while the only stream follows r1, then opens r1.
+		streams.sync(new Set(['r1', 'r2']));
+		streams.sync(new Set(['r2']));
+
+		setNow(NOW + DAY);
+		reportDone();
+		runtime.onDisconnect();
+		expect(saved).toEqual([NOW]);
+
+		runtime.onReconnect();
+		reportDone();
+		setNow(NOW + 2 * DAY);
+		reportDone();
+		expect(saved).toEqual([NOW, NOW + DAY, NOW + 2 * DAY]);
+	});
+
+	it('keeps the own time of a skipped room while the connected time advances', async () => {
+		const { setNow, saved, savedRooms, report } = await setup(NOW - DAY);
+		report({ skipped: ['r1'] });
+		setNow(NOW + 2 * DAY);
+		report({ skipped: ['r1'] });
+
+		expect(saved).toEqual([NOW, NOW + 2 * DAY]);
+		expect(savedRooms()).toEqual({ r1: NOW - DAY });
+	});
+
+	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {
+		const { backend, runtime } = await setup(undefined, { failRemove: true });
+
+		expect(await backend.listRooms()).toEqual(['r1']);
+		expect(runtime.getSearchableBackend()).toBeUndefined();
+	});
+
+	it.each([
+		['the open', undefined],
+		['a reconnect', NOW - DAY],
+	])(
+		'empties the out-of-date rooms at the next reconnect when that failed at %s, and then saves the catch-up time',
+		async (_when, syncedAt) => {
+			const { backend, runtime, schedulers, saved, setNow } = await setup(syncedAt, { failRemove: true });
+			setNow(NOW + REINDEX_AFTER_MS + DAY);
+			if (syncedAt !== undefined) {
+				runtime.onReconnect();
+				await runtime.whenSettled();
+			}
+			expect(runtime.getSearchableBackend()).toBeUndefined();
+
+			jest.mocked(backend.removeRoom).mockRestore();
+			runtime.onReconnect();
+			await runtime.whenSettled();
+
+			expect(await backend.listRooms()).toEqual([]);
+			expect(runtime.getSearchableBackend()).toBe(backend);
+			const last = schedulers[schedulers.length - 1];
+			last.isCaughtUp.mockReturnValue(true);
+			for (const [listener] of last.subscribe.mock.calls) listener();
+			expect(saved).toEqual([NOW + REINDEX_AFTER_MS + DAY]);
+		},
+	);
+
+	it('turns the local search off at a reconnect with an out-of-date index, before the request in flight ends', async () => {
+		const { backend, runtime, scheduler, setNow } = await setup(NOW - DAY);
+		let endRequest: () => void = () => undefined;
+		scheduler.stop.mockReturnValue(
+			new Promise((resolve) => {
+				endRequest = () => resolve(undefined);
+			}),
+		);
+		const listener = jest.fn();
+		runtime.subscribe(listener);
+
+		setNow(NOW + REINDEX_AFTER_MS + DAY);
+		runtime.onReconnect();
+		expect(runtime.getSearchableBackend()).toBeUndefined();
+		expect(listener).toHaveBeenCalled();
+
+		endRequest();
+		await runtime.whenSettled();
+		expect(runtime.getSearchableBackend()).toBe(backend);
+	});
+
+	it.each([
+		['every room', NOW + REINDEX_AFTER_MS + DAY],
+		['the skipped rooms', NOW + REINDEX_AFTER_MS - 1.5 * DAY],
+	])('leaves the saved room times alone when the index closes while %s are emptied: they are of the next user', async (_which, at) => {
+		const times = { r1: NOW - 2 * DAY };
+		const { backend, session, runtime, savedRooms, setNow } = await setup(NOW - DAY, { skippedRooms: times });
+		session.set(undefined);
+		let endRemoval: () => void = () => undefined;
+		const removeRoom = jest.spyOn(backend, 'removeRoom').mockReturnValue(
+			new Promise<void>((resolve) => {
+				endRemoval = resolve;
+			}),
+		);
+		setNow(at);
+		session.set(backend);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(removeRoom).toHaveBeenCalledTimes(1);
+
+		session.set(undefined);
+		endRemoval();
+		await runtime.whenSettled();
+
+		expect(savedRooms()).toEqual({ r1: NOW - 2 * DAY });
+	});
+
+	it('catches up a room whose live delete failed, and no other delete', async () => {
+		const { runtime, scheduler } = await setup(NOW - DAY);
+
+		await runtime.followLiveDelete('r1', Promise.resolve());
+		expect(scheduler.requestCatchUpBetweenBackfill).not.toHaveBeenCalled();
+
+		await runtime.followLiveDelete('r1', Promise.reject(new Error('index busy')));
+		expect(scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledWith(['r1']);
+	});
+
+	it('gives the local search the index once its out-of-date rooms are emptied, or at once when it is recent', async () => {
+		expect((await setup(undefined)).runtime.getSearchableBackend()).toBeDefined();
+		expect((await setup(NOW - DAY)).runtime.getSearchableBackend()).toBeDefined();
 	});
 });
 
@@ -896,6 +1218,89 @@ describe('createSyncMessagesFetcher', () => {
 		expect(error).toBe(response);
 		expect(error.status).toBe(429);
 		expect(error.headers.get('X-RateLimit-Reset')).toBe('123');
+	});
+
+	it('sends no request without credentials, and rejects as a 401 so the scheduler retries later', async () => {
+		const fetchMock = jest.fn();
+		const fetchSyncMessages = createSyncMessagesFetcher({
+			baseUrl: 'https://chat.example',
+			getCredentials: () => undefined,
+			fetch: fetchMock,
+		});
+
+		const error = await fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).catch((e) => e);
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(error.status).toBe(401);
+	});
+
+	describe('with a server that stops answering', () => {
+		beforeEach(() => {
+			jest.useFakeTimers();
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		/** Like `fetch`, rejects when the signal of the request aborts. */
+		const untilAborted = (init?: RequestInit) =>
+			new Promise<never>((_resolve, reject) => {
+				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+			});
+
+		it.each([
+			['the answer', (_url: string, init?: RequestInit) => untilAborted(init)],
+			[
+				'the body of the answer',
+				async (_url: string, init?: RequestInit) =>
+					({ ...fakeResponse(200, undefined), json: () => untilAborted(init) }) as unknown as Response,
+			],
+		])('rejects when %s does not come within the time limit', async (_case, fetchFn) => {
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: fetchFn as typeof fetch,
+			});
+
+			const result = fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).then(
+				() => 'resolved',
+				(error) => error.status,
+			);
+			await jest.advanceTimersByTimeAsync(SYNC_MESSAGES_TIMEOUT_MS);
+
+			// A request timeout, which the scheduler tries again without a limit.
+			expect(await result).toBe(408);
+		});
+
+		it('stops its timer when the request fails, and reports the failure itself', async () => {
+			const failure = new TypeError('Failed to fetch');
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: () => Promise.reject(failure),
+			});
+
+			await expect(fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' })).rejects.toBe(failure);
+			expect(jest.getTimerCount()).toBe(0);
+		});
+
+		it('keeps the time limit on the body of a failed answer, which the scheduler reads', async () => {
+			let signal: AbortSignal | null | undefined;
+			const fetchSyncMessages = createSyncMessagesFetcher({
+				baseUrl: 'https://chat.example',
+				getCredentials: () => credentials,
+				fetch: async (_url, init) => {
+					signal = init?.signal;
+					return fakeResponse(400, undefined);
+				},
+			});
+
+			await fetchSyncMessages({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' }).catch(() => undefined);
+			await jest.advanceTimersByTimeAsync(SYNC_MESSAGES_TIMEOUT_MS);
+
+			expect(signal?.aborted).toBe(true);
+		});
 	});
 
 	it('sends the cursor and the credentials, and maps the dates of the messages', async () => {

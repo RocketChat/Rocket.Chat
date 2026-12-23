@@ -6,6 +6,7 @@ const syncTimeKeyPrefix = 'E2EESearch_SyncedAt_v2_';
  */
 export const createSearchIndexSyncTimeStore = (namespace: string, getUserId: () => string | undefined) => {
 	const keyOf = (userId: string) => `${syncTimeKeyPrefix}${JSON.stringify([namespace, userId])}`;
+	const roomsKeyOf = (userId: string) => `${syncTimeKeyPrefix}${JSON.stringify([namespace, userId, 'rooms'])}`;
 	return {
 		read(): number | undefined {
 			const userId = getUserId();
@@ -24,6 +25,28 @@ export const createSearchIndexSyncTimeStore = (namespace: string, getUserId: () 
 				window.localStorage.setItem(keyOf(userId), String(at));
 			} catch {
 				// The next open reads no time and indexes the rooms again.
+			}
+		},
+		readRooms(): Record<string, number> {
+			const userId = getUserId();
+			if (!userId) return {};
+			try {
+				const value: unknown = JSON.parse(window.localStorage.getItem(roomsKeyOf(userId)) ?? '{}');
+				if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+				return Object.fromEntries(Object.entries(value).filter(([, at]) => typeof at === 'number' && Number.isFinite(at)));
+			} catch {
+				return {};
+			}
+		},
+		/** Returns false when the times were not saved. */
+		writeRooms(rooms: Record<string, number>): boolean {
+			const userId = getUserId();
+			if (!userId) return false;
+			try {
+				window.localStorage.setItem(roomsKeyOf(userId), JSON.stringify(rooms));
+				return true;
+			} catch {
+				return false;
 			}
 		},
 	};

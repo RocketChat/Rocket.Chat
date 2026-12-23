@@ -55,9 +55,10 @@ export type SearchIndexScheduler = {
 	requestCatchUp(rids?: string[]): void;
 	/**
 	 * Catches up every room again, taking turns with the backfill pages, after a reconnect. A reconnect can come many
-	 * times a day, and with many rooms the catch-ups alone take hours.
+	 * times a day, and with many rooms the catch-ups alone take hours. Skipped rooms are tried again: the lost connection
+	 * can be why they failed. With `rids`, it catches up only those rooms, and a skipped room stays skipped.
 	 */
-	requestCatchUpBetweenBackfill(): void;
+	requestCatchUpBetweenBackfill(rids?: string[]): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
 	noteRoomActivity(): void;
 	/** Starts the run again after a full index stopped it, when the user changed the rooms or asked for one. */
@@ -71,8 +72,13 @@ export type SearchIndexScheduler = {
 	/** Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove. */
 	removeRoom(rid: string): Promise<void>;
 	getProgress(): SearchIndexProgress;
-	/** True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request. */
+	/**
+	 * True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request.
+	 * A room that an error skipped does not wait.
+	 */
 	isCaughtUp(): boolean;
+	/** The listed rooms that an error skipped in this run: they were not caught up. */
+	getSkippedRooms(): string[];
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 };
@@ -108,11 +114,8 @@ type Failure =
 	| { kind: 'skip-room' }
 	| { kind: 'index-full' };
 
-/**
- * `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. A finished catch-up
- * clears only its `activityMark`, so activity during the catch-up asks for another one.
- */
-type Job = { kind: 'catch-up' | 'backfill'; rid: string; waitForKey?: boolean; fromActivity?: boolean; activityMark?: number };
+/** `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. */
+type Job = { kind: 'catch-up' | 'backfill'; rid: string; waitForKey?: boolean; fromActivity?: boolean };
 
 const isHttpErrorResponse = (error: unknown): error is HttpErrorResponse =>
 	typeof error === 'object' && error !== null && typeof (error as { status?: unknown }).status === 'number';
@@ -151,7 +154,8 @@ const classify = async (error: unknown, now: number): Promise<Failure> => {
 	if (!isHttpErrorResponse(error)) {
 		return isNotAllowed(error) ? { kind: 'room-gone' } : { kind: 'retry', limited: true };
 	}
-	if (error.status === 429 || error.status >= 500) {
+	// A 401 is a login that expired or is not back yet, and a 408 a server that did not answer in time: a later try can pass.
+	if (error.status === 401 || error.status === 408 || error.status === 429 || error.status >= 500) {
 		return { kind: 'retry', retryAfterMs: retryAfterOf(error, now), limited: false };
 	}
 	if (error.status === 403) return { kind: 'room-gone' };
@@ -194,6 +198,9 @@ export const createSearchIndexScheduler = ({
 
 	const backfillDone = new Map<string, boolean>();
 	const removedRooms = new Set<string>();
+	const purging = new Map<string, Promise<void>>();
+	/** Removed rooms whose rows the index failed to remove: they are not indexed again before their removal succeeds. */
+	const purgeFailed = new Set<string>();
 	const skippedRooms = new Set<string>();
 	const catchUpPending = new Set<string>();
 	const catchUpAfterBackfill = new Set<string>();
@@ -209,6 +216,11 @@ export const createSearchIndexScheduler = ({
 	/** Rooms whose catch-up a reconnect asked for in the activity queue: the rooms are not caught up until it runs. */
 	const reconnectCatchUp = new Set<string>();
 	let activityMarks = 0;
+	/**
+	 * The activity mark of each room when its running catch-up started. The finished catch-up clears only that mark: activity
+	 * or a reconnect after its start asks for another one, as the catch-up can be past the updates by then.
+	 */
+	const catchUpMarks = new Map<string, number | undefined>();
 	/** True after a catch-up that activity asked for: the next turn goes to a backfill page, if one waits. */
 	let lastJobFromActivity = false;
 	let visitedThisPass = new Set<string>();
@@ -315,7 +327,7 @@ export const createSearchIndexScheduler = ({
 		for (const rid of removedRooms) {
 			if (!present.has(rid)) {
 				absentAfterRemoval.add(rid);
-			} else if (absentAfterRemoval.has(rid)) {
+			} else if (absentAfterRemoval.has(rid) && !purgeFailed.has(rid)) {
 				removedRooms.delete(rid);
 				absentAfterRemoval.delete(rid);
 				skippedRooms.delete(rid);
@@ -338,8 +350,7 @@ export const createSearchIndexScheduler = ({
 		const catchUpOrder = [...active.filter(({ rid }) => rid === opened), ...active.filter(({ rid }) => rid !== opened)];
 		for (const { rid } of catchUpOrder) {
 			if (!catchUpPending.has(rid)) continue;
-			if ((await backend.getRoomState(rid))?.lastUpdate !== undefined)
-				return { kind: 'catch-up', rid, activityMark: activityPending.get(rid) };
+			if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid };
 			catchUpPending.delete(rid);
 		}
 
@@ -348,9 +359,8 @@ export const createSearchIndexScheduler = ({
 		// A room with no lastUpdate has no backfill page yet: its first page starts now, so it covers the new activity.
 		if (!(lastJobFromActivity && backfill.length)) {
 			for (const { rid } of active) {
-				const activityMark = activityPending.get(rid);
-				if (activityMark === undefined) continue;
-				if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid, fromActivity: true, activityMark };
+				if (!activityPending.has(rid)) continue;
+				if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid, fromActivity: true };
 				activityPending.delete(rid);
 				reconnectCatchUp.delete(rid);
 			}
@@ -394,11 +404,12 @@ export const createSearchIndexScheduler = ({
 		return undefined;
 	};
 
-	const runJob = async ({ kind, rid, waitForKey: jobWaitsForKey = true, fromActivity = false, activityMark }: Job) => {
+	const runJob = async ({ kind, rid, waitForKey: jobWaitsForKey = true, fromActivity = false }: Job) => {
 		// A job picked before `removeRoom` must not index the removed room again.
 		if (removedRooms.has(rid)) return;
 		lastJobFromActivity = fromActivity;
 		const options = { waitForKey: jobWaitsForKey && !noKeyWait.has(rid) };
+		if (kind === 'catch-up' && !catchUpMarks.has(rid)) catchUpMarks.set(rid, activityPending.get(rid));
 		const result = kind === 'catch-up' ? await crawler.catchUpRoomPage(rid, options) : await crawler.backfillRoomPage(rid, options);
 		indexed += result.indexed;
 		// A key that arrived while the page ran is retried at once, so the room does not wait for it.
@@ -406,8 +417,12 @@ export const createSearchIndexScheduler = ({
 		if (kind === 'catch-up') {
 			if (result.done) {
 				catchUpPending.delete(rid);
-				reconnectCatchUp.delete(rid);
-				if (activityMark !== undefined && activityPending.get(rid) === activityMark) activityPending.delete(rid);
+				const activityMark = catchUpMarks.get(rid);
+				catchUpMarks.delete(rid);
+				if (activityMark !== undefined && activityPending.get(rid) === activityMark) {
+					activityPending.delete(rid);
+					reconnectCatchUp.delete(rid);
+				}
 			}
 			return result.rateLimit;
 		}
@@ -429,15 +444,32 @@ export const createSearchIndexScheduler = ({
 		seenActivity.delete(rid);
 		activityPending.delete(rid);
 		reconnectCatchUp.delete(rid);
+		catchUpMarks.delete(rid);
 		focusOrder = focusOrder.filter((focused) => focused !== rid);
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
 		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 		crawler.forgetRoom(rid);
-		try {
-			await backend.removeRoom(rid);
-		} catch (error) {
-			onError(error);
-		}
+		await purge(rid);
+	};
+
+	/** Removes the rows of a removed room. One removal runs per room, and a failed one is tried again at each turn. */
+	const purge = (rid: string): Promise<void> => {
+		const running =
+			purging.get(rid) ??
+			backend
+				.removeRoom(rid)
+				.then(
+					() => {
+						purgeFailed.delete(rid);
+					},
+					(error) => {
+						purgeFailed.add(rid);
+						onError(error);
+					},
+				)
+				.finally(() => purging.delete(rid));
+		purging.set(rid, running);
+		return running;
 	};
 
 	/** Returns how long to wait before the next request. */
@@ -508,6 +540,7 @@ export const createSearchIndexScheduler = ({
 	const runLoop = async (run: number) => {
 		while (run === generation) {
 			try {
+				for (const rid of [...purgeFailed]) await purge(rid);
 				await indexRoomsWithNewKeys();
 				if (run !== generation) return;
 
@@ -605,9 +638,11 @@ export const createSearchIndexScheduler = ({
 
 		requestCatchUp,
 
-		requestCatchUpBetweenBackfill() {
+		requestCatchUpBetweenBackfill(rids) {
 			if (!started) return;
+			if (!rids) skippedRooms.clear();
 			for (const { rid } of rooms()) {
+				if (rids && !rids.includes(rid)) continue;
 				activityPending.set(rid, ++activityMarks);
 				reconnectCatchUp.add(rid);
 			}
@@ -649,6 +684,8 @@ export const createSearchIndexScheduler = ({
 
 		async removeRoom(rid) {
 			removedRooms.add(rid);
+			// The user can join the room again while the removal waits for the request in flight.
+			if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 			keyArrived.delete(rid);
 			if (retryJob?.rid === rid) retryJob = undefined;
 			await inFlight;
@@ -658,7 +695,9 @@ export const createSearchIndexScheduler = ({
 
 		getProgress: () => progress,
 
-		isCaughtUp: () => !rooms().some(({ rid }) => catchUpPending.has(rid) || reconnectCatchUp.has(rid)),
+		isCaughtUp: () => !rooms().some(({ rid }) => !skippedRooms.has(rid) && (catchUpPending.has(rid) || reconnectCatchUp.has(rid))),
+
+		getSkippedRooms: () => rooms().flatMap(({ rid }) => (skippedRooms.has(rid) ? [rid] : [])),
 
 		subscribe(listener) {
 			listeners.add(listener);

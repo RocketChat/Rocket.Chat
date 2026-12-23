@@ -68,6 +68,27 @@ describe('createSearchIndexSyncTimeStore', () => {
 		expect(second.read()).toBeUndefined();
 	});
 
+	it('keeps the catch-up time of each skipped room per user, also across the clear of a logout', () => {
+		const u1 = createSearchIndexSyncTimeStore('https://chat.example/', () => 'u1');
+		const u2 = createSearchIndexSyncTimeStore('https://chat.example/', () => 'u2');
+		u1.writeRooms({ r1: 1000 });
+
+		clearLocalStorageKeepingSearchIndexSyncTimes();
+
+		expect(u1.readRooms()).toEqual({ r1: 1000 });
+		expect(u2.readRooms()).toEqual({});
+	});
+
+	it('reads no room time without a user or from a value that is not a map of times', () => {
+		const store = createSearchIndexSyncTimeStore('https://chat.example/', () => 'u1');
+		for (const value of ['garbage', '[1]', '{"r1":"soon","r2":2000}']) {
+			window.localStorage.setItem('E2EESearch_SyncedAt_v2_["https://chat.example/","u1","rooms"]', value);
+			expect(store.readRooms()).toEqual(value.includes('r2') ? { r2: 2000 } : {});
+		}
+
+		expect(createSearchIndexSyncTimeStore('https://chat.example/', () => undefined).readRooms()).toEqual({});
+	});
+
 	it('reads no time without a user or for a value that is not a time', () => {
 		window.localStorage.setItem('E2EESearch_SyncedAt_v2_["https://chat.example/","u1"]', 'garbage');
 

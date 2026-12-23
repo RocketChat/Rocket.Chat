@@ -442,6 +442,88 @@ describe('createSearchIndexScheduler', () => {
 			expect(roomsOf()).toContain('old');
 		});
 
+		it('removes the rows of a removed room again on the next turn when the index rejected the removal', async () => {
+			const { scheduler, backend, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
+			await backend.upsert([{ id: 'x', rid: 'recent', uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'secret' }]);
+			removeRoom.mockRejectedValueOnce(new Error('index busy'));
+
+			scheduler.start();
+			await scheduler.removeRoom('recent');
+			expect(onError).toHaveBeenCalledWith(new Error('index busy'));
+			await jest.advanceTimersByTimeAsync(30_000);
+			await scheduler.stop();
+
+			expect(removeRoom).toHaveBeenCalledTimes(2);
+			expect(await backend.search({ text: 'secret' })).toEqual([]);
+			expect(roomsOf()).not.toContain('recent');
+		});
+
+		it('backs off and tries the room again after a 401 (an expired login), and skips no room', async () => {
+			const { scheduler, failures, onError, roomsOf, gaps } = await setup({ rooms: twoRooms });
+			failures.push(httpError(401), httpError(401));
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(roomsOf().slice(0, 3)).toEqual(['recent', 'recent', 'recent']);
+			expect(gaps().slice(0, 2)).toEqual([REQUEST_MS + 750, REQUEST_MS + 1500]);
+			expect(onError).not.toHaveBeenCalled();
+			expect(scheduler.getProgress().roomsSkipped).toBe(0);
+			await scheduler.stop();
+		});
+
+		it('backs off and tries the room again for as long as the server does not answer in time, and skips no room', async () => {
+			const { scheduler, failures, onError, roomsOf } = await setup({ rooms: twoRooms });
+			failures.push(...Array.from({ length: 5 }, () => httpError(408)));
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(120_000);
+
+			expect(roomsOf().slice(0, 6)).toEqual(Array(6).fill('recent'));
+			expect(onError).not.toHaveBeenCalled();
+			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsSkipped: 0 });
+			await scheduler.stop();
+		});
+
+		it('indexes a room that was skipped while the client was offline once the connection is back', async () => {
+			const { scheduler, failures, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			failures.push(...Array.from({ length: 3 }, () => new TypeError('Failed to fetch')));
+			const indexedOf = (rid: string) => [...indexed.keys()].filter((id) => id.startsWith(`${rid}-`)).length;
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			expect(indexedOf('recent')).toBe(0);
+
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(indexedOf('recent')).toBe(5);
+			expect(scheduler.getProgress()).toMatchObject({ status: 'done', rooms: 2, roomsDone: 2, roomsSkipped: 0 });
+			await scheduler.stop();
+		});
+
+		it('reads the edits made while the client was offline when the reconnect goes on with a catch-up that was reading the deletes', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, server, backend, failures, indexed } = await setup({ rooms, messagesPerRoom: 5 });
+			await backend.setRoomState('recent', { lastUpdate: NOW - HOUR, backfillDone: true });
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			// The updates are read: each request for the deletes fails.
+			failures.push(...Array.from({ length: 3 }, () => new TypeError('Failed to fetch')));
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			server.edit('recent-m0');
+
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.get('recent-m0')).toBe(server.liveVersions('recent').get('recent-m0'));
+			await scheduler.stop();
+		});
+
 		it('reports another error, skips that room and goes on with the next one', async () => {
 			const { scheduler, failures, removeRoom, onError, roomsOf } = await setup({ rooms: twoRooms });
 			const error = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });
@@ -697,6 +779,24 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('indexes a room again when the user joined it again while its removal waited for the page in flight', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, indexed } = await setup({ rooms, messagesPerRoom: 5 });
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS / 2);
+			const left = rooms.splice(0);
+			const removed = scheduler.removeRoom('recent');
+			rooms.push(...left);
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			await removed;
+			indexed.clear();
+			await jest.advanceTimersByTimeAsync(5 * 60_000 + 30_000);
+
+			expect(indexed.size).toBe(5);
+			scheduler.stop();
+		});
+
 		it('indexes a room again after the user left it and joined it again', async () => {
 			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
 			const { scheduler, indexed, roomsOf } = await setup({ rooms, messagesPerRoom: 5 });
@@ -893,6 +993,63 @@ describe('createSearchIndexScheduler', () => {
 			expect(scheduler.isCaughtUp()).toBe(true);
 
 			scheduler.stop();
+		});
+
+		it('catches up again only the room that is asked for, and is not caught up before that', async () => {
+			const { scheduler, server, backend, requests, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - 200 * HOUR, backfillDone: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.has('recent-m0')).toBe(true);
+
+			const sent = requests.length;
+			server.remove('recent-m0');
+			scheduler.requestCatchUpBetweenBackfill(['recent']);
+			expect(scheduler.isCaughtUp()).toBe(false);
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(indexed.has('recent-m0')).toBe(false);
+			expect(requests.slice(sent).map(({ params }) => params.roomId)).toEqual(['recent', 'recent']);
+			await scheduler.stop();
+		});
+
+		it('is caught up when the other rooms are, after an error skipped the catch-up of a room, and names that room', async () => {
+			const { scheduler, backend, failures } = await setup({ rooms: twoRooms });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - HOUR, backfillDone: true });
+			failures.push(httpError(400, {}, { success: false, errorType: 'error-invalid-params' }));
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(10_000);
+
+			expect(scheduler.getProgress().roomsSkipped).toBe(1);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent']);
+			await scheduler.stop();
+		});
+
+		it('is not caught up when a reconnect comes while the catch-up of an older reconnect reads its last page', async () => {
+			const rooms = [{ rid: 'recent', lastActivityAt: NOW }];
+			const { scheduler, backend, requests } = await setup({ rooms });
+			await backend.setRoomState('recent', { lastUpdate: NOW - HOUR, backfillDone: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(10_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+
+			const sent = requests.length;
+			scheduler.requestCatchUpBetweenBackfill();
+			// The catch-up reads the updates, then the deletes: the second reconnect comes while the deletes are read.
+			while (requests.length < sent + 2) await jest.advanceTimersByTimeAsync(10);
+			expect(requests.at(-1)?.params.type).toBe('DELETED');
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+
+			expect(scheduler.isCaughtUp()).toBe(false);
+			await jest.advanceTimersByTimeAsync(10_000);
+			expect(scheduler.isCaughtUp()).toBe(true);
+			expect(requests.length).toBe(sent + 4);
+			await scheduler.stop();
 		});
 
 		it('shows the back-off while it waits after an error outside a request', async () => {

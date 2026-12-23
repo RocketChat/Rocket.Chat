@@ -224,12 +224,13 @@ The next full pause repays them, so the average pace stays the same.
 
 **Errors.**
 
-- A rate limit (429) or a server error (5xx) makes the scheduler back off. The wait doubles after each new failure, up
+- A rate limit (429), a server error (5xx), an expired login (401) or no answer within 60 s (408) makes the scheduler back off. The wait doubles after each new failure, up
   to the maximum, with jitter. A `Retry-After` or `X-RateLimit-Reset` header can make the wait longer.
 - A network failure gets a few retries.
 - 403, or 400 with `error-not-allowed`, means the user can no longer read the room. The scheduler removes the room from
   the index.
-- Any other error skips the room for this run.
+- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back or the
+  scheduler starts again.
 
 When no work is left, the scheduler waits and then reads the room list again. Thus it catches up the rooms with new
 activity and starts the rooms that the user joined, or joined again.
@@ -265,7 +266,15 @@ in another tab. A sync after a reload also reports the rooms that the user left 
 delete. The runtime saves the time of the last full catch-up of every room. If that time is older than 25 days, or
 unknown for an index with rows, the runtime empties every room before the backfill starts. Thus a message deleted in
 between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
-from a clock that was ahead, so the real age is unknown and the index is emptied.
+from a clock that was ahead, so the real age is unknown and the index is emptied. The local search is off
+from the time that the index is known to be out of date until its rooms are empty. If a room could not be emptied, the next
+reconnect or open tries again.
+
+While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
+deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only
+after the next catch-up of every room: a stream that comes back does not send the deletes that the room missed. When the
+index fails to remove a message that was deleted live, the room is caught up again first, and that catch-up reads the
+delete again.
 
 **Lost rows.** A `lost` event starts a new crawler and scheduler. They read the room states again and catch up every
 room. The room of the last request starts over, because its page can have saved its position after the loss.
