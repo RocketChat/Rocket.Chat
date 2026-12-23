@@ -74,9 +74,7 @@ export const runOnLoginFailure = (connection: IMethodConnection, attempt: Attemp
  * Tells the logout callbacks who logged out, without waiting for them.
  */
 export const runOnLogout = async (
-	connection: IMethodConnection,
-	userId: string | null | undefined,
-	user: IUser | undefined,
+	{ connection, userId, user }: { connection: IMethodConnection; userId?: string | null; user?: IUser },
 	onError: ErrorHandler,
 ): Promise<void> => {
 	if (!logoutCallbacks.length) {

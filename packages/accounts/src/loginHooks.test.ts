@@ -151,7 +151,7 @@ describe('login hooks', () => {
 		hooks.loginHooks.onLogout(onLogout);
 		let resolved = false;
 
-		const logout = hooks.runOnLogout(connection, 'user-id', undefined, onError).then(() => {
+		const logout = hooks.runOnLogout({ connection, userId: 'user-id' }, onError).then(() => {
 			resolved = true;
 		});
 		await flush();
@@ -171,7 +171,7 @@ describe('login hooks', () => {
 	it('fetches the user once, only when a callback exists and none was given', async () => {
 		findOneById.resolves(user);
 
-		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
+		await hooks.runOnLogout({ connection, userId: 'user-id' }, onError);
 		expect(findOneById.called).to.be.false;
 
 		const first = sinon.stub();
@@ -179,15 +179,15 @@ describe('login hooks', () => {
 		hooks.loginHooks.onLogout(first);
 		hooks.loginHooks.onLogout(second);
 
-		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
+		await hooks.runOnLogout({ connection, userId: 'user-id' }, onError);
 		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
 		expect(first.calledOnceWithExactly({ user, connection })).to.be.true;
 		expect(second.calledOnceWithExactly({ user, connection })).to.be.true;
 
 		findOneById.resetHistory();
 		const given = { _id: 'user-id', username: 'given' } as IUser;
-		await hooks.runOnLogout(connection, 'user-id', given, onError);
-		await hooks.runOnLogout(connection, null, undefined, onError);
+		await hooks.runOnLogout({ connection, userId: 'user-id', user: given }, onError);
+		await hooks.runOnLogout({ connection, userId: null }, onError);
 		expect(findOneById.called).to.be.false;
 		expect(first.secondCall.args[0]).to.deep.equal({ user: given, connection });
 		expect(first.thirdCall.args[0]).to.deep.equal({ user: undefined, connection });
@@ -198,7 +198,7 @@ describe('login hooks', () => {
 		const onLogout = sinon.stub();
 		hooks.loginHooks.onLogout(onLogout);
 
-		await hooks.runOnLogout(connection, 'user-id', undefined, onError);
+		await hooks.runOnLogout({ connection, userId: 'user-id' }, onError);
 
 		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
 		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;

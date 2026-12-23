@@ -24,5 +24,5 @@ Accounts.validateLoginAttempt(async ({ connection, ...attempt }: ILoginAttempt) 
 Accounts.onLogin(({ connection, ...attempt }: ILoginAttempt) => runOnLogin(connection, attempt, onError));
 Accounts.onLoginFailure(({ connection, ...attempt }: ILoginAttempt) => runOnLoginFailure(connection, attempt, onError));
 Accounts.onLogout(({ user, connection }: { user?: IUser; connection: IMethodConnection }) =>
-	runOnLogout(connection, user?._id, user, onError),
+	runOnLogout({ connection, userId: user?._id, user }, onError),
 );
