@@ -234,6 +234,31 @@ describe('CalendarService', () => {
 			sinon.assert.calledOnce(CalendarEventMock.updateEvent);
 			sinon.assert.notCalled(CalendarEventMock.insertOne);
 		});
+
+		it('should end the busy state when importing moves an in-progress event out of progress', async () => {
+			const t = Date.now();
+			CalendarEventMock.findOneByExternalIdAndUserId.resolves({
+				_id: fakeEventId,
+				uid: fakeUserId,
+				externalId: fakeExternalId,
+				startTime: new Date(t - 60 * 1000),
+				endTime: new Date(t + 60 * 60 * 1000),
+				busy: true,
+			});
+
+			await service.import({
+				uid: fakeUserId,
+				externalId: fakeExternalId,
+				startTime: new Date(t + 24 * 60 * 60 * 1000),
+				endTime: new Date(t + 25 * 60 * 60 * 1000),
+				subject: fakeSubject,
+				description: fakeDescription,
+				busy: true,
+			});
+
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.notCalled(PresenceMock.setActiveState);
+		});
 	});
 
 	describe('#update', () => {
@@ -278,6 +303,64 @@ describe('CalendarService', () => {
 			});
 
 			sinon.assert.calledOnce(service.setupNextStatusChange);
+		});
+
+		it('should end the busy state when an in-progress event is moved to tomorrow', async () => {
+			const t = Date.now();
+			CalendarEventMock.findOne.resolves({
+				_id: fakeEventId,
+				uid: fakeUserId,
+				startTime: new Date(t - 60 * 1000),
+				endTime: new Date(t + 60 * 60 * 1000),
+				busy: true,
+			});
+
+			await service.update(fakeEventId, {
+				startTime: new Date(t + 24 * 60 * 60 * 1000),
+				endTime: new Date(t + 25 * 60 * 60 * 1000),
+			});
+
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.notCalled(PresenceMock.setActiveState);
+		});
+
+		it('should end the busy state when an in-progress event is marked free', async () => {
+			const t = Date.now();
+			CalendarEventMock.findOne.resolves({
+				_id: fakeEventId,
+				uid: fakeUserId,
+				startTime: new Date(t - 60 * 1000),
+				endTime: new Date(t + 60 * 60 * 1000),
+				busy: true,
+			});
+
+			await service.update(fakeEventId, { busy: false });
+
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.notCalled(PresenceMock.setActiveState);
+		});
+
+		it('should stay busy until the remaining event ends when another busy event is still in progress', async () => {
+			const t = Date.now();
+			CalendarEventMock.findOne.resolves({
+				_id: fakeEventId,
+				uid: fakeUserId,
+				startTime: new Date(t - 60 * 1000),
+				endTime: new Date(t + 120 * 60 * 1000),
+				busy: true,
+			});
+			CalendarEventMock.findOverlappingEvents.returns({
+				next: sinon.stub().resolves(null),
+				toArray: sinon.stub().resolves([{ _id: 'remaining', endTime: new Date(t + 30 * 60 * 1000) }]),
+			});
+
+			await service.update(fakeEventId, { busy: false });
+
+			sinon.assert.calledOnce(PresenceMock.setActiveState);
+			sinon.assert.notCalled(PresenceMock.endActiveState);
+			const [uid, state] = PresenceMock.setActiveState.firstCall.args;
+			expect(uid).to.equal(fakeUserId);
+			expect(state.statusExpiresAt.getTime()).to.equal(t + 30 * 60 * 1000);
 		});
 	});
 
