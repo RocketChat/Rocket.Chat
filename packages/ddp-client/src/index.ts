@@ -1,6 +1,7 @@
 export { DDPSDK } from './DDPSDK';
 export type { DDPSDKOptions } from './DDPSDK';
 export { ConnectionLostError } from './ClientStream';
+export { AUTH_PROTOCOL_PREFIX, COMPACT_WIRE_PROTOCOL, HANDSHAKE_LOGIN_ID, OP, fromCompact, toCompact } from './compactWire';
 export * from './legacy/RocketchatSDKLegacy';
 export * from './livechat/LivechatClientImpl';
 export type * from './livechat/types/LivechatSDK';

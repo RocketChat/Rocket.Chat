@@ -1,7 +1,8 @@
 import type { DDPSubscription } from '@rocket.chat/streamer';
 import WebSocket from 'ws';
 
-import { preframe } from '../codec';
+import type { FanOutFrames } from '../codec';
+import { encodeStreamEvent, preframe } from '../codec';
 import { Server } from '../Server';
 import { createStreamAdapter } from './StreamAdapter';
 
@@ -48,9 +49,19 @@ describe('Stream adapter fan-out', () => {
 
 		await stream.sendToManySubscriptions(new Set([first, second]), undefined, 'event', [], message);
 
-		expect(first.subscription.client.sendFrames).toHaveBeenCalledWith(preframe(message));
-		expect(second.subscription.client.sendFrames).toHaveBeenCalledWith(preframe(message));
+		const { raw, sockjs } = preframe(message);
+		expect(first.subscription.client.sendFrames).toHaveBeenCalledWith(expect.objectContaining({ raw, sockjs }));
+		expect(second.subscription.client.sendFrames).toHaveBeenCalledWith(expect.objectContaining({ raw, sockjs }));
 		expect(first.subscription.client.sendFrames.mock.calls[0][0]).toBe(second.subscription.client.sendFrames.mock.calls[0][0]);
+	});
+
+	it('frames the compact wire from the event and its arguments', async () => {
+		const subscriber = makeSubscription();
+
+		await stream.sendToManySubscriptions(new Set([subscriber]), undefined, 'event', [{ a: 1 }], message);
+
+		const [{ compact }] = subscriber.subscription.client.sendFrames.mock.calls[0] as [FanOutFrames];
+		expect(compact[0].toString()).toContain(encodeStreamEvent('stream-notify-all', 'event', [{ a: 1 }]));
 	});
 
 	it('stops and closes a subscription whose socket is no longer open instead of writing to it', async () => {

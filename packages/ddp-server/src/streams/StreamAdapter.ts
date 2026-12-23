@@ -3,7 +3,7 @@ import { Streamer } from '@rocket.chat/streamer';
 import type { DDPSubscription, Connection, StreamerOptions, TransformMessage } from '@rocket.chat/streamer';
 import WebSocket from 'ws';
 
-import { encodeChanged, preframe } from '../codec';
+import { encodeChanged, encodeStreamEvent, preframe } from '../codec';
 import { isEmpty } from '../lib/utils';
 import type { Server } from '../Server';
 import type { Session } from '../Session';
@@ -35,7 +35,7 @@ export const createStreamAdapter = (server: Server): StreamConstructor =>
 				return super.sendToManySubscriptions(subscriptions, origin, eventName, args, getMsg);
 			}
 
-			const frames = preframe(getMsg);
+			const frames = preframe(getMsg, () => encodeStreamEvent(this.subscriptionName, eventName, args));
 
 			for (const { subscription } of subscriptions) {
 				// Every publication in this process is our Publication, so its client is our Session.

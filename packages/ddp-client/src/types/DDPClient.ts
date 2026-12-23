@@ -54,6 +54,9 @@ export interface DDPClient {
 	 */
 	onDispatchMessage(callback: (msg: string) => void): RemoveListener;
 
+	/** Switches the frames of the current socket between DDP and the compact wire the server agreed to. */
+	setCompactWire?(enabled: boolean): void;
+
 	/**
 	 * Sends a connect message to the server.
 	 */

@@ -1,5 +1,6 @@
 import { Emitter } from '@rocket.chat/emitter';
 
+import { COMPACT_WIRE_PROTOCOL } from './compactWire';
 import type { DDPClient } from './types/DDPClient';
 
 // type Subscription = {
@@ -43,6 +44,9 @@ export interface Connection extends Emitter<{
 	ssl: boolean;
 
 	session?: string;
+
+	/** The subprotocol the server agreed to on the current socket. */
+	readonly protocol?: string;
 
 	status: ConnectionStatus;
 
@@ -88,6 +92,11 @@ export class ConnectionImpl
 
 	session?: string;
 
+	/** The subprotocol the server agreed to on the current socket. */
+	get protocol(): string | undefined {
+		return this.ws?.protocol || undefined;
+	}
+
 	status: ConnectionStatus = 'idle';
 
 	ws: WebSocket | undefined;
@@ -105,6 +114,7 @@ export class ConnectionImpl
 		private WS: WebSocketConstructor,
 		private client: DDPClient,
 		readonly retryOptions: RetryOptions = { retryCount: 0, retryTime: 1000 },
+		private readonly getProtocols?: () => string[] | undefined,
 	) {
 		super();
 		this.ssl = url.startsWith('https') || url.startsWith('wss');
@@ -189,7 +199,9 @@ export class ConnectionImpl
 		this.nextRetryAt = undefined;
 		this.status = 'connecting';
 
-		const ws = new this.WS(`${this.ssl ? 'wss://' : 'ws://'}${this.url}/websocket`);
+		const url = `${this.ssl ? 'wss://' : 'ws://'}${this.url}/websocket`;
+		const protocols = this.getProtocols?.();
+		const ws = protocols?.length ? new this.WS(url, protocols) : new this.WS(url);
 
 		this.ws = ws;
 
@@ -222,12 +234,18 @@ export class ConnectionImpl
 
 				// The client sends a connect message.
 
+				// On the compact wire the WebSocket handshake was the DDP one: the server greets without a `connect`.
+				const compact = ws.protocol === COMPACT_WIRE_PROTOCOL;
+				this.client.setCompactWire?.(compact);
+
 				// Every other frame waits for `connected`, so frames sent before a failed handshake are never lost.
-				this.handshaking = true;
-				try {
-					this.client.connect();
-				} finally {
-					this.handshaking = false;
+				if (!compact) {
+					this.handshaking = true;
+					try {
+						this.client.connect();
+					} finally {
+						this.handshaking = false;
+					}
 				}
 
 				// If the server is willing to speak the version of the protocol specified in the connect message, it sends back a connected message.
@@ -364,7 +382,8 @@ export class ConnectionImpl
 		webSocketImpl: WebSocketConstructor,
 		client: DDPClient,
 		retryOptions: RetryOptions = { retryCount: 0, retryTime: 1000 },
+		getProtocols?: () => string[] | undefined,
 	): ConnectionImpl {
-		return new ConnectionImpl(url, webSocketImpl, client, retryOptions);
+		return new ConnectionImpl(url, webSocketImpl, client, retryOptions, getProtocols);
 	}
 }
