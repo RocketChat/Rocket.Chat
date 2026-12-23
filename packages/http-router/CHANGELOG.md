@@ -1,5 +1,23 @@
 # @rocket.chat/http-router
 
+## 7.10.0-rc.0
+
+### Minor Changes
+
+- ([#44769](https://github.com/RocketChat/Rocket.Chat/pull/44769)) Documents in the generated API document the query parameters of endpoints that do not validate them, such as `rooms.info` and `teams.list`, the file upload of `users.setAvatar`, and that webhooks do not take the authentication headers
+
+- ([#44769](https://github.com/RocketChat/Rocket.Chat/pull/44769)) Moves the descriptions of the API document's query and path parameters into their schemas, replacing the `parameterDescriptions` route option
+
+### Patch Changes
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 40cac0206778fe60a356714d17a154d64ec5b94e, 5ce096236dc797e68367d426f381c7ed44a64d5d, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 82f01ad1a303a877af8a0cb932479231edc42485, 65872262bb2e868a9bdfe522d01e6774b4cca308, 54acc30540137cabee6079ae7b19e856e44f796e, d24d8e4a58ae65cc7362ffdb83596657a9aa352b, 94ecba685551918b25379bd883f0aeaaf7f61c06, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/rest-typings@9.2.0-rc.0
+
+  </details>
+
 ## 7.9.26
 
 ### Patch Changes

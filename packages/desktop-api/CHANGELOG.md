@@ -1,5 +1,13 @@
 # @rocket.chat/desktop-api
 
+## 1.7.0-rc.0
+
+### Minor Changes
+
+- ([#44342](https://github.com/RocketChat/Rocket.Chat/pull/44342)) Fixes desktop app users who stayed away while active after a reconnection, by letting the desktop app report their current idle state instead of repeating the last one
+
+- ([#43785](https://github.com/RocketChat/Rocket.Chat/pull/43785)) Adds search of end-to-end encrypted messages in the desktop app. The user turns it on for each device and chooses the rooms to index; the index stays on the device. A web browser keeps the current search.
+
 ## 1.6.0
 
 ### Minor Changes

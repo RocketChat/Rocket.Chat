@@ -1,5 +1,19 @@
 # @rocket.chat/apps
 
+## 0.12.1-rc.0
+
+### Patch Changes
+
+- ([#44320](https://github.com/RocketChat/Rocket.Chat/pull/44320)) Stops app logs from storing conversation content the app never logged itself: the entries the apps runtime adds for each call now record which method, endpoint or slash command ran and whether it failed, but no longer the message an event handler returned, the arguments typed into a slash command, or the body of a request to an app endpoint.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 252b9da97dfcb86847cfc89979082fa1859cd4aa, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/model-typings@3.2.0-rc.0
+  - @rocket.chat/tools@0.6.1-rc.0
+  - @rocket.chat/apps-engine@1.69.0
+
+  </details>
+
 ## 0.12.0
 
 ### Minor Changes

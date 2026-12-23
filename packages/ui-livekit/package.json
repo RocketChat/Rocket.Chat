@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ui-livekit",
-	"version": "2.0.0",
+	"version": "3.0.0-rc.0",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -58,7 +58,7 @@
 	"peerDependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
-		"@rocket.chat/fuselage-hooks": "0.44.1",
+		"@rocket.chat/fuselage-hooks": "0.45.0-rc.0",
 		"@rocket.chat/ui-client": "workspace:^",
 		"@rocket.chat/ui-conference": "workspace:^",
 		"@rocket.chat/ui-contexts": "workspace:^",

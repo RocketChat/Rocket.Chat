@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/expo-lab",
-	"version": "0.0.0",
+	"version": "0.0.1-rc.0",
 	"private": true,
 	"description": "Sandbox Expo app to try Tamagui and the Rocket.Chat SDK packages in React Native",
 	"main": "index.ts",

@@ -1,5 +1,36 @@
 # @rocket.chat/rest-typings
 
+## 9.2.0-rc.0
+
+### Minor Changes
+
+- ([#44588](https://github.com/RocketChat/Rocket.Chat/pull/44588)) Adds the `POST /api/v1/smtp.test`, `server.restart`, `oembedCache.clear`, `ircConnection.reset` and `slackbridgeChannelLinks.remove` endpoints, which the admin settings buttons now call, and deprecates the `sendSMTPTestEmail`, `restart_server`, `OEmbedCacheCleanup`, `resetIrcConnection` and `removeSlackBridgeChannelLinks` realtime methods they replace, to be removed in 10.0.0. `POST /api/v1/settings/:_id` no longer accepts `{ execute: true }`: call the endpoint the setting names instead
+
+- ([#42724](https://github.com/RocketChat/Rocket.Chat/pull/42724)) Adds native video calls in Matrix-federated rooms: with `Federation_Service_MatrixRTC_Enabled` on, members of every homeserver in the room join the same call, each publishing on their own server's LiveKit, and Rocket.Chat and Element Call users see and hear each other, including raised hands and reactions
+
+- ([#43988](https://github.com/RocketChat/Rocket.Chat/pull/43988)) Lets the room image gallery move to newer images, not only older ones, when it is opened from an image that is not the latest. `rooms.images` accepts `direction: 'newer'` to list the images uploaded after `startingFromId`, oldest first.
+
+- ([#43783](https://github.com/RocketChat/Rocket.Chat/pull/43783)) Adds background effects to native video calls: blur at three strengths, preset pictures and pictures of your own, chosen in a backgrounds panel before joining or during the call, and remembered for your next call. While an effect is chosen, the camera never goes out without it unless you agree.
+
+- ([#41701](https://github.com/RocketChat/Rocket.Chat/pull/41701)) Notifies message authors when someone reacts to their message. Delivery reuses the existing desktop/in-app notification pipeline and honors the recipient's per-room desktop preference, mute, and presence status. Gated by a new global admin setting `Reaction_Notifications_Enabled` (enabled by default) and a per-user "Receive reaction notifications" preference (opt-out).
+
+- ([#44665](https://github.com/RocketChat/Rocket.Chat/pull/44665)) Adds the `users.checkRegistrationSecret` endpoint, which the registration page uses to check a secret registration URL. The `checkRegistrationSecretURL` realtime API method is deprecated and will be removed in 10.0.0.
+
+- ([#43838](https://github.com/RocketChat/Rocket.Chat/pull/43838)) Adds a Teams section to the sidebar when the sidebar rail feature preview is on: it lists the user's teams with the rooms they joined in each, and a search filters teams and rooms by name. Each team has a menu to open its info, members and channels, leave it, move it up or down, and keep its unread rooms in view or on top. The team order and these unread options are saved per user in the new `sidebarTeams` preference of `users.setPreferences`. The rail gets a Teams item, with the unread badge of the team rooms, next to Inbox. The Directory and Contact Center pages hide the Inbox and Teams sidebar, so the page takes its width
+
+### Patch Changes
+
+- ([#44769](https://github.com/RocketChat/Rocket.Chat/pull/44769)) Moves the descriptions of the API document's query and path parameters into their schemas, replacing the `parameterDescriptions` route option
+
+- ([#44065](https://github.com/RocketChat/Rocket.Chat/pull/44065)) Exposes intelligent search (`ai.search` and `ai.search.answer`) as MCP tools when the extended MCP API is enabled, so agents can find messages by meaning and get an answer written from them
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 5ce096236dc797e68367d426f381c7ed44a64d5d, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 65872262bb2e868a9bdfe522d01e6774b4cca308, 472e418956be74122052f18f5e6eac80131e8547, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/message-parser@0.33.2-rc.0
+  - @rocket.chat/ui-kit@4.0.0-rc.0
+
+  </details>
+
 ## 9.1.2
 
 ### Patch Changes

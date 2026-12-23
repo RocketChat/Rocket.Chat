@@ -1,5 +1,14 @@
 # @rocket.chat/gazzodown-alt
 
+## 1.0.2-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [472e418956be74122052f18f5e6eac80131e8547]:</summary>
+  - @rocket.chat/message-parser@0.33.2-rc.0
+
+  </details>
+
 ## 1.0.1
 
 ### Patch Changes

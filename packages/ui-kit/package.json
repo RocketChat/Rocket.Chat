@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ui-kit",
-	"version": "3.0.0",
+	"version": "4.0.0-rc.0",
 	"description": "Interactive UI elements for Rocket.Chat Apps",
 	"type": "module",
 	"exports": {
@@ -57,7 +57,7 @@
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
-		"@rocket.chat/icons": "0.53.0"
+		"@rocket.chat/icons": "0.54.0-rc.0"
 	},
 	"volta": {
 		"extends": "../../package.json"
