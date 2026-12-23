@@ -13032,6 +13032,7 @@ __metadata:
     typescript: "npm:~7.0.2"
   bin:
     visual-regression: ./bin/index.js
+    visual-regression-pull: ./bin/pull.js
   languageName: unknown
   linkType: soft
 

@@ -58,6 +58,7 @@
 		"verify:story-classes": "node scripts/verify/story-classes.mjs",
 		"verify:story-computed": "node scripts/verify/story-computed.mjs",
 		"visual-regression": "visual-regression",
+		"visual-regression-pull": "visual-regression-pull",
 		"visual-regression-update": "visual-regression --update-snapshots"
 	},
 	"dependencies": {
