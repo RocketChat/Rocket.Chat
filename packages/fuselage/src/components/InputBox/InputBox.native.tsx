@@ -1,9 +1,8 @@
 import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import { styled, Text, TextField, View } from '../../primitives';
+import { Pressable, styled, Text, TextField, View } from '../../primitives';
 import type { InputBoxContract } from './InputBox.contract';
 
 export type InputBoxProps = InputBoxContract & {
@@ -54,6 +53,10 @@ const InputAddonFrame = styled(View, {
 	},
 });
 
+const InputAddonAction = styled(View, {
+	hitSlop: 8,
+});
+
 type PressableAddon = { onClick?: () => void; onPress?: () => void };
 
 const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
@@ -68,8 +71,8 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 	}
 
 	return (
-		<Pressable accessibilityRole='button' hitSlop={8} onPress={handlers.onPress}>
-			{addon}
+		<Pressable press={{ role: 'button', onPress: () => handlers.onPress?.() }} frame>
+			<InputAddonAction>{addon}</InputAddonAction>
 		</Pressable>
 	);
 };
