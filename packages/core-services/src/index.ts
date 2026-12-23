@@ -71,6 +71,7 @@ import type {
 } from './types/IUploadService';
 import type { IUserService } from './types/IUserService';
 import type { AnnouncedRemoteMemberships, IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
+import type { IWorkflowRuntimeService, WorkflowRun, WorkflowRunStatus } from './types/IWorkflowRuntimeService';
 import type { IXMPPServerService } from './types/IXMPPServerService';
 
 export type { AppStatusReport } from './types/IAppsEngineService';
@@ -195,6 +196,9 @@ export type {
 	IImportService,
 	IOmnichannelAnalyticsService,
 	IUserService,
+	IWorkflowRuntimeService,
+	WorkflowRun,
+	WorkflowRunStatus,
 };
 export { proxify };
 
@@ -234,6 +238,7 @@ export const Import = proxify<IImportService>('import');
 export const OmnichannelAnalytics = proxify<IOmnichannelAnalyticsService>('omnichannel-analytics');
 export const User = proxify<IUserService>('user');
 export const Push = proxify<IPushService>('push');
+export const WorkflowRuntime = proxify<IWorkflowRuntimeService>('workflow-runtime');
 
 // Calls without wait. Means that the service is optional and the result may be an error
 // of service/method not available

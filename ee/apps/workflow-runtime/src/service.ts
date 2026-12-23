@@ -6,26 +6,34 @@ import { startTracing } from '@rocket.chat/tracing';
 import polka from 'polka';
 
 import { loadConfig } from './config';
+import type { Config } from './config';
+import { createMastra, createStorage } from './mastra';
+import { WorkflowRuntimeService } from './WorkflowRuntimeService';
 
 const PORT = process.env.PORT || 3041;
+const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 
 const logger = new Logger('WorkflowRuntime');
 
 void (async () => {
+	let config: Config;
 	try {
-		loadConfig(process.env);
+		config = loadConfig(process.env);
 	} catch (err) {
 		logger.fatal({ msg: 'Failed to load the config', err });
 		process.exit(1);
 	}
 
-	const { client } = await getConnection();
+	const { client, db } = await getConnection();
 
 	startTracing({ service: 'workflow-runtime', db: client });
 
 	registerServiceModels();
 
 	api.setBroker(startBroker());
+
+	const storage = createStorage({ url: MONGO_URL, dbName: db.databaseName });
+	api.registerService(new WorkflowRuntimeService(createMastra(config, storage, {})));
 
 	await api.start();
 
