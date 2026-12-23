@@ -128,15 +128,17 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 			return;
 		}
 
-		const optionIndex = options.findIndex(({ trigger, matchSelectorRegex, triggerAnywhere, triggerLength }) => {
+		const optionIndex = options.findIndex(({ trigger, matchSelectorRegex, triggerAnywhere, triggerLength, shouldOpen }) => {
 			const selector =
-				matchSelectorRegex ?? (triggerAnywhere ? new RegExp(`(?:^|\\s)(${trigger})[^\\s]*$`) : new RegExp(`(?:^)(${trigger})[^\\s]*$`));
-			const result = selector.test(value);
-			if (!triggerLength || !result) {
-				return result;
+				matchSelectorRegex ?? (triggerAnywhere ? new RegExp(`(?:^|\\s)(${trigger})([^\\s]*$)`) : new RegExp(`(?:^)(${trigger})([^\\s]*$)`));
+			const match = value.match(selector);
+			if (!match) {
+				return false;
 			}
-			const filter = value.match(selector);
-			return filter && triggerLength < filter[0].length;
+			if (triggerLength && !(triggerLength < match[0].length)) {
+				return false;
+			}
+			return shouldOpen ? shouldOpen(match[2] ?? '') : true;
 		});
 		setOptionIndex(optionIndex);
 		const option = options[optionIndex];

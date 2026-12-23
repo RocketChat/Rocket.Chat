@@ -37,9 +37,18 @@ const getToneRegexes = () => {
 	return [exactFinalTone, colorBlind, seeColor];
 };
 
-// Prevent ASCII emoticons such as `:-D`, `:-DD`, `:-P`, and `:-)` from opening the emoji popup
-// while keeping `:-1:` and hyphen-leading custom emoji shortcodes such as `:-dog`, `:-Dog`, `:-DOG`, and `:-dog:`
-const EMOJI_MATCH_SELECTOR_REGEX = /(?:^|\s)(:)((?:[^-\s]|-(?:\d|[\p{L}\d_-]+:|(?!(?:(\p{L})\3+|-+)$)[\p{L}\d_-]{2,}))[^\s]*)$/u;
+// Only open the emoji popup for `:-` inputs when a matching shortcode prefix exists in `emoji.list`
+const shouldOpenEmojiPopup = (filter: string) => {
+	if (!filter.startsWith('-')) {
+		return true;
+	}
+	if (filter.length === 1) {
+		return false;
+	}
+
+	const key = `:${filter}`.toLowerCase();
+	return Object.keys(emoji.list).some((id) => id.toLowerCase().startsWith(key));
+};
 
 const matchesEmojiSuggestion = (id: string, key: string, filterRegex: RegExp, [exactFinalTone, colorBlind, seeColor]: RegExp[]) => {
 	// Require a prefix match for `:-` filters so emoticons do not match mid-word hyphens like `:fleur-de-lis:`
@@ -228,7 +237,7 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					prefix: '',
 					title: t('Emoji'),
 					triggerLength: 2,
-					matchSelectorRegex: EMOJI_MATCH_SELECTOR_REGEX,
+					shouldOpen: shouldOpenEmojiPopup,
 					getItemsFromLocal: async (filter: string) => {
 						const toneRegexes = getToneRegexes();
 
