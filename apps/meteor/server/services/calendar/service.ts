@@ -488,13 +488,22 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			await Presence.endActiveState(uid, this.name);
 			return;
 		}
-		await Presence.setActiveState(uid, {
-			statusDefault: UserStatus.BUSY,
-			statusText: i18n.t('Presence_status_outlook_in_a_meeting', { lng }),
-			statusSource: 'external',
-			statusExpiresAt,
-			statusId: this.name,
-		});
+		try {
+			await Presence.setActiveState(uid, {
+				statusDefault: UserStatus.BUSY,
+				statusText: i18n.t('Presence_status_outlook_in_a_meeting', { lng }),
+				statusSource: 'external',
+				statusExpiresAt,
+				statusId: this.name,
+			});
+		} catch (err) {
+			// The remaining events may also end between the guard above and the presence
+			// validation; that rejection means the claim should end, not fail the write.
+			if (statusExpiresAt > new Date()) {
+				throw err;
+			}
+			await Presence.endActiveState(uid, this.name);
+		}
 	}
 
 	private async sendCurrentNotifications(date: Date): Promise<void> {
