@@ -5,7 +5,12 @@ import type { SearchIndexCrawler, SyncMessagesRateLimit } from './searchIndexCra
 import { isSearchIndexFullError } from './searchIndexWriter';
 
 /** An encrypted room to index, with the time of its last message: the most recent rooms are indexed first. */
-export type SearchIndexRoom = { rid: string; lastActivityAt: number };
+export type SearchIndexRoom = {
+	rid: string;
+	lastActivityAt: number;
+	/** A room whose encryption was turned off keeps its rows current with its catch-up, and reads no more history. */
+	catchUpOnly?: true;
+};
 
 export type SearchIndexProgress = {
 	status: 'stopped' | 'indexing' | 'backing-off' | 'done';
@@ -68,8 +73,12 @@ export type SearchIndexScheduler = {
 	retryPendingDecrypt(rid: string): void;
 	/** Keeps a live message that failed to decrypt (room key missing) for the retry of its room. */
 	addPendingDecrypt(message: IMessage): void;
-	/** Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove. */
-	removeRoom(rid: string): Promise<void>;
+	/**
+	 * Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove.
+	 * `absent` tells that the room was not in the room list when its removal started: if it is listed again, the user chose or
+	 * joined it again, and its history is indexed again.
+	 */
+	removeRoom(rid: string, options?: { absent?: boolean }): Promise<void>;
 	getProgress(): SearchIndexProgress;
 	/** True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request. */
 	isCaughtUp(): boolean;
@@ -205,6 +214,8 @@ export const createSearchIndexScheduler = ({
 	const seenActivity = new Map<string, number>();
 	/** Removed rooms that were then absent from the room list: when one comes back, the user joined it again. */
 	const absentAfterRemoval = new Set<string>();
+	/** Rooms whose rows are not removed yet: they do not come back before that, as the removal also takes new rows and the state. */
+	const removing = new Set<string>();
 	const activityPending = new Map<string, number>();
 	/** Rooms whose catch-up a reconnect asked for in the activity queue: the rooms are not caught up until it runs. */
 	const reconnectCatchUp = new Set<string>();
@@ -236,7 +247,7 @@ export const createSearchIndexScheduler = ({
 		return {
 			status,
 			rooms: current.length,
-			roomsDone: current.filter(({ rid }) => backfillDone.get(rid) === true).length,
+			roomsDone: current.filter(({ rid, catchUpOnly }) => catchUpOnly || backfillDone.get(rid) === true).length,
 			roomsSkipped: current.filter(({ rid }) => skippedRooms.has(rid)).length,
 			indexed,
 			pendingDecrypt: crawler.countPendingDecrypt(new Set(current.map(({ rid }) => rid))),
@@ -313,6 +324,7 @@ export const createSearchIndexScheduler = ({
 		const listed = getRooms();
 		const present = new Set(listed.map(({ rid }) => rid));
 		for (const rid of removedRooms) {
+			if (removing.has(rid) && present.has(rid)) continue;
 			if (!present.has(rid)) {
 				absentAfterRemoval.add(rid);
 			} else if (absentAfterRemoval.has(rid)) {
@@ -343,7 +355,7 @@ export const createSearchIndexScheduler = ({
 			catchUpPending.delete(rid);
 		}
 
-		const backfill = active.filter(({ rid }) => backfillDone.get(rid) === false);
+		const backfill = active.filter(({ rid, catchUpOnly }) => !catchUpOnly && backfillDone.get(rid) === false);
 
 		// A room with no lastUpdate has no backfill page yet: its first page starts now, so it covers the new activity.
 		if (!(lastJobFromActivity && backfill.length)) {
@@ -419,7 +431,17 @@ export const createSearchIndexScheduler = ({
 		return result.rateLimit;
 	};
 
-	const removeRoom = async (rid: string) => {
+	const removeRoomWhenIdle = async (rid: string, options?: { absent?: boolean }) => {
+		removing.add(rid);
+		try {
+			await inFlight;
+			await removeRoom(rid, options);
+		} finally {
+			removing.delete(rid);
+		}
+	};
+
+	const removeRoom = async (rid: string, { absent = false }: { absent?: boolean } = {}) => {
 		removedRooms.add(rid);
 		catchUpPending.delete(rid);
 		catchUpAfterBackfill.delete(rid);
@@ -431,7 +453,7 @@ export const createSearchIndexScheduler = ({
 		reconnectCatchUp.delete(rid);
 		focusOrder = focusOrder.filter((focused) => focused !== rid);
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
-		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
+		if (absent || !getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
 		crawler.forgetRoom(rid);
 		try {
 			await backend.removeRoom(rid);
@@ -468,7 +490,7 @@ export const createSearchIndexScheduler = ({
 				return 0;
 			}
 			if (failure.kind === 'room-gone') {
-				await removeRoom(job.rid);
+				await removeRoomWhenIdle(job.rid);
 			} else {
 				onError(error);
 				skippedRooms.add(job.rid);
@@ -647,12 +669,16 @@ export const createSearchIndexScheduler = ({
 			publish();
 		},
 
-		async removeRoom(rid) {
+		async removeRoom(rid, options) {
 			removedRooms.add(rid);
 			keyArrived.delete(rid);
 			if (retryJob?.rid === rid) retryJob = undefined;
-			await inFlight;
-			await removeRoom(rid);
+			await removeRoomWhenIdle(rid, options);
+			// The room can be listed again while its rows went: it does not wait for the next refresh.
+			if (started) {
+				refreshRooms();
+				wake();
+			}
 			publish();
 		},
 

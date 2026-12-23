@@ -182,6 +182,10 @@ from `chat.syncMessages`, page by page, like the Seshat crawler. It has two kind
   history) or the message limit. A message is never sent after its last update, so no older page holds a message
   inside the depth limit.
 
+A chosen room whose encryption was turned off keeps its index rows, and the search still finds them. That room gets
+its catch-up only, so a message deleted in it leaves the index. It gets no backfill, and its new messages are plain text,
+which the index does not take.
+
 The crawler saves the room state only after the page is decrypted and the writer flushed it. An interrupted page is
 read again, never skipped.
 
@@ -199,7 +203,9 @@ key. The page is read again after the key arrives, also after a restart. At last
 indexes their pages as they are, because the key may never come: a key of the room's history can be lost. The messages that
 do not decrypt stay pending in memory, up to a limit, and the crawler tries them again when the room key arrives. When
 the room has its current key and a message still fails, that message needs an old key that does not come back. The
-crawler then saves the progress, so the next login does not read that history again.
+crawler then saves the progress, so the next login does not read that history again. A page where only some messages
+decrypt does not wait for the key. But while the room has no key, the crawler does not save the progress past that page,
+so a restart reads it again.
 
 ## The scheduler
 

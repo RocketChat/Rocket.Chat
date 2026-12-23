@@ -694,7 +694,7 @@ describe('E2E client and the local search index', () => {
 		await e2e.stopClient();
 	});
 
-	it('keeps the name of a chosen room after its encryption was turned off, and does not crawl that room', async () => {
+	it('keeps the name of a chosen room after its encryption was turned off, and only catches that room up', async () => {
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
@@ -706,7 +706,7 @@ describe('E2E client and the local search index', () => {
 		await becomeReady();
 
 		expect(bridge.setRoomNames).toHaveBeenLastCalledWith([{ rid: 'r1', name: 'Secret' }]);
-		expect(e2eSearchIndexRuntime.getProgress()?.rooms).toBe(0);
+		expect(e2eSearchIndexRuntime.getProgress()).toMatchObject({ rooms: 1, roomsDone: 1 });
 
 		await e2e.stopClient();
 	});
