@@ -74,7 +74,7 @@ const readyStates = new Set(['READY', 'SAVE_PASSWORD']);
 /** E2EE is off in these states. `stopClient` (logout) ends in `DISABLED`. Key loading in between keeps the index. */
 const stoppedStates = new Set(['DISABLED', 'NOT_STARTED', 'ERROR']);
 
-const backendMethods = [...searchIndexMethods, 'close'] as const;
+const backendMethods = [...searchIndexMethods, 'close', 'searchRecentPage'] as const;
 
 /** The settings members, which the settings store calls on the backend itself. */
 type SettingsMethod = 'getSettings' | 'onSettingsChange' | 'indexRoom' | 'setRoomNames' | 'openSettings';

@@ -558,6 +558,31 @@ describe('createSearchIndexSession backend of one open', () => {
 		expect(backend.listRooms).toHaveBeenCalledTimes(1);
 	});
 
+	it('forwards the cursor paging of the index when the desktop app offers it', async () => {
+		const backend = createBackend();
+		backend.searchRecentPage = jest.fn(async () => ({ hits: [] }));
+		const { source, setState } = createSource(privateKey);
+		const session = createSearchIndexSession(source, { getBackend: () => backend });
+
+		setState('READY');
+		await session.whenSettled();
+		await session.getActiveBackend()?.searchRecentPage?.({ text: 'needle' });
+
+		expect(backend.searchRecentPage).toHaveBeenCalledWith({ text: 'needle' });
+	});
+
+	it('leaves out the cursor paging when the desktop app does not offer it', async () => {
+		const backend = createBackend();
+		const { source, setState } = createSource(privateKey);
+		const session = createSearchIndexSession(source, { getBackend: () => backend });
+
+		setState('READY');
+		await session.whenSettled();
+
+		expect(session.getActiveBackend()).toBeDefined();
+		expect(session.getActiveBackend()?.searchRecentPage).toBeUndefined();
+	});
+
 	it('gives each open its own backend, also when the backend is one shared object', async () => {
 		const backend = createBackend();
 		const { source, setState } = createSource(privateKey);

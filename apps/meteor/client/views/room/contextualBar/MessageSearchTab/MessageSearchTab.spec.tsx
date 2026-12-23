@@ -201,6 +201,7 @@ describe('MessageSearchTab local search', () => {
 			message('mine2', 'u-self', new Date(2025, 5, 1), 'second note'),
 		]);
 		jest.spyOn(backend, 'search');
+		jest.spyOn(backend, 'searchRecentPage');
 		mockBackend = backend;
 	});
 
@@ -221,10 +222,9 @@ describe('MessageSearchTab local search', () => {
 		expect(hits.map((hit) => hit.textContent)).toEqual([expect.stringContaining('second note'), expect.stringContaining('first <note>')]);
 		expect(screen.queryByText('old note')).not.toBeInTheDocument();
 		expect(screen.queryByText('from bob')).not.toBeInTheDocument();
-		expect(mockBackend?.search).toHaveBeenLastCalledWith({
+		expect(mockBackend?.searchRecentPage).toHaveBeenLastCalledWith({
 			text: '',
 			rid: 'r1',
-			order: 'recent',
 			limit: 10,
 			uid: 'u-self',
 			from: Date.UTC(2025, 0, 2) + 3 * 60 * 60 * 1000,
@@ -380,7 +380,7 @@ describe('MessageSearchTab local search', () => {
 	});
 
 	it('ends the loading state when the local index refuses the search', async () => {
-		const search = jest.mocked(mockBackend?.search);
+		const search = jest.mocked(mockBackend?.searchRecentPage);
 		search?.mockRejectedValue(new Error('query.text has more than 16 words'));
 		renderTab();
 
@@ -407,6 +407,7 @@ describe('MessageSearchTab local search', () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		expect(mockBackend?.search).not.toHaveBeenCalled();
+		expect(mockBackend?.searchRecentPage).not.toHaveBeenCalled();
 		expect(screen.queryByRole('button', { name: /note/ })).not.toBeInTheDocument();
 	});
 

@@ -88,6 +88,19 @@ export type E2EESearchHit = {
 	snippet: string;
 };
 
+export type E2EESearchRecentCursor = { ts: number; id: string };
+
+/** A newest-first query that starts after `cursor`, so hits that share a timestamp continue on the next page. */
+export type E2EESearchRecentQuery = Omit<E2EESearchQuery, 'order'> & {
+	cursor?: E2EESearchRecentCursor;
+};
+
+/** `nextCursor` is set only when the index has more hits after this page. */
+export type E2EESearchRecentPage = {
+	hits: E2EESearchHit[];
+	nextCursor?: E2EESearchRecentCursor;
+};
+
 export type E2EESearchRoomState = {
 	lastUpdate?: number;
 	backfillCursor?: string;
@@ -163,6 +176,8 @@ export interface ISearchIndexBackend {
 	/** The rooms that have rows in the index, sorted. */
 	listRooms(): Promise<string[]>;
 	search(query: E2EESearchQuery): Promise<E2EESearchHit[]>;
+	/** Reads the newest hits one page after another. Desktop versions without it page only by time. */
+	searchRecentPage?(query: E2EESearchRecentQuery): Promise<E2EESearchRecentPage>;
 	getRoomState(rid: string): Promise<E2EESearchRoomState | undefined>;
 	setRoomState(rid: string, state: E2EESearchRoomState): Promise<void>;
 	/** The size of the open index. The web client does not call it. */

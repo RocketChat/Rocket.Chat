@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
-// A stopped run (a full index) leaves rooms as incomplete as a running one: the user must not read the results as complete.
+// A stopped run (a full index) or a finished run with skipped rooms leaves rooms incomplete: the user must not read the results as complete.
 const hasRoomsLeft = (progress: E2EESearchProgress | undefined): progress is E2EESearchProgress =>
-	!!progress && progress.status !== 'done' && progress.roomsDone < progress.rooms;
+	!!progress && progress.roomsDone < progress.rooms;
 
 export type LocalSearchIndexStatusProps = {
 	progress: E2EESearchProgress | undefined;
@@ -51,7 +51,9 @@ const LocalSearchIndexStatus = ({ progress, coverage }: LocalSearchIndexStatusPr
 				<Text role='status' fontScale='c1' color='hint' data-qa='local-search-index-progress'>
 					{coverage.since === undefined
 						? t('E2E_Local_Search_Room_Not_Indexed_Yet')
-						: t('E2E_Local_Search_Room_Indexed_Since', { date: formatDateAndTime(coverage.since) })}
+						: t(progress.status === 'done' ? 'E2E_Local_Search_Room_Incomplete_Since' : 'E2E_Local_Search_Room_Indexed_Since', {
+								date: formatDateAndTime(coverage.since),
+							})}
 				</Text>
 			)}
 		</LocalSearchIndexStatusPanel>

@@ -188,27 +188,27 @@ describe('E2EESearchProvider', () => {
 		it('searches the open index, and finds the user of a `from:` filter in the data that the client has loaded', async () => {
 			const backend = createFakeSearchIndexBackend();
 			await backend.open({ userId: 'u-self' });
-			jest.spyOn(backend, 'search');
+			jest.spyOn(backend, 'searchRecentPage');
 			mockHost.backend = backend;
 			mockHost.users = [{ _id: 'u-bob', username: 'bob' }];
 			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
 
 			await result.current?.search({ searchText: 'from:bob', rid: 'r1', limit: 10 });
 
-			expect(backend.search).toHaveBeenCalledWith(expect.objectContaining({ rid: 'r1', uid: 'u-bob' }));
+			expect(backend.searchRecentPage).toHaveBeenCalledWith(expect.objectContaining({ rid: 'r1', uid: 'u-bob' }));
 		});
 
 		it('finds the user of a `from:` filter in the messages of the room when the user is not loaded', async () => {
 			const backend = createFakeSearchIndexBackend();
 			await backend.open({ userId: 'u-self' });
-			jest.spyOn(backend, 'search');
+			jest.spyOn(backend, 'searchRecentPage');
 			mockHost.backend = backend;
 			mockHost.messages.set('m1', { _id: 'm1', rid: 'r1', u: { _id: 'u-carol', username: 'Carol' } });
 			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
 
 			await result.current?.search({ searchText: 'from:carol', rid: 'r1', limit: 10 });
 
-			expect(backend.search).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u-carol' }));
+			expect(backend.searchRecentPage).toHaveBeenCalledWith(expect.objectContaining({ uid: 'u-carol' }));
 		});
 
 		it('reads the coverage of a room from its backfill state', async () => {
