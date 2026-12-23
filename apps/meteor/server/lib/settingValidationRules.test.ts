@@ -1,7 +1,6 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 import { registerSettingSchema } from '../settings/functions/settingSchemas';
@@ -16,14 +15,8 @@ const settingsGetMock = sinon.stub();
 const settingsGetSettingMock = sinon.stub();
 const loggerErrorMock = sinon.stub();
 
-const { validateSettingRules, SettingValidationError } = p.noCallThru().load('./settingValidationRules.ts', {
-	'@rocket.chat/logger': {
-		Logger: class {
-			error = loggerErrorMock;
-		},
-	},
-	'../settings': { settings: { get: settingsGetMock, getSetting: settingsGetSettingMock } },
-});
+let validateSettingRules: any;
+let SettingValidationError: any;
 
 const validationBySettingId: Record<string, unknown> = {
 	Accounts_Password_Policy_MinLength: [positiveOrDisabled(), notGreaterThanSetting('Accounts_Password_Policy_MaxLength')],
@@ -31,6 +24,20 @@ const validationBySettingId: Record<string, unknown> = {
 };
 
 describe('validateSettingRules', () => {
+	before(async () => {
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					error = loggerErrorMock;
+				},
+			},
+		});
+		mock.module('../settings', { exports: { settings: { get: settingsGetMock, getSetting: settingsGetSettingMock } } });
+		({ validateSettingRules, SettingValidationError } = await import('./settingValidationRules'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsGetMock.reset();
 		settingsGetSettingMock.reset();
@@ -50,12 +57,12 @@ describe('validateSettingRules', () => {
 			validation: JSON.stringify([{ type: 'cron' }]),
 		});
 
-		for (const value of ['0 0 * * *', '*/5 1-5 * * 1,3', '0 2 * * MON-FRI', '0 0 1 JAN *', '0 */30 * * * *']) {
+		['0 0 * * *', '*/5 1-5 * * 1,3', '0 2 * * MON-FRI', '0 0 1 JAN *', '0 */30 * * * *'].forEach((value) => {
 			expect(() => validateSettingRules([{ _id: 'Cron_Setting', value }])).to.not.throw();
-		}
-		for (const value of ['', 'invalid', '60 * * * *', '60 * * * * *', '0 0 * * 7']) {
+		});
+		['', 'invalid', '60 * * * *', '60 * * * * *', '0 0 * * 7'].forEach((value) => {
 			expect(() => validateSettingRules([{ _id: 'Cron_Setting', value }])).to.throw('Cron_Setting_Invalid');
-		}
+		});
 	});
 
 	it('rejects an invalid cron when a batch contains the same setting twice', () => {
@@ -212,11 +219,11 @@ describe('validateSettingRules', () => {
 			'[{"query":{"value":{"$gte":1}},"appliesWhen":{"_id":"Gate"}}]',
 		];
 
-		for (const validation of malformed) {
+		malformed.forEach((validation) => {
 			settingsGetSettingMock.withArgs('Malformed_Setting').returns({ _id: 'Malformed_Setting', type: 'int', validation });
 
 			expect(() => validateSettingRules([{ _id: 'Malformed_Setting', value: 0 }]), validation).to.not.throw();
-		}
+		});
 	});
 
 	it('does not enforce the value type, leaving those checks to each save path', () => {

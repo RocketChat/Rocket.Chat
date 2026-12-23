@@ -2,8 +2,8 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { isDiscussion, isPrivateRoom, isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 import { useAllPermissions, usePermission } from '@rocket.chat/ui-contexts';
 
-import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 import { useIsABACAvailable } from '../../admin/ABAC/hooks/useIsABACAvailable';
+import { useIsRoomAbacLocked } from './useIsRoomAbacLocked';
 
 const ABAC_ADMIN_PERMISSIONS = ['abac-management', 'manage-abac-admin-rooms'];
 

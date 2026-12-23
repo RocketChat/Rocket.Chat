@@ -1,7 +1,7 @@
 import type { AppPricingPlan } from '@rocket.chat/core-typings';
 
-import { formatPrice } from './formatPrice';
 import { t } from '../../../../lib/i18n';
+import { formatPrice } from './formatPrice';
 
 export const formatPricingPlan = ({ strategy, price, tiers = [], trialDays }: AppPricingPlan): string => {
 	const { perUnit = false } = (Array.isArray(tiers) && tiers.find((tier) => tier.price === price)) || {};

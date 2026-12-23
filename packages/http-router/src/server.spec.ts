@@ -2,8 +2,8 @@ import { Agent } from 'node:http';
 
 import request from 'supertest';
 
-import { Router } from './Router';
 import { nodeHandler } from './middlewares/nodeHandler';
+import { Router } from './Router';
 import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp, mountRouter } from './server';
 import type { HttpBindings } from './server';
 

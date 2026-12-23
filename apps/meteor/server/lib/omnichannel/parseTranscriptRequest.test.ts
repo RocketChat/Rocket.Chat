@@ -1,8 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const modelsMock = {
@@ -18,11 +17,16 @@ const settingsGetMock = {
 	get: sinon.stub(),
 };
 
-const { parseTranscriptRequest } = p.noCallThru().load('./parseTranscriptRequest', {
-	'../../settings': { settings: settingsGetMock },
-});
+let parseTranscriptRequest: any;
 
 describe('parseTranscriptRequest', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: settingsGetMock } });
+		({ parseTranscriptRequest } = await import('./parseTranscriptRequest'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('LivechatVisitors', modelsMock.LivechatVisitors);

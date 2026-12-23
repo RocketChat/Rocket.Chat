@@ -1,5 +1,34 @@
 # @rocket.chat/xmpp-server
 
+## 0.3.0-rc.0
+
+### Minor Changes
+
+- ([#44305](https://github.com/RocketChat/Rocket.Chat/pull/44305)) Adds typing indicators to native XMPP federation, as XEP-0085 chat states. Rocket.Chat users and XMPP users now see each other typing in DMs, in the XMPP rooms the workspace hosts, and in rooms on remote XMPP servers. An indicator clears when the message arrives, when the user stops typing, or after 30 seconds without a new chat state. A contact who replies without chat states stops receiving them until their client sends one. Rocket.Chat users advertise chat states through service discovery and the entity capabilities on their presence, so that XMPP clients which check, such as Gajim, send theirs. The new **Exchange Typing Indicators** setting under **Administration → Settings → Federation → XMPP Server (Native)**, on by default, turns them off for the whole workspace in both directions; users cannot turn them off one by one.
+
+### Patch Changes
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#43829](https://github.com/RocketChat/Rocket.Chat/pull/43829)) Removes an XMPP occupant from a hosted room once they can no longer be reached: when a message to them comes back with a delivery error such as `recipient-unavailable` or `service-unavailable`, when they answer the room's presence with an error, or when their server cannot be connected to. The other occupants stop seeing them in the room. A connection that only closes because it was idle removes no one, and the occupant can join again.
+
+- ([#43871](https://github.com/RocketChat/Rocket.Chat/pull/43871)) Removes an XMPP occupant from a hosted room when a Rocket.Chat member joins under the same name, and tells them they were removed, instead of letting the member silently take their place. They stay a member of the room and can join again under another nick.
+
+- ([#43942](https://github.com/RocketChat/Rocket.Chat/pull/43942)) Fixes XMPP invitations that let a user on any accepted XMPP server add a local user to a room the workspace hosts, including a private group nobody added them to or one they were banned from, which also lifted the ban. An invitation naming a room on the workspace's own XMPP domains is now ignored, so only Rocket.Chat decides who joins the rooms it hosts. Invitations into rooms on other XMPP servers work as before.
+
+- ([#43307](https://github.com/RocketChat/Rocket.Chat/pull/43307)) Fixes how XMPP federation addresses local users. A user whose username holds a character an XMPP address cannot carry, such as `'`, `@` or a space, now sends from and is reached at their escaped address, as XEP-0106 defines. A user whose username looks like an XMPP address, as when a SAML or LDAP sync copies an email address into it, is no longer taken for an XMPP account. They can be added to any room, even with the XMPP server disabled, and can open DMs with XMPP users and join the rooms the workspace hosts. An XMPP account named like such a user is refused from the rooms the workspace hosts, so it can no longer join a private room through their membership, or remove them from a room by leaving it. A remote server can no longer address a remote user as if they were a local user, which let it store a DM between two remote users. A local user whose username has upper case is now reached when a remote server lowercases their address, as Openfire does. An XMPP address typed or received with upper case now names the same remote user, instead of creating a second one with its own DM.
+
+- ([#43946](https://github.com/RocketChat/Rocket.Chat/pull/43946)) Fixes the XMPP service running out of memory and stopping when a remote server floods it during server-to-server negotiation. Any host that could reach the server-to-server port could trigger this without an account, by claiming a domain it controls that the Domain Allow List accepts. With the list empty, which is the default, every domain is accepted. An outbound connection now holds at most 4 negotiation elements that were not asked for while it negotiates, and none once authenticated. One more closes it with `policy-violation`, and a domain verification closed this way fails. At most 64 domain verifications now run at once; a request past that fails without connecting to the claimed domain.
+
+- ([#43300](https://github.com/RocketChat/Rocket.Chat/pull/43300)) Fixes four problems in the native XMPP server's startup, connections, shutdown and settings. The server now starts when the license arrives while the XMPP service is still starting; before, it could stay down until the service restarted. A remote server whose XML declaration arrives in more than one piece no longer has its connection closed as malformed. A processing instruction whose name starts with `xml`, such as `<?xml-stylesheet?>`, is now refused rather than taken for the declaration. Messages already sent to remote servers are now delivered when the service stops instead of being lost. Changes to the Domain Allow List now take effect at once, without restarting the service. This restarts the listener and drops every open server-to-server connection, unless only the order, letter case or repetition of the entries changed.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 6c5a39f8653ab7103b67b890b119199697a84cb7, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, fbac094870e9b11e2806a7354b0496870a04260a, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 21c641fc23169830ff923a19268b1d896208a46d, 4d7af265bca4f32696003fce30f361e85ddc84c0]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/models@3.2.0-rc.0
+  - @rocket.chat/core-services@1.2.0-rc.0
+
+  </details>
+
 ## 0.2.2
 
 ### Patch Changes

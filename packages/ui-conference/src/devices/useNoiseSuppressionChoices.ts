@@ -1,8 +1,8 @@
 import type { DeviceMenuChoices } from '@rocket.chat/ui-media';
 import { useTranslation } from 'react-i18next';
 
-import { useNoiseSuppressionSelection } from './NoiseSuppressionContext';
-import { NOISE_METHOD_LABELS } from '../call/lib/mediaChoiceLabels';
+import { NOISE_METHOD_LABELS } from '../call/lib/mediaChoiceLabels.js';
+import { useNoiseSuppressionSelection } from './NoiseSuppressionContext.js';
 
 /** The microphone menu's noise cancellation section. */
 export const useNoiseSuppressionChoices = (): DeviceMenuChoices => {
@@ -12,6 +12,7 @@ export const useNoiseSuppressionChoices = (): DeviceMenuChoices => {
 	return {
 		title: t('Noise_cancellation'),
 		choices: methods.map((method) => ({
+			type: 'choice' as const,
 			id: method,
 			name: t(NOISE_METHOD_LABELS[method]),
 			note: method === 'rnnoise' ? t('Noise_cancellation_on_this_device') : undefined,

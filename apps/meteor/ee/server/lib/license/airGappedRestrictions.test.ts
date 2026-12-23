@@ -1,9 +1,8 @@
-import { afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { Emitter } from '@rocket.chat/emitter';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 let promises: Array<Promise<any>> = [];
@@ -44,25 +43,36 @@ const licenseMock = {
 	},
 };
 
-proxyquire.noCallThru().load('./airGappedRestrictions.ts', {
-	'@rocket.chat/license': {
-		AirGappedRestriction: airgappedRestrictionObj,
-		License: licenseMock,
-	},
-	'../../../../server/lib/notifyListener': {
-		notifyOnSettingChangedById: mocks.notifySetting,
-	},
-	'../../../../server/lib/i18n': {
-		i18n: {
-			t: mocks.i18n,
-		},
-	},
-	'../../../../server/lib/sendMessagesToAdmins': {
-		sendMessagesToAdmins: mocks.sendMessagesToAdmins,
-	},
-});
-
 describe('airgappedRestrictions', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', {
+			exports: {
+				AirGappedRestriction: airgappedRestrictionObj,
+				License: licenseMock,
+			},
+		});
+		mock.module('../../../../server/lib/notifyListener', {
+			exports: {
+				notifyOnSettingChangedById: mocks.notifySetting,
+			},
+		});
+		mock.module('../../../../server/lib/i18n', {
+			exports: {
+				i18n: {
+					t: mocks.i18n,
+				},
+			},
+		});
+		mock.module('../../../../server/lib/sendMessagesToAdmins', {
+			exports: {
+				sendMessagesToAdmins: mocks.sendMessagesToAdmins,
+			},
+		});
+		await import('./airGappedRestrictions');
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('ServerEvents', {
 			insertOne: () => undefined,

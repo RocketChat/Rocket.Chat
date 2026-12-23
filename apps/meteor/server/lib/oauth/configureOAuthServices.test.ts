@@ -1,7 +1,6 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
@@ -11,15 +10,9 @@ const routes = { get: sandbox.stub() };
 const authenticate = sandbox.stub();
 const loginCallback = sandbox.stub();
 const loginErrorCallback = sandbox.stub();
+const ensureServiceIdIndex = sandbox.stub();
 
-const { configureOAuthServices } = p.noCallThru().load('./configureOAuthServices.ts', {
-	'meteor/accounts-base': { Accounts: { updateOrCreateUserFromExternalService } },
-	'passport': { use: sandbox.stub(), unuse: sandbox.stub(), authenticate },
-	'./allowPassportOAuthMiddleware': { allowPassportOAuthMiddleware: () => sandbox.stub() },
-	'./passportOAuthCallback': { passportOAuthCallback: () => loginCallback, passportOAuthErrorCallback: () => loginErrorCallback },
-	'./removeOAuthRoutes': { removeOAuthRoutes: sandbox.stub() },
-	'../../configuration/configurePassport': { oAuthRouter: routes },
-});
+let configureOAuthServices: any;
 
 let verify: (...args: unknown[]) => Promise<unknown>;
 
@@ -32,6 +25,21 @@ class FakeStrategy {
 const settings = { get: () => 'https://chat.example.com/' };
 
 describe('configureOAuthServices', () => {
+	before(async () => {
+		mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
+		mock.module('passport', { exports: { default: { use: sandbox.stub(), unuse: sandbox.stub(), authenticate } } });
+		mock.module('./allowPassportOAuthMiddleware', { exports: { allowPassportOAuthMiddleware: () => sandbox.stub() } });
+		mock.module('./ensureServiceIdIndex', { exports: { ensureServiceIdIndex } });
+		mock.module('./passportOAuthCallback', {
+			exports: { passportOAuthCallback: () => loginCallback, passportOAuthErrorCallback: () => loginErrorCallback },
+		});
+		mock.module('./removeOAuthRoutes', { exports: { removeOAuthRoutes: sandbox.stub() } });
+		mock.module('../../configuration/configurePassport', { exports: { oAuthRouter: routes } });
+		({ configureOAuthServices } = await import('./configureOAuthServices'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 		configureOAuthServices(
@@ -55,5 +63,9 @@ describe('configureOAuthServices', () => {
 
 		expect(callbackRoute?.slice(-2)).to.deep.equal([loginCallback, loginErrorCallback]);
 		expect(authenticate.calledWithMatch('google', { failWithError: true, failureRedirect: 'https://chat.example.com/login' })).to.be.true;
+	});
+
+	it('should index the service id of every configured provider', () => {
+		expect(ensureServiceIdIndex.calledOnceWithExactly('google')).to.be.true;
 	});
 });

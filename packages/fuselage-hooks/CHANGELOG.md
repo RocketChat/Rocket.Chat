@@ -1,5 +1,29 @@
 # Change Log
 
+## 0.45.0-rc.0
+
+### Minor Changes
+
+- ([#43698](https://github.com/RocketChat/Rocket.Chat/pull/43698)) Ships only an ES module build. The CommonJS build and `dist/index.module.js` are gone: `dist/index.js` is now the ES module, and the package declares an `exports` map, so deep imports into `dist` no longer resolve. CommonJS consumers need a Node.js version that can `require()` ES modules (20.19 or 22.12 and later).
+
+- ([#44602](https://github.com/RocketChat/Rocket.Chat/pull/44602)) `useMergedRefs` runs the cleanup that a callback ref returns (React 19) when the element goes away, instead of dropping it.
+
+### Patch Changes
+
+- ([#43658](https://github.com/RocketChat/Rocket.Chat/pull/43658)) Fixes `useResizeObserver`, `useContentBoxSize`, `useBorderBoxSize` and `usePosition` throwing in runtimes without `ResizeObserver`, such as React Native. Where it does not exist, the size hooks skip observing and return their initial sizes, and `usePosition` no longer repositions when the anchor or target resizes.
+
+- ([#43839](https://github.com/RocketChat/Rocket.Chat/pull/43839)) Declares React 19 as the required peer version of the Fuselage packages:
+
+  - `@rocket.chat/fuselage` calls `use()` and reads `ref` as a regular prop instead of through `forwardRef`, so it doesn't work with React 18.
+  - `@rocket.chat/fuselage-forms` reads `ref` as a regular prop and builds on `@rocket.chat/fuselage`.
+  - `@rocket.chat/fuselage-toastbar` and `@rocket.chat/fuselage-ui-kit` build on `@rocket.chat/fuselage`.
+  - `@rocket.chat/fuselage-hooks` uses no React 19-only API, but takes the same range as the other packages, since it is only tested against React 19.
+
+- <details><summary>Updated dependencies [704b6bbb90ede761db95da99cb2fd56a918dc24d, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 7e088e1ee369bc2d755f330fe374013a08ce56d5]:</summary>
+  - @rocket.chat/fuselage-tokens@0.38.0-rc.0
+
+  </details>
+
 ## 0.44.1
 
 ### Patch Changes

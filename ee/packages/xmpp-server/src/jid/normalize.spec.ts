@@ -1,9 +1,9 @@
 import { InvalidJidError } from '../errors';
-import { isDomainAllowed, normalizeDomain, normalizeRoomJid, normalizeUserBareJid, withDomain } from './normalize';
+import { isDomainAllowed, normalizeDomain, normalizeRoomJid, normalizeUserBareJid, normalizeUserFullJid, withDomain } from './normalize';
 
 describe('normalizeUserBareJid', () => {
-	it('drops the resource and normalizes the domain only', () => {
-		expect(normalizeUserBareJid('Alice@Remote.TLD/phone')).toBe('Alice@remote.tld');
+	it('drops the resource and lowercases the localpart as well as the domain (addressing R3)', () => {
+		expect(normalizeUserBareJid('Alice@Remote.TLD/phone')).toBe('alice@remote.tld');
 	});
 
 	it('throws for a JID that names no user', () => {
@@ -11,6 +11,18 @@ describe('normalizeUserBareJid', () => {
 		expect(() => normalizeUserBareJid('@remote.tld')).toThrow(InvalidJidError);
 		expect(() => normalizeUserBareJid('a@b@remote.tld')).toThrow(InvalidJidError);
 		expect(() => normalizeUserBareJid('alice@')).toThrow(InvalidJidError);
+	});
+});
+
+describe('normalizeUserFullJid', () => {
+	it('lowercases the localpart and the domain but keeps the resource as it is (hosted-muc R22)', () => {
+		expect(normalizeUserFullJid('Alice@Remote.TLD/PC')).toBe('alice@remote.tld/PC');
+		expect(normalizeUserFullJid('Alice@Remote.TLD/x/y@z')).toBe('alice@remote.tld/x/y@z');
+		expect(normalizeUserFullJid('Alice@Remote.TLD')).toBe('alice@remote.tld');
+	});
+
+	it('throws for a JID that names no user', () => {
+		expect(() => normalizeUserFullJid('remote.tld/res')).toThrow(InvalidJidError);
 	});
 });
 

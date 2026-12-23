@@ -4,7 +4,6 @@ import { escapeHTML } from '@rocket.chat/tools';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import hljs from './hljs';
 import type { MarkdownOptions, ParsedMessage } from '../../tests/mocks/lib/markdown/markdown.mocks';
 import {
 	Markdown,
@@ -15,6 +14,7 @@ import {
 	createMarkdownNotificationRenderer,
 	markup,
 } from '../../tests/mocks/lib/markdown/markdown.mocks';
+import hljs from './hljs';
 
 const { bold, inlineCode, anchor, image, blockquote } = markup;
 

@@ -14,11 +14,17 @@ export type TlsConfig = {
 };
 
 export type MucJoinDecision =
-	{ allow: true; role?: 'moderator' | 'participant' } | { allow: false; reason: 'forbidden' | 'members-only' | 'banned' };
+	| { allow: true; role?: 'moderator' | 'participant' }
+	| { allow: false; reason: 'forbidden' | 'members-only' | 'banned' };
 
-export type MucDelegates = {
+export type XMPPServerDelegates = {
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
+	/**
+	 * Decides whether a remote user may read the disco#info of a local user (chat-states R6); both are bare JIDs.
+	 * Default: nobody may.
+	 */
+	authorizeUserDisco?: (params: { userJid: string; requesterJid: string }) => Promise<boolean>;
 };
 
 export const XMPP_SERVER_DEFAULTS = {
@@ -32,8 +38,9 @@ export const XMPP_SERVER_DEFAULTS = {
 	connectTimeoutMs: 15_000,
 	idleTimeoutMs: 10 * 60_000,
 	inboundAuthTimeoutMs: 60_000,
-	outboundQueueLimit: 256,
+	outboundQueueLimit: 2_000,
 	maxConcurrentDialbackVerifications: 64,
+	chatStatesEnabled: true,
 } as const;
 
 /** Inbound: advertise STARTTLS as required. Outbound: abort if the peer lacks STARTTLS. */
@@ -66,7 +73,9 @@ export type XMPPServerConfig = TlsRequirement & {
 	outboundQueueLimit?: number;
 	/** Dialback verifications running at once across the server; a request past it gets the error verdict. */
 	maxConcurrentDialbackVerifications?: number;
-	delegates?: MucDelegates;
+	/** Whether chat states are on when the server is created (chat-states R12). */
+	chatStatesEnabled?: boolean;
+	delegates?: XMPPServerDelegates;
 	logger?: Logger;
 };
 
@@ -76,7 +85,7 @@ export type ResolvedXMPPServerConfig = Required<
 	tls?: TlsConfig;
 	allowedDomains?: string[];
 	deniedDomains?: string[];
-	delegates: MucDelegates;
+	delegates: XMPPServerDelegates;
 	logger: Logger;
 	mucDomain: string;
 };
@@ -110,6 +119,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		outboundQueueLimit: config.outboundQueueLimit ?? XMPP_SERVER_DEFAULTS.outboundQueueLimit,
 		maxConcurrentDialbackVerifications:
 			config.maxConcurrentDialbackVerifications ?? XMPP_SERVER_DEFAULTS.maxConcurrentDialbackVerifications,
+		chatStatesEnabled: config.chatStatesEnabled ?? XMPP_SERVER_DEFAULTS.chatStatesEnabled,
 		delegates: config.delegates ?? {},
 		logger: config.logger ?? pino({ name: 'xmpp-server' }),
 	};

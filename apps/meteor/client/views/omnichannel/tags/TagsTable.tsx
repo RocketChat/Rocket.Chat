@@ -19,8 +19,8 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRemoveTag } from './useRemoveTag';
 import FilterByText from '../../../components/FilterByText';
+import { useRemoveTag } from './useRemoveTag';
 
 const TagsTable = () => {
 	const { t } = useTranslation();

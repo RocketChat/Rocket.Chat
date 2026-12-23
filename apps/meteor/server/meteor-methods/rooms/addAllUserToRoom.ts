@@ -1,4 +1,4 @@
-import { Message, ClientSafeError } from '@rocket.chat/core-services';
+import { Message, ClientSafeError, Room } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
@@ -39,7 +39,7 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 	}
 
 	await beforeAddUserToRoom(
-		users.map((u) => u.username!),
+		users.map((u) => u.username),
 		room,
 	);
 
@@ -51,7 +51,7 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 		}
 		await callbacks.run('beforeJoinRoom', user, room);
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(user);
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, user, {
+		const { insertedId } = await Room.addSubscription(room, user, {
 			ts: now,
 			open: true,
 			alert: true,
@@ -61,6 +61,7 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 			...autoTranslateConfig,
 			...getDefaultSubscriptionPref(user),
 		});
+
 		if (insertedId) {
 			void notifyOnSubscriptionChangedById(insertedId, 'inserted');
 		}

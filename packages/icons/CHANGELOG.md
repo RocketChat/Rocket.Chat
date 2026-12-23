@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.54.0-rc.0
+
+### Minor Changes
+
+- ([#44176](https://github.com/RocketChat/Rocket.Chat/pull/44176)) Adds the `magnifier-plus`, `magnifier-minus` and `arrows-outwards` icons
+
+- ([#44480](https://github.com/RocketChat/Rocket.Chat/pull/44480)) Adds the `pen-nib`, `rectangle`, `line` and `line-arrow` icons
+
 ## 0.53.0
 
 ### Minor Changes

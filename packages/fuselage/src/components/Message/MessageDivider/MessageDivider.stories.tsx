@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import MessageDivider from './MessageDivider';
 import { Box } from '../../Box';
+import MessageDivider from './MessageDivider';
 
 export default {
 	title: 'Message/MessageDivider',

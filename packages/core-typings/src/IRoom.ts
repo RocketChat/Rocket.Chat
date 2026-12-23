@@ -1,114 +1,141 @@
-import type { IAbacAttributeDefinition } from './IAbacAttribute';
+import * as z from 'zod';
+
+import { IAbacAttributeDefinitionSchema, type IAbacAttributeDefinition } from './IAbacAttribute';
 import type { ILivechatDepartment } from './ILivechatDepartment';
 import type { ILivechatPriority } from './ILivechatPriority';
 import type { ILivechatVisitor } from './ILivechatVisitor';
-import type { IMessage, MessageTypesValues } from './IMessage';
+import { IMessageSchema, MessageTypesValuesSchema, type IMessage } from './IMessage';
 import type { IOmnichannelServiceLevelAgreements } from './IOmnichannelServiceLevelAgreements';
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUser } from './IUser';
-import type { RoomType } from './RoomType';
-import type { Branded } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserSchema, type IUser } from './IUser';
+import { RoomTypeSchema } from './RoomType';
+import { TimestampSchema, type Branded } from './utils';
 
-export interface IRoom extends IRocketChatRecord {
-	t: RoomType;
-	name?: string;
-	fname?: string;
-	msgs: number;
-	default?: boolean;
-	broadcast?: boolean;
-	featured?: true;
-	announcement?: string;
-	joinCodeRequired?: boolean;
-	announcementDetails?: {
-		style?: string;
-	} | null;
-	encrypted?: boolean;
+/**
+ * How a room is federated over native XMPP; such a room never sets `federated` ([ADR 0006](../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
+ * A `host-muc` room's `muc` is `<room>@<mucSubdomain>.<domain>`.
+ */
+export const IRoomXMPPFederationSchema = z.discriminatedUnion('role', [
+	z.object({ version: z.literal(1), role: z.literal('dm'), origin: z.string(), with: z.string() }),
+	z.object({ version: z.literal(1), role: z.literal('host-muc'), origin: z.string(), muc: z.string() }),
+	z.object({ version: z.literal(1), role: z.literal('remote-muc'), origin: z.string(), muc: z.string() }),
+]);
+
+export type IRoomXMPPFederation = z.infer<typeof IRoomXMPPFederationSchema>;
+
+export const IRoomSchema = z.object({
+	...IRocketChatRecordSchema.shape,
+	t: RoomTypeSchema,
+	name: z.string().optional(),
+	fname: z.string().optional(),
+	msgs: z.number(),
+	default: z.boolean().optional(),
+	broadcast: z.boolean().optional(),
+	featured: z.literal(true).optional(),
+	announcement: z.string().optional(),
+	joinCodeRequired: z.boolean().optional(),
+	announcementDetails: z
+		.object({
+			style: z.string().optional(),
+		})
+		.nullable()
+		.optional(),
+	encrypted: z.boolean().optional(),
 	// The existence of an abac attribute definition indicates that ABAC is enabled for the room
-	abacAttributes?: IAbacAttributeDefinition[];
-	topic?: string;
+	abacAttributes: z.array(IAbacAttributeDefinitionSchema).optional(),
+	topic: z.string().optional(),
 
-	reactWhenReadOnly?: boolean;
+	reactWhenReadOnly: z.boolean().optional(),
 
 	// TODO: this boolean might be an accident
-	sysMes?: MessageTypesValues[] | boolean;
+	sysMes: z.union([z.array(MessageTypesValuesSchema), z.boolean()]).optional(),
 
-	u: Pick<IUser, '_id' | 'username' | 'name'>;
-	uids?: Array<string>;
+	get u() {
+		return IUserSchema.pick({ _id: true, username: true, name: true });
+	},
+	uids: z.array(z.string()).optional(),
 
-	lastMessage?: IMessage;
-	lm?: Date;
-	usersCount: number;
-	webRtcCallStartTime?: Date;
-	servedBy?: {
-		_id: string;
-	};
+	get lastMessage() {
+		return IMessageSchema.optional();
+	},
+	lm: TimestampSchema.optional(),
+	usersCount: z.number(),
+	webRtcCallStartTime: TimestampSchema.optional(),
+	servedBy: z
+		.object({
+			_id: z.string(),
+		})
+		.optional(),
 
-	prid?: string;
-	pmid?: string;
+	prid: z.string().optional(),
+	pmid: z.string().optional(),
 
-	avatarETag?: string;
+	avatarETag: z.string().optional(),
 
-	teamMain?: boolean;
-	teamId?: string;
-	teamDefault?: boolean;
-	open?: boolean;
+	teamMain: z.boolean().optional(),
+	teamId: z.string().optional(),
+	teamDefault: z.boolean().optional(),
+	open: z.boolean().optional(),
 
-	autoTranslateLanguage?: string;
-	autoTranslate?: boolean;
-	unread?: number;
-	alert?: boolean;
-	hideUnreadStatus?: boolean;
-	hideMentionStatus?: boolean;
+	autoTranslateLanguage: z.string().optional(),
+	autoTranslate: z.boolean().optional(),
+	unread: z.number().optional(),
+	alert: z.boolean().optional(),
+	hideUnreadStatus: z.boolean().optional(),
+	hideMentionStatus: z.boolean().optional(),
 
-	muted?: string[];
-	unmuted?: string[];
+	muted: z.array(z.string()).optional(),
+	unmuted: z.array(z.string()).optional(),
 
-	usernames?: string[];
-	ts?: Date;
+	usernames: z.array(z.string()).optional(),
+	ts: TimestampSchema.optional(),
 
-	cl?: boolean;
-	ro?: boolean;
-	favorite?: boolean;
-	archived?: boolean;
-	description?: string;
-	e2eKeyId?: string;
+	cl: z.boolean().optional(),
+	ro: z.boolean().optional(),
+	favorite: z.boolean().optional(),
+	archived: z.boolean().optional(),
+	description: z.string().optional(),
+	e2eKeyId: z.string().optional(),
 
 	/* @deprecated */
-	federated?: boolean;
-	xmppFederation?: IRoomXMPPFederation;
+	federated: z.boolean().optional(),
+	xmppFederation: IRoomXMPPFederationSchema.optional(),
 	/* @deprecated */
-	customFields?: Record<string, any>;
+	customFields: z.record(z.string(), z.any()).optional(),
 
-	usersWaitingForE2EKeys?: { userId: IUser['_id']; ts: Date }[];
+	usersWaitingForE2EKeys: z.array(z.object({ userId: z.string(), ts: TimestampSchema })).optional(),
 
 	/**
 	 * @deprecated Using `boolean` is deprecated. Use `number` instead.
 	 */
-	rolePrioritiesCreated?: number | boolean;
-}
+	rolePrioritiesCreated: z.union([z.number(), z.boolean()]).optional().meta({ deprecated: true }),
+});
 
-export type IDirectoryChannelResult = Pick<
-	IRoom,
-	| '_id'
-	| 't'
-	| 'usersCount'
-	| 'name'
-	| 'fname'
-	| 'description'
-	| 'topic'
-	| 'lastMessage'
-	| 'ts'
-	| 'archived'
-	| 'default'
-	| 'featured'
-	| 'prid'
-	| 'teamId'
-	| 'teamMain'
-	| 'federated'
-> & {
-	belongsTo?: string;
-	roomsCount?: number;
-};
+export type IRoom = z.infer<typeof IRoomSchema>;
+
+export const IDirectoryChannelResultSchema = IRoomSchema.pick({
+	_id: true,
+	t: true,
+	usersCount: true,
+	name: true,
+	fname: true,
+	description: true,
+	topic: true,
+	lastMessage: true,
+	ts: true,
+	archived: true,
+	default: true,
+	featured: true,
+	prid: true,
+	teamId: true,
+	teamMain: true,
+	federated: true,
+}).extend({
+	belongsTo: z.string().optional(),
+	roomsCount: z.number().optional(),
+});
+
+export type IDirectoryChannelResult = z.infer<typeof IDirectoryChannelResultSchema>;
 
 export const isRoomWithJoinCode = (room: Partial<IRoom>): room is IRoomWithJoinCode =>
 	'joinCodeRequired' in room && (room as any).joinCodeRequired === true;
@@ -136,17 +163,6 @@ export const isRoomFederated = (room: Partial<IRoom>): room is IRoomFederated =>
 
 export const isRoomNativeFederated = (room: Partial<IRoom>): room is IRoomNativeFederated =>
 	isRoomFederated(room) && 'federation' in room && room.federation !== undefined;
-
-type XMPPFederationRole<TRole extends string, TFields> = { version: 1; role: TRole; origin: string } & TFields;
-
-/**
- * How a room is federated over native XMPP; such a room never sets `federated` ([ADR 0006](../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
- * A `host-muc` room's `muc` is `<room>@<mucSubdomain>.<domain>`.
- */
-export type IRoomXMPPFederation =
-	| XMPPFederationRole<'dm', { with: string }>
-	| XMPPFederationRole<'host-muc', { muc: string }>
-	| XMPPFederationRole<'remote-muc', { muc: string }>;
 
 export interface IRoomXMPPFederated extends IRoom {
 	xmppFederation: IRoomXMPPFederation;
@@ -424,7 +440,39 @@ export type RoomAdminFieldsType =
 	| 'avatarETag'
 	| 'abacAttributes';
 
-export type IRoomAdmin = Pick<IRoom, RoomAdminFieldsType>;
+export const IRoomAdminSchema = IRoomSchema.pick({
+	_id: true,
+	prid: true,
+	fname: true,
+	name: true,
+	t: true,
+	cl: true,
+	u: true,
+	usernames: true,
+	ts: true,
+	usersCount: true,
+	muted: true,
+	unmuted: true,
+	ro: true,
+	default: true,
+	favorite: true,
+	featured: true,
+	reactWhenReadOnly: true,
+	topic: true,
+	msgs: true,
+	archived: true,
+	teamId: true,
+	teamMain: true,
+	announcement: true,
+	description: true,
+	customFields: true,
+	broadcast: true,
+	uids: true,
+	avatarETag: true,
+	abacAttributes: true,
+});
+
+export type IRoomAdmin = z.infer<typeof IRoomAdminSchema>;
 
 export type IRoomAbacRedaction = { abacAttributesRedacted?: boolean };
 

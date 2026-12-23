@@ -1,9 +1,9 @@
 import { BackgroundLayer } from '@rocket.chat/layout';
 
-import TitleCreateFirstMemberPage from './TitleCreateFirstMemberPage';
-import type { FormPageLayoutStyleProps } from '../../Types';
-import FormPageLayout from '../../common/FormPageLayout';
-import CreateFirstMemberForm, { type CreateFirstMemberFormProps } from '../../forms/CreateFirstMemberForm';
+import FormPageLayout from '../../common/FormPageLayout.js';
+import CreateFirstMemberForm, { type CreateFirstMemberFormProps } from '../../forms/CreateFirstMemberForm/index.js';
+import type { FormPageLayoutStyleProps } from '../../Types/index.js';
+import TitleCreateFirstMemberPage from './TitleCreateFirstMemberPage.js';
 
 export type CreateFirstMemberPageProps = CreateFirstMemberFormProps;
 

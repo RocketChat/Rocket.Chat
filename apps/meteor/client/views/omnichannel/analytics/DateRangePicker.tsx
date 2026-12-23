@@ -1,4 +1,4 @@
-import { Box, InputBox, Field, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
+import { InputBox, Field, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { endOfMonth } from 'date-fns/endOfMonth';
@@ -6,12 +6,16 @@ import { format } from 'date-fns/format';
 import { startOfMonth } from 'date-fns/startOfMonth';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
-import type { ComponentProps, ChangeEvent } from 'react';
-import { useState, useMemo, useEffect } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
+import { useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export type DateRangePickerProps = Omit<ComponentProps<typeof Box>, 'onChange'> & {
+import FieldRowAction from './layout/FieldRowAction';
+
+export type DateRangePickerProps = {
 	onChange(range: { start: string; end: string }): void;
+	/** Places the start and end fields; without it they render one after the other. */
+	children?: (fields: { start: ReactNode; end: ReactNode }) => ReactNode;
 };
 
 const formatToDateInput = (date: Date) => format(date, 'yyyy-MM-dd');
@@ -36,8 +40,10 @@ const getWeekRange = (daysToSubtractFromStart: number, daysToSubtractFromEnd: nu
 	};
 };
 
-const DateRangePicker = ({ onChange = () => undefined, ...props }: DateRangePickerProps) => {
+const DateRangePicker = ({ onChange = () => undefined, children }: DateRangePickerProps) => {
 	const { t } = useTranslation();
+	const startField = useId();
+	const endField = useId();
 	const todayDate = useMemo(() => getTodayDate(), []);
 	const [range, setRange] = useState({ start: todayDate, end: todayDate });
 
@@ -127,30 +133,36 @@ const DateRangePicker = ({ onChange = () => undefined, ...props }: DateRangePick
 		[handleRange, t],
 	);
 
+	const startDateField = (
+		<Field>
+			<FieldLabel htmlFor={startField}>{t('Start')}</FieldLabel>
+			<FieldRow>
+				<InputBox id={startField} type='date' onChange={handleStart} max={todayDate} value={start} />
+			</FieldRow>
+		</Field>
+	);
+
+	const endDateField = (
+		<Field>
+			<FieldLabel htmlFor={endField}>{t('End')}</FieldLabel>
+			<FieldRow>
+				<InputBox id={endField} type='date' onChange={handleEnd} min={start} max={todayDate} value={end} />
+				<FieldRowAction>
+					<GenericMenu title={t('Date_range_presets')} items={options} size='small' />
+				</FieldRowAction>
+			</FieldRow>
+		</Field>
+	);
+
+	if (children) {
+		return <>{children({ start: startDateField, end: endDateField })}</>;
+	}
+
 	return (
-		<Box {...props}>
-			<Box height='full' display='flex' flexDirection='row' gap={8}>
-				<Box flexGrow={1} width='full'>
-					<Field>
-						<FieldLabel>{t('Start')}</FieldLabel>
-						<FieldRow>
-							<InputBox type='date' onChange={handleStart} max={todayDate} value={start} />
-						</FieldRow>
-					</Field>
-				</Box>
-				<Box flexGrow={1} width='full'>
-					<Field>
-						<FieldLabel>{t('End')}</FieldLabel>
-						<FieldRow>
-							<InputBox type='date' onChange={handleEnd} min={start} max={todayDate} value={end} />
-							<Box marginInlineStart={8}>
-								<GenericMenu title={t('Date_range_presets')} items={options} size='small' />
-							</Box>
-						</FieldRow>
-					</Field>
-				</Box>
-			</Box>
-		</Box>
+		<>
+			{startDateField}
+			{endDateField}
+		</>
 	);
 };
 

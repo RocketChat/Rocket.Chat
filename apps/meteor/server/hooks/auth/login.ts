@@ -1,8 +1,8 @@
 import { Logger } from '@rocket.chat/logger';
 import { Accounts } from 'meteor/accounts-base';
 
-import type { ILoginAttempt } from '../../lib/auth/ILoginAttempt';
 import { isLoginAttempt } from '../../lib/auth/ILoginAttempt';
+import type { ILoginAttempt } from '../../lib/auth/ILoginAttempt';
 import { logFailedLoginAttempts } from '../../lib/auth/logLoginAttempts';
 import { saveFailedLoginAttempts, saveSuccessfulLogin } from '../../lib/auth/restrictLoginAttempts';
 import { callbacks } from '../../lib/callbacks';
@@ -18,7 +18,6 @@ Accounts.onLoginFailure(async (login: unknown) => {
 		return;
 	}
 
-	// do not save specific failed login attempts
 	if (
 		settings.get('Block_Multiple_Failed_Logins_Enabled') &&
 		login.error?.error &&

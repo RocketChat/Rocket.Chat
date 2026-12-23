@@ -1,5 +1,426 @@
 # @rocket.chat/meteor
 
+## 9.2.0-rc.0
+
+### Minor Changes
+
+- ([#44588](https://github.com/RocketChat/Rocket.Chat/pull/44588)) Adds the `POST /api/v1/smtp.test`, `server.restart`, `oembedCache.clear`, `ircConnection.reset` and `slackbridgeChannelLinks.remove` endpoints, which the admin settings buttons now call, and deprecates the `sendSMTPTestEmail`, `restart_server`, `OEmbedCacheCleanup`, `resetIrcConnection` and `removeSlackBridgeChannelLinks` realtime methods they replace, to be removed in 10.0.0. `POST /api/v1/settings/:_id` no longer accepts `{ execute: true }`: call the endpoint the setting names instead
+
+- ([#44079](https://github.com/RocketChat/Rocket.Chat/pull/44079)) Shows an "Archived" tag on archived rooms in the Directory and in a team's Channels list
+
+- ([#43556](https://github.com/RocketChat/Rocket.Chat/pull/43556)) Improves the audio player: it always shows elapsed and total time, keeps the speed control at a fixed width, no longer gives the download button primary weight, matches the 368px width of image and video attachments, shows loading and error states with a retry action, and draws short clips such as voice messages as a waveform, in the message and in the sidebar now playing card.
+
+- ([#43476](https://github.com/RocketChat/Rocket.Chat/pull/43476)) Previews new chat messages over the call while the call's chat is closed, so people in a call notice what others write. Each preview shows who sent it and what they said, goes away after a few seconds unless hovered or focused, and opens the chat at that message when clicked.
+
+- ([#44081](https://github.com/RocketChat/Rocket.Chat/pull/44081)) Compresses responses of 1 KB or more from the REST API, incoming webhooks, federation, `/theme.css`, the OAuth routes and the server's other routes with gzip or deflate when the client accepts it, under the same rules as the pages and files the server already compressed, such as leaving alone a request that sends `x-no-compression`.
+
+- ([#44076](https://github.com/RocketChat/Rocket.Chat/pull/44076)) Makes custom sidebar categories available on every workspace: creating and managing categories, moving rooms between them, reordering groups, and the unread options no longer require an Enterprise license
+
+- ([#43785](https://github.com/RocketChat/Rocket.Chat/pull/43785)) Adds search of end-to-end encrypted messages in the desktop app. The user turns it on for each device and chooses the rooms to index; the index stays on the device. A web browser keeps the current search.
+
+- ([#42724](https://github.com/RocketChat/Rocket.Chat/pull/42724)) Adds native video calls in Matrix-federated rooms: with `Federation_Service_MatrixRTC_Enabled` on, members of every homeserver in the room join the same call, each publishing on their own server's LiveKit, and Rocket.Chat and Element Call users see and hear each other, including raised hands and reactions
+
+- ([#43988](https://github.com/RocketChat/Rocket.Chat/pull/43988)) Lets the room image gallery move to newer images, not only older ones, when it is opened from an image that is not the latest. `rooms.images` accepts `direction: 'newer'` to list the images uploaded after `startingFromId`, oldest first.
+
+- ([#44065](https://github.com/RocketChat/Rocket.Chat/pull/44065)) Exposes intelligent search (`ai.search` and `ai.search.answer`) as MCP tools when the extended MCP API is enabled, so agents can find messages by meaning and get an answer written from them
+
+- ([#43823](https://github.com/RocketChat/Rocket.Chat/pull/43823)) Exposes `rooms.saveDraft` as an MCP tool when the extended MCP API is enabled, so agents can leave an unsent draft in a room or thread
+
+- ([#43788](https://github.com/RocketChat/Rocket.Chat/pull/43788)) Adds pinning to native video calls: pin any tile, a participant or a shared screen, to keep it as the large view, only for yourself
+
+- ([#44284](https://github.com/RocketChat/Rocket.Chat/pull/44284)) Adds audio to screen sharing in native video calls: the audio the browser's picker lets through is shared with the screen, and the sharer can mute it from their own screen
+
+- ([#44429](https://github.com/RocketChat/Rocket.Chat/pull/44429)) Adds drawing over a shared screen in native video calls: whoever shares can annotate their own screen with a pen, shapes and an eraser, and everyone in the call sees the drawing over that screen
+
+- ([#43783](https://github.com/RocketChat/Rocket.Chat/pull/43783)) Adds background effects to native video calls: blur at three strengths, preset pictures and pictures of your own, chosen in a backgrounds panel before joining or during the call, and remembered for your next call. While an effect is chosen, the camera never goes out without it unless you agree.
+
+- ([#44285](https://github.com/RocketChat/Rocket.Chat/pull/44285)) Adds keyboard shortcuts to the video conference window. In every call: show or hide the chat (`Ctrl + Alt + C`) and the participants (`Ctrl + Alt + P`). In calls that run in the window (LiveKit): mute or unmute the microphone (`Ctrl/⌘ + D`), turn the camera on or off (`Ctrl/⌘ + E`), raise or lower the hand (`Ctrl + Alt + H`), and push to talk by holding `Space` once it is turned on in the microphone menu. `Shift + ?` lists them in the window.
+
+- ([#44363](https://github.com/RocketChat/Rocket.Chat/pull/44363)) Bumps Meteor to 3.6.3 and the Node.js runtime in the Docker images to 26.15.0.
+
+- ([#44467](https://github.com/RocketChat/Rocket.Chat/pull/44467)) Redesigns the OAuth authorization page: it names the app asking for access, shows the signed-in account compactly, highlights the full-access warning as a callout and shows where the user will be redirected
+
+- ([#44258](https://github.com/RocketChat/Rocket.Chat/pull/44258)) Adds an Omnichannel section to the sidebar when the sidebar rail feature preview is on: it lists the agent's chats in the queue, in progress and on hold. Its header holds the Queue button and the "Turn on/off answer chats" toggle, which leave the rail. When the list is empty it says whether the agent is not taking chats, with a button to turn them on, or has no open chats. The rail item shows only when omnichannel is enabled.
+
+- ([#44504](https://github.com/RocketChat/Rocket.Chat/pull/44504)) The API document served at `/api/docs/json` now describes every endpoint: a summary, the group it belongs to, a description, request and response examples, and what each query and path parameter means.
+
+- ([#40111](https://github.com/RocketChat/Rocket.Chat/pull/40111)) Keeps files attached in the message composer when you leave a room or thread and come back, so they no longer have to be uploaded again. Files that are still uploading when you leave are kept once they finish. Kept files are discarded after a day, when the server removes uploads that were never sent. In the browser, leaving or reloading the page while a file is still uploading now asks for confirmation first; the desktop app does not ask. Kept files are forgotten when you log out, and on workspaces that forget the user session when the window closes they last only as long as the window.
+
+- ([#43909](https://github.com/RocketChat/Rocket.Chat/pull/43909)) Improves web client render performance by compiling client components with React Compiler, cutting render time when opening a room and switching channels
+
+- ([#41701](https://github.com/RocketChat/Rocket.Chat/pull/41701)) Notifies message authors when someone reacts to their message. Delivery reuses the existing desktop/in-app notification pipeline and honors the recipient's per-room desktop preference, mute, and presence status. Gated by a new global admin setting `Reaction_Notifications_Enabled` (enabled by default) and a per-user "Receive reaction notifications" preference (opt-out).
+
+- ([#44665](https://github.com/RocketChat/Rocket.Chat/pull/44665)) Adds the `users.checkRegistrationSecret` endpoint, which the registration page uses to check a secret registration URL. The `checkRegistrationSecretURL` realtime API method is deprecated and will be removed in 10.0.0.
+
+- ([#44665](https://github.com/RocketChat/Rocket.Chat/pull/44665)) Adds the `saml.logout` endpoint, which the web client uses to end the SAML session on logout. The `samlLogout` realtime API method is deprecated and will be removed in 10.0.0.
+
+- ([#43497](https://github.com/RocketChat/Rocket.Chat/pull/43497)) Adds zoom and fullscreen controls to the shared screen on the stage of native LiveKit calls. Zoom in from the buttons, ctrl+wheel or a trackpad pinch (not in Safari), then drag or use the arrow keys to move around the zoomed screen.
+
+- ([#43986](https://github.com/RocketChat/Rocket.Chat/pull/43986)) Adds a Drafts filter to the secondary sidebar feature preview, listing the rooms where you have an unfinished message
+
+- ([#44277](https://github.com/RocketChat/Rocket.Chat/pull/44277)) Adds a Drafts item to the sidebar rail feature preview, opening a panel that lists the rooms where you have an unfinished message
+
+- ([#44532](https://github.com/RocketChat/Rocket.Chat/pull/44532)) Admin settings buttons now run the action of the installed version after an upgrade, so a button whose action moved to a new endpoint keeps working on upgraded workspaces
+
+- ([#43838](https://github.com/RocketChat/Rocket.Chat/pull/43838)) Adds a Teams section to the sidebar when the sidebar rail feature preview is on: it lists the user's teams with the rooms they joined in each, and a search filters teams and rooms by name. Each team has a menu to open its info, members and channels, leave it, move it up or down, and keep its unread rooms in view or on top. The team order and these unread options are saved per user in the new `sidebarTeams` preference of `users.setPreferences`. The rail gets a Teams item, with the unread badge of the team rooms, next to Inbox. The Directory and Contact Center pages hide the Inbox and Teams sidebar, so the page takes its width
+
+- ([#43952](https://github.com/RocketChat/Rocket.Chat/pull/43952)) The thread message preview shows whether you follow the thread: a bell when you do, a crossed-out bell when you don't.
+
+- ([#43556](https://github.com/RocketChat/Rocket.Chat/pull/43556)) Adds a `VideoPlayer` component and uses it for video attachments in place of the browser's native controls: the same seek, time and speed controls as the audio player, plus mute, picture in picture and full screen, with buffering and error states. Portrait videos are capped at 368px high.
+
+- ([#44305](https://github.com/RocketChat/Rocket.Chat/pull/44305)) Adds typing indicators to native XMPP federation, as XEP-0085 chat states. Rocket.Chat users and XMPP users now see each other typing in DMs, in the XMPP rooms the workspace hosts, and in rooms on remote XMPP servers. An indicator clears when the message arrives, when the user stops typing, or after 30 seconds without a new chat state. A contact who replies without chat states stops receiving them until their client sends one. Rocket.Chat users advertise chat states through service discovery and the entity capabilities on their presence, so that XMPP clients which check, such as Gajim, send theirs. The new **Exchange Typing Indicators** setting under **Administration → Settings → Federation → XMPP Server (Native)**, on by default, turns them off for the whole workspace in both directions; users cannot turn them off one by one.
+
+### Patch Changes
+
+- ([#44769](https://github.com/RocketChat/Rocket.Chat/pull/44769)) Documents in the generated API document the query parameters of endpoints that do not validate them, such as `rooms.info` and `teams.list`, the file upload of `users.setAvatar`, and that webhooks do not take the authentication headers
+
+- ([#44769](https://github.com/RocketChat/Rocket.Chat/pull/44769)) Moves the descriptions of the API document's query and path parameters into their schemas, replacing the `parameterDescriptions` route option
+
+- ([#43882](https://github.com/RocketChat/Rocket.Chat/pull/43882)) Fixes a `TypeError` when an app uploads a file through `UploadCreator.uploadBuffer` and the file name has no known extension
+
+- ([#43951](https://github.com/RocketChat/Rocket.Chat/pull/43951)) Fixes the audit messages form's Export PDF and Apply buttons sitting 4px above the input next to them
+
+- ([#44231](https://github.com/RocketChat/Rocket.Chat/pull/44231)) Fixes a team's type or name being briefly out of date right after its main room is changed to public or private, or renamed, which could deny access to the team's room for a moment
+
+- ([#44603](https://github.com/RocketChat/Rocket.Chat/pull/44603)) Fixes blocking failed logins by user not applying to logins by email, by user id, or with two-factor authentication
+
+- ([#44131](https://github.com/RocketChat/Rocket.Chat/pull/44131)) Marks the "User fields" setting of the Bots group (`BotHelpers_userFields`) as no longer used: the admin panel shows a warning on it, and it will be removed in the next major release
+
+- ([#44295](https://github.com/RocketChat/Rocket.Chat/pull/44295)) Fixes the message list jumping to another place, or stopping at the top, while scrolling up through a room's history
+
+- ([#44582](https://github.com/RocketChat/Rocket.Chat/pull/44582)) Lets an admin's manual cloud sync try to reach Rocket.Chat Cloud even when the workspace has an offline license, and explains that the workspace is air-gapped when the cloud cannot be reached
+
+- ([#44426](https://github.com/RocketChat/Rocket.Chat/pull/44426)) Fixes a custom OAuth service created from environment variables showing its login button when `Accounts_OAuth_Custom_<name>_show_button` is set to `false`
+
+- ([#44299](https://github.com/RocketChat/Rocket.Chat/pull/44299)) Fixes a startup crash when Sign in with Apple is enabled.
+
+- ([#44070](https://github.com/RocketChat/Rocket.Chat/pull/44070)) Fixes omnichannel chats being assigned to a business unit instead of a department when a department name is also used by a business unit (for example, through visitor registration, inquiries, SMS, offline messages, or integrations); such chats were missing from the Current Chats department and unit filters
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#44342](https://github.com/RocketChat/Rocket.Chat/pull/44342)) Fixes desktop app users who stayed away while active after a reconnection, by letting the desktop app report their current idle state instead of repeating the last one
+
+- ([#44499](https://github.com/RocketChat/Rocket.Chat/pull/44499)) Fixes the device menus of native video calls announcing every camera, microphone, speaker and choice as not selected to screen readers.
+
+- ([#44079](https://github.com/RocketChat/Rocket.Chat/pull/44079)) Fixes long room names in the Directory pushing the room tags out of view instead of truncating
+
+- ([#44068](https://github.com/RocketChat/Rocket.Chat/pull/44068)) Fixes a discussion started from a message inside another discussion not being listed in the parent channel it belongs to
+
+- ([#44314](https://github.com/RocketChat/Rocket.Chat/pull/44314)) Fixes decrypted files from end-to-end encrypted rooms staying available in the browser after logout
+
+- ([#44654](https://github.com/RocketChat/Rocket.Chat/pull/44654)) Protects end-to-end encrypted rooms against a sender forging message fields such as the author, room or timestamp inside an encrypted message.
+
+- ([#44610](https://github.com/RocketChat/Rocket.Chat/pull/44610)) Keeps decrypted last messages and drafts of end-to-end encrypted rooms out of the client's persistent cache. Restores the drafts after a reload with one request. Rewrites caches that older clients left on disk. Preserves server file-deletion markers only before decryption. Prevents startup rewrites and delayed saves from restoring cached records after logout.
+
+- ([#44067](https://github.com/RocketChat/Rocket.Chat/pull/44067)) refactor: replace ejson.js with optimized EJSON stringify/parse in DDP codec and Moleculer serializer
+
+- ([#44465](https://github.com/RocketChat/Rocket.Chat/pull/44465)) Fixes the message search tab crashing when the search text contains regular expression characters such as `(`
+
+- ([#44555](https://github.com/RocketChat/Rocket.Chat/pull/44555)) Fixes the message search results showing no highlight for a `/pattern/flags` search and repeating part of the message text when the regular expression has groups
+
+- ([#44686](https://github.com/RocketChat/Rocket.Chat/pull/44686)) Fixes the Amazon S3 and Google Cloud Storage file proxy logging `ERR_STREAM_UNABLE_TO_PIPE` and `Parse Error: User callback error` as uncaught exceptions, and keeping the connection to the storage open, when a client leaves before the storage answers. The proxy now also answers 500 instead of throwing when the storage cannot be reached.
+
+- ([#44055](https://github.com/RocketChat/Rocket.Chat/pull/44055)) Fixes the two-factor email "Resend" toast showing `[object Object]` when the server refuses the request, for example after too many resends in one minute. The REST rate limit message also no longer starts with an extra "Error,".
+
+- ([#44294](https://github.com/RocketChat/Rocket.Chat/pull/44294)) Fixes forwarded and quoted messages showing their attachments above the message text instead of below it.
+
+- ([#44444](https://github.com/RocketChat/Rocket.Chat/pull/44444)) Fixes an empty preview in the Extended sidebar when the last message in a room was forwarded; it now shows "Forwarded message".
+
+- ([#44062](https://github.com/RocketChat/Rocket.Chat/pull/44062)) Fixes other server instances keeping a removed license, and the same license not applying again after its removal until a restart
+
+- ([#43668](https://github.com/RocketChat/Rocket.Chat/pull/43668)) Message, thread and reaction emoji now size and align themselves (inline-flex, centered, `--emoji-size` sizing) instead of relying on the web client's `.emoji.emoji` override; the client rule is now a zero-specificity `:where(.emoji)`. In Storybook these emoji change from block/inline-block to inline-flex.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) The option lists, the selects and `Menu` size their popups without Box styling props, inline `style` or CSS custom properties. Their look is unchanged.
+
+  `Position` and `PositionAnimated` take `width='anchor'`, which gives the element they place the width of its anchor and keeps it as the anchor resizes. `Select`, `SelectLegacy`, `MultiSelect`, `AutoComplete`, `PaginatedSelect` and `PaginatedMultiSelect` use it instead of measuring their box and handing the width to their options.
+
+  ### Breaking for npm consumers
+  - `Options`: `maxHeight` is a closed set, `'x144'` (the default), `'x200'` or `'max-content'`. It took any Box size before.
+  - A component passed as `renderOptions` no longer receives `width`: the width of the popup arrives in the `style` the placement hands it, with its position.
+  - `Menu`: `maxWidth` is a closed set, `'x250'` (the default) or `'full'`. It took any Box size before.
+  - `Listbox` resets its margin and padding through its own `rcx-listbox` class.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Renders `Field`, its parts (`FieldLabel`, `FieldRow`, `FieldDescription`, `FieldHint`, `FieldError`, `FieldLink`) and `FieldGroup` with Tamagui frames compiled to static CSS. Their look is unchanged.
+
+  ### Breaking for npm consumers
+  - `FieldLabel` takes the props of `Label` (see its changeset). The other parts take a neutral contract (`children`, `role`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-live`, `testID`, `ref`, `onPress`) plus, on the web, `id`, `className`, `title`, `data-*` and the pointer, keyboard and focus handlers. `FieldLink` also takes `href`, `target`, `rel` and `download`; `FieldGroup` takes `disabled`, `form` and `name`; `FieldHint` takes `dangerouslySetInnerHTML`. Any other HTML attribute no longer type-checks and is not forwarded.
+  - `onPress` is the press; `onClick` still works and is deprecated.
+  - `style` and the Box styling props are no longer accepted.
+  - The text parts state `white-space: inherit`, so a class that sets `white-space` on a description, hint, error or link no longer applies: set it on an element around the part.
+  - `FieldGroup` spaces its children with `gap` instead of a margin between adjacent `rcx-field-group__item` elements, so that class no longer spaces elements outside a `FieldGroup`.
+  - The text parts state their type scale in their frames (`p2` for the description, `c1` for the hint, error and link), so a class that sets `font-size`, `line-height`, `font-weight` or `letter-spacing` on one of them no longer applies.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Renders `Item` and its parts (`ItemGroup`, `ItemGroupHeader`, `ItemGroupTitle`, `ItemContent`, `ItemRow`, `ItemMedia`, `ItemIcon`, `ItemTitle`, `ItemDescription`, `ItemMeta`, `ItemLink`, `ItemActions`, `ItemDivider`, `ItemDragHandle`, `ItemDropSlot`) with Tamagui frames compiled to static CSS. The rows built on them (messages, sidebar and side panel rows, options, menu items, toasts) look the same, except that a row holding an `ItemLink` shows the pointer and the hover surface only when it is `interactive`: a toast holding a link shows the pointer over the link only.
+
+  ### Breaking for npm consumers
+  - `is` is a closed set of tags per part: `Item` `div`, `li`, `a`, `label`; `ItemGroup` `div`, `ul`, `ol`; `ItemGroupHeader`, `ItemDivider`, `ItemDropSlot` `div`, `li`; `ItemGroupTitle` `div`, `button`, `h2`, `h3`, `h4`; `ItemTitle` `div`, `span`, `label`; `ItemDescription`, `ItemMeta` `div`, `span`; `ItemLink` `a`, `button`. `ItemContent`, `ItemRow`, `ItemMedia`, `ItemIcon`, `ItemActions` and `ItemDragHandle` no longer take `is`.
+  - Each part takes a neutral contract (`children`, `role`, the ARIA states of a button or a link, `testID`, `ref`, `onPress`) plus, on the web, `id`, `className`, `title`, `tabIndex`, `data-*` and the pointer, keyboard and focus handlers. `Item` also takes `href`, `target`, `rel`, `download`, `value`, `onPointerMove`, `onClickCapture` and `onDragStartCapture`; `ItemLink` takes the attributes of its `a` or its `button`; `ItemTitle` takes `htmlFor`. Any other HTML attribute no longer type-checks and is not forwarded. The same holds for the message, sidebar, side panel, option and toast parts that render an `Item` part: they now take that part's props.
+  - `onPress` is the press; `onClick` still works and is deprecated.
+  - `style` is no longer accepted. The one exception is `ItemGroup`, which takes the offsets a virtualizer gives the list it renders (`boxSizing`, `marginTop`, `paddingTop`, `paddingBottom`, `visibility`) and drops any other key.
+  - A row that holds an `ItemLink`, a button or any other target no longer finds it by itself: pass `interactive` to get the hover surface. A row with `onPress`, a row rendered as `a`, an option and a menu item still react without it.
+  - A row counts the lines of the `ItemContent` among its children; content rendered by another component reports itself after the first render. Pass `multiline` to a row whose content is behind another component to skip that second render.
+  - `ItemActions reveal='hover'` stay shown while the focus is inside something they opened, such as a menu, instead of while a descendant has `aria-expanded='true'`.
+  - Two `ItemGroup` next to each other no longer get a margin between them: space them with the `gap` of the element that holds them.
+  - `.rcx-item-drag-preview` goes on an element around the copy of the dragged row, not on the copy.
+  - The `--rcx-item-*` custom properties are gone: the theme hooks (`--rcx-item-color-*`, `--rcx-item-group-*`, `--rcx-item-drag-preview-color-surface`) and the layout inputs (`--rcx-item-gap`, `--rcx-item-inset-inline`). A class that sets a property a part's frame sets no longer applies; use a variation.
+  - New variations: `Item editing`, `ItemRow fixedHeight`, `ItemMedia variant='slot'`, `ItemActions justify`, `ItemGroupHeader interactive`, `ItemGroup hidden`.
+
+- ([#43653](https://github.com/RocketChat/Rocket.Chat/pull/43653)) Renders `CheckBox`, `RadioButton`, `ToggleSwitch`, `Chip`, `Badge`, `ButtonGroup`, `Button`, `IconButton`, `SplitButton` and `Tag` with Tamagui frames compiled to static CSS. Their look is unchanged at the default font size and in the light and high-contrast themes; the differences are listed below. Each one now declares a platform-neutral contract (`<Component>.contract.ts`) and takes it plus a typed set of web attributes.
+
+  The Fuselage stylesheet declares the Tamagui token variables (`--t-space-*`, `--t-size-*`, `--t-radius-*`, `--t-zIndex-*`), so the frames resolve their tokens where Fuselage runs on the Tamagui runtime and not only in a zero-runtime build.
+
+  The published build registers the Tamagui configuration itself when it is loaded, so the components render without the consumer configuring Tamagui. Zero-runtime builds compile the sources and do not include the registration.
+
+  ### Breaking for npm consumers
+  - `style` is no longer accepted by these components and no longer reaches their elements. Their props narrow to the attributes they declare: an attribute outside that list no longer type-checks, and one passed anyway is not forwarded. This includes the native `input` of `CheckBox`, `RadioButton` and `ToggleSwitch`, which takes the attributes and handlers forms and field labels hand an input (`name`, `value`, `checked`, `defaultChecked`, `disabled`, `readOnly`, `required`, `autoFocus`, `tabIndex`, `inert`, `title`, `onChange`, `onBlur`, `onFocus`, `onClick`, `onKeyDown`), `id`, `aria-*` and `data-*`.
+  - `Button`, `IconButton`, `Chip` and `Tag`: `onPress` is the press handler. `onClick` still works on the web as a deprecated alias and still receives the event.
+  - `Button` and `IconButton` take, besides their variations: `id`, `className`, `title`, `role`, `tabIndex`, `aria-*`, `data-*`, `is` (`'button'` or `'a'`), `external`, `type`, `form`, `name`, `value`, `autoFocus`, `href`, `target`, `rel`, `download`, and the pointer, keyboard, focus and touch handlers a menu or tooltip trigger hands a button. `Button` also takes `onDragOver` and `onDrop`. Other DOM attributes, `label` among them, are no longer forwarded.
+  - `Button` and `IconButton` are no longer Boxes: `Margins` does not give them a margin, and they take no Box styling.
+  - `IconButton` renders its glyph inside a `span` (`button > span > i`). A link (`is='a'`) has no disabled look and no longer receives a `disabled` attribute.
+  - A class that overrides a property the component sets needs a higher specificity than one class, such as `&[class]`: the compiled rules come last in the page.
+  - `Chip` no longer goes through `withBoxStyling`, so Box styling props stop reaching it.
+  - `Badge`: the `is` prop is removed; it always renders a `span`, and it takes no DOM handlers.
+  - `ButtonGroup`: besides its variations it takes `id`, `title`, `role`, `aria-label`, `aria-labelledby`, `aria-orientation`, `data-*`, `onClick` and the capture handlers a toolbar uses (`onKeyDownCapture`, `onFocusCapture`, `onBlurCapture`).
+  - `SplitButton` no longer restyles its children with selectors: the `Button`, `IconButton` and `SplitButtonTrigger` inside it read their place and the tone of the group from it.
+  - `Tag` is no longer a Box: Box styling props stop reaching it and `Margins` does not give it a margin. It renders a `span`, or an `a` when it has an `href`, and takes the variations it declares plus `id`, `className`, `title`, `role`, `tabIndex`, `aria-*`, `data-*`, `href`, `target`, `rel` and `onPress`. Other DOM attributes and handlers are no longer forwarded. `Tag` drives `MessageRole`, `HeaderTag` and `SidePanelTag`, so they narrow the same way.
+  - A `testID` prop is accepted by all ten and is written as `data-testid`.
+  - The theme hooks that reached these components are gone, with no replacement: every `--rcx-button-*` hook (the colors of each kind and state, `--rcx-button-border-width`, `--rcx-button-border-radius`, `--rcx-button-ghost-*`), `--rcx-split-button-*-color`, `--rcx-input-colors-focus-shadow-color`, `--rcx-check-box-border-radius`, `--rcx-toggle-switch-border-radius`, `--rcx-chip-*`, `--rcx-badge-colors-*`, `--rcx-badge-border-radius`, `--rcx-tag-colors-*` and `--rcx-tag-border-radius`; `--rcx-link-*` no longer reaches `Tag`. Custom CSS that sets them no longer changes these components; the palette variables (`--rcx-color-*`) still do. The background of the `SplitButton` group still reads `--rcx-split-button-*background-color`.
+
+  ### Visible changes
+  - With a root font size other than 16px, the label of a `Button` sits a few pixels higher (its block padding no longer follows the font size) and the track of a `ToggleSwitch` is half a pixel shorter.
+  - Text a `Chip` renders outside its label, through `renderThumb` or `renderDismissSymbol`, no longer inherits the chip's type scale.
+
+  ### React Native
+
+  Nothing here is visible on the web: the web build renders the same elements, and `PressTarget` renders only its children there. The additions apply where the `react-native` export condition resolves and are not exported from the package index:
+
+  - `Box` and `Text` render through a host resolved per platform (`View`, `Text`, `TextInput`, `Image` on native); a `Box` with a press handler renders a `Pressable`.
+  - A native input maps `onChangeText` to the neutral `onChange`.
+  - `PressTarget` makes a frame pressable on native with a `Pressable` that carries the press handlers and the `role` and `aria-*` states; `Button`, `IconButton`, `Chip` and `Tag` take their press through it.
+  - `ToggleSwitch` has a native twin that draws its track and thumb as views.
+
+- ([#44222](https://github.com/RocketChat/Rocket.Chat/pull/44222)) Renders the input box and the components built on it through Tamagui frames: `InputBox`, `Input`, `InputBoxSkeleton`, the text inputs (`TextInput`, `TextAreaInput`, `PasswordInput`, `NumberInput`, `EmailInput`, `UrlInput`, `SearchInput`), `Options` and `OptionsPaginated`, the popup of `Menu`, `Select`, `SelectLegacy`, `SelectFiltered`, `AutoComplete`, `MultiSelect`, `MultiSelectFiltered`, `PaginatedSelectFiltered` and `PaginatedMultiSelectFiltered`. The stylesheets of these components are removed, except for the rules of the input box's placeholder and of the date and time pickers.
+
+  Adds:
+
+  - `Input` takes `undecorated`, which renders the field without the border, background and padding of an input box, for a field that sits inside a box of its own.
+  - `Item` takes `wrap`, which lets its slots wrap onto more lines, for a row whose last slot takes its full width, such as a menu item's description.
+  - `Chip` takes `capped`, which truncates the chip past 150px, for a row of chips whose labels can be long. The chips of the selected values of `PaginatedMultiSelectFiltered` use it.
+
+  ### Breaking for npm consumers
+  - These components no longer take `style`: `InputBox`, `Input`, `InputBoxSkeleton`, the text inputs, `AutoComplete`, `Select`, `SelectLegacy`, `SelectFiltered`, `MultiSelect`, `MultiSelectFiltered` and the paginated selects. `Options`, `OptionsPaginated` and `OptionContainer` take only the keys of the `style` that `Position` writes to place them (`position`, `top`, `right`, `bottom`, `left`, `zIndex`, `opacity`, `visibility`, `overflowY` and `width`). Set the layout through a `className` or a wrapper, as with other Tamagui components.
+  - `Listbox` no longer takes `style` or the `Box` styling props (`width`, `color`, `size` and the like).
+  - These theme hooks are no longer read: `--rcx-input-border-radius` and every `--rcx-input-colors-*` hook (the default, hover, focus, active, disabled, placeholder and invalid colors of borders, backgrounds, text, carets, icons and focus shadows).
+  - The `rcx-select__chip`, `rcx-select__field`, `rcx-select__values`, `rcx-autocomplete__*`, `rcx-options` and `rcx-listbox` classes keep their names but no longer carry rules: the parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes, so a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+  - The containers of the selects no longer render a `disabled` attribute on their `div`.
+
+- ([#44265](https://github.com/RocketChat/Rocket.Chat/pull/44265)) Renders the last components that still had stylesheets of their own through Tamagui frames: `Text`, `Stack`, `LinkButton`, `Chevron`, `AnimatedVisibility`, `Scrollable`, `Tile`, `PopoverSurface`, `Dropdown`, `Tooltip`, `SplitButton`, `Grid` and `GridItem`, `CardGrid`, `Card` and its parts, `CardGroup`, `Modal` and its parts, `ToastBar` and its parts, `Bubble`, `MessageGenericPreview` and its parts, the emoji of `MessageReactions`, `Slider`, `AudioPlayer` and `VideoPlayer`. The stylesheets of `AudioPlayer`, `Card`, `CardGrid`, `Dropdown`, `Grid`, `MessageReactions`, `Modal`, `SplitButton`, `Stack` and `Tile` are removed; the others keep only the rules a frame cannot write, such as keyframes, pseudo-elements and vendor scrollbars.
+
+  Adds:
+
+  - `Chevron` takes `align` (`center`, `start` or `middle`), which places the chevron in the line or the flex row around it, for a chevron that used `style` to do it.
+  - `Stack` takes the gaps `6` and `22`, off the spacing scale, which some screens set. Its gaps are typed as `StackGap`, which is exported.
+  - `AnimatedVisibility` gives its child a class per state, `rcx-animated-visibility--visible`, `--hiding` and `--unhiding`, in place of a generated class.
+
+  ### Breaking for npm consumers
+  - These components no longer take `style`: `Text`, `Stack`, `LinkButton`, `Chevron`, `SplitButton`, `Grid`, `GridItem`, `CardGrid`, `Card` and its parts, `CardGroup`, `Modal` and its parts, `Bubble`, `MessageGenericPreview` and its parts, `MessageReactionEmoji`, `ToastBarProgress`, `Slider` and `AudioPlayer`. `Tile`, `Tooltip`, `PopoverSurface` and `DropdownDesktop` take only the keys of the `style` that `Position` writes to place them. Set the layout through a `className` or a wrapper, as with other Tamagui components.
+  - `Stack` takes only the gaps of `StackGap` (`x4` to `x40` on the spacing scale, their numeric equivalents, `6` and `22`), not every `gap` of `Box`.
+  - `textClassName`, `stackHostProps` and `stackStylingProps` are no longer exported: a `Text` or a `Stack` renders Tamagui's classes, which a build step cannot compute ahead.
+  - These theme hooks are no longer read: `--rcx-card-background-color`, `--rcx-card-color`, the `--rcx-message-generic-preview-*` colors (border, content background, context, description, icon background and title), `--rcx-modal-border-radius`, `--rcx-modal-container-margin`, `--rcx-modal-margin`, `--rcx-tile-border-radius`, `--rcx-toastbar-*` (background, border radius, error, progress bar background and success colors), `--rcx-tooltip-border-radius` and the dark and light background and text colors of `--rcx-tooltip-*`.
+  - The `rcx-*` classes of these components keep their names but no longer carry rules: the parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes, so a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+
+- ([#44130](https://github.com/RocketChat/Rocket.Chat/pull/44130)) Renders the families built on `Item` that kept stylesheets of their own through Tamagui frames: `SidebarItem` and its parts, `SidebarLink`, `SidebarDivider`, `SidebarCollapseGroup` with `SidebarGroupTitle`, `ThreadMessage` and its parts, `MessageSystem` and its parts, `MessageReactions` and its parts, `MessageToolbar` with `MessageToolbarWrapper`, the message's side columns (`MessageLeftContainer`, `MessageContainerFixed`), `Option` and `OptionDescriptionBlock`, and the `Sidepanel` list and divider.
+
+  Adds:
+
+  - `Item` takes `variant='strong'` (the color of titles and labels) and `variant='primary'` (the new `status-font-on-primary` color).
+  - `ItemDescription` takes `fill`, which lets a description on a row line give up its width before the parts beside it.
+  - `ItemGroup` takes `insetBlock`, the space above its first row and below its last.
+  - `SidebarItemTimestamp` takes `highlighted`; set to `false`, the time keeps its resting color and weight in a highlighted row.
+
+  An `Option` with `variant='primary'` now reads in the `status-font-on-primary` color. Before, the rule named a color the theme did not have, and the option took the color of the text around it (black in every theme). A level-2 `SidebarItem` gets 12px of block padding on a coarse pointer, as other rows do; it kept 8px before.
+
+  ### Breaking for npm consumers
+  - `SidebarItemTitle`, `SidebarItemContent` and `SidebarItemTimestamp` no longer take `unread`, and `SidebarItemIcon` no longer takes `highlighted`: set `highlighted` on the `SidebarItem` row, which applies the same color and weight to its title, icon, description and meta.
+  - `SidebarItemAction` and `SidebarListItem` are removed. Use an `IconButton` for the action and a `div` with `role='listitem'` for the list item.
+  - `SidebarCollapseGroup`, the `ThreadMessage` parts (`ThreadMessageContainer`, `ThreadMessageBody`, `ThreadMessageOrigin`), `MessageSystemBody`, `MessageReactions`, `MessageReaction`, `MessageReactionAction`, `MessageToolbarWrapper` and `OptionDescriptionBlock` take a typed set of attributes (`id`, `className`, `ref`, `role`, `title`, `tabIndex`, the ARIA attributes their contract names, `data-*` and the pointer, focus and key handlers) instead of every HTML attribute.
+  - `MessageLeftContainer` and `MessageContainerFixed` no longer take `variant`.
+  - These theme hooks are no longer read: `--rcx-sidebar-color-surface-default`, `--rcx-sidebar-color-surface-hover`, `--rcx-sidebar-color-surface-selected`, `--rcx-sidebar-color-font-default`, `--rcx-sidebar-color-font-active`, `--rcx-sidebar-color-stroke-extra-light`, `--rcx-sidebar-accordion-border-color`, `--rcx-sidebar-item-color-highlighted`, `--rcx-sidebar-link-color`, `--rcx-message-reaction-border-radius`, `--rcx-message-reaction-hover-border-color`, `--rcx-message-reaction-hover-background-color`, `--rcx-message-reaction-color`, `--rcx-message-reaction-border-color`, `--rcx-message-reaction-background-color`, `--rcx-message-toolbar-border-radius`, `--rcx-message-background-color-editing`, `--rcx-message-color-editing`, `--rcx-option-color-variant-success`, `--rcx-option-color-variant-danger`, `--rcx-option-color-variant-warning` and `--rcx-option-color-variant-primary`. `SidebarLink` no longer reads the `--rcx-link-*` hooks, which other links still do.
+
+- ([#44213](https://github.com/RocketChat/Rocket.Chat/pull/44213)) Fixes `getRoomByTypeAndName` not validating that the room type and name are strings
+
+- ([#44470](https://github.com/RocketChat/Rocket.Chat/pull/44470)) Fixes `@all` and `@here` not counting toward the room's unread count when the message also mentions a user
+
+- ([#44140](https://github.com/RocketChat/Rocket.Chat/pull/44140)) Fixes custom scripts and custom theme CSS with non-ASCII characters arriving cut short when they are sent uncompressed
+
+- ([#44444](https://github.com/RocketChat/Rocket.Chat/pull/44444)) Fixes the Omnichannel queue showing the sender's name followed by nothing, or by `undefined`, when the last message has no text to preview.
+
+- ([#44219](https://github.com/RocketChat/Rocket.Chat/pull/44219)) Fixes the IRC bridge failing to relay direct messages and room departures, and recording the wrong host and notifying listeners without a user ID when registering an IRC user.
+
+- ([#43093](https://github.com/RocketChat/Rocket.Chat/pull/43093)) Fixes the IRC bridge "Reset connection" button leaving the previous connection running next to the new one
+
+- ([#43828](https://github.com/RocketChat/Rocket.Chat/pull/43828)) Fixes links to the server's `/api` and `/api-docs` pages opening the web client's not-found page. They now open in a new tab, like other external links.
+
+- ([#43914](https://github.com/RocketChat/Rocket.Chat/pull/43914)) Fixes the security logs showing `[object Object]` as the previous or new value of settings that hold an object
+
+- ([#44603](https://github.com/RocketChat/Rocket.Chat/pull/44603)) Fixes logging in with a user id instead of a username or email failing with "Invalid login attempt"
+
+- ([#44133](https://github.com/RocketChat/Rocket.Chat/pull/44133)) Fixes the app status tags touching the install or update button on the app details page in the Marketplace
+
+- ([#43710](https://github.com/RocketChat/Rocket.Chat/pull/43710)) Fixes the warning about mentioned people who aren't in the room showing their names as plain text instead of mentions.
+
+- ([#43886](https://github.com/RocketChat/Rocket.Chat/pull/43886)) Fixes the arrow keys not moving between results in the room's message search panel, as they do in the pinned, starred, threads and discussions lists
+
+- ([#44042](https://github.com/RocketChat/Rocket.Chat/pull/44042)) Fixes the Outlook contacts list showing the previous photo for up to an hour after a sync adds, changes or removes a contact's photo
+
+- ([#43993](https://github.com/RocketChat/Rocket.Chat/pull/43993)) Fixes a deleted user's calendar events and Outlook calendar sync state staying in the database
+
+- ([#44536](https://github.com/RocketChat/Rocket.Chat/pull/44536)) Bumps the Node.js runtime in the Docker images to 26.15.1.
+
+- ([#44142](https://github.com/RocketChat/Rocket.Chat/pull/44142)) Fixes an OAuth authorization request with a malformed login token never getting an answer, or stopping the server when it is set to exit on unhandled errors; it now answers "Invalid token"
+
+- ([#43908](https://github.com/RocketChat/Rocket.Chat/pull/43908)) Fixes OAuth logins always failing back to the login page on workspaces served over plain HTTP
+
+- ([#43921](https://github.com/RocketChat/Rocket.Chat/pull/43921)) Fixes OAuth login services no longer getting the unique index on the service id of their users, which left every OAuth login scanning the users collection and allowed duplicate users for the same external account. Removing a custom OAuth service also removes its index
+
+- ([#44046](https://github.com/RocketChat/Rocket.Chat/pull/44046)) Stops the user card from requesting the user's data, room membership and room roles again each time it opens for the same user within 10 seconds, and refreshes the card after membership changes made in the same client
+
+- ([#44235](https://github.com/RocketChat/Rocket.Chat/pull/44235)) Fixes outgoing webhooks on a `@username` that stopped firing after the user changed their username, and that fired for whoever took the old username afterwards
+
+- ([#44235](https://github.com/RocketChat/Rocket.Chat/pull/44235)) Fixes users with only the "Manage Own Outgoing Integrations" permission getting `Invalid Channel` when saving an outgoing webhook for their own `@username`
+
+- ([#44246](https://github.com/RocketChat/Rocket.Chat/pull/44246) by [@Vaibhav211960](https://github.com/Vaibhav211960)) Fixes resetting a password or verifying an email failing with "Invalid login attempt"
+
+- ([#44655](https://github.com/RocketChat/Rocket.Chat/pull/44655)) Fixes the Permissions page showing no results when searching or switching tabs from a later page: the table now returns to the first page.
+
+- ([#43958](https://github.com/RocketChat/Rocket.Chat/pull/43958)) Fixes private apps that stayed disabled after a restart when the workspace received a renewed license during startup.
+
+- ([#44523](https://github.com/RocketChat/Rocket.Chat/pull/44523)) Fixes uploads left in storage when pruning messages or deleting rooms with messages that reference a single file
+
+- ([#44304](https://github.com/RocketChat/Rocket.Chat/pull/44304)) Fixes users who stayed offline while their connection was still open, after the server lost the record of that connection
+
+- ([#44272](https://github.com/RocketChat/Rocket.Chat/pull/44272)) Fixes the Private toggle hint for discussions, which now explains who can see and join them
+
+- ([#44312](https://github.com/RocketChat/Rocket.Chat/pull/44312)) Fixes file descriptions in Omnichannel transcript emails being rendered as HTML instead of plain text
+
+- ([#44257](https://github.com/RocketChat/Rocket.Chat/pull/44257)) Fixes REST API requests with invalid parameters not counting toward the rate limit
+
+- ([#44661](https://github.com/RocketChat/Rocket.Chat/pull/44661)) Fixes new users getting stuck on the "Register username" screen when registration custom fields are configured
+
+- ([#44251](https://github.com/RocketChat/Rocket.Chat/pull/44251)) Fixes the page growing past the window in Safari 26, which left empty space below the layout and pushed the composer out of view
+
+- ([#44255](https://github.com/RocketChat/Rocket.Chat/pull/44255)) Fixes reads sent to secondary members ignoring the `readPreferenceTags` set in the MongoDB connection string
+
+- ([#44567](https://github.com/RocketChat/Rocket.Chat/pull/44567)) Security Hotfix (https://docs.rocket.chat/docs/security-fixes-and-updates)
+
+- ([#44497](https://github.com/RocketChat/Rocket.Chat/pull/44497)) Fixes a sent message sometimes not scrolling into view when the room was scrolled up or showing older messages
+
+- ([#44357](https://github.com/RocketChat/Rocket.Chat/pull/44357)) Fixes a file served by the server staying open when the client disconnected before its download started
+
+- ([#44317](https://github.com/RocketChat/Rocket.Chat/pull/44317)) Fixes microservices crashing when an event cannot be sent, for example when it exceeds the NATS payload limit. The service logs the failure and keeps running.
+
+  Device logout and E2E key reset now revoke the login tokens before disconnecting the live sessions, so a failed disconnect no longer leaves the session valid.
+
+- ([#44155](https://github.com/RocketChat/Rocket.Chat/pull/44155)) Fixes very wide video attachments rendering too short for their playback controls, and caps the height of tall video attachments
+
+- ([#43977](https://github.com/RocketChat/Rocket.Chat/pull/43977)) Removes the sidebar category menu options that never applied to the group they were shown on: reordering on the groups pinned to the top of the list — Unread, Incoming calls and the Omnichannel queues — and the unread options on the Unread group, which no longer shows a menu at all
+
+- ([#44229](https://github.com/RocketChat/Rocket.Chat/pull/44229)) Stops the Filters and secondary sidebar feature preview from working together with Sidebar rail: the Filters and secondary sidebar toggle is turned off and locked while Sidebar rail is on, and a user who already had both on gets only Sidebar rail
+
+- ([#44310](https://github.com/RocketChat/Rocket.Chat/pull/44310)) Fixes the sidebar group headers offering to collapse a group while a search is active, when clicking them did nothing. During a search, the Inbox and Teams groups stay open and their headers no longer offer to collapse them.
+
+- ([#43486](https://github.com/RocketChat/Rocket.Chat/pull/43486)) Downloads less JavaScript when the web client starts: the login background no longer ships a server renderer, the conference window and call history load with their screens, the voice call session loads only where voice calls are enabled, and a second copy of react-aria is gone.
+
+- ([#44064](https://github.com/RocketChat/Rocket.Chat/pull/44064)) Fixes the Slack bridge replacing user mentions with "undefined" or with the whole message
+
+- ([#44139](https://github.com/RocketChat/Rocket.Chat/pull/44139)) Fixes the thread reply preview showing a discussion's ID instead of its name when the reply mentions the discussion
+
+- ([#44338](https://github.com/RocketChat/Rocket.Chat/pull/44338)) Fixes a thread reply sent with "Also send to channel" not marking the channel as unread for members who don't follow the thread
+
+- ([#44676](https://github.com/RocketChat/Rocket.Chat/pull/44676)) Fixes the thread header showing the text of a message from an ignored user
+
+- ([#43770](https://github.com/RocketChat/Rocket.Chat/pull/43770)) Exposes the DDP connection session id through `ConnectionStatusContext` and the new `useConnectionSessionId` hook
+
+- ([#43915](https://github.com/RocketChat/Rocket.Chat/pull/43915)) Fixes UiKit banners sending the app the initial values of their inputs on close instead of what the user typed
+
+- ([#43915](https://github.com/RocketChat/Rocket.Chat/pull/43915)) Fixes UiKit checkboxes and toggle switches: they now uncheck, a group without initial options keeps several options checked instead of acting like a radio group, a submitted view receives every checked option instead of only the last one clicked, and a toggle switch group without initial options renders instead of failing
+
+- ([#44522](https://github.com/RocketChat/Rocket.Chat/pull/44522)) Fixes Markdown lists, quotes and headings in UiKit markdown blocks rendering without bullets, numbers or styling
+
+- ([#43915](https://github.com/RocketChat/Rocket.Chat/pull/43915)) Fixes UiKit views updated by the app sending a state that misses the initial values of the new inputs and still carries the values of the removed ones
+
+- ([#44156](https://github.com/RocketChat/Rocket.Chat/pull/44156)) Fixes a server listening on a unix socket (`UNIX_SOCKET_PATH`) becoming unreachable after `SIGHUP`, the signal that refreshes connected clients: the socket file is no longer removed
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Fixes file uploads sent without a filename being stored with no name; they now get a generated one.
+
+- ([#44168](https://github.com/RocketChat/Rocket.Chat/pull/44168)) Fixes team owners who are not admins not being able to choose which team channels to also remove a member from when removing them from a team
+
+- ([#43956](https://github.com/RocketChat/Rocket.Chat/pull/43956)) Fixes an issue where the IPostUserCreated event was triggered too early in some creation paths and apps got only a small subset of the user's information
+
+- ([#43307](https://github.com/RocketChat/Rocket.Chat/pull/43307)) Fixes how XMPP federation addresses local users. A user whose username holds a character an XMPP address cannot carry, such as `'`, `@` or a space, now sends from and is reached at their escaped address, as XEP-0106 defines. A user whose username looks like an XMPP address, as when a SAML or LDAP sync copies an email address into it, is no longer taken for an XMPP account. They can be added to any room, even with the XMPP server disabled, and can open DMs with XMPP users and join the rooms the workspace hosts. An XMPP account named like such a user is refused from the rooms the workspace hosts, so it can no longer join a private room through their membership, or remove them from a room by leaving it. A remote server can no longer address a remote user as if they were a local user, which let it store a DM between two remote users. A local user whose username has upper case is now reached when a remote server lowercases their address, as Openfire does. An XMPP address typed or received with upper case now names the same remote user, instead of creating a second one with its own DM.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 40cac0206778fe60a356714d17a154d64ec5b94e, 40cac0206778fe60a356714d17a154d64ec5b94e, 4aa479c947b926dac024f3042b1cdcc48fdde691, 326d4bd3842f4c2150fb945ef758e22a5994f4c0, 522d4b773d5b2706b8b0199f74af698057f64c1b, 704b6bbb90ede761db95da99cb2fd56a918dc24d, e46db81c67fff5b1f1c6d16ea6654845a022a6b5, c6ab45e3e01aab5e80c471874b78b4af388a75db, 2f3fcc5f16ef7a286ec4691b18d2295e4c322e1f, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, 85803231591fc4623150a754cd2400765ef8c29b, 6c5a39f8653ab7103b67b890b119199697a84cb7, 5ce096236dc797e68367d426f381c7ed44a64d5d, 63dbf897f5096504b93d22acdce031233f2084b9, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 3e4ae5c19f4e1013185d9da408d012f1cb865d0b, 252b9da97dfcb86847cfc89979082fa1859cd4aa, 278d65254de81d83bc3ff80a928d81563c83dd71, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 2abc0e9a9f0f197969412d44b8329f8c5e5b1c71, 9697d22af5a457ee03bb6831ae7e7244ab40e12a, 5a67fbef25e46a7102980f8b2eff446144ca7592, 5a67fbef25e46a7102980f8b2eff446144ca7592, 7bd48dbab6b31728011c069f2ff9016ad7443699, 5a67fbef25e46a7102980f8b2eff446144ca7592, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, 2ae248036502e86bba296913951b20db399952cb, 40a6b86ae6ead46c4d358befa6356cab4837574c, 9cbd30d603f6b08f23bfc1e92254c1833bf330f9, e4a10bb6d5c257728ef5068ccf9ec8733eed3dca, 9697d22af5a457ee03bb6831ae7e7244ab40e12a, 340ad0f12afa488d58c055994da85966acaf61ad, acee05d3c725be775d3a99bceb9b0ff8ac6e795e, 9697d22af5a457ee03bb6831ae7e7244ab40e12a, bb4b723a316eb88f1f4c002ea6461274bc1d4882, 9697d22af5a457ee03bb6831ae7e7244ab40e12a, 9697d22af5a457ee03bb6831ae7e7244ab40e12a, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, 22423b65f814b0e006325f8ffea920c642c913c6, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6999db88a3ecb7005952f97f0dcefaa3ad68f518, a51d859fa065717ba5e20caee0eba10c0632e8ac, 63b538057163ed1af34956959d1f79f75d0a4874, 156b72d9770e97de49cae8427f4cf710f4f63474, 7bd48dbab6b31728011c069f2ff9016ad7443699, 44eee4842e17da53a9fb64ffb51c5e6a98d481f6, 44eee4842e17da53a9fb64ffb51c5e6a98d481f6, fdc395a869f436ab2a60c4cf6500736445617408, fdc395a869f436ab2a60c4cf6500736445617408, 6501c358db3a075e7f373cab068b2ff9216b619e, 1af665c94c0394ac8e6b7d7c3c93a4f30ebe25e1, 2ae248036502e86bba296913951b20db399952cb, 6501c358db3a075e7f373cab068b2ff9216b619e, bb4b723a316eb88f1f4c002ea6461274bc1d4882, 137683dedb5bbd72bc75cf1fa73f70ef351ba23c, ebf0e8bc27a4b9130f3428a5d1e9211d4afc7073, 76de24ff24d804e56ec89d66d0da3bb648e1833d, 704b6bbb90ede761db95da99cb2fd56a918dc24d, 6501c358db3a075e7f373cab068b2ff9216b619e, a160b43e7603f283d4dc98e4879ecba4e7a6a7ec, fdc395a869f436ab2a60c4cf6500736445617408, 83d27552e98cb956399df4afd3815aa6175c731f, fdc395a869f436ab2a60c4cf6500736445617408, fdc395a869f436ab2a60c4cf6500736445617408, 65aaceefe4eb1104e2e72927df187d294b594d2a, a5a71884a76c79984bcfd91f90ca09c7428b844c, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, a5bedf40a77ef9cd0afd7d0672ff7a46bdd6ed54, 24f831aa75989d0a3c45ea6391bcf87b6f371f6d, 58815c925c28e14d63c570151e12472053ac8339, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, f88f985cd19bca846270ca2542fd5fa105899139, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, a5bedf40a77ef9cd0afd7d0672ff7a46bdd6ed54, 780264b9259638c85988ad820dde4d0901f67521, 82f01ad1a303a877af8a0cb932479231edc42485, a7265e759488a42290c2b8face50d40e599b8651, 1fc5884a1fc3db467a654d3268dbd5e0873d243a, faa84602d0e568cf50ac28fa49942d37552099eb, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, e690f68134611b02d61190aed0463ed1f4539c2a, 389c132b4d3a3a27ce0bee37945a4b6406638b35, 4c18bdc30a70cd2e9898f2c5d4d288cf01108a09, 54acc30540137cabee6079ae7b19e856e44f796e, dc1cf46b4ad9fc3ca2535ce9d9c9c662232a5d65, f991bbe4e0ad1b10a444762115ab83c3a404eac6, f8b6c3513b2bb86d6ad75b515b718e91726469f7, 9b5d4bfc621fd811eb7c8ef983a803ef70c8d87b, 245ac5d154089859e2b1e890b10e2a07a3e007ff, c0b05467b5b28257da25ad33795dceb73103a4b3, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, 0d2f4e862843560b353490231c33fe800e1cd711, ee40f086971ba0cb5e59dc6a824cc6d000657198, 53b3ca5518129a26df0f1e8ab96e058ae7a32779, 6716385ad1b8d9590a1cc40f9e60323cb4f3bfbb, a23b22016bb0e52d40e1ddbf0c54f0614d57a71d, d24d8e4a58ae65cc7362ffdb83596657a9aa352b, 94ecba685551918b25379bd883f0aeaaf7f61c06, 222e1d6062e1489fd241fed1d27c90e5e30eb93c, fbac094870e9b11e2806a7354b0496870a04260a, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, bd14d29f333dd9914091198b5c8456752c3e07e6, de04a100d19779ffcf01b294816e0a2e2dccfdc6, f991bbe4e0ad1b10a444762115ab83c3a404eac6, 7e088e1ee369bc2d755f330fe374013a08ce56d5, 472e418956be74122052f18f5e6eac80131e8547, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 7d61a56752bf5cef502d036ad1558343bf1cfc08, 21c641fc23169830ff923a19268b1d896208a46d, b745dcdc173d7d2c966016556570d9b27f3afc06, 326d4bd3842f4c2150fb945ef758e22a5994f4c0, 4d7af265bca4f32696003fce30f361e85ddc84c0, ac246ae15f41f934d5dbb4835debf8b1a5ceb312, 8cbe3bf7ad79d46036ce192dccc5cce0d30addb6, ce612a38948a443af508bae235aebf70fc38344d, 3943c26b1687aaf262ece827d7d6bc2523c2145e, 9211f6ccd3654ec5e7886f19055aec05bde99585, f049c5878300643f1c7710f7b3450846ad4c9806, c8f669aa1bf63d0942c0d5f366c2944f58fdd08b]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/rest-typings@9.2.0-rc.0
+  - @rocket.chat/http-router@7.10.0-rc.0
+  - @rocket.chat/apps@0.12.1-rc.0
+  - @rocket.chat/fuselage@3.0.0-rc.0
+  - @rocket.chat/i18n@6.1.0-rc.0
+  - @rocket.chat/fuselage-tokens@0.38.0-rc.0
+  - @rocket.chat/ui-conference@5.0.0-rc.0
+  - @rocket.chat/models@3.2.0-rc.0
+  - @rocket.chat/omnichannel-services@0.3.61-rc.0
+  - @rocket.chat/federation-matrix@0.5.0-rc.0
+  - @rocket.chat/pdf-worker@0.3.39-rc.0
+  - @rocket.chat/xmpp-server@0.3.0-rc.0
+  - @rocket.chat/ddp-server@0.0.4-rc.0
+  - @rocket.chat/gazzodown@38.0.0-rc.0
+  - @rocket.chat/onboarding-ui@3.0.0-rc.0
+  - @rocket.chat/ui-account@3.0.0-rc.0
+  - @rocket.chat/ui-contacts@3.0.0-rc.0
+  - @rocket.chat/ui-emoji-picker@2.0.0-rc.0
+  - @rocket.chat/ui-livekit@3.0.0-rc.0
+  - @rocket.chat/ui-registration@38.0.0-rc.0
+  - @rocket.chat/ui-voip@28.0.0-rc.0
+  - @rocket.chat/ui-media@3.0.0-rc.0
+  - @rocket.chat/model-typings@3.2.0-rc.0
+  - @rocket.chat/ui-contexts@38.0.0-rc.0
+  - @rocket.chat/tools@0.6.1-rc.0
+  - @rocket.chat/network-broker@0.2.43-rc.0
+  - @rocket.chat/core-services@1.2.0-rc.0
+  - @rocket.chat/ddp-client@3.1.0-rc.0
+  - @rocket.chat/streamer@0.2.0-rc.0
+  - @rocket.chat/fuselage-forms@4.0.0-rc.0
+  - @rocket.chat/fuselage-hooks@0.45.0-rc.0
+  - @rocket.chat/fuselage-toastbar@3.0.0-rc.0
+  - @rocket.chat/fuselage-ui-kit@38.0.0-rc.0
+  - @rocket.chat/ui-client@38.0.0-rc.0
+  - @rocket.chat/ui-video-conf@38.0.0-rc.0
+  - @rocket.chat/ui-composer@9.0.0-rc.0
+  - @rocket.chat/icons@0.54.0-rc.0
+  - @rocket.chat/layout@3.0.0-rc.0
+  - @rocket.chat/logo@0.34.0-rc.0
+  - @rocket.chat/exchange@0.1.1-rc.0
+  - @rocket.chat/license@1.2.4-rc.0
+  - @rocket.chat/message-parser@0.33.2-rc.0
+  - @rocket.chat/ui-kit@4.0.0-rc.0
+  - @rocket.chat/ui-avatar@34.0.0-rc.0
+  - @rocket.chat/ui-setup-wizard@2.0.0-rc.0
+  - @rocket.chat/abac@0.4.2-rc.0
+  - @rocket.chat/media-calls@1.1.1-rc.0
+  - @rocket.chat/omni-core-ee@0.0.29-rc.0
+  - @rocket.chat/presence@0.4.2-rc.0
+  - @rocket.chat/authorization@0.0.5-rc.0
+  - @rocket.chat/cron@0.1.64-rc.0
+  - @rocket.chat/instance-status@0.1.64-rc.0
+  - @rocket.chat/omni-core@0.1.8-rc.0
+  - @rocket.chat/server-fetch@0.2.8-rc.0
+  - @rocket.chat/server-cloud-communication@0.0.3
+  - @rocket.chat/gazzodown-alt@1.0.2-rc.0
+  - @rocket.chat/apps-engine@1.69.0
+
+  </details>
+
 ## 9.1.2
 
 ### Patch Changes

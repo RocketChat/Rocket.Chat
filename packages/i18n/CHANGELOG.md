@@ -1,5 +1,52 @@
 # @rocket.chat/i18n
 
+## 6.1.0-rc.0
+
+### Minor Changes
+
+- ([#42724](https://github.com/RocketChat/Rocket.Chat/pull/42724)) Adds native video calls in Matrix-federated rooms: with `Federation_Service_MatrixRTC_Enabled` on, members of every homeserver in the room join the same call, each publishing on their own server's LiveKit, and Rocket.Chat and Element Call users see and hear each other, including raised hands and reactions
+
+- ([#43788](https://github.com/RocketChat/Rocket.Chat/pull/43788)) Adds pinning to native video calls: pin any tile, a participant or a shared screen, to keep it as the large view, only for yourself
+
+- ([#44284](https://github.com/RocketChat/Rocket.Chat/pull/44284)) Adds audio to screen sharing in native video calls: the audio the browser's picker lets through is shared with the screen, and the sharer can mute it from their own screen
+
+- ([#44429](https://github.com/RocketChat/Rocket.Chat/pull/44429)) Adds drawing over a shared screen in native video calls: whoever shares can annotate their own screen with a pen, shapes and an eraser, and everyone in the call sees the drawing over that screen
+
+- ([#43783](https://github.com/RocketChat/Rocket.Chat/pull/43783)) Adds background effects to native video calls: blur at three strengths, preset pictures and pictures of your own, chosen in a backgrounds panel before joining or during the call, and remembered for your next call. While an effect is chosen, the camera never goes out without it unless you agree.
+
+- ([#44285](https://github.com/RocketChat/Rocket.Chat/pull/44285)) Adds keyboard shortcuts to the video conference window. In every call: show or hide the chat (`Ctrl + Alt + C`) and the participants (`Ctrl + Alt + P`). In calls that run in the window (LiveKit): mute or unmute the microphone (`Ctrl/⌘ + D`), turn the camera on or off (`Ctrl/⌘ + E`), raise or lower the hand (`Ctrl + Alt + H`), and push to talk by holding `Space` once it is turned on in the microphone menu. `Shift + ?` lists them in the window.
+
+- ([#44467](https://github.com/RocketChat/Rocket.Chat/pull/44467)) Redesigns the OAuth authorization page: it names the app asking for access, shows the signed-in account compactly, highlights the full-access warning as a callout and shows where the user will be redirected
+
+- ([#44258](https://github.com/RocketChat/Rocket.Chat/pull/44258)) Adds an Omnichannel section to the sidebar when the sidebar rail feature preview is on: it lists the agent's chats in the queue, in progress and on hold. Its header holds the Queue button and the "Turn on/off answer chats" toggle, which leave the rail. When the list is empty it says whether the agent is not taking chats, with a button to turn them on, or has no open chats. The rail item shows only when omnichannel is enabled.
+
+- ([#43497](https://github.com/RocketChat/Rocket.Chat/pull/43497)) Adds zoom and fullscreen controls to the shared screen on the stage of native LiveKit calls. Zoom in from the buttons, ctrl+wheel or a trackpad pinch (not in Safari), then drag or use the arrow keys to move around the zoomed screen.
+
+- ([#43986](https://github.com/RocketChat/Rocket.Chat/pull/43986)) Adds a Drafts filter to the secondary sidebar feature preview, listing the rooms where you have an unfinished message
+
+- ([#43838](https://github.com/RocketChat/Rocket.Chat/pull/43838)) Adds a Teams section to the sidebar when the sidebar rail feature preview is on: it lists the user's teams with the rooms they joined in each, and a search filters teams and rooms by name. Each team has a menu to open its info, members and channels, leave it, move it up or down, and keep its unread rooms in view or on top. The team order and these unread options are saved per user in the new `sidebarTeams` preference of `users.setPreferences`. The rail gets a Teams item, with the unread badge of the team rooms, next to Inbox. The Directory and Contact Center pages hide the Inbox and Teams sidebar, so the page takes its width
+
+- ([#44305](https://github.com/RocketChat/Rocket.Chat/pull/44305)) Adds typing indicators to native XMPP federation, as XEP-0085 chat states. Rocket.Chat users and XMPP users now see each other typing in DMs, in the XMPP rooms the workspace hosts, and in rooms on remote XMPP servers. An indicator clears when the message arrives, when the user stops typing, or after 30 seconds without a new chat state. A contact who replies without chat states stops receiving them until their client sends one. Rocket.Chat users advertise chat states through service discovery and the entity capabilities on their presence, so that XMPP clients which check, such as Gajim, send theirs. The new **Exchange Typing Indicators** setting under **Administration → Settings → Federation → XMPP Server (Native)**, on by default, turns them off for the whole workspace in both directions; users cannot turn them off one by one.
+
+### Patch Changes
+
+- ([#44131](https://github.com/RocketChat/Rocket.Chat/pull/44131)) Marks the "User fields" setting of the Bots group (`BotHelpers_userFields`) as no longer used: the admin panel shows a warning on it, and it will be removed in the next major release
+
+- ([#44582](https://github.com/RocketChat/Rocket.Chat/pull/44582)) Lets an admin's manual cloud sync try to reach Rocket.Chat Cloud even when the workspace has an offline license, and explains that the workspace is air-gapped when the cloud cannot be reached
+
+- ([#44076](https://github.com/RocketChat/Rocket.Chat/pull/44076)) Makes custom sidebar categories available on every workspace: creating and managing categories, moving rooms between them, reordering groups, and the unread options no longer require an Enterprise license
+
+- ([#44444](https://github.com/RocketChat/Rocket.Chat/pull/44444)) Fixes an empty preview in the Extended sidebar when the last message in a room was forwarded; it now shows "Forwarded message".
+
+- ([#44272](https://github.com/RocketChat/Rocket.Chat/pull/44272)) Fixes the Private toggle hint for discussions, which now explains who can see and join them
+
+- ([#44229](https://github.com/RocketChat/Rocket.Chat/pull/44229)) Stops the Filters and secondary sidebar feature preview from working together with Sidebar rail: the Filters and secondary sidebar toggle is turned off and locked while Sidebar rail is on, and a user who already had both on gets only Sidebar rail
+
+- <details><summary>Updated dependencies [252b9da97dfcb86847cfc89979082fa1859cd4aa]:</summary>
+  - @rocket.chat/tools@0.6.1-rc.0
+
+  </details>
+
 ## 6.0.0
 
 ### Minor Changes

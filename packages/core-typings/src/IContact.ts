@@ -1,44 +1,59 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export type ContactSource = 'outlook' | 'local';
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { TimestampSchema } from './utils';
 
-export type ContactSyncProvider = 'graph' | 'ews';
+export const ContactSourceSchema = z.enum(['outlook', 'local']);
 
-export interface IContactPhone {
+export type ContactSource = z.infer<typeof ContactSourceSchema>;
+
+export const ContactSyncProviderSchema = z.enum(['graph', 'ews']);
+
+export type ContactSyncProvider = z.infer<typeof ContactSyncProviderSchema>;
+
+export const IContactPhoneSchema = z.object({
 	// As it came from the source, kept for display.
-	raw: string;
+	raw: z.string(),
 	// E.164, the reverse lookup key for caller id. Absent when `raw` carried no resolvable country.
-	e164?: string;
-	label?: string;
-}
+	e164: z.string().optional(),
+	label: z.string().optional(),
+});
 
-export interface IContactEmail {
-	address: string;
+export type IContactPhone = z.infer<typeof IContactPhoneSchema>;
+
+export const IContactEmailSchema = z.object({
+	address: z.string(),
 	// Only local contacts carry one: neither EWS nor Graph v1.0 says the address type
-	label?: string;
-}
+	label: z.string().optional(),
+});
+
+export type IContactEmail = z.infer<typeof IContactEmailSchema>;
 
 /** A personal contact. Distinct from `ILivechatContact` */
-export interface IContact extends IRocketChatRecord {
-	uid: IUser['_id'];
-	source: ContactSource;
-	displayName: string;
-	givenName?: string;
-	surname?: string;
-	companyName?: string;
-	officeLocation?: string;
-	emails: IContactEmail[];
-	phones: IContactPhone[];
-	categories?: string[];
-	favorite?: boolean;
-	syncProvider?: ContactSyncProvider;
-	externalId?: string;
-	folderId?: string;
-	lastSyncAt?: Date;
-}
+export const IContactSchema = IRocketChatRecordSchema.extend({
+	uid: z.string(),
+	source: ContactSourceSchema,
+	displayName: z.string(),
+	givenName: z.string().optional(),
+	surname: z.string().optional(),
+	companyName: z.string().optional(),
+	officeLocation: z.string().optional(),
+	emails: z.array(IContactEmailSchema),
+	phones: z.array(IContactPhoneSchema),
+	categories: z.array(z.string()).optional(),
+	favorite: z.boolean().optional(),
+	avatarETag: z.string().optional(),
+	syncProvider: ContactSyncProviderSchema.optional(),
+	externalId: z.string().optional(),
+	folderId: z.string().optional(),
+	lastSyncAt: TimestampSchema.optional(),
+});
 
-export type IContactPublic = Omit<IContact, 'uid' | 'externalId' | 'folderId' | 'lastSyncAt'>;
+export type IContact = z.infer<typeof IContactSchema>;
+
+export const IContactPublicSchema = IContactSchema.omit({ uid: true, externalId: true, folderId: true, lastSyncAt: true });
+
+export type IContactPublic = z.infer<typeof IContactPublicSchema>;
 
 export const isContactFavoriteEditable = ({ source, syncProvider }: Pick<IContact, 'source' | 'syncProvider'>): boolean =>
 	source === 'local' || syncProvider === 'graph';

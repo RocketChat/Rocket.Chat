@@ -73,8 +73,18 @@ export const POSTAbacAttributeDefinitionSchema = ajv.compile<IAbacAttributeDefin
 const GetAbacAttributesQuery = {
 	type: 'object',
 	properties: {
-		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
-		values: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+		key: {
+			type: 'string',
+			minLength: 1,
+			pattern: ATTRIBUTE_KEY_PATTERN,
+			description: 'Filter attribute definitions by key (case-insensitive match)',
+		},
+		values: {
+			type: 'string',
+			minLength: 1,
+			pattern: ATTRIBUTE_KEY_PATTERN,
+			description: 'Filter attribute definitions by values (case-insensitive match)',
+		},
 		...paginationQueryProperties,
 	},
 	additionalProperties: false,
@@ -174,7 +184,12 @@ export const GETAbacAssignableAttributesResponseSchema = ajv.compile<{
 const GetAbacAssignableAttributesQuery = {
 	type: 'object',
 	properties: {
-		rid: { type: 'string', minLength: 1 },
+		rid: {
+			type: 'string',
+			minLength: 1,
+			description:
+				'Optional. The ID of an existing room. Include it to list the attributes you can assign to that room. Omit it to list the attributes you can assign when creating a room.',
+		},
 	},
 	additionalProperties: false,
 };
@@ -218,8 +233,8 @@ export const GETAbacAttributeIsInUseResponseSchema = ajv.compile<{ inUse: boolea
 const GetAbacAuditEventsQuerySchemaObject = {
 	type: 'object',
 	properties: {
-		start: { type: 'string', format: 'date-time', nullable: true },
-		end: { type: 'string', format: 'date-time', nullable: true },
+		start: { type: 'string', format: 'date-time', nullable: true, description: 'start of time range (defaults to epoch if omitted)' },
+		end: { type: 'string', format: 'date-time', nullable: true, description: 'end of time range (defaults to now if omitted)' },
 		...paginationQueryProperties,
 		actor: {
 			type: 'object',
@@ -250,6 +265,7 @@ const GetAbacAuditEventsQuerySchemaObject = {
 					nullable: true,
 				},
 			},
+			description: 'Filter by actor fields',
 		},
 	},
 	additionalProperties: false,
@@ -539,8 +555,8 @@ export const GETAbacPdpHealthErrorResponseSchema = ajv.compile<{ available: bool
 const GETAbacRoomsListQuerySchema = {
 	type: 'object',
 	properties: {
-		filter: { type: 'string', minLength: 1 },
-		filterType: { type: 'string', enum: ['all', 'roomName', 'attribute', 'value'] },
+		filter: { type: 'string', minLength: 1, description: 'Search text' },
+		filterType: { type: 'string', enum: ['all', 'roomName', 'attribute', 'value'], description: 'One of: all, roomName, attribute, value' },
 		...paginationQueryProperties,
 	},
 	additionalProperties: false,

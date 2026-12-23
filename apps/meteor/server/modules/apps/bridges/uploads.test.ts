@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const findOneById = sinon.stub();
@@ -10,15 +10,7 @@ const sendFileMessage = sinon.stub();
 const sendFileLivechatMessage = sinon.stub();
 const getSetting = sinon.stub();
 
-const { AppUploadBridge } = proxyquire.noCallThru().load('./uploads', {
-	'@rocket.chat/apps/dist/server/bridges/UploadBridge': { UploadBridge: class {} },
-	'@rocket.chat/models': { Messages: { findOneById } },
-	'../../../../ee/lib/misc/determineFileType': { determineFileType: () => 'text/plain' },
-	'../../../lib/media/file-upload': { FileUpload: { getStore: () => ({ insert }) } },
-	'../../../meteor-methods/messages/sendFileMessage': { sendFileMessage },
-	'../../../meteor-methods/omnichannel/sendFileLivechatMessage': { sendFileLivechatMessage },
-	'../../../settings': { settings: { get: getSetting } },
-});
+let AppUploadBridge: any;
 
 const orchestrator = {
 	debugLog: () => undefined,
@@ -29,7 +21,23 @@ const buffer = Buffer.from('x');
 const baseDetails = { name: 'f.txt', size: 1, type: '', rid: 'room-id', userId: 'user-id' };
 
 describe('AppUploadBridge.createUpload', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps/dist/server/bridges/UploadBridge', { exports: { UploadBridge: class {} } });
+		mock.module('../../../../ee/lib/misc/determineFileType', { exports: { determineFileType: () => 'text/plain' } });
+		mock.module('../../../lib/media/file-upload', { exports: { FileUpload: { getStore: () => ({ insert }) } } });
+		mock.module('../../../meteor-methods/messages/sendFileMessage', { exports: { sendFileMessage } });
+		mock.module('../../../meteor-methods/omnichannel/sendFileLivechatMessage', { exports: { sendFileLivechatMessage } });
+		mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
+		({ AppUploadBridge } = await import('./uploads'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let bridge: any;
+
+	before(() => {
+		mockModel('Messages', { findOneById });
+	});
 
 	beforeEach(() => {
 		for (const stub of [findOneById, insert, sendFileMessage, sendFileLivechatMessage, getSetting]) {

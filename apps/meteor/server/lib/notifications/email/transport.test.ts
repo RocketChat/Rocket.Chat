@@ -1,22 +1,27 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const createTransport = sinon.stub();
 const SystemLogger = { info: sinon.stub(), warn: sinon.stub() };
 
-const { configureMailTransport, sendMail } = proxyquire.noCallThru().load('./transport', {
-	'nodemailer': { createTransport },
-	'../../logger/system': { SystemLogger },
-});
+let configureMailTransport: any;
+let sendMail: any;
 
 const fakeTransport = () => ({ sendMail: sinon.stub().resolves(), close: sinon.stub() });
 
 const mail = { to: 'someone@example.com', from: 'rocket.chat@example.com', subject: 'Hello', text: 'Hello' };
 
 describe('email transport', () => {
+	before(async () => {
+		mock.module('nodemailer', { exports: { default: { createTransport } } });
+		mock.module('../../logger/system', { exports: { SystemLogger } });
+		({ configureMailTransport, sendMail } = await import('./transport'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const originalEnv = { TEST_MODE: process.env.TEST_MODE, NODE_ENV: process.env.NODE_ENV };
 
 	beforeEach(() => {
@@ -140,7 +145,7 @@ describe('email transport', () => {
 		await expect(sendMail(mail)).to.be.rejectedWith('connection refused');
 	});
 
-	for (const testMode of ['true', 'api']) {
+	['true', 'api'].forEach((testMode) => {
 		it(`should log instead of sending when TEST_MODE is ${testMode}`, async () => {
 			const transport = fakeTransport();
 			createTransport.returns(transport);
@@ -152,5 +157,5 @@ describe('email transport', () => {
 			expect(transport.sendMail.called).to.be.false;
 			expect(SystemLogger.info.calledOnce).to.be.true;
 		});
-	}
+	});
 });

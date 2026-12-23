@@ -5,10 +5,10 @@ import { useEndpoint, useSetModal, useToastMessageDispatch, useSettingStructure 
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SamlMetadataModal from './SamlMetadataModal';
-import type { SamlMetadataValues } from './SamlMetadataModal';
 import { useEditableSettings, useEditableSettingsDispatch } from '../../../EditableSettingsContext';
 import BaseGroupPage from '../BaseGroupPage';
+import SamlMetadataModal from './SamlMetadataModal';
+import type { SamlMetadataValues } from './SamlMetadataModal';
 
 type SAMLGroupPageProps = ISetting & {
 	onClickBack?: () => void;

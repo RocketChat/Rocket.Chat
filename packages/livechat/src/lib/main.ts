@@ -1,9 +1,9 @@
 import i18next from 'i18next';
 
 import { Livechat } from '../api';
-import constants from './constants';
 import { canRenderMessage } from '../helpers/canRenderMessage';
 import store from '../store';
+import constants from './constants';
 
 export const updateBusinessUnit = async (newBusinessUnit?: string) => {
 	const { token, config: existingConfig } = store.state;

@@ -1,11 +1,10 @@
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError, LocalBroker, ServiceClass, api } from '@rocket.chat/core-services';
 import type { IAuthorization, IMessageService, IRoomService, ITeamService } from '@rocket.chat/core-services';
 import { TeamType } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
@@ -89,22 +88,10 @@ const findUser = sandbox.stub();
 const countByRoomIdAndUserId = sandbox.stub();
 const disableAutoTranslate = sandbox.stub();
 
-const { isABACManagedRoom } = proxyquire.noCallThru().load('../../lib/authorization/isABACManagedRoom', {
-	'../../settings': { settings: { get: settingsGet } },
-});
+// oxlint-disable-next-line @typescript-eslint/no-require-imports
+const loadSaveRoomSettings = () => require('./saveRoomSettings');
 
-const { saveRoomSettings } = proxyquire.noCallThru().load('./saveRoomSettings', {
-	'../../lib/authorization/isABACManagedRoom': { isABACManagedRoom },
-	'../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage': {
-		updateAndNotifyParentRoomWithParentMessage: notifyParentRoom,
-	},
-	'../../lib/rooms/roomCoordinator': { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
-	'../../lib/rooms/setRoomAvatar': { setRoomAvatar: savers.setRoomAvatar },
-	'../../lib/rooms/settings/saveRoomCustomFields': { saveRoomCustomFields: savers.saveRoomCustomFields },
-	'../../lib/rooms/settings/saveRoomName': { saveRoomName: savers.saveRoomName },
-	'../../lib/rooms/settings/saveRoomType': { saveRoomType: savers.saveRoomType },
-	'../../settings': { settings: { get: settingsGet } },
-});
+let saveRoomSettings: ReturnType<typeof loadSaveRoomSettings>['saveRoomSettings'];
 
 const userId = 'user-id';
 const rid = 'room-id';
@@ -131,6 +118,24 @@ const expectRefused = async (settings: Record<string, unknown>, error = 'error-a
 };
 
 describe('saveRoomSettings', () => {
+	before(() => {
+		mock.module('../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage', {
+			exports: { updateAndNotifyParentRoomWithParentMessage: notifyParentRoom },
+		});
+		mock.module('../../lib/rooms/roomCoordinator', {
+			exports: { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
+		});
+		mock.module('../../lib/rooms/setRoomAvatar', { exports: { setRoomAvatar: savers.setRoomAvatar } });
+		mock.module('../../lib/rooms/settings/saveRoomCustomFields', { exports: { saveRoomCustomFields: savers.saveRoomCustomFields } });
+		mock.module('../../lib/rooms/settings/saveRoomName', { exports: { saveRoomName: savers.saveRoomName } });
+		mock.module('../../lib/rooms/settings/saveRoomType', { exports: { saveRoomType: savers.saveRoomType } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		delete require.cache[require.resolve('./saveRoomSettings')];
+		({ saveRoomSettings } = loadSaveRoomSettings());
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		api.setBroker(new LocalBroker());
 		services.forEach((service) => api.registerService(service));
@@ -204,7 +209,7 @@ describe('saveRoomSettings', () => {
 			{ setting: 'roomDescription', field: 'description', saver: roomWrites.setDescriptionById },
 		];
 
-		for (const { setting, field, saver } of textSettings) {
+		textSettings.forEach(({ setting, field, saver }) => {
 			it(`should not post a system message when ${setting} did not change`, async () => {
 				givenRoom({ [field]: 'same' });
 
@@ -226,7 +231,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, '')).to.be.true;
 			});
-		}
+		});
 
 		it('should not post a system message when read-only settings did not change', async () => {
 			givenRoom({ ro: true, reactWhenReadOnly: true });
@@ -291,10 +296,12 @@ describe('saveRoomSettings', () => {
 	});
 
 	describe('room administration settings', () => {
-		for (const [setting, saver] of [
-			['default', roomWrites.saveDefaultById],
-			['featured', roomWrites.saveFeaturedById],
-		] as const) {
+		(
+			[
+				['default', roomWrites.saveDefaultById],
+				['featured', roomWrites.saveFeaturedById],
+			] as const
+		).forEach(([setting, saver]) => {
 			it(`should refuse ${setting} without access to room administration`, async () => {
 				await expectRefused({ [setting]: true });
 			});
@@ -306,7 +313,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, true)).to.be.true;
 			});
-		}
+		});
 	});
 
 	describe('avatar', () => {
@@ -416,7 +423,7 @@ describe('saveRoomSettings', () => {
 			{ setting: 'retentionIgnoreThreads', field: 'ignoreThreads', newValue: false, saver: roomWrites.saveRetentionIgnoreThreadsById },
 		] as const;
 
-		for (const { setting, field, newValue, saver } of retentionSettings) {
+		retentionSettings.forEach(({ setting, field, newValue, saver }) => {
 			it(`should refuse a new ${setting} without the retention permission`, async () => {
 				givenRoom({ retention });
 
@@ -443,7 +450,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, newValue)).to.be.true;
 			});
-		}
+		});
 
 		it('should ignore the room policy values when the room stops overriding the global policy', async () => {
 			givenRoom({ retention });
@@ -527,10 +534,10 @@ describe('saveRoomSettings', () => {
 				expect(savers.saveRoomType.calledOnceWith(rid, 'p', user)).to.be.true;
 			});
 
-			for (const { from, to, teamType } of [
+			[
 				{ from: 'c', to: 'p', teamType: TeamType.PRIVATE },
 				{ from: 'p', to: 'c', teamType: TeamType.PUBLIC },
-			]) {
+			].forEach(({ from, to, teamType }) => {
 				it(`should change the team type with its main room to ${to}`, async () => {
 					givenRoom({ t: from, teamId: 'team-id', teamMain: true });
 					grant('create-c');
@@ -540,7 +547,21 @@ describe('saveRoomSettings', () => {
 
 					expect(updateTeam.calledOnceWith(userId, 'team-id', { type: teamType, updateRoom: false })).to.be.true;
 				});
-			}
+			});
+
+			it('should finish changing the team type before returning', async () => {
+				givenRoom({ t: 'p', teamId: 'team-id', teamMain: true });
+				grant('create-c');
+				let teamUpdated = false;
+				updateTeam.callsFake(async () => {
+					await new Promise(setImmediate);
+					teamUpdated = true;
+				});
+
+				await saveRoomSettings(userId, rid, { roomType: 'c' });
+
+				expect(teamUpdated).to.be.true;
+			});
 
 			it('should keep the team type when the main room could not change', async () => {
 				givenRoom({ teamId: 'team-id', teamMain: true });
@@ -555,18 +576,35 @@ describe('saveRoomSettings', () => {
 	});
 
 	describe('room name', () => {
-		for (const { t, teamType } of [
-			{ t: 'c', teamType: TeamType.PUBLIC },
-			{ t: 'p', teamType: TeamType.PRIVATE },
-		]) {
-			it(`should rename the team with its main room of type ${t}`, async () => {
-				givenRoom({ t, teamId: 'team-id', teamMain: true });
+		it('should rename the team with its main room', async () => {
+			givenRoom({ teamId: 'team-id', teamMain: true });
 
-				await saveRoomSettings(userId, rid, { roomName: 'new-name' });
+			await saveRoomSettings(userId, rid, { roomName: 'new-name' });
 
-				expect(updateTeam.calledOnceWith(userId, 'team-id', { type: teamType, name: 'new-name', updateRoom: false })).to.be.true;
+			expect(updateTeam.calledOnceWith(userId, 'team-id', { name: 'new-name', updateRoom: false })).to.be.true;
+		});
+
+		it('should keep the new team type when the main room changes type and name together', async () => {
+			givenRoom({ t: 'p', teamId: 'team-id', teamMain: true });
+			grant('create-c');
+
+			await saveRoomSettings(userId, rid, { roomType: 'c', roomName: 'new-name' });
+
+			expect(updateTeam.getCalls().map(({ args }) => args[2].type)).to.deep.equal([TeamType.PUBLIC, undefined]);
+		});
+
+		it('should finish renaming the team before returning', async () => {
+			givenRoom({ teamId: 'team-id', teamMain: true });
+			let teamUpdated = false;
+			updateTeam.callsFake(async () => {
+				await new Promise(setImmediate);
+				teamUpdated = true;
 			});
-		}
+
+			await saveRoomSettings(userId, rid, { roomName: 'new-name' });
+
+			expect(teamUpdated).to.be.true;
+		});
 
 		it('should not rename the team with one of its channels', async () => {
 			givenRoom({ teamId: 'team-id' });
@@ -593,11 +631,11 @@ describe('saveRoomSettings', () => {
 			givenRoom({ t: 'p', abacAttributes });
 		});
 
-		for (const { setting, field, saver } of [
+		[
 			{ setting: 'roomTopic', field: 'topic', saver: roomWrites.setTopicById },
 			{ setting: 'roomAnnouncement', field: 'announcement', saver: roomWrites.setAnnouncementById },
 			{ setting: 'roomDescription', field: 'description', saver: roomWrites.setDescriptionById },
-		]) {
+		].forEach(({ setting, field, saver }) => {
 			it(`should refuse a new ${setting}`, async () => {
 				givenRoom({ t: 'p', abacAttributes, [field]: 'current' });
 
@@ -625,6 +663,6 @@ describe('saveRoomSettings', () => {
 			it(`should accept an empty ${setting} on a room without one`, async () => {
 				expect(await saveRoomSettings(userId, rid, { [setting]: '' })).to.deep.equal({ result: true, rid });
 			});
-		}
+		});
 	});
 });

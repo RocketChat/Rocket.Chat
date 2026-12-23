@@ -1,5 +1,5 @@
-import { exhaustiveCheck } from './exhaustiveCheck';
 import type { Falsy } from '../types/Falsy';
+import { exhaustiveCheck } from './exhaustiveCheck';
 
 const withPrefix = (prefix?: string) => (modifier: string) => (prefix ? `${prefix}--${modifier}` : modifier);
 

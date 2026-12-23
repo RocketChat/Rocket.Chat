@@ -1,10 +1,9 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 class AbacContractError extends Error {}
@@ -14,7 +13,7 @@ const sandbox = sinon.createSandbox();
 const triggerEvent = sandbox.stub();
 const Message = { saveSystemMessage: sandbox.stub() };
 const Team = { addMember: sandbox.stub() };
-const Room = { createUserSubscription: sandbox.stub() };
+const Room = { createUserSubscription: sandbox.stub(), removeSubscription: sandbox.stub() };
 const allowMemberAction = sandbox.stub();
 const getRoomDirectives = sandbox.stub();
 const beforeAddUserToRoomPatch = sandbox.stub();
@@ -26,21 +25,11 @@ const notifyOnSubscriptionChanged = sandbox.stub();
 
 const Rooms = { findOneById: sandbox.stub(), addUserIdToE2EEQueueByRoomIds: sandbox.stub() };
 const Users = { findOneById: sandbox.stub() };
-const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub(), removeByRoomIdAndUserId: sandbox.stub() };
+const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub() };
 
 const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoined: 'IPostRoomUserJoined' };
 
-const { addUserToRoom } = p.noCallThru().load('./addUserToRoom.ts', {
-	'@rocket.chat/abac': { AbacContractError },
-	'@rocket.chat/apps': { Apps: { self: { triggerEvent } }, AppEvents },
-	'@rocket.chat/core-services': { Message, Team, Room, ClientSafeError, isClientSafeError },
-	'./roomCoordinator': { roomCoordinator: { getRoomDirectives } },
-	'../../hooks/rooms/beforeAddUserToRoom': { beforeAddUserToRoom: beforeAddUserToRoomPatch },
-	'../../settings': { settings: { get: settingsGet } },
-	'../callbacks': { callbacks: { run: callbacksRun } },
-	'../callbacks/beforeAddUserToRoom': { beforeAddUserToRoom },
-	'../notifyListener': { notifyOnRoomChangedById, notifyOnSubscriptionChanged },
-});
+let addUserToRoom: any;
 
 const room = { _id: 'rid1', t: 'c' };
 const user = { _id: 'u1', username: 'alice' };
@@ -50,6 +39,21 @@ const inviterDoc = { _id: 'inv1', username: 'boss', name: 'Boss' };
 const nextMacrotask = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('addUserToRoom', () => {
+	before(async () => {
+		mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
+		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
+		mock.module('@rocket.chat/core-services', { exports: { Message, Team, Room, ClientSafeError, isClientSafeError } });
+		mock.module('./roomCoordinator', { exports: { roomCoordinator: { getRoomDirectives } } });
+		mock.module('../../hooks/rooms/beforeAddUserToRoom', { exports: { beforeAddUserToRoom: beforeAddUserToRoomPatch } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChanged } });
+		({ addUserToRoom } = await import('./addUserToRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		mockModel('Rooms', Rooms);
@@ -205,7 +209,7 @@ describe('addUserToRoom', () => {
 		expect(Room.createUserSubscription.called).to.be.false;
 	});
 
-	for (const t of ['c', 'p', 'l']) {
+	['c', 'p', 'l'].forEach((t) => {
 		it(`runs beforeAddedToRoom with the room and beforeJoinRoom for rooms of type ${t}`, async () => {
 			const typedRoom = { ...room, t };
 			Rooms.findOneById.resolves(typedRoom);
@@ -218,7 +222,7 @@ describe('addUserToRoom', () => {
 				['beforeJoinRoom', user, typedRoom],
 			]);
 		});
-	}
+	});
 
 	it('does not run the join callbacks for direct rooms', async () => {
 		Rooms.findOneById.resolves({ ...room, t: 'd' });
@@ -235,7 +239,7 @@ describe('addUserToRoom', () => {
 
 		expect(Subscriptions.findOneByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
 		expect(result).to.be.true;
-		expect(Subscriptions.removeByRoomIdAndUserId.called).to.be.false;
+		expect(Room.removeSubscription.called).to.be.false;
 		expect(Room.createUserSubscription.called).to.be.false;
 		expect(notifyOnRoomChangedById.called).to.be.false;
 	});
@@ -247,11 +251,11 @@ describe('addUserToRoom', () => {
 
 		it('removes the ban, posts user-unbanned and subscribes the user again', async () => {
 			const deletedSub = { _id: 'sub1', status: 'BANNED', rid: 'rid1' };
-			Subscriptions.removeByRoomIdAndUserId.resolves(deletedSub);
+			Room.removeSubscription.resolves(deletedSub);
 
 			const result = await addUserToRoom('rid1', user, inviter);
 
-			expect(Subscriptions.removeByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
+			expect(Room.removeSubscription.firstCall.args).to.deep.equal(['rid1', 'u1']);
 			expect(notifyOnSubscriptionChanged.firstCall.args).to.deep.equal([deletedSub, 'removed']);
 			const [type, rid, username, author, extra] = Message.saveSystemMessage.firstCall.args;
 			expect([type, rid, username, author]).to.deep.equal(['user-unbanned', 'rid1', 'alice', inviter]);
@@ -261,7 +265,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('does not post user-unbanned without an inviter', async () => {
-			Subscriptions.removeByRoomIdAndUserId.resolves({ _id: 'sub1' });
+			Room.removeSubscription.resolves({ _id: 'sub1' });
 
 			await addUserToRoom('rid1', user);
 
@@ -270,7 +274,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('does not post user-unbanned when skipSystemMessage is set', async () => {
-			Subscriptions.removeByRoomIdAndUserId.resolves({ _id: 'sub1' });
+			Room.removeSubscription.resolves({ _id: 'sub1' });
 
 			await addUserToRoom('rid1', user, inviter, { skipSystemMessage: true });
 
@@ -279,7 +283,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('returns true without subscribing when the banned subscription was already gone', async () => {
-			Subscriptions.removeByRoomIdAndUserId.resolves(null);
+			Room.removeSubscription.resolves(null);
 
 			const result = await addUserToRoom('rid1', user, inviter);
 
@@ -312,7 +316,7 @@ describe('addUserToRoom', () => {
 		expect(Room.createUserSubscription.firstCall.args[0]).to.deep.include({ createAsHidden: false, inviter: undefined });
 	});
 
-	for (const t of ['c', 'p']) {
+	['c', 'p'].forEach((t) => {
 		it(`runs the after-join hooks after returning for rooms of type ${t}`, async () => {
 			const typedRoom = { ...room, t };
 			Rooms.findOneById.resolves(typedRoom);
@@ -331,7 +335,7 @@ describe('addUserToRoom', () => {
 			]);
 			expect(triggerEvent.calledWith('IPostRoomUserJoined', typedRoom, user, inviter)).to.be.true;
 		});
-	}
+	});
 
 	it('does not run the after-join hooks for livechat rooms', async () => {
 		const livechatRoom = { ...room, t: 'l' };

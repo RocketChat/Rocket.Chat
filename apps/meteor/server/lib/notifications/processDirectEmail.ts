@@ -31,7 +31,7 @@ export const processDirectEmail = async function (email: ParsedMail): Promise<vo
 
 	let msg = email.text.split('\n\n').join('\n');
 
-	if (msg && msg.length > (settings.get('Message_MaxAllowedSize') as number)) {
+	if (msg && msg.length > settings.get<number>('Message_MaxAllowedSize')) {
 		return;
 	}
 	const emailAdress = email.from.value[0].address;
@@ -122,5 +122,6 @@ export const processDirectEmail = async function (email: ParsedMail): Promise<vo
 	metrics.messagesSent.inc();
 	metrics.messagesSentTotal.inc();
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- passes through the any-typed result of the legacy sendMessage from a Promise<void> function
 	return result;
 };

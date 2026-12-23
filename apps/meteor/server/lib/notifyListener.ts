@@ -39,9 +39,9 @@ import {
 } from '@rocket.chat/models';
 import mem from 'mem';
 
+import { subscriptionFields } from '../../lib/publishFields';
 import { keepPublicAuthorFields } from './messages/keepPublicAuthorFields';
 import { shouldHideSystemMessage } from './systemMessage/hideSystemMessage';
-import { subscriptionFields } from '../../lib/publishFields';
 
 type ClientAction = 'inserted' | 'updated' | 'removed';
 
@@ -382,11 +382,17 @@ export const notifyOnUserChange = async ({ clientAction, id, data, diff, unset }
 	}
 
 	if (clientAction === 'inserted') {
-		void api.broadcast('watch.users', { clientAction, id, data: data! });
+		if (!data) {
+			return;
+		}
+		void api.broadcast('watch.users', { clientAction, id, data });
 		return;
 	}
 
-	void api.broadcast('watch.users', { clientAction, diff: diff!, unset: unset || {}, id });
+	if (!diff) {
+		return;
+	}
+	void api.broadcast('watch.users', { clientAction, diff, unset: unset || {}, id });
 };
 
 /**

@@ -11,7 +11,7 @@ export async function parseJsonQuery(api: GenericRouteExecutionContext): Promise
 }> {
 	const { userId = '', route, logger } = api;
 	const isUsersRoute = route.includes('/v1/users.');
-	const params = isPlainObject(api.queryParams) ? api.queryParams : {};
+	const params: Record<string, unknown> = isPlainObject(api.queryParams) ? api.queryParams : {};
 
 	let sort;
 	if (typeof params?.sort === 'string') {
@@ -30,7 +30,7 @@ export async function parseJsonQuery(api: GenericRouteExecutionContext): Promise
 				sort: params.sort,
 				err: e,
 			});
-			throw new ClientSafeError('error-invalid-sort', `Invalid sort parameter provided: \"${params.sort}\"`, {
+			throw new ClientSafeError('error-invalid-sort', `Invalid sort parameter provided: "${params.sort}"`, {
 				helperMethod: 'parseJsonQuery',
 			});
 		}

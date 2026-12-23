@@ -1,9 +1,9 @@
 import { FieldLabel, MultiSelectFiltered, Field, FieldRow, FieldHint } from '@rocket.chat/fuselage';
 
-import ResetSettingButton from '../ResetSettingButton';
-import type { SettingInputProps } from './types';
 import type { SettingLookupEndpoint } from '../../hooks/useSettingLookupOptions';
 import { useSettingLookupOptions } from '../../hooks/useSettingLookupOptions';
+import ResetSettingButton from '../ResetSettingButton';
+import type { SettingInputProps } from './types';
 
 export type MultiLookupSettingInputProps = SettingInputProps<string[], string[]> & {
 	lookupEndpoint: SettingLookupEndpoint;

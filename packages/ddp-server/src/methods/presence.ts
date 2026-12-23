@@ -1,4 +1,4 @@
-import { Presence } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence } from '@rocket.chat/core-services';
 import { UserStatus } from '@rocket.chat/core-typings';
 
 import type { Server } from '../Server';
@@ -22,9 +22,9 @@ export function registerPresenceMethods(server: Server): void {
 		'setUserStatus'(status, statusText) {
 			const { userId } = this;
 			if (!userId) {
-				return;
+				throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'setUserStatus' });
 			}
-			return Presence.setStatus(userId, status, statusText);
+			return Presence.setOwnStatus(userId, status, statusText);
 		},
 	});
 }

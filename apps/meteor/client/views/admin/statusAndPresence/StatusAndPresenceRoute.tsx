@@ -9,12 +9,12 @@ import {
 } from '@rocket.chat/ui-contexts';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
-import { STATUS_SETTING_IDS } from './SettingsTab';
-import StatusAndPresencePage from './StatusAndPresencePage';
-import type { StatusAndPresenceTab } from './StatusAndPresenceTabs';
 import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import EditableSettingsProvider from '../settings/EditableSettingsProvider';
+import { STATUS_SETTING_IDS } from './SettingsTab';
+import StatusAndPresencePage from './StatusAndPresencePage';
+import type { StatusAndPresenceTab } from './StatusAndPresenceTabs';
 
 const TAB_ORDER = ['settings', 'custom-status', 'user-presence'] as const;
 

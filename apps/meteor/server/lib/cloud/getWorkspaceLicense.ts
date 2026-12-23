@@ -3,13 +3,13 @@ import { Settings } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import * as z from 'zod';
 
-import { getWorkspaceAccessToken } from './getWorkspaceAccessToken';
-import { LICENSE_VERSION } from './license';
 import { CloudWorkspaceConnectionError } from '../../../lib/errors/CloudWorkspaceConnectionError';
 import { CloudWorkspaceLicenseError } from '../../../lib/errors/CloudWorkspaceLicenseError';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { SystemLogger } from '../logger/system';
+import { getWorkspaceAccessToken } from './getWorkspaceAccessToken';
+import { LICENSE_VERSION } from './license';
 
 const fetchCloudWorkspaceLicensePayload = async ({ token }: { token: string }): Promise<Cloud.WorkspaceLicensePayload> => {
 	const workspaceRegistrationClientUri = settings.get<string>('Cloud_Workspace_Registration_Client_Uri');

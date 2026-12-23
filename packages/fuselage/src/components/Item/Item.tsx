@@ -1,122 +1,719 @@
-import type { AllHTMLAttributes, ElementType, MouseEvent, RefAttributes } from 'react';
-import { useMemo } from 'react';
+/* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
+import { styled, View } from '@tamagui/core';
+import { isValidElement, useCallback, useMemo, useState } from 'react';
+import type { ElementType, ReactNode } from 'react';
 
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
+import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
+import { PressTarget } from '../PressTarget';
+import type { ItemContract } from './Item.contract';
+import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
-import type { ItemInset } from './types';
+import ItemDisclosure from './ItemDisclosure';
+import { useItemGroupContext } from './ItemGroupContext';
+import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
+import { countLines, forEachSlot } from './lines';
+import type { ItemAttributes } from './types';
 import { useIdRegistry } from './useIdRegistry';
-import { cx, cxx } from '../../helpers/composeClassNames';
 
-export type ItemProps = {
-	/**
-	 * The element to render. Use `li` inside a list; set `role` for listbox options or menu items.
-	 */
-	is?: ElementType;
-	/**
-	 * Adds space between the row edge and its first and last slots.
-	 */
-	inset?: ItemInset;
-	/**
-	 * Aligns the slots to the top edge, so a tall avatar sits above a multi-line body. Slots center by default.
-	 */
-	align?: 'center' | 'start';
-	/**
-	 * Shows the hover surface even when the row has no click target, as for rows whose content is interactive.
-	 */
-	hoverable?: boolean;
-	selected?: boolean;
-	/**
-	 * Emphasizes the title, icon, description and meta, as for unread rooms.
-	 */
-	highlighted?: boolean;
-	/**
-	 * Shows the hover surface for a virtual cursor, such as a listbox's active descendant.
-	 */
-	focused?: boolean;
-	/**
-	 * Shows the focus ring for focus a script moves, such as a menu's, where the browser's `:focus-visible` also matches on hover.
-	 * Once set, it replaces `:focus-visible` for the row.
-	 */
-	focusVisible?: boolean;
-	/**
-	 * Dims the row and ignores clicks. Set the matching ARIA state through props.
-	 */
-	disabled?: boolean;
-	variant?: 'danger';
-	/**
-	 * Declares that the content takes two lines, which widens the gap, without waiting for the browser to match the content.
-	 */
-	multiline?: boolean;
-	/**
-	 * Declares that the row reacts to the pointer, without waiting for the browser to find a link, button or option.
-	 */
-	interactive?: boolean;
-	/**
-	 * Shows the grab cursor on the whole row, for rows dragged without an `ItemDragHandle`.
-	 */
-	grabbable?: boolean;
-	/**
-	 * Dims the row while a copy of it is being dragged.
-	 */
-	dragging?: boolean;
-	/**
-	 * Draws the line where a dragged row would land, on this row's top (`before`) or bottom (`after`) edge.
-	 */
-	dropIndicator?: 'before' | 'after';
-	/**
-	 * Marks the row as a place a dragged row goes into, such as a folder: `available` while a drag that could land on it is
-	 * under way, `active` while the pointer is over it.
-	 */
-	dropTarget?: 'available' | 'active';
-	/**
-	 * Marks the row as hovered by a drag that cannot land on it.
-	 */
-	dropDisabled?: boolean;
-	/**
-	 * Flashes the row once, where a dragged or keyboard-moved row has just landed.
-	 */
-	dropped?: boolean;
-} & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'selected' | 'disabled'> &
-	RefAttributes<HTMLElement>;
+export type { ItemAttributes } from './types';
+
+export type ItemProps = Omit<ItemContract, 'ref'> &
+	ItemAttributes & {
+		/**
+		 * The element to render. Use `li` inside a list; set `role` for listbox options or menu items.
+		 */
+		is?: 'div' | 'li' | 'a' | 'label';
+	};
+
+const flags = [
+	['hoverable', 'rcx-item--hoverable'],
+	['clickable', 'rcx-item--clickable'],
+	['interactive', 'rcx-item--interactive'],
+	['multiline', 'rcx-item--multiline'],
+	['selected', 'rcx-item--selected'],
+	['highlighted', 'rcx-item--highlighted'],
+	['focused', 'rcx-item--focused'],
+	['focusManaged', 'rcx-item--focus-managed'],
+	['focusVisible', 'rcx-item--focus-visible'],
+	['disabled', 'rcx-item--disabled'],
+	['editing', 'rcx-item--editing'],
+	['danger', 'rcx-item--danger'],
+	['grabbable', 'rcx-item--grabbable'],
+	['dragging', 'rcx-item--dragging'],
+] as const;
+
+type RowClassStates = Pick<
+	ItemProps,
+	'inset' | 'insetBlock' | 'divided' | 'align' | 'dropIndicator' | 'dropTarget' | 'dropDisabled' | 'dropped'
+> &
+	Record<(typeof flags)[number][0], boolean | undefined>;
+
+// The row's modifier classes in the order `cxx` wrote them: a row renders on every update of a list, and the generic
+// composer walks entries and closures for each of its modifiers
+const rowClasses = (states: RowClassStates, className?: string) => {
+	let classes = 'rcx-item';
+	if (states.inset !== 'none') {
+		classes += ` rcx-item--inset-${states.inset}`;
+	}
+	if (states.insetBlock !== 'none') {
+		classes += ` rcx-item--inset-block-${states.insetBlock}`;
+	}
+	if (states.divided) {
+		classes += ' rcx-item--divided';
+	}
+	if (states.align !== 'center') {
+		classes += ` rcx-item--align-${states.align}`;
+	}
+	for (const [state, modifier] of flags) {
+		if (states[state]) {
+			classes += ` ${modifier}`;
+		}
+	}
+	if (states.dropIndicator) {
+		classes += ` rcx-item--drop-${states.dropIndicator}`;
+	}
+	if (states.dropTarget) {
+		classes += ` rcx-item--drop-target-${states.dropTarget}`;
+	}
+	if (states.dropDisabled) {
+		classes += ' rcx-item--drop-disabled';
+	}
+	if (states.dropped) {
+		classes += ' rcx-item--dropped';
+	}
+	return className ? `${classes} ${className}` : classes;
+};
 
 const skipRegistration = () => () => undefined;
+
+const leadsWithDisclosure = (children: ReactNode) => {
+	let leads = false;
+	forEachSlot(children, (child) => {
+		leads ||= isValidElement(child) && child.type === ItemDisclosure;
+	});
+	return leads;
+};
+
+/**
+ * Whether the content among the slots of a row holds more than one line. A component that renders an `ItemContent` for
+ * its row passes itself as `content`, and the answer as `multiline`, so the row needs no second render to find out.
+ */
+export const holdsLines = (children: ReactNode, content: ElementType = ItemContent) => {
+	let held = false;
+	forEachSlot(children, (child) => {
+		held ||= isValidElement<{ children?: ReactNode }>(child) && child.type === content && countLines(child.props.children) > 1;
+	});
+	return held;
+};
+
+// generated by scripts/generate-frame-values.mts from @rocket.chat/fuselage-tokens, do not edit
+
+const itemFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 1,
+	minWidth: 0,
+	minHeight: 'auto',
+	render: 'div',
+	position: 'relative',
+	margin: 0,
+	listStyle: 'none',
+	textAlign: 'start',
+	textDecorationLine: 'none',
+	color: 'rcx-font-default',
+	borderRadius: 'small',
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '400',
+	letterSpacing: 0,
+} as const;
+
+const itemSurfaces = {
+	none: {},
+	toast: {
+		minWidth: '14.5rem',
+		maxWidth: '26rem',
+	},
+} as const;
+
+const itemInsets = {
+	'none-none': {
+		paddingInline: 'x4',
+		paddingBlock: {
+			default: 'x4',
+			pointerCoarse: 'x8',
+		},
+	},
+	'none-sm': {
+		paddingInline: 'x4',
+		paddingBlock: {
+			default: 'x8',
+			pointerCoarse: 'x12',
+		},
+	},
+	'none-md': {
+		paddingInline: 'x4',
+		paddingBlock: {
+			default: 'x12',
+			pointerCoarse: 'x16',
+		},
+	},
+	'none-lg': {
+		paddingInline: 'x4',
+		paddingBlock: {
+			default: 'x16',
+			pointerCoarse: 'x20',
+		},
+	},
+	'sm-none': {
+		paddingInline: 'x8',
+		paddingBlock: {
+			default: 'x4',
+			pointerCoarse: 'x8',
+		},
+	},
+	'sm-sm': {
+		paddingInline: 'x8',
+		paddingBlock: {
+			default: 'x8',
+			pointerCoarse: 'x12',
+		},
+	},
+	'sm-md': {
+		paddingInline: 'x8',
+		paddingBlock: {
+			default: 'x12',
+			pointerCoarse: 'x16',
+		},
+	},
+	'sm-lg': {
+		paddingInline: 'x8',
+		paddingBlock: {
+			default: 'x16',
+			pointerCoarse: 'x20',
+		},
+	},
+	'md-none': {
+		paddingInline: 'x12',
+		paddingBlock: {
+			default: 'x4',
+			pointerCoarse: 'x8',
+		},
+	},
+	'md-sm': {
+		paddingInline: 'x12',
+		paddingBlock: {
+			default: 'x8',
+			pointerCoarse: 'x12',
+		},
+	},
+	'md-md': {
+		paddingInline: 'x12',
+		paddingBlock: {
+			default: 'x12',
+			pointerCoarse: 'x16',
+		},
+	},
+	'md-lg': {
+		paddingInline: 'x12',
+		paddingBlock: {
+			default: 'x16',
+			pointerCoarse: 'x20',
+		},
+	},
+	'lg-none': {
+		paddingInline: {
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
+		},
+		paddingBlock: {
+			default: 'x4',
+			pointerCoarse: 'x8',
+		},
+	},
+	'lg-sm': {
+		paddingInline: {
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
+		},
+		paddingBlock: {
+			default: 'x8',
+			pointerCoarse: 'x12',
+		},
+	},
+	'lg-md': {
+		paddingInline: {
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
+		},
+		paddingBlock: {
+			default: 'x12',
+			pointerCoarse: 'x16',
+		},
+	},
+	'lg-lg': {
+		paddingInline: {
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
+		},
+		paddingBlock: {
+			default: 'x16',
+			pointerCoarse: 'x20',
+		},
+	},
+} as const;
+
+const itemIndentFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	height: 'x20',
+} as const;
+
+const itemIndents = {
+	'compact-1-narrow': {
+		width: 'x20',
+		marginInlineEnd: -4,
+	},
+	'compact-1-wide': {
+		width: 'x20',
+		marginInlineEnd: -8,
+	},
+	'compact-2-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'compact-2-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'compact-3-narrow': {
+		width: 'x44',
+		marginInlineEnd: -4,
+	},
+	'compact-3-wide': {
+		width: 'x44',
+		marginInlineEnd: -8,
+	},
+	'compact-4-narrow': {
+		width: 'x56',
+		marginInlineEnd: -4,
+	},
+	'compact-4-wide': {
+		width: 'x56',
+		marginInlineEnd: -8,
+	},
+	'extended-1-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'extended-1-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'extended-2-narrow': {
+		width: 'x48',
+		marginInlineEnd: -4,
+	},
+	'extended-2-wide': {
+		width: 'x48',
+		marginInlineEnd: -8,
+	},
+	'extended-3-narrow': {
+		width: 'x64',
+		marginInlineEnd: -4,
+	},
+	'extended-3-wide': {
+		width: 'x64',
+		marginInlineEnd: -8,
+	},
+	'extended-4-narrow': {
+		width: '5rem',
+		marginInlineEnd: -4,
+	},
+	'extended-4-wide': {
+		width: '5rem',
+		marginInlineEnd: -8,
+	},
+} as const;
+
+const itemDisclosureSpacerFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	width: 'x16',
+	height: 'x20',
+} as const;
+
+const itemGutters = {
+	narrow: {
+		gap: 'x4',
+	},
+	wide: {
+		gap: 'x8',
+	},
+} as const;
+
+const itemTones = {
+	default: {},
+	danger: {
+		color: 'rcx-status-font-on-danger',
+	},
+	success: {
+		color: 'rcx-status-font-on-success',
+	},
+	warning: {
+		color: 'rcx-status-font-on-warning',
+	},
+	strong: {
+		color: 'rcx-font-titles-labels',
+	},
+	primary: {
+		color: 'rcx-status-font-on-primary',
+	},
+	disabled: {
+		color: 'rcx-font-disabled',
+	},
+	editing: {
+		color: 'rcx-status-font-on-warning-2',
+	},
+} as const;
+
+const itemPaints = {
+	'editing': {
+		backgroundColor: 'rcx-status-background-warning-2',
+	},
+	'disabled': {
+		backgroundColor: 'transparent',
+	},
+	'selected': {
+		backgroundColor: 'rcx-surface-selected',
+	},
+	'focused': {
+		backgroundColor: 'rcx-surface-hover',
+	},
+	'dropActive': {
+		backgroundColor: 'rcx-status-background-info',
+	},
+	'dropDisabled': {
+		backgroundColor: 'transparent',
+	},
+	'hover': {
+		backgroundColor: {
+			hover: 'rcx-surface-hover',
+		},
+	},
+	'toast': {
+		backgroundColor: 'rcx-surface-tint',
+	},
+	'toast-hover': {
+		backgroundColor: {
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
+		},
+	},
+} as const;
+
+const itemCursors = {
+	'pointer': {
+		cursor: 'pointer',
+	},
+	'grab': {
+		cursor: 'grab',
+	},
+	'not-allowed': {
+		cursor: 'not-allowed',
+	},
+} as const;
+
+const itemRings = {
+	'native': {
+		outlineWidth: {
+			'focus-visible': 2,
+		},
+		outlineStyle: {
+			'focus-visible': 'solid',
+		},
+		outlineColor: {
+			'focus-visible': 'transparent',
+		},
+		outlineOffset: {
+			'focus-visible': -2,
+		},
+		boxShadow: {
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
+		},
+	},
+	'managed': {
+		outlineStyle: {
+			focus: 'none',
+		},
+		outlineWidth: {
+			focus: 0,
+		},
+	},
+	'managed-visible': {
+		outlineWidth: {
+			default: 2,
+			focus: 0,
+		},
+		outlineStyle: {
+			default: 'solid',
+			focus: 'none',
+		},
+		outlineColor: 'transparent',
+		outlineOffset: -2,
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
+	},
+	'dropActive': {
+		borderRadius: 'medium',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
+	},
+	'dropAvailable': {
+		borderRadius: 'medium',
+		outlineWidth: 1,
+		outlineStyle: 'dashed',
+		outlineColor: 'rcx-stroke-highlight',
+		outlineOffset: -1,
+	},
+	'toast-native': {
+		outlineWidth: {
+			'focus-visible': 2,
+		},
+		outlineStyle: {
+			'focus-visible': 'solid',
+		},
+		outlineColor: {
+			'focus-visible': 'transparent',
+		},
+		outlineOffset: {
+			'focus-visible': -2,
+		},
+		boxShadow: {
+			'default': '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
+		},
+		borderRadius: 'medium',
+	},
+	'toast-managed': {
+		outlineStyle: {
+			focus: 'none',
+		},
+		outlineWidth: {
+			focus: 0,
+		},
+		borderRadius: 'medium',
+		boxShadow: '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
+	},
+	'toast-managed-visible': {
+		outlineWidth: {
+			default: 2,
+			focus: 0,
+		},
+		outlineStyle: {
+			default: 'solid',
+			focus: 'none',
+		},
+		outlineColor: 'transparent',
+		outlineOffset: -2,
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
+		borderRadius: 'medium',
+	},
+} as const;
+
+// end of generated
+
+const ItemIndentFrame = styled(View, { ...itemIndentFrame, variants: { indent: itemIndents } });
+
+const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
+
+const ItemFrame = styled(View, {
+	...itemFrame,
+	group: 'item',
+	variants: {
+		surface: itemSurfaces,
+		inset: itemInsets,
+		gutter: itemGutters,
+		align: { center: {}, start: { alignItems: 'flex-start' } },
+		tone: itemTones,
+		paint: itemPaints,
+		cursor: itemCursors,
+		ring: itemRings,
+		dragging: { true: { opacity: 0.4 }, false: {} },
+		wrapping: { true: { flexWrap: 'wrap' }, false: {} },
+	},
+});
+
+type PaintStates = Pick<ItemProps, 'editing' | 'disabled' | 'selected' | 'focused' | 'dropDisabled' | 'dropTarget'> & {
+	reactsToPointer: boolean;
+	surface: ItemSurface;
+};
+
+const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer, surface }: PaintStates) => {
+	if (editing) {
+		return 'editing';
+	}
+	if (disabled) {
+		return 'disabled';
+	}
+	if (selected) {
+		return 'selected';
+	}
+	if (focused) {
+		return 'focused';
+	}
+	if (dropDisabled) {
+		return 'dropDisabled';
+	}
+	if (dropTarget === 'active') {
+		return 'dropActive';
+	}
+	if (surface === 'toast') {
+		return reactsToPointer ? 'toast-hover' : 'toast';
+	}
+	return reactsToPointer ? 'hover' : undefined;
+};
+
+const toneOf = ({ editing, disabled, variant }: Pick<ItemProps, 'editing' | 'disabled' | 'variant'>) => {
+	if (editing) {
+		return 'editing';
+	}
+	return disabled ? 'disabled' : (variant ?? 'default');
+};
+
+const cursorOf = ({
+	disabled,
+	dropDisabled,
+	grabbable,
+	interactive,
+}: Pick<ItemProps, 'disabled' | 'dropDisabled' | 'grabbable'> & { interactive: boolean }) => {
+	if (disabled || dropDisabled) {
+		return 'not-allowed';
+	}
+	if (grabbable) {
+		return 'grab';
+	}
+	return interactive ? 'pointer' : undefined;
+};
+
+const ringOf = ({ dropTarget, focusVisible, surface }: Pick<ItemProps, 'dropTarget' | 'focusVisible'> & { surface: ItemSurface }) => {
+	if (surface === 'toast' && dropTarget === undefined) {
+		if (focusVisible) {
+			return 'toast-managed-visible';
+		}
+		return focusVisible === undefined ? 'toast-native' : 'toast-managed';
+	}
+	if (focusVisible) {
+		return 'managed-visible';
+	}
+	if (dropTarget === 'active') {
+		return 'dropActive';
+	}
+	if (dropTarget === 'available') {
+		return 'dropAvailable';
+	}
+	return focusVisible === undefined ? 'native' : 'managed';
+};
 
 /**
  * A list row composed from slots: media, icon, content and actions.
  */
-const Item = ({
-	is: Tag = 'div',
-	inset = 'none',
-	align = 'center',
-	hoverable,
-	selected,
-	highlighted,
-	focused,
-	focusVisible,
-	disabled,
-	variant,
-	multiline,
-	interactive,
-	grabbable,
-	dragging,
-	dropIndicator,
-	dropTarget,
-	dropDisabled,
-	dropped,
-	className,
-	onClick,
-	children,
-	...props
-}: ItemProps) => {
+const Item = (props: ItemProps) => {
+	const {
+		is = 'div',
+		inset = 'none',
+		insetBlock = 'none',
+		divided,
+		align = 'center',
+		hoverable,
+		selected,
+		highlighted,
+		focused,
+		focusVisible,
+		disabled,
+		editing,
+		variant,
+		multiline,
+		wrap,
+		grabbable,
+		dragging,
+		dropIndicator,
+		dropTarget,
+		dropDisabled,
+		dropped,
+		children,
+	} = props;
+	const surface = useItemSurface();
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
+	const group = useItemGroupContext();
+	const keepsDisclosureColumn = group.disclosures && !leadsWithDisclosure(children);
 
 	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
 	const isMenuItem = !!props.role?.startsWith('menuitem');
+	const [wideReports, setWideReports] = useState(0);
+	const pressable = !!props.onPress || !!props.onClick;
+	const interactive = !!props.interactive || pressable || is === 'a' || props.role === 'option' || isMenuItem;
+
+	// A row told nothing counts the lines of the content among its slots. Content it holds through another component
+	// reports itself after the first render, which the row then repeats
+	const heldLines = multiline ?? holdsLines(children);
+	const wide = heldLines || wideReports > 0;
+	const indent = `${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}` as keyof typeof itemIndents;
+
+	const reportLines = useCallback((lines: boolean) => {
+		if (!lines) {
+			return undefined;
+		}
+		setWideReports((count) => count + 1);
+		return () => setWideReports((count) => count - 1);
+	}, []);
 
 	// Only a menu item reads its titles' ids, so any other row skips the render a title's registration causes on mount
 	const contextValue = useMemo(
-		() => ({ descriptionIds, registerDescription, registerTitle: isMenuItem ? registerTitle : skipRegistration }),
-		[descriptionIds, registerDescription, registerTitle, isMenuItem],
+		() => ({
+			descriptionIds,
+			registerDescription,
+			registerTitle: isMenuItem ? registerTitle : skipRegistration,
+			highlighted: !!highlighted,
+			grabbable: !!grabbable,
+			dragging: !!dragging,
+			wide,
+			// A row that already knows needs no report, and so no second render
+			reportLines: multiline === undefined && !heldLines ? reportLines : undefined,
+		}),
+		[
+			descriptionIds,
+			registerDescription,
+			registerTitle,
+			isMenuItem,
+			highlighted,
+			grabbable,
+			dragging,
+			wide,
+			multiline,
+			heldLines,
+			reportLines,
+		],
 	);
 
 	const ariaLabelledBy = isMenuItem ? (props['aria-labelledby'] ?? (titleIds.join(' ') || undefined)) : props['aria-labelledby'];
@@ -125,49 +722,208 @@ const Item = ({
 		? [props['aria-describedby'], ...descriptionIds].filter(Boolean).join(' ') || undefined
 		: props['aria-describedby'];
 
-	const handleClick = onClick
-		? (event: MouseEvent<HTMLElement>) => {
-				if (disabled) {
-					return;
+	// A disabled row ignores presses
+	const press = disabled ? {} : props;
+
+	const classes = rowClasses(
+		{
+			inset,
+			insetBlock,
+			divided,
+			align,
+			hoverable,
+			clickable: pressable,
+			interactive: props.interactive,
+			multiline,
+			selected,
+			highlighted,
+			focused,
+			focusManaged: focusVisible !== undefined,
+			focusVisible,
+			disabled,
+			editing,
+			danger: variant === 'danger',
+			grabbable,
+			dragging,
+			dropIndicator,
+			dropTarget,
+			dropDisabled,
+			dropped,
+		},
+		props.className,
+	);
+
+	const tone = toneOf({ editing, disabled, variant });
+	const paint = paintOf({
+		editing,
+		disabled,
+		selected,
+		focused,
+		dropDisabled,
+		dropTarget,
+		reactsToPointer: !!hoverable || interactive,
+		surface,
+	});
+	const cursor = cursorOf({ disabled, dropDisabled, grabbable, interactive });
+	const ring = ringOf({ dropTarget, focusVisible, surface });
+
+	// One literal element per tag: the zero-runtime compiler has to know the tag
+	const renderRow = () => {
+		if (is === 'li') {
+			return (
+				<ItemFrame
+					surface={surface}
+					inset={`${inset}-${insetBlock}`}
+					gutter={wide ? 'wide' : 'narrow'}
+					align={align}
+					tone={tone}
+					paint={paint}
+					cursor={cursor}
+					ring={ring}
+					dragging={!!dragging}
+					wrapping={!!wrap}
+					className={classes}
+					render={
+						<li
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebRowHandlers(props)}
+							{...pickWebPressHandlers(press)}
+							ref={props.ref as WebLiRef}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+							value={props.value}
+							aria-labelledby={ariaLabelledBy}
+							aria-describedby={ariaDescribedBy}
+						/>
+					}
+				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
+					{children}
+				</ItemFrame>
+			);
+		}
+
+		if (is === 'a') {
+			return (
+				<ItemFrame
+					surface={surface}
+					inset={`${inset}-${insetBlock}`}
+					gutter={wide ? 'wide' : 'narrow'}
+					align={align}
+					tone={tone}
+					paint={paint}
+					cursor={cursor}
+					ring={ring}
+					dragging={!!dragging}
+					wrapping={!!wrap}
+					className={classes}
+					render={
+						<a
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebRowHandlers(props)}
+							{...pickWebPressHandlers(press)}
+							ref={props.ref as WebAnchorRef}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+							href={props.href}
+							target={props.target}
+							rel={props.rel}
+							download={props.download}
+							aria-labelledby={ariaLabelledBy}
+							aria-describedby={ariaDescribedBy}
+						/>
+					}
+				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
+					{children}
+				</ItemFrame>
+			);
+		}
+
+		if (is === 'label') {
+			return (
+				<ItemFrame
+					surface={surface}
+					inset={`${inset}-${insetBlock}`}
+					gutter={wide ? 'wide' : 'narrow'}
+					align={align}
+					tone={tone}
+					paint={paint}
+					cursor={cursor}
+					ring={ring}
+					dragging={!!dragging}
+					wrapping={!!wrap}
+					className={classes}
+					render={
+						<label
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebRowHandlers(props)}
+							{...pickWebPressHandlers(press)}
+							ref={props.ref as WebLabelRef}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+							aria-labelledby={ariaLabelledBy}
+							aria-describedby={ariaDescribedBy}
+						/>
+					}
+				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
+					{children}
+				</ItemFrame>
+			);
+		}
+
+		return (
+			<ItemFrame
+				surface={surface}
+				inset={`${inset}-${insetBlock}`}
+				gutter={wide ? 'wide' : 'narrow'}
+				align={align}
+				tone={tone}
+				paint={paint}
+				cursor={cursor}
+				ring={ring}
+				dragging={!!dragging}
+				wrapping={!!wrap}
+				className={classes}
+				render={
+					<div
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebRowHandlers(props)}
+						{...pickWebPressHandlers(press)}
+						ref={props.ref as WebDivRef}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+						aria-labelledby={ariaLabelledBy}
+						aria-describedby={ariaDescribedBy}
+					/>
 				}
-				onClick(event);
-			}
-		: undefined;
+			>
+				{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+				{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
+				{children}
+			</ItemFrame>
+		);
+	};
 
 	return (
 		<ItemContext.Provider value={contextValue}>
-			<Tag
-				{...props}
-				aria-labelledby={ariaLabelledBy}
-				aria-describedby={ariaDescribedBy}
-				className={cx(
-					cxx('rcx-item')({
-						[`inset-${inset}`]: inset !== 'none',
-						[`align-${align}`]: align !== 'center',
-						'hoverable': !!hoverable,
-						'clickable': !!onClick,
-						'interactive': !!interactive,
-						'multiline': !!multiline,
-						'selected': !!selected,
-						'highlighted': !!highlighted,
-						'focused': !!focused,
-						'focus-managed': focusVisible !== undefined,
-						'focus-visible': !!focusVisible,
-						'disabled': !!disabled,
-						'danger': variant === 'danger',
-						'grabbable': !!grabbable,
-						'dragging': !!dragging,
-						'drop': dropIndicator ?? false,
-						'drop-target': dropTarget ?? false,
-						'drop-disabled': !!dropDisabled,
-						'dropped': !!dropped,
-					}),
-					className,
-				)}
-				onClick={handleClick}
-			>
-				{children}
-			</Tag>
+			<PressTarget press={disabled ? { disabled } : props}>{renderRow()}</PressTarget>
 		</ItemContext.Provider>
 	);
 };

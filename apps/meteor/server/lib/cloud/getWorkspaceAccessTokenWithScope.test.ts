@@ -1,7 +1,6 @@
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 import { workspaceScopes } from './oauthScopes';
@@ -15,16 +14,7 @@ const fetchStub = sinon.stub();
 const settingsGetStub = sinon.stub();
 const loggerErrorStub = sinon.stub();
 
-const { getWorkspaceAccessTokenWithScope } = proxyquire.noCallThru().load('./getWorkspaceAccessTokenWithScope.ts', {
-	'@rocket.chat/license': { License: { hasOfflineLicense: hasOfflineLicenseStub } },
-	'@rocket.chat/server-fetch': { serverFetch: fetchStub },
-	'./getRedirectUri': { getRedirectUri: () => 'https://open.rocket.chat/admin/cloud/oauth-callback' },
-	'./getWorkspaceAccessToken': { CloudWorkspaceAccessTokenError },
-	'./removeWorkspaceRegistrationInfo': { removeWorkspaceRegistrationInfo: removeWorkspaceRegistrationInfoStub },
-	'./retrieveRegistrationStatus': { retrieveRegistrationStatus: retrieveRegistrationStatusStub },
-	'../../settings': { settings: { get: settingsGetStub } },
-	'../logger/system': { SystemLogger: { error: loggerErrorStub } },
-});
+let getWorkspaceAccessTokenWithScope: typeof import('./getWorkspaceAccessTokenWithScope').getWorkspaceAccessTokenWithScope;
 
 const now = new Date('2026-10-15T12:00:00.000Z');
 const emptyResult = { token: '', expiresAt: now, scope: '' };
@@ -32,6 +22,22 @@ const emptyResult = { token: '', expiresAt: now, scope: '' };
 const respond = (status: number, payload: unknown) => fetchStub.resolves({ status, json: async () => payload });
 
 describe('getWorkspaceAccessTokenWithScope', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
+		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
+		mock.module('./getRedirectUri', { exports: { getRedirectUri: () => 'https://open.rocket.chat/admin/cloud/oauth-callback' } });
+		mock.module('./getWorkspaceAccessToken', {
+			exports: { CloudWorkspaceAccessTokenError, isCloudConnectionError: (err: { type?: string }) => err.type === 'system' },
+		});
+		mock.module('./removeWorkspaceRegistrationInfo', { exports: { removeWorkspaceRegistrationInfo: removeWorkspaceRegistrationInfoStub } });
+		mock.module('./retrieveRegistrationStatus', { exports: { retrieveRegistrationStatus: retrieveRegistrationStatusStub } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGetStub } } });
+		mock.module('../logger/system', { exports: { SystemLogger: { error: loggerErrorStub } } });
+		({ getWorkspaceAccessTokenWithScope } = await import('./getWorkspaceAccessTokenWithScope'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let clock: sinon.SinonFakeTimers;
 
 	beforeEach(() => {
@@ -64,6 +70,15 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 
 			expect(await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase' })).to.deep.equal(emptyResult);
 			expect(fetchStub.called).to.be.false;
+		});
+
+		it('should contact cloud with an offline license when ignoreOfflineLicense is set', async () => {
+			hasOfflineLicenseStub.returns(true);
+			respond(200, { access_token: 'access-token', expires_in: 3600, scope: 'marketplace:purchase' });
+
+			const result = await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', ignoreOfflineLicense: true });
+
+			expect(result.token).to.equal('access-token');
 		});
 
 		it('should return an empty token without contacting cloud when the workspace has no client id', async () => {
@@ -137,6 +152,16 @@ describe('getWorkspaceAccessTokenWithScope', () => {
 			fetchStub.rejects(new Error('ECONNREFUSED'));
 
 			expect(await getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', throwOnError: true })).to.deep.equal(emptyResult);
+			expect(removeWorkspaceRegistrationInfoStub.called).to.be.false;
+		});
+
+		it('should throw when cloud cannot be reached and ignoreOfflineLicense is set', async () => {
+			const connectionError = Object.assign(new Error('getaddrinfo ENOTFOUND cloud.rocket.chat'), { type: 'system' });
+			fetchStub.rejects(connectionError);
+
+			await expect(getWorkspaceAccessTokenWithScope({ scope: 'marketplace:purchase', ignoreOfflineLicense: true })).to.be.rejectedWith(
+				connectionError,
+			);
 			expect(removeWorkspaceRegistrationInfoStub.called).to.be.false;
 		});
 

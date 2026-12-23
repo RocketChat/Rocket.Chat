@@ -1,16 +1,20 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const updateOrCreateUserFromExternalService = sinon.stub();
 
-const { verifyFunction } = p.noCallThru().load('./verifyFunction.ts', {
-	'meteor/accounts-base': { Accounts: { updateOrCreateUserFromExternalService } },
-});
+let verifyFunction: any;
 
 describe('verifyFunction', () => {
+	before(async () => {
+		mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
+		({ verifyFunction } = await import('./verifyFunction'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should hand a rejected login to passport instead of leaving the request pending', async () => {
 		const error = new Error('error-invalid-username');
 		updateOrCreateUserFromExternalService.rejects(error);

@@ -1,17 +1,17 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Subscriptions, Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Subscriptions, Users } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
 import { trim } from '../../../lib/utils/stringUtils';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { settings } from '../../settings';
 import { notifyOnSubscriptionChangedByUserIdAndRoomType } from '../notifyListener';
 
 const getCustomFieldsMeta = function (customFieldsMeta: string) {
 	try {
-		return JSON.parse(customFieldsMeta);
+		const meta: Record<string, any> = JSON.parse(customFieldsMeta);
+		return meta;
 	} catch (e) {
 		throw new ClientSafeError('error-invalid-customfield-json', 'Invalid JSON for Custom Fields');
 	}
@@ -37,6 +37,10 @@ export const saveCustomFieldsWithoutValidation = async function (
 			.filter((key) => Object.hasOwn(customFieldsMeta, key))
 			.map((key) => [key, formData[key]]),
 	);
+
+	if (Object.keys(customFields).length === 0) {
+		return;
+	}
 
 	const { _updater, session } = options || {};
 

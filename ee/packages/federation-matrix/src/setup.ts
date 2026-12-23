@@ -2,6 +2,9 @@ import { federationSDK, init } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
 import { registerEvents } from './events';
+import { configureMatrixRTC, isMatrixRTCEnabled } from './matrixrtc/config';
+import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
+import { allowsPrivateTokenServices } from './matrixrtc/tokens/outbound';
 
 const logger = new Logger('FederationSetup');
 
@@ -32,6 +35,11 @@ function validateDomain(domain: string): boolean {
 	return true;
 }
 
+/** Without federation there are no calls in federated rooms, whatever their own setting says. */
+export function disableFederationMatrixRTC(): void {
+	configureMatrixRTC({ enabled: false });
+}
+
 export async function configureFederationMatrixSettings(settings: {
 	instanceId: string;
 	domain: string;
@@ -47,6 +55,7 @@ export async function configureFederationMatrixSettings(settings: {
 	xmppBridgeURL: string;
 	xmppBridgeHSToken: string;
 	xmppBridgeASToken: string;
+	matrixRTCEnabled: boolean;
 }) {
 	const {
 		instanceId,
@@ -63,9 +72,11 @@ export async function configureFederationMatrixSettings(settings: {
 		xmppBridgeURL,
 		xmppBridgeHSToken,
 		xmppBridgeASToken,
+		matrixRTCEnabled,
 	} = settings;
 
 	if (!validateDomain(serverName)) {
+		disableFederationMatrixRTC();
 		throw new Error('Invalid Federation domain');
 	}
 
@@ -107,6 +118,16 @@ export async function configureFederationMatrixSettings(settings: {
 			processReceipt: processEDUReceipt,
 		},
 	});
+
+	// What happened in rooms with calls while they were off was not read, so each time they come on it is caught up on.
+	const wasEnabled = isMatrixRTCEnabled();
+	configureMatrixRTC({ enabled: matrixRTCEnabled });
+	if (matrixRTCEnabled && !wasEnabled) {
+		scheduleRTCSessionsRebuild();
+		if (allowsPrivateTokenServices()) {
+			logger.warn('MATRIXRTC_ALLOW_PRIVATE_TOKEN_SERVICES is set: other homeservers can point token requests at private addresses');
+		}
+	}
 
 	if (xmppEnabled) {
 		await federationSDK.registerAppService({

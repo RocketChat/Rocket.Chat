@@ -5,12 +5,12 @@ import { Subscriptions, Users, Settings, LivechatContacts } from '@rocket.chat/m
 import { wrapExceptions } from '@rocket.chat/tools';
 import moment from 'moment';
 
-import { getAppCount } from './lib/getAppCount';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { syncWorkspace } from '../../../../server/lib/cloud/syncWorkspace';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { notifyOnSettingChangedById } from '../../../../server/lib/notifyListener';
 import { settings } from '../../../../server/settings';
+import { getAppCount } from './lib/getAppCount';
 
 const applyStartupLicense = async (): Promise<void> => {
 	// Licenses can't be validated before the workspace URL is known; set it explicitly
@@ -28,24 +28,29 @@ export const startLicense = async () => {
 	});
 
 	License.onValidateLicense(async () => {
-		(await Settings.updateValueById('Enterprise_License', License.encryptedLicense)).modifiedCount &&
+		if ((await Settings.updateValueById('Enterprise_License', License.encryptedLicense)).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License');
+		}
 
-		(await Settings.updateValueById('Enterprise_License_Status', 'Valid')).modifiedCount &&
+		if ((await Settings.updateValueById('Enterprise_License_Status', 'Valid')).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License_Status');
+		}
 	});
 
 	License.onInvalidateLicense(async () => {
-		(await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount &&
+		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License_Status');
+		}
 	});
 
 	License.onRemoveLicense(async () => {
-		(await Settings.updateValueById('Enterprise_License', '')).modifiedCount &&
-			void notifyOnSettingChangedById('Enterprise_License_Status');
+		if ((await Settings.updateValueById('Enterprise_License', '')).modifiedCount) {
+			void notifyOnSettingChangedById('Enterprise_License');
+		}
 
-		(await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount &&
+		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License_Status');
+		}
 	});
 
 	/**
@@ -75,7 +80,8 @@ export const startLicense = async () => {
 			return;
 		}
 
-		const existingData = wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data'))).catch(() => ({})) ?? {};
+		const existingData =
+			wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data')) as Record<string, unknown>).catch(() => ({})) ?? {};
 
 		const date = new Date();
 
@@ -95,17 +101,21 @@ export const startLicense = async () => {
 
 		const obj = Object.fromEntries(contexts.map((context) => [context, period]));
 
-		(
-			await Settings.updateValueById(
-				'Enterprise_License_Data',
-				JSON.stringify({
-					...(existingData.signed === signed && existingData),
-					...existingData,
-					...obj,
-					signed,
-				}),
-			)
-		).modifiedCount && void notifyOnSettingChangedById('Enterprise_License_Data');
+		if (
+			(
+				await Settings.updateValueById(
+					'Enterprise_License_Data',
+					JSON.stringify({
+						...(existingData.signed === signed && existingData),
+						...existingData,
+						...obj,
+						signed,
+					}),
+				)
+			).modifiedCount
+		) {
+			void notifyOnSettingChangedById('Enterprise_License_Data');
+		}
 
 		try {
 			await syncWorkspace();

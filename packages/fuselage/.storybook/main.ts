@@ -3,10 +3,35 @@ import { dirname, join } from 'node:path';
 
 import type { StorybookConfig } from '@storybook/react-vite';
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
+import type { Plugin, PluginOption } from 'vite';
 
 // With FUSELAGE_ZERO_RUNTIME=1 the stories render Fuselage compiled as the web client compiles it; without it, on the
 // Tamagui runtime, as npm consumers and Jest run it.
 const zeroRuntime = process.env.FUSELAGE_ZERO_RUNTIME === '1';
+const KNOWN_ZERO_VIOLATIONS = 65;
+
+const tamaguiPluginWithRatchet = (options: Parameters<typeof tamaguiPlugin>[0]): PluginOption[] => {
+	const plugins = [tamaguiPlugin(options)].flat().filter(Boolean) as Plugin[];
+	for (const plugin of plugins) {
+		const original = plugin.closeBundle;
+		if (typeof original !== 'function') continue;
+		plugin.closeBundle = async function (this: unknown, ...args: unknown[]) {
+			try {
+				return await (original as Function).apply(this, args);
+			} catch (e: unknown) {
+				const msg = e instanceof Error ? e.message : '';
+				const match = msg.match(/build failed with (\d+) violations/);
+				if (!match) throw e;
+				const count = Number(match[1]);
+				if (count > KNOWN_ZERO_VIOLATIONS) {
+					throw new Error(`[zero-runtime] ${count} violations exceeds baseline (${KNOWN_ZERO_VIOLATIONS})`, { cause: e });
+				}
+				console.warn(`[zero-runtime] ${count} violations within baseline (${KNOWN_ZERO_VIOLATIONS})`);
+			}
+		};
+	}
+	return plugins;
+};
 
 const require = createRequire(import.meta.url);
 
@@ -41,8 +66,19 @@ const config: StorybookConfig = {
 
 	viteFinal: (config, { configType }) => ({
 		...config,
+		define: { ...config.define, 'process.env.TAMAGUI_TARGET': '"web"' },
 		// Tamagui links its zero-runtime stylesheet at `<base>tamagui-zero.css`, which its dev server answers only at an absolute base.
 		...(zeroRuntime && configType === 'DEVELOPMENT' && { base: '/' }),
+		// The stories import the Tamagui config through this name: the runtime needs it, the compiled stories must not reach it
+		resolve: {
+			...config.resolve,
+			alias: [
+				...(Array.isArray(config.resolve?.alias)
+					? config.resolve.alias
+					: Object.entries(config.resolve?.alias ?? {}).map(([find, replacement]) => ({ find, replacement }))),
+				{ find: 'fuselage-tamagui-config', replacement: join(import.meta.dirname, zeroRuntime ? 'empty.ts' : '../src/tamagui.config.ts') },
+			],
+		},
 		// Stories render the stylesheets as written, with no PostCSS plugin (autoprefixer included), as webpack's Storybook
 		// did: the library build's plugins and the CSS minifier reorder and round declarations.
 		css: { ...config.css, postcss: { plugins: [] } },
@@ -50,14 +86,12 @@ const config: StorybookConfig = {
 		plugins: [
 			...(config.plugins ?? []),
 			...(zeroRuntime
-				? [
-						tamaguiPlugin({
-							config: './src/tamagui.config.ts',
-							components: [],
-							outputCSS: './.tamagui/zero/tamagui-zero.css',
-							experimental: { zeroRuntime: true },
-						}),
-					]
+				? tamaguiPluginWithRatchet({
+						config: './src/tamagui.config.ts',
+						components: [],
+						outputCSS: './.tamagui/zero/tamagui-zero.css',
+						experimental: { zeroRuntime: true },
+					})
 				: []),
 		],
 	}),

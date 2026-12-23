@@ -1,5 +1,24 @@
 # @rocket.chat/core-services
 
+## 1.2.0-rc.0
+
+### Minor Changes
+
+- ([#42724](https://github.com/RocketChat/Rocket.Chat/pull/42724)) Adds native video calls in Matrix-federated rooms: with `Federation_Service_MatrixRTC_Enabled` on, members of every homeserver in the room join the same call, each publishing on their own server's LiveKit, and Rocket.Chat and Element Call users see and hear each other, including raised hands and reactions
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 40cac0206778fe60a356714d17a154d64ec5b94e, 40cac0206778fe60a356714d17a154d64ec5b94e, 6c5a39f8653ab7103b67b890b119199697a84cb7, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 24f831aa75989d0a3c45ea6391bcf87b6f371f6d, 58815c925c28e14d63c570151e12472053ac8339, 82f01ad1a303a877af8a0cb932479231edc42485, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 54acc30540137cabee6079ae7b19e856e44f796e, f8b6c3513b2bb86d6ad75b515b718e91726469f7, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, d24d8e4a58ae65cc7362ffdb83596657a9aa352b, 94ecba685551918b25379bd883f0aeaaf7f61c06, fbac094870e9b11e2806a7354b0496870a04260a, 472e418956be74122052f18f5e6eac80131e8547, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 21c641fc23169830ff923a19268b1d896208a46d, 4d7af265bca4f32696003fce30f361e85ddc84c0]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/rest-typings@9.2.0-rc.0
+  - @rocket.chat/http-router@7.10.0-rc.0
+  - @rocket.chat/models@3.2.0-rc.0
+  - @rocket.chat/icons@0.54.0-rc.0
+  - @rocket.chat/message-parser@0.33.2-rc.0
+  - @rocket.chat/ui-kit@4.0.0-rc.0
+
+  </details>
+
 ## 1.1.0
 
 ### Minor Changes

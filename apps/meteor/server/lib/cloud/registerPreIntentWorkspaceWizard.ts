@@ -3,9 +3,9 @@ import { License } from '@rocket.chat/license';
 import { Users } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { buildWorkspaceRegistrationData } from './buildRegistrationData';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { buildWorkspaceRegistrationData } from './buildRegistrationData';
 
 export async function registerPreIntentWorkspaceWizard(): Promise<boolean> {
 	if (License.hasOfflineLicense()) {

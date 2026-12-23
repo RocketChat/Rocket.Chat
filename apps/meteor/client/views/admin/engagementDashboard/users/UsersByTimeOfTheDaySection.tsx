@@ -10,12 +10,12 @@ import { isSameDay } from 'date-fns/isSameDay';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useUsersByTimeOfTheDay } from './useUsersByTimeOfTheDay';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import { useUsersByTimeOfTheDay } from './useUsersByTimeOfTheDay';
 
 export type UsersByTimeOfTheDaySectionProps = {
 	timezone: 'utc' | 'local';
@@ -49,7 +49,7 @@ const UsersByTimeOfTheDaySection = ({ timezone }: UsersByTimeOfTheDaySectionProp
 			datesArray[i] = addDays(start, i).toISOString();
 		}
 
-		const valuesArray = new Array(24);
+		const valuesArray = new Array<{ id: string; data: { x: string; y: number }[] }>(24);
 		for (let hour = 0; hour < 24; hour++) {
 			valuesArray[hour] = {
 				id: hour.toString(),
@@ -98,7 +98,7 @@ const UsersByTimeOfTheDaySection = ({ timezone }: UsersByTimeOfTheDaySectionProp
 			<EngagementDashboardCardFilter>
 				<PeriodSelector {...periodSelectorProps} />
 				<DownloadDataButton
-					attachmentName={`UsersByTimeOfTheDaySection_start_${data?.start}_end_${data?.end}`}
+					attachmentName={data ? `UsersByTimeOfTheDaySection_start_${data.start.toISOString()}_end_${data.end.toISOString()}` : ''}
 					headers={['Date', 'Users']}
 					dataAvailable={!!data}
 					dataExtractor={(): unknown[][] | undefined =>

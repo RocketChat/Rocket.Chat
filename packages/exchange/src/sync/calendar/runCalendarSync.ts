@@ -1,16 +1,16 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { applyDeferredSideEffects } from './applyDeferredSideEffects';
 import { isExchangeError } from '../../errors';
 import { logger } from '../../logger';
 import { getExchangeProvider, getCalendarSyncWindow, isServerSyncEnabled } from '../../registry';
 import { forEachWithConcurrency } from '../forEachWithConcurrency';
 import { MAILBOX_CONCURRENCY } from '../limits';
 import { iterateMailboxCandidates } from '../resolveMailboxes';
-import { syncCalendarWindow } from './syncCalendarWindow';
 import { acquireSyncLease } from '../syncLease';
 import { createThrottledStreak } from '../throttledStreak';
+import { applyDeferredSideEffects } from './applyDeferredSideEffects';
+import { syncCalendarWindow } from './syncCalendarWindow';
 
 export type CalendarSyncRunSummary = {
 	mailboxes: number;

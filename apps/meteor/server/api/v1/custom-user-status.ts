@@ -15,8 +15,8 @@ import { escapeRegExp } from '@rocket.chat/tools';
 
 import { deleteCustomUserStatus } from '../../meteor-methods/users/deleteCustomUserStatus';
 import { insertOrUpdateUserStatus } from '../../meteor-methods/users/insertOrUpdateUserStatus';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 
 type CustomUserStatusListProps = PaginatedRequest<{ name?: string; _id?: string }>;
@@ -28,14 +28,20 @@ const CustomUserStatusListSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the order of custom user status in ascending (\`1\`) or descending (\`-1\`) order. The options are:
+ * \`name\`: Sort by name. For example, \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`.
+ * \`statusType\`: Sort by status type. For example, \`sort={"statusType": 1}\` or sort=\`{"statusType": -1}\`.
+ * You can also sort using both parameters. For example, \`sort={"name": 1, "statusType": -1}\`.`,
 		},
 		name: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter list by the name of the custom status.',
 		},
 		_id: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter list by the _id of the custom status.',
 		},
 	},
 	required: [],
@@ -47,6 +53,44 @@ const isCustomUserStatusListProps = ajvQuery.compile<CustomUserStatusListProps>(
 const customUserStatusEndpoints = API.v1.get(
 	'custom-user-status.list',
 	{
+		summary: 'List Custom User Status',
+		tags: ['Custom User Status'],
+		description: `Lists all available custom user's status.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0   | Removed the \`query\` parameter.       |
+|7.0.0           | Added \`name\` and \`_id\` query parameters for filtering.      |
+|2.4.0            | Added       |`,
+		examples: {
+			query: {
+				name: 'lunch',
+				_id: '6731e2ce3b74d3c57d334d0f',
+				count: 50,
+				offset: 50,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							statuses: [
+								{
+									_id: '63f61be0b000b6b6d86704c8',
+									name: 'brb',
+									statusType: 'away',
+									_updatedAt: '2023-02-22T13:42:56.811Z',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isCustomUserStatusListProps,
 		response: {
@@ -128,6 +172,74 @@ const customUserStatusCreateResponseSchema = ajv.compile<{ customUserStatus: ICu
 API.v1.post(
 	'custom-user-status.create',
 	{
+		summary: 'Create Custom Status',
+		tags: ['Custom User Status'],
+		description: `Create a custom user status. Permission required: \`manage-user-status\`
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						name: 'caught up',
+						statusType: 'busy',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							customUserStatus: {
+								_id: '65462e97a2f73c7460e18f84',
+								name: 'caught up',
+								statusType: 'busy',
+								_updatedAt: '2023-11-04T11:44:23.366Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Name Param': {
+						value: {
+							success: false,
+							error: 'The field Name is required [error-the-field-is-required]',
+							errorType: 'error-the-field-is-required',
+							details: {
+								method: 'insertOrUpdateUserStatus',
+								field: 'Name',
+							},
+						},
+					},
+					'Status name already in use': {
+						value: {
+							success: false,
+							error: 'The custom user status name is already in use [Custom_User_Status_Error_Name_Already_In_Use]',
+							errorType: 'Custom_User_Status_Error_Name_Already_In_Use',
+							details: {
+								method: 'insertOrUpdateUserStatus',
+							},
+						},
+					},
+					'Invalid Status Type': {
+						value: {
+							success: false,
+							error: 'Offline is not a valid status type [error-input-is-not-a-valid-field]',
+							errorType: 'error-input-is-not-a-valid-field',
+							details: {
+								method: 'insertOrUpdateUserStatus',
+								input: 'Offline',
+								field: 'StatusType',
+							},
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isCustomUserStatusCreateProps,
 		response: {
@@ -177,6 +289,33 @@ const customUserStatusDeleteResponseSchema = ajv.compile<void>({
 API.v1.post(
 	'custom-user-status.delete',
 	{
+		summary: 'Delete Custom User Status',
+		tags: ['Custom User Status'],
+		description: `Delete a custom user status. Permission required: \`manage-user-status\`
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						customUserStatusId: '65462e97a2f73c7460e18f84',
+					},
+				},
+			},
+			response: {
+				400: {
+					'User status Id is required:': {
+						value: {
+							success: false,
+							error: 'The "customUserStatusId" params is required!',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isCustomUserStatusDeleteProps,
 		response: {
@@ -218,6 +357,48 @@ const customUserStatusUpdateResponseSchema = ajv.compile<{ customUserStatus: ICu
 API.v1.post(
 	'custom-user-status.update',
 	{
+		summary: 'Update Custom Status',
+		tags: ['Custom User Status'],
+		description: `Update a custom status. Permission required: \`manage-user-status\`
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|2.4.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						_id: '65462e97a2f73c7460e18f84',
+						name: 'caught up again',
+						statusType: 'busy',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							customUserStatus: {
+								_id: '65462e97a2f73c7460e18f84',
+								name: 'caught up again',
+								statusType: 'busy',
+								_updatedAt: '2023-11-04T11:51:28.353Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'User status not found': {
+						value: {
+							success: false,
+							error: 'No custom user status found with the id of "SeZHHb77QXWRbnDh".',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isCustomUserStatusUpdateProps,
 		response: {
@@ -257,6 +438,6 @@ API.v1.post(
 export type CustomUserStatusEndpoints = ExtractRoutesFromAPI<typeof customUserStatusEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends CustomUserStatusEndpoints {}
 }

@@ -1,8 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const cursor = (docs: unknown[]) => ({ toArray: async () => docs });
@@ -37,13 +36,7 @@ const registerBusinessHourTypeStub = sinon.stub();
 // Only the DB layer and the meteor-heavy imports are stubbed; Custom.ts,
 // AbstractBusinessHour (real convertWorkHours/baseSaveBusinessHour) and
 // Helper run for real.
-proxyquire.noCallThru().load('./Custom', {
-	'../../../../../server/lib/omnichannel/business-hour': {
-		businessHourManager: { registerBusinessHourType: registerBusinessHourTypeStub },
-	},
-});
-
-const customBusinessHour = registerBusinessHourTypeStub.firstCall.args[0];
+let customBusinessHour: any;
 
 const baseBusinessHour = {
 	_id: 'bh-id',
@@ -55,6 +48,16 @@ const baseBusinessHour = {
 };
 
 describe('[OC] CustomBusinessHour', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/omnichannel/business-hour', {
+			exports: { businessHourManager: { registerBusinessHourType: registerBusinessHourTypeStub } },
+		});
+		await import('./Custom');
+		customBusinessHour = registerBusinessHourTypeStub.firstCall.args[0];
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatBusinessHours', LivechatBusinessHoursStub);
 		mockModel('LivechatDepartment', LivechatDepartmentStub);

@@ -42,15 +42,6 @@ services:
       traefik.http.routers.rocketchat.rule: PathPrefix(`/`)
       traefik.http.routers.rocketchat.middlewares: test-retry
       traefik.http.middlewares.test-retry.retry.attempts: 4
-      # dedicated route for dynamic-import: buffering coalesces the tiny POST
-      # into a single upstream write, closing the go-transport early-response
-      # race window (response beating the request-write bookkeeping kills the
-      # conn mid body copy); scoped here because suite-wide buffering broke
-      # 404/CORS response semantics
-      traefik.http.routers.rocketchat-dynimport.rule: PathPrefix(`/__meteor__/dynamic-import`)
-      traefik.http.routers.rocketchat-dynimport.service: rocketchat
-      traefik.http.routers.rocketchat-dynimport.middlewares: test-buffer,test-retry
-      traefik.http.middlewares.test-buffer.buffering.retryExpression: IsNetworkError() && Attempts() < 4
     healthcheck:
       interval: 2s
       timeout: 5s
@@ -261,12 +252,14 @@ services:
           - httpbin.dev
 
   mock-server:
-    image: ghcr.io/rocketchat/mockserver@sha256:aa4de5e0dd07ad4ab8849fbb2c67eedfcc98b27f9ddd6b54809409e6f9e8f53f
+    image: ghcr.io/rocketchat/mockserver@sha256:2bdadad09dffeddace6883d229956d5f2c0bf82db7938ab77c0644afb7a26a6d
     profiles:
       - api
       - ui
     ports:
       - 4000:8080
+    volumes:
+      - ./apps/meteor/tests/data/apps/app-packages:/fixtures:ro
     networks:
       default:
         # single-label hostnames fail server-fetch SSRF domain validation and message-parser only links TLDs

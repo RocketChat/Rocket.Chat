@@ -23,7 +23,7 @@ export default {
 	argTypes: {
 		variation: {
 			control: 'select',
-			options: ['danger', 'light'],
+			options: ['danger', 'light', 'medium'],
 			description: 'Color variation of the divider.',
 			table: { category: 'Kind' },
 		},

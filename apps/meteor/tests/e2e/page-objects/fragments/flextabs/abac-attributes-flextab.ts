@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { ABACMembershipPreview } from '../abac-membership-preview';
 import { Listbox } from '../listbox';
+import { FlexTab } from './flextab';
 
 export class ABACAttributesFlexTab extends FlexTab {
 	constructor(page: Page) {

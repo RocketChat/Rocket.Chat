@@ -5,6 +5,7 @@ import supertest from 'supertest';
 import type { Response } from 'supertest';
 
 import { api, assertSuccess, credentials, methodCall, request } from './api-data';
+import { withDatabase } from './database.helper';
 import { password } from './user';
 
 export type TestUser<TUser extends IUser> = TUser & { username: string; emails: string[] };
@@ -242,3 +243,6 @@ export const removeRoleFromUser = (username: string, roleId: string, overrideCre
 			})
 			.expect(200);
 	});
+
+export const updateUserInDb = (userId: IUser['_id'], userData: Partial<IUser>) =>
+	withDatabase((db) => db.collection<IUser>('users').updateOne({ _id: userId }, { $set: userData }));

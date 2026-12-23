@@ -22,7 +22,6 @@ const JoinRoomsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
 					{t('Open_directory')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

@@ -1,8 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 import { buildDirectCall, buildGroupCall, buildMember, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
@@ -21,16 +20,25 @@ let settingsValues: Record<string, unknown> = {};
 
 const sendMessageStub = sinon.stub().resolves({ _id: 'msg1' });
 
-const { VideoConfService } = proxyquire.noCallThru().load('./service', {
-	...commonServiceStubs,
-	'../../lib/messages/sendMessage': { sendMessage: sendMessageStub },
-	'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
-});
+let VideoConfService: any;
 
 /** The record the service handed to `sendMessage`, which is the thing under test. */
 const sentRecord = () => sendMessageStub.firstCall.args[1] as { t: string; msg: string; blocks: unknown[] };
 
 describe('VideoConfService: the call message that names a thread', () => {
+	before(async () => {
+		const stubs: Record<string, Record<string, unknown>> = {
+			...commonServiceStubs,
+			'../../lib/messages/sendMessage': { sendMessage: sendMessageStub },
+			'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
+		};
+		for (const [specifier, exports] of Object.entries(stubs)) {
+			mock.module(specifier, { exports });
+		}
+		({ VideoConfService } = await import('./service'));
+		mock.restoreAll();
+	});
+
 	let service: any;
 
 	before(() => {
@@ -125,6 +133,18 @@ describe('VideoConfService: the call message that names a thread', () => {
 
 	it('falls back to the generic name for a group call nobody named', async () => {
 		await service.createMessage(buildGroupCall([buildMember({ _id: 'creator' })], { title: '   ' }));
+
+		expect(sentRecord().msg).to.equal('Video_Conference');
+	});
+
+	// The message of a federated call stays on this server, so its chat is the room and there is no thread to name.
+	it('falls back to the generic name for a federated call', async () => {
+		await service.createMessage(
+			buildGroupCall([buildMember({ _id: 'creator' })], {
+				title: 'Sprint planning',
+				federation: { mrid: '!room:remote', slotId: 'm.call#ROOM' },
+			}),
+		);
 
 		expect(sentRecord().msg).to.equal('Video_Conference');
 	});

@@ -1,5 +1,18 @@
 # Change Log
 
+## 0.34.0-rc.0
+
+### Minor Changes
+
+- ([#43698](https://github.com/RocketChat/Rocket.Chat/pull/43698)) Ships only an ES module build. The `dist/cjs` and `dist/esm` builds are replaced by a single one in `dist`, and the package now declares an `exports` map that still exposes the generated `dist/logo.svg` and `dist/logo.png`. CommonJS consumers need a Node.js version that can `require()` ES modules (20.19 or 22.12 and later).
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [704b6bbb90ede761db95da99cb2fd56a918dc24d, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 7e088e1ee369bc2d755f330fe374013a08ce56d5]:</summary>
+  - @rocket.chat/fuselage-tokens@0.38.0-rc.0
+
+  </details>
+
 ## 0.33.4
 
 ### Patch Changes

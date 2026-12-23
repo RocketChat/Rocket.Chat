@@ -5,11 +5,11 @@ import { useRoute, usePermission, useSetModal } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import CustomRoleUpsellModal from './CustomRoleUpsellModal';
+import { usePermissionsAndRoles } from './hooks/usePermissionsAndRoles';
 import PermissionsContextBar from './PermissionsContextBar';
 import PermissionsTable from './PermissionsTable';
-import { usePermissionsAndRoles } from './hooks/usePermissionsAndRoles';
-import { PageTabs } from '../../../components/PageTabs';
 
 export type PermissionsPageProps = { isEnterprise: boolean };
 
@@ -24,7 +24,7 @@ const PermissionsPage = ({ isEnterprise }: PermissionsPageProps) => {
 	const router = useRoute('admin-permissions');
 	const setModal = useSetModal();
 
-	const paginationData = usePagination();
+	const paginationData = usePagination({ resetKey: [type, filter] });
 	const { permissions, total, roleList } = usePermissionsAndRoles(type, filter, paginationData.itemsPerPage, paginationData.current);
 
 	const handleAdd = useStableCallback(() => {

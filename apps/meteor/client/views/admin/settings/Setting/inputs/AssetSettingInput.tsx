@@ -1,11 +1,11 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box, Button, Field, FieldHint, FieldLabel, FieldRow, Icon, Palette } from '@rocket.chat/fuselage';
+import { Button, Field, FieldHint, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
 import { Random } from '@rocket.chat/random';
 import { useToastMessageDispatch, useEndpoint, useUpload } from '@rocket.chat/ui-contexts';
 import type { DragEvent } from 'react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import AssetSettingControl from './layout/AssetSettingControl';
 import type { SettingInputProps } from './types';
 
 export type AssetSettingInputProps = Omit<SettingInputProps<{ url: string }>, 'onChangeValue'> & {
@@ -54,30 +54,6 @@ function AssetSettingInput({ _id, label, value, hint, asset, required, disabled,
 		}
 	};
 
-	const settingsFilePreview = css`
-		display: flex;
-		align-items: center;
-
-		& .preview {
-			overflow: hidden;
-			width: 100px;
-			height: 40px;
-			margin-right: 0.75rem;
-			border-width: 1px;
-			border-color: ${Palette.stroke['stroke-light']};
-			border-radius: 4px;
-			background-repeat: no-repeat;
-			background-position: center center;
-			background-size: contain;
-
-			&.no-file {
-				display: flex;
-				align-items: center;
-				justify-content: center;
-			}
-		}
-	`;
-
 	return (
 		<Field>
 			<FieldRow>
@@ -86,50 +62,40 @@ function AssetSettingInput({ _id, label, value, hint, asset, required, disabled,
 				</FieldLabel>
 			</FieldRow>
 			<FieldRow>
-				<Box role='group' aria-labelledby={labelId} className={settingsFilePreview}>
+				<AssetSettingControl
+					aria-labelledby={labelId}
+					previewUrl={value?.url ? `${value.url}?_dc=${Random.id()}` : undefined}
+					previewLabel={t('Asset_preview')}
+				>
 					{value?.url ? (
-						<div
-							className='preview'
-							style={{ backgroundImage: `url(${value.url}?_dc=${Random.id()})` }}
-							role='img'
-							aria-label={t('Asset_preview')}
-						/>
+						<Button icon='trash' disabled={disabled} onClick={handleDeleteButtonClick}>
+							{t('Delete')}
+						</Button>
 					) : (
-						<div className='preview no-file background-transparent-light secondary-font-color'>
-							<Icon size='x16' name='upload' />
-						</div>
-					)}
-					<div className='action'>
-						{value?.url ? (
-							<Button icon='trash' disabled={disabled} onClick={handleDeleteButtonClick}>
-								{t('Delete')}
+						<>
+							<Button
+								id={buttonId}
+								aria-labelledby={`${labelId} ${buttonId}`}
+								variant='primary'
+								disabled={disabled}
+								onClick={() => fileInputRef.current?.click()}
+								onDragOver={(event) => event.preventDefault()}
+								onDrop={handleDrop}
+							>
+								{t('Select_file')}
 							</Button>
-						) : (
-							<>
-								<Button
-									id={buttonId}
-									aria-labelledby={`${labelId} ${buttonId}`}
-									variant='primary'
-									disabled={disabled}
-									onClick={() => fileInputRef.current?.click()}
-									onDragOver={(event) => event.preventDefault()}
-									onDrop={handleDrop}
-								>
-									{t('Select_file')}
-								</Button>
-								<input
-									ref={fileInputRef}
-									id={_id}
-									type='file'
-									hidden
-									accept={`.${fileConstraints?.extensions?.join(', .')}`}
-									onChange={(event) => uploadFiles(event.target.files)}
-									disabled={disabled}
-								/>
-							</>
-						)}
-					</div>
-				</Box>
+							<input
+								ref={fileInputRef}
+								id={_id}
+								type='file'
+								hidden
+								accept={`.${fileConstraints?.extensions?.join(', .')}`}
+								onChange={(event) => uploadFiles(event.target.files)}
+								disabled={disabled}
+							/>
+						</>
+					)}
+				</AssetSettingControl>
 			</FieldRow>
 			{hint && <FieldHint>{hint}</FieldHint>}
 		</Field>

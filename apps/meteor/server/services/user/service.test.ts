@@ -1,18 +1,15 @@
-import { afterEach, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { BaseRaw } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const maxTokens = {
 	getMaxLoginTokens: () => 2,
 };
 
-const { UserService } = proxyquire.noCallThru().load('./service', {
-	'../../lib/getMaxLoginTokens': maxTokens,
-});
+let UserService: typeof import('./service').UserService;
 
 class UsersModel extends BaseRaw<any> {
 	async findAllResumeTokensByUserId(): Promise<Array<{ tokens: Array<{ when: Date }> }>> {
@@ -27,6 +24,13 @@ class UsersModel extends BaseRaw<any> {
 const usersModel = new UsersModel({ collection: () => ({}) } as unknown as any, 'user');
 
 describe('User service', () => {
+	before(async () => {
+		mock.module('../../lib/getMaxLoginTokens', { exports: { default: maxTokens } });
+		({ UserService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', usersModel);
 	});

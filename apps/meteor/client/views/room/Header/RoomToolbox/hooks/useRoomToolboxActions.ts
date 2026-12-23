@@ -5,10 +5,10 @@ import type { RoomToolboxActionConfig, RoomToolboxContextValue } from '@rocket.c
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useRoom } from '../../../contexts/RoomContext';
 import { resolveLayoutForRoomType } from './parseLayoutSetting';
 import { processRoomActions } from './processRoomActions';
 import type { RoomToolboxBaseAction } from './processRoomActions';
-import { useRoom } from '../../../contexts/RoomContext';
 
 type MenuSection = {
 	id: string;

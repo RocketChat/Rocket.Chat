@@ -1,8 +1,8 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { Meta } from '@storybook/react';
 
-import NegativeGrowthSymbol from './NegativeGrowthSymbol';
 import { useAutoSequence } from '../../stories/hooks/useAutoSequence';
+import NegativeGrowthSymbol from './NegativeGrowthSymbol';
 
 export default {
 	component: NegativeGrowthSymbol,

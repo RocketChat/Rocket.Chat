@@ -11,7 +11,15 @@ code:
     apps/meteor/ee/server/hooks/xmpp/index.ts,
     apps/meteor/server/meteor-methods/messages/createDirectMessage.ts,
   ]
-tests: [src/handlers/parse.spec.ts, tests/integration/routing.spec.ts, tests/end-to-end/direct-messages.spec.ts]
+tests:
+  [
+    src/handlers/parse.spec.ts,
+    src/XMPPServer.spec.ts,
+    tests/integration/routing.spec.ts,
+    tests/integration/chat-states.spec.ts,
+    tests/end-to-end/direct-messages.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
+  ]
 ---
 
 # Spec: Direct messages
@@ -47,8 +55,11 @@ pre-arranging anything.
 
 - **R5** A message saved by a local user in a room with role `dm` is sent as
   `<message type='chat' id='<message _id>'>` with the text as `<body/>`, from the user's
-  JID to `xmppFederation.with`. System messages, messages that came from the wire and
-  messages by federated users are never sent.
+  JID to `xmppFederation.with`. It carries
+  `<active xmlns='http://jabber.org/protocol/chatstates'/>` ([chat-states R2](chat-states.md))
+  unless chat states are off (chat-states R12) or chat-states R8 has stopped them to that
+  partner. System messages, messages that came from the wire and messages by federated users
+  are never sent.
 - **R6** The sender does not receive their own message back from the remote side; the
   outgoing hook ignores anything carrying a federation stamp.
 - **R7** When a local user opens a DM by typing a bare JID, the remote user record is created
@@ -75,7 +86,7 @@ from the UI goes through `federation.beforeCreateDirectMessage` (stamps the room
   the body verbatim and the remote body is stored verbatim.
 - Threads: the `<thread/>` element is parsed and can be sent, but is not mapped to
   Rocket.Chat threads.
-- Chat states (XEP-0085), pending triage in [compliance.md](../compliance.md).
+- Chat states (XEP-0085) other than the `<active/>` of R5: [chat-states](chat-states.md).
 - Delivery receipts: [delivery-receipts](delivery-receipts.md), planned.
 - Attachments: [file-transfer](file-transfer.md), planned.
 - Deletion: [message-retraction](message-retraction.md), planned.

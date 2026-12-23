@@ -1,11 +1,14 @@
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 
-const { isVerifiedChannelInSource } = proxyquire.noCallThru().load('./isVerifiedChannelInSource', {});
+let isVerifiedChannelInSource: any;
 
 describe('isVerifiedChannelInSource', () => {
+	before(async () => {
+		({ isVerifiedChannelInSource } = await import('./isVerifiedChannelInSource'));
+	});
+
 	it('should return false if channel is not verified', () => {
 		const channel = {
 			verified: false,

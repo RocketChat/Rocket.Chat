@@ -1,0 +1,23 @@
+diff --git a/lib/index.js b/lib/index.js
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -115,7 +115,7 @@ export class XmlTextDetector {
+                 // Resolve file-type boot root element namespace
+                 this.fileType = namespaceMapping[node.uri];
+             }
+-            else if (node.name) {
++            if (!this.fileType && node.name) {
+                 // Fall back on element name if there is no namespace
+                 this.fileType = rootNameMapping[node.name.toLowerCase()];
+             }
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -3,6 +3,7 @@
+ 	"version": "0.4.4",
+ 	"description": "XML detection plugin for file-type",
+ 	"type": "module",
++	"main": "./lib/index.js",
+ 	"types": "./lib/index.d.ts",
+ 	"exports": "./lib/index.js",
+ 	"scripts": {

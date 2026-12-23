@@ -2,11 +2,11 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box, Label, Chevron, useStyle } from '@rocket.chat/fuselage';
 import { useState, useContext } from 'react';
 
+import { context, updatePayloadAction } from '../../Context';
+import getUniqueId from '../../utils/getUniqueId';
 import ItemsIcon from './ItemsIcon';
 import { itemStyle, labelStyle } from './itemsStyle';
 import type { ItemProps } from './types';
-import { context, updatePayloadAction } from '../../Context';
-import getUniqueId from '../../utils/getUniqueId';
 
 const Items = ({ label, children, layer, payload }: ItemProps) => {
 	const [isOpen, toggleItemOpen] = useState<boolean>(layer === 1);

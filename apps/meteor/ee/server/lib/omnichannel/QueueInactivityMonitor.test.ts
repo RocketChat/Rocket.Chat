@@ -1,8 +1,7 @@
-import { afterEach, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const AgendaJobStub = {
@@ -25,22 +24,28 @@ const modelsMock = {
 const createIndexStub = sinon.stub();
 const databaseUtilsMock = {
 	db: { collection: sinon.stub().returns({ createIndex: createIndexStub }) },
-	client: { db: sinon.stub() },
 };
 const livechatMock = { closeRoom: sinon.stub() };
 const settingsMock = { settings: { get: sinon.stub() } };
 
-const { OmnichannelQueueInactivityMonitorClass } = proxyquire.noCallThru().load('./QueueInactivityMonitor', {
-	'@rocket.chat/agenda': {
-		Agenda: sinon.stub().returns(AgendaStub),
-	},
-	'../../../../server/database/utils': databaseUtilsMock,
-	'../../../../server/lib/omnichannel/closeRoom': livechatMock,
-	'../../../../server/settings': settingsMock,
-	'../../../../server/lib/i18n': { i18n: { t: sinon.stub().returns('Closed automatically') } },
-});
+let OmnichannelQueueInactivityMonitorClass: any;
 
 describe('OmnichannelQueueInactivityMonitorClass', () => {
+	before(async () => {
+		mock.module('@rocket.chat/agenda', {
+			exports: {
+				Agenda: sinon.stub().returns(AgendaStub),
+			},
+		});
+		mockDatabase(databaseUtilsMock);
+		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { default: livechatMock } });
+		mock.module('../../../../server/settings', { exports: { default: settingsMock } });
+		mock.module('../../../../server/lib/i18n', { exports: { i18n: { t: sinon.stub().returns('Closed automatically') } } });
+		({ OmnichannelQueueInactivityMonitorClass } = await import('./QueueInactivityMonitor'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatRooms', modelsMock.LivechatRooms);
 		mockModel('LivechatInquiry', modelsMock.LivechatInquiry);

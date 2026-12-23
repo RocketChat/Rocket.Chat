@@ -31,14 +31,12 @@ export const getMeteorConnection = (session: Session): MeteorConnection => {
 	return connection;
 };
 
-type OnConnectionHook = { each(iterator: (callback: (connection: MeteorConnection) => void) => boolean): void };
-
 /**
  * Runs the `Meteor.onConnection` callbacks for a session, as Meteor does for the sessions it serves itself.
  */
 export const announceConnection = (session: Session): void => {
 	const connection = getMeteorConnection(session);
-	(Meteor.server as unknown as { onConnectionHook: OnConnectionHook }).onConnectionHook.each((callback) => {
+	Meteor.server.onConnectionHook.each((callback) => {
 		callback(connection);
 		return true;
 	});

@@ -1,6 +1,6 @@
 import { UserStatus, type IUserSession, type IUserSessionConnection } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
-import type { Collection, FindCursor, WithId } from 'mongodb';
+import type { FindCursor, WithId } from 'mongodb';
 
 import { PresenceReaper } from './PresenceReaper';
 
@@ -49,7 +49,7 @@ describe('PresenceReaper', () => {
 	beforeAll(() => {
 		mockModel('UsersSessions', {
 			find: findMock,
-			col: { bulkWrite: bulkWriteMock } as Partial<Collection<IUserSession>> as Collection<IUserSession>,
+			bulkWrite: bulkWriteMock,
 		});
 	});
 

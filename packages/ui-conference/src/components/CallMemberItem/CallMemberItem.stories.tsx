@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { ComponentProps } from 'react';
 import { action } from 'storybook/actions';
 
-import CallMemberItem from './CallMemberItem';
 import {
 	buildCallParticipant,
 	conferenceAppRoot,
@@ -11,7 +10,8 @@ import {
 	speakingProvider,
 	withCallProviders,
 	withLiveRings,
-} from '../../fixtures/storyFixtures';
+} from '../../fixtures/storyFixtures.js';
+import CallMemberItem from './CallMemberItem.js';
 
 const provider = speakingProvider();
 

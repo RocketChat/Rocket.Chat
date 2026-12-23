@@ -9,6 +9,7 @@ const UsersListTeamsParamsGetSchema = {
 	properties: {
 		userId: {
 			type: 'string',
+			description: 'The `userId` of the user.',
 		},
 	},
 	required: ['userId'],

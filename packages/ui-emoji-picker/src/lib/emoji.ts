@@ -1,8 +1,8 @@
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-import type { EmojiCategory, EmojiItem } from './types';
-import type { EmojiPackages } from '../contexts/EmojiRegistryContext';
+import type { EmojiPackages } from '../contexts/EmojiRegistryContext.js';
+import type { EmojiCategory, EmojiItem } from './types.js';
 
 export const CUSTOM_CATEGORY = 'rocket';
 export const CUSTOM_CATEGORY_CLASSNAME = 'emojipicker--custom';

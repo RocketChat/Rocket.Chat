@@ -6,9 +6,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AllHTMLAttributes } from 'react';
 import { memo, useState, useCallback, useMemo, forwardRef } from 'react';
 
+import { usersQueryKeys } from '../../lib/queryKeys';
 import AutocompleteOptions, { OptionsContext } from './UserAutoCompleteMultipleOptions';
 import UserAvatarChip from './UserAvatarChip';
-import { usersQueryKeys } from '../../lib/queryKeys';
 
 export type UserAutoCompleteMultipleProps = {
 	onChange: (value: Array<string>) => void;
@@ -94,8 +94,12 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 				const newAddedUsername = usernames.filter((username) => !value?.includes(username))[0];
 				const removedUsername = value?.filter((username) => !usernames.includes(username))[0];
 				setFilter('');
-				newAddedUsername && onAddUser(newAddedUsername);
-				removedUsername && onRemoveUser(removedUsername);
+				if (newAddedUsername) {
+					onAddUser(newAddedUsername);
+				}
+				if (removedUsername) {
+					onRemoveUser(removedUsername);
+				}
 			},
 			[onChange, setFilter, onAddUser, onRemoveUser, value],
 		);

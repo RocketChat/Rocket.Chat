@@ -1,26 +1,36 @@
-import type { IAbacAttributeDefinition } from './IAbacAttribute';
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRole } from './IRole';
-import type { PresenceSource, UserStatus } from './UserStatus';
+import * as z from 'zod';
+
+import { IAbacAttributeDefinitionSchema } from './IAbacAttribute';
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { PresenceSourceSchema, UserStatusSchema } from './UserStatus';
 import type { Serialized } from './utils';
+import { TimestampSchema } from './utils';
 
-export interface ILoginToken {
-	hashedToken: string;
-	twoFactorAuthorizedUntil?: Date;
-	twoFactorAuthorizedHash?: string;
-}
+export const ILoginTokenSchema = z.object({
+	hashedToken: z.string(),
+	twoFactorAuthorizedUntil: TimestampSchema.optional(),
+	twoFactorAuthorizedHash: z.string().optional(),
+});
 
-export interface IMeteorLoginToken extends ILoginToken {
-	when: Date;
-}
+export type ILoginToken = z.infer<typeof ILoginTokenSchema>;
 
-export interface IPersonalAccessToken extends ILoginToken {
-	type: 'personalAccessToken';
-	createdAt: Date;
-	lastTokenPart: string;
-	name: string;
-	bypassTwoFactor?: boolean;
-}
+export const IMeteorLoginTokenSchema = ILoginTokenSchema.extend({
+	when: TimestampSchema,
+});
+
+export type IMeteorLoginToken = z.infer<typeof IMeteorLoginTokenSchema>;
+
+export const IPersonalAccessTokenSchema = ILoginTokenSchema.extend({
+	type: z.literal('personalAccessToken'),
+	createdAt: TimestampSchema,
+	lastTokenPart: z.string(),
+	name: z.string(),
+	bypassTwoFactor: z.boolean().optional(),
+});
+
+export type IPersonalAccessToken = z.infer<typeof IPersonalAccessTokenSchema>;
+
+const LoginTokenSchema = z.union([IMeteorLoginTokenSchema, IPersonalAccessTokenSchema]);
 
 type LoginToken = IMeteorLoginToken | IPersonalAccessToken;
 
@@ -36,89 +46,140 @@ export type LoginUsername =
 			email: string;
 	  };
 
-interface IOAuthUserServices {
-	google?: any;
-	facebook?: any;
-	github?: any;
-	linkedin?: any;
-	twitter?: any;
-	gitlab?: any;
-	saml?: {
-		inResponseTo?: string;
-		provider?: string;
-		idp?: string;
-		idpSession?: string;
-		nameID?: string;
-	};
-	ldap?: {
-		id: string;
-		idAttribute?: string;
-	};
-	nextcloud?: {
-		accessToken: string;
-		refreshToken: string;
-		serverURL: string;
-	};
-	dolphin?: {
-		NickName?: string;
-	};
-}
+const IOAuthUserServicesSchema = z.object({
+	google: z.any().optional(),
+	facebook: z.any().optional(),
+	github: z.any().optional(),
+	linkedin: z.any().optional(),
+	twitter: z.any().optional(),
+	gitlab: z.any().optional(),
+	saml: z
+		.object({
+			inResponseTo: z.string().optional(),
+			provider: z.string().optional(),
+			idp: z.string().optional(),
+			idpSession: z.string().optional(),
+			nameID: z.string().optional(),
+		})
+		.optional(),
+	ldap: z
+		.object({
+			id: z.string(),
+			idAttribute: z.string().optional(),
+		})
+		.optional(),
+	nextcloud: z
+		.object({
+			accessToken: z.string(),
+			refreshToken: z.string(),
+			serverURL: z.string(),
+		})
+		.optional(),
+	dolphin: z
+		.object({
+			NickName: z.string().optional(),
+		})
+		.optional(),
+});
 
-interface IUserServices extends IOAuthUserServices {
-	password?: {
-		exists?: boolean;
-		bcrypt?: string;
-	};
-	passwordHistory?: string[];
-	email?: {
-		verificationTokens?: {
-			token: string;
-			address: string;
-			when: Date;
-		}[];
-	};
-	resume?: {
-		loginTokens?: LoginToken[];
-	};
-	cloud?: {
-		accessToken: string;
-		refreshToken: string;
-		expiresAt: Date;
-	};
-	totp?: {
-		enabled: boolean;
-		hashedBackup: string[];
-		secret: string;
-		tempSecret?: string;
-	};
-	email2fa?: {
-		enabled: boolean;
-		changedAt: Date;
-	};
-	emailCode?: {
-		code: string;
-		expire: Date;
-		attempts: number;
-		sentAt?: Date;
-	};
+type IOAuthUserServices = z.infer<typeof IOAuthUserServicesSchema>;
+
+export const PasswordTokenRecordSchema = z.object({
+	token: z.string(),
+	email: z.string(),
+	when: TimestampSchema,
+	reason: z.enum(['reset', 'enroll']),
+});
+
+export type PasswordTokenRecord = z.infer<typeof PasswordTokenRecordSchema>;
+
+export const EmailVerificationTokenRecordSchema = z.object({
+	token: z.string(),
+	address: z.string(),
+	when: TimestampSchema,
+});
+
+export type EmailVerificationTokenRecord = z.infer<typeof EmailVerificationTokenRecordSchema>;
+
+const IUserServicesSchema = IOAuthUserServicesSchema.extend({
+	password: z
+		.object({
+			exists: z.boolean().optional(),
+			bcrypt: z.string().optional(),
+			reset: PasswordTokenRecordSchema.optional(),
+			enroll: PasswordTokenRecordSchema.optional(),
+		})
+		.optional(),
+	passwordHistory: z.array(z.string()).optional(),
+	email: z
+		.object({
+			verificationTokens: z.array(EmailVerificationTokenRecordSchema).optional(),
+		})
+		.optional(),
+	resume: z
+		.object({
+			loginTokens: z.array(LoginTokenSchema).optional(),
+		})
+		.optional(),
+	cloud: z
+		.object({
+			accessToken: z.string(),
+			refreshToken: z.string(),
+			expiresAt: TimestampSchema,
+		})
+		.optional(),
+	totp: z
+		.object({
+			enabled: z.boolean(),
+			hashedBackup: z.array(z.string()),
+			secret: z.string(),
+			tempSecret: z.string().optional(),
+		})
+		.optional(),
+	email2fa: z
+		.object({
+			enabled: z.boolean(),
+			changedAt: TimestampSchema,
+		})
+		.optional(),
+	emailCode: z
+		.object({
+			code: z.string(),
+			expire: TimestampSchema,
+			attempts: z.number(),
+			sentAt: TimestampSchema.optional(),
+		})
+		.optional(),
 
 	/**
 	 * iframe is used for iframe login
 	 * the token is generated by an external service
 	 * https://developer.rocket.chat/v1/docs/configuring-iframe-auth
 	 */
-	iframe?: {
-		token: string;
-	};
+	iframe: z
+		.object({
+			token: z.string(),
+		})
+		.optional()
+		.describe(
+			'iframe is used for iframe login\nthe token is generated by an external service\nhttps://developer.rocket.chat/v1/docs/configuring-iframe-auth',
+		),
 
 	/**
 	 * loginToken is used for route login 'https://your-rocket.chat/login-token/:token' "one time login" feature
 	 * the token is generated by an external service
 	 */
-	loginToken?: {
-		token: string;
-	};
-}
+	loginToken: z
+		.object({
+			token: z.string(),
+		})
+		.optional()
+		.describe(
+			'loginToken is used for route login \'https://your-rocket.chat/login-token/:token\' "one time login" feature\nthe token is generated by an external service',
+		),
+});
+
+type IUserServices = z.infer<typeof IUserServicesSchema>;
 
 type IUserService = keyof IUserServices;
 type IOAuthService = keyof IOAuthUserServices;
@@ -149,31 +210,41 @@ const isCustomOAuthUser = (user: Pick<IUser, 'services'>): boolean =>
 
 export const isOAuthUser = (user: Pick<IUser, 'services'>): boolean => isDefaultOAuthUser(user) || isCustomOAuthUser(user);
 
-export interface IUserEmail {
-	address: string;
-	verified?: boolean;
-}
+export const IUserEmailSchema = z.object({
+	address: z.string(),
+	verified: z.boolean().optional(),
+});
 
-export interface IUserPhoneNumber {
-	number: string;
-	label?: string;
-}
+export type IUserEmail = z.infer<typeof IUserEmailSchema>;
+
+export const IUserPhoneNumberSchema = z.object({
+	number: z.string(),
+	label: z.string().optional(),
+});
+
+export type IUserPhoneNumber = z.infer<typeof IUserPhoneNumberSchema>;
 
 export const MAX_USER_PHONES = 10;
 
-export interface IUserCalendar {
-	outlook?: {
-		Enabled: boolean;
-		Exchange_Url: string;
-		Outlook_Url: string;
-	};
-}
+export const IUserCalendarSchema = z.object({
+	outlook: z
+		.object({
+			Enabled: z.boolean(),
+			Exchange_Url: z.string(),
+			Outlook_Url: z.string(),
+		})
+		.optional(),
+});
 
-export interface IUserSettings {
-	profile?: Record<string, unknown>;
-	preferences?: Record<string, any>;
-	calendar?: IUserCalendar;
-}
+export type IUserCalendar = z.infer<typeof IUserCalendarSchema>;
+
+export const IUserSettingsSchema = z.object({
+	profile: z.record(z.string(), z.unknown()).optional(),
+	preferences: z.record(z.string(), z.any()).optional(),
+	calendar: IUserCalendarSchema.optional(),
+});
+
+export type IUserSettings = z.infer<typeof IUserSettingsSchema>;
 
 export const SIDEBAR_SYSTEM_GROUP_KEYS = [
 	'Incoming_Calls',
@@ -189,97 +260,131 @@ export const SIDEBAR_SYSTEM_GROUP_KEYS = [
 	'Conversations',
 ] as const;
 
-export interface ISidebarCategory {
-	_id: string;
-	name: string;
-	default?: boolean;
-	showUnreads?: boolean;
-	keepUnreadsOnTop?: boolean;
-}
+export const ISidebarCategorySchema = z.object({
+	_id: z.string(),
+	name: z.string(),
+	default: z.boolean().optional(),
+	showUnreads: z.boolean().optional(),
+	keepUnreadsOnTop: z.boolean().optional(),
+});
 
-export interface IUser extends IRocketChatRecord {
-	createdAt: Date;
-	roles: IRole['_id'][];
-	type: string;
-	active: boolean;
-	username?: string;
-	nickname?: string;
-	name?: string;
-	services?: IUserServices;
-	emails?: IUserEmail[];
-	status?: UserStatus;
-	statusConnection?: string;
-	lastLogin?: Date;
-	bio?: string;
-	avatarOrigin?: string;
-	avatarETag?: string;
-	avatarUrl?: string;
-	utcOffset?: number;
-	language?: string;
-	statusDefault?: UserStatus;
-	statusText?: string;
-	statusSource?: PresenceSource;
-	statusExpiresAt?: Date;
-	statusId?: string;
-	presenceDisabledByAdmin?: boolean;
-	statusVisibilityDeniedByAdmin?: string[];
-	previousState?: {
-		statusDefault: UserStatus;
-		statusText: string;
-		statusSource: PresenceSource;
-		statusExpiresAt?: Date;
-		statusId?: string;
-	};
-	oauth?: {
-		authorizedClients: string[];
-	};
-	e2e?: {
-		private_key: string;
-		public_key: string;
-	};
-	customFields?: Record<string, any>;
-	settings?: IUserSettings;
-	defaultRoom?: string;
-	ldap?: boolean;
-	sipExtension?: string;
-	inviteToken?: string;
-	canViewAllInfo?: boolean;
-	phones?: IUserPhoneNumber[];
-	reason?: string;
+export type ISidebarCategory = z.infer<typeof ISidebarCategorySchema>;
+
+export const ISidebarTeamSchema = z.object({
+	_id: z.string(),
+	showUnreads: z.boolean().optional(),
+	keepUnreadsOnTop: z.boolean().optional(),
+});
+
+export type ISidebarTeam = z.infer<typeof ISidebarTeamSchema>;
+
+/** A remote XMPP user. `jid` equals `username`: the bare JID, or `<nick>#<room JID>` when a remote room disclosed none. */
+export const IUserXMPPFederationSchema = z
+	.object({
+		version: z.literal(1),
+		jid: z.string(),
+		origin: z.string(),
+	})
+	.describe('A remote XMPP user. `jid` equals `username`: the bare JID, or `<nick>#<room JID>` when a remote room disclosed none.');
+
+export type IUserXMPPFederation = z.infer<typeof IUserXMPPFederationSchema>;
+
+export const IUserSchema = IRocketChatRecordSchema.extend({
+	createdAt: TimestampSchema,
+	roles: z.array(z.string()),
+	type: z.string(),
+	active: z.boolean(),
+	username: z.string().optional(),
+	nickname: z.string().optional(),
+	name: z.string().optional(),
+	services: IUserServicesSchema.optional(),
+	emails: z.array(IUserEmailSchema).optional(),
+	status: UserStatusSchema.optional(),
+	statusConnection: z.string().optional(),
+	lastLogin: TimestampSchema.optional(),
+	bio: z.string().optional(),
+	avatarOrigin: z.string().optional(),
+	avatarETag: z.string().optional(),
+	avatarUrl: z.string().optional(),
+	utcOffset: z.number().optional(),
+	language: z.string().optional(),
+	statusDefault: UserStatusSchema.optional(),
+	statusText: z.string().optional(),
+	statusSource: PresenceSourceSchema.optional(),
+	statusExpiresAt: TimestampSchema.optional(),
+	statusId: z.string().optional(),
+	presenceDisabledByAdmin: z.boolean().optional(),
+	statusVisibilityDeniedByAdmin: z.array(z.string()).optional(),
+	previousState: z
+		.object({
+			statusDefault: UserStatusSchema,
+			statusText: z.string(),
+			statusSource: PresenceSourceSchema,
+			statusExpiresAt: TimestampSchema.optional(),
+			statusId: z.string().optional(),
+		})
+		.optional(),
+	oauth: z
+		.object({
+			authorizedClients: z.array(z.string()),
+		})
+		.optional(),
+	e2e: z
+		.object({
+			private_key: z.string(),
+			public_key: z.string(),
+		})
+		.optional(),
+	customFields: z.record(z.string(), z.any()).optional(),
+	settings: IUserSettingsSchema.optional(),
+	defaultRoom: z.string().optional(),
+	ldap: z.boolean().optional(),
+	sipExtension: z.string().optional(),
+	inviteToken: z.string().optional(),
+	canViewAllInfo: z.boolean().optional(),
+	phones: z.array(IUserPhoneNumberSchema).optional(),
+	reason: z.string().optional(),
 	// TODO: move this to a specific federation user type
-	federated?: boolean;
+	federated: z.boolean().optional(),
 	// @deprecated
-	federation?: {
-		version?: number;
-		mui?: string;
-		origin?: string;
-		avatarUrl?: string;
-		searchedServerNames?: string[];
-	};
-	xmppFederation?: IUserXMPPFederation;
-	banners?: {
-		[key: string]: {
-			id: string;
-			priority: number;
-			title: string;
-			text: string;
-			textArguments?: string[];
-			modifiers: ('large' | 'danger')[];
-			link: string;
-			read?: boolean;
-		};
-	};
-	importIds?: string[];
-	_pendingAvatarUrl?: string;
-	requirePasswordChange?: boolean;
-	requirePasswordChangeReason?: string;
-	roomRolePriorities?: Record<string, number>;
-	isOAuthUser?: boolean; // client only field
-	__rooms?: string[];
-	inactiveReason?: 'deactivated' | 'pending_approval' | 'idle_too_long';
-	providerId?: string;
-	abacAttributes?: IAbacAttributeDefinition[];
-}
+	federation: z
+		.object({
+			version: z.number().optional(),
+			mui: z.string().optional(),
+			origin: z.string().optional(),
+			avatarUrl: z.string().optional(),
+			searchedServerNames: z.array(z.string()).optional(),
+		})
+		.optional(),
+	xmppFederation: IUserXMPPFederationSchema.optional(),
+	banners: z
+		.record(
+			z.string(),
+			z.object({
+				id: z.string(),
+				priority: z.number(),
+				title: z.string(),
+				text: z.string(),
+				textArguments: z.array(z.string()).optional(),
+				modifiers: z.array(z.enum(['large', 'danger'])),
+				link: z.string(),
+				read: z.boolean().optional(),
+			}),
+		)
+		.optional(),
+	importIds: z.array(z.string()).optional(),
+	_pendingAvatarUrl: z.string().optional(),
+	requirePasswordChange: z.boolean().optional(),
+	requirePasswordChangeReason: z.string().optional(),
+	roomRolePriorities: z.record(z.string(), z.number()).optional(),
+	isOAuthUser: z.boolean().optional(), // client only field
+	__rooms: z.array(z.string()).optional(),
+	inactiveReason: z.enum(['deactivated', 'pending_approval', 'idle_too_long']).optional(),
+	providerId: z.string().optional(),
+	abacAttributes: z.array(IAbacAttributeDefinitionSchema).optional(),
+});
+
+export type IUser = z.infer<typeof IUserSchema>;
 
 export interface IRegisterUser extends IUser {
 	username: string;
@@ -304,13 +409,6 @@ export interface IUserNativeFederated extends IUser {
 
 export const isUserNativeFederated = (user: Partial<IUser>): user is IUserNativeFederated =>
 	isUserFederated(user) && 'federation' in user && typeof user.federation?.version === 'number';
-
-/** A remote XMPP user. `jid` equals `username`: the bare JID, or `<nick>#<room JID>` when a remote room disclosed none. */
-export type IUserXMPPFederation = {
-	version: 1;
-	jid: string;
-	origin: string;
-};
 
 interface IUserXMPPFederated extends IUser {
 	federated: true;
@@ -337,10 +435,19 @@ export type IUserDataEvent = {
 	  }
 );
 
-export type IDirectoryUserResult = Pick<
-	IUser,
-	'_id' | 'createdAt' | 'username' | 'name' | 'nickname' | 'bio' | 'emails' | 'federation' | 'avatarETag'
->;
+export const IDirectoryUserResultSchema = IUserSchema.pick({
+	_id: true,
+	createdAt: true,
+	username: true,
+	name: true,
+	nickname: true,
+	bio: true,
+	emails: true,
+	federation: true,
+	avatarETag: true,
+});
+
+export type IDirectoryUserResult = z.infer<typeof IDirectoryUserResultSchema>;
 
 export type IUserInRole = Pick<
 	IUser,

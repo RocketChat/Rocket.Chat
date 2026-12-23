@@ -3,6 +3,7 @@ import { Settings } from '@rocket.chat/models';
 import { capitalize } from '@rocket.chat/tools';
 
 import { notifyOnSettingChangedById } from '../../lib/notifyListener';
+import { removeServiceIdIndex } from '../../lib/oauth/removeServiceIdIndex';
 
 export const removeCustomOAuthSettings = async (name: string): Promise<void> => {
 	const normalized = capitalize(name.toLowerCase().replace(/[^a-z0-9_]/g, ''));
@@ -46,9 +47,17 @@ export const removeCustomOAuthSettings = async (name: string): Promise<void> => 
 
 	const promises = settingsIds.map((id) => Settings.removeById(id));
 
-	(await Promise.all(promises)).forEach((value, index) => {
+	const results = await Promise.all(promises);
+	const [mainSetting] = results;
+
+	results.forEach((value, index) => {
 		if (value?.deletedCount) {
 			void notifyOnSettingChangedById(settingsIds[index], 'removed');
 		}
 	});
+
+	// A built-in provider can have the same name, and its index must survive when there was no custom service to remove
+	if (mainSetting?.deletedCount) {
+		await removeServiceIdIndex(normalized.toLowerCase());
+	}
 };

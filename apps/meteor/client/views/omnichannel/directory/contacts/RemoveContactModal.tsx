@@ -1,4 +1,4 @@
-import { Box, Input } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldLabel, FieldRow, TextInput } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
@@ -21,11 +21,7 @@ const RemoveContactModal = ({ _id, name, channelsCount, onClose }: RemoveContact
 	const queryClient = useQueryClient();
 	const removeContact = useEndpoint('POST', '/v1/omnichannel/contacts.delete');
 	const dispatchToast = useToastMessageDispatch();
-	const contactDeleteModalId = useId();
-
-	const handleSubmit = useStableCallback((): void => {
-		removeContactMutation.mutate();
-	});
+	const confirmationFieldId = useId();
 
 	const confirmationText = t('Delete').toLowerCase();
 
@@ -49,6 +45,10 @@ const RemoveContactModal = ({ _id, name, channelsCount, onClose }: RemoveContact
 		},
 	});
 
+	const handleSubmit = useStableCallback((): void => {
+		removeContactMutation.mutate();
+	});
+
 	return (
 		<GenericModal
 			onSubmit={handleSubmit}
@@ -59,18 +59,21 @@ const RemoveContactModal = ({ _id, name, channelsCount, onClose }: RemoveContact
 			variant='danger'
 			confirmDisabled={text !== confirmationText}
 		>
-			<Box is='p' id={`${contactDeleteModalId}-description`} marginBlockEnd={16}>
-				{t('Are_you_sure_delete_contact', { contactName: name, channelsCount, confirmationText })}
-			</Box>
-			<Box marginBlockEnd={16} display='flex' justifyContent='stretch'>
-				<Input
-					value={text}
-					name='confirmContactRemoval'
-					aria-label={t('Confirm_contact_removal')}
-					aria-describedby={`${contactDeleteModalId}-description`}
-					onChange={(event: ChangeEvent<HTMLInputElement>) => setText(event.currentTarget.value)}
-				/>
-			</Box>
+			<FieldGroup>
+				<Field>
+					<FieldLabel htmlFor={confirmationFieldId}>
+						{t('Are_you_sure_delete_contact', { contactName: name, channelsCount, confirmationText })}
+					</FieldLabel>
+					<FieldRow>
+						<TextInput
+							id={confirmationFieldId}
+							value={text}
+							name='confirmContactRemoval'
+							onChange={(event: ChangeEvent<HTMLInputElement>) => setText(event.currentTarget.value)}
+						/>
+					</FieldRow>
+				</Field>
+			</FieldGroup>
 		</GenericModal>
 	);
 };

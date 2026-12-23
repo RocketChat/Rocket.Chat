@@ -16,9 +16,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 import RoomRow from './RoomRow';
 import RoomsTableFilters from './RoomsTableFilters';
-import { roomsQueryKeys } from '../../../lib/queryKeys';
 
 type RoomFilters = {
 	searchText: string;
@@ -42,7 +42,12 @@ const RoomsTable = () => {
 				filter: searchText || '',
 				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
 				types: (roomFilters.types.length ? [...roomFilters.types.map((roomType) => roomType.id)] : DEFAULT_TYPES) as unknown as (
-					'c' | 'd' | 'p' | 'l' | 'discussions' | 'teams'
+					| 'c'
+					| 'd'
+					| 'p'
+					| 'l'
+					| 'discussions'
+					| 'teams'
 				)[],
 			}),
 			[searchText, sortBy, sortDirection, roomFilters.types],

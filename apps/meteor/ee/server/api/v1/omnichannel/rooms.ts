@@ -1,23 +1,65 @@
 import { OmnichannelEEService } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms, Subscriptions } from '@rocket.chat/models';
-import { isLivechatRoomOnHoldProps, isLivechatRoomResumeOnHoldProps, isPOSTLivechatRoomPriorityParams } from '@rocket.chat/rest-typings';
+import {
+	isLivechatRoomOnHoldProps,
+	isLivechatRoomResumeOnHoldProps,
+	isPOSTLivechatRoomPriorityParams,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+	validateSuccessResponse,
+} from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
-import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 import { API } from '../../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { i18n } from '../../../../../server/lib/i18n';
+import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 
-API.v1.addRoute(
-	'livechat/room.onHold',
-	{
-		authRequired: true,
-		permissionsRequired: ['on-hold-livechat-room'],
-		validateParams: isLivechatRoomOnHoldProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+const livechatRoomsEndpoints = API.v1
+	.post(
+		'livechat/room.onHold',
+		{
+			summary: 'Put Omnichannel Room on Hold',
+			tags: ['Omnichannel Rooms'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
+
+Put an active conversation on hold.`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							roomId: 'Z7223PfNPwH7ihQPh',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'roomId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['on-hold-livechat-room'],
+			body: isLivechatRoomOnHoldProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { roomId } = this.bodyParams;
 
 			type Room = Pick<IOmnichannelRoom, '_id' | 't' | 'open' | 'onHold' | 'u' | 'lastMessage' | 'servedBy'>;
@@ -43,19 +85,47 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	)
+	.post(
+		'livechat/room.resumeOnHold',
+		{
+			summary: 'Resume Room On-Hold',
+			tags: ['Omnichannel Rooms'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
 
-API.v1.addRoute(
-	'livechat/room.resumeOnHold',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-l-room'],
-		validateParams: isLivechatRoomResumeOnHoldProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+Use this endpoint to resume a room that was on-hold. Permission required: \`view-l-room\``,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							roomId: 'dCBiZX3XPWyPsa6pt',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'roomId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			body: isLivechatRoomResumeOnHoldProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { roomId } = this.bodyParams;
 			if (!roomId || roomId.trim() === '') {
 				throw new Error('invalid-param');
@@ -85,22 +155,55 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	)
+	.post(
+		'livechat/room/:rid/priority',
+		{
+			summary: 'Set Omnichannel Room Priority',
+			tags: ['Omnichannel Rooms'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
 
-API.v1.addRoute(
-	'livechat/room/:rid/priority',
-	{
-		authRequired: true,
-		validateParams: { POST: isPOSTLivechatRoomPriorityParams },
-		permissionsRequired: {
-			POST: { permissions: ['view-l-room'], operation: 'hasAny' },
-			DELETE: { permissions: ['view-l-room'], operation: 'hasAny' },
+Set the priority of an Omnichannel room.
+
+Permission required: \`view-l-room\`
+
+### Changelog
+| Version | Description  |
+| ------- |--------------|
+| 6.0.0  | Added         |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							priorityId: '64007cc2fa0ed7dd905092e6',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'priorityId' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
+			authRequired: true,
+			body: isPOSTLivechatRoomPriorityParams,
+			permissionsRequired: ['view-l-room'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+		async function action() {
 			const { rid } = this.urlParams;
 			const { priorityId } = this.bodyParams;
 
@@ -120,7 +223,34 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-		async delete() {
+	)
+	.delete(
+		'livechat/room/:rid/priority',
+		{
+			summary: 'Remove Omnichannel Room Priority',
+			tags: ['Omnichannel Rooms'],
+			description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/Enterprise%20tag.svg" alt="Enterprise" style="display: block; margin: auto"></div>
+
+Remove the priority set to an Omnichannel room.
+
+Permission required: \`view-l-room\`
+
+### Changelog
+| Version | Description  |
+| ------- |--------------|
+| 6.0.0  | Added         |`,
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid } = this.urlParams;
 
 			if (!this.user.username) {
@@ -135,5 +265,11 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	);
+
+type LivechatRoomsEndpoints = ExtractRoutesFromAPI<typeof livechatRoomsEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomsEndpoints {}
+}

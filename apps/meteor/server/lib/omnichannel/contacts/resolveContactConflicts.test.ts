@@ -1,9 +1,8 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ILivechatContact } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const modelsMock = {
@@ -18,16 +17,25 @@ const modelsMock = {
 
 const validateContactManagerMock = sinon.stub();
 
-const { resolveContactConflicts } = proxyquire.noCallThru().load('./resolveContactConflicts', {
-	'./validateContactManager': {
-		validateContactManager: validateContactManagerMock,
-	},
-	'../../notifyListener': {
-		notifyOnSettingChanged: sinon.stub(),
-	},
-});
+let resolveContactConflicts: typeof import('./resolveContactConflicts').resolveContactConflicts;
 
 describe('resolveContactConflicts', () => {
+	before(async () => {
+		mock.module('./validateContactManager', {
+			exports: {
+				validateContactManager: validateContactManagerMock,
+			},
+		});
+		mock.module('../../notifyListener', {
+			exports: {
+				notifyOnSettingChanged: sinon.stub(),
+			},
+		});
+		({ resolveContactConflicts } = await import('./resolveContactConflicts'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatContacts', modelsMock.LivechatContacts);
 		mockModel('Settings', modelsMock.Settings);

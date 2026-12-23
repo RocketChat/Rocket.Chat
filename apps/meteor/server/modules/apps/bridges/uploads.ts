@@ -1,7 +1,7 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { UploadBridge } from '@rocket.chat/apps/dist/server/bridges/UploadBridge';
 import type { IUpload } from '@rocket.chat/apps-engine/definition/uploads';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
+import { UploadBridge } from '@rocket.chat/apps/dist/server/bridges/UploadBridge';
 import { Messages } from '@rocket.chat/models';
 
 import { determineFileType } from '../../../../ee/lib/misc/determineFileType';
@@ -75,7 +75,7 @@ export class AppUploadBridge extends UploadBridge {
 
 		const fileStore = FileUpload.getStore('Uploads');
 
-		details.type = determineFileType(buffer, details.name);
+		details.type = await determineFileType(buffer, details.name);
 
 		const uploadedFile = await fileStore.insert(getUploadDetails(details), buffer);
 		this.orch.debugLog(`The App ${appId} has created an upload`, uploadedFile);

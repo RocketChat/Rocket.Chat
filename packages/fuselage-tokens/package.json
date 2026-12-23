@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/fuselage-tokens",
-	"version": "0.37.0",
+	"version": "0.38.0-rc.0",
 	"description": "Design tokens for Fuselage, Rocket.Chat's design system",
 	"keywords": [
 		"design",
@@ -28,12 +28,14 @@
 	],
 	"scripts": {
 		"build": "rm -rf dist && node ./build.js",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix"
 	},
 	"devDependencies": {
 		"change-case": "~5.4.4",
-		"style-dictionary": "~5.5.3"
+		"style-dictionary": "~5.5.5"
 	},
 	"volta": {
 		"extends": "../../package.json"

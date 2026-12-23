@@ -10,4 +10,7 @@ export { generateEd25519RandomSecretKey } from '@rocket.chat/federation-sdk';
 
 export { getFederationRoutes } from './api/routes';
 
-export { setupFederationMatrix, configureFederationMatrixSettings } from './setup';
+export { setupFederationMatrix, configureFederationMatrixSettings, disableFederationMatrixRTC } from './setup';
+
+export { MATRIXRTC_ROOM_CALL_SLOT_ID, MATRIXRTC_TOKEN_SERVICE_PATH, liveKitRoomAliasFor, setMatrixRTCLiveKitIssuer } from './matrixrtc';
+export type { IMatrixRTCLiveKitIssuer } from './matrixrtc';

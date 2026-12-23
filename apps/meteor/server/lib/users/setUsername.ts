@@ -2,23 +2,22 @@ import { api, ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { isUserNativeFederated } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Invites, Users, Subscriptions } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
+import { Invites, onceTransactionCommitedSuccessfully, Subscriptions, Users } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 import _ from 'underscore';
 
-import { checkUsernameAvailability } from './checkUsernameAvailability';
-import { getAvatarSuggestionForUser } from './getAvatarSuggestionForUser';
-import { saveUserIdentity } from './saveUserIdentity';
-import { setUserAvatar } from './setUserAvatar';
-import { validateUsername } from './validateUsername';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { settings } from '../../settings';
+import { sendEnrollmentEmail } from '../auth/accountEmails';
 import { callbacks } from '../callbacks';
 import { SystemLogger } from '../logger/system';
 import { notifyOnUserChange } from '../notifyListener';
 import { addUserToRoom } from '../rooms/addUserToRoom';
 import { joinDefaultChannels } from '../rooms/joinDefaultChannels';
+import { checkUsernameAvailability } from './checkUsernameAvailability';
+import { getAvatarSuggestionForUser } from './getAvatarSuggestionForUser';
+import { saveUserIdentity } from './saveUserIdentity';
+import { setUserAvatar } from './setUserAvatar';
+import { validateUsername } from './validateUsername';
 
 const isUserInFederatedRooms = async (userId: string): Promise<boolean> => {
 	const cursor = Subscriptions.findUserFederatedRoomIds(userId);
@@ -115,7 +114,7 @@ export const _setUsername = async function (
 		await onceTransactionCommitedSuccessfully(() => {
 			try {
 				setImmediate(() => {
-					Accounts.sendEnrollmentEmail(user._id);
+					void sendEnrollmentEmail(user._id).catch((err) => SystemLogger.error({ err }));
 				});
 			} catch (err: any) {
 				SystemLogger.error({ err });

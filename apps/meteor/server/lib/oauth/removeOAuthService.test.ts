@@ -1,18 +1,26 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import p from 'proxyquire';
+import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
 const LoginServiceConfiguration = { removeByService: sandbox.stub() };
 const notifyOnLoginServiceConfigurationChanged = sandbox.stub();
 
-const { removeOAuthService } = p.noCallThru().load('./removeOAuthService.ts', {
-	'@rocket.chat/models': { LoginServiceConfiguration },
-	'../notifyListener': { notifyOnLoginServiceConfigurationChanged },
-});
+let removeOAuthService: any;
 
 describe('removeOAuthService', () => {
+	before(async () => {
+		mock.module('../notifyListener', { exports: { notifyOnLoginServiceConfigurationChanged } });
+		({ removeOAuthService } = await import('./removeOAuthService'));
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
+		mockModel('LoginServiceConfiguration', LoginServiceConfiguration);
+	});
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 	});

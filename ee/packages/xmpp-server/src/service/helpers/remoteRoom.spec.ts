@@ -1,4 +1,4 @@
-import { mirroredRoomDisplayName, mirroredRoomName, perRoomOccupantJid } from './remoteRoom';
+import { mirroredRoomDisplayName, mirroredRoomName, perRoomOccupantJid, remoteAuthorUsername } from './remoteRoom';
 
 describe('mirroredRoomName', () => {
 	it('is the room JID with characters a room name may not hold replaced, plus a hash of the JID (remote-muc R1)', () => {
@@ -46,5 +46,17 @@ describe('perRoomOccupantJid', () => {
 
 	it('keys a nick made only of whitespace instead of refusing it (addressing R9)', () => {
 		expect(perRoomOccupantJid(' ', 'dev@conference.a.example')).toBe('\\20#dev@conference.a.example');
+	});
+});
+
+describe('remoteAuthorUsername (remote-muc R6)', () => {
+	it('names an author by the real JID the room disclosed, normalized', () => {
+		expect(remoteAuthorUsername({ roomJid: 'Dev@Conference.Remote.TLD', nick: 'Bob', fromJid: 'Bob@Remote.TLD/phone' })).toBe(
+			'bob@remote.tld',
+		);
+	});
+
+	it('names an author the room disclosed no JID for by their nick in that room', () => {
+		expect(remoteAuthorUsername({ roomJid: 'Dev@Conference.Remote.TLD', nick: 'Bob' })).toBe('Bob#dev@conference.remote.tld');
 	});
 });

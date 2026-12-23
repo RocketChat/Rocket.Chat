@@ -6,9 +6,9 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { act, type ComponentProps } from 'react';
 
+import type RepliesForm from '../forms/RepliesForm';
 import RepliesStep from './RepliesStep';
 import * as stories from './RepliesStep.stories';
-import type RepliesForm from '../forms/RepliesForm';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
