@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 const packageDir = process.env.PACKAGE_DIR ?? process.cwd();
@@ -60,6 +60,26 @@ async function expectStoryToHaveWorked(page: Page): Promise<void> {
 	expect(failure, 'the story failed').toBeUndefined();
 }
 
+/** Takes a new baseline of a story. If that fails, the old one stays: without it, the story would pass as new from then on. */
+async function updateBaseline(page: Page, testInfo: TestInfo, snapshotName: string): Promise<void> {
+	const baselinePath = testInfo.snapshotPath(snapshotName);
+	const previous = fs.existsSync(baselinePath) ? fs.readFileSync(baselinePath) : undefined;
+
+	// Over an existing baseline, Playwright writes the last screenshot even if the page never settled.
+	fs.rmSync(baselinePath, { force: true });
+
+	try {
+		await expect(page).toHaveScreenshot([snapshotName], screenshotOptions);
+		await expectStoryToHaveWorked(page);
+	} catch (error) {
+		fs.rmSync(baselinePath, { force: true });
+		if (previous) {
+			fs.writeFileSync(baselinePath, previous);
+		}
+		throw error;
+	}
+}
+
 for (const story of stories as any[]) {
 	test(`${story.title} ${story.name}`, async ({ page, baseURL }, testInfo) => {
 		await holdExternalRequests(page, baseURL as string);
@@ -85,18 +105,18 @@ for (const story of stories as any[]) {
 		const snapshotName = `${story.id}.png`;
 		const isUpdating = testInfo.config.updateSnapshots === 'changed' || testInfo.config.updateSnapshots === 'all';
 
-		if (!isUpdating && !fs.existsSync(testInfo.snapshotPath(snapshotName))) {
+		if (isUpdating) {
+			await updateBaseline(page, testInfo, snapshotName);
+			return;
+		}
+
+		if (!fs.existsSync(testInfo.snapshotPath(snapshotName))) {
 			testInfo.annotations.push({ type: 'new', description: 'This story has no baseline to compare with' });
 			const screenshotPath = testInfo.outputPath(snapshotName);
 			fs.writeFileSync(screenshotPath, await takeSettledScreenshot(page));
 			await testInfo.attach(snapshotName, { path: screenshotPath, contentType: 'image/png' });
 			await expectStoryToHaveWorked(page);
 			return;
-		}
-
-		// Over an existing baseline, Playwright writes the last screenshot even if the page never settled.
-		if (isUpdating) {
-			fs.rmSync(testInfo.snapshotPath(snapshotName), { force: true });
 		}
 
 		try {
