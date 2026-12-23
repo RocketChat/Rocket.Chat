@@ -2,8 +2,9 @@ import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { Children, createContext, useCallback, useMemo, useState } from 'react';
-import { ScrollView, View, useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 
+import { ScrollArea } from '../../primitives';
 import type { MarkupTableContract } from './Markup.contract';
 
 export type MarkupTableProps = MarkupTableContract & { id?: string; className?: string };
@@ -57,33 +58,30 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 	const rows = Children.toArray(children);
 
 	return (
-		<ScrollView
-			horizontal
-			testID={testID}
-			showsHorizontalScrollIndicator={false}
-			style={{ marginTop: spacedBefore ? 16 : 0, marginBottom: spacedAfter ? 16 : 0 }}
-		>
-			<View
-				style={{
-					alignSelf: 'flex-start',
-					borderWidth: 1,
-					borderColor: colors.stroke.light,
-					borderRadius: 6,
-					overflow: 'hidden',
-				}}
-			>
-				<MarkupTableNativeContext.Provider value={shared}>
-					<MarkupTableRowPlaceContext.Provider value={{ header: true, last: rows.length === 0 }}>
-						{head}
-					</MarkupTableRowPlaceContext.Provider>
-					{rows.map((row, index) => (
-						<MarkupTableRowPlaceContext.Provider key={index} value={{ header: false, last: index === rows.length - 1 }}>
-							{row}
+		<View style={{ marginTop: spacedBefore ? 16 : 0, marginBottom: spacedAfter ? 16 : 0 }}>
+			<ScrollArea direction='horizontal' testID={testID}>
+				<View
+					style={{
+						alignSelf: 'flex-start',
+						borderWidth: 1,
+						borderColor: colors.stroke.light,
+						borderRadius: 6,
+						overflow: 'hidden',
+					}}
+				>
+					<MarkupTableNativeContext.Provider value={shared}>
+						<MarkupTableRowPlaceContext.Provider value={{ header: true, last: rows.length === 0 }}>
+							{head}
 						</MarkupTableRowPlaceContext.Provider>
-					))}
-				</MarkupTableNativeContext.Provider>
-			</View>
-		</ScrollView>
+						{rows.map((row, index) => (
+							<MarkupTableRowPlaceContext.Provider key={index} value={{ header: false, last: index === rows.length - 1 }}>
+								{row}
+							</MarkupTableRowPlaceContext.Provider>
+						))}
+					</MarkupTableNativeContext.Provider>
+				</View>
+			</ScrollArea>
+		</View>
 	);
 };
 

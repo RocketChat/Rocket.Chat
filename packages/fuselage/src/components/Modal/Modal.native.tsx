@@ -5,7 +5,9 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import nameToCharacterMapping from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
-import { Modal as RNModal, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native';
+import { Modal as RNModal, Pressable, Text, View, useColorScheme } from 'react-native';
+
+import { ScrollArea } from '../../primitives';
 
 export type ModalProps = {
 	open?: boolean;
@@ -80,7 +82,11 @@ function ModalHeader({ children }: { children?: ReactNode }) {
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalContent({ children }: { children?: ReactNode }) {
-	return <ScrollView contentContainerStyle={{ padding: 24 }}>{children}</ScrollView>;
+	return (
+		<ScrollArea>
+			<View style={{ padding: 24 }}>{children}</View>
+		</ScrollArea>
+	);
 }
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
