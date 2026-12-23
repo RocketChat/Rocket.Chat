@@ -508,11 +508,11 @@ export class LDAPEEManager extends LDAPManager {
 
 					const subscription = await SubscriptionsRaw.findOneByRoomIdAndUserId(room._id, user._id);
 					if (subscription) {
-						await removeUserFromRoom(room._id, user);
+						await removeUserFromRoom(room._id, user, { automatic: true });
 						logger.debug({ msg: 'Removed user from channel', username, roomId: room._id });
 					}
 				} catch (err) {
-					// A room that refuses the removal, as a federated one does while federation is off, must not keep the user in the others
+					// A room that refuses the removal, as a Matrix one does while Matrix federation is off, must not keep the user in the others
 					logger.error({ msg: 'Failed to remove user from channel', username, roomName, err });
 				}
 			}

@@ -74,6 +74,15 @@ describe('XMPPServerService: membership of a hosted room', () => {
 			(server as unknown as { emitter: { emit: (type: string, event: unknown) => void } }).emitter.emit('muc.messageReceived', event);
 		});
 
+	const switchXMPP = async (enabled: boolean) => {
+		const [, onSettingChanged] = (service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(
+			([event]) => event === 'watch.settings',
+		);
+		settings.set('XMPP_Server_Enabled', enabled);
+		await onSettingChanged({ setting: { _id: 'XMPP_Server_Enabled' } });
+		server = (service as unknown as { server: XMPPServer }).server;
+	};
+
 	beforeAll(async () => {
 		mockModel('Users', {
 			findByIds: (ids: string[]) => cursorOf(users.filter(({ _id }) => ids.includes(_id))),
@@ -145,13 +154,6 @@ describe('XMPPServerService: membership of a hosted room', () => {
 	});
 
 	it('keeps out members banned while XMPP was off once it is on again (configuration-and-lifecycle R16)', async () => {
-		const [, onSettingChanged] = (service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(
-			([event]) => event === 'watch.settings',
-		);
-		const switchXMPP = async (enabled: boolean) => {
-			settings.set('XMPP_Server_Enabled', enabled);
-			await onSettingChanged({ setting: { _id: 'XMPP_Server_Enabled' } });
-		};
 		const admits = (occupantJid: string) =>
 			(
 				service as unknown as { authorizeMucJoin: (mucDomain: string, params: { roomId: string; occupantJid: string }) => Promise<unknown> }
@@ -163,11 +165,21 @@ describe('XMPPServerService: membership of a hosted room', () => {
 		expect(service.isRunning()).toBe(false);
 		banned.add('carol-id').add('erin-id');
 		await switchXMPP(true);
-		server = (service as unknown as { server: XMPPServer }).server;
 
 		expect(nicks()).toContain('frank');
 		expect(nicks()).not.toContain('carol');
 		await expect(admits('erin@b.localhost/pc')).resolves.toEqual({ allow: false, reason: 'banned' });
+	});
+
+	it('leaves out a member removed while XMPP was off once it is on again (configuration-and-lifecycle R16)', async () => {
+		expect(nicks()).toContain('frank');
+
+		await switchXMPP(false);
+		members.splice(members.indexOf('frank-id'), 1);
+		await switchXMPP(true);
+
+		expect(nicks()).toBeDefined();
+		expect(nicks()).not.toContain('frank');
 	});
 
 	it('unregisters the room when it is deleted (R21)', async () => {

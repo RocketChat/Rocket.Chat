@@ -24,7 +24,7 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
 const TeamMember = { insertMany: sinon.stub() };
 
@@ -33,6 +33,8 @@ const checkUsernameAvailability = sinon.stub();
 const addUserToRoom = sinon.stub();
 
 const filterDefaultChannelsForUser = sinon.stub();
+
+const removeUserFromRoom = sinon.stub();
 
 let service: any;
 
@@ -84,7 +86,7 @@ describe('Team service', () => {
 		});
 		mock.module('../../lib/rooms/removeUserFromRoom', {
 			exports: {
-				removeUserFromRoom: sinon.stub(),
+				removeUserFromRoom,
 			},
 		});
 		mock.module('../../lib/notifyListener', {
@@ -216,6 +218,16 @@ describe('Team service', () => {
 		expect(filterDefaultChannelsForUser.calledOnce).to.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.refreshUserAttributes).to.not.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.audit).to.equal(false);
+	});
+
+	it('should mark the removal from teams that LDAP sync makes as automatic (configuration-and-lifecycle R16)', async () => {
+		const user = { _id: 'user', username: 'user' };
+		Team.findOneById.resolves({ _id: 'team', roomId: 'team-room' });
+		Users.findOneById.resolves(user);
+
+		await service.removeMemberFromTeams('user', ['team']);
+
+		expect(removeUserFromRoom.calledOnceWithExactly('team-room', user, { automatic: true })).to.equal(true);
 	});
 
 	describe('unsetTeamIdOfRooms', () => {
