@@ -365,6 +365,7 @@ test.describe('E2EE Encrypted Channels', () => {
 			await createE2EEChannel.createAndStore(channelName, createdChannels);
 			await expect(page).toHaveURL(`/group/${channelName}`);
 			await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
+			await expect(poHomeChannel.composer.inputMessage).toHaveAccessibleName(`Message #${channelName}`);
 
 			await poHomeChannel.content.sendMessage(originalMessage);
 
@@ -390,6 +391,7 @@ test.describe('E2EE Encrypted Channels', () => {
 			await createE2EEChannel.createAndStore(channelName, createdChannels);
 			await expect(page).toHaveURL(`/group/${channelName}`);
 			await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
+			await expect(poHomeChannel.composer.inputMessage).toHaveAccessibleName(`Message #${channelName}`);
 
 			await poHomeChannel.content.sendMessage(originalMessage);
 			await expect(poHomeChannel.content.lastUserMessageBody).toHaveText(originalMessage);
