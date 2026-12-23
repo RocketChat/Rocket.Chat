@@ -210,7 +210,11 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 				return;
 			}
 
-			const target = focused ?? (event.which === keys.TAB && option.requireNavigationForEnter ? getSortedItems(items)[0] : undefined);
+			const target =
+				focused ??
+				(event.which === keys.TAB && option.requireNavigationForEnter
+					? getSortedItems(items.filter((item) => !item.isPlaceholderData))[0]
+					: undefined);
 			if (!target) {
 				return;
 			}
