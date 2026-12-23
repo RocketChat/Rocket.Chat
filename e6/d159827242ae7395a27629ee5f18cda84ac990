@@ -1,0 +1,24 @@
+ee/packages/xmpp-server/docs/specs/federation-authorization.md
+  s_763f62bbb7d07e::t_a500854102c5b9 96-97,143-146,783-784
+  s_763f62bbb7d07e::t_f9c0822347b4c1 390-397
+  s_763f62bbb7d07e::t_c7e4e35309bdf4 98-99,147-148
+  s_763f62bbb7d07e::t_56d588b22bc810 118-123
+  s_763f62bbb7d07e::t_919c5db983def2 459-468
+  s_763f62bbb7d07e::t_67f44f435e6829 486-491
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e6d159827242ae7395a27629ee5f18cda84ac990",
+  "prompts": {},
+  "sessions": {
+    "s_763f62bbb7d07e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b358d311-a91c-48fe-910c-1842c607332d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
