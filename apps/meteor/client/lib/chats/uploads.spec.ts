@@ -118,6 +118,20 @@ afterEach(() => {
 });
 
 describe('UploadsStore persistence', () => {
+	it('keeps unsent Matrix audio out of the upload API and persistent composer state', () => {
+		const store = createUploadsAPI({ rid: 'room' });
+		attach(store);
+		const file = new File(['private recording'], 'voice.mp3', { type: 'audio/mpeg' });
+		store.stageMatrix(file, true);
+		const [draft] = store.get();
+		expect(draft).toMatchObject({ file, matrix: { voice: true } });
+		store.editUploadFileName(draft.id, 'private-name.mp3');
+		store.editUploadAltText(draft.id, 'private caption');
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		expect(xhrs).toEqual([]);
+		store.removeUpload(draft.id);
+		expect(store.get()).toEqual([]);
+	});
 	it('brings a finished upload back in the next composer for the same room', async () => {
 		const first = createUploadsAPI({ rid: 'room' });
 		attach(first);

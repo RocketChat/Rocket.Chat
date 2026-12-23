@@ -1,6 +1,6 @@
-import { isRoomFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated, type IRoom } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { imperativeModal } from '@rocket.chat/ui-client';
+import { imperativeModal, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useSetting, usePermission, useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import type { RoomToolboxActionConfig } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
@@ -8,10 +8,56 @@ import { useTranslation } from 'react-i18next';
 
 import { getRoomTypeTranslation } from '../../lib/getRoomTypeTranslation';
 import { useRoom, useRoomSubscription } from '../../views/room/contexts/RoomContext';
+import { useRoomEncryption } from '../../views/room/Header/icons/useRoomEncryption';
+import { useRoomEncryptionDetails } from '../../views/room/Header/icons/useRoomEncryptionDetails';
 import { useE2EERoomState } from '../../views/room/hooks/useE2EERoomState';
 import { useE2EEState } from '../../views/room/hooks/useE2EEState';
 import BaseDisableE2EEModal from '../../views/room/modals/E2EEModals/BaseDisableE2EEModal';
 import EnableE2EEModal from '../../views/room/modals/E2EEModals/EnableE2EEModal';
+import EnableMatrixEncryptionModal from '../../views/room/modals/E2EEModals/EnableMatrixEncryptionModal';
+import { useIsFederationEnabled } from '../useIsFederationEnabled';
+
+function useCanEnableMatrixEncryption(room: IRoom) {
+	const federationEnabled = useIsFederationEnabled();
+	const encryptedFederation = useSetting('Federation_Service_Join_Encrypted_Rooms', false);
+	const canAccessFederation = usePermission('access-federation');
+	const { data: licensed } = useHasLicenseModule('federation');
+	const encryption = useRoomEncryption(room);
+	return (
+		federationEnabled &&
+		encryptedFederation &&
+		canAccessFederation &&
+		licensed &&
+		encryption === 'clear' &&
+		Boolean(room.federation?.mrid) &&
+		!room.archived &&
+		!room.broadcast &&
+		!room.teamMain &&
+		!room.prid &&
+		!room.xmppFederation &&
+		(room.t === 'p' ||
+			(room.t === 'd' && room.usersCount === 2 && (!room.uids || (room.uids.length === 2 && room.uids[0] !== room.uids[1]))))
+	);
+}
+
+export const useEncryptionDetailsRoomAction = () => {
+	const { encrypted, open } = useRoomEncryptionDetails(useRoom());
+	return useMemo(
+		(): RoomToolboxActionConfig | undefined =>
+			encrypted
+				? {
+						id: 'encryption-details',
+						groups: ['direct', 'direct_multiple', 'group', 'team'],
+						title: 'E2E_room_details',
+						icon: 'key',
+						order: 15,
+						action: open,
+						type: 'organization',
+					}
+				: undefined,
+		[encrypted, open],
+	);
+};
 
 export const useE2EERoomAction = () => {
 	const enabled = useSetting('E2E_Enable', false);
@@ -23,8 +69,18 @@ export const useE2EERoomAction = () => {
 	const readyToEncrypt = isE2EEReady || room.encrypted;
 	const permittedToToggleEncryption = usePermission('toggle-room-e2e-encryption', room._id);
 	const permittedToEditRoom = usePermission('edit-room', room._id);
-	const permitted = (room.t === 'd' || (permittedToEditRoom && permittedToToggleEncryption)) && readyToEncrypt;
+	const canEditEncryption = room.t === 'd' || (permittedToEditRoom && permittedToToggleEncryption);
 	const federated = isRoomFederated(room);
+	const canEnableMatrix =
+		useCanEnableMatrixEncryption(room) &&
+		federated &&
+		canEditEncryption &&
+		subscription &&
+		!subscription.status &&
+		!subscription.blocked &&
+		!subscription.blocker &&
+		!subscription.archived;
+	const canToggleNative = !federated && !room.federation && !room.xmppFederation && enabled && canEditEncryption && readyToEncrypt;
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 
@@ -67,6 +123,21 @@ export const useE2EERoomAction = () => {
 	};
 
 	const action = useStableCallback(() => {
+		if (canEnableMatrix && room.federation) {
+			const modal = imperativeModal.open({
+				component: EnableMatrixEncryptionModal,
+				props: {
+					rid: roomId,
+					roomId: room.federation.mrid,
+					direct: room.t === 'd',
+					onClose: () => modal.close(),
+				},
+			});
+			return;
+		}
+
+		if (!canToggleNative) return;
+
 		if (enabledOnRoom) {
 			imperativeModal.open({
 				component: BaseDisableE2EEModal,
@@ -95,7 +166,7 @@ export const useE2EERoomAction = () => {
 	});
 
 	return useMemo((): RoomToolboxActionConfig | undefined => {
-		if (!enabled || !permitted) {
+		if (!canEnableMatrix && !canToggleNative) {
 			return undefined;
 		}
 
@@ -107,10 +178,6 @@ export const useE2EERoomAction = () => {
 			order: 14,
 			action,
 			type: 'organization',
-			...(federated && {
-				tooltip: t('core.E2E_unavailable_for_federation'),
-				disabled: true,
-			}),
 		};
-	}, [enabled, permitted, federated, t, enabledOnRoom, action]);
+	}, [canEnableMatrix, canToggleNative, enabledOnRoom, action]);
 };

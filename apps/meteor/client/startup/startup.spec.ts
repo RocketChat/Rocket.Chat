@@ -20,13 +20,14 @@ jest.mock('../meteor/accounts', () => ({
 
 jest.mock('../lib/userData', () => ({ synchronizeUserData: jest.fn(), removeLocalUserData: jest.fn() }));
 
-const startWithStoredSession = (failSync: () => Promise<never>) => {
+const startWithStoredSession = (failSync: () => Promise<never>, authenticated = true) => {
 	localStorage.setItem('Meteor.loginToken', 'stored-token');
 	let modules: { clearLocalSession: jest.Mock } | undefined;
 	jest.isolateModules(() => {
 		jest.requireMock('../lib/userData').synchronizeUserData.mockImplementation(failSync);
 		const { useUserIdStore } = jest.requireActual('../lib/user');
 		jest.requireActual('./startup');
+		if (authenticated) jest.requireActual('../lib/sdk/ddpSdk').getDdpSdk().account.uid = 'user-id';
 		useUserIdStore.setState('user-id');
 		modules = { clearLocalSession: jest.requireMock('../meteor/accounts').clearLocalSession };
 	});
@@ -46,12 +47,35 @@ describe('startup', () => {
 		jest.restoreAllMocks();
 	});
 
+	it('does not open a protected user stream before a temporarily failed resume succeeds', async () => {
+		jest.useFakeTimers();
+		try {
+			const sync = jest.fn().mockRejectedValue({ status: 403 });
+			const { clearLocalSession } = startWithStoredSession(sync, false);
+			await jest.advanceTimersByTimeAsync(0);
+			expect(sync).not.toHaveBeenCalled();
+			expect(clearLocalSession).not.toHaveBeenCalled();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	it('should drop the session when the server refuses the stored token on page load', async () => {
 		const { clearLocalSession } = startWithStoredSession(() => Promise.reject({ status: 401 }));
 
 		await whenSyncFailed();
 
 		expect(clearLocalSession).toHaveBeenCalled();
+	});
+
+	it('leaves a delayed sync error to the expiry revalidation already in progress', async () => {
+		const { clearLocalSession } = startWithStoredSession(() => {
+			localStorage.setItem('Meteor.loginTokenExpires', new Date(0).toISOString());
+			return Promise.reject({ status: 401 });
+		});
+
+		await whenSyncFailed();
+		expect(clearLocalSession).not.toHaveBeenCalled();
 	});
 
 	it('should keep the session when another login replaced the token during the sync', async () => {

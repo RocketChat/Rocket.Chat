@@ -8,6 +8,7 @@ export type NonEncryptedUpload = {
 	readonly error?: Error;
 	readonly altText?: string;
 	readonly restored?: boolean;
+	readonly matrix?: { voice: boolean };
 };
 
 export type EncryptedUpload = NonEncryptedUpload & {
@@ -25,6 +26,8 @@ export type EncryptedFile = {
 	readonly type: File['type'];
 	readonly hash: string;
 };
+
+export const isUploadInFlight = (upload: Upload): boolean => !upload.matrix && !upload.url && !upload.error;
 
 export const isEncryptedUpload = (upload: Upload): upload is EncryptedUpload =>
 	'encryptedFile' in upload && upload.encryptedFile !== undefined;

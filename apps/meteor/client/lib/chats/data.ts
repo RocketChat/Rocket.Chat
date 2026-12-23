@@ -12,6 +12,7 @@ import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { prependReplies } from '../utils/prependReplies';
 import { upsertThreadMessageInCache } from '../utils/threadMessageUtils';
 import type { DataAPI } from './ChatAPI';
+import { matrixEditTarget, requiresMatrixEdit } from './matrixEdit';
 
 export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage['_id'] | undefined }): DataAPI => {
 	const composeMessage = async (
@@ -69,9 +70,16 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			return false;
 		}
 
+		const room = Rooms.state.get(rid);
+		const uid = getUserId();
+		const matrix = requiresMatrixEdit(room, message);
+		if (matrix && !matrixEditTarget(room, message, uid)) {
+			return false;
+		}
+
 		const canEditMessage = hasAtLeastOnePermission('edit-message', message.rid);
 		const editAllowed = settings.peek('Message_AllowEditing') ?? false;
-		const editOwn = message?.u && message.u._id === getUserId();
+		const editOwn = message?.u && message.u._id === uid;
 
 		if (!canEditMessage && (!editAllowed || !editOwn)) {
 			return false;
@@ -81,7 +89,11 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 		const bypassBlockTimeLimit = hasPermission('bypass-time-limit-edit-and-delete', message.rid);
 
 		const elapsedMinutes = differenceInMinutes(new Date(), message.ts);
-		if (!bypassBlockTimeLimit && elapsedMinutes && blockEditInMinutes && elapsedMinutes > blockEditInMinutes) {
+		if (
+			!bypassBlockTimeLimit &&
+			blockEditInMinutes &&
+			(matrix ? elapsedMinutes >= blockEditInMinutes : elapsedMinutes > blockEditInMinutes)
+		) {
 			return false;
 		}
 

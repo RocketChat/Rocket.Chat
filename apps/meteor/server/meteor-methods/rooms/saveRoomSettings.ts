@@ -166,6 +166,9 @@ const validators: RoomSettingsValidators = {
 		guardABACManagedField(room, value, room.description, 'description');
 	},
 	async encrypted({ userId, value, room, rid }) {
+		if (room.federated && value) {
+			throw new ClientSafeError('error-action-not-allowed', 'Native encryption is unavailable for federated rooms');
+		}
 		if (value !== room.encrypted) {
 			if (!roomCoordinator.getRoomDirectives(room.t).allowRoomSettingChange(room, RoomSettingsEnum.E2E)) {
 				throw new ClientSafeError('error-action-not-allowed', 'Only groups or direct channels can enable encryption', {

@@ -23,6 +23,22 @@ export const IRoomXMPPFederationSchema = z.discriminatedUnion('role', [
 
 export type IRoomXMPPFederation = z.infer<typeof IRoomXMPPFederationSchema>;
 
+const IMatrixRoomEncryptionSchema = z.object({
+	algorithm: z.string(),
+	rotation_period_ms: z.number().optional(),
+	rotation_period_msgs: z.number().optional(),
+});
+
+export type IMatrixRoomEncryption = z.infer<typeof IMatrixRoomEncryptionSchema>;
+
+const IRoomNativeFederationSchema = z.object({
+	version: z.number(),
+	// Matrix's room ID. Example: !XqJXqZxXqJXq:matrix.org
+	mrid: z.string(),
+	origin: z.string(),
+	encryption: IMatrixRoomEncryptionSchema.optional(),
+});
+
 export const IRoomSchema = z.object({
 	...IRocketChatRecordSchema.shape,
 	t: RoomTypeSchema,
@@ -99,6 +115,7 @@ export const IRoomSchema = z.object({
 
 	/* @deprecated */
 	federated: z.boolean().optional(),
+	federation: IRoomNativeFederationSchema.optional(),
 	xmppFederation: IRoomXMPPFederationSchema.optional(),
 	/* @deprecated */
 	customFields: z.record(z.string(), z.any()).optional(),
@@ -151,12 +168,7 @@ export interface IRoomFederated extends IRoom {
 }
 
 export interface IRoomNativeFederated extends IRoomFederated {
-	federation: {
-		version: number;
-		// Matrix's room ID. Example: !XqJXqZxXqJXq:matrix.org
-		mrid: string;
-		origin: string;
-	};
+	federation: NonNullable<IRoom['federation']>;
 }
 
 export const isRoomFederated = (room: Partial<IRoom>): room is IRoomFederated => 'federated' in room && room.federated === true;

@@ -14,8 +14,6 @@ import { Messages, Rooms, Subscriptions } from '../../stores';
 import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
 import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
 import { absoluteUrl } from '../absoluteUrl';
-import * as banners from '../banners';
-import type { LegacyBannerPayload } from '../banners';
 import { baseURI } from '../baseURI';
 import { getSearchIndexBackend } from '../e2eeSearch/desktopSearchIndexBackend';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
@@ -39,7 +37,7 @@ import { limitQuoteChain } from '../limitQuoteChain';
 import { APIClient } from '../RestApiClient';
 import { RoomManager } from '../RoomManager';
 import { getDdpSdk } from '../sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../sdk/storage';
+import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem, subscribeStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { dispatchToastMessage } from '../toast';
@@ -51,8 +49,6 @@ import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
 import { createLogger } from './logger';
 import { E2ERoom } from './rocketchat.e2e.room';
-
-let failedToDecodeKey = false;
 
 const log = createLogger('E2E');
 
@@ -69,13 +65,13 @@ const getQuoteChainLimit = (): number => Math.max(1, settings.peek<number>('Mess
 class E2E extends Emitter {
 	private userId: string | false = false;
 
-	private keychain: Keychain;
+	private keychain: Keychain | undefined;
 
 	private instancesByRoomId: Record<IRoom['_id'], E2ERoom> = {};
 
-	private db_public_key: string | null | undefined;
+	private pendingUnlock: { public_key: string; private_key: string } | undefined;
 
-	private db_private_key: string | null | undefined;
+	private closePasswordModal: (() => void) | undefined;
 
 	public privateKey: Rsa.PrivateKey | undefined;
 
@@ -96,6 +92,13 @@ class E2E extends Emitter {
 		});
 
 		this.on('SAVE_PASSWORD', async () => {
+			// A confirmation applies to every tab sharing these keys, but a logout must not enable encryption.
+			const unsubscribe = subscribeStoredItem(() => {
+				if (getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD) || !getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)) return;
+				this.setState('READY');
+				this.closePasswordModal?.();
+			});
+			this.once('E2E_STATE_CHANGED', unsubscribe);
 			await this.onE2EEReady();
 		});
 
@@ -128,11 +131,14 @@ class E2E extends Emitter {
 	}
 
 	async onE2EEReady() {
+		const session = this.keychain;
 		this.initiateHandshake();
 		await this.handleAsyncE2EESuggestedKey();
+		if (session !== this.keychain) return;
 		await this.decryptSubscriptions();
+		if (session !== this.keychain) return;
 		await this.initiateKeyDistribution();
-		this.observeSubscriptions();
+		if (session === this.keychain) this.observeSubscriptions();
 	}
 
 	async onSubscriptionChanged(sub: SubscriptionWithRoom): Promise<void> {
@@ -270,11 +276,13 @@ class E2E extends Emitter {
 	}
 
 	async getInstanceByRoomId(rid: IRoom['_id']): Promise<E2ERoom | null> {
-		if (!this.userId) {
+		if (!this.userId || !this.isEnabled()) {
 			return null;
 		}
 
+		const generation = this.startGeneration;
 		const room = await this.waitForRoom(rid);
+		if (this.isStale(generation)) return null;
 
 		if (room.t !== 'd' && room.t !== 'p') {
 			return null;
@@ -320,7 +328,10 @@ class E2E extends Emitter {
 			throw new Error('Failed to persist keys as they are not strings.');
 		}
 
-		const encodedPrivateKey = await this.keychain.encryptKey(private_key, password);
+		const session = this.keychain;
+		if (!session) throw new Error('E2E client not started');
+		const encodedPrivateKey = await session.encryptKey(private_key, password);
+		if (session !== this.keychain) return;
 
 		if (!encodedPrivateKey) {
 			throw new Error('Failed to encode private key with provided password.');
@@ -356,25 +367,38 @@ class E2E extends Emitter {
 		Object.keys(this.instancesByRoomId).map((key) => this.instancesByRoomId[key].handshake());
 	}
 
-	openSaveE2EEPasswordModal(randomPassword: string) {
-		imperativeModal.open({
-			component: SaveE2EPasswordModal,
-			props: {
-				randomPassword,
-				onClose: imperativeModal.close,
-				onCancel: () => {
-					this.closeAlert();
-					imperativeModal.close();
-				},
-				onConfirm: () => {
-					removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
-					this.setState('READY');
-					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
-					this.closeAlert();
-					imperativeModal.close();
-				},
+	getSavePasswordProps(randomPassword: string, onClose: () => void, onDone: () => void) {
+		const session = this.keychain;
+		return {
+			randomPassword,
+			onClose,
+			onCancel: onClose,
+			onConfirm: () => {
+				if (session !== this.keychain || this.state !== 'SAVE_PASSWORD') return;
+				if (randomPassword !== getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) return;
+
+				removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
+				dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
+				onDone();
 			},
-		});
+		};
+	}
+
+	private openPasswordModal(open: (close: () => void) => { close: () => void }) {
+		const close = (): void => {
+			if (this.closePasswordModal !== close) return;
+			this.closePasswordModal = undefined;
+			modal.close();
+		};
+		const modal = open(close);
+		this.closePasswordModal = close;
+	}
+
+	openSaveE2EEPasswordModal(randomPassword: string) {
+		if (this.state !== 'SAVE_PASSWORD' || randomPassword !== getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) return;
+		this.openPasswordModal((close) =>
+			imperativeModal.open({ component: SaveE2EPasswordModal, props: this.getSavePasswordProps(randomPassword, close, close) }),
+		);
 	}
 
 	async startClient(userId: string): Promise<void> {
@@ -382,107 +406,52 @@ class E2E extends Emitter {
 			throw new Error('E2E encryption can only be enabled in secure contexts (HTTPS)');
 		}
 
-		const span = log.span('startClient');
-		if (this.userId === userId) {
-			return;
-		}
+		if (this.userId === userId && this.isEnabled() && this.state !== 'ERROR') return;
+		// The stored keys belong to the previous account even if native encryption was temporarily disabled.
+		if (this.userId && this.userId !== userId) this.stopClient();
 
-		span.info(this.state);
-
-		if (this.userId) {
-			// Another user logged in on this page with no logout (login with a token). The stored keys and the saved
-			// password are not stored per user, so drop the previous user's session before the new one reads them.
-			const stopping = this.stopClient();
-			const stoppedGeneration = this.startGeneration;
-			await stopping;
-			// Another start ran while this one waited for the stop: that start is newer and owns the session.
-			if (this.isStale(stoppedGeneration)) {
-				return;
-			}
-		}
-
-		const generation = ++this.startGeneration;
+		this.startGeneration++;
 		this.userId = userId;
-		this.keychain = new Keychain(userId);
+		const session = new Keychain(userId);
+		this.keychain = session;
+		this.setState('LOADING_KEYS');
 
-		let { public_key, private_key } = this.getKeysFromLocalStorage();
+		try {
+			const stored = this.getKeysFromLocalStorage();
+			const remote = await sdk.rest.get('/v1/e2e.fetchMyKeys');
+			if (session !== this.keychain) return;
 
-		await this.loadKeysFromDB(generation);
-
-		// A logout or a start for another user happened while this one waited: that session owns the keys now.
-		if (this.isStale(generation)) {
-			return;
-		}
-
-		if (!public_key && this.db_public_key) {
-			public_key = this.db_public_key;
-		}
-
-		if (this.db_private_key && !private_key) {
-			try {
+			const publicKey = stored.public_key || remote.public_key;
+			if (remote.private_key && !stored.private_key) {
+				if (!publicKey) throw new Error('Missing E2E public key');
+				this.pendingUnlock = { public_key: publicKey, private_key: remote.private_key };
 				this.setState('ENTER_PASSWORD');
-				private_key = await this.decodePrivateKey(this.db_private_key);
-			} catch (error) {
-				if (this.isStale(generation)) {
-					return;
-				}
-				this.userId = false;
-				failedToDecodeKey = true;
-				this.openAlert({
-					title: "Wasn't possible to decode your encryption key to be imported.", // TODO: missing translation
-					html: '<div>Your encryption password seems wrong. Click here to try again.</div>', // TODO: missing translation
-					modifiers: ['large', 'danger'],
-					closable: true,
-					icon: 'key',
-					action: async () => {
-						await this.startClient(userId);
-						this.closeAlert();
-					},
-				});
-				return span.error('E2E -> Error decoding private key: ', error);
-			}
-
-			if (this.isStale(generation)) {
 				return;
 			}
-		}
 
-		if (public_key && private_key) {
-			await this.loadKeys({ public_key, private_key }, generation);
-		} else {
-			await this.createAndLoadKeys(generation);
-		}
-
-		if (this.isStale(generation)) {
-			return;
-		}
-
-		this.setState('READY');
-
-		if (!this.db_public_key || !this.db_private_key) {
-			this.setState('LOADING_KEYS');
-			const keys = this.getKeysFromLocalStorage();
-			const password = await this.createRandomPassword(generation);
-			if (this.isStale(generation)) {
-				return;
+			if (publicKey && stored.private_key) {
+				const imported = await Rsa.importPrivateKey(JSON.parse(stored.private_key));
+				if (session !== this.keychain) return;
+				this.loadKeys(publicKey, stored.private_key, imported);
+			} else {
+				await this.createAndLoadKeys(session);
+				if (session !== this.keychain) return;
 			}
-			await this.persistKeys(keys, password);
-			if (this.isStale(generation)) {
-				return;
-			}
-		}
 
-		const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
-		if (randomPassword) {
-			this.setState('SAVE_PASSWORD');
-			this.openAlert({
-				title: () => t('Save_your_new_E2EE_password'),
-				html: () => t('Click_here_to_view_and_save_your_new_E2EE_password'),
-				modifiers: ['large'],
-				closable: false,
-				icon: 'key',
-				action: () => this.openSaveE2EEPasswordModal(randomPassword),
-			});
+			if (!remote.public_key || !remote.private_key) {
+				const password = await generatePassphrase();
+				if (session !== this.keychain) return;
+				setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, password);
+				await this.persistKeys(this.getKeysFromLocalStorage(), password);
+				if (session !== this.keychain) return;
+			}
+
+			this.setState(getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD) ? 'SAVE_PASSWORD' : 'READY');
+		} catch (error) {
+			if (session !== this.keychain) return;
+			this.setState('ERROR');
+			log.span('startClient').error('Error loading E2E keys', error);
+			throw error;
 		}
 	}
 
@@ -490,22 +459,14 @@ class E2E extends Emitter {
 		return generation !== this.startGeneration;
 	}
 
-	async stopClient(): Promise<void> {
-		const span = log.span('stopClient');
-		span.info(this.state);
-		this.closeAlert();
+	disableClient(): void {
 		this.startGeneration++;
-
-		// Every E2EE item in storage belongs to this user. The next user on this browser must not read any of them.
-		removeStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY);
-		removeStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY);
-		removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
+		this.keychain = undefined;
+		this.pendingUnlock = undefined;
+		this.closePasswordModal?.();
 		this.instancesByRoomId = {};
 		this.privateKey = undefined;
 		this.publicKey = undefined;
-		this.db_public_key = undefined;
-		this.db_private_key = undefined;
-		this.userId = false;
 		if (this.keyDistributionInterval) {
 			clearInterval(this.keyDistributionInterval);
 		}
@@ -514,123 +475,37 @@ class E2E extends Emitter {
 		this.setState('DISABLED');
 	}
 
+	stopClient(): void {
+		this.userId = false;
+		this.disableClient();
+		removeStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY);
+		removeStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY);
+		removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
+	}
+
 	async changePassword(newPassword: string): Promise<void> {
+		const session = this.keychain;
 		await this.persistKeys(this.getKeysFromLocalStorage(), newPassword, { force: true });
 
-		if (getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) {
+		if (session === this.keychain && getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) {
 			setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, newPassword);
 		}
 	}
 
-	async loadKeysFromDB(generation = this.startGeneration): Promise<void> {
-		const span = log.span('loadKeysFromDB');
-		try {
-			this.setState('LOADING_KEYS');
-			const { public_key, private_key } = await sdk.rest.get('/v1/e2e.fetchMyKeys');
-
-			// The session ended while the request was in flight: these keys belong to the previous user.
-			if (this.isStale(generation)) {
-				return;
-			}
-
-			this.db_public_key = public_key;
-			this.db_private_key = private_key;
-
-			span.info('fetched keys from db');
-		} catch (error) {
-			// The session ended while the request was in flight: the failure belongs to the previous session.
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.setState('ERROR');
-			span.error('Error fetching RSA keys: ', error);
-			// Stop any process since we can't communicate with the server
-			// to get the keys. This prevents new key generation
-			throw error;
-		}
+	private loadKeys(publicKey: string, privateKey: string, imported: Rsa.PrivateKey): void {
+		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, publicKey);
+		setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, privateKey);
+		this.publicKey = publicKey;
+		this.privateKey = imported;
 	}
 
-	async loadKeys(
-		{ public_key, private_key }: { public_key: string; private_key: string },
-		generation = this.startGeneration,
-	): Promise<void> {
-		const span = log.span('loadKeys');
-		if (this.isStale(generation)) {
-			return;
-		}
-		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, public_key);
-		this.publicKey = public_key;
-
-		try {
-			const privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.privateKey = privateKey;
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
-		} catch (error) {
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.setState('ERROR');
-			return span.error('Error importing private key: ', error);
-		}
-	}
-
-	async createAndLoadKeys(generation = this.startGeneration): Promise<void> {
-		const span = log.span('createAndLoadKeys');
-		if (this.isStale(generation)) {
-			return;
-		}
-		// Could not obtain public-private keypair from server.
-		this.setState('LOADING_KEYS');
-		let keyPair;
-		try {
-			keyPair = await Rsa.generate();
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.privateKey = keyPair.privateKey;
-		} catch (error) {
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.setState('ERROR');
-			return span.set('error', error).error('Error generating key');
-		}
-
-		try {
-			const publicKey = await Rsa.exportPublicKey(keyPair.publicKey);
-			if (this.isStale(generation)) {
-				return;
-			}
-
-			this.publicKey = JSON.stringify(publicKey);
-			setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, JSON.stringify(publicKey));
-		} catch (error) {
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting public key');
-		}
-
-		try {
-			const privateKey = await Rsa.exportPrivateKey(keyPair.privateKey);
-			if (this.isStale(generation)) {
-				return;
-			}
-
-			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, JSON.stringify(privateKey));
-		} catch (error) {
-			if (this.isStale(generation)) {
-				return;
-			}
-			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting private key');
-		}
-
+	private async createAndLoadKeys(session: Keychain): Promise<void> {
+		const keyPair = await Rsa.generate();
+		if (session !== this.keychain) return;
+		const publicKey = await Rsa.exportPublicKey(keyPair.publicKey);
+		const privateKey = await Rsa.exportPrivateKey(keyPair.privateKey);
+		if (session !== this.keychain) return;
+		this.loadKeys(JSON.stringify(publicKey), JSON.stringify(privateKey), keyPair.privateKey);
 		await this.requestSubscriptionKeys();
 	}
 
@@ -656,110 +531,36 @@ class E2E extends Emitter {
 		return request;
 	}
 
-	async createRandomPassword(generation = this.startGeneration): Promise<string> {
-		const randomPassword = await generatePassphrase();
-		if (!this.isStale(generation)) {
-			setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, randomPassword);
-		}
-		return randomPassword;
-	}
-
-	openEnterE2EEPasswordModal(onEnterE2EEPassword: (password: string) => Promise<void>) {
-		const close = () => {
-			imperativeModal.close();
-		};
-		const dismiss = () => {
-			this.closeAlert();
-			imperativeModal.close();
-		};
-		imperativeModal.open({
-			component: EnterE2EPasswordModal,
-			props: {
-				onClose: close,
-				onCancel: () => {
-					failedToDecodeKey = false;
-					dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
-					dismiss();
-				},
-				onConfirm: async (password) => {
-					await onEnterE2EEPassword(password);
-					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
-					dismiss();
-				},
+	getEnterPasswordProps(onClose: () => void, onDone: () => void) {
+		const pending = this.pendingUnlock;
+		const session = this.keychain;
+		return {
+			onClose,
+			onCancel: () => {
+				dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
+				onClose();
 			},
-		});
+			onConfirm: async (password: string, signal: AbortSignal) => {
+				if (!session || !pending || pending !== this.pendingUnlock || signal.aborted) return;
+				const privateKey = await session.decryptKey(pending.private_key, password);
+				if (pending !== this.pendingUnlock || signal.aborted) return;
+				const imported = await Rsa.importPrivateKey(JSON.parse(privateKey));
+				if (pending !== this.pendingUnlock || signal.aborted) return;
+
+				this.loadKeys(pending.public_key, privateKey, imported);
+				this.pendingUnlock = undefined;
+				this.setState('READY');
+				dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
+				onDone();
+			},
+		};
 	}
 
-	async requestPasswordAlert(validatePassword: (password: string) => Promise<void>): Promise<void> {
-		return new Promise((resolve) => {
-			const showModal = () =>
-				this.openEnterE2EEPasswordModal(async (password) => {
-					await validatePassword(password);
-					resolve();
-				});
-
-			const showAlert = () => {
-				this.openAlert({
-					title: () => t('Enter_your_E2E_password'),
-					html: () => t('Click_here_to_enter_your_password'),
-					modifiers: ['large'],
-					closable: false,
-					icon: 'key',
-					action() {
-						showModal();
-					},
-				});
-			};
-
-			if (failedToDecodeKey) {
-				showModal();
-			} else {
-				showAlert();
-			}
-		});
-	}
-
-	async requestPasswordModal(validatePassword: (password: string) => Promise<void>): Promise<void> {
-		return new Promise((resolve) => {
-			this.openEnterE2EEPasswordModal(async (password) => {
-				await validatePassword(password);
-				resolve();
-			});
-		});
-	}
-
-	async decodePrivateKeyFlow() {
-		if (!this.db_private_key) {
-			return;
-		}
-
-		try {
-			let privateKey: string | undefined;
-			await this.requestPasswordModal(async (password) => {
-				privateKey = await this.keychain.decryptKey(this.db_private_key as string, password);
-			});
-
-			if (this.db_public_key && privateKey) {
-				await this.loadKeys({ public_key: this.db_public_key, private_key: privateKey });
-			} else {
-				await this.createAndLoadKeys();
-			}
-			this.setState('READY');
-
-			dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
-		} catch (error) {
-			this.setState('ENTER_PASSWORD');
-			dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
-			throw new Error('E2E -> Error loading keys', { cause: error });
-		}
-	}
-
-	async decodePrivateKey(privateKey: string): Promise<string> {
-		let decryptedKey: string | undefined;
-		await this.requestPasswordAlert(async (password) => {
-			decryptedKey = await this.keychain.decryptKey(privateKey, password);
-		});
-		return decryptedKey as string;
+	decodePrivateKeyFlow() {
+		if (!this.pendingUnlock) return;
+		this.openPasswordModal((close) =>
+			imperativeModal.open({ component: EnterE2EPasswordModal, props: this.getEnterPasswordProps(close, close) }),
+		);
 	}
 
 	async decryptFileContent(file: IUploadWithUser): Promise<IUploadWithUser> {
@@ -887,14 +688,6 @@ class E2E extends Emitter {
 		);
 	}
 
-	openAlert(config: Omit<LegacyBannerPayload, 'id'>): void {
-		banners.open({ id: 'e2e', ...config });
-	}
-
-	closeAlert(): void {
-		banners.closeById('e2e');
-	}
-
 	async parseQuoteAttachment(message: IE2EEMessage, quoteDepth = getQuoteChainLimit()): Promise<IE2EEMessage> {
 		if (!message?.msg || quoteDepth <= 0) {
 			return message;
@@ -1005,7 +798,7 @@ class E2E extends Emitter {
 	}
 
 	getUserId(): string {
-		if (!this.userId) {
+		if (!this.userId || !this.isEnabled()) {
 			throw new Error('No userId found');
 		}
 		return this.userId;
@@ -1019,6 +812,7 @@ class E2E extends Emitter {
 		const predicate = (record: IRoom) =>
 			Boolean('usersWaitingForE2EKeys' in record && record.usersWaitingForE2EKeys?.every((user) => user.userId !== this.getUserId()));
 
+		const session = this.keychain;
 		const span = log.span('initiateKeyDistribution');
 		const keyDistribution = async () => {
 			const roomIds = Rooms.state.filter(predicate).map((room) => room._id);
@@ -1055,7 +849,9 @@ class E2E extends Emitter {
 
 		// Run first call right away, then schedule for 10s in the future
 		await keyDistribution();
-		this.keyDistributionInterval = setInterval(keyDistribution, 10000);
+		if (session === this.keychain && !this.keyDistributionInterval) {
+			this.keyDistributionInterval = setInterval(keyDistribution, 10000);
+		}
 	}
 }
 
@@ -1308,6 +1104,6 @@ RoomManager.on('closed', (rid) => {
 window.__rocketChatE2E = e2e;
 
 getDdpSdk().account.onLogout(() => {
-	void e2e.stopClient();
+	e2e.stopClient();
 	void clearDecryptedFilesCache();
 });

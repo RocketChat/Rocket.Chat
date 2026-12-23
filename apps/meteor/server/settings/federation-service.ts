@@ -97,7 +97,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 
 		await this.add('Federation_Service_Join_Encrypted_Rooms', false, {
 			type: 'boolean',
-			public: false,
+			public: true,
 			enterprise: true,
 			modules: ['federation'],
 			invalidValue: false,

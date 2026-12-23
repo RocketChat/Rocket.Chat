@@ -18,7 +18,7 @@ const TwoFactorAuthSetupCheck = ({ children }: TwoFactorAuthSetupCheckProps) => 
 		return (
 			<AppFrame embedded={embeddedLayout}>
 				<MainContent>
-					<AccountSecurityPage />
+					<AccountSecurityPage matrixDevicesEnabled={false} />
 				</MainContent>
 			</AppFrame>
 		);

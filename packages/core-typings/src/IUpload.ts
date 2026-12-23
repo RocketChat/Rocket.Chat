@@ -58,6 +58,7 @@ export const IUploadSchema = IRocketChatRecordSchema.extend({
 	hashes: z.object({ sha256: z.string() }).optional(),
 	federation: z
 		.object({
+			encrypted: z.literal(true).optional(),
 			mxcUri: z.string(),
 			mrid: z.string(),
 			serverName: z.string(),

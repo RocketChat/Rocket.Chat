@@ -1,6 +1,8 @@
 import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../../lib/constants';
 import { t } from '../../../../lib/i18n';
 import { e2e } from '../../e2ee';
+import { isPrivateMatrixRoom, matrixMediaLimit, resolveMatrixRoom } from '../../e2ee/matrix/MatrixClient';
+import { inspectMatrixUpload, MatrixMediaError } from '../../e2ee/matrix/MatrixMedia';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getImageDimensions } from '../../utils/getImageDimensions';
@@ -8,7 +10,7 @@ import type { ChatAPI } from '../ChatAPI';
 
 export const uploadFiles = async (
 	chat: ChatAPI,
-	{ files, resetFileInput }: { files: readonly File[]; resetFileInput?: () => void },
+	{ files, resetFileInput, voice = false }: { files: readonly File[]; resetFileInput?: () => void; voice?: boolean },
 ): Promise<void> => {
 	const uploadsStore = chat.composer?.uploads;
 	if (!uploadsStore) {
@@ -24,6 +26,38 @@ export const uploadFiles = async (
 	}
 
 	const room = await chat.data.getRoom();
+
+	try {
+		if (await resolveMatrixRoom(room)) {
+			const limit = matrixMediaLimit();
+			for (const file of files) inspectMatrixUpload(file, voice, limit);
+			resetFileInput?.();
+			if (chat.composer?.uploads !== uploadsStore) return;
+			for (const file of files) uploadsStore.stageMatrix(file, voice);
+			chat.composer.focus();
+			return;
+		}
+		if (chat.tmid && isPrivateMatrixRoom(room)) {
+			const root = await chat.data.findMessageByID(chat.tmid);
+			if (
+				!root ||
+				root._id !== chat.tmid ||
+				root.rid !== room._id ||
+				root.tmid ||
+				root._hidden ||
+				root.temp ||
+				root.t === 'e2e' ||
+				root.content?.algorithm === 'm.megolm.v1.aes-sha2'
+			)
+				throw new Error('Invalid clear Matrix thread');
+		}
+	} catch (error) {
+		resetFileInput?.();
+		return dispatchToastMessage({
+			type: 'error',
+			message: error instanceof MatrixMediaError ? t('Federation_Matrix_Media_unsupported') : t('Federation_Matrix_Media_check_failed'),
+		});
+	}
 
 	if (room.encrypted && !settings.peek('E2E_Allow_Unencrypted_Messages') && !settings.peek('E2E_Enable_Encrypt_Files')) {
 		return dispatchToastMessage({

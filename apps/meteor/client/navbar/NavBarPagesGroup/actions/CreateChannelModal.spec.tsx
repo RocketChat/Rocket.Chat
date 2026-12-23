@@ -515,6 +515,111 @@ describe('CreateChannelModal', () => {
 	});
 
 	describe('Federation', () => {
+		const renderFederatedChannel = async ({ allowEncrypted = true, native = false } = {}) => {
+			const createGroup = jest.fn().mockResolvedValue({ group: { _id: 'room' } });
+			render(<CreateChannelModal onClose={() => null} />, {
+				wrapper: mockAppRoot()
+					.withJohnDoe()
+					.withPermission('access-federation')
+					.withPermission('create-c')
+					.withPermission('create-p')
+					.withSetting('Federation_Service_Enabled', true)
+					.withSetting('Federation_Service_Join_Encrypted_Rooms', allowEncrypted)
+					.withSetting('XMPP_Server_Enabled', true)
+					.withSetting('E2E_Enable', native)
+					.withSetting('E2E_Force_Encryption_For_Private_Rooms', native)
+					.withSetting('UTF8_Channel_Names_Validation', '[0-9a-zA-Z-_.]+')
+					.withEndpoint(
+						'GET',
+						'/v1/licenses.info',
+						jest.fn().mockResolvedValue({ license: createFakeLicenseInfo({ activeModules: ['federation'] }) }),
+					)
+					.withEndpoint('GET', '/v1/rooms.nameExists', jest.fn().mockResolvedValue({ exists: false }))
+					.withEndpoint('GET', '/v1/users.autocomplete', jest.fn().mockResolvedValue({ items: [] }))
+					.withEndpoint('POST', '/v1/groups.create', createGroup)
+					.build(),
+			});
+
+			await userEvent.click(screen.getByText('Advanced_settings'));
+			const federated = screen.getByLabelText('Federation_Matrix_Federated');
+			await waitFor(() => expect(federated).toBeEnabled());
+			await userEvent.click(federated);
+			return { createGroup, federated, encrypted: screen.getByLabelText('Encrypted') };
+		};
+
+		it('clears a non-federated member error after switching back to Matrix without dropping the selected member', async () => {
+			const { federated, createGroup } = await renderFederatedChannel();
+			await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'confidential');
+			const members = screen.getByRole('combobox', { name: 'Members' });
+			await userEvent.type(members, '@alice:remote.test');
+			await userEvent.click(await screen.findByRole('option', { name: 'alice:remote.test' }, { timeout: 2000 }));
+			await userEvent.click(federated);
+			await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+			expect(await screen.findByText('You_cannot_add_external_users_to_non_federated_room')).toBeVisible();
+			expect(createGroup).not.toHaveBeenCalled();
+			await userEvent.click(federated);
+			await waitFor(() => expect(screen.queryByText('You_cannot_add_external_users_to_non_federated_room')).not.toBeInTheDocument());
+			await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+			await waitFor(() => expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({ members: ['@alice:remote.test'] })));
+		});
+
+		it('submits a private Matrix encryption request without requiring native E2EE', async () => {
+			const { createGroup, federated, encrypted } = await renderFederatedChannel();
+			expect(encrypted).toBeEnabled();
+			expect(encrypted).not.toBeChecked();
+			expect(federated).toHaveAccessibleDescription('Federation_Matrix_Private_Channel_Description');
+			await userEvent.click(encrypted);
+			expect(encrypted).toHaveAccessibleDescription('Federation_Matrix_Channel_encryption_hint');
+			await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'confidential');
+			await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+			await waitFor(() =>
+				expect(createGroup).toHaveBeenCalledWith(
+					expect.objectContaining({ name: 'confidential', extraData: expect.objectContaining({ encrypted: true, federated: true }) }),
+				),
+			);
+		});
+
+		it('does not force Matrix encryption under a native policy and clears it for public channels and XMPP', async () => {
+			const { federated, encrypted } = await renderFederatedChannel({ native: true });
+			expect(encrypted).not.toBeChecked();
+			expect(encrypted).toBeEnabled();
+			await userEvent.click(encrypted);
+			expect(encrypted).toBeChecked();
+			await userEvent.click(screen.getByLabelText('Private'));
+			expect(encrypted).not.toBeChecked();
+			expect(encrypted).toBeDisabled();
+			await userEvent.click(screen.getByLabelText('Private'));
+			expect(encrypted).not.toBeChecked();
+			await userEvent.click(federated);
+			expect(encrypted).toBeChecked();
+			expect(encrypted).toBeDisabled();
+			await userEvent.click(screen.getByLabelText('XMPP_Federated'));
+			expect(encrypted).not.toBeChecked();
+			expect(encrypted).toBeDisabled();
+		});
+
+		it('never transfers a Matrix opt-in to a local room with native E2EE off', async () => {
+			const { federated, encrypted } = await renderFederatedChannel();
+			await userEvent.click(encrypted);
+			expect(encrypted).toBeChecked();
+			await userEvent.click(federated);
+			expect(encrypted).not.toBeChecked();
+			expect(encrypted).toBeDisabled();
+		});
+
+		it('keeps clear federation available when encrypted federation is disabled', async () => {
+			const { createGroup, encrypted } = await renderFederatedChannel({ native: true, allowEncrypted: false });
+			expect(encrypted).toBeDisabled();
+			expect(encrypted).not.toBeChecked();
+			await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'regular');
+			await userEvent.click(screen.getByRole('button', { name: 'Create' }));
+			await waitFor(() =>
+				expect(createGroup).toHaveBeenCalledWith(
+					expect.objectContaining({ extraData: expect.objectContaining({ encrypted: false, federated: true }) }),
+				),
+			);
+		});
+
 		it('should render with federated option disabled when user lacks license module', async () => {
 			render(<CreateChannelModal onClose={() => null} />, {
 				wrapper: mockAppRoot().build(),

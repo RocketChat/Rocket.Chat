@@ -4,11 +4,12 @@ import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { useSearchParameter, useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
+import { useMatrixNotice, visibleMatrixRevision } from '../../../lib/chats/matrixSendWait';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import LoadingMessagesIndicator from '../body/LoadingMessagesIndicator';
@@ -19,17 +20,29 @@ import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
 import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
+import { useIsSelecting } from './contexts/SelectedMessagesContext';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
+import { useMatrixHistoryAbsences } from './hooks/useMatrixHistoryAbsences';
+import { useMatrixOutboxRows } from './hooks/useMatrixOutboxRows';
 import { useMessages } from './hooks/useMessages';
 import { usePrependShift } from './hooks/usePrependShift';
 import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
+import { groupMatrixHistory } from './lib/groupMatrixHistory';
 import { isMessageNewDay } from './lib/isMessageNewDay';
 import { isMessageSequential } from './lib/isMessageSequential';
+import MatrixHistoryPage from './MatrixHistoryPage';
 import { MessageListItem } from './MessageListItem';
 import MessageListProvider from './providers/MessageListProvider';
 
+const MatrixVerificationRequest = lazy(() => import('./MatrixVerificationRequest'));
+
 const AT_BOTTOM_THRESHOLD_PX = 60;
+
+function joinedMatrixRoomId(room: IRoom, subscription: ReturnType<typeof useRoomSubscription>) {
+	if (!subscription || subscription.status || !room.federated || (room.t !== 'p' && room.t !== 'd')) return;
+	return room.federation?.mrid;
+}
 
 export type MessageListProps = {
 	rid: IRoom['_id'];
@@ -86,18 +99,43 @@ export const MessageList = function MessageList({
 	const virtualizerRef = useRef<VirtualizerHandle | null>(null);
 	const lastScrollSizeRef = useRef(0);
 
-	const messages = useMessages({ rid });
-	const shift = usePrependShift(messages);
+	const source = useMessages({ rid });
+	const shift = usePrependShift(source);
+	const firstUnreadMessageId = useFirstUnreadMessageId();
+	const subscription = useRoomSubscription();
+	const messageJumpParam = useSearchParameter('msg');
+	const selecting = useIsSelecting();
+	const away = useMatrixHistoryAbsences(source, {
+		rid,
+		roomId: joinedMatrixRoomId(room, subscription),
+		uid: user?._id,
+		ignored: subscription?.ignored,
+	});
+	const { messages, gaps } = useMemo(
+		() => groupMatrixHistory(source, { firstUnreadMessageId, messageJumpParam, ignored: subscription?.ignored, selecting, away }),
+		[source, firstUnreadMessageId, messageJumpParam, subscription?.ignored, selecting, away],
+	);
+	const showPageActions = messages.length < source.length && !isJumpingToMessage && !isLoadingMoreMessages;
+	const leadingRows = canPreview ? 1 : 0;
+	const outboxRows = useMatrixOutboxRows({
+		rid,
+		messages: source,
+		firstIndex: messages.length + leadingRows,
+		follow: !hasMoreNextMessages && !isJumpingToMessage && !messageJumpParam,
+		isAtBottom,
+		virtualizerRef,
+	});
+	const rowCount = messages.length + outboxRows.length;
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
 		(() => {
 			const store = RoomManager.getStore(rid);
-			return store?.cacheMessageCount === messages.length ? store.cache : undefined;
+			return store?.cacheMessageCount === rowCount ? store.cache : undefined;
 		})(),
 	);
 
-	const messagesLength = canPreview ? messages.length + 1 : messages.length;
+	const messagesLength = rowCount + leadingRows;
 
 	useEffect(() => {
 		setKeepAtBottom(() => {
@@ -109,9 +147,9 @@ export const MessageList = function MessageList({
 		});
 	}, [messagesLength, setKeepAtBottom]);
 
-	const keepMountedMessages = useKeepMountedMessages(messages, canPreview ? 1 : 0);
+	const keepMountedMessages = useKeepMountedMessages(messages, leadingRows);
 
-	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows: canPreview ? 1 : 0 });
+	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows });
 
 	const updateIsAtBottom = useCallback(
 		(offset: number) => {
@@ -139,25 +177,21 @@ export const MessageList = function MessageList({
 
 	const isRoomInitialized = useRef<boolean>(false);
 
-	const firstUnreadMessageId = useFirstUnreadMessageId();
-	const subscription = useRoomSubscription();
 	// The first unread id may only be computed after the room is initialized, so the messages already listed are checked too.
 	const hasUnseenMessages = useMemo(() => {
 		const lastSeen = subscription?.ls?.getTime();
 		if (lastSeen === undefined) {
 			return false;
 		}
-		for (let i = messages.length - 1; i >= 0 && messages[i].ts.getTime() > lastSeen; i--) {
-			const message = messages[i];
+		for (let i = source.length - 1; i >= 0 && source[i].ts.getTime() > lastSeen; i--) {
+			const message = source[i];
 			if (message.u._id !== user?._id && (!message.tmid || message.tshow)) {
 				return true;
 			}
 		}
 		return false;
-	}, [messages, subscription?.ls, user?._id]);
+	}, [source, subscription?.ls, user?._id]);
 	const hasUnreadMessages = Boolean(firstUnreadMessageId || hasUnseenMessages);
-
-	const messageJumpParam = useSearchParameter('msg');
 
 	// Scroll to bottom
 	useEffect(() => {
@@ -197,7 +231,7 @@ export const MessageList = function MessageList({
 		}
 
 		const handle = virtualizerRef.current;
-		const lastItemIndex = messages.length - 1;
+		const lastItemIndex = rowCount - 1;
 		if (shouldJumpToBottom === true) {
 			// When new messages arrive, this effect is triggered, but the latest message is not on the index, so it scrolls to the previous index
 			// TODO: Find if there is a better way to scroll to the latest message
@@ -215,6 +249,7 @@ export const MessageList = function MessageList({
 	}, [
 		isAtBottom,
 		messages,
+		rowCount,
 		shouldJumpToBottom,
 		isJumpingToMessage,
 		isLoadingMoreMessages,
@@ -224,7 +259,7 @@ export const MessageList = function MessageList({
 		setShouldJumpToBottom,
 	]);
 
-	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef, messagesLength: messages.length });
+	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef, messagesLength: rowCount });
 
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
@@ -232,6 +267,7 @@ export const MessageList = function MessageList({
 
 	const unreadMarkIndex = useRef<number | null>(null);
 	const chat = useChat();
+	const matrixNotice = useMatrixNotice(chat);
 
 	const isUnreadMarkVisible = useCallback(() => {
 		if (unreadMarkIndex.current === null) {
@@ -312,8 +348,9 @@ export const MessageList = function MessageList({
 					{canPreview ? (
 						<>
 							{hasMorePreviousMessages ? (
-								<div className='load-more' role='presentation'>
-									{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
+								<div className='load-more' role={showPageActions ? 'listitem' : 'presentation'}>
+									{isLoadingMoreMessages && <LoadingMessagesIndicator />}
+									{showPageActions && <MatrixHistoryPage rid={rid} direction='older' />}
 								</div>
 							) : (
 								<div role='listitem'>
@@ -324,7 +361,8 @@ export const MessageList = function MessageList({
 						</>
 					) : null}
 					{messages.map((message, index, { [index - 1]: previous }) => {
-						const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
+						const gap = gaps?.get(index);
+						const sequential = !gap && !gaps?.has(index - 1) && isMessageSequential(message, previous, messageGroupingPeriod);
 						const showUnreadDivider = firstUnreadMessageId === message._id;
 						const system = MessageTypes.isSystemMessage(message);
 						const visible = !isThreadMessage(message) && !system;
@@ -336,7 +374,8 @@ export const MessageList = function MessageList({
 						return (
 							<Fragment key={message._id}>
 								<MessageListItem
-									message={message}
+									message={visibleMatrixRevision(message, matrixNotice)}
+									gap={gap}
 									newDay={isMessageNewDay(message, previous)}
 									showUnreadDivider={showUnreadDivider}
 									showUserAvatar={showUserAvatar}
@@ -351,9 +390,16 @@ export const MessageList = function MessageList({
 							</Fragment>
 						);
 					})}
+					{outboxRows}
+					{canPreview && !hasMoreNextMessages && room.t === 'd' && room.federated && subscription && !subscription.status && (
+						<Suspense key={`verification:${rid}`} fallback={null}>
+							<MatrixVerificationRequest room={room} subscription={subscription} />
+						</Suspense>
+					)}
 					{hasMoreNextMessages ? (
-						<div className='load-more' role='presentation'>
-							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
+						<div className='load-more' role={showPageActions ? 'listitem' : 'presentation'}>
+							{isLoadingMoreMessages && <LoadingMessagesIndicator />}
+							{showPageActions && <MatrixHistoryPage rid={rid} direction='newer' />}
 						</div>
 					) : null}
 				</VList>

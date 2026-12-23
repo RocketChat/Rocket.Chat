@@ -5,6 +5,7 @@ import type {
 	EmailVerificationTokenRecord,
 	ILivechatAgent,
 	ILoginToken,
+	IMatrixLoginBinding,
 	IMeteorLoginToken,
 	IPersonalAccessToken,
 	IRole,
@@ -38,12 +39,46 @@ import type {
 	SortDirection,
 	FindOneAndUpdateOptions,
 	AnyBulkWriteOperation,
+	ChangeStream,
 } from 'mongodb';
 
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
+
+const expiredLogin = (cutoff: Date) => ({
+	type: { $ne: 'personalAccessToken' },
+	$or: [{ when: { $lt: cutoff } }, { when: { $lt: +cutoff } }],
+});
+
+function matrixLoginTarget(_id: string, hashedToken: string, deviceId: string, cutoff: Date, deviceOwners: 0 | 1): Filter<IUser> {
+	const deviceIds = {
+		$concatArrays: [
+			{ $ifNull: ['$services.resume.loginTokens.matrixDevice.deviceId', []] },
+			{ $ifNull: ['$services.resume.matrixSuspended.deviceId', []] },
+		],
+	};
+	const hashes = { $ifNull: ['$services.resume.loginTokens.hashedToken', []] };
+	return {
+		_id,
+		'active': true,
+		'services.resume.loginTokens': {
+			$elemMatch: {
+				hashedToken,
+				type: { $ne: 'personalAccessToken' },
+				matrixDevice: { $exists: false },
+				$or: [{ when: { $gte: cutoff } }, { when: { $gte: +cutoff } }],
+			},
+		},
+		'$expr': {
+			$and: [
+				{ $eq: [{ $size: { $filter: { input: hashes, cond: { $eq: ['$$this', { $literal: hashedToken }] } } } }, 1] },
+				{ $eq: [{ $size: { $filter: { input: deviceIds, cond: { $eq: ['$$this', { $literal: deviceId }] } } } }, deviceOwners] },
+			],
+		},
+	};
+}
 
 export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IUsersModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IUser>>) {
@@ -1737,6 +1772,33 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	/** Signal changes to session ownership and validity without streaming credentials. */
+	watchLoginChanges(): ChangeStream<IUser> {
+		const path = /^(?:active|username|services(?:\.resume(?:\.(?:loginTokens|matrixSuspended)(?:\..*)?)?)?)$/;
+		return this.watch([
+			{ $match: { operationType: { $in: ['update', 'replace', 'delete'] } } },
+			{ $set: { changed: { $objectToArray: '$updateDescription.updatedFields' } } },
+			{
+				$match: {
+					$or: [
+						{ operationType: { $in: ['delete', 'replace'] } },
+						{ 'changed.k': path },
+						{ 'updateDescription.removedFields': path },
+						{ 'updateDescription.truncatedArrays.field': path },
+					],
+				},
+			},
+			{
+				$project: {
+					'operationType': 1,
+					'documentKey': 1,
+					'updateDescription.updatedFields.username': 1,
+					'updateDescription.removedFields': 1,
+				},
+			},
+		]);
+	}
+
 	unsetOneLoginToken(_id: IUser['_id'], token: string) {
 		const update = {
 			$pull: {
@@ -1758,31 +1820,123 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	enrollMatrixLogin(uid: string, hashedToken: string, { deviceId, userId, publicKey }: IMatrixLoginBinding, cutoff: Date) {
+		return this.updateOneWithoutTimestamp(matrixLoginTarget(uid, hashedToken, deviceId, cutoff, 0), {
+			$set: { 'services.resume.loginTokens.$.matrixDevice': { deviceId, userId, publicKey } },
+		});
+	}
+
+	resumeMatrixLogin(uid: string, hashedToken: string, { deviceId, userId, publicKey }: IMatrixLoginBinding, cutoff: Date) {
+		const binding = { deviceId, userId, publicKey };
+		const remainingLogins = {
+			$filter: { input: '$services.resume.loginTokens', cond: { $ne: ['$$this.matrixDevice.deviceId', { $literal: deviceId }] } },
+		};
+		return this.updateOneWithoutTimestamp(
+			{
+				...matrixLoginTarget(uid, hashedToken, deviceId, cutoff, 1),
+				$or: [
+					{ 'services.resume.matrixSuspended': { $elemMatch: binding } },
+					{
+						'services.resume.loginTokens': {
+							$elemMatch: {
+								...expiredLogin(cutoff),
+								'matrixDevice.deviceId': deviceId,
+								'matrixDevice.userId': userId,
+								'matrixDevice.publicKey': publicKey,
+							},
+						},
+					},
+				],
+			},
+			[
+				{
+					$set: {
+						'services.resume.loginTokens': {
+							$map: {
+								input: remainingLogins,
+								in: {
+									$cond: [
+										{ $eq: ['$$this.hashedToken', { $literal: hashedToken }] },
+										{ $mergeObjects: ['$$this', { matrixDevice: { $literal: binding } }] },
+										'$$this',
+									],
+								},
+							},
+						},
+						'services.resume.matrixSuspended': {
+							$filter: {
+								input: { $ifNull: ['$services.resume.matrixSuspended', []] },
+								cond: { $ne: ['$$this.deviceId', { $literal: deviceId }] },
+							},
+						},
+					},
+				},
+			],
+		);
+	}
+
+	removeSuspendedMatrixDevice(uid: string, deviceId: string) {
+		return this.updateOneWithoutTimestamp({ _id: uid }, { $pull: { 'services.resume.matrixSuspended': { deviceId } } });
+	}
+
 	findWithLoginTokensOlderThan<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		date: Date,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
-		// login tokens created by old Meteor versions stamp `when` as a number
-		const query = {
-			$or: [{ 'services.resume.loginTokens.when': { $lt: date } }, { 'services.resume.loginTokens.when': { $lt: +date } }],
-		};
-
-		return this.find<T, O>(query, options);
+		return this.find<T, O>({ 'services.resume.loginTokens': { $elemMatch: expiredLogin(date) } }, options);
 	}
 
 	removeLoginTokensOlderThan(date: Date) {
-		return this.updateManyWithoutTimestamp(
-			{
-				$or: [{ 'services.resume.loginTokens.when': { $lt: date } }, { 'services.resume.loginTokens.when': { $lt: +date } }],
+		// Older Meteor logins use millisecond timestamps instead of dates.
+		const expired = {
+			$and: [
+				{ $ne: ['$$this.type', 'personalAccessToken'] },
+				{
+					$cond: [
+						{ $isNumber: '$$this.when' },
+						{ $lt: ['$$this.when', +date] },
+						{ $and: [{ $eq: [{ $type: '$$this.when' }, 'date'] }, { $lt: ['$$this.when', date] }] },
+					],
+				},
+			],
+		};
+		const bindings = {
+			$map: {
+				input: {
+					$filter: {
+						input: '$services.resume.loginTokens',
+						cond: {
+							$and: [
+								expired,
+								{ $eq: [{ $type: '$$this.matrixDevice.deviceId' }, 'string'] },
+								{ $eq: [{ $type: '$$this.matrixDevice.userId' }, 'string'] },
+								{ $eq: [{ $type: '$$this.matrixDevice.publicKey' }, 'string'] },
+							],
+						},
+					},
+				},
+				in: { deviceId: '$$this.matrixDevice.deviceId', userId: '$$this.matrixDevice.userId', publicKey: '$$this.matrixDevice.publicKey' },
 			},
+		};
+		return this.updateManyWithoutTimestamp({ 'services.resume.loginTokens': { $elemMatch: expiredLogin(date) } }, [
 			{
-				$pull: {
-					'services.resume.loginTokens': {
-						$or: [{ when: { $lt: date } }, { when: { $lt: +date } }],
+				$set: {
+					'services.resume.loginTokens': { $filter: { input: '$services.resume.loginTokens', cond: { $not: [expired] } } },
+					'services.resume.matrixSuspended': {
+						$let: {
+							vars: { bindings },
+							in: {
+								$cond: [
+									{ $and: [{ $eq: ['$active', true] }, { $gt: [{ $size: '$$bindings' }, 0] }] },
+									{ $concatArrays: [{ $ifNull: ['$services.resume.matrixSuspended', []] }, '$$bindings'] },
+									'$services.resume.matrixSuspended',
+								],
+							},
+						},
 					},
 				},
 			},
-		);
+		]);
 	}
 
 	unsetLoginTokens(userId: IUser['_id']) {
@@ -1794,6 +1948,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				$set: {
 					'services.resume.loginTokens': [],
 				},
+				$unset: { 'services.resume.matrixSuspended': 1 },
 			},
 		);
 	}
@@ -1810,6 +1965,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 						hashedToken: { $ne: authToken },
 					},
 				},
+				$unset: { 'services.resume.matrixSuspended': 1 },
 			},
 		);
 	}
@@ -1825,6 +1981,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 						hashedToken: { $ne: authToken },
 					},
 				},
+				$unset: { 'services.resume.matrixSuspended': 1 },
 			},
 		);
 	}
@@ -3243,15 +3400,17 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		if (active == null) {
 			active = true;
 		}
-		const update = {
-			$set: {
-				active,
-				...(!active && { inactiveReason: 'deactivated' as const }),
-			},
-			...(active && { $unset: { inactiveReason: 1 as const } }),
-		};
+		if (active) {
+			return this.updateOne({ _id }, { $set: { active }, $unset: { inactiveReason: 1 } });
+		}
 
-		return this.updateOne({ _id }, update);
+		return this.updateOne(
+			{ _id },
+			{
+				$set: { 'active': false, 'inactiveReason': 'deactivated', 'services.resume.loginTokens': [] },
+				$unset: { 'services.resume.matrixSuspended': 1 },
+			},
+		);
 	}
 
 	/**
@@ -3275,7 +3434,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				...(!active && { inactiveReason: 'idle_too_long' as const }),
 				...(!active && { 'services.resume.loginTokens': [] }),
 			},
-			...(active && { $unset: { inactiveReason: 1 as const } }),
+			$unset: active ? { inactiveReason: 1 } : { 'services.resume.matrixSuspended': 1 },
 		};
 
 		return this.updateMany(query, update);
@@ -3331,7 +3490,9 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		const update = {
 			$unset: {
 				'services.password': 1 as const,
+				'services.resume.matrixSuspended': 1 as const,
 			},
+			$pull: { 'services.resume.loginTokens': { matrixDevice: { $exists: true } } },
 			$set: {
 				requirePasswordChange,
 				requirePasswordChangeReason,
@@ -3620,9 +3781,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{ _id: userId },
 			{
 				$pull: {
-					'services.resume.loginTokens': {
-						when: { $lt: fromDate },
-					},
+					'services.resume.loginTokens': expiredLogin(fromDate),
 				},
 			},
 		);

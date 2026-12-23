@@ -16,6 +16,7 @@ import Header from './Header';
 import { useAppsContextualBar } from './hooks/useAppsContextualBar';
 import { useShouldDisplayE2EESetup } from './hooks/useShouldDisplayE2EESetup';
 import RoomLayout from './layout/RoomLayout';
+import MatrixRecoveryPrompt from './MatrixRecoveryPrompt';
 import MessageHighlightProvider from './MessageList/providers/MessageHighlightProvider';
 import ChatProvider from './providers/ChatProvider';
 import { DateListProvider } from './providers/DateListProvider';
@@ -45,6 +46,18 @@ const Room = () => {
 		);
 	}
 
+	const body = (
+		<MediaCallRoom>
+			<RoomBody />
+		</MediaCallRoom>
+	);
+	const roomBody =
+		subscription && room.federated && (room.t === 'd' || room.t === 'p') ? (
+			<MatrixRecoveryPrompt room={room}>{body}</MatrixRecoveryPrompt>
+		) : (
+			body
+		);
+
 	return (
 		<ChatProvider>
 			<MessageHighlightProvider>
@@ -55,15 +68,7 @@ const Room = () => {
 							aria-label={roomLabel}
 							classificationBanner={<ClassificationBanner />}
 							header={<Header room={room} />}
-							body={
-								shouldDisplayE2EESetup ? (
-									<RoomE2EESetup />
-								) : (
-									<MediaCallRoom>
-										<RoomBody />
-									</MediaCallRoom>
-								)
-							}
+							body={shouldDisplayE2EESetup ? <RoomE2EESetup /> : roomBody}
 							aside={
 								(toolbox.tab?.tabComponent && (
 									<ReportableErrorBoundary

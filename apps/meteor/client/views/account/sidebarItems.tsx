@@ -28,7 +28,10 @@ export const {
 		permissionGranted: (): boolean =>
 			(settings.peek('Accounts_TwoFactorAuthentication_Enabled') ?? true) ||
 			(settings.peek('E2E_Enable') ?? false) ||
-			(settings.peek('Accounts_AllowPasswordChange') ?? true),
+			(settings.peek('Accounts_AllowPasswordChange') ?? true) ||
+			(Boolean(settings.peek('Federation_Service_Enabled')) &&
+				Boolean(settings.peek('Federation_Service_Join_Encrypted_Rooms')) &&
+				hasPermission('access-federation')),
 	},
 	{
 		href: '/account/tokens',

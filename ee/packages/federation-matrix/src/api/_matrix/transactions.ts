@@ -1,4 +1,4 @@
-import { ROOM_ID_REGEX, federationSDK } from '@rocket.chat/federation-sdk';
+import { ROOM_ID_REGEX, eventIdSchema, federationSDK } from '@rocket.chat/federation-sdk';
 import { Router } from '@rocket.chat/http-router';
 import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
 
@@ -274,6 +274,7 @@ export const getMatrixTransactionsRoutes = () => {
 					response: {
 						200: isSendTransactionResponseProps,
 						400: isErrorResponseProps,
+						403: isErrorResponseProps,
 						429: isErrorResponseProps,
 						500: isErrorResponseProps,
 					},
@@ -282,6 +283,12 @@ export const getMatrixTransactionsRoutes = () => {
 				},
 				async (c) => {
 					const body = await c.req.json();
+					if (body.origin !== c.get('authenticatedServer')) {
+						return {
+							statusCode: 403,
+							body: { errcode: 'M_FORBIDDEN', error: 'Transaction origin does not match the signing server' },
+						};
+					}
 
 					try {
 						await federationSDK.processIncomingTransaction(body);
@@ -409,8 +416,9 @@ export const getMatrixTransactionsRoutes = () => {
 				},
 				canAccessResourceMiddleware('event'),
 				async (c) => {
-					const eventData = await federationSDK.getEventById(c.req.param('eventId'));
-					if (!eventData) {
+					const eventId = eventIdSchema.parse(c.req.param('eventId'));
+					const event = await federationSDK.getEventForFederation(eventId, c.get('authenticatedServer'));
+					if (!event) {
 						return {
 							body: {
 								errcode: 'M_NOT_FOUND',
@@ -422,9 +430,9 @@ export const getMatrixTransactionsRoutes = () => {
 
 					return {
 						body: {
-							origin_server_ts: eventData.event.origin_server_ts,
-							origin: eventData.origin,
-							pdus: [eventData.event],
+							origin_server_ts: Date.now(),
+							origin: federationSDK.getConfig('serverName'),
+							pdus: [event],
 						},
 						statusCode: 200,
 					};

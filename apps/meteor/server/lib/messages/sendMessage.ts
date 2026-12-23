@@ -1,9 +1,11 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
-import { Message } from '@rocket.chat/core-services';
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-import { Messages } from '@rocket.chat/models';
+import { ClientSafeError, Message } from '@rocket.chat/core-services';
+import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import { MatrixLocalSends, Messages } from '@rocket.chat/models';
 import { isAbsoluteURL, isRecord } from '@rocket.chat/tools';
+import { ObjectId } from 'mongodb';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { isRelativeURL } from '../../../lib/utils/isRelativeURL';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';
@@ -12,8 +14,14 @@ import { FileUpload } from '../media/file-upload';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
 import { notifyOnRoomChangedById } from '../notifyListener';
 import { reportInvalidBlocks } from '../uikit/reportInvalidBlocks';
+import { requireMatrixEnvelope, requireMatrixThread } from './matrixEnvelope';
+import { acknowledgeMatrixMessage, insertMatrixMessage, type MatrixAdmission } from './matrixLocalSend';
 
 export type SendMessageOptions = {
+	matrixMembership?: string;
+	matrixAudience?: string;
+	matrixMediaId?: string;
+	matrixDevice?: { id: string; revision: string };
 	upsert?: boolean;
 	previewUrls?: string[];
 	skipNotifications?: boolean;
@@ -193,6 +201,34 @@ export function prepareMessageObject(
 	}
 }
 
+function notifyAppsAfterInsert(message: IMessage) {
+	if (!Apps.self?.isLoaded()) return;
+	const messageEvent = message.t ? AppEvents.IPostSystemMessageSent : AppEvents.IPostMessageSent;
+	void Apps.self.triggerEvent(messageEvent, message);
+}
+
+function requireLocalMatrixMedia(room: IRoom, inbound: boolean, mediaId?: string) {
+	if (mediaId !== undefined && (inbound || !room.federation?.encryption || !/^[a-f0-9]{32}$/.test(mediaId))) {
+		throw new ClientSafeError('error-not-allowed', 'Expected local encrypted Matrix media');
+	}
+}
+
+async function admitMatrixMessage(message: IMessage, room: IRoom, user: IMessage['u'], options: SendMessageOptions, inbound: boolean) {
+	if (message.tmid) await requireMatrixThread(message, room, inbound);
+	if (!inbound) return insertMatrixMessage(message, room, user, options);
+}
+
+async function deliverMatrixMessage(message: IMessage, room: IRoom, user: IUser, options: SendMessageOptions, admission: MatrixAdmission) {
+	try {
+		await afterSaveMessage(message, room, user, { options });
+	} catch {
+		// An interrupted hook is not a rejection if this exact send is still recoverable.
+		return acknowledgeMatrixMessage(message, admission.proof, options.matrixMediaId);
+	}
+	if (message.federation?.eventId) await MatrixLocalSends.removeAdmission(message._id, admission.admissionId);
+	return message;
+}
+
 /**
  * Validates and sends the message object. This function does not verify the Message_MaxAllowedSize settings.
  * Caller of the function should verify the Message_MaxAllowedSize if needed.
@@ -205,6 +241,9 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		return false;
 	}
 
+	const inbound = Boolean(user.federated && message.federation?.eventId);
+	requireLocalMatrixMedia(room, inbound, options.matrixMediaId);
+	requireMatrixEnvelope(room, message, inbound, previewUrls);
 	await validateMessage(message, room, user);
 	prepareMessageObject(message, room._id, user);
 
@@ -212,17 +251,18 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		message.unread = true;
 	}
 
-	// For the Rocket.Chat Apps :)
-	if (Apps.self?.isLoaded()) {
-		const prevent = await Apps.self?.triggerEvent(AppEvents.IPreMessageSentPrevent, message);
+	const matrix = isMatrixEncryptedMessage(message);
+	const apps = Apps.self;
+	if (!matrix && apps?.isLoaded()) {
+		const prevent = await apps.triggerEvent(AppEvents.IPreMessageSentPrevent, message);
 
 		if (prevent) {
 			return;
 		}
 
-		const result = await Apps.self?.triggerEvent(
+		const result = await apps.triggerEvent(
 			AppEvents.IPreMessageSentModify,
-			await Apps.self?.triggerEvent(AppEvents.IPreMessageSentExtend, message),
+			await apps.triggerEvent(AppEvents.IPreMessageSentExtend, message),
 		);
 
 		if (typeof result === 'object') {
@@ -235,13 +275,18 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 
 	reportInvalidBlocks(message.blocks, { where: 'message', rid: room._id, userId: user._id });
 
-	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: message.parseUrls });
+	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: matrix ? false : message.parseUrls });
 
 	if (!message) {
 		return;
 	}
 
-	if (message._id && upsert) {
+	requireMatrixEnvelope(room, message, inbound, previewUrls);
+	const admission = room.federation?.encryption ? await admitMatrixMessage(message, room, user, options, inbound) : undefined;
+	if (admission?.edited) return admission.edited;
+	if (admission?.replay) return admission.replay;
+
+	if (!admission && message._id && upsert) {
 		const { _id } = message;
 		delete message._id;
 		await Messages.updateOne(
@@ -253,22 +298,22 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 			{ upsert: true },
 		);
 		message._id = _id;
+	} else if (!admission) {
+		if (message._id && (await Messages.findOneById(message._id, { projection: { _id: 1 } }))) return;
+		// After-save hooks need the stored _updatedAt on this same message.
+		message._id ||= new ObjectId().toHexString();
+		await Messages.insertOne(message);
+	}
+
+	if (!matrix) {
+		notifyAppsAfterInsert(message);
+	}
+
+	if (admission) {
+		message = await deliverMatrixMessage(message, room, user, options, admission);
 	} else {
-		const messageAlreadyExists = message._id && (await Messages.findOneById(message._id, { projection: { _id: 1 } }));
-		if (messageAlreadyExists) {
-			return;
-		}
-		const { insertedId } = await Messages.insertOne(message);
-		message._id = insertedId;
+		await afterSaveMessage(message, room, user, { options });
 	}
-
-	if (Apps.self?.isLoaded()) {
-		// If the message has a type (system message), we should notify the listener about it
-		const messageEvent = message.t ? AppEvents.IPostSystemMessageSent : AppEvents.IPostMessageSent;
-		void Apps.self?.triggerEvent(messageEvent, message);
-	}
-
-	await afterSaveMessage(message, room, user, { options });
 
 	void notifyOnRoomChangedById(message.rid);
 

@@ -35,7 +35,14 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 
 	async uploadFile({ buffer, details, federation }: IUploadFileParams): Promise<IUpload> {
 		const fileStore = FileUpload.getStore('Uploads');
-		return fileStore.insert({ ...details, ...(federation && { federation }) }, buffer);
+		return fileStore.insert(
+			{
+				...details,
+				...(federation && { federation }),
+				...(federation?.encrypted && { expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) }),
+			},
+			buffer,
+		);
 	}
 
 	async sendFileMessage({ roomId, file, userId, message }: ISendFileMessageParams): Promise<boolean | undefined> {

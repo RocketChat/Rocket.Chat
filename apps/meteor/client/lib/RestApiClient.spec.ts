@@ -1,11 +1,6 @@
 const clearStoredCredentials = jest.fn();
-let mockLoginToken = 'token';
 
 jest.mock('./sdk/ddpSdk', () => ({ clearStoredCredentials }));
-jest.mock('./sdk/storage', () => ({
-	STORAGE_KEYS: { USER_ID: 'Meteor.userId', LOGIN_TOKEN: 'Meteor.loginToken' },
-	getStoredItem: (key: string) => (key === 'Meteor.loginToken' ? mockLoginToken : 'user-id'),
-}));
 jest.mock('./2fa/process2faReturn', () => ({ invokeTwoFactorModal: jest.fn() }));
 jest.mock('./baseURI', () => ({ baseURI: 'http://localhost:3000/' }));
 
@@ -51,7 +46,35 @@ describe('APIClient', () => {
 
 	beforeEach(() => {
 		clearStoredCredentials.mockClear();
-		mockLoginToken = 'token';
+		localStorage.setItem('Meteor.userId', 'user-id');
+		localStorage.setItem('Meteor.loginToken', 'token');
+	});
+
+	afterEach(() => localStorage.clear());
+
+	it('does not treat a mutation with no stored SAML user as a refused token', async () => {
+		localStorage.removeItem('Meteor.userId');
+		respond(401, sessionRejected);
+		await expect(APIClient.post('/v1/rooms.hide', { roomId: 'room' })).rejects.toMatchObject({ error: sessionRejected.error });
+		expect(clearStoredCredentials).not.toHaveBeenCalled();
+	});
+
+	it('does not send an expired local token or erase it for an anonymous 401 while revalidating', async () => {
+		localStorage.setItem('Meteor.loginTokenExpires', new Date(0).toISOString());
+		expect(APIClient.getCredentials()).toBeUndefined();
+		respond(401, sessionRejected);
+		await expect(APIClient.post('/v1/rooms.hide', { roomId: 'room' })).rejects.toMatchObject({ error: sessionRejected.error });
+		expect(clearStoredCredentials).not.toHaveBeenCalled();
+		expect(localStorage.getItem('Meteor.loginToken')).toBe('token');
+	});
+
+	it('leaves a late mutation failure to the expiry revalidation already in progress', async () => {
+		globalThis.fetch = jest.fn(async () => {
+			localStorage.setItem('Meteor.loginTokenExpires', new Date(0).toISOString());
+			return new FakeResponse(sessionRejected, 401) as unknown as Response;
+		});
+		await expect(APIClient.post('/v1/rooms.hide', { roomId: 'room' })).rejects.toMatchObject({ error: sessionRejected.error });
+		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 
 	it('ends the session when a mutation is rejected for its token', async () => {
@@ -72,7 +95,7 @@ describe('APIClient', () => {
 
 	it('keeps the session of a re-login that happened while the mutation was in flight', async () => {
 		globalThis.fetch = jest.fn(async () => {
-			mockLoginToken = 'new-token';
+			localStorage.setItem('Meteor.loginToken', 'new-token');
 			return new FakeResponse(sessionRejected, 401) as unknown as Response;
 		});
 		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({

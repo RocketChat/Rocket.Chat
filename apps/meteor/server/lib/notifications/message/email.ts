@@ -2,6 +2,7 @@ import type { AtLeast, IMessage, IRoom, ISubscription, IUser, INotificationItemE
 import { escapeHTML } from '@rocket.chat/tools';
 
 import type { RoomIdentification } from '../../../../definition/IRoomTypeConfig';
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { ltrim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -173,25 +174,27 @@ export async function getEmailData({
 	const room_path = getButtonUrl(room, subscription, message);
 
 	const receiverName = settings.get('UI_Use_Real_Name') ? receiver.name || receiver.username : receiver.username;
+	const allowReply = !room.federation?.encryption && !isMatrixEncryptedMessage(message);
+	const directReply = allowReply && settings.get<boolean>('Direct_Reply_Enable');
 
 	const email: INotificationItemEmail['data'] & { headers: Record<string, string> } = {
 		from: generateNameEmail(username, settings.get<string>('From_Email')),
 		to: generateNameEmail(receiverName, emailAddress),
 		subject: emailSubject,
-		html: content + goToMessage + (settings.get<boolean>('Direct_Reply_Enable') ? advice : ''),
+		html: content + goToMessage + (directReply ? advice : ''),
 		data: {
 			room_path,
 		},
 		headers: {},
 	};
 
-	if (sender.emails?.length && settings.get('Add_Sender_To_ReplyTo')) {
+	if (allowReply && sender.emails?.length && settings.get('Add_Sender_To_ReplyTo')) {
 		const [senderEmail] = sender.emails;
 		email.headers['Reply-To'] = generateNameEmail(username, senderEmail.address);
 	}
 
 	// If direct reply enabled, email content with headers
-	if (settings.get<boolean>('Direct_Reply_Enable')) {
+	if (directReply) {
 		const replyto = settings.get<string>('Direct_Reply_ReplyTo') || settings.get<string>('Direct_Reply_Username');
 
 		const separator = settings.get<string>('Direct_Reply_Separator');

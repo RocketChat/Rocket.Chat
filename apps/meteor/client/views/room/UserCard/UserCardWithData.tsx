@@ -45,7 +45,7 @@ const UserCardWithData = ({ username, rid, onOpenUserInfo, onClose }: UserCardWi
 	const user = useMemo(() => {
 		const defaultValue = isLoading ? undefined : null;
 
-		const { _id, name, utcOffset = defaultValue, nickname, avatarETag, sipExtension, federated } = data?.user || {};
+		const { _id, name, utcOffset = defaultValue, nickname, avatarETag, sipExtension } = data?.user || {};
 
 		return {
 			_id,
@@ -59,7 +59,6 @@ const UserCardWithData = ({ username, rid, onOpenUserInfo, onClose }: UserCardWi
 			customStatus: _id && <ReactiveUserStatusText uid={_id} />,
 			nickname,
 			sipExtension,
-			federated,
 		};
 	}, [data, username, showRealNames, isLoading, workspaceRoles, roomRoles]);
 
@@ -72,10 +71,10 @@ const UserCardWithData = ({ username, rid, onOpenUserInfo, onClose }: UserCardWi
 		rid,
 		user: {
 			_id: user._id ?? '',
-			username: user.username,
+			username: data?.user?.username ?? user.username,
 			name: user.name,
 			sipExtension: user.sipExtension,
-			federated: user.federated,
+			federated: data?.user?.federated,
 		},
 		size: 2,
 		isMember,

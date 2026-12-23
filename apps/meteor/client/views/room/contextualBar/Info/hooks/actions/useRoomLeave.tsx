@@ -32,9 +32,7 @@ export const useRoomLeave = (room: IRoom) => {
 				}
 				router.navigate('/home');
 
-				if (room.name) {
-					LegacyRoomManager.close(`${room.t}${room.name}`);
-				}
+				LegacyRoomManager.closeByRid(room._id);
 			} catch (error) {
 				dispatchToastMessage({ type: 'error', message: error });
 			}

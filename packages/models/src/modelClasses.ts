@@ -39,6 +39,7 @@ export * from './models/LivechatRooms';
 export * from './models/LivechatTrigger';
 export * from './models/LivechatVisitors';
 export * from './models/LoginServiceConfiguration';
+export * from './models/MatrixLocalSends';
 export * from './models/Messages';
 export * from './models/NotificationQueue';
 export * from './models/Nps';

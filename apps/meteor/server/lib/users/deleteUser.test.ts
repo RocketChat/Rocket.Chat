@@ -101,6 +101,7 @@ describe('deleteUser', () => {
 		Users.findOneById.withArgs('admin').resolves({ _id: 'admin' });
 		mockModel('Users', Users);
 		mockModel('Messages', Messages);
+		mockModel('Uploads', { findMatrixMediaByUserId: (id: string) => (id === user._id ? [{ _id: 'matrix-upload' }] : []) });
 		mockModel('ReadReceipts', ReadReceipts);
 		mockModel('ReadReceiptsArchive', ReadReceiptsArchive);
 		mockModel('ModerationReports', ModerationReports);
@@ -215,7 +216,7 @@ describe('deleteUser', () => {
 			await deleteUser('uid', false, 'admin');
 
 			expect(Messages.findFilesByUserId.calledOnceWith('uid')).to.be.true;
-			expect(uploadsStore.deleteById.args).to.deep.equal([['f1'], ['f2'], ['f3'], ['f4']]);
+			expect(uploadsStore.deleteById.args).to.deep.equal([['f1'], ['f2'], ['f3'], ['f4'], ['matrix-upload']]);
 			expect(Messages.removeByUserId.calledOnceWith('uid')).to.be.true;
 			expect(ReadReceipts.removeByUserId.calledOnceWith('uid')).to.be.true;
 			expect(ReadReceiptsArchive.removeByUserId.calledOnceWith('uid')).to.be.true;

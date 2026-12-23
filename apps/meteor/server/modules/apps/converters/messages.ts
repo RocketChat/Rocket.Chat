@@ -13,6 +13,7 @@ import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { removeEmpty } from '@rocket.chat/tools';
 
+import { messageForIntegration } from '../../../lib/messages/messageForIntegration';
 import { cachedFunction } from './cachedFunction';
 import { mappedDecodeAsync } from './codecs/mappedData';
 import { convertMessageFiles } from './convertMessageFiles';
@@ -57,6 +58,7 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 			return undefined;
 		}
 
+		msgObj = messageForIntegration(msgObj);
 		const { attachments, ...message } = msgObj;
 		const getAttachments = async () => this._convertAttachmentsToApp(attachments, (msgObj as MessageData).file);
 
@@ -103,6 +105,7 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 			return undefined;
 		}
 
+		msgObj = messageForIntegration(msgObj);
 		const cache = this.mem.get(cacheObj as object) ?? {
 			room: cachedFunction(this.orch.getConverters().get('rooms').convertById.bind(this.orch.getConverters().get('rooms'))),
 			convertUserById: cachedFunction(this.orch.getConverters().get('users').convertById.bind(this.orch.getConverters().get('users'))),

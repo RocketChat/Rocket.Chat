@@ -1,6 +1,7 @@
-import { Accordion, AccordionItem, ButtonGroup, Button, Callout, Stack } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Accordion, AccordionItem, ButtonGroup, Button, Callout, Stack, Text, useStyle } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
-import { useSetting, useUser } from '@rocket.chat/ui-contexts';
+import { useLocationHash, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -9,12 +10,17 @@ import ContentColumn from '../../../components/ContentColumn';
 import { useRequire2faSetup } from '../../hooks/useRequire2faSetup';
 import ChangePassword from './ChangePassword';
 import EndToEnd from './EndToEnd';
+import MatrixDevices from './MatrixDevices';
 import TwoFactorEmail from './TwoFactorEmail';
 import TwoFactorTOTP from './TwoFactorTOTP';
 
 const passwordDefaultValues = { password: '', confirmationPassword: '' };
 
-const AccountSecurityPage = () => {
+export type AccountSecurityPageProps = {
+	matrixDevicesEnabled: boolean;
+};
+
+const AccountSecurityPage = ({ matrixDevicesEnabled }: AccountSecurityPageProps) => {
 	const { t } = useTranslation();
 	const user = useUser();
 
@@ -41,6 +47,19 @@ const AccountSecurityPage = () => {
 	const passwordFormId = useId();
 
 	const require2faSetup = useRequire2faSetup();
+	const hash = useLocationHash();
+	const showMatrixDevices =
+		matrixDevicesEnabled && ['#matrix-devices', '#matrix-restore', '#matrix-verify', '#matrix-rotate'].includes(hash);
+	const matrixSection = useStyle(css`
+		& > .rcx-accordion-item__bar[aria-expanded='true'] {
+			min-height: auto;
+			padding-block-end: 0.25rem;
+		}
+
+		& > .rcx-accordion-item__panel--expanded {
+			padding-block-start: 0;
+		}
+	`);
 
 	return (
 		<Page>
@@ -50,7 +69,7 @@ const AccountSecurityPage = () => {
 					{allowPasswordChange && (
 						<FormProvider {...methods}>
 							<Accordion>
-								<AccordionItem title={t('Password')} defaultExpanded={!require2faSetup}>
+								<AccordionItem title={t('Password')} defaultExpanded={!require2faSetup && !showMatrixDevices}>
 									<ChangePassword id={passwordFormId} />
 								</AccordionItem>
 							</Accordion>
@@ -74,10 +93,16 @@ const AccountSecurityPage = () => {
 							<AccordionItem
 								title={t('End-to-end_encryption')}
 								aria-label={t('End-to-end_encryption')}
-								defaultExpanded={!twoFactorEnabled}
+								defaultExpanded={!twoFactorEnabled && !showMatrixDevices}
 								data-qa-type='e2e-encryption-section'
 							>
+								{matrixDevicesEnabled && <Text>{t('Federation_Matrix_Recovery_native_password')}</Text>}
 								<EndToEnd />
+							</AccordionItem>
+						)}
+						{matrixDevicesEnabled && (
+							<AccordionItem id='matrix-devices' className={matrixSection} title={t('Federation_Matrix_Devices')} defaultExpanded>
+								<MatrixDevices />
 							</AccordionItem>
 						)}
 					</Accordion>

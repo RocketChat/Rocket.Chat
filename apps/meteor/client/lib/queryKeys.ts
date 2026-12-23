@@ -43,6 +43,8 @@ export const roomsQueryKeys = {
 	autocomplete: (text: string) => [...roomsQueryKeys.all, 'autocomplete', text] as const,
 	adminList: (...args: [query?: PaginatedRequest]) => [...roomsQueryKeys.all, 'admin-list', ...args] as const,
 	discussions: (rid: IRoom['_id'], ...args: [filter: { text?: string }]) => [...roomsQueryKeys.room(rid), 'discussions', ...args] as const,
+	threadPreviews: (rid: IRoom['_id']) => [...roomsQueryKeys.room(rid), 'thread-previews'] as const,
+	threadPreview: (rid: IRoom['_id'], tmid: IMessage['_id']) => [...roomsQueryKeys.threadPreviews(rid), tmid] as const,
 	threadMessages: (rid: IRoom['_id'], tmid: IMessage['_id']) => [...roomsQueryKeys.room(rid), 'threads', tmid, 'messages'] as const,
 	threadMainMessage: (rid: IRoom['_id'], tmid: IMessage['_id']) => [...roomsQueryKeys.room(rid), 'threads', tmid, 'main-message'] as const,
 };

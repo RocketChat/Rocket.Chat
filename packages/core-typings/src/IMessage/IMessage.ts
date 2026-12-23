@@ -151,10 +151,23 @@ const EncryptedContentV2Schema = z.object({
 	kid: z.string(), // ID of the key used to encrypt the message
 });
 
+export type MatrixThreadRelation = {
+	'rel_type': 'm.thread';
+	'event_id': string;
+	'is_falling_back': boolean;
+	'm.in_reply_to': { event_id: string };
+};
+
 const EncryptedContentFederationSchema = z.object({
-	algorithm: z.literal('m.megolm.v1.aes-sha2'),
-	ciphertext: z.string(),
+	'algorithm': z.literal('m.megolm.v1.aes-sha2'),
+	'ciphertext': z.string(),
+	'session_id': z.string(),
+	'sender_key': z.string().optional(),
+	'device_id': z.string().optional(),
+	'm.relates_to': z.record(z.string(), z.unknown()).optional(),
 });
+
+export type IEncryptedContentFederation = z.infer<typeof EncryptedContentFederationSchema>;
 
 export const EncryptedContentSchema = z
 	.discriminatedUnion('algorithm', [EncryptedContentV1Schema, EncryptedContentV2Schema, EncryptedContentFederationSchema])
@@ -268,6 +281,17 @@ export const IMessageSchema = z.object({
 		.object({
 			eventId: z.string(),
 			version: z.number().optional(),
+			sender: z.string().optional(),
+			originServerTs: z.number().optional(),
+			replacement: z
+				.object({
+					eventId: z.string(),
+					sender: z.string(),
+					originServerTs: z.number(),
+					content: EncryptedContentFederationSchema,
+				})
+				.optional(),
+			replacementRevision: z.number().optional(),
 		})
 		.optional(),
 
@@ -299,7 +323,10 @@ export const IMessageSchema = z.object({
 	receiptsArchived: z.boolean().optional(),
 });
 
-export type IMessage = z.infer<typeof IMessageSchema>;
+export type IMessage = z.infer<typeof IMessageSchema> & {
+	/** Decrypted attachment metadata. Only present in the receiving client. */
+	matrixMedia?: unknown;
+};
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;
 
@@ -346,9 +373,7 @@ export const isSystemMessage = (message: IMessage): message is ISystemMessage =>
 export const isDeletedMessage = (message: IMessage): message is IEditedMessage => isEditedMessage(message) && message.t === 'rm';
 
 interface IFederatedMessage extends IMessage {
-	federation: {
-		eventId: string;
-	};
+	federation: NonNullable<IMessage['federation']>;
 }
 
 export const isMessageFromMatrixFederation = (message: IMessage): message is IFederatedMessage =>

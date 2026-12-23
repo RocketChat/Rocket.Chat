@@ -1,10 +1,10 @@
 import { MultiSelectFiltered } from '@rocket.chat/fuselage-forms';
-import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
+import { useDebouncedValue, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { isBareJid } from '@rocket.chat/tools';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AllHTMLAttributes } from 'react';
-import { memo, useState, useCallback, useMemo, forwardRef } from 'react';
+import { memo, useState, useCallback, useMemo, forwardRef, useRef } from 'react';
 
 import { usersQueryKeys } from '../../lib/queryKeys';
 import AutocompleteOptions, { OptionsContext } from './UserAutoCompleteMultipleOptions';
@@ -19,6 +19,7 @@ export type UserAutoCompleteMultipleProps = {
 	/** Allow selecting a not-yet-existing remote user by typing a bare XMPP JID (`user@remote.tld`). */
 	xmpp?: boolean;
 	error?: string;
+	blurOnSelect?: boolean;
 } & Omit<AllHTMLAttributes<HTMLInputElement>, 'is' | 'onChange' | 'value'>;
 
 type UserAutoCompleteOptionType = {
@@ -31,10 +32,12 @@ type UserAutoCompleteOptions = {
 	[k: string]: UserAutoCompleteOptionType;
 };
 
-const matrixRegex = new RegExp('@(.*:.*)');
+const matrixRegex = /^@[^:\s]+:\S+$/;
 
 const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMultipleProps>(
-	({ onChange, value, placeholder, federated, xmpp, exceptions, ...props }, ref) => {
+	({ onChange, value, placeholder, federated, xmpp, exceptions, blurOnSelect, ...props }, ref) => {
+		const input = useRef<HTMLInputElement>(null);
+		const mergedRef = useMergedRefs(ref, input);
 		const [filter, setFilter] = useState('');
 		const [selectedCache, setSelectedCache] = useState<UserAutoCompleteOptions>({});
 
@@ -46,11 +49,14 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 
 			queryFn: async () => {
 				const users = await getUsers({ selector: JSON.stringify({ term: debouncedFilter, ...(exceptions?.length && { exceptions }) }) });
-				const options = users.items.map((item): [string, UserAutoCompleteOptionType] => [item.username, item]);
+				const options = users.items.map((item): [string, UserAutoCompleteOptionType] => [
+					item.username,
+					matrixRegex.test(item.username) ? { ...item, _federated: true } : item,
+				]);
 
 				// Add extra option if filter text matches `username:server`
 				// Used to add federated users that do not exist yet
-				if (federated && matrixRegex.test(debouncedFilter)) {
+				if (federated && matrixRegex.test(debouncedFilter) && !options.some(([username]) => username === debouncedFilter)) {
 					options.unshift([debouncedFilter, { name: debouncedFilter, username: debouncedFilter, _federated: true }]);
 				}
 
@@ -96,19 +102,31 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 				setFilter('');
 				if (newAddedUsername) {
 					onAddUser(newAddedUsername);
+					if (blurOnSelect) input.current?.blur();
 				}
 				if (removedUsername) {
 					onRemoveUser(removedUsername);
 				}
 			},
-			[onChange, setFilter, onAddUser, onRemoveUser, value],
+			[onChange, setFilter, onAddUser, onRemoveUser, value, blurOnSelect],
 		);
 
 		return (
 			<OptionsContext.Provider value={{ options }}>
 				<MultiSelectFiltered
 					{...props}
-					ref={ref}
+					ref={mergedRef}
+					onKeyDownCapture={(event) => {
+						if (event.key !== 'Enter' || event.target !== input.current) return;
+						const query = filter.toLowerCase();
+						if (
+							debouncedFilter === filter &&
+							options.some(([, { name, username }]) => name?.toLowerCase().includes(query) || username.toLowerCase().includes(query))
+						)
+							return;
+						event.preventDefault();
+						event.stopPropagation();
+					}}
 					placeholder={placeholder}
 					value={value}
 					onChange={handleOnChange}
@@ -121,6 +139,7 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 							<UserAvatarChip
 								key={username}
 								federated={currentCachedOption._federated}
+								title={username}
 								name={currentCachedOption.name}
 								username={currentCachedOption.username || username}
 								onMouseDown={onMouseDown}
@@ -129,7 +148,9 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 						);
 					}}
 					renderOptions={AutocompleteOptions}
-					options={options.concat(Object.entries(selectedCache)).map(([, item]) => [item.username, item.name || item.username])}
+					options={options
+						.concat(Object.entries(selectedCache))
+						.map(([, { name, username }]) => [username, name ? `${name} ${username}` : username])}
 				/>
 			</OptionsContext.Provider>
 		);

@@ -2,6 +2,8 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { useConnectionStatus } from '@rocket.chat/ui-contexts';
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { queryClient } from '../../../lib/queryClient';
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { upsertMessageBulk } from '../../../lib/RoomHistoryManager';
 import { sdk } from '../../../lib/SDKClient';
 import { Messages } from '../../../stores/Messages';
@@ -148,6 +150,24 @@ describe('useLoadMissedMessages', () => {
 		rerender();
 
 		await waitFor(() => expect(sdk.rest.get).not.toHaveBeenCalled());
+	});
+
+	it('discards cached thread titles older than the sync window only for the reconnected room', () => {
+		const parent = createMessage('parent', new Date(1_000));
+		Messages.state.store(createMessage('reply', new Date(2_000), { tmid: parent._id }));
+		const key = roomsQueryKeys.threadPreview(rid, parent._id);
+		const other = roomsQueryKeys.threadPreview('other-room', 'other');
+		queryClient.setQueryData(key, parent);
+		queryClient.setQueryData(other, createMessage('other', new Date(1_000), { rid: 'other-room' }));
+
+		try {
+			renderReconnection();
+
+			expect(queryClient.getQueryData(key)).toBeUndefined();
+			expect(queryClient.getQueryData(other)).toHaveProperty('msg', 'other');
+		} finally {
+			queryClient.clear();
+		}
 	});
 
 	it('should merge the messages reported as updated into the store', async () => {

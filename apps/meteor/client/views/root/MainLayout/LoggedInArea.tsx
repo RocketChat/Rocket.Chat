@@ -9,6 +9,7 @@ import { useFingerprintChange } from '../hooks/loggedIn/useFingerprintChange';
 import { useFontStylePreference } from '../hooks/loggedIn/useFontStylePreference';
 import { useForceLogout } from '../hooks/loggedIn/useForceLogout';
 import { useLogoutCleanup } from '../hooks/loggedIn/useLogoutCleanup';
+import { useMatrixIdentityAlert } from '../hooks/loggedIn/useMatrixIdentityAlert';
 import { useNotificationUserCalendar } from '../hooks/loggedIn/useNotificationUserCalendar';
 import { useNotifyUser } from '../hooks/loggedIn/useNotifyUser';
 import { useRestrictedRoles } from '../hooks/loggedIn/useRestrictedRoles';
@@ -44,6 +45,7 @@ const LoggedInArea = ({ children }: LoggedInAreaProps) => {
 	useTwoFactorAuthSetupCheck();
 	//
 	useLogoutCleanup();
+	useMatrixIdentityAlert();
 	useE2EEncryption();
 
 	return <MediaPlayerProvider>{children}</MediaPlayerProvider>;

@@ -6,7 +6,9 @@ export { isReservedByExclusiveBridge } from './helpers/isReservedByExclusiveBrid
 
 export { FederationMatrix } from './FederationMatrix';
 
-export { generateEd25519RandomSecretKey } from '@rocket.chat/federation-sdk';
+export { syncRoomEncryption } from './events/room';
+
+export { EventRejectedError, federationSDK, generateEd25519RandomSecretKey, roomIdSchema } from '@rocket.chat/federation-sdk';
 
 export { getFederationRoutes } from './api/routes';
 

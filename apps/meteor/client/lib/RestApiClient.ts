@@ -4,7 +4,7 @@ import { RestClient } from '@rocket.chat/api-client';
 import { invokeTwoFactorModal } from './2fa/process2faReturn';
 import { baseURI } from './baseURI';
 import { clearStoredCredentials } from './sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
+import { getLiveLoginToken, STORAGE_KEYS, getStoredItem } from './sdk/storage';
 
 class RestApiClient extends RestClient {
 	override getCredentials():
@@ -13,7 +13,7 @@ class RestApiClient extends RestClient {
 				'X-Auth-Token': string;
 		  }
 		| undefined {
-		const [uid, token] = [getStoredItem(STORAGE_KEYS.USER_ID), getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)];
+		const [uid, token] = [getStoredItem(STORAGE_KEYS.USER_ID), getLiveLoginToken()];
 
 		if (!uid || !token) {
 			return;
@@ -61,7 +61,7 @@ const isSessionRejected = (body: unknown): boolean => {
 
 APIClient.use(async (request, next) => {
 	const [, method] = request;
-	const tokenAtSend = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	const tokenAtSend = APIClient.getCredentials()?.['X-Auth-Token'];
 
 	try {
 		return await next(...request);
@@ -71,13 +71,7 @@ APIClient.use(async (request, next) => {
 			// Never 403 (authenticated but lacking permission) — that must not log the user out.
 			// The token comparison keeps a request that was in flight across a re-login from
 			// evicting the session it does not belong to.
-			if (
-				error.status === 401 &&
-				isSessionRejected(e) &&
-				isMutation(method) &&
-				tokenAtSend &&
-				tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)
-			) {
+			if (error.status === 401 && isSessionRejected(e) && isMutation(method) && tokenAtSend && tokenAtSend === getLiveLoginToken()) {
 				clearStoredCredentials();
 			}
 			throw e;

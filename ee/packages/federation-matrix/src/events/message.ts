@@ -1,15 +1,46 @@
 import { FederationMatrix, Message } from '@rocket.chat/core-services';
-import { federationSDK } from '@rocket.chat/federation-sdk';
+import type { IEncryptedContentFederation } from '@rocket.chat/core-typings';
+import { federationSDK, type PduForType } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { Users, Rooms, Messages } from '@rocket.chat/models';
 
-import { getThreadMessageId } from '../helpers/getThreadMessageId';
+import { getUsernameServername } from '../helpers/getUsernameServername';
+import { hasPrivateMegolmMembership, syncRoomEncryption } from './room';
 
 const logger = new Logger('federation-matrix:message');
+
+function hasMegolmSession(content: PduForType<'m.room.encrypted'>['content']): content is typeof content & IEncryptedContentFederation {
+	return content.algorithm === 'm.megolm.v1.aes-sha2' && Boolean(content.ciphertext && content.session_id);
+}
+
+async function refreshOriginal(roomId: string, eventId: string, sender?: string) {
+	const original = await Messages.findOneByFederationId(eventId);
+	if (
+		!original ||
+		original._hidden ||
+		original.t !== 'e2e' ||
+		!original.federation?.sender ||
+		(sender && original.federation.sender !== sender)
+	) {
+		return;
+	}
+	const room = await Rooms.findOneFederatedByMrid(roomId, { projection: { _id: 1 } });
+	if (room?._id === original.rid) {
+		await Message.refreshMatrixReplacement(original);
+	}
+}
 
 export function message() {
 	federationSDK.eventEmitterService.on('homeserver.matrix.message', async (event) => {
 		try {
+			const room = await Rooms.findOneFederatedByMrid(event.event.room_id, { projection: { federation: 1 } });
+			if (!room || room.federation?.encryption) {
+				return;
+			}
+			const state = await federationSDK.findStateAtEvent(event.event_id);
+			if (!state.has('m.room.create:') || state.has('m.room.encryption:')) {
+				return;
+			}
 			await FederationMatrix.saveFederationMessage(event);
 		} catch (err) {
 			logger.error({ msg: 'Error processing Matrix message', err });
@@ -18,122 +49,87 @@ export function message() {
 
 	federationSDK.eventEmitterService.on('homeserver.matrix.encrypted', async ({ event, event_id: eventId }) => {
 		try {
-			if (!event.content.ciphertext) {
-				logger.debug('No message content found in event');
+			const { content, sender, room_id: roomId } = event;
+			if (!hasMegolmSession(content)) {
 				return;
 			}
 
-			// at this point we know for sure the user already exists
-			const user = await Users.findOneByUsername(event.sender);
+			const [, , local] = getUsernameServername(sender, federationSDK.getConfig('serverName'));
+			if (local) {
+				return;
+			}
+
+			const relation = content['m.relates_to'];
+			if (relation?.rel_type === 'm.replace') {
+				if (typeof relation.event_id === 'string' && relation.event_id) {
+					await refreshOriginal(roomId, relation.event_id, sender);
+				}
+				return;
+			}
+			const existing = await Messages.findOneByFederationId(eventId);
+			if (existing) {
+				if (!existing._hidden && existing.t === 'e2e' && existing.federation?.sender === sender) {
+					await Message.refreshMatrixReplacement(existing);
+				}
+				return;
+			}
+
+			const user = await Users.findOneByUsername(sender, { projection: { _id: 1 } });
 			if (!user) {
-				throw new Error(`User not found for sender: ${event.sender}`);
+				throw new Error(`User not found for sender: ${sender}`);
 			}
 
-			const room = await Rooms.findOne({ 'federation.mrid': event.room_id });
+			const room = await Rooms.findOneFederatedByMrid(roomId, { projection: { _id: 1, t: 1, federation: 1 } });
 			if (!room) {
-				throw new Error(`No mapped room found for room_id: ${event.room_id}`);
+				throw new Error(`No mapped room found for room_id: ${roomId}`);
 			}
-
-			const relation = event.content['m.relates_to'];
-
-			// SPEC: For example, an m.thread relationship type denotes that the event is part of a “thread” of messages and should be rendered as such.
-			const hasRelation = relation && 'rel_type' in relation;
-
-			const isThreadMessage = hasRelation && relation.rel_type === 'm.thread';
-
-			const threadRootEventId = isThreadMessage && relation.event_id;
-
-			// SPEC: Though rich replies form a relationship to another event, they do not use rel_type to create this relationship.
-			// Instead, a subkey named m.in_reply_to is used to describe the reply’s relationship,
-			const isRichReply = relation && !('rel_type' in relation) && 'm.in_reply_to' in relation;
-
-			const quoteMessageEventId = isRichReply && relation['m.in_reply_to']?.event_id;
-
-			const thread = threadRootEventId ? await getThreadMessageId(threadRootEventId) : undefined;
-
-			const isEditedMessage = hasRelation && relation.rel_type === 'm.replace';
-			if (isEditedMessage && relation.event_id) {
-				logger.debug('Received edited message from Matrix, updating existing message');
-				const originalMessage = await Messages.findOneByFederationId(relation.event_id);
-				if (!originalMessage) {
-					logger.error({ event_id: relation.event_id, msg: 'Original message not found for edit' });
-					return;
-				}
-				if (originalMessage.federation?.eventId !== relation.event_id) {
-					return;
-				}
-				if (originalMessage.content?.ciphertext === event.content.ciphertext) {
-					logger.debug('No changes in message content, skipping update');
-					return;
-				}
-
-				if (quoteMessageEventId) {
-					await Message.updateMessage(
-						{
-							...originalMessage,
-							content: {
-								algorithm: event.content.algorithm,
-								ciphertext: event.content.ciphertext,
-							},
-						},
-						user,
-						originalMessage,
-					);
-					return;
-				}
-
-				await Message.updateMessage(
-					{
-						...originalMessage,
-						content: {
-							algorithm: event.content.algorithm,
-							ciphertext: event.content.ciphertext,
-						},
-					},
-					user,
-					originalMessage,
-				);
+			// History belongs to the members at the event, even if its author has since left.
+			const state = await federationSDK.findStateAtEvent(eventId);
+			if (!hasPrivateMegolmMembership(room.t, state, sender)) {
 				return;
 			}
-
-			if (quoteMessageEventId) {
-				const originalMessage = await Messages.findOneByFederationId(quoteMessageEventId);
-				if (!originalMessage) {
-					logger.error({ quoteMessageEventId, msg: 'Original message not found for quote' });
-					return;
-				}
-				await Message.saveMessageFromFederation({
-					fromId: user._id,
-					rid: room._id,
-					e2e_content: {
-						algorithm: event.content.algorithm,
-						ciphertext: event.content.ciphertext,
-					},
-					federation_event_id: eventId,
-					thread,
-					ts: new Date(event.origin_server_ts),
-				});
-				return;
+			if (!room.federation?.encryption) {
+				await syncRoomEncryption(roomId);
 			}
 
-			await Message.saveMessageFromFederation({
+			let thread;
+			if (relation?.rel_type === 'm.thread') {
+				if (!relation.event_id) return;
+				const root = await Messages.findOneByFederationId(relation.event_id);
+				if (
+					!root ||
+					root.rid !== room._id ||
+					root.tmid ||
+					root._hidden ||
+					root.t !== 'e2e' ||
+					root.content?.algorithm !== 'm.megolm.v1.aes-sha2'
+				)
+					return;
+				const parent = root.content['m.relates_to'];
+				if (parent && (Object.keys(parent).length !== 1 || !parent['m.in_reply_to'])) return;
+				thread = { tmid: root._id, tshow: !root.tcount };
+			}
+			const original = await Message.saveMessageFromFederation({
 				fromId: user._id,
 				rid: room._id,
-				e2e_content: {
-					algorithm: event.content.algorithm,
-					ciphertext: event.content.ciphertext,
-				},
+				encrypted: { sender, content },
 				federation_event_id: eventId,
 				thread,
 				ts: new Date(event.origin_server_ts),
 			});
+			// An edit may have arrived before its target was visible in Rocket.Chat.
+			await Message.refreshMatrixReplacement(original);
 		} catch (err) {
 			logger.error({ msg: 'Error processing Matrix message', err });
 		}
 	});
 
-	federationSDK.eventEmitterService.on('homeserver.matrix.redaction', async ({ event, redacts }) => {
+	federationSDK.eventEmitterService.on('homeserver.matrix.redaction', async ({ event, redacts, replacementOf }) => {
 		try {
+			if (replacementOf) {
+				await refreshOriginal(event.room_id, replacementOf);
+				return;
+			}
 			const redactedEventId = redacts || event.redacts;
 			if (!redactedEventId) {
 				logger.debug('No redacts field in redaction event');
@@ -141,17 +137,21 @@ export function message() {
 			}
 
 			const messageEvent = await FederationMatrix.getEventById(redactedEventId);
-			if (messageEvent?.event.type !== 'm.room.message') {
+			if (messageEvent?.event.type !== 'm.room.message' && messageEvent?.event.type !== 'm.room.encrypted') {
 				logger.debug({ msg: 'Event is not a message event', eventId: redactedEventId });
 				return;
 			}
 
-			const rcMessage = await Messages.findOneByFederationId(redactedEventId);
-			if (!rcMessage) {
-				logger.debug({ msg: 'No RC message found for event', eventId: redactedEventId });
+			if (messageEvent.event.room_id !== event.room_id) {
 				return;
 			}
-			const internalUsername = event.sender;
+
+			const rcMessage = await Messages.findOneByFederationId(redactedEventId);
+			if (!rcMessage || rcMessage.t === 'rm' || rcMessage._hidden) {
+				logger.debug({ msg: 'No active RC message found for event', eventId: redactedEventId });
+				return;
+			}
+			const [internalUsername] = getUsernameServername(event.sender, federationSDK.getConfig('serverName'));
 			const user = await Users.findOneByUsername(internalUsername);
 			if (!user) {
 				logger.debug({ msg: 'User not found', username: internalUsername });

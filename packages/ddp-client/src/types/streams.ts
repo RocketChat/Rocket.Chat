@@ -166,6 +166,7 @@ export interface StreamerEvents {
 		{ key: `${string}/message`; args: [IMessage] },
 		{ key: `${string}/force_logout`; args: [ISession['sessionId'] | undefined] },
 		{ key: `${string}/e2ekeyRequest`; args: [string, string] },
+		{ key: `${string}/matrix.e2ee`; args: [] },
 		{ key: `${string}/notification`; args: [INotificationDesktop] },
 		{ key: `${string}/call.hangup`; args: [{ roomId: string }] },
 		{ key: `${string}/uiInteraction`; args: [UiKit.ServerInteraction] },

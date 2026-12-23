@@ -50,6 +50,18 @@ describe('TranslationProviderRegistry', () => {
 		expect(addStub.firstCall.args[3]).to.equal('autotranslate');
 	});
 
+	it('does not pass the Matrix envelope to translation providers and keeps native translation behavior', async () => {
+		const provider = makeProvider('a');
+		TranslationProviderRegistry.registerProvider(provider);
+		TranslationProviderRegistry.setCurrentProvider('a');
+		TranslationProviderRegistry.setEnable(true);
+		const callback = getRegisteredCallback();
+		const native = { ...message, t: 'e2e', content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' } };
+		await callback({ ...native, content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private', session_id: 's' } }, { room });
+		await callback(native, { room });
+		sinon.assert.calledOnceWithExactly(provider.translateMessage, native, { room, targetLanguage: undefined });
+	});
+
 	it('should translate with the newly selected provider after switching providers while enabled', async () => {
 		const providerA = makeProvider('a');
 		const providerB = makeProvider('b');

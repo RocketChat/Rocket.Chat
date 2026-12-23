@@ -3,9 +3,12 @@ import crypto from 'crypto';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
 import { Upload } from '@rocket.chat/core-services';
 import type { IUpload } from '@rocket.chat/core-typings';
-import { federationSDK } from '@rocket.chat/federation-sdk';
+import { federationSDK, roomIdSchema } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
-import { Avatars, Uploads } from '@rocket.chat/models';
+import { Avatars, Rooms, Uploads } from '@rocket.chat/models';
+
+import { hasPrivateMegolmMembership } from '../events/room';
+import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
 
 const logger = new Logger('federation-matrix:media-service');
 
@@ -34,6 +37,7 @@ export class MatrixMediaService {
 				throw new Error(`File ${fileId} not found`);
 			}
 
+			if (file.federation?.encrypted) throw new Error('Cannot attach encrypted media to a clear message');
 			if (file.federation?.mxcUri) {
 				return file.federation.mxcUri;
 			}
@@ -54,7 +58,7 @@ export class MatrixMediaService {
 		}
 	}
 
-	static async getLocalFileForMatrixNode(mediaId: string, serverName: string): Promise<IUpload | null> {
+	static async getLocalFileForMatrixNode(mediaId: string, serverName: string, origin?: string): Promise<IUpload | null> {
 		try {
 			// try to find an avatar with the given mediaId as etag first, the index tends to be smaller
 			const avatarFile = await Avatars.findOneByETag(mediaId);
@@ -62,17 +66,40 @@ export class MatrixMediaService {
 				return avatarFile;
 			}
 
-			let file = await Uploads.findByFederationMediaIdAndServerName(mediaId, serverName);
-
+			const file = await Uploads.findByFederationMediaIdAndServerName(mediaId, serverName);
 			if (!file) {
-				file = await Uploads.findOneById(mediaId);
+				const legacy = await Uploads.findOneById(mediaId);
+				return legacy?.federation?.encrypted ? null : legacy;
 			}
+			if (!file.federation?.encrypted) return file;
 
-			if (!file) {
+			// Only opaque upload metadata may become multipart headers on another homeserver.
+			if (
+				!origin ||
+				!file.complete ||
+				!file.rid ||
+				!/^[a-f0-9]{32}$/.test(mediaId) ||
+				file.name !== `${mediaId}.bin` ||
+				file.type !== 'application/octet-stream' ||
+				file.federation.mxcUri !== this.generateMXCUri(mediaId, serverName)
+			)
+				return null;
+			// Invites and world-readable history must not grant access to encrypted attachments.
+			const room = await Rooms.findOneById(file.rid, { projection: { t: 1, federated: 1, federation: 1 } });
+			if (
+				!room?.federated ||
+				room.federation?.mrid !== file.federation.mrid ||
+				room.federation.encryption?.algorithm !== 'm.megolm.v1.aes-sha2'
+			) {
 				return null;
 			}
-
-			return file;
+			const state = await federationSDK.getLatestRoomState(roomIdSchema.parse(file.federation.mrid));
+			for (const key of state.keys()) {
+				if (!key.startsWith('m.room.member:@')) continue;
+				const mxid = key.slice('m.room.member:'.length);
+				if (extractDomainFromMatrixUserId(mxid) === origin && hasPrivateMegolmMembership(room.t, state, mxid)) return file;
+			}
+			return null;
 		} catch (err) {
 			logger.error({ msg: 'Error retrieving local file', err });
 			return null;
@@ -125,6 +152,7 @@ export class MatrixMediaService {
 
 			const uploadAlreadyExists = await Uploads.findByFederationMediaIdAndServerName(parts.mediaId, parts.serverName);
 			if (uploadAlreadyExists) {
+				if (uploadAlreadyExists.federation?.encrypted) throw new Error('Cannot attach encrypted media to a clear message');
 				// App-service uploads are stored before any room is known (empty rid/mrid);
 				// backfill the association now that a message ties the file to a room.
 				if (!uploadAlreadyExists.rid && metadata.rid) {

@@ -31,6 +31,7 @@ import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocke
 import { Logger } from '@rocket.chat/logger';
 import { Users, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 
+import { syncRoomEncryption } from './events/room';
 import { createOrUpdateFederatedUser } from './helpers/createOrUpdateFederatedUser';
 import { extractDomainFromMatrixUserId } from './helpers/extractDomainFromMatrixUserId';
 import { getThreadMessageId } from './helpers/getThreadMessageId';
@@ -78,6 +79,10 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	private validateUserDomain: boolean;
 
 	private readonly logger = new Logger(this.name);
+
+	constructor(private readonly commitEncryptedMessage: (id: string) => Promise<NonNullable<IMessage['federation']>>) {
+		super();
+	}
 
 	override async created(): Promise<void> {
 		this.onSettingChanged('Federation_Service_Domain', async ({ setting }): Promise<void> => {
@@ -229,13 +234,21 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		if (room.t !== 'c' && room.t !== 'p') {
 			throw new Error('Room is not a public or private room');
 		}
+		const encryption = room.federation?.encryption;
+		if (encryption && (room.t !== 'p' || encryption.algorithm !== 'm.megolm.v1.aes-sha2' || room.encrypted)) {
+			throw new Error('Expected an invite-only Matrix encrypted channel');
+		}
 
 		try {
 			const matrixUserId = userIdSchema.parse(`@${owner.username}:${this.serverName}`);
 			const roomName = room.name || room.fname || 'Untitled Room';
 
-			// canonical alias computed from name
 			const matrixRoomResult = await federationSDK.createRoom(matrixUserId, roomName, room.t === 'c' ? 'public' : 'invite');
+			if (encryption) {
+				const roomId = roomIdSchema.parse(matrixRoomResult.room_id);
+				await federationSDK.sendStateEvent(roomId, 'm.room.history_visibility', '', { history_visibility: 'joined' }, matrixUserId);
+				await federationSDK.sendStateEvent(roomId, 'm.room.encryption', '', { ...encryption }, matrixUserId);
+			}
 
 			this.logger.debug({ msg: 'Matrix room created', response: matrixRoomResult });
 
@@ -288,8 +301,14 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				throw new Error('Creator not found in members list');
 			}
 
+			const encryption = room.federation?.encryption;
+			if (room.encrypted || (encryption && encryption.algorithm !== 'm.megolm.v1.aes-sha2')) {
+				throw new Error('Invalid Matrix direct message encryption');
+			}
+
 			const roomId = await federationSDK.createDirectMessage({
 				creatorUserId: userIdSchema.parse(`@${creator.username}:${this.serverName}`),
+				encrypted: Boolean(encryption),
 				members: members
 					.filter((member) => member._id !== creatorId)
 					.map((member) => userIdSchema.parse(isUserNativeFederated(member) ? member.username : `@${member.username}:${this.serverName}`)),
@@ -438,6 +457,22 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	async sendMessage(message: IMessage, room: IRoomNativeFederated, user: IUser): Promise<void> {
 		try {
 			const userMui = isUserNativeFederated(user) ? user.federation.mui : `@${user.username}:${this.serverName}`;
+
+			if (room.federation.encryption || message.content?.algorithm === 'm.megolm.v1.aes-sha2') {
+				if (
+					(room.t !== 'd' && room.t !== 'p') ||
+					room.federation.encryption?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+					message.content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+					!message.content.session_id ||
+					!message.content.ciphertext ||
+					message.msg ||
+					isUserNativeFederated(user)
+				) {
+					throw new Error('Expected an encrypted Matrix text message');
+				}
+				message.federation = await this.commitEncryptedMessage(message._id);
+				return;
+			}
 
 			let result;
 			if (message.files && message.files.length > 0) {
@@ -835,7 +870,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	}
 
 	async addUserRoleRoomScoped(
-		room: IRoomNativeFederated,
+		room: Pick<IRoomNativeFederated, 'federation'>,
 		senderId: string,
 		userId: string,
 		role: 'moderator' | 'owner' | 'leader' | 'user',
@@ -979,6 +1014,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 
 		if (action === 'accept') {
 			await federationSDK.acceptInvite(room.federation.mrid, matrixUserId);
+			await syncRoomEncryption(room.federation.mrid);
 		}
 
 		if (action === 'reject') {

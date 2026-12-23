@@ -374,6 +374,20 @@ describe('createRoom', () => {
 			Users.findOneByUsername.withArgs('bob:server@remote').resolves({ _id: 'remote1', username: 'bob:server@remote' });
 		});
 
+		it('refuses to insert or invite when an app removes requested Matrix encryption', async () => {
+			prepareCreateRoomCallback.run.callsFake(({ extraData }) => {
+				extraData.encrypted = false;
+				extraData.federation = { version: 1, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } };
+			});
+			selfTriggerEvent.withArgs(AppEvents.IPreRoomCreateModify).resolves({ federation: { version: 1 } });
+
+			await expect(
+				createRoom('p', 'fed', owner, ['bob:server@remote'], false, false, { federated: true, encrypted: true }),
+			).to.be.rejectedWith('error-not-allowed');
+			expect(Rooms.createWithFullRoomData.called).to.be.false;
+			expect(Room.createUserSubscription.called).to.be.false;
+		});
+
 		it('creates the matrix room before subscribing the owner and inviting the members', async () => {
 			await createRoom('p', 'fed', owner, ['bob:server@remote'], false, false, { federated: true }, { subscriptionExtra: { prid: 'x' } });
 

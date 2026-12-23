@@ -26,6 +26,13 @@ export const updateMessage = async function (
 	}
 
 	let messageData: IMessage = Object.assign({}, originalMessage, message);
+	const room = await Rooms.findOneById(originalMessage.rid);
+	if (!room) {
+		return;
+	}
+	if (room.federation?.encryption) {
+		throw new ClientSafeError('error-not-allowed', 'Editing Matrix encrypted messages is not supported');
+	}
 
 	// For the Rocket.Chat Apps :)
 	if (message && Apps.self && Apps.isLoaded()) {
@@ -61,11 +68,6 @@ export const updateMessage = async function (
 			username: user.username,
 		},
 	});
-
-	const room = await Rooms.findOneById(messageData.rid);
-	if (!room) {
-		return;
-	}
 
 	messageData = await Message.beforeSave({ message: messageData, room, user, previewUrls, parseUrls });
 

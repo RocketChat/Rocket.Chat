@@ -4,16 +4,17 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import * as banners from '../banners';
+import { getStoredItem, STORAGE_KEYS } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
+import { Keychain } from './keychain';
 import { e2e } from './rocketchat.e2e';
 import type { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
 	imperativeModal: {
-		open: jest.fn(),
-		close: jest.fn(),
+		open: jest.fn(() => ({ close: jest.fn() })),
 	},
 }));
 
@@ -30,52 +31,123 @@ jest.mock('../toast', () => ({
 }));
 
 jest.mock('../SDKClient', () => ({
-	sdk: { rest: { post: jest.fn() } },
+	sdk: { rest: { get: jest.fn(), post: jest.fn() } },
 }));
 
 jest.mock('../banners', () => ({
-	closeById: jest.fn(),
 	open: jest.fn(),
 }));
 
-describe('E2E password modal', () => {
-	const getModalProps = () => (imperativeModal.open as jest.Mock).mock.calls.at(-1)?.[0].props;
+describe('Native encryption recovery', () => {
+	const getModal = () => {
+		const { calls, results } = (imperativeModal.open as jest.Mock).mock;
+		return { ...calls.at(-1)[0].props, close: results.at(-1)?.value.close };
+	};
+	const fetchKeys = sdk.rest.get as jest.Mock;
+	const post = sdk.rest.post as jest.Mock;
+	const keys = { public_key: 'public', private_key: 'encrypted' };
+
+	beforeEach(() => {
+		Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+		jest.spyOn(e2e, 'onE2EEReady').mockResolvedValue(undefined);
+		post.mockResolvedValue(undefined);
+		fetchKeys.mockResolvedValue(keys);
+	});
 
 	afterEach(() => {
+		e2e.stopClient();
+		Reflect.deleteProperty(window, 'isSecureContext');
 		jest.restoreAllMocks();
 		jest.clearAllMocks();
 	});
 
-	it('keeps the E2EE alert open when the modal header close button is used', () => {
-		e2e.openEnterE2EEPasswordModal(jest.fn());
-
-		getModalProps().onClose();
-
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).not.toHaveBeenCalled();
-	});
-
-	it('dismisses the E2EE alert when the user explicitly cancels entering the password', () => {
-		e2e.openEnterE2EEPasswordModal(jest.fn());
-
-		getModalProps().onCancel();
-
+	it('keeps entry available to room and security actions after a dismissal or failed import', async () => {
+		const requested = Promise.withResolvers<void>();
+		e2e.once('ENTER_PASSWORD', () => requested.resolve());
+		void e2e.startClient('user-1');
+		await requested.promise;
+		expect(banners.open).not.toHaveBeenCalled();
+		e2e.decodePrivateKeyFlow();
+		const first = getModal();
+		first.onCancel();
+		expect(first.close).toHaveBeenCalledTimes(1);
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'info', message: 'End_To_End_Encryption_Not_Enabled' });
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+		expect(e2e.getState()).toBe('ENTER_PASSWORD');
+
+		e2e.decodePrivateKeyFlow();
+		const retry = getModal();
+		jest.spyOn(Keychain.prototype, 'decryptKey').mockResolvedValue('{}');
+		await expect(retry.onConfirm('test input', new AbortController().signal)).rejects.toThrow();
+		expect(e2e.getState()).toBe('ENTER_PASSWORD');
+		expect(e2e.privateKey).toBeUndefined();
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBeNull();
+		expect(dispatchToastMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
+		expect(post).not.toHaveBeenCalled();
 	});
 
-	it('dismisses the E2EE alert after the password is entered successfully', async () => {
-		const onEnterE2EEPassword = jest.fn().mockResolvedValue(undefined);
+	it('does not resume an old login when its pending key lookup returns', async () => {
+		const lookup = Promise.withResolvers<typeof keys>();
+		fetchKeys.mockReturnValueOnce(lookup.promise);
+		const starting = e2e.startClient('user-1');
+		e2e.stopClient();
+		lookup.resolve(keys);
+		await starting;
+		expect(e2e.getState()).toBe('DISABLED');
+		expect(post).not.toHaveBeenCalled();
+	});
 
-		e2e.openEnterE2EEPasswordModal(onEnterE2EEPassword);
+	it('does not restart a signed-out client during an account switch', async () => {
+		await e2e.startClient('user-1');
+		const switching = e2e.startClient('user-2');
+		e2e.stopClient();
+		await switching;
+		expect(e2e.getState()).toBe('DISABLED');
+		expect(e2e.privateKey).toBeUndefined();
+	});
 
-		await getModalProps().onConfirm('password');
+	it('does not advertise a new password until the server has accepted the keys', async () => {
+		fetchKeys.mockResolvedValueOnce({});
+		const saving = Promise.withResolvers<void>();
+		const stored = Promise.withResolvers<void>();
+		post.mockResolvedValueOnce(undefined).mockImplementationOnce(() => {
+			saving.resolve();
+			return stored.promise;
+		});
+		const starting = e2e.startClient('user-1');
+		await saving.promise;
+		expect(e2e.getState()).toBe('LOADING_KEYS');
+		expect(e2e.isReady()).toBe(false);
+		stored.reject(new Error('offline'));
+		await expect(starting).rejects.toThrow('offline');
+		expect(e2e.getState()).toBe('ERROR');
+		await e2e.startClient('user-1');
+		expect(e2e.getState()).toBe('SAVE_PASSWORD');
+	});
 
-		expect(onEnterE2EEPassword).toHaveBeenCalledWith('password');
-		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'success', message: 'E2E_encryption_enabled' });
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+	it('preserves pending save on disable and makes the same password available to the room on re-enable', async () => {
+		fetchKeys.mockResolvedValueOnce({});
+		await e2e.startClient('user-1');
+		const password = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
+		if (!password) throw new Error('Expected a pending encryption password');
+		expect(e2e.getState()).toBe('SAVE_PASSWORD');
+		expect(banners.open).not.toHaveBeenCalled();
+		e2e.openSaveE2EEPasswordModal(password);
+		const oldDialog = getModal();
+		e2e.disableClient();
+		expect(oldDialog.close).toHaveBeenCalled();
+		expect(e2e.getState()).toBe('DISABLED');
+
+		await e2e.startClient('user-1');
+		expect(e2e.getState()).toBe('SAVE_PASSWORD');
+		oldDialog.onConfirm();
+		expect(getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)).toBe(password);
+		e2e.openSaveE2EEPasswordModal(password);
+		const dialog = getModal();
+		expect(dialog.randomPassword).toBe(password);
+		dialog.onConfirm();
+		expect(e2e.getState()).toBe('READY');
+		expect(getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)).toBeNull();
+		expect(dialog.close).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -135,7 +207,7 @@ describe('E2E requestSubscriptionKeys', () => {
 			);
 
 		const previousUser = e2e.requestSubscriptionKeys();
-		await e2e.stopClient();
+		e2e.stopClient();
 		const nextUser = e2e.requestSubscriptionKeys();
 		expect(sdk.rest.post).toHaveBeenCalledTimes(2);
 

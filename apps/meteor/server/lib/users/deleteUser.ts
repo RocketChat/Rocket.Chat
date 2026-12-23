@@ -14,6 +14,7 @@ import {
 	ReadReceiptsArchive,
 	LivechatUnitMonitors,
 	ModerationReports,
+	Uploads,
 } from '@rocket.chat/models';
 
 import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
@@ -48,6 +49,10 @@ async function deleteUserMessagesAndFiles(userId: string, deletedBy?: IUser['_id
 		if (file?._id && !fileIds.includes(file._id)) {
 			await store.deleteById(file._id);
 		}
+	}
+
+	for await (const { _id } of Uploads.findMatrixMediaByUserId(userId)) {
+		await store.deleteById(_id);
 	}
 
 	await Messages.removeByUserId(userId);

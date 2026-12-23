@@ -1,20 +1,63 @@
 import { isE2EEPinnedMessage, type IRoom, type IMessage } from '@rocket.chat/core-typings';
-import { useUserId, useSetting, useRouter, useLayout, useUser } from '@rocket.chat/ui-contexts';
+import {
+	useConnectionStatus,
+	useUserId,
+	useSetting,
+	useRouter,
+	useLayout,
+	useStream,
+	useToastMessageDispatch,
+	useUser,
+} from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 
 import { MentionsParser } from '../../../../../lib/MentionsParser';
+import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
+import { useStoredItem } from '../../../../hooks/useStoredItem';
 import { e2e } from '../../../../lib/e2ee';
+import { startMatrix } from '../../../../lib/e2ee/matrix/MatrixClient';
+import { reconnectMatrix, wakeMatrix } from '../../../../lib/e2ee/matrix/MatrixWake';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
+import { STORAGE_KEYS } from '../../../../lib/sdk/storage';
 import { Rooms } from '../../../../stores';
+import { useMatrixSessionUserId } from '../../../e2e/useMatrixRecoveryStatus';
 import { useE2EEState } from '../../../room/hooks/useE2EEState';
 
 export const useE2EEncryption = () => {
 	const userId = useUserId();
+	const dispatchToastMessage = useToastMessageDispatch();
 	const enabled = useSetting('E2E_Enable', false);
+	const login = useStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	const federationEnabled = useIsFederationEnabled();
+	const encryptedRooms = useSetting('Federation_Service_Join_Encrypted_Rooms', false);
+	const publish = federationEnabled && encryptedRooms;
+	const notifyUser = useStream('notify-user');
+	const { connected } = useConnectionStatus();
+	const wasConnected = useRef(connected);
 	const router = useRouter();
 	// we don't care about the reactivity of this boolean
 	const adminEmbedded = useLayout().isEmbedded && router.getLocationPathname().startsWith('/admin');
+
+	useEffect(() => {
+		if (!userId || !login || adminEmbedded) return;
+		const stop = startMatrix(publish);
+		useMatrixSessionUserId.setState(userId);
+		return () => {
+			useMatrixSessionUserId.setState(undefined);
+			stop();
+		};
+	}, [adminEmbedded, publish, login, userId]);
+
+	const matrixUser = publish && login && !adminEmbedded && userId;
+	useEffect(() => {
+		if (matrixUser) return notifyUser(`${matrixUser}/matrix.e2ee`, wakeMatrix);
+	}, [matrixUser, notifyUser]);
+
+	useEffect(() => {
+		if (matrixUser && connected && !wasConnected.current) reconnectMatrix();
+		wasConnected.current = connected;
+	}, [connected, matrixUser]);
 
 	useEffect(() => {
 		if (!userId) {
@@ -22,12 +65,11 @@ export const useE2EEncryption = () => {
 		}
 
 		if (enabled && !adminEmbedded) {
-			e2e.startClient(userId);
+			void e2e.startClient(userId).catch((error) => dispatchToastMessage({ type: 'error', message: error }));
 		} else {
-			e2e.setState('DISABLED');
-			e2e.closeAlert();
+			e2e.disableClient();
 		}
-	}, [adminEmbedded, enabled, userId]);
+	}, [adminEmbedded, dispatchToastMessage, enabled, userId]);
 
 	const state = useE2EEState();
 	const ready = state === 'READY' || state === 'SAVE_PASSWORD';
@@ -48,6 +90,7 @@ export const useE2EEncryption = () => {
 		}
 
 		const offClientMessageReceived = onClientMessageReceived.use(async (msg) => {
+			if (msg.content?.algorithm === 'm.megolm.v1.aes-sha2') return msg;
 			const e2eRoom = await e2e.getInstanceByRoomId(msg.rid);
 			if (!e2eRoom?.shouldConvertReceivedMessages()) {
 				return msg;

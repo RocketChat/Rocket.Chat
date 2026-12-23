@@ -4,7 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { composerDraftStorage } from '../../../../../lib/composerDraftStorage';
 
 // While `draftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
-export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threadExists = true, draftPending = false) => {
+export const useDraft = (
+	rid: string,
+	serverDraft?: string,
+	tmid?: string,
+	threadExists = true,
+	draftPending = false,
+	memoryOnly = false,
+) => {
 	const storageKey = `messagebox_${rid}${tmid ? `-${tmid}` : ''}`;
 	const saveDraft = useEndpoint('POST', '/v1/rooms.saveDraft');
 
@@ -14,6 +21,7 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 	// Text typed while the server draft was pending is newer than the server draft that is still stale on a later visit.
 	// It is flushed on leave, so the marker does not outlive it.
 	const [initialValue] = useState(() => {
+		if (memoryOnly) return '';
 		const { text: local, pending } = composerDraftStorage.read(storageKey);
 		if (local && pending) {
 			draftRef.current = local;
@@ -43,28 +51,29 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 		}
 
 		waitedForDraftRef.current = false;
-		if (!serverDraft) {
+		if (memoryOnly || !serverDraft) {
 			return;
 		}
 
 		serverValueRef.current = serverDraft;
 		setLateDraft(serverDraft);
-	}, [draftPending, serverDraft]);
+	}, [draftPending, memoryOnly, serverDraft]);
 
 	const persistLocal = useCallback(
 		(value: string) => {
+			if (memoryOnly) return;
 			draftRef.current = value;
 			setLocalDraft(value);
 			composerDraftStorage.markPending(storageKey, !!value && draftPendingRef.current);
 		},
-		[setLocalDraft, storageKey],
+		[memoryOnly, setLocalDraft, storageKey],
 	);
 
 	const flushDraft = useCallback(
 		(value?: string) => {
 			const draft = value ?? draftRef.current;
 
-			if (draft === null) {
+			if (memoryOnly || draft === null) {
 				return;
 			}
 
@@ -102,7 +111,7 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 					console.warn(error);
 				});
 		},
-		[saveDraft, rid, tmid, setLocalDraft],
+		[saveDraft, rid, tmid, setLocalDraft, memoryOnly],
 	);
 
 	const discardDraft = useCallback(() => flushDraft(''), [flushDraft]);

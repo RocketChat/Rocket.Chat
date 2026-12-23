@@ -4,6 +4,7 @@ import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IEx
 import { Messages, readSecondaryPreferred } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
@@ -61,6 +62,10 @@ export const getMessageData = (
 	usersMap: IExportOperation['userNameTable'],
 ): MessageData => {
 	const username = hideUsers ? hideUserName(msg.u.username || msg.u.name || '', userData, usersMap) : msg.u.username;
+
+	if (isMatrixEncryptedMessage(msg)) {
+		return { msg: i18n.t('Encrypted_message'), username, ts: msg.ts, type: msg.t };
+	}
 
 	const messageObject = {
 		msg: msg.msg,
@@ -234,6 +239,11 @@ export const exportRoomMessages = async (
 
 	results.forEach((msg) => {
 		const messageObject = getMessageData(msg, hideUsers, userData, usersMap);
+
+		if (isMatrixEncryptedMessage(msg)) {
+			result.messages.push(exportMessageObject(exportType, messageObject));
+			return;
+		}
 
 		// handle both new format (msg.files array) and old format (msg.file) for backward compatibility
 		// and filter out thumbnails (typeGroup === 'thumb') to only include actual files

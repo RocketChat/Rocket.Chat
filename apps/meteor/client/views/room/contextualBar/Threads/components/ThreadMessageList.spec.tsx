@@ -7,6 +7,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { forwardRef } from 'react';
 
 import { createFakeMessage, createFakeRoom } from '../../../../../../tests/mocks/data';
+import { useMatrixOutbox } from '../../../../../lib/chats/matrixOutbox';
 import { createBubbleDateStore } from '../../../BubbleDate/bubbleDateStore';
 import { selectedMessageStore } from '../../../providers/SelectedMessageStore';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
@@ -81,6 +82,13 @@ jest.mock('@rocket.chat/ui-client', () => ({
 		);
 	}),
 	useMergedRefsV2: jest.requireActual('@rocket.chat/ui-client').useMergedRefsV2,
+}));
+
+jest.mock('../../../../../lib/chats/matrixOutbox', () => ({ useMatrixOutbox: jest.fn().mockReturnValue([]) }));
+
+jest.mock('../../../../../components/message/list/MessageListContext', () => ({
+	useMessageListFormatDate: () => (date: Date) => date.toDateString(),
+	useMessageListFormatTime: () => (date: Date) => date.toTimeString(),
 }));
 
 jest.mock('../hooks/useThreadMessagesQuery', () => ({
@@ -296,6 +304,38 @@ describe('ThreadMessageList rows', () => {
 		render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
 			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
 		});
+
+	it('shows a local echo in its thread, follows the new row and excludes replies already visible on the server', () => {
+		const entry = {
+			id: 'reply-3',
+			rid: room._id,
+			tmid: mainMessage._id,
+			uid: 'user-id',
+			text: 'sending reply',
+			ts: new Date('2026-01-03T00:00:00Z'),
+			status: 'sending' as const,
+			retry: jest.fn(),
+			dismiss: jest.fn(),
+		};
+		const { rerender } = renderThreadMessageList();
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+		jest
+			.mocked(useMatrixOutbox)
+			.mockImplementation((rid, tmid) =>
+				rid === entry.rid && tmid === entry.tmid ? [{ ...entry, id: 'reply-2', text: 'already delivered' }, entry] : [],
+			);
+		rerender(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />);
+		expect(screen.getByText(entry.text)).toBeVisible();
+		expect(screen.getByText('reply-2')).toBeVisible();
+		expect(screen.queryByText('already delivered')).not.toBeInTheDocument();
+		expect(screen.getByRole('document', { busy: true })).toHaveTextContent(entry.text);
+		expect(screen.queryByText('Sending')).not.toBeInTheDocument();
+		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenLastCalledWith(3, { align: 'end' });
+	});
+
+	afterEach(() => {
+		jest.mocked(useMatrixOutbox).mockReturnValue([]);
+	});
 
 	it('keeps mounted the row of a message with a file while the older loader is the first row', () => {
 		renderThreadMessageList();

@@ -1,9 +1,10 @@
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
+import type { MessageSearchCriteria } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
-import type { Filter, FindOptions } from 'mongodb';
+import type { FindOptions } from 'mongodb';
 
 class MessageSearchQueryParser {
-	private query: Exclude<Filter<IMessage>, Partial<IMessage>> = {};
+	private query: MessageSearchCriteria = {};
 
 	private options: FindOptions<IMessage> = {
 		projection: {},
@@ -44,10 +45,7 @@ class MessageSearchQueryParser {
 			}
 			from.push(username);
 
-			this.query['u.username'] = {
-				$regex: from.join('|'),
-				$options: 'i',
-			};
+			this.query.from = from.join('|');
 
 			return '';
 		});
@@ -59,10 +57,7 @@ class MessageSearchQueryParser {
 		return text.replace(/mention:([a-z0-9.\-_]+)/gi, (_: string, username: string) => {
 			mentions.push(username);
 
-			this.query['mentions.username'] = {
-				$regex: mentions.join('|'),
-				$options: 'i',
-			};
+			this.query.mention = mentions.join('|');
 
 			return '';
 		});
@@ -74,7 +69,7 @@ class MessageSearchQueryParser {
 	private consumeHasStar(text: string) {
 		return text.replace(/has:star/g, () => {
 			if (this.user?._id) {
-				this.query['starred._id'] = this.user._id;
+				this.query.starredBy = this.user._id;
 			}
 			return '';
 		});
@@ -85,9 +80,7 @@ class MessageSearchQueryParser {
 	 */
 	private consumeHasUrl(text: string) {
 		return text.replace(/has:url|has:link/g, () => {
-			this.query['urls.0'] = {
-				$exists: true,
-			};
+			this.query.hasUrl = true;
 			return '';
 		});
 	}
@@ -107,9 +100,7 @@ class MessageSearchQueryParser {
 	 */
 	private consumeHasLocation(text: string) {
 		return text.replace(/has:location|has:map/g, () => {
-			this.query.location = {
-				$exists: true,
-			};
+			this.query.hasLocation = true;
 			return '';
 		});
 	}
@@ -122,10 +113,7 @@ class MessageSearchQueryParser {
 			const tag = (quoted ?? unquoted)?.trim();
 			if (!tag || typeof tag !== 'string') return '';
 
-			this.query['attachments.0.labels'] = {
-				$regex: escapeRegExp(tag.trim()),
-				$options: 'i',
-			};
+			this.query.label = escapeRegExp(tag.trim());
 
 			return '';
 		});
@@ -139,10 +127,7 @@ class MessageSearchQueryParser {
 			const tag = (quoted ?? unquoted)?.trim();
 			if (!tag || typeof tag !== 'string') return '';
 
-			this.query['attachments.description'] = {
-				$regex: escapeRegExp(tag.trim()),
-				$options: 'i',
-			};
+			this.query.fileDescription = escapeRegExp(tag.trim());
 
 			return '';
 		});
@@ -156,10 +141,7 @@ class MessageSearchQueryParser {
 			const tag = (quoted ?? unquoted)?.trim();
 			if (!tag || typeof tag !== 'string') return '';
 
-			this.query['attachments.title'] = {
-				$regex: escapeRegExp(tag.trim()),
-				$options: 'i',
-			};
+			this.query.fileTitle = escapeRegExp(tag.trim());
 
 			return '';
 		});
@@ -173,10 +155,7 @@ class MessageSearchQueryParser {
 			const beforeDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
 			beforeDate.setUTCHours(beforeDate.getUTCHours() + beforeDate.getTimezoneOffset() / 60 + (this.user?.utcOffset ?? 0));
 
-			this.query.ts = {
-				...this.query.ts,
-				$lte: beforeDate,
-			};
+			this.query.date = { ...this.query.date, through: beforeDate };
 
 			return '';
 		});
@@ -190,10 +169,7 @@ class MessageSearchQueryParser {
 			const afterDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10) + 1);
 			afterDate.setUTCHours(afterDate.getUTCHours() + afterDate.getTimezoneOffset() / 60 + (this.user?.utcOffset ?? 0));
 
-			this.query.ts = {
-				...this.query.ts,
-				$gte: afterDate,
-			};
+			this.query.date = { ...this.query.date, start: afterDate };
 
 			return '';
 		});
@@ -209,10 +185,7 @@ class MessageSearchQueryParser {
 			const dayAfter = new Date(date);
 			dayAfter.setDate(dayAfter.getDate() + 1);
 
-			this.query.ts = {
-				$gte: date,
-				$lt: dayAfter,
-			};
+			this.query.date = { start: date, before: dayAfter };
 
 			return '';
 		});
@@ -254,21 +227,13 @@ class MessageSearchQueryParser {
 			// We remove the 'x' flag that JS does not support but Mongo does
 			new RegExp(r[1], r[2].replace(/x/g, ''));
 
-			this.query.msg = {
-				$regex: r[1],
-				$options: r[2],
-			};
+			this.query.pattern = { value: r[1], flags: r[2] };
 		} else if (this.forceRegex) {
 			new RegExp(text, 'i');
 
-			this.query.msg = {
-				$regex: text,
-				$options: 'i',
-			};
+			this.query.pattern = { value: text, flags: 'i' };
 		} else {
-			this.query.$text = {
-				$search: text,
-			};
+			this.query.text = text;
 			this.options.projection = {
 				score: {
 					$meta: 'textScore',
@@ -305,14 +270,14 @@ class MessageSearchQueryParser {
 }
 
 /**
- * Parses a message search query and returns a MongoDB query and options
+ * Interprets search operators, dates and user preferences for message search.
  * @param text The query text
  * @param options The options
  * @param options.user The user object
  * @param options.offset The offset
  * @param options.limit The limit
  * @param options.forceRegex Whether to force the use of regex
- * @returns The MongoDB query and options
+ * @returns Search criteria and paging options
  * @private
  * @example
  * const { query, options } = parseMessageSearchQuery('from:rocket.cat', {
