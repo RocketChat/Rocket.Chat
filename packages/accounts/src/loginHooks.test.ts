@@ -2,12 +2,12 @@ import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
+import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { Attempt, LoginConnection } from './loginHooks.js';
+import type { Attempt } from './loginHooks.js';
 
 // The models package has no exports map, so only CommonJS resolution finds its testing entry.
 const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
@@ -15,7 +15,7 @@ const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testin
 const reportException = sinon.stub();
 const findOneById = sinon.stub();
 
-const connection = { id: 'connection-id' } as LoginConnection;
+const connection = { id: 'connection-id' } as IMethodConnection;
 const user = { _id: 'user-id', username: 'john' } as IUser;
 const makeAttempt = (): Attempt => ({
 	type: 'password',
@@ -123,34 +123,26 @@ describe('login hooks', () => {
 		expect(next.calledOnce).to.be.true;
 	});
 
-	it('awaits onLogin callbacks in order', async () => {
-		const calls: string[] = [];
-		hooks.loginHooks.onLogin(async () => {
-			await flush();
-			calls.push('first');
+	(
+		[
+			{ register: 'onLogin', run: 'runOnLogin', allowed: true },
+			{ register: 'onLoginFailure', run: 'runOnLoginFailure', allowed: false },
+		] as const
+	).forEach(({ register, run, allowed }) => {
+		it(`awaits ${register} callbacks in order`, async () => {
+			const calls: string[] = [];
+			hooks.loginHooks[register](async () => {
+				await flush();
+				calls.push('first');
+			});
+			hooks.loginHooks[register](() => {
+				calls.push('second');
+			});
+
+			await hooks[run](connection, { ...makeAttempt(), allowed } as Attempt);
+
+			expect(calls).to.deep.equal(['first', 'second']);
 		});
-		hooks.loginHooks.onLogin(() => {
-			calls.push('second');
-		});
-
-		await hooks.runOnLogin(connection, makeAttempt());
-
-		expect(calls).to.deep.equal(['first', 'second']);
-	});
-
-	it('awaits onLoginFailure callbacks in order', async () => {
-		const calls: string[] = [];
-		hooks.loginHooks.onLoginFailure(async () => {
-			await flush();
-			calls.push('first');
-		});
-		hooks.loginHooks.onLoginFailure(() => {
-			calls.push('second');
-		});
-
-		await hooks.runOnLoginFailure(connection, { ...makeAttempt(), allowed: false });
-
-		expect(calls).to.deep.equal(['first', 'second']);
 	});
 
 	it('runOnLogout resolves after the user fetch, before its callbacks settle, and reports their rejections', async () => {

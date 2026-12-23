@@ -6,13 +6,11 @@ import EJSON from 'ejson';
 
 import type { ILoginAttempt } from './ILoginAttempt.js';
 
-export type LoginConnection = IMethodConnection;
-
 export type Attempt = DistributiveOmit<ILoginAttempt, 'connection'>;
 
 type AttemptCallback = (attempt: ILoginAttempt) => unknown;
 
-type LogoutCallback = (info: { user?: IUser; connection: LoginConnection }) => unknown;
+type LogoutCallback = (info: { user?: IUser; connection: IMethodConnection }) => unknown;
 
 type ErrorReporter = (message: string, error: unknown) => void;
 
@@ -39,7 +37,7 @@ export const loginHooks = {
 	onLogout: (callback: LogoutCallback) => void logoutCallbacks.push(callback),
 };
 
-const withConnection = (connection: LoginConnection, attempt: Attempt): ILoginAttempt => ({ ...EJSON.clone(attempt), connection });
+const withConnection = (connection: IMethodConnection, attempt: Attempt): ILoginAttempt => ({ ...EJSON.clone(attempt), connection });
 
 const runReportingErrors = async (name: string, run: () => unknown): Promise<void> => {
 	try {
@@ -53,7 +51,7 @@ const runReportingErrors = async (name: string, run: () => unknown): Promise<voi
 /**
  * Runs every validator on the attempt, rejecting it when one throws or returns a falsy value.
  */
-export const validateLogin = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
+export const validateLogin = async (connection: IMethodConnection, attempt: Attempt): Promise<void> => {
 	for (const validator of validators) {
 		try {
 			if (!(await validator(withConnection(connection, attempt)))) {
@@ -67,22 +65,27 @@ export const validateLogin = async (connection: LoginConnection, attempt: Attemp
 	}
 };
 
-export const runOnLogin = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
-	for (const callback of loginCallbacks) {
-		await runReportingErrors('onLogin', () => callback(withConnection(connection, attempt)));
+const runAttemptCallbacks = async (
+	name: string,
+	callbacks: AttemptCallback[],
+	connection: IMethodConnection,
+	attempt: Attempt,
+): Promise<void> => {
+	for (const callback of callbacks) {
+		await runReportingErrors(name, () => callback(withConnection(connection, attempt)));
 	}
 };
 
-export const runOnLoginFailure = async (connection: LoginConnection, attempt: Attempt): Promise<void> => {
-	for (const callback of loginFailureCallbacks) {
-		await runReportingErrors('onLoginFailure', () => callback(withConnection(connection, attempt)));
-	}
-};
+export const runOnLogin = (connection: IMethodConnection, attempt: Attempt): Promise<void> =>
+	runAttemptCallbacks('onLogin', loginCallbacks, connection, attempt);
+
+export const runOnLoginFailure = (connection: IMethodConnection, attempt: Attempt): Promise<void> =>
+	runAttemptCallbacks('onLoginFailure', loginFailureCallbacks, connection, attempt);
 
 /**
  * Tells the logout callbacks who logged out, without waiting for them.
  */
-export const runOnLogout = async (connection: LoginConnection, userId?: string | null, user?: IUser): Promise<void> => {
+export const runOnLogout = async (connection: IMethodConnection, userId?: string | null, user?: IUser): Promise<void> => {
 	if (!logoutCallbacks.length) {
 		return;
 	}

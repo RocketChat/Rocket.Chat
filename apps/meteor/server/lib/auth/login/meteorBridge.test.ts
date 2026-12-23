@@ -1,9 +1,9 @@
 import { after, before, describe, it, mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-import type { ILoginAttempt, LoginConnection } from '@rocket.chat/accounts';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
+import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -18,7 +18,7 @@ const Accounts = {
 const findOneById = sinon.stub();
 const reportException = sinon.stub();
 
-const connection = { id: 'connection-id' } as LoginConnection;
+const connection = { id: 'connection-id' } as IMethodConnection;
 const makeAttempt = (): ILoginAttempt => ({
 	type: 'password',
 	allowed: true,
