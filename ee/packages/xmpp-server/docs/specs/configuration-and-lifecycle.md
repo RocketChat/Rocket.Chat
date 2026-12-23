@@ -13,6 +13,7 @@ code:
     apps/meteor/server/services/messages/service.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.ts,
+    apps/meteor/client/cachedStores/PublicSettingsCachedStore.ts,
     apps/meteor/client/views/room/composer/ComposerXMPPOff.tsx,
   ]
 tests:
@@ -27,6 +28,7 @@ tests:
     apps/meteor/server/services/federation/utils.test.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.test.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.test.ts,
+    apps/meteor/client/cachedStores/PublicSettingsCachedStore.spec.ts,
     apps/meteor/client/views/room/composer/ComposerContainer.spec.tsx,
     apps/meteor/client/views/room/composer/ComposerXMPPOff.spec.tsx,
   ]
@@ -90,17 +92,19 @@ under load.
   event announces. A single miss stops nothing, since Rocket.Chat answers before it has
   loaded its license when it starts; a check that cannot read the license counts as neither.
 - **R16** While Rocket.Chat treats XMPP as off (R2), whatever the reason, every room federated
-  over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting,
-  editing, pinning, reacting, deleting a message, leaving, removing a member, and changing the
-  name or topic are refused with `error-xmpp-federation-disabled`. A notice takes the place of
-  the message box and says whether the license or the setting is the reason; a missing or
-  malformed domain shows no notice, only the refusal. The room is writable again once XMPP is
-  on. A message posted before the room became read-only and not sent stays unsent. What a
-  remote user sends is still accepted, since a Rocket.Chat that is starting treats XMPP as off
-  until it has loaded its license, and a peer does not send a refused message again. Banning
-  is not refused, on purpose: it is a safety action, and in a hosted room the ban applies once
-  XMPP is on again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is
-  on does not make the rooms read-only.
+  over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting, editing,
+  pinning, reacting, deleting a message, leaving, removing a member, and changing the name or
+  topic are refused with `error-xmpp-federation-disabled`. A notice takes the place of the
+  message box and says whether the license or the setting is the reason; a missing or malformed
+  domain shows no notice, only the refusal. The room is writable again once XMPP is on. A client
+  follows a license change on its next load, and an open one within seconds, except when a V2
+  license is added, which Rocket.Chat does not announce to clients. A message posted before the
+  room became read-only and not sent stays unsent. What a remote user sends is still accepted,
+  since a Rocket.Chat that is starting treats XMPP as off until it has loaded its license, and a
+  peer does not send a refused message again. Banning is not refused, on purpose: it is a safety
+  action, and in a hosted room the ban applies once XMPP is on again ([hosted-muc R4,
+  R20](hosted-muc.md)). A service that is down while XMPP is on does not make the rooms
+  read-only.
 
 **Microservice**
 

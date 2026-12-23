@@ -414,7 +414,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		await this.save();
 	}
 
-	private trySync(delay = 10) {
+	protected trySync(delay = 10) {
 		clearTimeout(this.timer);
 		// Wait for an empty queue to load data again and sync
 		this.timer = setTimeout(async () => {

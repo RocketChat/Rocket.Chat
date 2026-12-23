@@ -217,13 +217,12 @@ export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
 		return this.updateOne(query, update);
 	}
 
+	/** Includes every licensed setting: a license change alters the value clients get without updating the record. */
 	findNotHiddenPublicUpdatedAfter(updatedAt: Date): FindCursor<ISetting> {
-		const filter = {
+		const filter: Filter<ISetting> = {
 			hidden: { $ne: true },
 			public: true,
-			_updatedAt: {
-				$gt: updatedAt,
-			},
+			$or: [{ _updatedAt: { $gt: updatedAt } }, { enterprise: true }],
 		};
 
 		return this.find(filter, {
