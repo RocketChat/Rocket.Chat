@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement } from 'react';
-import type { Ref } from 'react';
+import type { ReactElement, Ref } from 'react';
 import { Pressable as NativePressable } from 'react-native';
 
 import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
@@ -14,6 +14,8 @@ export type PressableProps = PressableContract & {
 		onPointerDown?: () => void;
 		onPointerUp?: () => void;
 	};
+	/** The frame is drawn as the pressable, so that its own size and position are what takes the press. */
+	frame?: boolean;
 	/** The pressable itself, when somebody listens to it. */
 	ref?: Ref<Handle>;
 };
@@ -22,10 +24,10 @@ export type PressableProps = PressableContract & {
  * Makes the frame it wraps pressable: the web-style handlers of `press` become the press events of React Native's `Pressable`, and a
  * part nobody listens to stays unwrapped.
  *
- * It costs one extra native node, and the frame's hover, focus and pressed visuals are not visible to it; handing the
- * frame a `pressed` signal is out of scope.
+ * It costs one extra native node, unless the frame takes the press itself. The frame's hover, focus and pressed visuals are
+ * not visible to it; handing the frame a `pressed` signal is out of scope.
  */
-export const Pressable = ({ press, children, text, ref }: PressableProps) => {
+export const Pressable = ({ press, children, text, frame, ref }: PressableProps) => {
 	const handlers = mapPressHandlers(press);
 
 	if (!Object.keys(handlers).length) {
@@ -44,6 +46,10 @@ export const Pressable = ({ press, children, text, ref }: PressableProps) => {
 
 	if (text && isValidElement(children)) {
 		return cloneElement(children, pressable);
+	}
+
+	if (frame && isValidElement<{ render?: ReactElement }>(children)) {
+		return cloneElement(children, { render: <NativePressable {...pressable} /> });
 	}
 
 	return <NativePressable {...pressable}>{children}</NativePressable>;
