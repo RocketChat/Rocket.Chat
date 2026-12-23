@@ -4,7 +4,7 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { Pressable, styled, Text, View } from '../../../primitives';
+import { Image, Pressable, styled, Text, View } from '../../../primitives';
 import type { WebButtonProps } from '../../../types/WebBoundProps';
 import type { MessageMediaTileContract } from './MessageMedia.contract';
 import { MessageMediaTileContext } from './MessageMediaContext';
@@ -135,7 +135,7 @@ const TileFrame = styled(View, {
 		},
 	},
 });
-const ImageFrame = styled(View, { ...messageMediaTileImage });
+const ImageFrame = styled(Image, { ...messageMediaTileImage });
 const PressFrame = styled(View, { ...messageMediaTilePress });
 const ReadOnlyFrame = styled(View, { ...messageMediaTileReadOnly });
 const OverflowFrame = styled(Text, { ...messageMediaTileOverflow });
@@ -172,7 +172,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 			className={cx('rcx-message-media__tile', props.className)}
 			render={<div onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={slot?.activate} />}
 		>
-			{src && <ImageFrame render={<img src={src} alt='' aria-hidden='true' draggable={false} />} />}
+			{src && <ImageFrame src={src} alt='' aria-hidden render={<img alt='' draggable={false} />} />}
 			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
 			{pressable ? (
 				<Pressable press={props}>
