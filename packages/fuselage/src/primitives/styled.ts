@@ -26,8 +26,10 @@ type FrameOptions<TTable, TKind extends FrameKind> = Omit<FrameProps<object, TKi
 	variants?: TTable & NoInfer<StylesOnly<TTable, FrameStyle<TKind>>>;
 };
 
-/** Declares a frame: a `View` or a `Text` with its own look and variants. */
-export const styled = tamaguiStyled as unknown as <TKind extends FrameKind, const TTable extends VariantTable = Record<never, never>>(
+export type Styled = <TKind extends FrameKind, const TTable extends VariantTable = Record<never, never>>(
 	base: Primitive<TKind>,
 	options: FrameOptions<TTable, NoInfer<TKind>>,
 ) => Frame<VariantProps<TTable>, TKind>;
+
+/** Declares a frame: a `View`, a `Text` or an `Image` with its own look and variants. */
+export const styled = tamaguiStyled as unknown as Styled;

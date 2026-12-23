@@ -5,12 +5,28 @@ import MagicString from 'magic-string';
 const primitives = join(import.meta.dirname, '../src/primitives');
 const RELATIVE_IMPORT = /\b(?:(import|export)(\s+type)?\s*\{([^}]*)\}\s*)?\bfrom\s*(['"])(\.{1,2}\/[^'"\n]*)\4/g;
 
-/** The primitives that are Tamagui's own exports under Fuselage's types. */
-const TAMAGUI_PRIMITIVES = ['View', 'Text', 'styled'];
+/** The primitives that are Tamagui's own exports under Fuselage's types, each with the name of that export. */
+const TAMAGUI_PRIMITIVES = new Map([
+	['View', 'View'],
+	['Text', 'Text'],
+	['Image', 'View'],
+	['styled', 'styled'],
+]);
 
 const isPrimitives = (specifier, importer) => {
 	const target = resolve(dirname(importer), specifier);
-	return target === primitives || ['index', ...TAMAGUI_PRIMITIVES].some((module) => target === join(primitives, module));
+	return target === primitives || ['index', ...TAMAGUI_PRIMITIVES.keys()].some((module) => target === join(primitives, module));
+};
+
+const nameOf = (specifier) => specifier.split(/\s/)[0];
+
+const toTamagui = (specifier) => {
+	if (specifier.startsWith('type ')) {
+		return specifier;
+	}
+	const name = TAMAGUI_PRIMITIVES.get(nameOf(specifier));
+	const local = specifier.split(/\s/).at(-1);
+	return name === local ? name : `${name} as ${local}`;
 };
 
 /** Takes Tamagui's primitives from `@tamagui/core`, and each of the others from the module of its name. */
@@ -19,14 +35,14 @@ const splitImport = (keyword, names, quote, specifier) => {
 		.split(',')
 		.map((name) => name.trim())
 		.filter(Boolean);
-	const isTamagui = (name) => name.startsWith('type ') || TAMAGUI_PRIMITIVES.includes(name.split(/\s/)[0]);
+	const isTamagui = (name) => name.startsWith('type ') || TAMAGUI_PRIMITIVES.has(nameOf(name));
 	const from = (list, source) => `${keyword} { ${list.join(', ')} } from ${quote}${source}${quote}`;
 	const directory = specifier.replace(/\/index$/, '');
-	const tamagui = specifiers.filter(isTamagui);
+	const tamagui = specifiers.filter(isTamagui).map(toTamagui);
 
 	return [
 		...(tamagui.length ? [from(tamagui, '@tamagui/core')] : []),
-		...specifiers.filter((name) => !isTamagui(name)).map((name) => from([name], `${directory}/${name.split(/\s/)[0]}`)),
+		...specifiers.filter((name) => !isTamagui(name)).map((name) => from([name], `${directory}/${nameOf(name)}`)),
 	].join('; ');
 };
 

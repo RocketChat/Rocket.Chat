@@ -60,6 +60,14 @@ test("the zero build takes Tamagui's primitives from Tamagui, and the others fro
 		"import { Pressable as Press } from '../../../../src/primitives/Pressable';",
 	);
 	assert.equal(splitPrimitives("import { View } from '../../../../src/primitives/View';"), "import { View } from '@tamagui/core';");
+	assert.equal(
+		splitPrimitives("import { Image, View } from '../../../../src/primitives';"),
+		"import { View as Image, View } from '@tamagui/core';",
+	);
+	assert.equal(
+		splitPrimitives("import { Image as Picture } from '../../../../src/primitives/Image';"),
+		"import { View as Picture } from '@tamagui/core';",
+	);
 	assert.equal(splitPrimitives("import type { Frame } from '../../../../src/primitives';"), undefined);
 	assert.equal(splitPrimitives("import { View } from '../primitives';"), undefined);
 });
@@ -140,6 +148,7 @@ test('the zero build resolves every reference of the fixture', async () => {
 		':where(:focus-visible){z-index:var(--t-zIndex-raised)}',
 		'--t-zIndex-dropIndicator:10000',
 		'{transform:rotate(90deg)}',
+		'{object-fit:cover}',
 	]) {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);
