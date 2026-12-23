@@ -1,8 +1,7 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { PanResponder, View, useColorScheme } from 'react-native';
+import { PanResponder } from 'react-native';
+
+import { styled, View } from '../../primitives';
 
 export type SliderProps = {
 	value?: number;
@@ -17,21 +16,52 @@ export type SliderProps = {
 const THUMB = 20;
 const TOUCH_SLOP = 8;
 
+const SliderFrame = styled(View, {
+	height: 32,
+	justifyContent: 'center',
+});
+
+const SliderTrack = styled(View, {
+	height: 4,
+	borderRadius: 2,
+	backgroundColor: 'rcx-stroke-light',
+});
+
+const SliderFill = styled(View, {
+	height: 4,
+	borderRadius: 2,
+	variants: {
+		look: {
+			enabled: { backgroundColor: 'rcx-button-background-primary-default' },
+			disabled: { backgroundColor: 'rcx-button-background-primary-disabled' },
+		},
+	},
+});
+
+const SliderThumb = styled(View, {
+	position: 'absolute',
+	width: THUMB,
+	height: THUMB,
+	borderRadius: THUMB / 2,
+	borderWidth: 2,
+	backgroundColor: 'rcx-surface-light',
+	variants: {
+		look: {
+			enabled: { borderColor: 'rcx-button-background-primary-default' },
+			disabled: { borderColor: 'rcx-button-background-primary-disabled' },
+		},
+	},
+});
+
 // ponytail: single thumb only, no multiThumb; add a second thumb when a range slider is needed
 function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 100, step = 1, disabled = false }: SliderProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const btn = buttonTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
 	const [inner, setInner] = useState(defaultValue);
 	const [width, setWidth] = useState(0);
 	const current = Math.min(maxValue, Math.max(minValue, value ?? inner));
 	const ratio = maxValue === minValue ? 0 : (current - minValue) / (maxValue - minValue);
 	// A touch on the thumb keeps its value: touches map onto the interval the thumb's center travels
 	const travel = Math.max(0, width - THUMB);
-	const fill = disabled ? btn.backgroundPrimaryDisabled : btn.backgroundPrimaryDefault;
+	const look = disabled ? 'disabled' : 'enabled';
 
 	const validStep = step > 0 && Number.isFinite(step);
 
@@ -97,7 +127,7 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 	).current;
 
 	return (
-		<View
+		<SliderFrame
 			role='slider'
 			aria-valuemin={minValue}
 			aria-valuemax={maxValue}
@@ -112,34 +142,15 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 				}
 			}}
 			onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-			style={{ height: 32, justifyContent: 'center' }}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- touch handlers only, no `className` to lose
 			{...responder.panHandlers}
 		>
 			{/* Children ignore touches so locationX stays relative to the track */}
-			<View pointerEvents='none' style={{ height: 4, borderRadius: 2, backgroundColor: stroke.light }}>
-				<View
-					style={{
-						width: THUMB / 2 + ratio * travel,
-						height: 4,
-						borderRadius: 2,
-						backgroundColor: fill,
-					}}
-				/>
-			</View>
-			<View
-				pointerEvents='none'
-				style={{
-					position: 'absolute',
-					left: ratio * travel,
-					width: THUMB,
-					height: THUMB,
-					borderRadius: THUMB / 2,
-					borderWidth: 2,
-					borderColor: fill,
-					backgroundColor: surface.light,
-				}}
-			/>
-		</View>
+			<SliderTrack pointerEvents='none'>
+				<SliderFill look={look} width={THUMB / 2 + ratio * travel} />
+			</SliderTrack>
+			<SliderThumb pointerEvents='none' look={look} left={ratio * travel} />
+		</SliderFrame>
 	);
 }
 
