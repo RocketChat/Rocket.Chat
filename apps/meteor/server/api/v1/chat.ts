@@ -1279,10 +1279,11 @@ You can delete a message by its \`roomId\` and \`msgId\`, or delete a message by
 			tags: ['Chat'],
 			description: `List updated and deleted messages in a room. Use \`lastUpdate\` to retrieve changes made after a specific date. To limit the results to messages originally sent at or after a specific date, use \`fromTs\` together with \`lastUpdate\`.
 
-You can also paginate updated or deleted messages with the \`next\`, \`previous\`, and \`type\` parameters. This endpoint replaces the \`loadMissedMessages\` method, which was removed in 9.0.0.
+You can also paginate updated or deleted messages with the \`next\`, \`previous\`, and \`type\` parameters. A cursor is a time in milliseconds (\`<ms>\`) or a position inside a millisecond (\`<ms>_<_id>\`); a request with a compound cursor gets compound cursors back. This endpoint replaces the \`loadMissedMessages\` method, which was removed in 9.0.0.
 ### Changelog
 | Version      | Description | 
 | ------------ | ------------|
+| 9.2.0        | Accepts compound \`<ms>_<_id>\` cursors, which do not skip messages that share a millisecond. Pages of \`type=DELETED\` are ordered by deletion time. |
 | 8.8.0        | Added the \`fromTs\` parameter. |
 | 1.0.0        | Added       |`,
 			examples: {

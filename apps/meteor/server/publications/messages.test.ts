@@ -4,12 +4,15 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
+import type { FindOptions } from 'mongodb';
 import sinon from 'sinon';
 
 const messagesMock = {
 	findForUpdates: sinon.stub(),
 	trashFindDeletedAfter: sinon.stub(),
 	trashFind: sinon.stub(),
+	findForUpdatesFromCursor: sinon.stub(),
+	trashFindDeletedFromCursor: sinon.stub(),
 };
 
 const canAccessRoomIdAsyncStub = sinon.stub().resolves(true);
@@ -67,32 +70,48 @@ describe('messages', () => {
 	describe('mountCursorQuery', () => {
 		const mockDate = new Date('2024-01-01T00:00:00.000Z').getTime();
 
-		it('should return a query with $gt when next is provided', () => {
+		it('should return a position after the time when next is provided', () => {
 			const result = mountCursorQuery({ next: mockDate.toString() });
-			expect(result.query).to.deep.equal({ $gt: new Date(mockDate) });
+			expect(result.cursor).to.deep.equal({ at: new Date(mockDate) });
 		});
 
-		it('should return a query with $lt when previous is provided', () => {
+		it('should return a position before the time when previous is provided', () => {
 			const result = mountCursorQuery({ previous: mockDate.toString() });
-			expect(result.query).to.deep.equal({ $lt: new Date(mockDate) });
+			expect(result.cursor).to.deep.equal({ at: new Date(mockDate), before: true });
 		});
 
-		it('should return a query with $gt and sort when neither next nor previous is provided', () => {
+		it('should read the _id of a compound cursor, also an empty one', () => {
+			expect(mountCursorQuery({ next: `${mockDate}_abc`, count: 10 }).cursor).to.deep.equal({ at: new Date(mockDate), id: 'abc' });
+			expect(mountCursorQuery({ previous: `${mockDate}_`, count: 10 }).cursor).to.deep.equal({
+				at: new Date(mockDate),
+				id: '',
+				before: true,
+			});
+		});
+
+		it('should reject a compound cursor without a valid time', () => {
+			expect(() => mountCursorQuery({ next: 'abc_def', count: 10 })).to.throw(Error, 'Invalid Date');
+		});
+
+		it('should return the start of time and ascending sort when neither next nor previous is provided', () => {
 			const result = mountCursorQuery({ count: 10 });
-			expect(result.query).to.deep.equal({ $gt: new Date(0) });
-			expect(result.options).to.deep.equal({ sort: { _updatedAt: 1 } });
+			expect(result.cursor).to.deep.equal({ at: new Date(0) });
+			expect(result.options).to.deep.equal({ sort: { _updatedAt: 1, _id: 1 } });
 		});
 
-		it('should return a query with $gt and ascending sort when next is provided', () => {
+		it('should return ascending sort when next is provided', () => {
 			const result = mountCursorQuery({ next: mockDate.toString(), count: 10 });
-			expect(result.query).to.deep.equal({ $gt: new Date(mockDate) });
-			expect(result.options).to.deep.equal({ sort: { _updatedAt: 1 }, limit: 10 + 1 });
+			expect(result.options).to.deep.equal({ sort: { _updatedAt: 1, _id: 1 }, limit: 10 + 1 });
 		});
 
-		it('should return a query with $gt and descending sort when previous is provided', () => {
+		it('should return descending sort when previous is provided', () => {
 			const result = mountCursorQuery({ previous: mockDate.toString(), count: 10 });
-			expect(result.query).to.deep.equal({ $lt: new Date(mockDate) });
-			expect(result.options).to.deep.equal({ sort: { _updatedAt: -1 }, limit: 10 + 1 });
+			expect(result.options).to.deep.equal({ sort: { _updatedAt: -1, _id: -1 }, limit: 10 + 1 });
+		});
+
+		it('should sort DELETED pages by deletion time', () => {
+			const result = mountCursorQuery({ next: mockDate.toString(), count: 10, type: 'DELETED' });
+			expect(result.options).to.deep.equal({ sort: { _deletedAt: 1, _id: 1 }, limit: 10 + 1 });
 		});
 	});
 
@@ -113,6 +132,15 @@ describe('messages', () => {
 
 			const result = mountCursorFromMessage(message, 'DELETED');
 			expect(result).to.equal(`${message._deletedAt.getTime()}`);
+		});
+
+		it('should add the _id for a compound cursor', () => {
+			const message: Pick<IMessage, '_id' | '_updatedAt'> = {
+				_id: 'abc',
+				_updatedAt: new Date('2024-01-01T00:00:00Z'),
+			};
+
+			expect(mountCursorFromMessage(message, 'UPDATED', true)).to.equal(`${message._updatedAt.getTime()}_abc`);
 		});
 
 		it('should throw an error if DELETED type and _deletedAt is not present', () => {
@@ -273,13 +301,13 @@ describe('messages', () => {
 			const rid = 'roomId';
 			const count = 10;
 			const messages = [{ _id: 'msg1', _updatedAt: new Date('2024-01-01T00:00:00Z') }];
-			messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves(messages) });
+			messagesMock.findForUpdatesFromCursor.returns({ toArray: sinon.stub().resolves(messages) });
 
 			const result = await handleCursorPagination('UPDATED', rid, count);
 
-			expect(messagesMock.findForUpdates.calledOnce).to.be.true;
+			expect(messagesMock.findForUpdatesFromCursor.calledOnce).to.be.true;
 			// the cursor path has no `ts` bound to apply — it paginates on `_updatedAt` alone
-			sinon.assert.calledWith(messagesMock.findForUpdates, rid, { updatedAt: { $gt: new Date(0) } }, { sort: { _updatedAt: 1 } });
+			sinon.assert.calledWith(messagesMock.findForUpdatesFromCursor, rid, { at: new Date(0) }, { sort: { _updatedAt: 1, _id: 1 } });
 			expect(result.updated).to.deep.equal(messages);
 			expect(result.cursor).to.have.keys(['next', 'previous']);
 		});
@@ -288,11 +316,11 @@ describe('messages', () => {
 			const rid = 'roomId';
 			const count = 10;
 			const messages = [{ _id: 'msg1', _deletedAt: new Date() }];
-			messagesMock.trashFind.returns({ toArray: sinon.stub().resolves(messages) });
+			messagesMock.trashFindDeletedFromCursor.returns({ toArray: sinon.stub().resolves(messages) });
 
 			const result = await handleCursorPagination('DELETED', rid, count);
 
-			expect(messagesMock.trashFind.calledOnce).to.be.true;
+			expect(messagesMock.trashFindDeletedFromCursor.calledOnce).to.be.true;
 			expect(result.deleted).to.deep.equal(messages);
 			expect(result.cursor).to.have.keys(['next', 'previous']);
 		});
@@ -300,12 +328,136 @@ describe('messages', () => {
 		it('should handle empty response correctly', async () => {
 			const rid = 'roomId';
 			const count = 10;
-			messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
+			messagesMock.findForUpdatesFromCursor.returns({ toArray: sinon.stub().resolves([]) });
 
 			const result = await handleCursorPagination('UPDATED', rid, count);
 
 			expect(result.updated).to.deep.equal([]);
 			expect(result.cursor).to.deep.equal({ next: null, previous: null });
+		});
+	});
+
+	describe('handleCursorPagination against an in-memory room', () => {
+		type Row = { _id: string; _updatedAt: Date; _deletedAt?: Date };
+		type Position = { at: Date; id?: string; before?: boolean };
+
+		const room: { rows: Row[] } = { rows: [] };
+
+		const valueOf = (value: unknown) => (value instanceof Date ? value.getTime() : value);
+		const compare = (a: unknown, b: unknown) => {
+			const [x, y] = [valueOf(a), valueOf(b)] as [number | string, number | string];
+			if (x === y) return 0;
+			return x < y ? -1 : 1;
+		};
+
+		// Applies a page position with the meaning that the model methods document, then the sort and limit of the caller.
+		const pageOf = (field: '_updatedAt' | '_deletedAt', { at, id, before }: Position, options: FindOptions<IMessage>) => {
+			const direction = before ? -1 : 1;
+			const selected = room.rows.filter((row) => {
+				const byTime = compare(row[field], at) * direction;
+				return id === undefined || byTime !== 0 ? byTime > 0 : compare(row._id, id) * direction > 0;
+			});
+			const sort = Object.entries(options.sort as Record<string, 1 | -1>);
+			selected.sort((a, b) => {
+				for (const [key, order] of sort) {
+					const byKey = compare(a[key as keyof Row], b[key as keyof Row]) * order;
+					if (byKey) return byKey;
+				}
+				return 0;
+			});
+			return { toArray: async () => selected.slice(0, options.limit) };
+		};
+
+		const positionOf = (condition: { $gt?: Date; $lt?: Date }): Position =>
+			condition.$lt ? { at: condition.$lt, before: true } : { at: condition.$gt as Date };
+
+		before(() => {
+			mockModel('Messages', messagesMock);
+		});
+
+		beforeEach(() => {
+			messagesMock.findForUpdates.callsFake((_rid, { updatedAt }, options) => pageOf('_updatedAt', positionOf(updatedAt), options));
+			messagesMock.trashFind.callsFake(({ _deletedAt }, options) => pageOf('_deletedAt', positionOf(_deletedAt), options));
+			messagesMock.findForUpdatesFromCursor.callsFake((_rid, position, options) => pageOf('_updatedAt', position, options));
+			messagesMock.trashFindDeletedFromCursor.callsFake((_rid, position, options) => pageOf('_deletedAt', position, options));
+		});
+
+		afterEach(() => {
+			for (const stub of Object.values(messagesMock)) stub.reset();
+		});
+
+		const readAll = async (type: 'UPDATED' | 'DELETED', start: { next: string } | { previous: string }, count: number) => {
+			const ids: string[] = [];
+			const cursors: string[] = [];
+			let position = start;
+			for (let page = 0; page < 50; page++) {
+				const result = await handleCursorPagination(
+					type,
+					'roomId',
+					count,
+					'next' in position ? position.next : undefined,
+					'previous' in position ? position.previous : undefined,
+				);
+				ids.push(...(type === 'UPDATED' ? result.updated : result.deleted).map(({ _id }: IMessage) => _id));
+				const cursor = 'next' in position ? result.cursor.next : result.cursor.previous;
+				if (!cursor) return { ids, cursors };
+				cursors.push(cursor);
+				position = 'next' in position ? { next: cursor } : { previous: cursor };
+			}
+			throw new Error('the paging did not end');
+		};
+
+		const sameMillisecond = (count: number) =>
+			Array.from({ length: count }, (_, i) => ({
+				_id: `m${String(i).padStart(2, '0')}`,
+				_updatedAt: new Date(1000),
+				_deletedAt: new Date(1000),
+			}));
+
+		for (const type of ['UPDATED', 'DELETED'] as const) {
+			it(`pages forward through ${type} records that share one millisecond with a compound cursor`, async () => {
+				room.rows = sameMillisecond(25);
+
+				const { ids, cursors } = await readAll(type, { next: '1000_' }, 10);
+
+				expect(ids).to.deep.equal(room.rows.map(({ _id }) => _id));
+				expect(cursors).to.deep.equal(['1000_m09', '1000_m19']);
+			});
+
+			it(`pages backward through ${type} records that share one millisecond with a compound cursor`, async () => {
+				room.rows = sameMillisecond(25);
+
+				const { ids, cursors } = await readAll(type, { previous: '2000_' }, 10);
+
+				expect(ids).to.deep.equal(room.rows.map(({ _id }) => _id).reverse());
+				expect(cursors).to.deep.equal(['1000_m15', '1000_m05']);
+			});
+		}
+
+		it('keeps the time-only rules and cursors for a bare cursor', async () => {
+			room.rows = Array.from({ length: 25 }, (_, i) => ({ _id: `m${i}`, _updatedAt: new Date(1000 + i) }));
+
+			const forward = await readAll('UPDATED', { next: '999' }, 10);
+			const backward = await readAll('UPDATED', { previous: '2000' }, 10);
+
+			expect(forward.ids).to.deep.equal(room.rows.map(({ _id }) => _id));
+			expect(forward.cursors).to.deep.equal(['1009', '1019']);
+			expect(backward.ids).to.deep.equal(room.rows.map(({ _id }) => _id).reverse());
+			expect(backward.cursors).to.deep.equal(['1015', '1005']);
+		});
+
+		it('orders DELETED pages by deletion time, also when the last updates are in the other order', async () => {
+			room.rows = Array.from({ length: 15 }, (_, i) => ({
+				_id: `d${String(i).padStart(2, '0')}`,
+				_updatedAt: new Date(5000 - i),
+				_deletedAt: new Date(1000 + i),
+			}));
+
+			const bare = await readAll('DELETED', { next: '0' }, 10);
+			const compound = await readAll('DELETED', { next: '0_' }, 10);
+
+			expect(bare.ids).to.deep.equal(room.rows.map(({ _id }) => _id));
+			expect(compound.ids).to.deep.equal(room.rows.map(({ _id }) => _id));
 		});
 	});
 

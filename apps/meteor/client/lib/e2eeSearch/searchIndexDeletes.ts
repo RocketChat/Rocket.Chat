@@ -20,7 +20,7 @@ type Dependencies = {
 	findMessage: (id: string) => IMessage | undefined;
 };
 
-/** Applies a bulk delete to the local search index. A message that kept its text but lost its files is indexed again. */
+/** Applies a bulk delete to the local search index. A message that kept its text but lost its files is indexed again, without its file names. */
 export const applyDeleteMessageBulkToSearchIndex = async (
 	{ ids = [], filesOnly }: DeleteMessageBulkEvent,
 	{ writer, findMessage }: Dependencies,
@@ -32,17 +32,11 @@ export const applyDeleteMessageBulkToSearchIndex = async (
 		return;
 	}
 
-	const notLoaded: string[] = [];
+	// The old documents hold the removed file names: they go also when the writer does not index the message again.
+	const removing = writer.remove(ids, { deleted: false });
 	for (const id of ids) {
 		const message = findMessage(id);
-		if (message && toSearchDoc(message)) {
-			writer.index(message);
-		} else {
-			notLoaded.push(id);
-		}
+		if (message && toSearchDoc(message)) writer.index(message);
 	}
-
-	if (notLoaded.length) {
-		await writer.remove(notLoaded, { deleted: false });
-	}
+	await removing;
 };
