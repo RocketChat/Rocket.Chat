@@ -13,6 +13,13 @@ const appRoot = (activeModules: LicenseModule[]) =>
 		.build();
 
 describe('ComposerXMPPOff (configuration-and-lifecycle R16)', () => {
+	it('gives no reason until the license is known', async () => {
+		render(<ComposerXMPPOff />, { wrapper: appRoot(['federation']) });
+
+		expect(screen.queryByText('turned-off')).not.toBeInTheDocument();
+		expect(await screen.findByText('not-licensed')).toBeInTheDocument();
+	});
+
 	it('gives the license as the reason when it lacks the module, even with `federation`', async () => {
 		render(<ComposerXMPPOff />, { wrapper: appRoot(['federation']) });
 
