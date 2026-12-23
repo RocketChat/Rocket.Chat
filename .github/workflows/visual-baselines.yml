@@ -76,7 +76,7 @@ jobs:
         env:
           STORYBOOK_DISABLE_TELEMETRY: 1
 
-      # Into an empty folder: updating keeps the snapshots of removed stories and the ones that barely changed.
+      # Into an empty folder: updating keeps the snapshots of removed stories.
       - name: Render baselines
         if: steps.previous.outputs.sha == ''
         run: |

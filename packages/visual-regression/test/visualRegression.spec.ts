@@ -94,6 +94,11 @@ for (const story of stories as any[]) {
 			return;
 		}
 
+		// Over an existing baseline, Playwright writes the last screenshot even if the page never settled.
+		if (isUpdating) {
+			fs.rmSync(testInfo.snapshotPath(snapshotName), { force: true });
+		}
+
 		try {
 			await expect(page).toHaveScreenshot([snapshotName], screenshotOptions);
 		} catch (error) {
