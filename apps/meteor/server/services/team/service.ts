@@ -899,6 +899,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		);
 	}
 
+	/** Removes a user from the teams that LDAP sync no longer grants them. */
 	async removeMemberFromTeams(userId: string, teamIds: Array<string>): Promise<void> {
 		await Promise.all(
 			teamIds.map(async (teamId) => {
@@ -909,7 +910,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 					return;
 				}
 
-				await removeUserFromRoom(team.roomId, user);
+				await removeUserFromRoom(team.roomId, user, { automatic: true });
 			}),
 		);
 	}

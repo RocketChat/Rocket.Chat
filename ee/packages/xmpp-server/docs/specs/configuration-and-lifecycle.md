@@ -13,6 +13,7 @@ code:
     apps/meteor/server/services/messages/service.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.ts,
+    apps/meteor/server/lib/rooms/removeUserFromRoom.ts,
     apps/meteor/server/lib/messages/processWebhookMessage.ts,
     apps/meteor/server/lib/messages/updateMessage.ts,
     apps/meteor/server/lib/messaging/pins/pinMessage.ts,
@@ -38,6 +39,9 @@ tests:
     apps/meteor/server/lib/messages/updateMessage.test.ts,
     apps/meteor/server/lib/messaging/pins/pinMessage.test.ts,
     apps/meteor/server/meteor-methods/messages/createDiscussion.test.ts,
+    apps/meteor/server/lib/rooms/removeUserFromRoom.test.ts,
+    apps/meteor/server/services/team/service.test.ts,
+    apps/meteor/ee/server/lib/ldap/EEManager.test.ts,
     apps/meteor/client/cachedStores/PublicSettingsCachedStore.spec.ts,
     apps/meteor/client/views/room/composer/ComposerContainer.spec.tsx,
     apps/meteor/client/views/room/composer/ComposerXMPPOff.spec.tsx,
@@ -116,10 +120,13 @@ under load.
   seconds, except when a V2 license is added, which Rocket.Chat does not announce to clients. A
   message posted before the room became read-only and not sent stays unsent. What a remote user
   sends is still accepted, since the server can run for up to a minute after the license is lost
-  (R15) and a peer does not send a refused message again. Banning is not refused, on purpose: it
-  is a safety action, and in a hosted room the ban applies once XMPP is on again ([hosted-muc
-  R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not make the rooms
-  read-only.
+  (R15) and a peer does not send a refused message again. Losing access always takes effect, even
+  while XMPP is off: a user whom LDAP channel or team sync removes is removed at once, and once
+  XMPP is on again is neither an occupant of the hosted room nor rejoined to the remote one
+  ([remote-muc R4](remote-muc.md)). Banning is not refused either: it is a security action that
+  lets an administrator remove someone urgently, and in a hosted room the ban applies once XMPP is
+  on again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not
+  make the rooms read-only.
 
 **Microservice**
 
