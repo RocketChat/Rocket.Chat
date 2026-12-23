@@ -37,7 +37,7 @@ describe('Messages in XMPP rooms while XMPP is off (configuration-and-lifecycle 
 		expect(() => FederationActions.throwIfXMPPRoomIsReadOnly(xmppRoom)).to.throw('error-xmpp-federation-disabled');
 	});
 
-	it('accepts what a remote user sent, since Rocket.Chat may still be loading its license', () => {
+	it('accepts what a remote user sent, since the service may still deliver after XMPP goes off', () => {
 		given(false);
 		const remote = createFakeUser({ xmppFederation: { version: 1, jid: 'bob@xmpp.example', origin: 'xmpp.example' } });
 		expect(() => FederationActions.throwIfXMPPRoomIsReadOnly(xmppRoom, remote)).to.not.throw();
