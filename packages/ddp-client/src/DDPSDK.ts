@@ -1,7 +1,7 @@
 import { RestClient } from '@rocket.chat/api-client';
 
 import { ClientStreamImpl, ConnectionLostError } from './ClientStream';
-import { AUTH_PROTOCOL_PREFIX, COMPACT_WIRE_PROTOCOL, HANDSHAKE_LOGIN_ID } from './compactWire';
+import { COMPACT_WIRE_PROTOCOL, HANDSHAKE_LOGIN_ID, toAuthProtocol } from './compactWire';
 import type { Connection, WebSocketConstructor } from './Connection';
 import { ConnectionImpl } from './Connection';
 import { DDPDispatcher } from './DDPDispatcher';
@@ -260,7 +260,7 @@ export class DDPSDK implements SDK {
 				return undefined;
 			}
 			handshakeToken = account.user?.token ?? getHandshakeToken?.();
-			return [COMPACT_WIRE_PROTOCOL, ...(handshakeToken ? [`${AUTH_PROTOCOL_PREFIX}${handshakeToken}`] : [])];
+			return [COMPACT_WIRE_PROTOCOL, ...(handshakeToken ? [toAuthProtocol(handshakeToken)] : [])];
 		};
 
 		const connection = ConnectionImpl.create(url, WebSocketImpl, ddp, { retryCount, retryTime }, getProtocols);

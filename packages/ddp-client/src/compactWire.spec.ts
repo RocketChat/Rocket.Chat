@@ -1,4 +1,4 @@
-import { OP, fromCompact, toCompact } from './compactWire';
+import { AUTH_PROTOCOL_PREFIX, OP, fromAuthProtocol, fromCompact, toAuthProtocol, toCompact } from './compactWire';
 
 describe('compact wire', () => {
 	it.each([
@@ -35,4 +35,23 @@ describe('compact wire', () => {
 		expect(() => fromCompact({ msg: 'ping' })).toThrow();
 		expect(() => fromCompact([99])).toThrow();
 	});
+});
+
+describe('handshake token', () => {
+	// An HTTP token: what a subprotocol may hold.
+	const tchar = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+
+	it.each(['tnaaWuCmBx7Ku+ho29+pJfhWwrs9kQ+TyzlHnGTKIh4=', 'a/b=c d', 'ção', 'x'])('carries %p in a valid subprotocol', (token) => {
+		const protocol = toAuthProtocol(token);
+
+		expect(protocol).toMatch(tchar);
+		expect(fromAuthProtocol(protocol)).toBe(token);
+	});
+
+	it.each(['rc-ddp.2', AUTH_PROTOCOL_PREFIX, `${AUTH_PROTOCOL_PREFIX}%%%`, `${AUTH_PROTOCOL_PREFIX}_w`])(
+		'reads no token from %p',
+		(protocol) => {
+			expect(fromAuthProtocol(protocol)).toBeUndefined();
+		},
+	);
 });

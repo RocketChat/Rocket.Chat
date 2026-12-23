@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import type { IncomingMessage } from 'http';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { toAuthProtocol } from '@rocket.chat/ddp-client';
 import ejson from 'ejson';
 import WebSocket from 'ws';
 
@@ -379,15 +380,15 @@ describe('Session', () => {
 				calls.push(`sub:${packet.name}`);
 			});
 
-			new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2, rc-auth.secret-token'));
+			new Session(server, lifecycle, ws, false, compactRequest(`rc-ddp.2, ${toAuthProtocol('secret+to/ken=')}`));
 			receive(ws, JSON.stringify([11, 's1', 'stream-notify-user', ['u/message', { useCollection: false, args: [] }]]));
 			await jest.runAllTimersAsync();
 
-			expect(calls).toEqual(['login:[{"resume":"secret-token"}]', 'sub:stream-notify-user']);
+			expect(calls).toEqual(['login:[{"resume":"secret+to/ken="}]', 'sub:stream-notify-user']);
 		});
 
 		it('keeps the handshake token out of the connection headers', () => {
-			const session = new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2, rc-auth.secret-token'));
+			const session = new Session(server, lifecycle, ws, false, compactRequest(`rc-ddp.2, ${toAuthProtocol('secret+to/ken=')}`));
 
 			expect(session.connection.httpHeaders).toEqual({ 'user-agent': 'jest', 'sec-websocket-protocol': 'rc-ddp.2' });
 		});

@@ -4,6 +4,28 @@ export const COMPACT_WIRE_PROTOCOL = 'rc-ddp.2';
 /** Prefix of the subprotocol entry that carries a resume token, so the session is logged in before its first frame. */
 export const AUTH_PROTOCOL_PREFIX = 'rc-auth.';
 
+/**
+ * The subprotocol entry that carries `token`. A subprotocol only takes HTTP token characters, which a login token may not
+ * be limited to, so the token travels as base64url.
+ */
+export const toAuthProtocol = (token: string): string => {
+	const utf8 = encodeURIComponent(token).replace(/%([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+	return `${AUTH_PROTOCOL_PREFIX}${btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+};
+
+/** The token an entry made by `toAuthProtocol` carries, or `undefined` for anything else. */
+export const fromAuthProtocol = (protocol: string): string | undefined => {
+	if (!protocol.startsWith(AUTH_PROTOCOL_PREFIX)) {
+		return undefined;
+	}
+	try {
+		const utf8 = atob(protocol.slice(AUTH_PROTOCOL_PREFIX.length).replace(/-/g, '+').replace(/_/g, '/'));
+		return decodeURIComponent(Array.from(utf8, (char) => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`).join('')) || undefined;
+	} catch {
+		return undefined;
+	}
+};
+
 /** Id of the result answering the login the server makes from the handshake's token. */
 export const HANDSHAKE_LOGIN_ID = 'rc-auth';
 
