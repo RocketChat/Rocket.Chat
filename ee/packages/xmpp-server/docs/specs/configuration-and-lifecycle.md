@@ -13,6 +13,7 @@ code:
     apps/meteor/server/services/messages/service.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.ts,
+    apps/meteor/server/lib/messages/processWebhookMessage.ts,
     apps/meteor/server/lib/messages/updateMessage.ts,
     apps/meteor/server/lib/messaging/pins/pinMessage.ts,
     apps/meteor/server/meteor-methods/messages/createDiscussion.ts,
@@ -33,6 +34,7 @@ tests:
     apps/meteor/server/services/room/hooks/BeforeFederationActions.test.ts,
     apps/meteor/server/services/messages/service.test.ts,
     apps/meteor/server/lib/messages/deleteMessage.test.ts,
+    apps/meteor/server/lib/messages/processWebhookMessage.test.ts,
     apps/meteor/server/lib/messages/updateMessage.test.ts,
     apps/meteor/server/lib/messaging/pins/pinMessage.test.ts,
     apps/meteor/server/meteor-methods/messages/createDiscussion.test.ts,
@@ -106,7 +108,8 @@ under load.
   over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting, editing,
   pinning, reacting, deleting a message, starting a discussion, leaving, removing a member, and
   changing the name or topic are refused with `error-xmpp-federation-disabled`. A refused edit
-  or unpin saves nothing in the message history. A notice takes
+  or unpin saves nothing in the message history. A webhook that posts to several rooms sends to
+  none of them when one is refused, unless it asks for a response per room. A notice takes
   the place of the message box and says whether the license or the setting is the reason; a
   missing or malformed domain shows no notice, only the refusal. The room is writable again once
   XMPP is on. A client follows a license change on its next load, and an open one within
