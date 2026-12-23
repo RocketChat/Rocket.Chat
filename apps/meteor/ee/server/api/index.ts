@@ -11,6 +11,7 @@ import './engagementDashboard';
 import './audit';
 import './abac';
 import './contacts';
+import './dcs';
 import './exchange';
 import './mcp';
 import './videoConferenceCallConfig';

@@ -585,6 +585,21 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
+	setAlertForRoomIdExcludingUserIds(
+		roomId: IRoom['_id'],
+		userIds: IUser['_id'][],
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document> {
+		return this.updateMany(
+			{ 'rid': roomId, 'u._id': { $nin: userIds }, 'ignored': { $ne: senderId }, 'alert': { $ne: true } },
+			{ $set: { alert: true } },
+		);
+	}
+
+	setOpenForRoomIdExcludingUserIds(roomId: IRoom['_id'], userIds: IUser['_id'][]): Promise<UpdateResult | Document> {
+		return this.updateMany({ 'rid': roomId, 'u._id': { $nin: userIds }, 'open': { $ne: true } }, { $set: { open: true } });
+	}
+
 	setOpenForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,

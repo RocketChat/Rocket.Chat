@@ -18,8 +18,9 @@ const modelsMock = {
 		incUserMentionsAndUnreadForRoomIdAndUserIds: sinon.stub(),
 		incGroupMentionsAndUnreadForRoomIdExcludingUserIds: sinon.stub(),
 		incUnreadForRoomIdExcludingUserIds: sinon.stub(),
-		setAlertForRoomIdExcludingUserId: sinon.stub(),
-		setOpenForRoomIdExcludingUserId: sinon.stub(),
+		setAlertForRoomIdExcludingUserIds: sinon.stub(),
+		setOpenForRoomIdExcludingUserIds: sinon.stub(),
+		findByRoomId: sinon.stub(),
 		setAsReadByRoomIdAndUserId: sinon.stub(),
 	},
 };
@@ -88,8 +89,8 @@ describe('notifyUsersOnMessage', () => {
 		it('should mark the room unread for its members and read for the sender', async () => {
 			await sendToThreadAndRoom();
 
-			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.calledWith(room._id, sender._id)).to.be.true;
-			expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserId.calledWith(room._id, sender._id)).to.be.true;
+			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserIds.calledWith(room._id, [sender._id], sender._id)).to.be.true;
+			expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserIds.calledWith(room._id, [sender._id])).to.be.true;
 			expect(modelsMock.Subscriptions.setAsReadByRoomIdAndUserId.calledWith(room._id, sender._id)).to.be.true;
 		});
 
@@ -158,7 +159,7 @@ describe('notifyUsersOnMessage', () => {
 			expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.called).to.be.false;
 			const [, excludedUserIds] = modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.firstCall.args;
 			expect(excludedUserIds).to.include.members(['mentionedId']);
-			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.calledWith(room._id, sender._id)).to.be.true;
+			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserIds.calledWith(room._id, [sender._id], sender._id)).to.be.true;
 		});
 
 		it('should count a user mention in the room when the thread message no longer exists', async () => {
@@ -206,8 +207,8 @@ describe('notifyUsersOnMessage', () => {
 	it('should not touch room subscriptions for a reply sent only to the thread', async () => {
 		await send({ tmid: parentMessage._id });
 
-		expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.called).to.be.false;
-		expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserId.called).to.be.false;
+		expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserIds.called).to.be.false;
+		expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserIds.called).to.be.false;
 		expect(modelsMock.Subscriptions.setAsReadByRoomIdAndUserId.called).to.be.false;
 		expect(modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.called).to.be.false;
 		expect(modelsMock.Messages.findOneById.called).to.be.false;
@@ -255,5 +256,20 @@ describe('notifyUsersOnMessage', () => {
 		const [, mentionedUserIds, , unreadInc] = modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args;
 		expect(mentionedUserIds).to.have.members(['mentionedId']);
 		expect(unreadInc).to.equal(1);
+	});
+
+	it('should give members not cleared for a labeled message no alert, mention or unread count', async () => {
+		modelsMock.Subscriptions.findByRoomId.returns(cursor([{ u: { _id: sender._id } }, { u: { _id: 'unclearedId' } }]));
+
+		await send({
+			securityLabel: { policyId: '2.999.1', classification: 4, categories: [] },
+			mentions: [{ _id: 'unclearedId', username: 'uncleared', type: 'user' }],
+		});
+
+		expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.called).to.be.false;
+		const [, excludedFromUnread] = modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.firstCall.args;
+		expect(excludedFromUnread).to.include.members([sender._id, 'unclearedId']);
+		expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserIds.calledWith(room._id, [sender._id, 'unclearedId'], sender._id)).to.be
+			.true;
 	});
 });

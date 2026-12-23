@@ -4,6 +4,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, readSecondaryPreferred, Subscriptions, Users } from '@rocket.chat/models';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
+import { getReaderAccess, prepareMessagesForReader } from '../../lib/messages/securityLabels';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
 import type { IRawSearchResult } from '../../lib/search/model/ISearchResult';
 import { settings } from '../../settings';
@@ -79,13 +80,17 @@ export const messageSearch = async function (
 		};
 	}
 
+	Object.assign(query, Messages.readableBy(await getReaderAccess(userId)));
+
 	try {
+		const docs = await Messages.find(query, {
+			readPreference: readSecondaryPreferred(),
+			...options,
+		}).toArray();
+
 		return {
 			message: {
-				docs: await Messages.find(query, {
-					readPreference: readSecondaryPreferred(),
-					...options,
-				}).toArray(),
+				docs: await prepareMessagesForReader(docs, userId),
 			},
 		};
 	} catch (error) {

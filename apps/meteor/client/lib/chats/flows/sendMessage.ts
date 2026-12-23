@@ -9,6 +9,7 @@ import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { messagesBeingUpserted } from '../../RoomHistoryManager';
 import { sdk } from '../../SDKClient';
+import { selectedSecurityLabels } from '../../securityLabels/selectedSecurityLabels';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getUserId, getUser } from '../../user';
@@ -93,6 +94,10 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	}
 
 	chat.composer?.clear();
+	const securityLabel = selectedSecurityLabels.get(message.rid);
+	if (securityLabel) {
+		message.securityLabel = securityLabel;
+	}
 	await runOptimisticSendMessage(message);
 
 	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });

@@ -9,12 +9,14 @@ const ClassificationBanner = () => {
 	const { t } = useTranslation();
 	const room = useRoom();
 	const bannersEnabled = useSetting('ABAC_Classification_Banners_Enabled', false);
+	const securityLabelsEnabled = useSetting('DCS_Enabled', false);
+	const enabled = bannersEnabled || (securityLabelsEnabled && !!room.defaultSecurityLabel);
 	const { data: banner } = useRoomAbacInfo(room._id, room.abacAttributes, {
-		enabled: bannersEnabled,
+		enabled,
 		select: (data) => data.classificationBanner,
 	});
 
-	if (!bannersEnabled || !banner) {
+	if (!enabled || !banner) {
 		return null;
 	}
 

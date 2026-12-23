@@ -21,6 +21,7 @@ import {
 	useMessageListFormatDateAndTime,
 	useMessageListFormatTime,
 } from './list/MessageListContext';
+import SecurityMarkingTag from './SecurityMarkingTag';
 import StatusIndicators from './StatusIndicators';
 
 export type MessageHeaderProps = {
@@ -65,6 +66,7 @@ const MessageHeader = ({ message }: MessageHeaderProps) => {
 			<MessageTimestamp id={`${message._id}-time`} title={formatDateAndTime(message.ts)}>
 				{formatTime(message.ts)}
 			</MessageTimestamp>
+			{message.securityMarking && <SecurityMarkingTag marking={message.securityMarking} />}
 			{message.private && <MessageStatusPrivateIndicator>{t('Only_you_can_see_this_message')}</MessageStatusPrivateIndicator>}
 			<StatusIndicators message={message} />
 		</FuselageMessageHeader>

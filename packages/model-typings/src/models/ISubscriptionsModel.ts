@@ -145,8 +145,14 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	): Promise<UpdateResult | Document>;
 
 	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], senderId: IUser['_id']): Promise<UpdateResult | Document>;
+	setAlertForRoomIdExcludingUserIds(
+		roomId: IRoom['_id'],
+		userIds: IUser['_id'][],
+		senderId: IUser['_id'],
+	): Promise<UpdateResult | Document>;
 
 	setOpenForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document>;
+	setOpenForRoomIdExcludingUserIds(roomId: IRoom['_id'], userIds: IUser['_id'][]): Promise<UpdateResult | Document>;
 
 	updateNameAndFnameByVisitorIds(visitorIds: string[], name: string): Promise<UpdateResult | Document>;
 

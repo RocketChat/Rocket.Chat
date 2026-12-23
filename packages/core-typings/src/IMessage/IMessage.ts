@@ -6,7 +6,7 @@ import { ILivechatPrioritySchema } from '../ILivechatPriority';
 import type { ILivechatVisitor } from '../ILivechatVisitor';
 import { IOmnichannelServiceLevelAgreementsSchema } from '../IOmnichannelServiceLevelAgreements';
 import { IRocketChatRecordSchema } from '../IRocketChatRecord';
-import { ISecurityLabelSchema } from '../ISecurityLabel';
+import { ISecurityAccessRequirementSchema, ISecurityLabelSchema, SecurityLabelDisplayMarkingSchema } from '../ISecurityLabel';
 import { IUserSchema, type IUser } from '../IUser';
 import { TimestampSchema } from '../utils';
 import { FilePropSchema } from './MessageAttachment/Files/FileProp';
@@ -297,6 +297,10 @@ export const IMessageSchema = z.object({
 	content: EncryptedContentSchema.optional(),
 
 	securityLabel: ISecurityLabelSchema.optional(),
+	// Derived from securityLabel when stored, so queries can match only what a reader may read
+	securityAccess: ISecurityAccessRequirementSchema.optional(),
+	// Set on the copy sent to a reader cleared for securityLabel
+	securityMarking: SecurityLabelDisplayMarkingSchema.optional(),
 
 	// Read receipts migration flag
 	receiptsArchived: z.boolean().optional(),

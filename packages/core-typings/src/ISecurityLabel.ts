@@ -80,3 +80,26 @@ export const SecurityLabelCatalogItemSchema = z.object({
 });
 
 export type SecurityLabelCatalogItem = z.infer<typeof SecurityLabelCatalogItemSchema>;
+
+/**
+ * What a reader must hold to read a labeled message, flattened so a database query can check it: the classification,
+ * every key in `required`, and at least one key of each `anyOf` group. Keys identify categories as
+ * `tagSetId|tagType|lacv`.
+ */
+export const ISecurityAccessRequirementSchema = z.object({
+	policyId: z.string(),
+	classification: z.number(),
+	required: z.array(z.string()),
+	anyOf: z.array(z.object({ keys: z.array(z.string()) })),
+});
+
+export type ISecurityAccessRequirement = z.infer<typeof ISecurityAccessRequirementSchema>;
+
+/**
+ * A reader's clearances flattened the same way, one entry per policy.
+ */
+export type ISecurityReaderAccess = {
+	policyId: string;
+	classifications: number[];
+	keys: string[];
+}[];

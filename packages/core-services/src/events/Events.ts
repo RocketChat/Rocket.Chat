@@ -167,7 +167,12 @@ export type EventSignatures = {
 	'video-conference.updated'(data: { callId: VideoConference['_id'] }): void;
 	/** A member of another server reacted in a federated conference: a passing moment, not a change to the conference. */
 	'video-conference.reaction'(data: { callId: VideoConference['_id']; uid: string; emoji: string; reactionId: string }): void;
-	'watch.messages'(data: { message: IMessage }): void;
+	// readers lists who may receive the message, when not everyone may; variants replace it for the users they list
+	'watch.messages'(data: {
+		message: IMessage;
+		readers?: IUser['_id'][];
+		variants?: { readers: IUser['_id'][]; message: IMessage }[];
+	}): void;
 	'watch.roles'(
 		data:
 			| { clientAction: Exclude<ClientAction, 'removed'>; role: IRole }
