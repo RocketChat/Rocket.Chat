@@ -55,7 +55,7 @@ test.describe.serial('files-management', () => {
 });
 
 test.describe('files-management with many files', () => {
-	const fileNames = Array.from({ length: 12 }, (_, index) => `file-${String(index + 1).padStart(2, '0')}.txt`);
+	const fileNames = Array.from({ length: 25 }, (_, index) => `file-${String(index + 1).padStart(2, '0')}.txt`);
 	let targetChannel: string;
 
 	test.beforeAll(async ({ api, request }) => {
@@ -76,7 +76,7 @@ test.describe('files-management with many files', () => {
 		await poHomeChannel.gotoChannel(targetChannel);
 		await poHomeChannel.roomToolbar.openMoreOptions();
 		await poHomeChannel.roomToolbar.menuItemFiles.click();
-		await expect(poHomeChannel.tabs.files.getFileByName('file-12.txt')).toBeVisible();
+		await expect(poHomeChannel.tabs.files.getFileByName('file-25.txt')).toBeVisible();
 		await expect(poHomeChannel.tabs.files.getFileByName('file-01.txt')).not.toBeVisible();
 
 		await expect(async () => {
