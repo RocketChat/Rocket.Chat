@@ -12,6 +12,7 @@ It is not built or run in CI: only its `typecheck` script is picked up by `yarn 
 | --- | --- | --- |
 | Component sweep | `src/Sweep.tsx`, `src/SweepRow.tsx`, `src/sweepCases.tsx` | Mounts every component exported by `@rocket.chat/fuselage` once, each inside an error boundary, and reports renders, throws, needs-context or empty |
 | Gallery | `src/Gallery.tsx`, `src/GalleryContent.tsx` | A hand-picked set of components with realistic props, to look at and press |
+| E2EE vectors | `src/E2EEVectors.tsx` | Whether the encrypted formats the web and mobile clients write can be read and written here, and how long each takes |
 
 Mock avatars are generated images embedded in `src/avatars.ts`; the lab makes no network request.
 
@@ -61,6 +62,7 @@ Dev switches are `EXPO_PUBLIC_*` variables read at bundle time:
 | --- | --- |
 | `EXPO_PUBLIC_SWEEP=1` | Open the component sweep instead of the home screen |
 | `EXPO_PUBLIC_SWEEP_SINK=<url>` | Where the sweep POSTs its results as JSON (set by `yarn sweep`) |
+| `EXPO_PUBLIC_E2EE=1` | Run the E2EE compatibility vectors of `@rocket.chat/ddp-client/e2ee` on the device, on `react-native-quick-crypto`, and show the results on screen |
 | `EXPO_PUBLIC_GALLERY_ONLY=Item,NavBar` | Show only the gallery cells whose name contains one of these |
 
 ## How the sweep works
