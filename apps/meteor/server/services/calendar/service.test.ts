@@ -362,6 +362,25 @@ describe('CalendarService', () => {
 			expect(uid).to.equal(fakeUserId);
 			expect(state.statusExpiresAt.getTime()).to.equal(t + 30 * 60 * 1000);
 		});
+		it('should end the busy state when the remaining event has already ended by recalculation time', async () => {
+			const t = Date.now();
+			CalendarEventMock.findOne.resolves({
+				_id: fakeEventId,
+				uid: fakeUserId,
+				startTime: new Date(t - 60 * 1000),
+				endTime: new Date(t + 120 * 60 * 1000),
+				busy: true,
+			});
+			CalendarEventMock.findOverlappingEvents.returns({
+				next: sinon.stub().resolves(null),
+				toArray: sinon.stub().resolves([{ _id: 'remaining', endTime: new Date(t - 1000) }]),
+			});
+
+						await service.update(fakeEventId, { busy: false });
+
+						sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.notCalled(PresenceMock.setActiveState);
+		});
 	});
 
 	describe('#delete', () => {
@@ -906,7 +925,7 @@ describe('CalendarService', () => {
 		});
 
 		it('sets the claim after an upsert-only pass when an event is in progress', async () => {
-			CalendarEventMock.findOverlappingEvents.returns({ toArray: sinon.stub().resolves([inProgress(fakeEndTime)]) });
+			CalendarEventMock.findOverlappingEvents.returns({ toArray: sinon.stub().resolves([inProgress(new Date(Date.now() + 60 * 60 * 1000))]) });
 
 			await service.refreshBusyPresence(fakeUserId);
 
@@ -914,9 +933,9 @@ describe('CalendarService', () => {
 		});
 
 		it('expires the claim at the latest end time among the events in progress', async () => {
-			const later = new Date('2025-01-01T12:30:00Z');
+			const later = new Date(Date.now() + 90 * 60 * 1000);
 			CalendarEventMock.findOverlappingEvents.returns({
-				toArray: sinon.stub().resolves([inProgress(fakeEndTime), inProgress(later)]),
+				toArray: sinon.stub().resolves([inProgress(new Date(Date.now() + 60 * 60 * 1000)), inProgress(later)]),
 			});
 
 			await service.refreshBusyPresence(fakeUserId);
