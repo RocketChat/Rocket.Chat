@@ -188,7 +188,7 @@ describe('sendNotification', () => {
 			}),
 		).to.equal(true);
 		expect(subscription.receiver).to.deep.equal([receiver]);
-		expect(parseMessageTextPerUser.calledOnceWithExactly('raw message', message, receiver)).to.equal(true);
+		expect(parseMessageTextPerUser.calledOnceWithExactly('raw message', message, receiver, 0)).to.equal(true);
 	});
 
 	it('should throw when the receiver is not found', async () => {
