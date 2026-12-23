@@ -139,7 +139,12 @@ function replaceSnapshots(packageDir, archive) {
 			throw error;
 		}
 
-		fs.rmSync(previousDir, { recursive: true, force: true });
+		try {
+			fs.rmSync(previousDir, { recursive: true, force: true });
+		} catch (error) {
+			console.warn(`Warning: the old baselines could not be deleted from ${previousDir}: ${error.message}`);
+		}
+
 		return count;
 	} finally {
 		fs.rmSync(stagingDir, { recursive: true, force: true });
