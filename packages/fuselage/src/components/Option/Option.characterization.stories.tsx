@@ -2,21 +2,21 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0';
-import { Item, ItemContent, ItemTitle } from '../Item';
-import CheckOption from './CheckOption';
-import Option from './Option';
-import OptionAvatar from './OptionAvatar';
-import OptionColumn from './OptionColumn';
-import OptionContent from './OptionContent';
-import OptionDescription from './OptionDescription';
-import OptionDescriptionBlock from './OptionDescriptionBlock';
-import OptionHeader from './OptionHeader';
-import OptionIcon from './OptionIcon';
-import OptionInput from './OptionInput';
-import OptionMenu from './OptionMenu';
-import OptionSkeleton from './OptionSkeleton';
-import OptionTitle from './OptionTitle';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0.js';
+import { Item, ItemContent, ItemTitle } from '../Item/index.js';
+import CheckOption from './CheckOption.js';
+import Option from './Option.js';
+import OptionAvatar from './OptionAvatar.js';
+import OptionColumn from './OptionColumn.js';
+import OptionContent from './OptionContent.js';
+import OptionDescription from './OptionDescription.js';
+import OptionDescriptionBlock from './OptionDescriptionBlock.js';
+import OptionHeader from './OptionHeader.js';
+import OptionIcon from './OptionIcon.js';
+import OptionInput from './OptionInput.js';
+import OptionMenu from './OptionMenu.js';
+import OptionSkeleton from './OptionSkeleton.js';
+import OptionTitle from './OptionTitle.js';
 
 // G0 characterization of Option and its parts on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md. `li.rcx-option` and `.rcx-option__content` are located
@@ -404,13 +404,13 @@ export const ComputedStyles: Story = {
 		await expect(computed(byId(canvasElement, 'danger').querySelector('.rcx-option__icon') as HTMLElement, 'color')).toBe(color('danger'));
 
 		// A described option aligns its slots to the top
-		await expect(computed(byId(canvasElement, 'described'), 'align-items')).toBe('flex-start');
+		await expect(computed(byId(canvasElement, 'described'), 'align-items')).toBe('flow-start');
 		await expect(computed(byId(canvasElement, 'plain'), 'align-items')).toBe('center');
 
 		// An empty column and an empty input keep a 20px slot, the input at the end
 		await expect(byId(canvasElement, 'column').getBoundingClientRect().width).toBeGreaterThanOrEqual(20);
 		await expect(computed(byId(canvasElement, 'input'), 'min-width')).toBe('20px');
-		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flex-end');
+		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flow-end');
 
 		// The block description wraps in body type, in the description's color
 		const block = byId(canvasElement, 'description-block');

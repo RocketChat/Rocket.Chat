@@ -1,8 +1,8 @@
-import WidgetDraggableProvider from '../../components/Widget/WidgetDraggableProvider';
-import { useMediaCallInstance } from '../../context';
-import { useMediaCallView } from '../../context/MediaCallViewContext';
-import useRegisterView from '../../context/useRegisterView';
-import MediaCallWidgetViewRouter from './MediaCallWidgetViewRouter';
+import WidgetDraggableProvider from '../../components/Widget/WidgetDraggableProvider.js';
+import { useMediaCallInstance } from '../../context/index.js';
+import { useMediaCallView } from '../../context/MediaCallViewContext.js';
+import useRegisterView from '../../context/useRegisterView.js';
+import MediaCallWidgetViewRouter from './MediaCallWidgetViewRouter.js';
 
 const MediaCallWidget = () => {
 	const { targetWidgetVisibility } = useMediaCallInstance();

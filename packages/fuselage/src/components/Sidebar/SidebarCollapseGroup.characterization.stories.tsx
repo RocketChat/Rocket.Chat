@@ -12,11 +12,11 @@ import {
 	forcePseudo,
 	isJsdom,
 	shellClasses,
-} from '../../testing/g0';
-import { IconButton } from '../Button';
-import { SidebarCollapseGroup } from './SidebarCollapseGroup';
-import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
+} from '../../testing/g0.js';
+import { IconButton } from '../Button/index.js';
+import { SidebarCollapseGroup } from './SidebarCollapseGroup.js';
+import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu.js';
+import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem/index.js';
 
 // G0 characterization of SidebarCollapseGroup, SidebarGroupTitle and SidebarCollapseGroupMenu on their develop implementation.
 // A rewrite passes these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

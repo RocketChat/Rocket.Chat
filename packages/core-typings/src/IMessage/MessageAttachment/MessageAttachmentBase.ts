@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { JsonWebKeySchema, TimestampSchema } from '../../utils';
-import { RootSchema } from '../RootSchema';
+import { JsonWebKeySchema, TimestampSchema } from '../../utils.js';
+import { RootSchema } from '../RootSchema.js';
 
 export const MessageAttachmentBaseSchema = z.object({
 	id: z.string().optional(),

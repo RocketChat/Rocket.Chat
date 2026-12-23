@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 
-import type { PressEvents } from '../types/Attributes.contract';
-import type { WebPressAlias } from '../types/WebAttributes';
+import type { PressEvents } from '../types/Attributes.contract.js';
+import type { WebPressAlias } from '../types/WebAttributes.js';
 
 type WebPressHandlers<TElement extends Element> = {
 	onClick?: (event: MouseEvent<TElement>) => void;

@@ -1,4 +1,4 @@
-import { toggleSwitchParts } from './ToggleSwitch.frames';
+import { toggleSwitchParts } from './ToggleSwitch.frames.js';
 
 describe('toggleSwitchParts', () => {
 	it('draws an unchecked switch as a muted track with the thumb at the start', () => {

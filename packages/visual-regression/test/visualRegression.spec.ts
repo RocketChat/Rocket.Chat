@@ -30,6 +30,16 @@ for (const story of stories as any[]) {
 		const storybookRoot = page.locator('#storybook-root');
 		await storybookRoot.waitFor({ state: 'visible' });
 
+		// A video shows its first frame and duration only once its data has loaded.
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll('video')].every(
+				(video) =>
+					video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA ||
+					video.error ||
+					video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE,
+			),
+		);
+
 		await expect(page).toHaveScreenshot(`${story.id}.png`, {
 			fullPage: true,
 			animations: 'disabled',

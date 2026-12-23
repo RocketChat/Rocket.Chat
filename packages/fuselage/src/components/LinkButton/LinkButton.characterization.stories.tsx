@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation } from '../../testing/g0';
-import LinkButton from './LinkButton';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation } from '../../testing/g0.js';
+import LinkButton from './LinkButton.js';
 
 // G0 characterization of LinkButton on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebDivAttributes } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
-import { Skeleton } from '../Skeleton';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebDivAttributes } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
+import { Skeleton } from '../Skeleton/index.js';
 
 export type InputBoxSkeletonProps = WebDivAttributes;
 

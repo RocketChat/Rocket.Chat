@@ -1,6 +1,6 @@
 // `BaseRaw` participates in a circular import that leaves it uninitialized when this module is loaded
 // directly by jest. Only its constructor matters here, so it is stubbed out.
-jest.mock('./BaseRaw', () => ({
+jest.mock('./BaseRaw.js', () => ({
 	BaseRaw: class {
 		constructor(
 			public db: unknown,
@@ -13,7 +13,7 @@ jest.mock('./BaseRaw', () => ({
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 
 // oxlint-disable-next-line import-x/first -- must be registered before the module under test is loaded
-import { VideoConferenceRaw } from './VideoConference';
+import { VideoConferenceRaw } from './VideoConference.js';
 
 const member = { _id: 'user-1', username: 'user.one', name: 'User One', avatarETag: 'etag' };
 

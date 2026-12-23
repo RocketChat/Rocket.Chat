@@ -1,5 +1,5 @@
-import { Button, type ButtonProps } from '../../Button';
-import { MessageMetricsItem } from './MessageMetricsItem';
+import { Button, type ButtonProps } from '../../Button/index.js';
+import { MessageMetricsItem } from './MessageMetricsItem/index.js';
 
 export type MessageMetricsReplyProps = ButtonProps;
 

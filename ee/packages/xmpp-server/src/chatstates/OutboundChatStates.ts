@@ -1,6 +1,6 @@
-import { InvalidJidError } from '../errors';
-import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
-import type { ChatState } from '../xml/chatStates';
+import { InvalidJidError } from '../errors.js';
+import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize.js';
+import type { ChatState } from '../xml/chatStates.js';
 
 /** Who a local user's chat states go to: a DM partner, or a room they are a member of (chat-states R17). */
 export type ChatStateTarget = { kind: 'dm'; userJid: string; partnerJid: string } | { kind: 'room'; memberJid: string; roomJid: string };

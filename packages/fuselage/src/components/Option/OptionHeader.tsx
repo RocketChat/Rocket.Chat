@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
-import { ItemGroupHeader, ItemGroupTitle, type ItemGroupHeaderProps } from '../Item';
+import { cx } from '../../helpers/composeClassNames.js';
+import { ItemGroupHeader, ItemGroupTitle, type ItemGroupHeaderProps } from '../Item/index.js';
 
 export type OptionHeaderProps = {
 	children: ReactNode;

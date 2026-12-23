@@ -2,8 +2,8 @@ import { Box } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { memo } from 'react';
 
-import type { BlockProps } from '../utils/BlockProps';
-import { TaskCard } from './TaskCard';
+import type { BlockProps } from '../utils/BlockProps.js';
+import { TaskCard } from './TaskCard.js';
 
 export type TaskCardBlockProps = BlockProps<UiKit.TaskCardBlock>;
 

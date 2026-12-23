@@ -1,4 +1,4 @@
-import type { ContainerContract } from '../../types/Container.contract';
+import type { ContainerContract } from '../../types/Container.contract.js';
 
 export type GridItemContract = ContainerContract & {
 	xs?: 1 | 2 | 3 | 4;

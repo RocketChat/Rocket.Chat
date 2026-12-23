@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { cx } from '../../../helpers/composeClassNames';
-import { Icon } from '../../Icon';
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '../../Item';
-import type { MessageFileListItemContract } from './MessageMedia.contract';
-import { MessageFileListItemContext } from './MessageMediaContext';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { Icon } from '../../Icon/index.js';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '../../Item/index.js';
+import type { MessageFileListItemContract } from './MessageMedia.contract.js';
+import { MessageFileListItemContext } from './MessageMediaContext.js';
 
 export type MessageFileListItemProps = MessageFileListItemContract & {
 	className?: string;

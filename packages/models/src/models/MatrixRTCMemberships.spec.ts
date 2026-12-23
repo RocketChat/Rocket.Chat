@@ -1,6 +1,6 @@
 // `BaseRaw` participates in a circular import that leaves it uninitialized when this module is loaded
 // directly by jest. Only its constructor matters here, so it is stubbed out.
-jest.mock('./BaseRaw', () => ({
+jest.mock('./BaseRaw.js', () => ({
 	BaseRaw: class {
 		constructor(
 			public db: unknown,
@@ -10,7 +10,7 @@ jest.mock('./BaseRaw', () => ({
 }));
 
 // oxlint-disable-next-line import-x/first -- must be registered before the module under test is loaded
-import { MatrixRTCMembershipsRaw } from './MatrixRTCMemberships';
+import { MatrixRTCMembershipsRaw } from './MatrixRTCMemberships.js';
 
 const setupModel = () => {
 	const findOne = jest.fn().mockResolvedValue(null);

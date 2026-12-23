@@ -1,9 +1,9 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import type { IncomingChatMessage, IncomingChatState, IncomingPresence } from '../events';
-import { parseChatState } from '../xml/chatStates';
-import type { ChatState } from '../xml/chatStates';
-import { parseReplaceId } from '../xml/correction';
+import type { IncomingChatMessage, IncomingChatState, IncomingPresence } from '../events.js';
+import { parseChatState } from '../xml/chatStates.js';
+import type { ChatState } from '../xml/chatStates.js';
+import { parseReplaceId } from '../xml/correction.js';
 
 const isChatOrNormal = (stanza: Element): boolean => {
 	const type = stanza.attrs.type ?? 'normal';

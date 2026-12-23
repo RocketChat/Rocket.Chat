@@ -1,5 +1,5 @@
-import { bridgeInputProps as bridgeWebInputProps } from './bridgeInputProps';
-import { bridgeInputProps } from './bridgeInputProps.native';
+import { bridgeInputProps as bridgeWebInputProps } from './bridgeInputProps.js';
+import { bridgeInputProps } from './bridgeInputProps.native.js';
 
 describe('bridgeInputProps on native', () => {
 	it('fires onChange with the text when the input changes', () => {

@@ -1,7 +1,7 @@
 import { css } from '@rocket.chat/css-in-js';
 
-import { render } from '../../testing';
-import Box from './Box';
+import { render } from '../../testing.js';
+import Box from './Box.js';
 
 describe('[Box Component]', () => {
 	it('renders without crashing', () => {

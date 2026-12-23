@@ -3,7 +3,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import { Logger } from '@rocket.chat/logger';
 import type { ClientSession, MongoError } from 'mongodb';
 
-import { getMongoClient } from './database';
+import { getMongoClient } from './database.js';
 
 const logger = new Logger('System');
 

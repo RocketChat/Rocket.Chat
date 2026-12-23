@@ -4,13 +4,13 @@ import path from 'node:path';
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import type { XMPPServerDelegates } from './config';
-import type { XMPPServerEventMap } from './events';
-import type { Logger } from './logger';
-import { capsNodeOf, localUserCapsVer } from './xml/caps';
-import { parseChatState } from './xml/chatStates';
-import { NS_CAPS, NS_CHATSTATES, NS_CORRECT, NS_DISCO_INFO, NS_MUC } from './xml/namespaces';
-import { XMPPServer } from './XMPPServer';
+import type { XMPPServerDelegates } from './config.js';
+import type { XMPPServerEventMap } from './events.js';
+import type { Logger } from './logger.js';
+import { capsNodeOf, localUserCapsVer } from './xml/caps.js';
+import { parseChatState } from './xml/chatStates.js';
+import { NS_CAPS, NS_CHATSTATES, NS_CORRECT, NS_DISCO_INFO, NS_MUC } from './xml/namespaces.js';
+import { XMPPServer } from './XMPPServer.js';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

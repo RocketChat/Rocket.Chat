@@ -1,6 +1,6 @@
 import { UserStatus } from '@rocket.chat/core-typings';
 
-import { LatestStatuses } from './latestStatuses';
+import { LatestStatuses } from './latestStatuses.js';
 
 describe('LatestStatuses', () => {
 	it('keeps a status read when no change was heard after it began (presence R8)', () => {

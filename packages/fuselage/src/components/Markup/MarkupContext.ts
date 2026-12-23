@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { MarkupListContract } from './Markup.contract';
+import type { MarkupListContract } from './Markup.contract.js';
 
 /** Tells the items of a list what marks them. */
 export const MarkupListKindContext = createContext<MarkupListContract['kind']>('unordered');

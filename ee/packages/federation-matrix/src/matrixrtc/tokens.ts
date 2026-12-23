@@ -2,9 +2,9 @@ import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat
 import { getMatrixRTCTransportKey } from '@rocket.chat/core-typings';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { isMatrixRTCEnabled } from './config';
-import { joinRTCSession } from './session';
-import { requestServiceToken } from './tokens/service';
+import { isMatrixRTCEnabled } from './config.js';
+import { joinRTCSession } from './session.js';
+import { requestServiceToken } from './tokens/service.js';
 
 /** A remote member publishing on the SFU that `serverName` and `transport` name, if anyone still is. */
 async function findRemotePublisher(

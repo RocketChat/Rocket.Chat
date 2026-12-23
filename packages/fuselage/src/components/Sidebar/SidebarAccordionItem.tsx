@@ -1,13 +1,13 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
 import { styled, Text, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebSectionProps } from '../../types/WebBoundProps';
-import { Chevron } from '../Chevron';
-import { useCollapse } from './hooks/useCollapse';
-import type { SidebarAccordionItemContract } from './SidebarAccordion.contract';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebSectionProps } from '../../types/WebBoundProps.js';
+import { Chevron } from '../Chevron/index.js';
+import { useCollapse } from './hooks/useCollapse.js';
+import type { SidebarAccordionItemContract } from './SidebarAccordion.contract.js';
 
 // `title` is the item's heading here, and `tabIndex` goes to the bar that toggles it
 export type SidebarAccordionItemProps = Omit<WebSectionProps<SidebarAccordionItemContract>, 'title'> &

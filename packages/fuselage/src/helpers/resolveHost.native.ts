@@ -1,7 +1,7 @@
 import { createElement, type ElementType } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 
-import { mapPressHandlers } from './mapPressHandlers';
+import { mapPressHandlers } from './mapPressHandlers.js';
 
 const textTags = new Set([
 	'span',

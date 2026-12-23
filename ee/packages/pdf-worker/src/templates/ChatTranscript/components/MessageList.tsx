@@ -1,5 +1,5 @@
-import type { ChatTranscriptData } from '../../../types/ChatTranscriptData';
-import Message from './Message';
+import type { ChatTranscriptData } from '../../../types/ChatTranscriptData.js';
+import Message from './Message.js';
 
 export type MessageListProps = { messages: ChatTranscriptData['messages']; invalidFileMessage: string };
 

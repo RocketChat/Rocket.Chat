@@ -1,10 +1,10 @@
 import type { Document, FindOptions } from 'mongodb';
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema, type IRocketChatRecord } from './IRocketChatRecord';
-import type { IRole } from './IRole';
-import { IUserSchema, type IUser } from './IUser';
-import { TimestampSchema } from './utils';
+import { IRocketChatRecordSchema, type IRocketChatRecord } from './IRocketChatRecord.js';
+import type { IRole } from './IRole.js';
+import { IUserSchema, type IUser } from './IUser.js';
+import { TimestampSchema } from './utils.js';
 
 export enum TeamType {
 	PUBLIC = 0,

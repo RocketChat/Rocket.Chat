@@ -1,6 +1,6 @@
-import ItemContent, { type ItemContentProps } from '../Item/ItemContent';
-import { wrapText } from '../Item/wrapText';
-import { useToastBarVariant } from './ToastBarContext';
+import ItemContent, { type ItemContentProps } from '../Item/ItemContent.js';
+import { wrapText } from '../Item/wrapText.js';
+import { useToastBarVariant } from './ToastBarContext.js';
 
 export type ToastBarMessageProps = ItemContentProps;
 

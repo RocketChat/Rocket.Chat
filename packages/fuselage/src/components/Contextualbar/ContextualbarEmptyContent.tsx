@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/core';
 
-import { StatesIcon, States, StatesTitle, StatesSubtitle, type StatesIconProps } from '../States';
-import ContextualbarContent from './ContextualbarContent';
-import type { ContextualbarContentProps } from './ContextualbarContent';
+import { StatesIcon, States, StatesTitle, StatesSubtitle, type StatesIconProps } from '../States/index.js';
+import ContextualbarContent from './ContextualbarContent.js';
+import type { ContextualbarContentProps } from './ContextualbarContent.js';
 
 export type ContextualbarEmptyContentProps = ContextualbarContentProps & {
 	icon?: StatesIconProps['name'];

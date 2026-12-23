@@ -1,10 +1,10 @@
 import type { IMediaCall } from '@rocket.chat/core-typings';
 import type { ClientMediaSignalBody } from '@rocket.chat/media-signaling';
 
-import { BaseMediaCallAgent } from '../base/BaseAgent';
-import type { BaseCallProvider } from '../base/BaseCallProvider';
-import { logger } from '../logger';
-import { getMediaCallServer } from './injection';
+import { BaseMediaCallAgent } from '../base/BaseAgent.js';
+import type { BaseCallProvider } from '../base/BaseCallProvider.js';
+import { logger } from '../logger.js';
+import { getMediaCallServer } from './injection.js';
 
 /**
  * This agent doesn't implement any logic

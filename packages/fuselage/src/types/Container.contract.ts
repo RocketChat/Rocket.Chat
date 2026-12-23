@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { CommonAttributes } from './Attributes.contract';
+import type { CommonAttributes } from './Attributes.contract.js';
 
 /** The role and the ARIA attributes of a part that groups others: a bar, a region, a list. */
 export type ContainerAccessibilityAttributes = {

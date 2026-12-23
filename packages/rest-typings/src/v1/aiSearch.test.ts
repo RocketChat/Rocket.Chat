@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { isAISearchProps } from './aiSearch';
+import { isAISearchProps } from './aiSearch.js';
 
 describe('AISearch (definition/rest/v1)', () => {
 	describe('isAISearchProps', () => {

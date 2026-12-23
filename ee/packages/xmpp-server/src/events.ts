@@ -1,6 +1,6 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import type { ChatState } from './xml/chatStates';
+import type { ChatState } from './xml/chatStates.js';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'failed';
 

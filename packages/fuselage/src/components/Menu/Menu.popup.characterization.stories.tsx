@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, userEvent, within } from 'storybook/test';
 
-import { Menu, MenuItem } from '.';
-import { skipA11yRules } from '../../testing/g0';
+import { skipA11yRules } from '../../testing/g0.js';
+import { Menu, MenuItem } from './index.js';
 
 // G0 characterization of the box Menu's popup opens in, which bounds its width; see src/testing/README.md. The popup
 // renders in a portal, so the spec queries `document.body`.

@@ -1,4 +1,4 @@
-import { activityDisplayName, remoteOccupantRecord } from './activityDisplayName';
+import { activityDisplayName, remoteOccupantRecord } from './activityDisplayName.js';
 
 describe('activityDisplayName', () => {
 	it('is the username, or the name where the workspace shows real names (R3)', () => {

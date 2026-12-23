@@ -1,12 +1,12 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import type { ResolvedXMPPServerConfig } from '../config';
-import { normalizeUserBareJid } from '../jid/normalize';
-import type { Logger } from '../logger';
-import { xml } from '../xml/build';
-import { capsNodeOf, LOCAL_USER_IDENTITY, localUserCapsVer, localUserFeatures } from '../xml/caps';
-import { buildStanzaError } from '../xml/errors';
-import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK } from '../xml/namespaces';
+import type { ResolvedXMPPServerConfig } from '../config.js';
+import { normalizeUserBareJid } from '../jid/normalize.js';
+import type { Logger } from '../logger.js';
+import { xml } from '../xml/build.js';
+import { capsNodeOf, LOCAL_USER_IDENTITY, localUserCapsVer, localUserFeatures } from '../xml/caps.js';
+import { buildStanzaError } from '../xml/errors.js';
+import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK } from '../xml/namespaces.js';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 

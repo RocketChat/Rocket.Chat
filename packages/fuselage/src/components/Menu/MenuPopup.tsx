@@ -1,7 +1,7 @@
 import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { openStyle } from '../../helpers/openStyle';
+import { openStyle } from '../../helpers/openStyle.js';
 
 export type MenuPopupProps = {
 	cap: keyof typeof menuPopupCaps;

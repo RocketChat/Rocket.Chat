@@ -1,15 +1,15 @@
 import { styled, View } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebButtonRef } from '../../types/WebElementAttributes';
-import { Icon } from '../Icon';
-import type { ItemDisclosureContract } from './Item.contract';
-import { useItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebButtonRef } from '../../types/WebElementAttributes.js';
+import { Icon } from '../Icon/index.js';
+import type { ItemDisclosureContract } from './Item.contract.js';
+import { useItemGroupContext } from './ItemGroupContext.js';
+import type { ItemPartProps } from './types.js';
 
 export type ItemDisclosureProps = ItemPartProps<ItemDisclosureContract>;
 

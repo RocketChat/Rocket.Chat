@@ -1,8 +1,8 @@
 import { composeStories } from '@storybook/react';
 import { axe } from 'jest-axe';
 
-import { render } from '../../testing';
-import * as stories from './Callout.stories';
+import { render } from '../../testing.js';
+import * as stories from './Callout.stories.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

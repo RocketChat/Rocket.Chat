@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { TimestampSchema } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { TimestampSchema } from './utils.js';
 
 /** The integration that owns the event. Absent on a local one and on anything the legacy desktop import wrote. */
 export const CalendarEventSourceSchema = z.literal('outlook');

@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import { holdsLines } from './holdsLines';
-import type { ItemProps as WebItemProps } from './Item';
-import { ItemContext } from './ItemContext';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers.js';
+import { holdsLines } from './holdsLines.js';
+import type { ItemProps as WebItemProps } from './Item.js';
+import { ItemContext } from './ItemContext.js';
 
-export type { ItemAttributes } from './types';
+export type { ItemAttributes } from './types.js';
 export { holdsLines };
 
 export type ItemProps = Omit<WebItemProps, 'onClick' | 'onPointerDown' | 'onPointerUp'> & {
@@ -17,7 +17,7 @@ export type ItemProps = Omit<WebItemProps, 'onClick' | 'onPointerDown' | 'onPoin
 	testID?: string;
 };
 
-export { paintOf, toneOf } from './Item.frames';
+export { paintOf, toneOf } from './Item.frames.js';
 
 const inlineInsets = { none: 4, sm: 8, md: 12, lg: 24 } as const;
 const blockInsets = { none: 8, sm: 12, md: 16, lg: 20 } as const;

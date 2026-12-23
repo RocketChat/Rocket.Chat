@@ -1,14 +1,14 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useContext, useEffect, useState } from 'react';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import type { WebButtonProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
-import type { MessageMediaTileContract } from './MessageMedia.contract';
-import { MessageMediaTileContext } from './MessageMediaContext';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import type { WebButtonProps } from '../../../types/WebBoundProps.js';
+import { PressTarget } from '../../PressTarget/index.js';
+import type { MessageMediaTileContract } from './MessageMedia.contract.js';
+import { MessageMediaTileContext } from './MessageMediaContext.js';
 
 export type MessageMediaTileProps = WebButtonProps<MessageMediaTileContract>;
 

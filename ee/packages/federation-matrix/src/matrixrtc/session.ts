@@ -14,8 +14,8 @@ import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { isMatrixRTCEnabled } from './config';
-import { liveKitRoomAliasFor } from './derive';
+import { isMatrixRTCEnabled } from './config.js';
+import { liveKitRoomAliasFor } from './derive.js';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
@@ -29,11 +29,11 @@ import {
 	buildRtcDecline,
 	buildRtcNotification,
 	compatMembershipStateKey,
-} from './events';
-import type { CallIntent } from './events';
-import { localLiveKitIdentityFor } from './identities';
-import { getMatrixRTCLiveKitIssuer } from './issuer';
-import { createKeyedQueue } from './keyedQueue';
+} from './events.js';
+import type { CallIntent } from './events.js';
+import { localLiveKitIdentityFor } from './identities.js';
+import { getMatrixRTCLiveKitIssuer } from './issuer.js';
+import { createKeyedQueue } from './keyedQueue.js';
 
 const logger = new Logger('MatrixRTCSession');
 

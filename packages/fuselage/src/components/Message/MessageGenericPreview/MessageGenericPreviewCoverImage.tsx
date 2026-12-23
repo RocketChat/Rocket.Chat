@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { openStyle } from '../../../helpers/openStyle';
-import { prependClassName } from '../../../helpers/prependClassName';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { openStyle } from '../../../helpers/openStyle.js';
+import { prependClassName } from '../../../helpers/prependClassName.js';
 
 export type MessageGenericPreviewCoverImageProps = {
 	url: string;

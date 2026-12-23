@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
-import { federationPolling, uniqueSuffix } from './helper/config';
-import { capsOf, isPresenceFrom } from './helper/predicates';
-import type { Predicate } from './helper/predicates';
+import { retry } from '../../../../../apps/meteor/tests/data/retry.js';
+import { federationPolling, uniqueSuffix } from './helper/config.js';
+import { capsOf, isPresenceFrom } from './helper/predicates.js';
+import type { Predicate } from './helper/predicates.js';
 import {
 	connectSession,
 	createLocalUser,
@@ -16,10 +16,10 @@ import {
 	teardown,
 	waitForDirectMessageWith,
 	waitForMessage,
-} from './helper/rocketchat';
-import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite';
-import type { XmppUser } from './helper/xmpp-client';
+} from './helper/rocketchat.js';
+import type { LocalUser, RocketChat } from './helper/rocketchat.js';
+import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite.js';
+import type { XmppUser } from './helper/xmpp-client.js';
 
 const SETTING_PROPAGATION_MS = 2000;
 const DELIVERY_WINDOW_MS = 4000;

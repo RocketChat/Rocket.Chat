@@ -4,7 +4,7 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { Children, createContext, useCallback, useMemo, useState } from 'react';
 import { ScrollView, View, useColorScheme } from 'react-native';
 
-import type { MarkupTableContract } from './Markup.contract';
+import type { MarkupTableContract } from './Markup.contract.js';
 
 export type MarkupTableProps = MarkupTableContract & { id?: string; className?: string };
 

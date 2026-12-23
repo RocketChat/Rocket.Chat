@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../types/WebElementAttributes';
-import { joinClasses } from './classes';
-import type { ItemIconContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import type { ItemPartProps } from './types';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../types/WebElementAttributes.js';
+import { joinClasses } from './classes.js';
+import type { ItemIconContract } from './Item.contract.js';
+import { useItemContext } from './ItemContext.js';
+import type { ItemPartProps } from './types.js';
 
 export type ItemIconProps = ItemPartProps<ItemIconContract>;
 

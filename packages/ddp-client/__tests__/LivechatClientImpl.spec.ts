@@ -1,8 +1,8 @@
 import type { UserInteraction } from '@rocket.chat/ui-kit';
-import WS from 'jest-websocket-mock';
+import { WS } from 'jest-websocket-mock';
 
-import { LivechatClientImpl } from '../src/livechat/LivechatClientImpl';
-import { handleConnection } from './helpers';
+import { LivechatClientImpl } from '../src/livechat/LivechatClientImpl.js';
+import { handleConnection } from './helpers/index.js';
 
 let server: WS;
 

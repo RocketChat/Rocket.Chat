@@ -1,9 +1,9 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { normalizeUserBareJid } from '../../jid/normalize';
-import { domainOfJid } from './jid';
-import { remoteAuthorUsername } from './remoteRoom';
+import { normalizeUserBareJid } from '../../jid/normalize.js';
+import { domainOfJid } from './jid.js';
+import { remoteAuthorUsername } from './remoteRoom.js';
 
 /** Creates or refreshes the record of the remote account `jid` names; throws for anything that names no remote account. */
 export async function createOrUpdateXMPPUser(options: { jid: string; name?: string }): Promise<IUser> {

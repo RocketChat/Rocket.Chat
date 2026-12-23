@@ -3,10 +3,10 @@ import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
 
-import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
-import type { ButtonContract } from './Button.contract';
+import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes.js';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers.js';
+import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract.js';
+import type { ButtonContract } from './Button.contract.js';
 
 export type ButtonProps = ButtonContract &
 	PressEvents &

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 import { z } from 'zod';
 
-const loadCommonJS = createRequire(__filename);
+const loadCommonJS = createRequire(import.meta.url);
 const entryPoints = ['zod', 'zod/v4', 'zod/mini', 'zod/v4/mini', 'zod/v4/core'];
 
 test('ESM and CommonJS consumers reject unavailable locale barrels while accepting explicit locales', (t) => {
@@ -28,7 +28,7 @@ ${['z', 'classic', 'mini', 'v4Mini', 'core', 'z.core', 'mini.core']
 	.map((entry) => `// @ts-expect-error The locale barrel is unavailable at runtime.\n${entry}.locales;`)
 	.join('\n')}
 `;
-	const dir = mkdtempSync(join(__dirname, '.zod-locale-consumer-'));
+	const dir = mkdtempSync(join(import.meta.dirname, '.zod-locale-consumer-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const fixtures = ['mts', 'cts'].map((extension) => join(dir, `consumer.${extension}`));
 	fixtures.forEach((fixture) => writeFileSync(fixture, source));

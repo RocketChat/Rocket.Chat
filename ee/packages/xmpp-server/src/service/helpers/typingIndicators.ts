@@ -1,4 +1,4 @@
-import type { ChatState } from '../../xml/chatStates';
+import type { ChatState } from '../../xml/chatStates.js';
 
 /** A Rocket.Chat client stops showing a user as typing when their typing is not reported again within this long. */
 const CLIENT_EXPIRY_MS = 15_000;

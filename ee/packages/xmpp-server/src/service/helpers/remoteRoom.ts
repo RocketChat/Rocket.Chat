@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
-import { escapeLocalpart } from '../../jid/escaping';
-import { normalizeRoomJid, normalizeUserBareJid } from '../../jid/normalize';
-import { domainOfJid } from './jid';
+import { escapeLocalpart } from '../../jid/escaping.js';
+import { normalizeRoomJid, normalizeUserBareJid } from '../../jid/normalize.js';
+import { domainOfJid } from './jid.js';
 
 /** The unique Rocket.Chat room name of the channel that mirrors a remote MUC, readable but distinct for every room JID. */
 export function mirroredRoomName(roomJid: string): string {

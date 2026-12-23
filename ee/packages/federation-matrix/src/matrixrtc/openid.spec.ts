@@ -1,7 +1,7 @@
 import type { IMatrixRTCOpenIdToken } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { getOpenIdTokenSubject, issueOpenIdToken } from './openid';
+import { getOpenIdTokenSubject, issueOpenIdToken } from './openid.js';
 
 describe('MatrixRTC OpenID provider', () => {
 	const stored = new Map<string, IMatrixRTCOpenIdToken>();

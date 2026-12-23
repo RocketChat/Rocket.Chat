@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { ItemDensity } from './types';
+import type { ItemDensity } from './types.js';
 
 export type ItemGroupContextValue = {
 	registerTitle: (id: string) => () => void;

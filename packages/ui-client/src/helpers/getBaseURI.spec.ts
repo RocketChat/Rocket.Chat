@@ -1,4 +1,4 @@
-import { isExternal } from './getBaseURI';
+import { isExternal } from './getBaseURI.js';
 
 describe('isExternal', () => {
 	const base = document.baseURI;

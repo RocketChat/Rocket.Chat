@@ -1,4 +1,4 @@
-import { classContract } from './classContract';
+import { classContract } from './classContract.js';
 
 const SHELL =
 	/^(rcx-(sidebar|sidepanel|navbar)[\w-]*|rcx-item|rcx-item__link|rcx-item-group|rcx-item-group-header|rcx-item-group-title|rcx-item__actions--reveal-hover)$/;

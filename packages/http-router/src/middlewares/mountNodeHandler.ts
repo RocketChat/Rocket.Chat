@@ -2,9 +2,8 @@ import { STATUS_CODES } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { finished } from 'node:stream';
 
-import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
-
-import type { RootApp, RootMiddleware } from '../server';
+import { RESPONSE_ALREADY_SENT } from '../hono.cjs';
+import type { RootApp, RootMiddleware } from '../server.js';
 
 type MountedRequest = IncomingMessage & { originalUrl?: string };
 

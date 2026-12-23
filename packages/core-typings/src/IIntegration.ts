@@ -1,8 +1,8 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { IUserSchema } from './IUser';
-import { TimestampSchema } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { IUserSchema } from './IUser.js';
+import { TimestampSchema } from './utils.js';
 
 export const IntegrationScriptEngineSchema = z.enum(['isolated-vm']);
 

@@ -1,6 +1,6 @@
-import type { ChatState } from '../xml/chatStates';
-import { OutboundChatStates } from './OutboundChatStates';
-import type { ChatStateTarget } from './OutboundChatStates';
+import type { ChatState } from '../xml/chatStates.js';
+import { OutboundChatStates } from './OutboundChatStates.js';
+import type { ChatStateTarget } from './OutboundChatStates.js';
 
 const ALICE = 'alice@rc.example';
 const BOB = 'bob@remote.example';

@@ -1,10 +1,10 @@
 import * as z from 'zod';
 
-import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase';
-import { AudioAttachmentPropsSchema } from './AudioAttachmentProps';
-import { FilePropSchema } from './FileProp';
-import { ImageAttachmentPropsSchema } from './ImageAttachmentProps';
-import { VideoAttachmentPropsSchema } from './VideoAttachmentProps';
+import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase.js';
+import { AudioAttachmentPropsSchema } from './AudioAttachmentProps.js';
+import { FilePropSchema } from './FileProp.js';
+import { ImageAttachmentPropsSchema } from './ImageAttachmentProps.js';
+import { VideoAttachmentPropsSchema } from './VideoAttachmentProps.js';
 
 const CommonFilePropsSchema = z.object({
 	type: z.literal('file'),
