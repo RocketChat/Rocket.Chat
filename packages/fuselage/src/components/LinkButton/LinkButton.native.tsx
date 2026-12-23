@@ -1,6 +1,6 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import type { ReactNode } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
+
+import { Pressable, styled, Text } from '../../primitives';
 
 export type LinkButtonProps = {
 	children?: ReactNode;
@@ -9,22 +9,18 @@ export type LinkButtonProps = {
 	testID?: string;
 };
 
+const LinkButtonFrame = styled(Text, {
+	fontSize: 14,
+	textDecorationLine: 'underline',
+	variants: {
+		look: { enabled: { color: 'rcx-font-info' }, disabled: { color: 'rcx-font-disabled' } },
+	},
+});
+
 function LinkButton({ children, disabled, onPress, testID }: LinkButtonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[themeKey];
 	return (
-		<Pressable onPress={onPress} disabled={disabled} testID={testID}>
-			<Text
-				style={{
-					color: disabled ? font.disabled : font.info,
-					fontSize: 14,
-					textDecorationLine: 'underline',
-				}}
-			>
-				{children}
-			</Text>
+		<Pressable press={{ disabled, testID, onPress: () => onPress?.() }}>
+			<LinkButtonFrame look={disabled ? 'disabled' : 'enabled'}>{children}</LinkButtonFrame>
 		</Pressable>
 	);
 }
