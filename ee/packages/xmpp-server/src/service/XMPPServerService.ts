@@ -307,6 +307,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		this.licenseWasMissing = false;
+		// Ahead of the queue: a configuration still rejoining remote rooms can hold it for minutes
+		await this.stopServer();
 		await this.reconfigure();
 	}
 
