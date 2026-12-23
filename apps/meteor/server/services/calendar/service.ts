@@ -401,11 +401,14 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			return;
 		}
 
+		// Look up the replacement before cancelling the shared job: if the lookup fails, the
+		// existing job still fires for other users' upcoming meetings.
+		const nextStartEvent = await CalendarEvent.findNextFutureEvent(new Date());
+
 		if (await cronJobs.has(schedulerJobId)) {
 			await cronJobs.remove(schedulerJobId);
 		}
 
-		const nextStartEvent = await CalendarEvent.findNextFutureEvent(new Date());
 		if (!nextStartEvent) {
 			return;
 		}
@@ -466,6 +469,19 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			return;
 		}
 
+		// Capture the calendar claim this recomputation is based on, so ending it below cannot
+		// clear a newer claim another meeting established while we were querying.
+		const user = await Users.findOneById<Pick<IUser, '_id' | 'language' | 'statusId' | 'statusExpiresAt' | 'previousState'>>(uid, {
+			projection: { language: 1, statusId: 1, statusExpiresAt: 1, previousState: 1 },
+		});
+		const expectedClaimExpiresAt =
+			user?.statusId === this.name
+				? (user.statusExpiresAt ?? null)
+				: user?.previousState?.statusId === this.name
+					? (user.previousState.statusExpiresAt ?? null)
+					: null;
+		const endClaim = () => Presence.endActiveState(uid, this.name, expectedClaimExpiresAt);
+
 		const overlappingEvents = await CalendarEvent.findOverlappingEvents(excludeEventId ?? '', uid, now, now, {
 			projection: { endTime: 1 },
 		}).toArray();
@@ -475,17 +491,16 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 
 		// No busy event left → end the calendar claim (no-op if a higher-priority status took over).
 		if (endTimes.length === 0) {
-			await Presence.endActiveState(uid, this.name);
+			await endClaim();
 			return;
 		}
 
 		const statusExpiresAt = endTimes.reduce((latest, date) => (date > latest ? date : latest));
-		const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(uid, { projection: { language: 1 } });
 		const lng = user?.language || settings.get<string>('Language') || 'en';
 
 		// The remaining events may have ended while recalculating; an expired claim would be rejected.
 		if (statusExpiresAt <= new Date()) {
-			await Presence.endActiveState(uid, this.name);
+			await endClaim();
 			return;
 		}
 		try {
@@ -502,7 +517,7 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			if (statusExpiresAt > new Date()) {
 				throw err;
 			}
-			await Presence.endActiveState(uid, this.name);
+			await endClaim();
 		}
 	}
 

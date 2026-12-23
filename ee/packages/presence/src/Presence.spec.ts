@@ -311,6 +311,36 @@ describe('Presence', () => {
 			expect(listener.received).toEqual([expect.objectContaining({ status: UserStatus.ONLINE, statusSource: 'manual', statusText: '' })]);
 		});
 
+		it('should not override a newer invisible choice when a claim write races it', async () => {
+			const expiresAt = new Date(Date.now() + 3600_000);
+			aliceIsConnected();
+			// First read sees the old calendar claim; the guarded write misses because the user
+			// chose Invisible in between, so the retry must recompute against that fresh state.
+			usersModel.findOneById
+				.mockResolvedValueOnce(
+					alice({
+						status: UserStatus.BUSY,
+						statusDefault: UserStatus.BUSY,
+						statusSource: 'external',
+						statusId: 'calendar',
+						statusExpiresAt: expiresAt,
+					}),
+				)
+				.mockResolvedValue(alice({ status: UserStatus.OFFLINE, statusDefault: UserStatus.OFFLINE, statusSource: 'manual' }));
+			usersModel.updatePresenceAndStatus.mockResolvedValueOnce(null);
+
+			await presence.setActiveState('alice', {
+				statusDefault: UserStatus.BUSY,
+				statusSource: 'external',
+				statusText: 'In a meeting',
+				statusExpiresAt: expiresAt,
+				statusId: 'calendar',
+			});
+
+			expect(usersModel.updatePresenceAndStatus).toHaveBeenCalledTimes(1);
+			expect(listener.received).toEqual([]);
+		});
+
 		it('should drop every claim and go back to online when cleared', async () => {
 			usersModel.findOneById.mockResolvedValue(
 				alice({
@@ -487,6 +517,9 @@ describe('Presence', () => {
 
 		expect(broadcastStatuses()).toEqual([UserStatus.ONLINE]);
 		expect(usersModel.updatePresenceAndStatus).toHaveBeenCalledWith('alice', expect.anything(), expect.anything(), {
+			statusDefault: UserStatus.BUSY,
+			statusSource: 'manual',
+			statusId: { $exists: false },
 			statusExpiresAt: expiredAt,
 			previousState: { $exists: false },
 		});

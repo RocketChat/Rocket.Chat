@@ -256,7 +256,7 @@ describe('CalendarService', () => {
 				busy: true,
 			});
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 	});
@@ -320,7 +320,7 @@ describe('CalendarService', () => {
 				endTime: new Date(t + 25 * 60 * 60 * 1000),
 			});
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 
@@ -336,7 +336,7 @@ describe('CalendarService', () => {
 
 			await service.update(fakeEventId, { busy: false });
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 
@@ -378,7 +378,7 @@ describe('CalendarService', () => {
 
 			await service.update(fakeEventId, { busy: false });
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 	});
@@ -436,7 +436,7 @@ describe('CalendarService', () => {
 
 			await service.delete(fakeEventId);
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 			sinon.assert.notCalled(PresenceMock.setActiveState);
 		});
 
@@ -593,6 +593,29 @@ describe('CalendarService', () => {
 					cronJobsMock.has = originalHas;
 					cronJobsMock.remove = originalRemove;
 					cronJobsMock.addAtTimestamp = originalAddAtTimestamp;
+				}
+			});
+		});
+
+		it('should keep the existing job when the next-event lookup fails', async () => {
+			await testPrivateMethod(service, 'doSetupNextStatusChange', async (method) => {
+				settingsMock.set('Calendar_BusyStatus_Enabled', true);
+				CalendarEventMock.findNextFutureEvent.rejects(new Error('lookup failed'));
+
+				const originalRemove = cronJobsMock.remove;
+				const removeStub = sinon.stub().resolves();
+				cronJobsMock.remove = removeStub;
+				try {
+					let caught: unknown;
+					try {
+						await method();
+					} catch (err) {
+						caught = err;
+					}
+					expect(caught).to.be.an('error').with.property('message', 'lookup failed');
+					sinon.assert.notCalled(removeStub);
+				} finally {
+					cronJobsMock.remove = originalRemove;
 				}
 			});
 		});
@@ -875,7 +898,7 @@ describe('CalendarService', () => {
 
 			await service.pruneImportedWindow(fakeUserId, timeWindow, []);
 
-			sinon.assert.calledWith(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledWith(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 		});
 
 		it('touches nothing when it removed nothing', async () => {
@@ -921,7 +944,16 @@ describe('CalendarService', () => {
 		it('ends the claim when nothing is in progress any more', async () => {
 			await service.refreshBusyPresence(fakeUserId);
 
-			sinon.assert.calledWith(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledWith(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
+		});
+
+		it('ends only the claim captured before querying, by its expiry', async () => {
+			const claimExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+			UsersMock.findOneById.resolves({ language: 'en', statusId: 'calendar', statusExpiresAt: claimExpiresAt });
+
+			await service.refreshBusyPresence(fakeUserId);
+
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', claimExpiresAt);
 		});
 
 		it('sets the claim after an upsert-only pass when an event is in progress', async () => {
@@ -962,7 +994,7 @@ describe('CalendarService', () => {
 				PresenceMock.setActiveState.resolves();
 			}
 
-			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar');
+			sinon.assert.calledOnceWithExactly(PresenceMock.endActiveState, fakeUserId, 'calendar', null);
 		});
 
 		it('does nothing at all while busy status is disabled', async () => {
