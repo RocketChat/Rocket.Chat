@@ -20,7 +20,7 @@ import VideoconfItems from './items/VideoconfItems';
 import VideoconfThreadsItems from './items/VideoconfThreadsItems';
 import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 
-const getMessageContext = (message: IMessage, room: IRoom, context?: MessageActionContext): MessageActionContext => {
+export const getMessageContext = (message: IMessage, room: IRoom, context?: MessageActionContext): MessageActionContext => {
 	if (context) {
 		return context;
 	}

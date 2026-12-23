@@ -44,6 +44,21 @@ test.describe('files sent together', () => {
 		await expect(poHomeChannel.content.lastUserMessage.getByRole('group', { name: '3 images' })).toBeVisible();
 	});
 
+	test('should offer the actions of an image in a menu inside its tile', async ({ page }) => {
+		const { files } = await sendGroup(album);
+		const tile = poHomeChannel.content.albumTile(album[2]);
+
+		await tile.hover();
+		const toolbar = tile.getByRole('toolbar');
+		await expect(toolbar).toBeVisible();
+		const [tileBox, toolbarBox] = [await tile.boundingBox(), await toolbar.boundingBox()];
+		expect(toolbarBox?.x).toBeGreaterThanOrEqual(tileBox?.x ?? Infinity);
+
+		await toolbar.getByRole('button', { name: 'More', exact: true }).click();
+		await page.getByRole('menuitem', { name: 'Reply in thread' }).click();
+		await expect(page).toHaveURL(new RegExp(`/thread/${files[2]._id}`));
+	});
+
 	test('should show other files as a list, folding the ones past the third', async () => {
 		await sendGroup(documents);
 

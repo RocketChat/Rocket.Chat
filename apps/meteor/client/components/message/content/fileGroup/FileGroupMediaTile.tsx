@@ -37,7 +37,7 @@ const FileGroupMediaTile = ({ item }: FileGroupMediaTileProps) => {
 			onPress={openImage}
 			onPointerEnter={enableToolbar}
 			onFocus={enableToolbar}
-			toolbar={!selecting && <FileGroupItemToolbarLoader message={message} attachment={attachment} enabled={toolbarEnabled} />}
+			toolbar={!selecting && <FileGroupItemToolbarLoader compact message={message} attachment={attachment} enabled={toolbarEnabled} />}
 		/>
 	);
 };

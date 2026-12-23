@@ -1,19 +1,9 @@
-import {
-	isOmnichannelRoom,
-	isRoomFederated,
-	isRoomNativeFederated,
-	type IMessage,
-	type IRoom,
-	type ISubscription,
-} from '@rocket.chat/core-typings';
-import { useUser, useEndpoint, usePermission } from '@rocket.chat/ui-contexts';
+import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { EmojiElement, useEmojiPickerData } from '@rocket.chat/ui-emoji-picker';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
-import { useChat } from '../../../../../views/room/contexts/ChatContext';
 import MessageToolbarItem from '../../MessageToolbarItem';
+import { useMessageReaction } from '../../useMessageReaction';
 
 export type ReactionMessageActionProps = {
 	message: IMessage;
@@ -23,53 +13,18 @@ export type ReactionMessageActionProps = {
 };
 
 const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibility }: ReactionMessageActionProps) => {
-	const chat = useChat();
-	const user = useUser();
-	const setReaction = useEndpoint('POST', '/v1/chat.react');
-	const { quickReactions, addRecentEmoji } = useEmojiPickerData();
+	const { quickReactions } = useEmojiPickerData();
 	const { t } = useTranslation();
+	const reaction = useMessageReaction(message, { room, subscription });
 
-	const isFederated = room && isRoomFederated(room);
-	const isFederationBlocked = isFederated && !isRoomNativeFederated(room);
-
-	// depend on post-readonly so readOnly re-evaluates when the permission toggles at runtime.
-	const postReadOnly = usePermission('post-readonly', room._id);
-	const enabled = useMemo(
-		() => {
-			if (isFederationBlocked) {
-				return false;
-			}
-
-			if (!chat || isOmnichannelRoom(room) || !subscription || message.private || !user) {
-				return false;
-			}
-
-			if (roomCoordinator.readOnly(room, user) && !room.reactWhenReadOnly) {
-				return false;
-			}
-
-			return true;
-		},
-		// oxlint-disable-next-line react-hooks/exhaustive-deps
-		[chat, room, subscription, message.private, user, isFederationBlocked, postReadOnly],
-	);
-
-	if (!enabled) {
+	if (!reaction) {
 		return null;
 	}
-
-	const toggleReaction = (emoji: string) => {
-		setReaction({
-			emoji: `:${emoji}:`,
-			messageId: message._id,
-		});
-		addRecentEmoji(emoji);
-	};
 
 	return (
 		<>
 			{quickReactions.slice(0, 3).map(({ emoji, image }) => {
-				return <EmojiElement key={emoji} small title={emoji} emoji={emoji} image={image} onClick={() => toggleReaction(emoji)} />;
+				return <EmojiElement key={emoji} small title={emoji} emoji={emoji} image={image} onClick={() => reaction.toggleReaction(emoji)} />;
 			})}
 			<MessageToolbarItem
 				id='reaction-message'
@@ -77,13 +32,7 @@ const ReactionMessageAction = ({ message, room, subscription, onChangeMenuVisibi
 				title={t('Add_Reaction')}
 				onClick={(event) => {
 					event.stopPropagation();
-					chat?.emojiPicker.open(
-						event.currentTarget,
-						(emoji) => {
-							toggleReaction(emoji);
-						},
-						() => onChangeMenuVisibility?.(false),
-					);
+					reaction.openPicker(event.currentTarget, () => onChangeMenuVisibility?.(false));
 					onChangeMenuVisibility?.(true);
 				}}
 			/>
