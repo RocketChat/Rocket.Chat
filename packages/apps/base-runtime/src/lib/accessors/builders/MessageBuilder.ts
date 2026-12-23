@@ -208,7 +208,8 @@ export class MessageBuilder implements IMessageBuilder {
 		if (!Array.isArray(this.msg.blocks)) {
 			this.msg.blocks = [];
 		}
-
+this.changes.blocks = this.msg.blocks;
+		
 		if (blocks instanceof BlockBuilder) {
 			this.msg.blocks.push(...blocks.getBlocks());
 		} else {
