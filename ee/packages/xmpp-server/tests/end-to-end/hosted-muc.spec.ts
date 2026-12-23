@@ -226,6 +226,34 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			assert.deepEqual(statusCodes(notice), ['301']);
 			assert.equal(notice.getChild('x', NS.mucUser)?.getChild('item')?.attrs.affiliation, 'outcast');
 		});
+
+		it('accepts a ban while XMPP is off and applies it once XMPP is on again (configuration-and-lifecycle R16)', async () => {
+			const banned = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-ban-off-${uniqueSuffix()}` });
+			const bannedMuc = mucJidOf(banned);
+			const member = await createLocalUser(rc, 'banoff');
+			await inviteToRoom(owner, banned, member.username);
+			const [erin, frank] = [await registerXmppUser(rc, 'erin'), await registerXmppUser(rc, 'frank')];
+			await erin.joinRoom(bannedMuc);
+			await waitForMember(owner, banned, erin.bareJid);
+			const erinUser = await findUser(rc, erin.bareJid);
+			assert.ok(erinUser);
+
+			await setSetting(rc, 'XMPP_Server_Enabled', false);
+			try {
+				await retry('a removal to be refused', () => assert.rejects(kickFromRoom(owner, banned, member._id)), federationPolling);
+				await banFromRoom(owner, banned, erinUser._id);
+				await banFromRoom(owner, banned, member._id);
+			} finally {
+				await setSetting(rc, 'XMPP_Server_Enabled', true);
+			}
+			await retry('federation to recover once XMPP is on', () => frank.ping(rc.domain), federationPolling);
+
+			await assert.rejects(erin.joinRoom(bannedMuc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
+			const after = frank.cursor();
+			await frank.joinRoom(bannedMuc);
+			assert.equal(frank.received(isOccupantPresence(bannedMuc, owner.username), after).length, 1, 'the owner is not an occupant');
+			assert.deepEqual(frank.received(isOccupantPresence(bannedMuc, member.username), after), []);
+		});
 	});
 
 	describe('private group', () => {

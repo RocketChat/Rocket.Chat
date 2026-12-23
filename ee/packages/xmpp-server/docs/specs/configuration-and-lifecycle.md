@@ -20,8 +20,10 @@ tests:
     src/XMPPServer.spec.ts,
     tests/integration/service-observer.spec.ts,
     tests/integration/lifecycle.spec.ts,
+    tests/integration/service-hosted-room-membership.spec.ts,
     tests/integration/chat-states.spec.ts,
     tests/end-to-end/connectivity.spec.ts,
+    tests/end-to-end/hosted-muc.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.test.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.test.ts,
@@ -95,7 +97,10 @@ under load.
   malformed domain shows no notice, only the refusal. The room is writable again once XMPP is
   on. A message posted before the room became read-only and not sent stays unsent. What a
   remote user sends is still accepted, since a Rocket.Chat that is starting treats XMPP as off
-  until it has loaded its license, and a peer does not send a refused message again.
+  until it has loaded its license, and a peer does not send a refused message again. Banning
+  is not refused, on purpose: it is a safety action, and in a hosted room the ban applies once
+  XMPP is on again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is
+  on does not make the rooms read-only.
 
 **Microservice**
 
