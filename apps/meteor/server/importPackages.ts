@@ -34,7 +34,6 @@ import './bridges/irc';
 import '../lib/MessageTypes';
 import './lib/bugsnag';
 import './lib/debug';
-import './lib/auth/loginErrorMessageOverride';
 import './hooks/messages/mentionUserNotInChannel';
 import './hooks/afterUserActions';
 import './hooks/messages/notifyUsersOnMessage';

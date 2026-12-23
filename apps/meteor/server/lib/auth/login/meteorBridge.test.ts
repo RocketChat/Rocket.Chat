@@ -14,7 +14,10 @@ const Accounts = {
 	onLogin: sinon.stub(),
 	onLoginFailure: sinon.stub(),
 	onLogout: sinon.stub(),
+	_runLoginHandlers: undefined as ((invocation: unknown, options: Record<string, unknown>) => Promise<unknown>) | undefined,
 };
+
+const settingsGet = sinon.stub();
 
 const findOneById = sinon.stub();
 const reportException = sinon.stub();
@@ -31,6 +34,7 @@ const makeAttempt = (): ILoginAttempt => ({
 
 describe('meteorBridge', () => {
 	let loginHooks: typeof import('@rocket.chat/accounts').loginHooks;
+	let registerLoginHandler: typeof import('@rocket.chat/accounts').registerLoginHandler;
 	let validate: (attempt: ILoginAttempt) => Promise<boolean>;
 	let result: unknown;
 	let rejection: unknown;
@@ -39,11 +43,12 @@ describe('meteorBridge', () => {
 		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
 		const accounts: typeof import('@rocket.chat/accounts') = await import(
 			`${pathToFileURL(require.resolve('@rocket.chat/accounts')).href}?suite=meteorBridge`
 		);
 		mock.module('@rocket.chat/accounts', { exports: accounts });
-		({ loginHooks } = accounts);
+		({ loginHooks, registerLoginHandler } = accounts);
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
 		loginHooks.validateLoginAttempt(() => {
@@ -56,6 +61,30 @@ describe('meteorBridge', () => {
 	});
 
 	after(() => mock.restoreAll());
+
+	it('runs the login handlers with the invocation, the error reporter and the login expiration setting', async () => {
+		settingsGet.withArgs('Accounts_LoginExpiration').returns(30);
+		const handler = sinon.stub().returns({ userId: 'user-id' });
+		registerLoginHandler('bridge', handler);
+		const invocation = { connection };
+		const options = { bridge: true };
+
+		expect(await Accounts._runLoginHandlers?.(invocation, options)).to.deep.equal({ userId: 'user-id', type: 'bridge' });
+		expect(handler.calledOn(invocation)).to.be.true;
+		const [[receivedOptions, { onError, loginExpirationInDays }]] = handler.args;
+		expect(receivedOptions).to.equal(options);
+		expect(loginExpirationInDays).to.equal(30);
+
+		const err = new Error('boom');
+		const logError = sinon.stub(Logger.prototype, 'error');
+		try {
+			onError('Exception in defer callback', err);
+		} finally {
+			logError.restore();
+		}
+		expect(logError.calledWithExactly({ msg: 'Exception in defer callback', err })).to.be.true;
+		expect(reportException.calledWithExactly('Exception in defer callback', err)).to.be.true;
+	});
 
 	it('allows an attempt every validator passes', async () => {
 		result = true;

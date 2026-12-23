@@ -351,6 +351,20 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	resetTOTPById(userId: any): any;
 
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	addHashedResumeToken(
+		userId: IUser['_id'],
+		token: string,
+		loginToken: { hashedToken: string; when: Date | number },
+	): Promise<UpdateResult>;
+
+	removePlainResumeToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string): Promise<UpdateResult>;
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken): Promise<UpdateResult>;
 
 	findWithLoginTokensOlderThan<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

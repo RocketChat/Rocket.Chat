@@ -72,6 +72,12 @@ const loginCases: LoginCase[] = [
 		preBlocked: blocked,
 	},
 	{
+		name: 'email with surrounding spaces',
+		params: ({ email, password }) => [{ user: { email: ` ${email}\t` }, password }],
+		asWritten: 'pass',
+		preBlocked: blocked,
+	},
+	{
 		name: 'wrong password',
 		params: ({ username }) => [{ user: { username }, password: 'wrong' }],
 		asWritten: unauthorized,
@@ -430,6 +436,20 @@ describe('[Login pipeline]', () => {
 				unauthorized,
 				user._id,
 			);
+		});
+	});
+
+	describe('password lookup', () => {
+		it('logs in one of two accounts whose usernames differ only in case', async () => {
+			const [first, second] = await Promise.all([createCaseUser(), createCaseUser()]);
+			await setOnUserInDb(second._id, { username: first.username.toUpperCase() });
+
+			const response = await request
+				.post(api('login'))
+				.send({ user: { username: first.username.replace(/^./, (initial) => initial.toUpperCase()) }, password });
+
+			expect(response.status).to.equal(200);
+			expect(response.body.data.userId).to.be.oneOf([first._id, second._id]);
 		});
 	});
 

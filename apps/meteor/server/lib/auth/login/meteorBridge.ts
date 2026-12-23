@@ -1,18 +1,13 @@
-// Meteor's accounts code still runs the login methods, so its hooks hand every attempt and logout to Rocket.Chat's.
+// Meteor's accounts code still runs the login methods, so its handler runner and hooks hand every login and logout to Rocket.Chat's.
 import type { ILoginAttempt } from '@rocket.chat/accounts';
-import { runOnLogin, runOnLoginFailure, runOnLogout, validateLogin } from '@rocket.chat/accounts';
+import { runLoginHandlers, runOnLogin, runOnLoginFailure, runOnLogout, validateLogin } from '@rocket.chat/accounts';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
-import { Logger } from '@rocket.chat/logger';
 import { Accounts } from 'meteor/accounts-base';
 
-import { reportException } from '../../error-handler/reportException';
+import { getLoginContext } from './loginContext';
+import { onError } from './onError';
 
-const logger = new Logger('LoginHooks');
-
-const onError = (message: string, error: unknown): void => {
-	logger.error({ msg: message, err: error });
-	reportException(message, error);
-};
+Accounts._runLoginHandlers = (invocation, options) => runLoginHandlers(invocation, options, getLoginContext());
 
 Accounts.validateLoginAttempt(async ({ connection, ...attempt }: ILoginAttempt) => {
 	const before = attempt.error;

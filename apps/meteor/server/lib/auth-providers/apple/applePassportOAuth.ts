@@ -1,9 +1,8 @@
 import { createPrivateKey } from 'node:crypto';
 
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { LoginCancelledError } from '@rocket.chat/accounts';
 import { LoginServiceConfiguration, Users } from '@rocket.chat/models';
 import express from 'express';
-import { Accounts } from 'meteor/accounts-base';
 import passport from 'passport';
 import { Strategy as AppleStrategy } from 'passport-apple';
 import type { Profile } from 'passport-apple';
@@ -150,7 +149,7 @@ export const configureAppleOAuth = (): void => {
 							done(error);
 							return {
 								type: 'apple',
-								error: new ClientSafeError(Accounts.LoginCancelledError.numericError, error.message),
+								error: new LoginCancelledError(error.message),
 							};
 						}
 					},
