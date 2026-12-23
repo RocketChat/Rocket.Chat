@@ -498,17 +498,22 @@ export class LDAPEEManager extends LDAPManager {
 
 			const roomsToRemove = new Set<string>(notMappedRooms);
 			for (const roomName of roomsToRemove) {
-				const name = await getValidRoomName(roomName.trim(), undefined, { allowDuplicates: true });
-				const room = await Rooms.findOneByNonValidatedName(name);
-				if (!room || room.teamMain || channelsToAdd.has(room._id)) {
-					logger.debug({ msg: 'Skipping channel on removal sync', roomName, username });
-					continue;
-				}
+				try {
+					const name = await getValidRoomName(roomName.trim(), undefined, { allowDuplicates: true });
+					const room = await Rooms.findOneByNonValidatedName(name);
+					if (!room || room.teamMain || channelsToAdd.has(room._id)) {
+						logger.debug({ msg: 'Skipping channel on removal sync', roomName, username });
+						continue;
+					}
 
-				const subscription = await SubscriptionsRaw.findOneByRoomIdAndUserId(room._id, user._id);
-				if (subscription) {
-					await removeUserFromRoom(room._id, user);
-					logger.debug({ msg: 'Removed user from channel', username, roomId: room._id });
+					const subscription = await SubscriptionsRaw.findOneByRoomIdAndUserId(room._id, user._id);
+					if (subscription) {
+						await removeUserFromRoom(room._id, user);
+						logger.debug({ msg: 'Removed user from channel', username, roomId: room._id });
+					}
+				} catch (err) {
+					// A room that refuses the removal, as a federated one does while federation is off, must not keep the user in the others
+					logger.error({ msg: 'Failed to remove user from channel', username, roomName, err });
 				}
 			}
 		}
