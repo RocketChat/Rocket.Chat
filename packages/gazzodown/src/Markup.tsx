@@ -15,6 +15,7 @@ import KatexErrorBoundary from './katex/KatexErrorBoundary';
 
 const CodeBlock = lazy(() => import('./code/CodeBlock'));
 const KatexBlock = lazy(() => import('./katex/KatexBlock'));
+const MermaidBlock = lazy(() => import('./mermaid/MermaidBlock'));
 
 export type MarkupProps = {
 	tokens: MessageParser.Root;
@@ -58,6 +59,10 @@ const Markup = ({ tokens, source }: MarkupProps) => (
 					return <SpoilerBlock key={index}>{block.value}</SpoilerBlock>;
 
 				case 'CODE':
+					if (block.language === 'mermaid') {
+						return <MermaidBlock key={index} lines={block.value} />;
+					}
+
 					return <CodeBlock key={index} language={block.language} lines={block.value} />;
 
 				case 'KATEX':

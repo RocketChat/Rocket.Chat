@@ -199,6 +199,23 @@ export const CodeWithLanguage: StoryObj<typeof Markup> = {
 	},
 };
 
+export const CodeWithMermaid: StoryObj<typeof Markup> = {
+	args: {
+		tokens: [
+			{
+				type: 'CODE',
+				value: [
+					{ type: 'CODE_LINE', value: { type: 'PLAIN_TEXT', value: 'flowchart LR' } },
+					{ type: 'CODE_LINE', value: { type: 'PLAIN_TEXT', value: '  A[Mensagem] --> B{mermaid?}' } },
+					{ type: 'CODE_LINE', value: { type: 'PLAIN_TEXT', value: '  B -->|sim| C[Diagrama]' } },
+					{ type: 'CODE_LINE', value: { type: 'PLAIN_TEXT', value: '  B -->|não| D[Bloco de código]' } },
+				],
+				language: 'mermaid',
+			},
+		],
+	},
+};
+
 export const Katex: StoryObj<typeof Markup> = {
 	args: {
 		tokens: [

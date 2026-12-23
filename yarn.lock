@@ -5745,6 +5745,91 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mermaid-js/core@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/core@npm:13.0.0"
+  checksum: 10/7e4e79cf1e7cbe491a86e35f1bb0eac978c17ad2a18abb45e3cfd070440144441e92bfacefdc5f5aed43872d0ac5501f6ca2c52f27bc2d9116ba175557bd6afe
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-class@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-class@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/b5ed6ae8c3d1386c4f9452d495ffdd4bc5fe3c669b7460c3b0bfbe02bf767a16ea73fbe0c5a4e3a322ef6f3947b98f528109c16017c2c6f768c1d25d3f1fa564
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-er@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-er@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/4009669a4f601342852a99eae52f7977c52ee8a95baf7dfe040db376c6574e17141eeae7300fedfbb8eff8f0ac427f7a552b3d8dd45f5bf35e98156e9403fe91
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-flowchart@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-flowchart@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/457c04574f56cda7d58e09aa16955755d11dbbabf892acc22654d5e5478b00d796bf76a9144eb045c3379e21d9869c533cd44b799078bb2c1efadba913224c6e
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-gantt@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-gantt@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/5362a2350c56fcaa3c1330df24926ccd7cb49633c996e208d97336fe69beb07c03b45e28176c62a7be448120c0ad41e09827a82392e9d99d2189a526b4afac1a
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-sequence@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-sequence@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/505ccadec815e6a8063be4dffe9b168d4944b944c8bc9e45c936ef603ed028da6db7d7385b1ff037d3987e1d0f578c51e0978643a5b96d842810ba5b8362c720
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/diagram-state@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/diagram-state@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+    "@mermaid-js/shared": 13.0.0
+  checksum: 10/4ca7c0d8d1fea2160e96a0c0d08ae138096a235e8342e72e0104ae088351d90819cb6ca4373dcb06a7900975ad9004835802c2eb40eb5e0ebe938da7d4e11fe1
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/mermaid-base@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/mermaid-base@npm:13.0.0"
+  dependencies:
+    "@mermaid-js/core": "npm:13.0.0"
+  checksum: 10/7cd2d0f0afbe196adc04a749ec45929013e7c41e9155633183ee80db09eca018ee9d3627de5ccafedf9a4febd943e5fae8222e4adf308b942c4605e061972450
+  languageName: node
+  linkType: hard
+
+"@mermaid-js/shared@npm:13.0.0":
+  version: 13.0.0
+  resolution: "@mermaid-js/shared@npm:13.0.0"
+  peerDependencies:
+    "@mermaid-js/core": 13.0.0
+  checksum: 10/e9acb8b17b709eefcec25983d343c2e3a223925f805b9987170a2b1a60d8ab2f97526cdc0d21af04ee159998a19df60450f43309822bd08fe566bc7b607a087c
+  languageName: node
+  linkType: hard
+
 "@mongodb-js/saslprep@npm:^1.1.9":
   version: 1.6.0
   resolution: "@mongodb-js/saslprep@npm:1.6.0"
@@ -10834,6 +10919,15 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/gazzodown@workspace:packages/gazzodown"
   dependencies:
+    "@mermaid-js/core": "npm:13.0.0"
+    "@mermaid-js/diagram-class": "npm:13.0.0"
+    "@mermaid-js/diagram-er": "npm:13.0.0"
+    "@mermaid-js/diagram-flowchart": "npm:13.0.0"
+    "@mermaid-js/diagram-gantt": "npm:13.0.0"
+    "@mermaid-js/diagram-sequence": "npm:13.0.0"
+    "@mermaid-js/diagram-state": "npm:13.0.0"
+    "@mermaid-js/mermaid-base": "npm:13.0.0"
+    "@mermaid-js/shared": "npm:13.0.0"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:~"
     "@rocket.chat/emitter": "workspace:~"
