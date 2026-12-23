@@ -1,6 +1,6 @@
 # Proposal: a lighter DDP wire
 
-Status: draft. A prototype of steps 1 and 3 is in `@rocket.chat/ddp-server` and `@rocket.chat/ddp-client` (`compactWire`); the web client does not opt in yet. The wire-size numbers come from a benchmark run outside the repository.
+Status: draft. A prototype of steps 1 and 3 is in `@rocket.chat/ddp-server` and `@rocket.chat/ddp-client` (`compactWire`), and the web client opts in. Step 6 was tried locally, outside this branch. The wire-size numbers come from a benchmark run outside the repository.
 
 ## Context
 
@@ -142,6 +142,50 @@ fetching over REST again. Otherwise the client falls back to a full start, which
 reconnection lands on another ddp-streamer instance. This step has no measurement yet: the first deliverable is counting
 how many reconnections land on the same instance within the window.
 
+### 6. WebTransport next to the WebSocket
+
+The `rc-ddp.2` frames do not depend on the WebSocket: they can run, unchanged, as lines on one bidirectional stream of a
+[WebTransport](https://developer.mozilla.org/en-US/docs/Web/API/WebTransport) session (HTTP/3 over QUIC). The client
+tries WebTransport where the browser has it and the server announces it, and falls back to the WebSocket when the
+session does not open within a few seconds; both reach the same `Session`, so the server logic is shared. With no
+subprotocol header, the first line on the stream carries what `Sec-WebSocket-Protocol` carries today, token included.
+
+Tried locally with the real `ddp-server` and the same 5 ms login and 25 subscriptions as above, TLS on every transport,
+latency added on both the TCP and the UDP path (median of 15, from opening the connection to every subscription ready):
+
+| RTT    | DDP over `wss` | `rc-ddp.2` over `wss` | `rc-ddp.2` over WebTransport |
+| ------ | -------------- | --------------------- | ---------------------------- |
+| 20 ms  | 259 ms         | 209 ms (−19%)         | 193 ms (−25%)                |
+| 80 ms  | 622 ms         | 450 ms (−28%)         | 380 ms (−39%)                |
+| 150 ms | 1045 ms        | 730 ms (−30%)         | 590 ms (−44%)                |
+
+The login lands at the same time on both `rc-ddp.2` transports (about three round trips); WebTransport is one round
+trip earlier to ready because QUIC sets up transport and TLS in one round trip, and the token and the subscriptions
+leave in the same write. The web client also ran against a local dev server over WebTransport, through a bridge that
+turns each stream into a WebSocket to the server.
+
+Pros:
+
+- one round trip fewer on every connection, on top of steps 1 and 3;
+- a reconnection can use 0-RTT, sending the token in the first packet;
+- the connection survives a change of network (Wi-Fi to mobile data) instead of dropping and starting over;
+- a lost packet only delays its own stream, so later events are not held behind it;
+- the wire, the codec and the `Session` are the same, so the server keeps one implementation.
+
+Cons:
+
+- Node has no HTTP/3 server: it needs a native addon (the experiment used `@fails-components/webtransport`) or a
+  sidecar, and the bridge in the experiment adds a hop the measurement does not show;
+- the load balancer must pass UDP and HTTP/3 through to the server, which many do not;
+- networks that block UDP, common in companies, never open the session, so the WebSocket stays as the fallback and the
+  fallback adds its timeout to the start there;
+- browser support is not universal: Chrome, Edge and Firefox have it, Safari support is to be checked;
+- the fan-out frames `preframe()` builds are WebSocket frames; this transport needs the payload as text as well;
+- the local benchmark has no packet loss and no 0-RTT, which is where most of the gain on mobile networks would be.
+
+In production the server uses its regular certificate. The experiment ran on a self-signed one, which a browser only
+accepts when the client pins its SHA-256 hash (`serverCertificateHashes`, certificates valid for 14 days at most).
+
 ## Measuring
 
 Each step ships with what it needs to be compared against today's wire on the same deployment:
@@ -161,11 +205,15 @@ These are for a person to decide:
 - whether the web client parses `md` itself (step 2) or receives the compact AST;
 - whether step 4 is worth an inflate in every client, against plain `permessage-deflate` without context (36.6%, no
   client code);
-- which clients besides the web client adopt `rc-ddp.2`, and in what order.
+- which clients besides the web client adopt `rc-ddp.2`, and in what order;
+- whether step 6 is worth an HTTP/3 server next to the WebSocket, and whether it runs in the server process or as a
+  sidecar.
 
 ## Risks
 
 - Two wires in the server for as long as an old client speaks DDP: the codec, `preframe()` and the tests cover both.
 - A bug in the new wire only reaches sessions that opted in; turning the client setting off returns them to DDP.
+- WebTransport sessions must go through the same login and `Origin` checks as the WebSocket, and a client stuck
+  trying it on a network that blocks UDP must fall back quickly.
 - Resuming a session must check the token again: a replayed buffer must never reach a session whose user was logged
   out or whose token was revoked in the meantime.
