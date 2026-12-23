@@ -1794,10 +1794,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	findThreadIdsOfReadableLabeledRepliesByRoomId(rid: IRoom['_id'], readerAccess: ISecurityReaderAccess): Promise<IMessage['_id'][]> {
 		return this.distinct(
 			'tmid',
-			withReaderAccess(
-				{ rid, tmid: { $exists: true }, securityLabel: { $exists: true }, _hidden: { $ne: true } },
-				readerAccess,
-			),
+			withReaderAccess({ rid, tmid: { $exists: true }, securityLabel: { $exists: true }, _hidden: { $ne: true } }, readerAccess),
 		) as Promise<IMessage['_id'][]>;
 	}
 
