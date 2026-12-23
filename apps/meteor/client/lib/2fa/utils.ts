@@ -35,6 +35,13 @@ export const handleVerificationCodePaste = (event: ClipboardEvent<HTMLInputEleme
 	const { value, selectionStart, selectionEnd } = event.currentTarget;
 	const start = selectionStart ?? value.length;
 	const end = selectionEnd ?? value.length;
+	const caret = start + sanitized.length;
+	const target = event.currentTarget;
 
 	onValueChange(`${value.slice(0, start)}${sanitized}${value.slice(end)}`);
+	requestAnimationFrame(() => {
+		if (target.isConnected && target.ownerDocument?.activeElement === target) {
+			target.setSelectionRange(caret, caret);
+		}
+	});
 };

@@ -97,6 +97,22 @@ describe('TwoFactorModal', () => {
 		expect(screen.queryByText('Wrong code')).not.toBeInTheDocument();
 	});
 
+	it('should restore the caret after pasting sanitized text in the middle of the input', async () => {
+		render(<TwoFactorModal method={Method.EMAIL} emailOrUsername='john' onConfirm={jest.fn()} onClose={jest.fn()} />, { wrapper });
+
+		const input = screen.getByPlaceholderText<HTMLInputElement>('Code');
+		await userEvent.type(input, '1256');
+		input.setSelectionRange(2, 2);
+
+		await userEvent.paste('3-');
+		expect(input).toHaveValue('12356');
+
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await userEvent.keyboard('4');
+
+		expect(input).toHaveValue('123456');
+	});
+
 	it('should preserve hyphens when pasting into the password modal', async () => {
 		const onConfirm = jest.fn().mockResolvedValue(undefined);
 		render(<TwoFactorModal method={Method.PASSWORD} onConfirm={onConfirm} onClose={jest.fn()} />, { wrapper });
