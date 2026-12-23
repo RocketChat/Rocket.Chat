@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { styled } from '.';
-import { Text, View } from '..';
+import { Image, Text, View } from '..';
 import { render } from '../../testing';
 
 const Base = styled(View, {
@@ -59,10 +59,17 @@ describe('A frame made from another', () => {
 
 	it('is made from a frame of any frameable primitive', () => {
 		const Label = styled(styled(Text, { fontSize: 14 }), { fontWeight: '700' });
+		const Picture = styled(styled(Image, { render: 'img', objectFit: 'cover' }), { opacity: 0.5 });
 
-		render(<Label>Ada</Label>);
+		render(
+			<>
+				<Label>Ada</Label>
+				<Picture src='cat.png' alt='A cat' />
+			</>,
+		);
 
 		expect(screen.getByText('Ada')).toHaveStyle({ fontSize: '14px', fontWeight: '700' });
+		expect(screen.getByRole('img', { name: 'A cat' })).toHaveStyle({ objectFit: 'cover', opacity: '0.5' });
 	});
 
 	it('is checked against the variants and the kind of its base', () => {

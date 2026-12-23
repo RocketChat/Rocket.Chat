@@ -12,21 +12,27 @@ import type {
 } from '@tamagui/core';
 import type { ReactNode, Ref } from 'react';
 
-export type FrameKind = 'view' | 'text';
+export type FrameKind = 'view' | 'text' | 'image';
 
 /** On native, text does not inherit a font from the box around it. */
 type NoFont = {
 	[TStyle in 'font' | 'fontFamily' | 'fontSize' | 'fontStyle' | 'fontVariant' | 'fontWeight' | 'letterSpacing' | 'lineHeight']?: never;
 };
 
+type ViewProps<TVariants> = GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & NoFont & { ref?: Ref<TamaguiElement> };
+
+type ViewStyle = Omit<Partial<InferStyleProps<typeof View, object>>, keyof NoFont>;
+
 export type FrameProps<TVariants, TKind extends FrameKind> = {
-	view: GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, TVariants> & NoFont & { ref?: Ref<TamaguiElement> };
+	view: ViewProps<TVariants>;
 	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
+	image: ViewProps<TVariants> & { src?: string; alt?: string; children?: never };
 }[TKind];
 
 export type FrameStyle<TKind extends FrameKind> = {
-	view: Omit<Partial<InferStyleProps<typeof View, object>>, keyof NoFont>;
+	view: ViewStyle;
 	text: Partial<InferStyleProps<typeof Text, object>>;
+	image: ViewStyle;
 }[TKind];
 
 declare const frameable: unique symbol;
