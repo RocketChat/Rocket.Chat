@@ -29,6 +29,9 @@ tests:
     apps/meteor/server/services/federation/utils.test.ts,
     apps/meteor/server/services/messages/hooks/BeforeFederationActions.test.ts,
     apps/meteor/server/services/room/hooks/BeforeFederationActions.test.ts,
+    apps/meteor/server/services/messages/service.test.ts,
+    apps/meteor/server/lib/messages/deleteMessage.test.ts,
+    apps/meteor/server/lib/messaging/pins/pinMessage.test.ts,
     apps/meteor/server/meteor-methods/messages/createDiscussion.test.ts,
     apps/meteor/client/cachedStores/PublicSettingsCachedStore.spec.ts,
     apps/meteor/client/views/room/composer/ComposerContainer.spec.tsx,
@@ -104,11 +107,11 @@ under load.
   XMPP is on. A client follows a license change on its next load, and an open one within
   seconds, except when a V2 license is added, which Rocket.Chat does not announce to clients. A
   message posted before the room became read-only and not sent stays unsent. What a remote user
-  sends is still accepted, since a Rocket.Chat that is starting treats XMPP as off until it has
-  loaded its license, and a peer does not send a refused message again. Banning is not refused,
-  on purpose: it is a safety action, and in a hosted room the ban applies once XMPP is on again
-  ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not make
-  the rooms read-only.
+  sends is still accepted, since the server can run for up to a minute after the license is lost
+  (R15) and a peer does not send a refused message again. Banning is not refused, on purpose: it
+  is a safety action, and in a hosted room the ban applies once XMPP is on again ([hosted-muc
+  R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not make the rooms
+  read-only.
 
 **Microservice**
 

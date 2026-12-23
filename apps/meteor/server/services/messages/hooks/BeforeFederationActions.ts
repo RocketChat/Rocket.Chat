@@ -18,7 +18,7 @@ export class FederationActions {
 
 	/** Refuses what a local user does in an XMPP room while XMPP is off (configuration-and-lifecycle R16). */
 	public static throwIfXMPPRoomIsReadOnly(room: Partial<IRoom>, author?: Partial<IUser>): void {
-		// A Rocket.Chat still loading its license reads XMPP as off, and a peer does not send a refused message again
+		// A peer does not send a refused message again, and the service still delivers for a moment after XMPP goes off
 		if (author && isUserXMPPFederated(author)) {
 			return;
 		}
