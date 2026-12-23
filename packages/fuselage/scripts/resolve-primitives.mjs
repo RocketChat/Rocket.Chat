@@ -15,7 +15,7 @@ const TAMAGUI_PRIMITIVES = new Map([
 
 const isPrimitives = (specifier, importer) => {
 	const target = resolve(dirname(importer), specifier);
-	return target === primitives || target === join(primitives, 'index');
+	return target === primitives || ['index', ...TAMAGUI_PRIMITIVES.keys()].some((module) => target === join(primitives, module));
 };
 
 const nameOf = (specifier) => specifier.split(/\s/)[0];
@@ -70,7 +70,7 @@ export const resolvePrimitives = () => ({
 		order: 'pre',
 		handler(code, id) {
 			const file = id.split('?')[0];
-			if (!/\.tsx?$/.test(file) || !code.includes('primitives')) {
+			if (!/\.tsx?$/.test(file) || !(code.includes('primitives') || file.startsWith(primitives))) {
 				return null;
 			}
 
