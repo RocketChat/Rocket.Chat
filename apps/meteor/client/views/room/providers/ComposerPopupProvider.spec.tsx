@@ -58,9 +58,13 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 			'hello :-D',
 			':-d',
 			':-DD',
+			':-DDD',
+			':-dd',
+			':-D)',
 			':-P',
 			':-p',
 			':-PP',
+			':-pp',
 			':-)',
 			':-))',
 			':-(',
@@ -72,6 +76,7 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 			':--',
 			':---',
 			':-):',
+			':-:',
 		]) {
 			expect(emojiPopup?.matchSelectorRegex?.test(input)).toBe(false);
 		}
@@ -89,12 +94,21 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 		expect(emojiPopup?.matchSelectorRegex?.exec(':de-lis')?.slice(1)).toEqual([':', 'de-lis']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':non-potable')?.slice(1)).toEqual([':', 'non-potable']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':-do')?.slice(1)).toEqual([':', '-do']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-Do')?.slice(1)).toEqual([':', '-Do']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-DO')?.slice(1)).toEqual([':', '-DO']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':-dog')?.slice(1)).toEqual([':', '-dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-Dog')?.slice(1)).toEqual([':', '-Dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-DOG')?.slice(1)).toEqual([':', '-DOG']);
 		expect(emojiPopup?.matchSelectorRegex?.exec('hello :-dog')?.slice(1)).toEqual([':', '-dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec('hello :-DOG')?.slice(1)).toEqual([':', '-DOG']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':-dog:')?.slice(1)).toEqual([':', '-dog:']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-Dog:')?.slice(1)).toEqual([':', '-Dog:']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-DOG:')?.slice(1)).toEqual([':', '-DOG:']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':-d:')?.slice(1)).toEqual([':', '-d:']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':--dog')?.slice(1)).toEqual([':', '--dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':--DOG')?.slice(1)).toEqual([':', '--DOG']);
 		expect(emojiPopup?.matchSelectorRegex?.exec(':-_dog')?.slice(1)).toEqual([':', '-_dog']);
+		expect(emojiPopup?.matchSelectorRegex?.exec(':-_DOG')?.slice(1)).toEqual([':', '-_DOG']);
 	});
 
 	it('should not return mid-word hyphen matches for :- emoticon filters', async () => {
@@ -140,6 +154,12 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 
 		const leadingHyphenDog = await emojiPopup?.getItemsFromLocal?.('-dog');
 		expect(leadingHyphenDog?.map((item) => item._id)).toEqual([':-dog:']);
+
+		const leadingHyphenDogMixed = await emojiPopup?.getItemsFromLocal?.('-Dog');
+		expect(leadingHyphenDogMixed?.map((item) => item._id)).toEqual([':-dog:']);
+
+		const leadingHyphenDogUpper = await emojiPopup?.getItemsFromLocal?.('-DOG');
+		expect(leadingHyphenDogUpper?.map((item) => item._id)).toEqual([':-dog:']);
 
 		const leadingHyphenDogClosed = await emojiPopup?.getItemsFromLocal?.('-dog:');
 		expect(leadingHyphenDogClosed?.map((item) => item._id)).toEqual([':-dog:']);
