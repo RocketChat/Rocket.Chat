@@ -101,7 +101,7 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			if (wasInProgress) {
 				await this.setupNextStatusChange();
 				// the event may have moved out of progress or been marked free: recompute from what is still active
-				await this.syncBusyPresence(uid, { now });
+				await this.syncBusyPresence(uid);
 			} else if (busy !== false) {
 				await this.setupNextStatusChange();
 				await this.reconcileInProgressEvent(event._id);
@@ -156,7 +156,7 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			if (wasInProgress) {
 				await this.setupNextStatusChange();
 				// the event may have moved out of progress or been marked free: recompute from what is still active
-				await this.syncBusyPresence(event.uid, { now });
+				await this.syncBusyPresence(event.uid);
 			} else if (startTime || endTime) {
 				const isBusy = busy !== undefined ? busy : event.busy !== false;
 				if (isBusy) {
