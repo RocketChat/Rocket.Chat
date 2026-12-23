@@ -49,11 +49,6 @@ export const updateMessage = async function (
 		userId: user._id,
 	});
 
-	// If we keep history of edits, insert a new message to store history information
-	if (settings.get('Message_KeepHistory')) {
-		await Messages.cloneAndSaveAsHistoryById(messageData._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
-	}
-
 	Object.assign(messageData, {
 		editedAt: new Date(),
 		editedBy: {
@@ -75,6 +70,11 @@ export const updateMessage = async function (
 			messageCustomFieldsEnabled: settings.get<boolean>('Message_CustomFields_Enabled'),
 			messageCustomFields: settings.get<string>('Message_CustomFields'),
 		});
+	}
+
+	// If we keep history of edits, insert a new message to store history information, once nothing can refuse the edit
+	if (settings.get('Message_KeepHistory')) {
+		await Messages.cloneAndSaveAsHistoryById(messageData._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
 	}
 
 	const { _id, ...editedMessage } = messageData;
