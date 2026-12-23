@@ -1,7 +1,6 @@
 import { useContext } from 'react';
-import { Image } from 'react-native';
 
-import { Pressable, styled } from '../../primitives';
+import { Image, Pressable, styled } from '../../primitives';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
 
@@ -95,7 +94,7 @@ const AvatarImage = (props: AvatarImageProps) => {
 				objectFit={objectFit}
 				ring={stacked}
 				interactive={Boolean(props.onPress)}
-				source={{ uri: url }}
+				src={url}
 				alt={alt || ''}
 				aria-label={props['aria-label']}
 				aria-hidden={props['aria-hidden']}

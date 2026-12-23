@@ -4,7 +4,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { styled, View } from '../../primitives';
+import { Image, styled } from '../../primitives';
 import type { WebImageProps } from '../../types/WebTriggerProps';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
@@ -77,7 +77,7 @@ const avatarImageInteractive = {
 
 // end of generated
 
-const AvatarImageFrame = styled(View, {
+const AvatarImageFrame = styled(Image, {
 	render: 'img',
 	...avatarImageFrame,
 	variants: {

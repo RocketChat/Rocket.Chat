@@ -1,6 +1,6 @@
 import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
 import { prependClassName } from '../../../helpers/prependClassName';
-import { styled, View } from '../../../primitives';
+import { Image, styled } from '../../../primitives';
 import type { WebEveryImageAttribute } from '../../../types/WebBoundProps';
 
 export type MessageGenericPreviewImageProps = {
@@ -26,7 +26,7 @@ const messageGenericPreviewImageFrame = {
 
 // end of generated
 
-const MessageGenericPreviewImageFrame = styled(View, messageGenericPreviewImageFrame);
+const MessageGenericPreviewImageFrame = styled(Image, messageGenericPreviewImageFrame);
 
 /** An image of the preview at its own size, which the consumer opens when it is clicked. */
 const MessageGenericPreviewImage = ({ url, className, ...props }: MessageGenericPreviewImageProps) => (
