@@ -78,7 +78,6 @@ const avatarImageInteractive = {
 // end of generated
 
 const AvatarImageFrame = styled(Image, {
-	render: 'img',
 	...avatarImageFrame,
 	variants: {
 		shape: avatarImageShape,

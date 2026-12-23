@@ -59,7 +59,7 @@ describe('A frame made from another', () => {
 
 	it('is made from a frame of any frameable primitive', () => {
 		const Label = styled(styled(Text, { fontSize: 14 }), { fontWeight: '700' });
-		const Picture = styled(styled(Image, { render: 'img', objectFit: 'cover' }), { opacity: 0.5 });
+		const Picture = styled(styled(Image, { objectFit: 'cover' }), { opacity: 0.5 });
 
 		render(
 			<>

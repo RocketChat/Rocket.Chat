@@ -29,7 +29,7 @@ const zeroStylesheet = async () => {
 				resolvePrimitives(),
 				tamaguiPlugin({
 					config: join(fuselageRoot, 'src/tamagui.config.ts'),
-					components: [],
+					components: [join(fuselageRoot, 'src/primitives/bases.ts')],
 					outputCSS: './.tamagui/zero/tamagui-zero.css',
 					experimental: { zeroRuntime: true },
 				}),
@@ -62,12 +62,9 @@ test("the zero build takes Tamagui's primitives from Tamagui, and the others fro
 	assert.equal(splitPrimitives("import { View } from '../../../../src/primitives/View';"), "import { View } from '@tamagui/core';");
 	assert.equal(
 		splitPrimitives("import { Image, View } from '../../../../src/primitives';"),
-		"import { View as Image, View } from '@tamagui/core';",
+		"import { View } from '@tamagui/core'; import { Image } from '../../../../src/primitives/Image';",
 	);
-	assert.equal(
-		splitPrimitives("import { Image as Picture } from '../../../../src/primitives/Image';"),
-		"import { View as Picture } from '@tamagui/core';",
-	);
+	assert.equal(splitPrimitives("import { Image } from '../../../../src/primitives/Image';"), undefined);
 	assert.equal(splitPrimitives("import type { Frame } from '../../../../src/primitives';"), undefined);
 	assert.equal(splitPrimitives("import { View } from '../primitives';"), undefined);
 });
@@ -149,6 +146,7 @@ test('the zero build resolves every reference of the fixture', async () => {
 		'--t-zIndex-dropIndicator:10000',
 		'{transform:rotate(90deg)}',
 		'{object-fit:cover}',
+		/\{aspect-ratio:2\}/,
 	]) {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);
@@ -161,7 +159,11 @@ test('the zero build resolves every reference of the fixture', async () => {
 		'{transform:rotate(180deg)}',
 		'{z-index:var(--t-zIndex-overlay)}',
 		'{border-radius:var(--t-radius-full)}',
+		'{padding-inline:var(--t-space-x16)}',
+		'{min-height:16px}',
+		'{gap:var(--t-space-x12)}',
 	]) {
 		assert.ok(css.includes(declaration), `the stylesheet has no ${declaration}`);
 	}
+	assert.ok(!css.includes('{min-height:12px}'), 'the stylesheet has what a frame made from another replaces');
 });

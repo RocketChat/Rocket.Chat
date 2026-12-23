@@ -22,7 +22,7 @@ type ImageFrame = { Frame: ComponentType<Props>; defaults: Props; fits: Fits };
 
 const imageFrames = new WeakMap<object, ImageFrame>();
 
-/** Tells an image frame from any other base. */
+/** Tells an image frame, `Image` included, from any other base. */
 export const isImageFrame = (base: object) => imageFrames.has(base);
 
 const mergeDefaults = (parent: Props, own: Props): Props => ({

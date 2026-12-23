@@ -16,7 +16,6 @@ const messageGenericPreviewImageFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	render: 'img',
 	display: 'inline',
 	width: 'fit-content',
 	maxWidth: 'inherit',

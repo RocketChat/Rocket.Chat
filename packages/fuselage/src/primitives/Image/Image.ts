@@ -1,6 +1,6 @@
-import { View } from '@tamagui/core';
+import { styled, View } from '@tamagui/core';
 
-import type { Frameable } from '../Frame';
+import type { FrameablePrimitive } from '../Frame';
 
-/** The picture every image frame is made of, which takes `src` and `alt`. On the web the frame also declares `render: 'img'`. */
-export const Image = View as Frameable<unknown, 'image'>;
+/** A picture, and what every image frame is made of. */
+export const Image = styled(View, { render: 'img' }) as FrameablePrimitive<'image'>;

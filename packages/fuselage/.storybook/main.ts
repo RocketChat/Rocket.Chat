@@ -92,7 +92,7 @@ const config: StorybookConfig = {
 						resolvePrimitives(),
 						tamaguiPluginWithRatchet({
 							config: './src/tamagui.config.ts',
-							components: [],
+							components: ['./src/primitives/bases.ts'],
 							outputCSS: './.tamagui/zero/tamagui-zero.css',
 							experimental: { zeroRuntime: true },
 						}),

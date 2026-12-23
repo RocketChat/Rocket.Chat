@@ -1,6 +1,5 @@
-import { Image as NativeImage } from 'react-native';
+import type { FrameablePrimitive } from '../Frame';
+import { styledImage } from './styledImage.native';
 
-import type { Frameable } from '../Frame';
-
-/** The picture every image frame is made of, which takes `src` and `alt`. */
-export const Image = NativeImage as Frameable<unknown, 'image'>;
+/** A picture, and what every image frame is made of. */
+export const Image: FrameablePrimitive<'image'> = styledImage({});

@@ -48,5 +48,5 @@ export interface Frame<TVariants = unknown, TKind extends FrameKind = 'view'> ex
 	displayName?: string;
 }
 
-/** A primitive that frames can be declared from. */
+/** A primitive that frames can be declared from. Only what `bases.ts` exports is one: the zero-runtime compiler has to load it. */
 export type FrameablePrimitive<TKind extends FrameKind> = Frame<unknown, TKind>;

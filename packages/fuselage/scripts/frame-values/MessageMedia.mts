@@ -31,7 +31,7 @@ const generateTile = () =>
 			...hairline,
 			group: 'tile',
 		}),
-		constant('messageMediaTileImage', { display: 'block', render: 'img', width: percent(100), height: percent(100), objectFit: 'cover' }),
+		constant('messageMediaTileImage', { display: 'block', width: percent(100), height: percent(100), objectFit: 'cover' }),
 		constant('messageMediaTilePress', {
 			display: 'block',
 			render: 'button',
