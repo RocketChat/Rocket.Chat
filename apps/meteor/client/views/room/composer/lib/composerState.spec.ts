@@ -6,6 +6,7 @@ const input = (overrides: Partial<ComposerStateInput> = {}): ComposerStateInput 
 	isOmnichannel: false,
 	isFederation: false,
 	isFederationBlocked: false,
+	isXMPPOff: false,
 	isAnonymous: false,
 	isReadOnly: false,
 	isArchived: false,
@@ -24,6 +25,7 @@ describe('resolveComposerState', () => {
 	it.each([
 		['airGappedRestricted', { isAirGappedRestricted: true }],
 		['omnichannel', { isOmnichannel: true }],
+		['xmppOff', { isXMPPOff: true }],
 		['anonymous', { isAnonymous: true }],
 		['readOnly', { isReadOnly: true }],
 		['archived', { isArchived: true }],
@@ -51,6 +53,10 @@ describe('resolveComposerState', () => {
 
 		it('puts omnichannel above federation', () => {
 			expect(resolveComposerState(input({ isOmnichannel: true, isFederation: true })).kind).toBe('omnichannel');
+		});
+
+		it('puts XMPP being off above the room being archived, as Matrix federation is', () => {
+			expect(resolveComposerState(input({ isXMPPOff: true, isArchived: true })).kind).toBe('xmppOff');
 		});
 
 		it('puts read only above archived', () => {

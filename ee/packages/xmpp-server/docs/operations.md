@@ -39,6 +39,8 @@ Do not change or clear it.
   restarts at once and every open S2S connection is dropped. Reordering, re-casing or
   repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
+- **XMPP turned off, unlicensed or without a valid domain**: existing XMPP rooms become
+  read-only until it is back. Messages posted before that and not sent stay unsent.
 - **License loses `xmpp-federation`**: the listener stops at once. When Rocket.Chat was down as
   it happened, for example restarted with another license, it stops within about a minute.
 - **Settings or license cannot be read**: nothing changes and open S2S connections stay up.

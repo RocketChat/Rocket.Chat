@@ -10,6 +10,10 @@ code:
     ee/apps/xmpp-server-service/src/service.ts,
     apps/meteor/server/settings/federation-service.ts,
     apps/meteor/server/services/federation/utils.ts,
+    apps/meteor/server/services/messages/service.ts,
+    apps/meteor/server/services/messages/hooks/BeforeFederationActions.ts,
+    apps/meteor/server/services/room/hooks/BeforeFederationActions.ts,
+    apps/meteor/client/views/room/composer/ComposerXMPPOff.tsx,
   ]
 tests:
   [
@@ -19,6 +23,10 @@ tests:
     tests/integration/chat-states.spec.ts,
     tests/end-to-end/connectivity.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
+    apps/meteor/server/services/messages/hooks/BeforeFederationActions.test.ts,
+    apps/meteor/server/services/room/hooks/BeforeFederationActions.test.ts,
+    apps/meteor/client/views/room/composer/ComposerContainer.spec.tsx,
+    apps/meteor/client/views/room/composer/ComposerXMPPOff.spec.tsx,
   ]
 ---
 
@@ -79,6 +87,15 @@ under load.
   missing. This covers a module lost while Rocket.Chat was down, which no `license.module`
   event announces. A single miss stops nothing, since Rocket.Chat answers before it has
   loaded its license when it starts; a check that cannot read the license counts as neither.
+- **R16** While Rocket.Chat treats XMPP as off (R2), whatever the reason, every room federated
+  over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting,
+  editing, pinning, reacting, deleting a message, leaving, removing a member, and changing the
+  name or topic are refused with `error-xmpp-federation-disabled`. A notice takes the place of
+  the message box and says whether the license or the setting is the reason; a missing or
+  malformed domain shows no notice, only the refusal. The room is writable again once XMPP is
+  on. A message posted before the room became read-only and not sent stays unsent. What a
+  remote user sends is still accepted, since a Rocket.Chat that is starting treats XMPP as off
+  until it has loaded its license, and a peer does not send a refused message again.
 
 **Microservice**
 

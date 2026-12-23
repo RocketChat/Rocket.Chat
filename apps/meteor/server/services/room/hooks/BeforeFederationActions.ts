@@ -1,7 +1,7 @@
 import { isRoomFederated, isRoomNativeFederated } from '@rocket.chat/core-typings';
 import type { IRoomNativeFederated, IRoom } from '@rocket.chat/core-typings';
 
-import { throwIfFederationNotEnabled } from '../../federation/utils';
+import { throwIfFederationNotEnabled, throwIfXMPPRoomIsReadOnly } from '../../federation/utils';
 
 export class FederationActions {
 	public static shouldPerformFederationAction(room: IRoom): room is IRoomNativeFederated {
@@ -17,6 +17,8 @@ export class FederationActions {
 	}
 
 	public static blockIfRoomFederatedButServiceNotReady(room: IRoom) {
+		throwIfXMPPRoomIsReadOnly(room);
+
 		if (!isRoomFederated(room)) {
 			return;
 		}

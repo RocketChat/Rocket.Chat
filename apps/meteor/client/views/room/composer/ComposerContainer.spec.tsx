@@ -6,16 +6,23 @@ import ComposerContainer from './ComposerContainer';
 
 const fakeRoom = createFakeRoom({ t: 'p' });
 
+const xmppRoom = createFakeRoom({
+	t: 'p',
+	xmppFederation: { version: 1, role: 'host-muc', muc: 'general@conference.rc.example', origin: 'rc.example' },
+});
+
+const currentRoom = jest.fn(() => fakeRoom);
 const isAbacLocked = jest.fn(() => false);
 const isReadOnly = jest.fn(() => false);
 const isArchived = jest.fn(() => false);
 
 jest.mock('../contexts/RoomContext', () => ({
-	useRoom: () => fakeRoom,
+	useRoom: () => currentRoom(),
 	useUserIsSubscribed: () => true,
 }));
 
-jest.mock('./ComposerMessage', () => ({ __esModule: true, default: () => null }));
+jest.mock('./ComposerMessage', () => ({ __esModule: true, default: () => 'message-box' }));
+jest.mock('./ComposerXMPPOff', () => ({ __esModule: true, default: () => 'xmpp-off' }));
 jest.mock('./ComposerOmnichannel', () => ({ __esModule: true, default: () => null }));
 jest.mock('./ComposerFederation', () => ({ __esModule: true, default: () => null }));
 jest.mock('./ComposerAnonymous', () => ({ __esModule: true, default: () => null }));
@@ -93,5 +100,29 @@ describe('ComposerContainer ABAC precedence', () => {
 
 		expect(screen.getByText('archived')).toBeInTheDocument();
 		expect(screen.queryByText('abac-locked')).not.toBeInTheDocument();
+	});
+});
+
+describe('ComposerContainer in XMPP rooms (configuration-and-lifecycle R16)', () => {
+	beforeEach(() => {
+		isAbacLocked.mockReturnValue(false);
+		isReadOnly.mockReturnValue(false);
+		isArchived.mockReturnValue(false);
+	});
+
+	afterEach(() => {
+		currentRoom.mockReturnValue(fakeRoom);
+	});
+
+	it.each([
+		['an XMPP room while XMPP is off', xmppRoom, false, 'xmpp-off'],
+		['an XMPP room while XMPP is on', xmppRoom, true, 'message-box'],
+		['any other room while XMPP is off', fakeRoom, false, 'message-box'],
+	])('should pick the composer of %s', (_, room, enabled, expected) => {
+		currentRoom.mockReturnValue(room);
+
+		render(<ComposerContainer />, { wrapper: mockAppRoot().withSetting('XMPP_Server_Enabled', enabled).build() });
+
+		expect(screen.getByText(expected)).toBeInTheDocument();
 	});
 });
