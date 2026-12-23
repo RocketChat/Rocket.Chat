@@ -1,5 +1,7 @@
+import { createRef } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Handle } from '../../types/Attributes.contract';
 import { Pressable as renderPressable } from './Pressable.native';
 
 jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
@@ -58,6 +60,17 @@ describe('Pressable on React Native', () => {
 
 	it('passes the test ID through', () => {
 		expect(press({ onPress: jest.fn(), testID: 'tag' }).props).toHaveProperty('testID', 'tag');
+	});
+
+	it('hands out the pressable, or the text that takes its press', () => {
+		const ref = createRef<Handle>();
+		const element = (text: boolean) =>
+			renderPressable({ press: { onPress: jest.fn() }, children: child, text, ref }) as ReactElement<Record<string, unknown>>;
+
+		expect(element(false).type).toBe('RNPressable');
+		expect(element(false).props.ref).toBe(ref);
+		expect(element(true).type).toBe('span');
+		expect(element(true).props.ref).toBe(ref);
 	});
 
 	it('adds a key only for a handler that exists', () => {

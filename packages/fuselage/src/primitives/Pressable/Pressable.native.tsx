@@ -1,10 +1,10 @@
 import { cloneElement, isValidElement } from 'react';
-import type { AriaAttributes, ReactNode } from 'react';
+import type { AriaAttributes, ReactNode, Ref } from 'react';
 import { Pressable as NativePressable } from 'react-native';
 
 import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import type { ActionAccessibilityAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract';
+import type { ActionAccessibilityAttributes, Handle, LongPressEvents, PressEvents } from '../../types/Attributes.contract';
 
 export type PressableProps = {
 	press: PressEvents &
@@ -21,6 +21,8 @@ export type PressableProps = {
 	children: ReactNode;
 	/** The frame is a text frame, which takes the press itself: React Native's `Pressable` cannot sit inside text. */
 	text?: boolean;
+	/** The pressable itself, when somebody listens to it. */
+	ref?: Ref<Handle>;
 };
 
 /**
@@ -30,7 +32,7 @@ export type PressableProps = {
  * It costs one extra native node, and the frame's hover, focus and pressed visuals are not visible to it; handing the
  * frame a `pressed` signal is out of scope.
  */
-export const Pressable = ({ press, children, text }: PressableProps) => {
+export const Pressable = ({ press, children, text, ref }: PressableProps) => {
 	const handlers = mapPressHandlers(press);
 
 	if (!Object.keys(handlers).length) {
@@ -41,6 +43,10 @@ export const Pressable = ({ press, children, text }: PressableProps) => {
 
 	if (press.disabled !== undefined) {
 		pressable.disabled = press.disabled;
+	}
+
+	if (ref) {
+		pressable.ref = ref;
 	}
 
 	if (text && isValidElement(children)) {
