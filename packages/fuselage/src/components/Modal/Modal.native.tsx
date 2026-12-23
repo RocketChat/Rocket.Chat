@@ -5,9 +5,9 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import nameToCharacterMapping from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
-import { Modal as RNModal, Pressable, Text, View, useColorScheme } from 'react-native';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
 
-import { ScrollArea } from '../../primitives';
+import { Overlay, ScrollArea } from '../../primitives';
 
 export type ModalProps = {
 	open?: boolean;
@@ -32,7 +32,7 @@ function useTokens() {
 function Modal({ open = true, onClose, children }: ModalProps) {
 	const { surface } = useTokens();
 	return (
-		<RNModal visible={open} transparent animationType='fade' onRequestClose={onClose}>
+		<Overlay open={open} animation='fade' onDismiss={onClose}>
 			<View
 				style={{
 					flex: 1,
@@ -57,7 +57,7 @@ function Modal({ open = true, onClose, children }: ModalProps) {
 					{children}
 				</View>
 			</View>
-		</RNModal>
+		</Overlay>
 	);
 }
 
