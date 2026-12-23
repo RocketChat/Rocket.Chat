@@ -21,9 +21,12 @@ export const isTotpMaxAttemptsError = (
 	(error as { error?: unknown } | undefined)?.error === 'totp-max-attempts' ||
 	(error as { errorType?: unknown } | undefined)?.errorType === 'totp-max-attempts';
 
+const VERIFICATION_CODE_SEPARATORS = /[\s\-\u2010-\u2015\u2212]/g;
+
 export const handleVerificationCodePaste = (event: ClipboardEvent<HTMLInputElement>, onValueChange: (value: string) => void): void => {
 	const pasted = event.clipboardData?.getData('text') ?? '';
-	if (!pasted.includes('-')) {
+	const sanitized = pasted.replace(VERIFICATION_CODE_SEPARATORS, '');
+	if (sanitized === pasted) {
 		return;
 	}
 
@@ -32,7 +35,6 @@ export const handleVerificationCodePaste = (event: ClipboardEvent<HTMLInputEleme
 	const { value, selectionStart, selectionEnd } = event.currentTarget;
 	const start = selectionStart ?? value.length;
 	const end = selectionEnd ?? value.length;
-	const sanitized = pasted.replace(/-/g, '');
 
 	onValueChange(`${value.slice(0, start)}${sanitized}${value.slice(end)}`);
 };

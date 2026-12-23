@@ -51,7 +51,12 @@ describe('TwoFactorModal', () => {
 		},
 	);
 
-	it.each([Method.EMAIL, Method.TOTP])('should remove hyphens when pasting a verification code in the %s modal', async (method) => {
+	it.each([
+		{ method: Method.EMAIL, pasted: '123-456' },
+		{ method: Method.EMAIL, pasted: '123 456' },
+		{ method: Method.TOTP, pasted: '123–456' },
+		{ method: Method.TOTP, pasted: '123 456' },
+	])('should strip separators when pasting "$pasted" in the $method modal', async ({ method, pasted }) => {
 		const onConfirm = jest.fn().mockResolvedValue(undefined);
 		render(
 			method === Method.EMAIL ? (
@@ -64,7 +69,7 @@ describe('TwoFactorModal', () => {
 
 		const input = screen.getByPlaceholderText('Code');
 		await userEvent.click(input);
-		await userEvent.paste('123-456');
+		await userEvent.paste(pasted);
 
 		expect(input).toHaveValue('123456');
 

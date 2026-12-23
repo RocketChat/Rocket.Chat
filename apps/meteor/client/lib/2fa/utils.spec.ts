@@ -50,6 +50,26 @@ describe('handleVerificationCodePaste', () => {
 		expect(onValueChange).toHaveBeenCalledWith('123456');
 	});
 
+	it('should remove spaces and surrounding whitespace from a pasted code', () => {
+		const onValueChange = jest.fn();
+		const { event, preventDefault } = createPasteEvent({ pastedText: ' 123\u00A0456 \n' });
+
+		handleVerificationCodePaste(event, onValueChange);
+
+		expect(preventDefault).toHaveBeenCalledTimes(1);
+		expect(onValueChange).toHaveBeenCalledWith('123456');
+	});
+
+	it('should remove Unicode dashes from a pasted code', () => {
+		const onValueChange = jest.fn();
+		const { event, preventDefault } = createPasteEvent({ pastedText: '12–34—56' });
+
+		handleVerificationCodePaste(event, onValueChange);
+
+		expect(preventDefault).toHaveBeenCalledTimes(1);
+		expect(onValueChange).toHaveBeenCalledWith('123456');
+	});
+
 	it('should insert the sanitized text into the current selection range', () => {
 		const onValueChange = jest.fn();
 		const { event, preventDefault } = createPasteEvent({
