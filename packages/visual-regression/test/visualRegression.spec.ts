@@ -100,8 +100,9 @@ for (const story of stories as any[]) {
 			// A page that doesn't settle and a story that failed don't match either, but they are broken, not visually different.
 			await expectStoryToHaveWorked(page);
 
-			// Playwright attaches the previous screenshot only when the page was still changing at the end of the wait.
-			if (!testInfo.attachments.some(({ name }) => name.endsWith('-previous.png'))) {
+			// Playwright logs this once two screenshots in a row are the same. Without it, the page never settled, or there was
+			// not even a screenshot to compare.
+			if ((error as Error).message.includes('captured a stable screenshot')) {
 				testInfo.annotations.push({ type: 'visual-difference' });
 			}
 
