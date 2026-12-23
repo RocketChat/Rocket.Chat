@@ -1,8 +1,10 @@
 import { cloneElement, isValidElement } from 'react';
+import type { Ref } from 'react';
 import { Pressable as NativePressable } from 'react-native';
 
 import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import type { Handle } from '../../types/Attributes.contract';
 import type { PressableContract } from './Pressable.contract';
 
 export type PressableProps = PressableContract & {
@@ -12,6 +14,8 @@ export type PressableProps = PressableContract & {
 		onPointerDown?: () => void;
 		onPointerUp?: () => void;
 	};
+	/** The pressable itself, when somebody listens to it. */
+	ref?: Ref<Handle>;
 };
 
 /**
@@ -21,7 +25,7 @@ export type PressableProps = PressableContract & {
  * It costs one extra native node, and the frame's hover, focus and pressed visuals are not visible to it; handing the
  * frame a `pressed` signal is out of scope.
  */
-export const Pressable = ({ press, children, text }: PressableProps) => {
+export const Pressable = ({ press, children, text, ref }: PressableProps) => {
 	const handlers = mapPressHandlers(press);
 
 	if (!Object.keys(handlers).length) {
@@ -32,6 +36,10 @@ export const Pressable = ({ press, children, text }: PressableProps) => {
 
 	if (press.disabled !== undefined) {
 		pressable.disabled = press.disabled;
+	}
+
+	if (ref) {
+		pressable.ref = ref;
 	}
 
 	if (text && isValidElement(children)) {
