@@ -108,31 +108,28 @@ const MatrixRoomAccess = ({ list, active, refresh, children }: MatrixRoomAccessP
 	}
 
 	return (
-		<MatrixAccessLayout>
-			<div inert={Boolean(dialog)} aria-hidden={Boolean(dialog)}>
-				<States>
-					<StatesIcon name='key' variation='primary' />
-					<StatesTitle>{t('Federation_Matrix_Access_browser')}</StatesTitle>
-					<StatesSubtitle>{t('Federation_Matrix_Access_intro')}</StatesSubtitle>
-					{step === 'failed' && <Callout type='danger'>{t('Federation_Matrix_Reset_error')}</Callout>}
-					<Stack gap='x16' align='center'>
-						{(canVerify || canRecover) && (
-							<StatesActions wrap align='center'>
-								{canVerify && <StatesAction onPress={verify}>{t('Federation_Matrix_Access_another')}</StatesAction>}
-								{canRecover && (
-									<StatesAction variant={canVerify ? 'secondary' : 'primary'} onPress={recover}>
-										{t('Federation_Matrix_Access_key')}
-									</StatesAction>
-								)}
-							</StatesActions>
-						)}
-						<Text>
-							<LinkButton onPress={() => setStep('help')}>{t('Federation_Matrix_Access_help')}</LinkButton>
-						</Text>
-					</Stack>
-				</States>
-			</div>
-			{dialog}
+		<MatrixAccessLayout dialog={dialog}>
+			<States>
+				<StatesIcon name='key' variation='primary' />
+				<StatesTitle>{t('Federation_Matrix_Access_browser')}</StatesTitle>
+				<StatesSubtitle>{t('Federation_Matrix_Access_intro')}</StatesSubtitle>
+				{step === 'failed' && <Callout type='danger'>{t('Federation_Matrix_Reset_error')}</Callout>}
+				<Stack gap='x16' align='center'>
+					{(canVerify || canRecover) && (
+						<StatesActions wrap align='center'>
+							{canVerify && <StatesAction onPress={verify}>{t('Federation_Matrix_Access_another')}</StatesAction>}
+							{canRecover && (
+								<StatesAction variant={canVerify ? 'secondary' : 'primary'} onPress={recover}>
+									{t('Federation_Matrix_Access_key')}
+								</StatesAction>
+							)}
+						</StatesActions>
+					)}
+					<Text>
+						<LinkButton onPress={() => setStep('help')}>{t('Federation_Matrix_Access_help')}</LinkButton>
+					</Text>
+				</Stack>
+			</States>
 		</MatrixAccessLayout>
 	);
 };

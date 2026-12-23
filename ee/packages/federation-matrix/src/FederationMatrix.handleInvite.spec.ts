@@ -7,7 +7,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { FederationMatrix } from './FederationMatrix';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
-	federationSDK: { acceptInvite: jest.fn(), rejectInvite: jest.fn() },
+	federationSDK: { acceptInvite: jest.fn(), rejectInvite: jest.fn(), getLatestRoomState: jest.fn().mockResolvedValue(new Map()) },
+	roomIdSchema: { parse: (id: string) => id },
 	FederationRequestError: class FederationRequestError extends Error {
 		constructor(
 			readonly response: { status: number },
