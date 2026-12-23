@@ -1,12 +1,8 @@
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
-import { Pressable, Text, View, useColorScheme } from 'react-native';
+
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
+import { iconCharacter } from '../../primitives/Icon/iconGlyph';
 
 export type ToastBarProps = {
 	variant?: 'info' | 'success' | 'error';
@@ -16,69 +12,70 @@ export type ToastBarProps = {
 	buttonLabel?: string;
 };
 
-const { p2 } = typographyTokens.fontScale;
-const { radius } = borderTokens;
-
-const icons = {
-	info: nameToCharacterMapping.info,
-	success: nameToCharacterMapping['checkmark-circled'],
-	error: nameToCharacterMapping['circle-exclamation'],
+const iconNames = {
+	info: 'info',
+	success: 'checkmark-circled',
+	error: 'circle-exclamation',
 } as const;
 
+const ToastBarFrame = styled(View, {
+	flexDirection: 'row',
+	alignItems: 'center',
+	gap: 12,
+	padding: 16,
+	borderRadius: 'medium',
+	borderLeftWidth: 4,
+	backgroundColor: 'rcx-surface-dark',
+	variants: {
+		variant: {
+			info: { borderLeftColor: 'rcx-status-background-info' },
+			success: { borderLeftColor: 'rcx-status-background-success' },
+			error: { borderLeftColor: 'rcx-status-background-danger' },
+		},
+	},
+});
+
+// Text rather than an `Icon`, because the accent of a toast is not a font color
+const ToastBarGlyph = styled(Text, {
+	fontFamily: 'RocketChat',
+	fontSize: 20,
+	variants: {
+		variant: {
+			info: { color: 'rcx-status-background-info' },
+			success: { color: 'rcx-status-background-success' },
+			error: { color: 'rcx-status-background-danger' },
+		},
+	},
+});
+
+const ToastBarText = styled(Text, {
+	flex: 1,
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	color: 'rcx-font-pure-white',
+});
+
+const ToastBarCloseFrame = styled(View, {
+	hitSlop: 8,
+});
+
 function ToastBar({ children, variant = 'info', id, onClose, buttonLabel = 'Dismiss alert' }: ToastBarProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[themeKey];
-	const status = statusTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
-	const accents = {
-		info: status.info,
-		success: status.success,
-		error: status.danger,
-	} as const;
 	const uniqueId = useId();
-	const accent = accents[variant];
 
 	return (
-		<View
-			role='alert'
-			style={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				gap: 12,
-				padding: 16,
-				borderRadius: radius.medium,
-				borderLeftWidth: 4,
-				borderLeftColor: accent,
-				backgroundColor: surface.dark,
-			}}
-		>
-			<Text style={{ fontFamily: 'RocketChat', fontSize: 20, color: accent }}>{icons[variant]}</Text>
-			<Text
-				style={{
-					flex: 1,
-					fontSize: p2.fontSize,
-					lineHeight: p2.lineHeight,
-					color: font.pureWhite,
-				}}
-			>
-				{children}
-			</Text>
+		<ToastBarFrame role='alert' variant={variant}>
+			<ToastBarGlyph variant={variant} aria-hidden>
+				{iconCharacter(iconNames[variant])}
+			</ToastBarGlyph>
+			<ToastBarText>{children}</ToastBarText>
 			{onClose && (
-				<Pressable role='button' aria-label={buttonLabel} hitSlop={8} onPress={() => onClose(id || uniqueId)}>
-					<Text
-						style={{
-							fontFamily: 'RocketChat',
-							fontSize: 16,
-							color: font.pureWhite,
-						}}
-					>
-						{nameToCharacterMapping.cross}
-					</Text>
+				<Pressable press={{ 'role': 'button', 'aria-label': buttonLabel, 'onPress': () => onClose(id || uniqueId) }} frame>
+					<ToastBarCloseFrame>
+						<Icon name='cross' size='x16' color='pure-white' />
+					</ToastBarCloseFrame>
 				</Pressable>
 			)}
-		</View>
+		</ToastBarFrame>
 	);
 }
 

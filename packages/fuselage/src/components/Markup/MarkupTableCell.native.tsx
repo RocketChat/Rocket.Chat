@@ -1,23 +1,49 @@
 import { useContext, useEffect, useId, useRef } from 'react';
-import { Text, View } from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
 
+import { styled, Text, View } from '../../primitives';
 import type { MarkupTableCellContract } from './Markup.contract';
 import { MarkupTableColumnContext, MarkupTableNativeContext, MarkupTableRowPlaceContext } from './MarkupTable.native';
 
 export type MarkupTableCellProps = MarkupTableCellContract & { id?: string; className?: string };
 
-const textAligns = { start: 'left', center: 'center', end: 'right' } as const;
-const contentAligns = { start: 'flex-start', center: 'center', end: 'flex-end' } as const;
 const paddingInline = 12;
+
+const MarkupTableCellFrame = styled(View, {
+	maxWidth: 324,
+	paddingHorizontal: paddingInline,
+	paddingVertical: 8,
+	borderColor: 'rcx-stroke-light',
+	variants: {
+		look: { header: { backgroundColor: 'rcx-surface-neutral' }, body: {} },
+	},
+});
+
+const MarkupTableCellContent = styled(View, {
+	variants: {
+		align: { start: { alignSelf: 'flex-start' }, center: { alignSelf: 'center' }, end: { alignSelf: 'flex-end' } },
+	},
+});
+
+const MarkupTableCellText = styled(Text, {
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	variants: {
+		look: {
+			header: { fontWeight: '700', color: 'rcx-font-titles-labels' },
+			body: { fontWeight: '400', color: 'rcx-font-default' },
+		},
+		align: { start: { textAlign: 'left' }, center: { textAlign: 'center' }, end: { textAlign: 'right' } },
+	},
+});
 
 /** A cell of a table of rendered Markdown: a column header in the table's header row. */
 const MarkupTableCell = ({ align = 'start', children, testID }: MarkupTableCellProps) => {
-	const { colors, widths, report } = useContext(MarkupTableNativeContext);
+	const { widths, report } = useContext(MarkupTableNativeContext);
 	const row = useContext(MarkupTableRowPlaceContext);
 	const column = useContext(MarkupTableColumnContext);
 	const id = useId();
 	const borderRight = column.last ? 0 : 1;
+	const look = row.header ? 'header' : 'body';
 
 	const contentWidth = useRef<number | undefined>(undefined);
 
@@ -29,40 +55,26 @@ const MarkupTableCell = ({ align = 'start', children, testID }: MarkupTableCellP
 	useEffect(() => () => report(id, column.index, undefined), [id, column.index, report]);
 
 	return (
-		<View
+		<MarkupTableCellFrame
 			testID={testID}
-			style={{
-				minWidth: Math.max(60, widths[column.index] ?? 0),
-				maxWidth: 324,
-				paddingHorizontal: paddingInline,
-				paddingVertical: 8,
-				borderColor: colors.stroke.light,
-				borderRightWidth: borderRight,
-				borderBottomWidth: row.last ? 0 : 1,
-				backgroundColor: row.header ? colors.surface.neutral : undefined,
-			}}
+			look={look}
+			minWidth={Math.max(60, widths[column.index] ?? 0)}
+			borderRightWidth={borderRight}
+			borderBottomWidth={row.last ? 0 : 1}
 		>
 			{/* Measures the content at its own width, so a column can shrink as well as grow with its cells */}
-			<View
-				style={{ alignSelf: contentAligns[align] }}
-				onLayout={(event: LayoutChangeEvent) => {
+			<MarkupTableCellContent
+				align={align}
+				onLayout={(event) => {
 					contentWidth.current = Math.ceil(event.nativeEvent.layout.width);
 					report(id, column.index, contentWidth.current + 2 * paddingInline + borderRight);
 				}}
 			>
-				<Text
-					style={{
-						fontSize: 14,
-						lineHeight: 20,
-						fontWeight: row.header ? '700' : '400',
-						color: row.header ? colors.font.titlesLabels : colors.font.default,
-						textAlign: textAligns[align],
-					}}
-				>
+				<MarkupTableCellText look={look} align={align}>
 					{children}
-				</Text>
-			</View>
-		</View>
+				</MarkupTableCellText>
+			</MarkupTableCellContent>
+		</MarkupTableCellFrame>
 	);
 };
 
