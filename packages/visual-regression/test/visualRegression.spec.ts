@@ -60,23 +60,22 @@ async function expectStoryToHaveWorked(page: Page): Promise<void> {
 	expect(failure, 'the story failed').toBeUndefined();
 }
 
-/** Takes a new baseline of a story. If that fails, the old one stays: without it, the story would pass as new from then on. */
-async function updateBaseline(page: Page, testInfo: TestInfo, snapshotName: string): Promise<void> {
-	const baselinePath = testInfo.snapshotPath(snapshotName);
-	const previous = fs.existsSync(baselinePath) ? fs.readFileSync(baselinePath) : undefined;
-
-	// Over an existing baseline, Playwright writes the last screenshot even if the page never settled.
-	fs.rmSync(baselinePath, { force: true });
+/**
+ * Takes a new baseline of a story. The old one stays until the new one is good: without a baseline, the story would pass as
+ * new from then on.
+ */
+async function updateBaseline(page: Page, testInfo: TestInfo, storyId: string): Promise<void> {
+	// A name with no baseline: over an existing one, Playwright writes the last screenshot even if the page never settled.
+	const temporaryName = `${storyId}.new.png`;
+	const temporaryPath = testInfo.snapshotPath(temporaryName);
+	fs.rmSync(temporaryPath, { force: true });
 
 	try {
-		await expect(page).toHaveScreenshot([snapshotName], screenshotOptions);
+		await expect(page).toHaveScreenshot([temporaryName], screenshotOptions);
 		await expectStoryToHaveWorked(page);
-	} catch (error) {
-		fs.rmSync(baselinePath, { force: true });
-		if (previous) {
-			fs.writeFileSync(baselinePath, previous);
-		}
-		throw error;
+		fs.renameSync(temporaryPath, testInfo.snapshotPath(`${storyId}.png`));
+	} finally {
+		fs.rmSync(temporaryPath, { force: true });
 	}
 }
 
@@ -106,7 +105,7 @@ for (const story of stories as any[]) {
 		const isUpdating = testInfo.config.updateSnapshots === 'changed' || testInfo.config.updateSnapshots === 'all';
 
 		if (isUpdating) {
-			await updateBaseline(page, testInfo, snapshotName);
+			await updateBaseline(page, testInfo, story.id);
 			return;
 		}
 
