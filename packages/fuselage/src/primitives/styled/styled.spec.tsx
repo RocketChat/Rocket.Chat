@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { styled } from '.';
-import { Image, Pressable, ScrollArea, Text, View } from '..';
+import { Image, Pressable, ScrollArea, Text, TextField, View } from '..';
 import { render } from '../../testing';
 
 const Base = styled(View, {
@@ -60,16 +60,19 @@ describe('A frame made from another', () => {
 	it('is made from a frame of any frameable primitive', () => {
 		const Label = styled(styled(Text, { fontSize: 14 }), { fontWeight: '700' });
 		const Picture = styled(styled(Image, { objectFit: 'cover' }), { opacity: 0.5 });
+		const Field = styled(styled(TextField, { fontSize: 14 }), { placeholderTextColor: 'rcx-font-hint' });
 
 		render(
 			<>
 				<Label>Ada</Label>
 				<Picture src='cat.png' alt='A cat' />
+				<Field type='email' placeholder='Your e-mail' />
 			</>,
 		);
 
 		expect(screen.getByText('Ada')).toHaveStyle({ fontSize: '14px', fontWeight: '700' });
 		expect(screen.getByRole('img', { name: 'A cat' })).toHaveStyle({ objectFit: 'cover', opacity: '0.5' });
+		expect(screen.getByPlaceholderText('Your e-mail')).toHaveAttribute('type', 'email');
 	});
 
 	it('is checked against the variants and the kind of its base', () => {

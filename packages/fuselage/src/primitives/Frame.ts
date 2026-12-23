@@ -12,7 +12,9 @@ import type {
 } from '@tamagui/core';
 import type { ReactNode, Ref } from 'react';
 
-export type FrameKind = 'view' | 'text' | 'image';
+import type { TextFieldProps } from './TextField/TextField';
+
+export type FrameKind = 'view' | 'text' | 'image' | 'textField';
 
 /** On native, text does not inherit a font from the box around it. */
 type NoFont = {
@@ -23,16 +25,24 @@ type ViewProps<TVariants> = GetFinalProps<RNTamaguiViewNonStyleProps, StackStyle
 
 type ViewStyle = Omit<Partial<InferStyleProps<typeof View, object>>, keyof NoFont>;
 
+type TextProps<TVariants> = GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants>;
+
+type TextStyle = Partial<InferStyleProps<typeof Text, object>>;
+
+type PlaceholderStyle = { placeholderTextColor?: TextStyle['color'] };
+
 export type FrameProps<TVariants, TKind extends FrameKind> = {
 	view: ViewProps<TVariants>;
-	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
+	text: TextProps<TVariants> & { ref?: Ref<TamaguiTextElement> };
 	image: ViewProps<TVariants> & { src?: string; alt?: string; children?: never };
+	textField: Omit<TextProps<TVariants>, keyof TextFieldProps> & PlaceholderStyle & TextFieldProps & { children?: never };
 }[TKind];
 
 export type FrameStyle<TKind extends FrameKind> = {
 	view: ViewStyle;
-	text: Partial<InferStyleProps<typeof Text, object>>;
+	text: TextStyle;
 	image: ViewStyle;
+	textField: TextStyle & PlaceholderStyle;
 }[TKind];
 
 declare const frameable: unique symbol;
