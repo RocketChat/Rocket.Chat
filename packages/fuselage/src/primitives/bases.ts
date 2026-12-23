@@ -1,0 +1,3 @@
+// What frames are declared from, for the zero-runtime compiler to load: every build that enables it names this module in `components`
+export { styled, Text, View } from '@tamagui/core';
+export { Image } from './Image/Image';

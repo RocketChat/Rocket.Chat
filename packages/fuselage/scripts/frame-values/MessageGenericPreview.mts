@@ -172,7 +172,6 @@ const generateThumb = () =>
 const generateImage = () =>
 	constant('messageGenericPreviewImageFrame', {
 		...boxDefaults,
-		render: 'img',
 		display: 'inline',
 		width: 'fit-content',
 		maxWidth: 'inherit',

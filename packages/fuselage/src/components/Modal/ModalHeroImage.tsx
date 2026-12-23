@@ -28,7 +28,6 @@ const heroImageFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	render: 'img',
 	width: '100%',
 	height: 'auto',
 	objectFit: 'contain',

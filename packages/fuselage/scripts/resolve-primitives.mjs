@@ -5,28 +5,12 @@ import MagicString from 'magic-string';
 const primitives = join(import.meta.dirname, '../src/primitives');
 const RELATIVE_IMPORT = /\b(?:(import|export)(\s+type)?\s*\{([^}]*)\}\s*)?\bfrom\s*(['"])(\.{1,2}\/[^'"\n]*)\4/g;
 
-/** The primitives that are Tamagui's own exports under Fuselage's types, each with the name of that export. */
-const TAMAGUI_PRIMITIVES = new Map([
-	['View', 'View'],
-	['Text', 'Text'],
-	['Image', 'View'],
-	['styled', 'styled'],
-]);
+/** The primitives that are Tamagui's own exports under Fuselage's types. */
+const TAMAGUI_PRIMITIVES = ['View', 'Text', 'styled'];
 
-const isPrimitives = (specifier, importer) => {
+const isPrimitives = (specifier, importer, modules = TAMAGUI_PRIMITIVES) => {
 	const target = resolve(dirname(importer), specifier);
-	return target === primitives || ['index', ...TAMAGUI_PRIMITIVES.keys()].some((module) => target === join(primitives, module));
-};
-
-const nameOf = (specifier) => specifier.split(/\s/)[0];
-
-const toTamagui = (specifier) => {
-	if (specifier.startsWith('type ')) {
-		return specifier;
-	}
-	const name = TAMAGUI_PRIMITIVES.get(nameOf(specifier));
-	const local = specifier.split(/\s/).at(-1);
-	return name === local ? name : `${name} as ${local}`;
+	return target === primitives || ['index', ...modules].some((module) => target === join(primitives, module));
 };
 
 /** Takes Tamagui's primitives from `@tamagui/core`, and each of the others from the module of its name. */
@@ -35,14 +19,14 @@ const splitImport = (keyword, names, quote, specifier) => {
 		.split(',')
 		.map((name) => name.trim())
 		.filter(Boolean);
-	const isTamagui = (name) => name.startsWith('type ') || TAMAGUI_PRIMITIVES.has(nameOf(name));
+	const isTamagui = (name) => name.startsWith('type ') || TAMAGUI_PRIMITIVES.includes(name.split(/\s/)[0]);
 	const from = (list, source) => `${keyword} { ${list.join(', ')} } from ${quote}${source}${quote}`;
 	const directory = specifier.replace(/\/index$/, '');
-	const tamagui = specifiers.filter(isTamagui).map(toTamagui);
+	const tamagui = specifiers.filter(isTamagui);
 
 	return [
 		...(tamagui.length ? [from(tamagui, '@tamagui/core')] : []),
-		...specifiers.filter((name) => !isTamagui(name)).map((name) => from([name], `${directory}/${nameOf(name)}`)),
+		...specifiers.filter((name) => !isTamagui(name)).map((name) => from([name], `${directory}/${name.split(/\s/)[0]}`)),
 	].join('; ');
 };
 
@@ -51,19 +35,20 @@ const splitImport = (keyword, names, quote, specifier) => {
  * every build that enables `zeroRuntime`.
  *
  * The compiler erases a frame only when the source it is given imports `@tamagui/core` by name, and it reads the modules
- * that source imports from disk, past every transform: hence both hooks.
+ * that source imports from disk, past every transform: hence both hooks. `tamaguiPlugin` takes `src/primitives/bases.ts`,
+ * where `resolveId` leads, in its `components`.
  *
  * @returns {import('vite').Plugin}
  */
 export const resolvePrimitives = () => ({
 	name: 'fuselage-resolve-primitives',
 	enforce: 'pre',
-	resolveId(specifier, importer, options) {
-		if (!importer || !specifier.startsWith('.') || !isPrimitives(specifier, importer.split('?')[0])) {
+	resolveId(specifier, importer) {
+		if (!importer || !specifier.startsWith('.') || !isPrimitives(specifier, importer.split('?')[0], ['Image', ...TAMAGUI_PRIMITIVES])) {
 			return null;
 		}
 
-		return this.resolve('@tamagui/core', join(primitives, 'index.ts'), { ...options, skipSelf: true });
+		return join(primitives, 'bases.ts');
 	},
 	transform: {
 		// `tamagui-compiler` is itself `order: 'pre'`: a transform in the default order would come after it

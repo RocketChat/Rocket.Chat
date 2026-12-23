@@ -43,7 +43,7 @@ export interface Frame<TVariants = unknown, TKind extends FrameKind = 'box'> {
 
 declare const primitive: unique symbol;
 
-/** What a frame can be declared from. A frame is not one: the zero-runtime compiler cannot lower a frame made from another. */
+/** What a frame can be declared from. A frame is one only when `bases.ts` exports it: the zero-runtime compiler cannot lower a frame made from any other. */
 export interface Primitive<TKind extends FrameKind> {
 	readonly [primitive]: TKind;
 }

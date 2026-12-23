@@ -461,11 +461,11 @@ export default defineConfig({
 		...(servedByServer && process.env.BABEL_ENV === 'coverage' ? [coverage()] : []),
 		devPage(),
 		// Fuselage's `styled()` frames compile to static classes and CSS, so no Tamagui code ships to the browser.
-		// `components` stays empty: warming up Fuselage evaluates its stylesheets outside this config and fails.
+		// `components` holds only what the frames are made of: warming up all of Fuselage evaluates its stylesheets outside this config and fails.
 		fuselagePrimitives(),
 		tamaguiPlugin({
 			config: join(fuselageRoot, 'src/tamagui.config.ts'),
-			components: [],
+			components: [join(fuselageRoot, 'src/primitives/bases.ts')],
 			// The compiler only transforms the JSX under Vite's root; Fuselage's sources sit outside it.
 			appSourceDirs: [join(fuselageRoot, 'src')],
 			outputCSS: './.tamagui/zero/tamagui-zero.css',
