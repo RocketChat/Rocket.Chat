@@ -13,6 +13,8 @@ Supersedes [ADR 0017](0017-reconfigure-restarts-the-listener-for-listener-settin
   fingerprint that decides between a restart and a soft update.
 - In addition, while the server runs, the service asks for the license every 30 seconds. Two
   answers in a row without the module run a reconfiguration, which stops the server.
+- For a minute after a `license.module` event the service also reads its whole configuration
+  again, at growing intervals.
 - Only an explicit "no" counts. A license that cannot be read, because Rocket.Chat is down or
   restarting, leaves the server running.
 
@@ -23,6 +25,9 @@ one process. A Rocket.Chat that starts without the module never had it, so it an
 nothing, and a service that outlived the restart kept listening without a license until it
 was restarted itself.
 
+Rocket.Chat announces a gained module before its settings show their licensed values. A
+service that read them only once, on the event, could find XMPP switched off and stay stopped.
+
 ### Alternatives rejected
 
 - **Stop on the first answer without the module.** Rocket.Chat joins the broker before it
@@ -30,8 +35,7 @@ was restarted itself.
   restart.
 - **Broadcast the whole license state when Rocket.Chat starts.** Adds an event every service
   would receive to solve a problem one has, and it can still be missed.
-- **Run a full reconfiguration on the timer.** Reads ten settings to learn one fact, and a
-  Rocket.Chat still starting reports licensed settings at their unlicensed values.
+- **Run a full reconfiguration on the timer.** Reads ten settings to learn one fact.
 
 ## Consequences
 

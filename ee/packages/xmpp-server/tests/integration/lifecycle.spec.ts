@@ -154,6 +154,19 @@ describe('XMPPServerService lifecycle', () => {
 		expect(service.isRunning()).toBe(false);
 	});
 
+	it('starts when the settings show their licensed values only after the license.module event (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', false);
+		hasModule.mockResolvedValue(false);
+		await service.started();
+
+		hasModule.mockResolvedValue(true);
+		await licenseModuleHandlerOf(service)({ module: 'xmpp-federation' });
+		expect(service.isRunning()).toBe(false);
+
+		settings.set('XMPP_Server_Enabled', true);
+		await waitFor(() => service.isRunning());
+	});
+
 	describe('once the license stops granting the module without an event', () => {
 		const LICENSE_CHECK_MS = 30_000;
 
