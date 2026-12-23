@@ -3873,8 +3873,8 @@ const PUTLivechatPrioritySchema = {
 				name: {
 					type: 'string',
 				},
-				required: true,
 			},
+			required: ['name'],
 			additionalProperties: false,
 		},
 		{
@@ -3883,8 +3883,8 @@ const PUTLivechatPrioritySchema = {
 				reset: {
 					type: 'boolean',
 				},
-				required: true,
 			},
+			required: ['reset'],
 			additionalProperties: false,
 		},
 	],
