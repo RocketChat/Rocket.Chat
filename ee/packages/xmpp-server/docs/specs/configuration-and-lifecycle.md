@@ -85,7 +85,9 @@ under load.
   or while the settings or the license cannot be read, the service keeps reading them
   again, at intervals that grow to at most a minute. A license installed while the service
   is still starting, whose `license.module` event does not reach it, enables the server
-  within a minute. Once the service has stopped it reads nothing more and starts no server.
+  within a minute. It also reads them again for a minute after a `license.module` event for
+  `xmpp-federation`, which Rocket.Chat sends before its settings show their licensed values.
+  Once the service has stopped it reads nothing more and starts no server.
 - **R15** While the server runs, the service checks every 30 seconds that the license still
   has the `xmpp-federation` module, and stops the server when two checks in a row find it
   missing. This covers a module lost while Rocket.Chat was down, which no `license.module`

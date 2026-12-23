@@ -60,6 +60,8 @@ const RECHECK_FIRST_MS = 1_000;
 const RECHECK_MAX_MS = 60_000;
 /** How often a running server confirms its license. */
 const LICENSE_CHECK_MS = 30_000;
+/** How long the settings may take to show their licensed values after a `license.module` event. */
+const LICENSE_SETTLE_MS = 60_000;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
 
@@ -182,6 +184,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private licenseWasMissing = false;
 
+	private licenseSettlesAt = 0;
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -219,6 +223,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		this.onEvent('license.module', async ({ module }): Promise<void> => {
 			if (module === 'xmpp-federation') {
+				this.licenseSettlesAt = Date.now() + LICENSE_SETTLE_MS;
+				this.recheckMs = RECHECK_FIRST_MS;
 				await this.reconfigure();
 			}
 		});
@@ -265,7 +271,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				return;
 			}
 
-			this.scheduleRecheck(config.awaitingLicense);
+			this.scheduleRecheck(config.awaitingLicense || Date.now() < this.licenseSettlesAt);
 			try {
 				await this.applyConfiguration(config);
 			} catch (err) {
@@ -275,7 +281,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return this.reconfiguring;
 	}
 
-	/** Reads the configuration again later while it could not be read or the feature is switched on without the license, since a `license.module` event can miss a service that is still starting. */
+	/** Reads the configuration again later while it could not be read or the feature is switched on without the license, since a `license.module` event can miss a service that is still starting, and for a while after that event, since Rocket.Chat sends it before its settings show their licensed values. */
 	private scheduleRecheck(due: boolean): void {
 		clearTimeout(this.recheck);
 		this.recheck = undefined;
