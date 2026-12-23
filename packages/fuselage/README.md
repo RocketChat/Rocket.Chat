@@ -207,14 +207,14 @@ yarn workspace @rocket.chat/fuselage visual-regression
 ```
 
 The baselines are not in git. CI publishes the ones of each `develop` commit to
-`ghcr.io/rocketchat/visual-baselines`, and `visual-regression-pull` replaces `test/snapshots` with the ones of the commit
-your branch started from. If that commit has none, it warns and uses the nearest ancestor that does. Pass a full commit SHA
-to get the baselines of that commit only.
+`ghcr.io/rocketchat/visual-baselines`, and `visual-regression-pull` replaces `packages/fuselage/test/snapshots` with the
+ones of the commit your branch started from. If that commit has none, it warns and uses the nearest ancestor that does.
+Pass a full commit SHA to get the baselines of that commit only.
 
-`visual-regression` writes a full report to `playwright-report/index.html` and, when stories are new or look different, a
-page with only those to `visual-changes.html`. A story with no baseline is new and passes. To compare with your own
-screenshots instead of the published ones, for example between two steps of a refactor, render them first with
-`yarn workspace @rocket.chat/fuselage visual-regression-update`.
+`visual-regression` writes a full report to `packages/fuselage/playwright-report/index.html` and, when stories are new or
+look different, a page with only those to `packages/fuselage/visual-changes.html`. A story with no baseline is new and
+passes. To compare with your own screenshots instead of the published ones, for example between two steps of a refactor,
+render them first with `yarn workspace @rocket.chat/fuselage visual-regression-update`.
 
 On a pull request, CI compares with the base commit and, when stories are new or look different, publishes the same page to
 the pull request's Artifacts tab. To see that tab, turn on "Pull Request Artifacts" in the feature preview settings of your
