@@ -7,6 +7,7 @@ import type { ContextType } from 'react';
 
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../../tests/mocks/data';
+import FileGroupItemMenu from './FileGroupItemMenu';
 import FileGroupItemToolbar from './FileGroupItemToolbar';
 
 jest.mock('../../../../lib/getPermaLink', () => ({
@@ -34,20 +35,14 @@ const attachment: FileAttachmentProps = {
 	image_url: '/file-upload/photo.png',
 };
 
-const renderToolbar = (fileAttachment = attachment, roomOverrides: Partial<IRoom> = {}) => {
+const renderToolbar = (fileAttachment = attachment, roomOverrides: Partial<IRoom> = {}, Toolbar = FileGroupItemToolbar) => {
 	const room = createFakeRoom({ t: 'c', ...roomOverrides });
 	const subscription = createFakeSubscription({ rid: room._id });
 	const message = createFakeMessage({ rid: room._id, attachments: [fileAttachment] });
 
 	render(
 		<FakeRoomProvider roomOverrides={room}>
-			<FileGroupItemToolbar
-				message={message}
-				attachment={fileAttachment}
-				room={room}
-				subscription={subscription}
-				onChangeMenuVisibility={jest.fn()}
-			/>
+			<Toolbar message={message} attachment={fileAttachment} room={room} subscription={subscription} onChangeMenuVisibility={jest.fn()} />
 		</FakeRoomProvider>,
 		{
 			wrapper: mockAppRoot()
@@ -98,4 +93,16 @@ it('should offer to forward the file in other rooms', () => {
 	renderToolbar();
 
 	expect(screen.getByRole('button', { name: 'Forward_message' })).toBeInTheDocument();
+});
+
+it('should offer every action of an image in a single menu', async () => {
+	renderToolbar(attachment, {}, FileGroupItemMenu);
+
+	expect(screen.getAllByRole('button')).toHaveLength(1);
+
+	await userEvent.click(screen.getByRole('button', { name: 'More' }));
+
+	expect(await screen.findByRole('menuitem', { name: 'Reply_in_thread' })).toBeInTheDocument();
+	expect(screen.getByRole('menuitem', { name: 'Forward_message' })).toBeInTheDocument();
+	expect(screen.getByRole('menuitem', { name: 'Download' })).toBeInTheDocument();
 });
