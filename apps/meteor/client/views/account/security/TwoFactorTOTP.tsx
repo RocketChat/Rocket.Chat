@@ -9,6 +9,7 @@ import qrcode from 'yaqrcode';
 
 import TextCopy from '../../../components/TextCopy';
 import TwoFactorTotpModal from '../../../components/TwoFactorModal/TwoFactorTotpModal';
+import { handleVerificationCodePaste } from '../../../lib/2fa/utils';
 import BackupCodesModal from './BackupCodesModal';
 import TotpQrCode from './layout/TotpQrCode';
 
@@ -38,7 +39,7 @@ const TwoFactorTOTP = () => {
 	const [totpSecret, setTotpSecret] = useSafely(useState<string>());
 	const [codesRemaining, setCodesRemaining] = useSafely(useState(0));
 
-	const { register, handleSubmit } = useForm<TwoFactorTOTPFormData>({ defaultValues: { authCode: '' } });
+	const { register, handleSubmit, setValue } = useForm<TwoFactorTOTPFormData>({ defaultValues: { authCode: '' } });
 
 	const totpEnabled = user?.services?.totp?.enabled;
 
@@ -161,7 +162,13 @@ const TwoFactorTOTP = () => {
 						<FieldLabel htmlFor={totpCodeId}>{t('Enter_code_provided_by_authentication_app')}</FieldLabel>
 						<FieldRow>
 							<Stack direction='row' align='center' grow gap='x8'>
-								<TextInput id={totpCodeId} {...register('authCode')} />
+								<TextInput
+									id={totpCodeId}
+									{...register('authCode')}
+									onPaste={(e) =>
+										handleVerificationCodePaste(e, (value) => setValue('authCode', value, { shouldDirty: true, shouldTouch: true }))
+									}
+								/>
 								<Button variant='primary' onClick={handleSubmit(handleVerifyCode)}>
 									{t('Verify')}
 								</Button>

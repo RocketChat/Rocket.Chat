@@ -50,4 +50,59 @@ describe('TwoFactorModal', () => {
 			expect(screen.getByPlaceholderText(field)).toHaveValue('');
 		},
 	);
+
+	it.each([Method.EMAIL, Method.TOTP])('should remove hyphens when pasting a verification code in the %s modal', async (method) => {
+		const onConfirm = jest.fn().mockResolvedValue(undefined);
+		render(
+			method === Method.EMAIL ? (
+				<TwoFactorModal method={method} emailOrUsername='john' onConfirm={onConfirm} onClose={jest.fn()} />
+			) : (
+				<TwoFactorModal method={method} onConfirm={onConfirm} onClose={jest.fn()} />
+			),
+			{ wrapper },
+		);
+
+		const input = screen.getByPlaceholderText('Code');
+		await userEvent.click(input);
+		await userEvent.paste('123-456');
+
+		expect(input).toHaveValue('123456');
+
+		await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+		expect(onConfirm).toHaveBeenCalledWith('123456', method);
+	});
+
+	it.each([Method.EMAIL, Method.TOTP])('should clear an existing error when pasting a hyphenated code in the %s modal', async (method) => {
+		render(
+			method === Method.EMAIL ? (
+				<TwoFactorModal method={method} emailOrUsername='john' invalidAttempt onConfirm={jest.fn()} onClose={jest.fn()} />
+			) : (
+				<TwoFactorModal method={method} invalidAttempt onConfirm={jest.fn()} onClose={jest.fn()} />
+			),
+			{ wrapper },
+		);
+
+		expect(await screen.findByText('Wrong code')).toBeInTheDocument();
+
+		const input = screen.getByPlaceholderText('Code');
+		await userEvent.click(input);
+		await userEvent.paste('12-34-56');
+
+		expect(input).toHaveValue('123456');
+		expect(screen.queryByText('Wrong code')).not.toBeInTheDocument();
+	});
+
+	it('should preserve hyphens when pasting into the password modal', async () => {
+		const onConfirm = jest.fn().mockResolvedValue(undefined);
+		render(<TwoFactorModal method={Method.PASSWORD} onConfirm={onConfirm} onClose={jest.fn()} />, { wrapper });
+
+		const input = screen.getByPlaceholderText('Password');
+		await userEvent.click(input);
+		await userEvent.paste('my-pass-word');
+
+		expect(input).toHaveValue('my-pass-word');
+
+		await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+		expect(onConfirm).toHaveBeenCalledWith('my-pass-word', Method.PASSWORD);
+	});
 });

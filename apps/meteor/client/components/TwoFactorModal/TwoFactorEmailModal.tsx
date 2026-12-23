@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { handleVerificationCodePaste } from '../../lib/2fa/utils';
 import { getErrorMessage } from '../../lib/errorHandling';
 import type { OnConfirm } from './TwoFactorModal';
 import { Method } from './TwoFactorModal';
@@ -109,6 +110,12 @@ const TwoFactorEmailModal = ({ onConfirm, onClose, invalidAttempt, emailOrUserna
 										onChange={(e) => {
 											clearErrors('code');
 											onChange(e);
+										}}
+										onPaste={(e) => {
+											handleVerificationCodePaste(e, (value) => {
+												clearErrors('code');
+												onChange(value);
+											});
 										}}
 										placeholder={t('Enter_code_here')}
 										autoComplete='one-time-code'
