@@ -13,6 +13,7 @@ import {
 	banFromRoom,
 	createHostedRoom,
 	createLocalUser,
+	createTeamWithChannels,
 	deleteRoom,
 	deleteRoomOnCleanup,
 	expectStoredOnce,
@@ -21,9 +22,12 @@ import {
 	inviteToRoom,
 	kickFromRoom,
 	leaveRoom,
+	leaveTeam,
 	listMemberUsernames,
+	listTeamMemberUsernames,
 	messagesWithText,
 	overrideSetting,
+	removeFromTeam,
 	sendMessage,
 	setRoomTopic,
 	setSetting,
@@ -253,6 +257,27 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await frank.joinRoom(bannedMuc);
 			assert.equal(frank.received(isOccupantPresence(bannedMuc, owner.username), after).length, 1, 'the owner is not an occupant');
 			assert.deepEqual(frank.received(isOccupantPresence(bannedMuc, member.username), after), []);
+		});
+
+		it('keeps a user in the team when a channel left along with it is refused (configuration-and-lifecycle R16)', async () => {
+			const channel = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-team-off-${uniqueSuffix()}` });
+			const member = await createLocalUser(rc, 'teamoff');
+			await inviteToRoom(owner, channel, member.username);
+			const team = await createTeamWithChannels(rc, owner, { members: [member], channels: [channel] });
+
+			await setSetting(rc, 'XMPP_Server_Enabled', false);
+			try {
+				await retry('a removal to be refused', () => assert.rejects(kickFromRoom(owner, channel, member._id)), federationPolling);
+				await assert.rejects(leaveTeam(member, team, [channel]), /error-xmpp-federation-disabled/);
+				await assert.rejects(removeFromTeam(owner, team, member._id, [channel]), /error-xmpp-federation-disabled/);
+				assert.ok((await listTeamMemberUsernames(owner, team)).includes(member.username));
+			} finally {
+				await setSetting(rc, 'XMPP_Server_Enabled', true);
+			}
+
+			await retry('the user to leave once XMPP is on', () => leaveTeam(member, team, [channel]), federationPolling);
+			assert.ok(!(await listTeamMemberUsernames(owner, team)).includes(member.username));
+			await waitForMember(owner, channel, member.username, false);
 		});
 	});
 
