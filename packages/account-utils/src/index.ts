@@ -38,7 +38,7 @@ export function hashStampedToken({ token, when }: StampedLoginToken): HashedStam
 	};
 }
 
-// Must produce the digest the web client sends; node:crypto differs for characters outside the BMP
+// Must produce the same digest the web client sends
 function getPasswordDigest(password: Password): string {
 	if (typeof password === 'string') {
 		return SHA256(password);
