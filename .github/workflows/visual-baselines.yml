@@ -1,0 +1,155 @@
+name: Visual Baselines
+
+# Publishes the visual regression baselines of each develop commit to ghcr.io, as `<package>-<commit sha>`. Pull requests
+# and `visual-regression-pull` compare against them.
+on:
+  # No path filter: a pull request can be based on any commit, including one that only changes documentation.
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+# No concurrency group: every commit needs its own baselines, and a group drops its pending runs even without
+# cancel-in-progress.
+
+env:
+  TOOL_NODE_FLAGS: ${{ vars.TOOL_NODE_FLAGS }}
+  IMAGE: ghcr.io/rocketchat/visual-baselines
+  PACKAGE: fuselage
+
+permissions: {}
+
+jobs:
+  render:
+    name: Render Baselines
+    if: github.ref == 'refs/heads/develop'
+    # the snapshots are rendered by the arm64 Playwright image, which runs natively here
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: read
+
+    outputs:
+      reused-sha: ${{ steps.previous.outputs.sha }}
+      artifact: visual-baselines-${{ github.run_attempt }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the merge queue can push several commits at once
+          fetch-depth: 10
+
+      - name: Check whether the package changed since the previous push
+        id: changes
+        uses: ./.github/actions/package-affected
+        with:
+          package: '@rocket.chat/fuselage'
+          base: ${{ github.event.before }}
+
+      - name: Look for the baselines of the previous push
+        id: previous
+        if: steps.changes.outputs.affected == 'false'
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+          VISUAL_BASELINES_TOKEN: ${{ github.token }}
+        run: |
+          if node packages/visual-regression/bin/pull.js --package "packages/$PACKAGE" "$PREVIOUS_SHA"; then
+            echo "sha=${PREVIOUS_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup NodeJS
+        if: steps.previous.outputs.sha == ''
+        uses: ./.github/actions/setup-node
+        with:
+          cache-modules: true
+          install: true
+
+      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+        if: steps.previous.outputs.sha == ''
+
+      - name: Build packages
+        if: steps.previous.outputs.sha == ''
+        run: yarn turbo run build --filter=@rocket.chat/fuselage...
+
+      - name: Build Storybook
+        if: steps.previous.outputs.sha == ''
+        run: yarn workspace @rocket.chat/fuselage run build-storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+
+      # Into an empty folder: updating keeps the snapshots of removed stories and the ones that barely changed.
+      - name: Render baselines
+        if: steps.previous.outputs.sha == ''
+        run: |
+          rm -rf "packages/$PACKAGE/test/snapshots"
+          yarn workspace @rocket.chat/fuselage run visual-regression-update
+          tar --format=ustar -czf "$PACKAGE.tar.gz" -C "packages/$PACKAGE/test/snapshots" .
+          du -h "$PACKAGE.tar.gz"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.previous.outputs.sha == ''
+        with:
+          name: visual-baselines-${{ github.run_attempt }}
+          path: ${{ env.PACKAGE }}.tar.gz
+          if-no-files-found: error
+          retention-days: 5
+
+  # Kept apart from the render so the job that can write packages never runs the repository's code.
+  publish:
+    name: Publish Baselines
+    needs: render
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      packages: write
+
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.render.outputs.reused-sha == ''
+        with:
+          name: ${{ needs.render.outputs.artifact }}
+
+      - uses: oras-project/setup-oras@1d808f7d7f6995cc68b7bf507bfe5c5446e1dc9d # v2.0.1
+
+      - name: Push to ghcr.io
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CR_USER: ${{ secrets.CR_USER }}
+          CR_PAT: ${{ secrets.CR_PAT }}
+          REUSED_SHA: ${{ needs.render.outputs.reused-sha }}
+        run: |
+          publish() {
+            if [[ -n "$REUSED_SHA" ]]; then
+              oras tag "$IMAGE:$PACKAGE-$REUSED_SHA" "$PACKAGE-$GITHUB_SHA"
+              return
+            fi
+
+            oras push "$IMAGE:$PACKAGE-$GITHUB_SHA" \
+              --artifact-type application/vnd.rocketchat.visual-baselines.v1 \
+              --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              "$PACKAGE.tar.gz:application/vnd.oci.image.layer.v1.tar+gzip"
+          }
+
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if ! publish; then
+            # The organization can keep workflows from creating packages.
+            echo "::warning::GITHUB_TOKEN could not publish to $IMAGE; trying with CR_PAT"
+            echo "$CR_PAT" | oras login ghcr.io -u "$CR_USER" --password-stdin
+            publish
+          fi
+
+      # By count and not by age: commits that don't affect the package tag an old version again, so it can be the current one.
+      - name: Delete old baselines
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONS: /orgs/${{ github.repository_owner }}/packages/container/visual-baselines/versions
+          KEEP: 100
+        run: |
+          # Match whole tags: `fuselage-` also starts the tags of `fuselage-ui-kit`.
+          gh api --paginate --slurp "$VERSIONS?per_page=100" |
+            jq -r --arg tag "^$PACKAGE-[0-9a-f]{40}$" --argjson keep "$KEEP" '
+              [.[][] | select(any(.metadata.container.tags[]; test($tag)))]
+              | sort_by([.created_at, .updated_at] | max) | reverse | .[$keep:][].id' |
+            while read -r id; do
+              gh api -X DELETE "$VERSIONS/$id" || echo "::warning::Could not delete version $id"
+            done
