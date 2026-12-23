@@ -7,7 +7,7 @@ import { FilePropSchema } from './FileProp';
 export const VideoAttachmentPropsSchema = MessageAttachmentBaseSchema.extend({
 	video_url: z.string(),
 	video_type: z.string(),
-	video_size: z.number(),
+	video_size: z.number().optional(),
 	file: FilePropSchema.optional(),
 });
 
