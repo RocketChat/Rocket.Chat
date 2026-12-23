@@ -7,7 +7,7 @@ import {
 	ContextualbarScrollableContent,
 	FormSkeleton,
 } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useEndpoint, useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
+import { useToastMessageDispatch, useEndpoint, useAtLeastOnePermission, usePermission } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useId } from 'react';
 import { useController, useForm } from 'react-hook-form';
@@ -60,6 +60,7 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 	const dispatchToastMessage = useToastMessageDispatch();
 	const queryClient = useQueryClient();
 	const canViewCustomFields = useAtLeastOnePermission(['view-livechat-room-customfields', 'edit-livechat-room-customfields']);
+	const canEditCustomFields = usePermission('edit-livechat-room-customfields');
 
 	const saveRoom = useEndpoint('POST', '/v1/livechat/room.saveInfo');
 
@@ -100,7 +101,7 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 				_id: room._id,
 				topic,
 				tags: tags.sort(),
-				livechatData,
+				...(canEditCustomFields && { livechatData }),
 				priorityId,
 				...(slaId && { slaId }),
 			};
@@ -117,7 +118,7 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 				dispatchToastMessage({ type: 'error', message: error });
 			}
 		},
-		[dispatchToastMessage, isFormValid, onClose, queryClient, reload, reloadInfo, room._id, saveRoom, t, visitor._id],
+		[canEditCustomFields, dispatchToastMessage, isFormValid, onClose, queryClient, reload, reloadInfo, room._id, saveRoom, t, visitor._id],
 	);
 
 	const topicField = useId();
@@ -136,7 +137,7 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 		<>
 			<ContextualbarScrollableContent is='form' onSubmit={handleSubmit(handleSave)}>
 				{canViewCustomFields && customFieldsMetadata && (
-					<CustomFieldsForm formName='livechatData' formControl={control} metadata={customFieldsMetadata} />
+					<CustomFieldsForm formName='livechatData' formControl={control} metadata={customFieldsMetadata} disabled={!canEditCustomFields} />
 				)}
 
 				<Field>

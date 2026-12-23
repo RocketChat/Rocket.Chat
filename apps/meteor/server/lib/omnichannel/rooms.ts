@@ -162,7 +162,11 @@ export async function saveRoomInfo(
 	const { livechatData = {} } = roomData;
 	const customFields: Record<string, string> = {};
 
-	if ((!userId || (await hasPermissionAsync(userId, 'edit-livechat-room-customfields'))) && Object.keys(livechatData).length) {
+	const canEditCustomFields = !userId || (await hasPermissionAsync(userId, 'edit-livechat-room-customfields'));
+
+	if (!canEditCustomFields) {
+		delete roomData.livechatData;
+	} else if (Object.keys(livechatData).length) {
 		const fields = LivechatCustomField.findByScope('room');
 		for await (const field of fields) {
 			if (!Object.hasOwn(livechatData, field._id)) {

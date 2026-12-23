@@ -11,11 +11,13 @@ type CustomFieldFormProps<T extends FieldValues> = {
 	metadata: CustomFieldMetadata[];
 	formControl: Control<T>;
 	formName: string;
+	disabled?: boolean;
 };
 
 type CustomFieldProps<T extends FieldValues> = Omit<CustomFieldMetadata, 'name'> & {
 	control: Control<T>;
 	name: string;
+	disabled?: boolean;
 };
 
 const FIELD_TYPES = {
@@ -31,6 +33,7 @@ const CustomField = <T extends FieldValues>({
 	required,
 	defaultValue,
 	options = [],
+	disabled,
 	...props
 }: CustomFieldProps<T>) => {
 	const { t } = useTranslation();
@@ -75,6 +78,7 @@ const CustomField = <T extends FieldValues>({
 			name={name}
 			control={control}
 			defaultValue={defaultValue ?? ''}
+			disabled={disabled}
 			rules={{ minLength: props.minLength, maxLength: props.maxLength, validate: { required: validateRequired } }}
 			render={({ field }) => (
 				<Field className='rcx-field-group__item'>
@@ -103,13 +107,20 @@ const CustomField = <T extends FieldValues>({
 };
 
 // oxlint-disable-next-line react/no-multi-comp
-export const CustomFieldsForm = <T extends FieldValues>({ formName, formControl, metadata }: CustomFieldFormProps<T>) => {
+export const CustomFieldsForm = <T extends FieldValues>({ formName, formControl, metadata, disabled }: CustomFieldFormProps<T>) => {
 	const { t } = useTranslation();
 
 	return (
 		<FieldGroup aria-label={t('Custom_Fields')}>
 			{metadata.map(({ name: fieldName, label, ...props }) => (
-				<CustomField key={fieldName} name={`${formName}.${fieldName}`} control={formControl} label={label ?? fieldName} {...props} />
+				<CustomField
+					key={fieldName}
+					name={`${formName}.${fieldName}`}
+					control={formControl}
+					label={label ?? fieldName}
+					disabled={disabled}
+					{...props}
+				/>
 			))}
 		</FieldGroup>
 	);

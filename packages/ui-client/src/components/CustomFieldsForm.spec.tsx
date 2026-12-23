@@ -10,6 +10,7 @@ import { CustomFieldsForm } from './CustomFieldsForm';
 type TestComponentProps = {
 	metadata: CustomFieldMetadata[];
 	formName: string;
+	disabled?: boolean;
 	onSubmit: (data: any) => void;
 };
 
@@ -19,12 +20,12 @@ const appRoot = mockAppRoot()
 	})
 	.build();
 
-const TestComponent = ({ metadata, formName, onSubmit }: TestComponentProps) => {
+const TestComponent = ({ metadata, formName, disabled, onSubmit }: TestComponentProps) => {
 	const { control, handleSubmit } = useForm({ mode: 'onBlur' });
 
 	return (
 		<form onSubmit={handleSubmit(onSubmit)}>
-			<CustomFieldsForm formName={formName} formControl={control as unknown as Control<any>} metadata={metadata} />
+			<CustomFieldsForm formName={formName} formControl={control as unknown as Control<any>} metadata={metadata} disabled={disabled} />
 			<button type='submit'>Submit</button>
 		</form>
 	);
@@ -123,6 +124,23 @@ describe('CustomFieldsForm', () => {
 		await userEvent.tab();
 
 		expect(input).toHaveValue('123');
+	});
+
+	it('should disable every field and not block the submit on required ones when disabled', async () => {
+		const metadata: CustomFieldMetadata[] = [
+			{ name: 'field1', type: 'text', label: 'Field 1', required: true, defaultValue: '', options: [] },
+			{ name: 'field2', type: 'select', label: 'Field 2', required: true, defaultValue: '', options: [['a', 'a']] },
+		];
+		const onSubmit = jest.fn();
+
+		render(<TestComponent metadata={metadata} formName='testForm' disabled onSubmit={onSubmit} />, { wrapper: appRoot });
+
+		expect(screen.getByRole('textbox', { name: 'Field 1' })).toBeDisabled();
+		expect(screen.getByRole('combobox', { name: /Field 2/ })).toBeDisabled();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 	});
 
 	it('should not throw when attempting to render invalid field type', () => {
