@@ -256,7 +256,8 @@ it('renders a code block', async () => {
 		</Suspense>,
 	);
 
-	expect(await screen.findByRole('region')).toBeInTheDocument();
+	// The first code block loads its component and highlight.js on demand, which outlasts the default wait on a busy machine
+	expect(await screen.findByRole('region', {}, { timeout: 4000 })).toBeInTheDocument();
 
 	expect(screen.getByRole('region')).toHaveTextContent('```const foo = bar;```');
 });

@@ -1,0 +1,9 @@
+{
+	"extends": "@rocket.chat/tsconfig/server.json",
+	"compilerOptions": {
+		"rootDir": "./src",
+		"outDir": "./dist/ee/apps/workflow-runtime/src",
+	},
+	"files": ["./src/service.ts", "./src/fips.ts"],
+	"exclude": ["./dist"]
+}

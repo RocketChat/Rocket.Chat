@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -29,7 +30,8 @@ describe('validateUserRoles', () => {
 	});
 
 	beforeEach(async () => {
-		const license = new MockedLicenseBuilder();
+		// Two tests can build their licenses in the same millisecond, and setting an identical license again is rejected
+		const license = new MockedLicenseBuilder().withGrantedTo({ name: randomUUID() });
 		await License.setWorkspaceUrl('http://localhost:3000');
 		License.setLicenseLimitCounter('activeUsers', () => 0);
 		License.setLicenseLimitCounter('guestUsers', () => 0);
