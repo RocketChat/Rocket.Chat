@@ -1,7 +1,9 @@
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, View, useColorScheme } from 'react-native';
+
+import { Overlay } from '../primitives';
 
 type BottomSheetProps = {
 	open: boolean;
@@ -18,7 +20,7 @@ function BottomSheet({ open, onClose, children }: BottomSheetProps) {
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const surface = surfaceTokens[themeKey];
 	return (
-		<Modal visible={open} transparent animationType='slide' onRequestClose={onClose}>
+		<Overlay open={open} animation='slide' onDismiss={onClose}>
 			<View style={{ flex: 1, justifyContent: 'flex-end' }}>
 				<Pressable
 					aria-label='Close'
@@ -43,7 +45,7 @@ function BottomSheet({ open, onClose, children }: BottomSheetProps) {
 					<ScrollView>{children}</ScrollView>
 				</View>
 			</View>
-		</Modal>
+		</Overlay>
 	);
 }
 
