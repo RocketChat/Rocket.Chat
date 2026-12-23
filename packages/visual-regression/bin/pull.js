@@ -40,6 +40,10 @@ function accessError({ status }) {
 
 async function authorize(challenge) {
 	const { realm, service, scope } = Object.fromEntries([...challenge.matchAll(/(\w+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
+	if (token && new URL(realm).protocol !== 'https:') {
+		throw new Error(`${registry} asks to send VISUAL_BASELINES_TOKEN to ${realm}, which doesn't use HTTPS.`);
+	}
+
 	const response = await fetch(`${realm}?${new URLSearchParams({ service, scope })}`, {
 		headers: token ? { authorization: `Basic ${Buffer.from(`token:${token}`).toString('base64')}` } : {},
 		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
