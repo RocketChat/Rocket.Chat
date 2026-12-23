@@ -1,11 +1,14 @@
 import { Stack } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
-type MatrixAccessLayoutProps = { children: ReactNode };
+type MatrixAccessLayoutProps = { children: ReactNode; dialog?: ReactNode };
 
-const MatrixAccessLayout = ({ children }: MatrixAccessLayoutProps) => (
+const MatrixAccessLayout = ({ children, dialog }: MatrixAccessLayoutProps) => (
 	<Stack grow align='center' justify='center' gap='x12'>
-		{children}
+		<div inert={Boolean(dialog)} aria-hidden={Boolean(dialog)}>
+			{children}
+		</div>
+		{dialog}
 	</Stack>
 );
 
