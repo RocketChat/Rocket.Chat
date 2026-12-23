@@ -3,6 +3,7 @@ import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
+import { Subscriptions } from '../../stores';
 import * as banners from '../banners';
 import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
@@ -166,6 +167,23 @@ describe('E2E.decryptSubscription', () => {
 		e2eRoom.emit('READY');
 
 		expect(e2eRoom.decryptSubscription).toHaveBeenCalled();
+	});
+});
+
+describe('E2E.observeSubscriptions', () => {
+	afterEach(() => {
+		e2e.setState('NOT_STARTED');
+		Subscriptions.state.replaceAll([]);
+		jest.restoreAllMocks();
+	});
+
+	it('should apply the encryption state of the subscriptions already loaded', () => {
+		const onSubscriptionChanged = jest.spyOn(e2e, 'onSubscriptionChanged').mockResolvedValue(undefined);
+		Subscriptions.state.store(createFakeSubscription({ rid: 'room-1', encrypted: true }) as never);
+
+		e2e.observeSubscriptions();
+
+		expect(onSubscriptionChanged).toHaveBeenCalledWith(expect.objectContaining({ rid: 'room-1' }));
 	});
 });
 

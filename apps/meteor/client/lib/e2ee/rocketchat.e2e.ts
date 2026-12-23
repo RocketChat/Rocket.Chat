@@ -190,7 +190,7 @@ class E2E extends Emitter {
 		const span = log.span('observeSubscriptions');
 		this.unsubscribeFromSubscriptions?.();
 
-		this.unsubscribeFromSubscriptions = Subscriptions.useStore.subscribe((state) => {
+		const syncSubscriptions = (state: ReturnType<typeof Subscriptions.useStore.getState>) => {
 			const subscriptions = Array.from(state.records.values()).filter((sub) => sub.encrypted || sub.E2EKey);
 
 			const subscribed = new Set(subscriptions.map((sub) => sub.rid));
@@ -205,7 +205,10 @@ class E2E extends Emitter {
 			for (const sub of subscriptions) {
 				void this.onSubscriptionChanged(sub);
 			}
-		});
+		};
+
+		this.unsubscribeFromSubscriptions = Subscriptions.useStore.subscribe(syncSubscriptions);
+		syncSubscriptions(Subscriptions.useStore.getState());
 	}
 
 	setState(nextState: E2EEState) {
