@@ -170,7 +170,6 @@ Tamagui stays, isolated behind L1, so leaving it later touches one layer.
 
 - Decision 7 makes `@tamagui/core` a peer dependency that a React Native app installs itself, which decision 12 rules
   out. How the native build keeps one runtime without naming Tamagui to its consumer is to be defined.
-- `InputBox.native.tsx` still reads the theme with `useTheme` from `@tamagui/core`, from before decision 12.
 - The release that carries the Custom CSS release note and starts the `onClick` deprecation with its codemod: to be
   defined.
 - Shorten theme keys below Tamagui's 41-character limit so the patch that keeps full variable names can be dropped.

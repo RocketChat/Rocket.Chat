@@ -1,11 +1,9 @@
-import { useTheme } from '@tamagui/core';
 import { Children, isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, Text as RNText, TextInput, View } from 'react-native';
-import type { KeyboardTypeOptions } from 'react-native';
+import { Pressable, Text as RNText, View } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import { styled, View as TamaguiView } from '../../primitives';
+import { styled, TextField, View as TamaguiView } from '../../primitives';
 import type { InputBoxContract } from './InputBox.contract';
 
 export type InputBoxProps = InputBoxContract & {
@@ -20,13 +18,6 @@ export type InputBoxProps = InputBoxContract & {
 	autoFocus?: boolean;
 	readOnly?: boolean;
 	testID?: string;
-};
-
-const keyboardTypes: Partial<Record<NonNullable<InputBoxProps['type']>, KeyboardTypeOptions>> = {
-	number: 'numeric',
-	email: 'email-address',
-	url: 'url',
-	tel: 'phone-pad',
 };
 
 const InputBoxFrame = styled(TamaguiView, {
@@ -45,6 +36,16 @@ const InputBoxFrame = styled(TamaguiView, {
 			false: { alignItems: 'center' },
 		},
 	} as const,
+});
+
+const InputFrame = styled(TextField, {
+	flex: 1,
+	padding: 0,
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '500',
+	color: 'rcx-font-titles-labels',
+	placeholderTextColor: 'rcx-font-hint',
 });
 
 type PressableAddon = { onClick?: () => void; onPress?: () => void };
@@ -88,9 +89,6 @@ function InputBox({
 	disabled,
 	invisible,
 }: InputBoxProps) {
-	// the text input is React Native's, styled outside Tamagui, so it reads its colors from the same theme as the frame
-	const theme = useTheme();
-
 	const [focused, setFocused] = useState(false);
 	const multiline = type === 'textarea';
 	let borderColor: 'rcx-stroke-light' | 'rcx-stroke-error' | 'rcx-stroke-highlight' = 'rcx-stroke-light';
@@ -118,13 +116,13 @@ function InputBox({
 			aria-hidden={invisible}
 		>
 			{startAddon ? <View style={{ marginRight: 8 }}>{renderAddon(startAddon, disabled)}</View> : null}
-			<TextInput
+			<InputFrame
 				testID={testID}
+				type={multiline ? 'text' : type}
 				value={value}
 				defaultValue={defaultValue}
 				placeholder={placeholder}
-				placeholderTextColor={theme['rcx-font-hint'].val}
-				onChangeText={(text: string) => {
+				onChange={(text) => {
 					onChangeText?.(text);
 					onChange?.({ target: { value: text } });
 				}}
@@ -137,14 +135,10 @@ function InputBox({
 					onBlur?.();
 				}}
 				autoFocus={autoFocus && !invisible}
-				editable={!disabled && !readOnly && !invisible}
+				readOnly={readOnly || invisible}
+				disabled={disabled}
 				multiline={multiline}
-				secureTextEntry={type === 'password'}
-				keyboardType={keyboardTypes[type]}
-				autoCapitalize={type === 'text' || type === 'textarea' ? undefined : 'none'}
-				accessibilityState={{ disabled }}
 				aria-invalid={!!error}
-				style={{ flex: 1, padding: 0, fontSize: 14, lineHeight: 20, fontWeight: '500', color: theme['rcx-font-titles-labels'].val }}
 			/>
 			{endAddon ? <View style={{ marginLeft: 8 }}>{renderAddon(endAddon, disabled)}</View> : null}
 		</InputBoxFrame>
