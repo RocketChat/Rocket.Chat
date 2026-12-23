@@ -4,7 +4,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import EJSON from 'ejson';
 
-import type { ILoginAttempt } from './ILoginAttempt';
+import type { ILoginAttempt } from './ILoginAttempt.js';
 
 export type LoginConnection = IMethodConnection;
 

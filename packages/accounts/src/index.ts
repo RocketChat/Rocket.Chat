@@ -1,2 +1,2 @@
-export * from './ILoginAttempt';
-export * from './loginHooks';
+export * from './ILoginAttempt.js';
+export * from './loginHooks.js';

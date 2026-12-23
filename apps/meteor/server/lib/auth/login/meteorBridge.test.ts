@@ -1,4 +1,5 @@
 import { after, before, describe, it, mock } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 import type { ILoginAttempt, LoginConnection } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -16,11 +17,6 @@ const Accounts = {
 
 const findOneById = sinon.stub();
 const reportException = sinon.stub();
-
-const unloadAccounts = () =>
-	Object.keys(require.cache)
-		.filter((id) => id.includes('/packages/accounts/'))
-		.forEach((id) => delete require.cache[id]);
 
 const connection = { id: 'connection-id' } as LoginConnection;
 const makeAttempt = (): ILoginAttempt => ({
@@ -42,9 +38,11 @@ describe('meteorBridge', () => {
 		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
-		unloadAccounts();
-		// oxlint-disable-next-line typescript/no-require-imports -- import() keeps returning the cached copy after its require.cache entries are deleted
-		({ loginHooks } = require('@rocket.chat/accounts'));
+		const accounts: typeof import('@rocket.chat/accounts') = await import(
+			`${pathToFileURL(require.resolve('@rocket.chat/accounts')).href}?suite=meteorBridge`
+		);
+		mock.module('@rocket.chat/accounts', { exports: accounts });
+		({ loginHooks } = accounts);
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
 		loginHooks.validateLoginAttempt(() => {
@@ -56,10 +54,7 @@ describe('meteorBridge', () => {
 		[[validate]] = Accounts.validateLoginAttempt.args;
 	});
 
-	after(() => {
-		mock.restoreAll();
-		unloadAccounts();
-	});
+	after(() => mock.restoreAll());
 
 	it('allows an attempt every validator passes', async () => {
 		result = true;

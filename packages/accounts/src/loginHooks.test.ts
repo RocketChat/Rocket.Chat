@@ -1,13 +1,16 @@
+import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { Attempt, LoginConnection } from './loginHooks';
+import type { Attempt, LoginConnection } from './loginHooks.js';
+
+// The models package has no exports map, so only CommonJS resolution finds its testing entry.
+const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const reportException = sinon.stub();
 const findOneById = sinon.stub();
@@ -25,7 +28,8 @@ const makeAttempt = (): Attempt => ({
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('login hooks', () => {
-	let hooks: typeof import('./loginHooks');
+	let hooks: typeof import('./loginHooks.js');
+	let loadCount = 0;
 
 	before(() => {
 		mockModel('Users', { findOneById });
@@ -34,9 +38,7 @@ describe('login hooks', () => {
 	beforeEach(async () => {
 		reportException.reset();
 		findOneById.reset();
-		delete require.cache[require.resolve('./loginHooks')];
-		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state, so each test loads a fresh copy
-		hooks = require('./loginHooks');
+		hooks = await import(`./loginHooks.js?test=${++loadCount}`);
 		hooks.setLoginHookErrorReporter(reportException);
 	});
 
