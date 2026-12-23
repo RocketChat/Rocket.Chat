@@ -16,7 +16,10 @@ const Users = {
 	findOneById: sinon.stub(),
 	findActiveByIdsOrUsernames: sinon.stub(),
 	findActiveByIds: sinon.stub(),
+	findByIds: sinon.stub(),
 };
+
+const Subscriptions = { findOneByRoomIdAndUserId: sinon.stub() };
 
 const Message = {
 	saveSystemMessage: sinon.stub(),
@@ -26,7 +29,7 @@ const Room = { create: sinon.stub() };
 
 const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
-const TeamMember = { insertMany: sinon.stub() };
+const TeamMember = { insertMany: sinon.stub(), findOneByUserIdAndTeamId: sinon.stub(), removeById: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
@@ -112,10 +115,13 @@ describe('Team service', () => {
 		mockModel('Rooms', Rooms);
 		mockModel('Users', Users);
 		mockModel('TeamMember', TeamMember);
+		mockModel('Subscriptions', Subscriptions);
 	});
 
 	beforeEach(() => {
 		addUserToRoom.reset();
+		removeUserFromRoom.reset();
+		TeamMember.removeById.reset();
 		Rooms.findDefaultRoomsForTeam.reset();
 		Rooms.findOneById.reset();
 		Rooms.unsetTeamId.reset();
@@ -228,6 +234,34 @@ describe('Team service', () => {
 		await service.removeMemberFromTeams('user', ['team']);
 
 		expect(removeUserFromRoom.calledOnceWithExactly('team-room', user, { automatic: true })).to.equal(true);
+	});
+
+	describe('removeMembers', () => {
+		const user = { _id: 'user', username: 'user' };
+		const admin = { _id: 'admin', username: 'admin' };
+
+		beforeEach(() => {
+			Team.findOneById.resolves({ _id: 'team', roomId: 'team-room' });
+			Users.findByIds.returns({ toArray: () => Promise.resolve([user]) });
+			Users.findOneById.resolves(admin);
+			TeamMember.findOneByUserIdAndTeamId.resolves({ _id: 'membership', userId: 'user' });
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'subscription' });
+		});
+
+		it('should keep the user in the team when the room refuses the removal (configuration-and-lifecycle R16)', async () => {
+			removeUserFromRoom.rejects(new Error('error-xmpp-federation-disabled'));
+
+			await expect(service.removeMembers('admin', 'team', [{ userId: 'user' }])).to.be.rejectedWith('error-xmpp-federation-disabled');
+
+			expect(TeamMember.removeById.called).to.equal(false);
+		});
+
+		it('should remove the user from the room and the team', async () => {
+			await service.removeMembers('admin', 'team', [{ userId: 'user' }]);
+
+			expect(removeUserFromRoom.calledOnceWithExactly('team-room', user, { byUser: admin })).to.equal(true);
+			expect(TeamMember.removeById.calledOnceWithExactly('membership')).to.equal(true);
+		});
 	});
 
 	describe('unsetTeamIdOfRooms', () => {
