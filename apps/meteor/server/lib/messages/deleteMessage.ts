@@ -3,6 +3,7 @@ import { api, Message, ClientSafeError } from '@rocket.chat/core-services';
 import { isThreadMessage, type AtLeast, type IMessage, type IRoom, type IThreadMessage, type IUser } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Subscriptions } from '@rocket.chat/models';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';
@@ -27,8 +28,19 @@ export const deleteMessageValidatingPermission = async (message: AtLeast<IMessag
 	return deleteMessage(originalMessage, user);
 };
 
+async function beforeDelete(message: IMessage, room: IRoom | null, matrix: boolean): Promise<void> {
+	if (!matrix && (await Apps.self?.triggerEvent(AppEvents.IPreMessageDeletePrevent, message))) {
+		throw new ClientSafeError('error-app-prevented-deleting', 'A Rocket.Chat App prevented the message deleting.');
+	}
+
+	if (room) {
+		await Message.beforeDelete(message, room);
+	}
+}
+
 export async function deleteMessage(message: IMessage, user: IUser): Promise<void> {
 	const deletedMsg: IMessage | null = await Messages.findOneById(message._id);
+	const matrix = isMatrixEncryptedMessage(deletedMsg);
 	const isThread = (deletedMsg?.tcount || 0) > 0;
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
 	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
@@ -36,21 +48,21 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	const room = await Rooms.findOneById(message.rid, { projection: { lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1 } });
 
 	if (deletedMsg) {
-		const prevent = await Apps.self?.triggerEvent(AppEvents.IPreMessageDeletePrevent, deletedMsg);
-		if (prevent) {
-			throw new ClientSafeError('error-app-prevented-deleting', 'A Rocket.Chat App prevented the message deleting.');
-		}
-
-		if (room) {
-			await Message.beforeDelete(deletedMsg, room);
-		}
+		await beforeDelete(deletedMsg, room, matrix);
 	}
 
 	if (deletedMsg && isThreadMessage(deletedMsg)) {
 		await deleteThreadMessage(deletedMsg, user, room);
 	}
 
-	const files = (message.files || [message.file]).filter(Boolean); // Keep compatibility with old messages
+	const fileIds: string[] = [];
+	if (matrix) {
+		for await (const { _id } of Uploads.findMatrixMediaByMessageIds([message._id])) fileIds.push(_id);
+	} else {
+		for (const file of message.files || [message.file]) {
+			if (file?._id) fileIds.push(file._id);
+		}
+	}
 
 	if (keepHistory) {
 		if (showDeletedStatus) {
@@ -60,11 +72,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 			await Messages.setHiddenById(message._id, true);
 		}
 
-		for (const file of files) {
-			if (file?._id) {
-				await Uploads.updateOne({ _id: file._id }, { $set: { _hidden: true } });
-			}
-		}
+		if (fileIds.length) await Uploads.hideFilesByIds(fileIds);
 	} else {
 		if (!showDeletedStatus) {
 			await Messages.removeById(message._id);
@@ -72,15 +80,13 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await ReadReceipts.removeByMessageId(message._id);
 		await ReadReceiptsArchive.removeByMessageId(message._id);
 
-		for (const file of files) {
-			if (file?._id) {
-				await FileUpload.getStore('Uploads').deleteById(file._id);
-			}
+		for (const fileId of fileIds) {
+			await FileUpload.getStore('Uploads').deleteById(fileId);
 		}
 	}
 	if (showDeletedStatus) {
 		// TODO is there a better way to tell TS "IUser[username]" is not undefined?
-		await Messages.setAsDeletedByIdAndUser(message._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
+		await Messages.setAsDeletedByIdAndUser(message._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>, matrix);
 	} else {
 		void api.broadcast('notify.deleteMessage', message.rid, { _id: message._id });
 	}
@@ -104,7 +110,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		});
 	}
 
-	if (deletedMsg) {
+	if (deletedMsg && !matrix) {
 		void Apps.self?.triggerEvent(AppEvents.IPostMessageDeleted, deletedMsg, user);
 	}
 }

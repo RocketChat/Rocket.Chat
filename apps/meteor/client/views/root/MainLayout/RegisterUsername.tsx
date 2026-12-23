@@ -26,6 +26,7 @@ import { useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import MarkdownText from '../../../components/MarkdownText';
+import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 
 type RegisterUsernamePayload = {
 	username: Exclude<IUser['username'], undefined>;
@@ -35,7 +36,7 @@ type RegisterUsernamePayload = {
 const RegisterUsername = () => {
 	const t = useTranslation();
 	const uid = useUserId();
-	const logout = useLogout();
+	const logout = useProtectMatrixLogout(useLogout());
 	const formLabelId = useId();
 	const hideLogo = useSetting('Layout_Login_Hide_Logo', false);
 	const customLogo = useAssetWithDarkModePath('logo');

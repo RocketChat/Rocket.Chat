@@ -78,6 +78,21 @@ const getNameIcon = (isAbacManaged: boolean, isPrivate: boolean): ComponentProps
 
 const hasExternalMembers = (members: string[]): boolean => members.some((member) => member.startsWith('@'));
 
+const useFederationOptions = () => {
+	const federationEnabled = useIsFederationEnabled();
+	const { data: federationModule = false } = useHasLicenseModule('federation');
+	const federationAccessPermission = usePermission('access-federation');
+	const canUseFederation = federationModule && federationEnabled && federationAccessPermission;
+	const encryptedFederationEnabled = useSetting('Federation_Service_Join_Encrypted_Rooms', false);
+	const canUseEncryptedFederation = canUseFederation && encryptedFederationEnabled;
+	const federationFieldHint: TranslationKey = canUseEncryptedFederation
+		? 'Federation_Matrix_Private_Channel_Description'
+		: getFederationHintKey(federationModule, federationEnabled, federationAccessPermission);
+	const xmppServerEnabled = useSetting('XMPP_Server_Enabled', false);
+	const canUseXmpp = federationModule && xmppServerEnabled && federationAccessPermission;
+	return { canUseFederation, canUseEncryptedFederation, federationFieldHint, canUseXmpp };
+};
+
 const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess, abac }: CreateChannelModalProps) => {
 	const t = useTranslation();
 	const canSetReadOnly = usePermissionWithScopedRoles('set-readonly', ['owner']);
@@ -91,14 +106,7 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 
 	const channelNameRegex = useMemo(() => new RegExp(`^${namesValidation}$`), [namesValidation]);
 
-	const federationEnabled = useIsFederationEnabled();
-	const { data: federationModule = false } = useHasLicenseModule('federation');
-	const federationAccessPermission = usePermission('access-federation');
-	const canUseFederation = federationModule && federationEnabled && federationAccessPermission;
-	const federationFieldHint = getFederationHintKey(federationModule, federationEnabled, federationAccessPermission);
-
-	const xmppServerEnabled = useSetting('XMPP_Server_Enabled', false);
-	const canUseXmpp = federationModule && xmppServerEnabled && federationAccessPermission;
+	const { canUseFederation, canUseEncryptedFederation, federationFieldHint, canUseXmpp } = useFederationOptions();
 
 	const channelNameExists = useEndpoint('GET', '/v1/rooms.nameExists');
 	const createChannel = useEndpoint('POST', '/v1/channels.create');
@@ -125,7 +133,7 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 		},
 	});
 
-	const { handleSubmit, control, setValue } = methods;
+	const { handleSubmit, control, setValue, clearErrors } = methods;
 	const { errors, isSubmitting } = useFormState({ control });
 
 	const [isPrivate, broadcast, readOnly, federated, xmppFederated, encrypted, isAbacManaged, members, attributes] = useWatch({
@@ -153,8 +161,10 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 	}, [federated, xmppFederated, abac?.enforced, setValue]);
 
 	useEffect(() => {
-		if (federated || xmppFederated) {
+		if (xmppFederated) {
 			setValue('encrypted', false);
+		}
+		if (federated || xmppFederated) {
 			setValue('broadcast', false);
 			setValue('readOnly', false);
 		}
@@ -257,10 +267,20 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 
 	const handleStepSubmit = handleSubmit((data) => abacFlow.submitStep(() => handleCreateChannel(data)));
 
-	const e2eDisabled = useMemo<boolean>(
-		() => !isPrivate || Boolean(!e2eEnabled) || federated || xmppFederated || (e2eEnforcedForPrivate && isPrivate),
-		[e2eEnabled, federated, xmppFederated, isPrivate, e2eEnforcedForPrivate],
-	);
+	const e2eDisabled = !isPrivate || xmppFederated || (federated ? !canUseEncryptedFederation : !e2eEnabled || e2eEnforcedForPrivate);
+
+	const getEncryptionHint = () => {
+		if (!federated) {
+			return getEncryptedHint({ isPrivate, encrypted });
+		}
+		if (!isPrivate) {
+			return t('Encrypted_not_available', { roomType: t('channel') });
+		}
+		if (!canUseEncryptedFederation) {
+			return t('Not_available_for_this_workspace');
+		}
+		return encrypted ? t('Federation_Matrix_Channel_encryption_hint') : t('Encrypted_messages_false');
+	};
 
 	const createChannelFormId = useId();
 
@@ -272,7 +292,16 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 					control={control}
 					name='federated'
 					render={({ field: { value, ...field } }) => (
-						<ToggleSwitch {...field} checked={value} disabled={!canUseFederation || xmppFederated} />
+						<ToggleSwitch
+							{...field}
+							checked={value}
+							disabled={!canUseFederation || xmppFederated}
+							onChange={(event) => {
+								setValue('encrypted', false);
+								if (event.target.checked) clearErrors('members');
+								field.onChange(event);
+							}}
+						/>
 					)}
 				/>
 			</FieldRow>
@@ -310,7 +339,7 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 						render={({ field: { value, ...field } }) => <ToggleSwitch {...field} checked={value} disabled={e2eDisabled} />}
 					/>
 				</FieldRow>
-				<FieldHint>{getEncryptedHint({ isPrivate, encrypted })}</FieldHint>
+				<FieldHint>{getEncryptionHint()}</FieldHint>
 			</Field>
 			<Field>
 				<FieldRow>
@@ -401,7 +430,14 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 												!federated && hasExternalMembers(members) ? t('You_cannot_add_external_users_to_non_federated_room') : true,
 										}}
 										render={({ field }) => (
-											<UserAutoCompleteMultiple {...field} federated={federated} xmpp={xmppFederated} placeholder={t('Add_people')} />
+											<UserAutoCompleteMultiple
+												{...field}
+												federated={federated}
+												xmpp={xmppFederated}
+												placeholder={t('Add_people')}
+												error={errors.members?.message}
+												blurOnSelect
+											/>
 										)}
 									/>
 									{errors.members && <FieldError>{errors.members.message}</FieldError>}

@@ -36,6 +36,15 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 		) {
 			mdTokens?.shift();
 		}
+		if (
+			isEncryptedMessage &&
+			message.content?.algorithm === 'm.megolm.v1.aes-sha2' &&
+			message.e2e === 'done' &&
+			message.matrixMedia &&
+			!message.msg
+		) {
+			return <>{t('Message_with_attachment')}</>;
+		}
 		if (message.attachments && message.msg === '') {
 			return <>{t('Message_with_attachment')}</>;
 		}

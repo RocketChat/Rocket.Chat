@@ -1,5 +1,5 @@
 import type { IRoom, IUpload } from '@rocket.chat/core-typings';
-import type { ReadPreferenceLike, FindCursor, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
+import type { ClientSession, ReadPreferenceLike, FindCursor, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
 
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { FindPaginated } from './IBaseModel';
@@ -25,6 +25,30 @@ export interface IUploadsModel extends IBaseUploadsModel<IUpload> {
 	): FindPaginated<FindCursor<WithId<IUpload>>>;
 
 	findByFederationMediaIdAndServerName(mediaId: string, serverName: string): Promise<IUpload | null>;
+
+	claimMatrixMedia(
+		mediaId: string,
+		serverName: string,
+		rid: string,
+		mrid: string,
+		userId: string,
+		messageId: string,
+		session: ClientSession,
+	): Promise<Pick<IUpload, '_id' | 'expiresAt'> | null>;
+
+	releaseMatrixMedia(
+		upload: { _id: string; expiresAt: Date },
+		messageId: string,
+		rid: string,
+		mrid: string,
+		userId: string,
+		session: ClientSession,
+	): Promise<UpdateResult>;
+
+	findMatrixMediaByRoomId(rid: string): FindCursor<Pick<IUpload, '_id' | 'message_id'>>;
+	findMatrixMediaByUserId(userId: string): FindCursor<Pick<IUpload, '_id'>>;
+	findMatrixMediaByMessageIds(ids: string[]): FindCursor<Pick<IUpload, '_id' | 'federation'>>;
+	hideFilesByIds(ids: string[]): Promise<UpdateResult>;
 
 	setFederationInfo(fileId: IUpload['_id'], info: Required<IUpload>['federation']): Promise<UpdateResult>;
 

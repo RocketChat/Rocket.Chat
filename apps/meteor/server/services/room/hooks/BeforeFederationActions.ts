@@ -4,7 +4,9 @@ import type { IRoomNativeFederated, IRoom } from '@rocket.chat/core-typings';
 import { throwIfFederationNotEnabled } from '../../federation/utils';
 
 export class FederationActions {
-	public static shouldPerformFederationAction(room: IRoom): room is IRoomNativeFederated {
+	public static shouldPerformFederationAction<T extends Pick<IRoom, '_id' | 'federated' | 'federation'>>(
+		room: T,
+	): room is T & Pick<IRoomNativeFederated, '_id' | 'federated' | 'federation'> {
 		if (!isRoomFederated(room)) {
 			return false;
 		}

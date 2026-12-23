@@ -4,6 +4,7 @@ import type { IAppRoomsConverter, IAppsRoom } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
+import { createFakeMessage } from '../../../../tests/mocks/data';
 import { RoomsMock } from '../../../../tests/mocks/server/modules/apps/models/Rooms.mock';
 import { UsersMock } from '../../../../tests/mocks/server/modules/apps/models/Users.mock';
 import { converterOrchestrator } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
@@ -48,6 +49,19 @@ describe('The AppRoomsConverter instance', () => {
 
 			expect(room.slugifiedName).to.equal(expected.slugifiedName);
 			expect(room.creator?.id).to.equal(expected.creator.id);
+		});
+
+		it('does not include a Matrix envelope in raw or resolved room lookups', async () => {
+			const lastMessage = createFakeMessage({
+				t: 'e2e',
+				msg: '',
+				content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private ciphertext', session_id: 'session' },
+			});
+			const room = { ...roomsMock.findOneById('GENERAL'), lastMessage };
+			for (const converted of [await roomConverter.convertRoom(room), await roomConverter.convertRoomRaw(room)]) {
+				expect(JSON.stringify(converted)).not.to.include('private ciphertext');
+			}
+			expect(room.lastMessage.content?.ciphertext).to.equal('private ciphertext');
 		});
 
 		it('should not mutate the original room object', async () => {

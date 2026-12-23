@@ -508,6 +508,7 @@ export default defineConfig({
 	optimizeDeps: {
 		// The scan would otherwise also read the pages a client build left in `dist`.
 		entries: ['index.html'],
+		exclude: ['@matrix-org/matrix-sdk-crypto-wasm'],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {

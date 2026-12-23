@@ -14,8 +14,17 @@ export const ILoginTokenSchema = z.object({
 
 export type ILoginToken = z.infer<typeof ILoginTokenSchema>;
 
+const IMatrixLoginBindingSchema = z.object({
+	deviceId: z.string(),
+	userId: z.string(),
+	publicKey: z.string(),
+});
+
+export type IMatrixLoginBinding = z.infer<typeof IMatrixLoginBindingSchema>;
+
 export const IMeteorLoginTokenSchema = ILoginTokenSchema.extend({
 	when: TimestampSchema,
+	matrixDevice: IMatrixLoginBindingSchema.optional(),
 });
 
 export type IMeteorLoginToken = z.infer<typeof IMeteorLoginTokenSchema>;
@@ -119,6 +128,7 @@ const IUserServicesSchema = IOAuthUserServicesSchema.extend({
 	resume: z
 		.object({
 			loginTokens: z.array(LoginTokenSchema).optional(),
+			matrixSuspended: z.array(IMatrixLoginBindingSchema).optional(),
 		})
 		.optional(),
 	cloud: z

@@ -55,21 +55,8 @@ const UserInfoWithData = ({ uid, username, rid, invitationDate, onClose, onClick
 			return;
 		}
 
-		const {
-			_id,
-			name,
-			username,
-			bio,
-			utcOffset,
-			lastLogin,
-			customFields,
-			phones,
-			nickname,
-			createdAt,
-			canViewAllInfo,
-			sipExtension,
-			federated,
-		} = data.user;
+		const { _id, name, username, bio, utcOffset, lastLogin, customFields, phones, nickname, createdAt, canViewAllInfo, sipExtension } =
+			data.user;
 
 		return {
 			_id,
@@ -93,7 +80,6 @@ const UserInfoWithData = ({ uid, username, rid, invitationDate, onClose, onClick
 			customStatus: <ReactiveUserStatusText uid={_id} />,
 			nickname,
 			sipExtension,
-			federated,
 		};
 	}, [data, workspaceRoles, roomRoles]);
 
@@ -113,11 +99,11 @@ const UserInfoWithData = ({ uid, username, rid, invitationDate, onClose, onClick
 
 			{isError && !user && <ContextualbarEmptyContent icon='circle-exclamation' iconVariation='danger' title={t('User_not_found')} />}
 
-			{!isPending && user && (
+			{!isPending && user && data?.user && (
 				<UserInfo
 					{...user}
 					invitationDate={invitationDate}
-					actions={<UserInfoActions user={user} rid={rid} isInvited={Boolean(invitationDate)} backToList={onClickBack} />}
+					actions={<UserInfoActions user={data.user} rid={rid} isInvited={Boolean(invitationDate)} backToList={onClickBack} />}
 				/>
 			)}
 		</ContextualbarDialog>

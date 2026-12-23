@@ -1,11 +1,15 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { withDebouncing } from '../../../../../lib/utils/highOrderFunctions';
+import { useMatrixNotice, visibleMatrixRevision } from '../../../../lib/chats/matrixSendWait';
+import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
+import { roomsQueryKeys } from '../../../../lib/queryKeys';
 import { sdk } from '../../../../lib/SDKClient';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
-import { Messages } from '../../../../stores';
+import { Messages, Subscriptions } from '../../../../stores';
+import { useChat } from '../../contexts/ChatContext';
 
 const MAX_IDS_PER_REQUEST = 100;
 
@@ -38,34 +42,49 @@ const findParentMessage = (() => {
 		});
 	});
 
-	const get = async (tmid: IMessage['_id']) => {
+	return async (rid: IMessage['rid'], tmid: IMessage['_id'], signal: AbortSignal) => {
+		if (!waiting.includes(tmid)) {
+			waiting.push(tmid);
+		}
 		void getMessages();
 		const messages = await pending;
-		const message = messages.find(({ _id }) => _id === tmid);
-
+		signal.throwIfAborted();
+		const message = messages.find((item) => item._id === tmid && item.rid === rid);
 		if (!message) {
 			throw new Error(`Message ${tmid} not found`);
 		}
 
-		return message;
-	};
-
-	return async (tmid: IMessage['_id']) => {
-		const message = Messages.state.get(tmid);
-
-		if (message) {
+		if (message.t !== 'e2e' || message._hidden) {
 			return message;
 		}
-
-		if (waiting.indexOf(tmid) === -1) {
-			waiting.push(tmid);
-		}
-		return get(tmid);
+		message.e2e = 'pending';
+		return onClientMessageReceived(message);
 	};
 })();
 
-export const useParentMessage = (mid: IMessage['_id']): UseQueryResult<IMessage> =>
-	useQuery({
-		queryKey: ['parent-message', { mid }],
-		queryFn: async () => findParentMessage(mid),
+export const useParentMessage = (rid: IMessage['rid'], mid: IMessage['_id']) => {
+	const timeline = Messages.useStore((state) => state.get(mid));
+	const notice = useMatrixNotice(useChat());
+
+	// Once the parent has been in the timeline, its removal must not revive a cached preview.
+	const [loadedId, setLoadedId] = useState(timeline?._id);
+	if (timeline && loadedId !== mid) {
+		setLoadedId(mid);
+	}
+
+	const missing = !timeline && loadedId !== mid;
+	const fallback = useQuery({
+		queryKey: roomsQueryKeys.threadPreview(rid, mid),
+		queryFn: ({ signal }) => findParentMessage(rid, mid, signal),
+		enabled: missing,
+		subscribed: missing,
+		gcTime: 0,
 	});
+
+	const parent = missing && fallback.isSuccess && fallback.fetchStatus === 'idle' ? fallback.data : timeline;
+	const ignored = Subscriptions.useStore(
+		(state) => missing && parent && state.find((subscription) => subscription.rid === rid)?.ignored?.includes(parent.u._id),
+	);
+	const visible = parent?.rid === rid && (!parent._hidden || parent.t === 'rm') ? visibleMatrixRevision(parent, notice) : undefined;
+	return { data: visible, ignored: ignored || timeline?.ignored, isLoading: missing && fallback.isFetching };
+};

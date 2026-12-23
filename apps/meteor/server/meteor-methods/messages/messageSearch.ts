@@ -64,27 +64,14 @@ export const messageSearch = async function (
 		};
 	}
 
-	query.t = {
-		$ne: 'rm', // hide removed messages (useful when searching for user messages)
-	};
-	query._hidden = {
-		$ne: true, // don't return _hidden messages
-	};
-
-	if (rid) {
-		query.rid = rid;
-	} else {
-		query.rid = {
-			$in: user
-				? await Authorization.filterAccessibleRoomIds(await Room.getUserRoomIds(user._id), { _id: user._id, roles: user.roles })
-				: [],
-		};
-	}
+	const roomIds =
+		rid ||
+		(user ? await Authorization.filterAccessibleRoomIds(await Room.getUserRoomIds(user._id), { _id: user._id, roles: user.roles }) : []);
 
 	try {
 		return {
 			message: {
-				docs: await Messages.find(query, {
+				docs: await Messages.findVisibleByRoomIdsAndSearchCriteria(roomIds, query, 'm.megolm.v1.aes-sha2', {
 					readPreference: readSecondaryPreferred(),
 					...options,
 				}).toArray(),

@@ -1,12 +1,16 @@
-import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import { isE2EEMessage, type IThreadMainMessage, type IThreadMessage } from '@rocket.chat/core-typings';
+import { MessageBody } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { matrixReadLabel, type MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import Location from '../../content/Location';
+import MatrixQuote from '../../content/MatrixQuote';
 import MessageActions from '../../content/MessageActions';
 import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
@@ -15,10 +19,17 @@ import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
+import MatrixMediaAttachment from '../room/MatrixMediaAttachment';
 
 export type ThreadMessageContentProps = {
 	message: IThreadMessage | IThreadMainMessage;
 };
+
+function matrixThreadDisplay(message: MatrixMessage) {
+	if (!isE2EEMessage(message) || message.content?.algorithm !== 'm.megolm.v1.aes-sha2') return;
+	if (message.e2e !== 'done') return 'pending';
+	if (message.matrixMedia !== undefined) return 'media';
+}
 
 const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 	const oembedEnabled = useMessageListOembedEnabled();
@@ -27,12 +38,37 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 
+	const { t } = useTranslation();
 	const normalizedMessage = useNormalizedMessage(message);
+
+	const matrix = matrixThreadDisplay(message);
+	if (matrix === 'pending') {
+		return (
+			<MessageBody role='document' aria-roledescription={t('message_body')}>
+				{t(matrixReadLabel((message as MatrixMessage).matrixError))}
+			</MessageBody>
+		);
+	}
+	if (matrix === 'media') {
+		return (
+			<>
+				<MatrixQuote message={message} />
+				<MatrixMediaAttachment
+					key={`${message.rid}:${message._id}`}
+					id={`${message._id}-thread-content`}
+					rid={message.rid}
+					raw={message.matrixMedia}
+					msg={message.msg}
+				/>
+			</>
+		);
+	}
 
 	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 
 	return (
 		<>
+			<MatrixQuote message={message} />
 			<MessageText message={message} normalizedMessage={normalizedMessage} quotes={quotes} />
 
 			{normalizedMessage.blocks && (

@@ -1,6 +1,6 @@
 import { Room, Upload } from '@rocket.chat/core-services';
 import { isBannedSubscription } from '@rocket.chat/core-typings';
-import type { IRoomNativeFederated, IRoom, IUser, RoomType } from '@rocket.chat/core-typings';
+import type { IMatrixRoomEncryption, IRoomNativeFederated, IRoom, IUser, RoomType } from '@rocket.chat/core-typings';
 import { federationSDK, type HomeserverEventSignatures, type PduForType } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
@@ -14,6 +14,7 @@ import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
 import { getRoomOrigin } from '../helpers/getRoomOrigin';
 import { getUsernameServername } from '../helpers/getUsernameServername';
 import { MatrixMediaService } from '../services/MatrixMediaService';
+import { hasPrivateMegolmMembership, roomEncryption, syncRoomEncryption } from './room';
 
 const logger = new Logger('federation-matrix:member');
 
@@ -78,35 +79,41 @@ async function downloadAndSetAvatar(user: IUser, avatarUrl: string | null): Prom
 
 async function getOrCreateFederatedRoom({
 	matrixRoomId,
-	origin,
-	roomName,
-	roomFName,
-	roomType,
+	strippedState,
+	isDirect,
 	inviterUserId,
 	inviterUsername,
 	inviteeUsername,
+	encryption,
 }: {
 	matrixRoomId: string;
-	origin: string;
-	roomName: string;
-	roomFName: string;
-	roomType: RoomType;
+	strippedState?: PduForType[];
+	isDirect?: boolean;
 	inviterUserId: string;
 	inviterUsername: string;
-	inviteeUsername?: string;
+	inviteeUsername: string;
+	encryption?: IMatrixRoomEncryption;
 }): Promise<IRoom> {
 	try {
-		const room = await Rooms.findOne({ 'federation.mrid': matrixRoomId });
+		const room = await Rooms.findOneFederatedByMrid(matrixRoomId);
 		if (room) {
+			if (encryption && !room.federation?.encryption) {
+				return (await syncRoomEncryption(matrixRoomId, { invite: encryption })) ?? room;
+			}
 			return room;
 		}
 
-		// TODO room creator is not always the inviter
+		const origin = getRoomOrigin(matrixRoomId, strippedState);
+		const joinRule = getJoinRuleType(strippedState);
+		const roomType: RoomType = isDirect && joinRule === 'p' ? 'd' : joinRule;
+		const roomName = roomType === 'd' ? inviterUsername : getFederatedRoomName(matrixRoomId);
+		const matrixName = strippedState?.find((state) => state.type === 'm.room.name')?.content?.name;
+		const roomFName = matrixName ? `${matrixName}:${origin}` : roomName;
 
 		return Room.create<IRoomNativeFederated>(inviterUserId, {
 			type: roomType,
 			name: roomName,
-			members: inviteeUsername ? [inviteeUsername, inviterUsername] : [inviterUsername],
+			members: roomType === 'd' ? [inviteeUsername, inviterUsername] : [inviterUsername],
 			options: {
 				forceNew: true, // an invite means the room does not exist yet
 				creator: inviterUserId,
@@ -117,13 +124,14 @@ async function getOrCreateFederatedRoom({
 					version: 1,
 					mrid: matrixRoomId,
 					origin,
+					...(encryption && { encryption: roomEncryption(encryption) }),
 				},
 				...(roomType !== 'd' && { fname: roomFName }), // DMs do not have a fname
 			},
 		});
 	} catch (err) {
-		logger.error({ msg: 'Error getting or creating federated room', err, roomName });
-		throw new Error(`Error getting or creating federated room ${roomName}`, { cause: err });
+		logger.error({ msg: 'Error getting or creating federated room', err, matrixRoomId });
+		throw new Error(`Error getting or creating federated room ${matrixRoomId}`, { cause: err });
 	}
 }
 
@@ -137,39 +145,17 @@ async function handleInvite({
 	const inviterUser = await getOrCreateFederatedUser(senderId);
 	const inviteeUser = await getOrCreateFederatedUser(userId);
 
-	const strippedState: PduForType[] | undefined = unsigned.invite_room_state;
-
-	const joinRuleType = getJoinRuleType(strippedState);
-
-	const roomOriginDomain = getRoomOrigin(roomId, strippedState);
-
-	const roomNameState = strippedState?.find((state) => state.type === 'm.room.name');
-	const matrixRoomName = roomNameState?.content?.name;
-
-	// DMs do not have a join rule type (they are treated as invite only rooms),
-	// so we use 'd' for direct messages translation to RC.
-	const roomType = content?.is_direct || !matrixRoomName ? 'd' : joinRuleType;
-
-	let roomName: string;
-	let roomFName: string;
-
-	if (roomType === 'd') {
-		roomName = senderId;
-		roomFName = senderId;
-	} else {
-		roomName = getFederatedRoomName(roomId);
-		roomFName = `${matrixRoomName}:${roomOriginDomain}`;
-	}
+	const strippedState: PduForType[] | undefined = unsigned?.invite_room_state;
+	const encryption = strippedState?.find((state) => state.type === 'm.room.encryption')?.content;
 
 	const room = await getOrCreateFederatedRoom({
 		matrixRoomId: roomId,
-		origin: roomOriginDomain,
-		roomName,
-		roomFName,
-		roomType,
+		strippedState,
+		isDirect: content.is_direct,
 		inviterUserId: inviterUser._id,
 		inviterUsername: inviterUser.username,
-		inviteeUsername: roomType === 'd' ? inviteeUser.username : undefined,
+		inviteeUsername: inviteeUser.username,
+		encryption,
 	});
 
 	if (!room) {
@@ -220,10 +206,15 @@ async function handleJoin({
 	content,
 }: HomeserverEventSignatures['homeserver.matrix.membership']['event']): Promise<void> {
 	const joiningUser = await getOrCreateFederatedUser(userId);
-
-	const room = await Rooms.findOneFederatedByMrid(roomId);
+	const isLocal = extractDomainFromMatrixUserId(userId) === federationSDK.getConfig('serverName');
+	const state = isLocal ? await federationSDK.getLatestRoomState(roomId) : undefined;
+	const updated = state ? await syncRoomEncryption(roomId, { state }) : undefined;
+	const room = updated ?? (await Rooms.findOneFederatedByMrid<IRoom>(roomId));
 	if (!room) {
 		throw new Error(`Room not found while joining user ${userId} to room ${roomId}`);
+	}
+	if (state && room.federation?.encryption && !hasPrivateMegolmMembership(room.t, state, userId)) {
+		return;
 	}
 
 	// if we receive a join event but still don't have a subscription for the user,
@@ -243,10 +234,8 @@ async function handleJoin({
 		throw new Error(`Subscription not found while joining user ${userId} to room ${roomId}`);
 	}
 
-	const senderServerName = extractDomainFromMatrixUserId(userId);
-
 	// handle avatar updates to membership events
-	if (senderServerName !== federationSDK.getConfig('serverName')) {
+	if (!isLocal) {
 		// TODO if there is no avatar_url we may want to validate first if we should remove the user avatar because if may be dealing with an old join event, and the user may have changed their avatar since then, so we need to check if the avatar_url is different from the current one before removing it
 		void downloadAndSetAvatarDebounced(joiningUser._id, joiningUser, content.avatar_url || null);
 	}
@@ -278,20 +267,13 @@ async function handleLeave({
 	room_id: roomId,
 	state_key: userId,
 	sender,
-	unsigned: { prev_content: prevContent },
+	unsigned,
 }: HomeserverEventSignatures['homeserver.matrix.membership']['event']): Promise<void> {
 	const serverName = federationSDK.getConfig('serverName');
 	const [username] = getUsernameServername(userId, serverName);
 
 	const leavingUser = await Users.findOneByUsername(username);
 	if (!leavingUser) {
-		return;
-	}
-
-	const [senderUsername] = getUsernameServername(sender, serverName);
-
-	const senderUser = await Users.findOneByUsername(senderUsername);
-	if (!senderUser) {
 		return;
 	}
 
@@ -303,14 +285,8 @@ async function handleLeave({
 	// In Matrix, unban is a leave event for a previously banned user.
 	// Check local subscription state to distinguish leave from unban.
 	const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, leavingUser._id);
-	if (subscription && isBannedSubscription(subscription)) {
-		await Room.performUserUnban(room, leavingUser, senderUser);
-		logger.info({ msg: 'Unbanned user via federation leave event', userId: leavingUser._id, roomId: room._id });
-		return;
-	}
-
-	// this means the leave event is actually an unban
-	if (prevContent?.membership === 'ban') {
+	if ((subscription && isBannedSubscription(subscription)) || unsigned?.prev_content?.membership === 'ban') {
+		const senderUser = await getOrCreateFederatedUser(sender);
 		await Room.performUserUnban(room, leavingUser, senderUser);
 	} else {
 		await Room.performUserRemoval(room, leavingUser);

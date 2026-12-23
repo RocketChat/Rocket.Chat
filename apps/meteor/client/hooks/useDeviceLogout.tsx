@@ -1,10 +1,19 @@
 import { GenericModal } from '@rocket.chat/ui-client';
-import { useSetModal, useToastMessageDispatch, useRoute, useRouteParameter, useEndpoint, UserContext } from '@rocket.chat/ui-contexts';
+import {
+	useConnectionSessionId,
+	useSetModal,
+	useToastMessageDispatch,
+	useRoute,
+	useRouteParameter,
+	useEndpoint,
+	UserContext,
+} from '@rocket.chat/ui-contexts';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { deviceManagementQueryKeys } from '../lib/queryKeys';
+import { useProtectMatrixLogout } from './useProtectMatrixLogout';
 
 export const useDeviceLogout = (
 	sessionId: string,
@@ -49,12 +58,12 @@ export const useDeviceLogout = (
 		throwOnError: false,
 	});
 
+	const connection = useConnectionSessionId();
+	const endsThisLogin = isCurrentSession ?? sessionId === connection;
+	const handleLogoutDevice = useProtectMatrixLogout(() => logoutDevice({ sessionId }), endsThisLogin ? 'logout' : 'other-session');
+
 	return useCallback(() => {
 		const closeModal = () => setModal(null);
-
-		const handleLogoutDevice = () => {
-			logoutDevice({ sessionId });
-		};
 
 		setModal(
 			<GenericModal
@@ -69,5 +78,5 @@ export const useDeviceLogout = (
 				{t('Device_Logout_Text')}
 			</GenericModal>,
 		);
-	}, [setModal, t, logoutDevice, sessionId]);
+	}, [setModal, t, handleLogoutDevice]);
 };

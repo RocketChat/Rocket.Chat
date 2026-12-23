@@ -9,6 +9,7 @@ import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import _ from 'underscore';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { sleep } from '../../../lib/utils/sleep';
 import { createUser } from '../../lib/auth/createUser';
 import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
@@ -64,6 +65,10 @@ export default class RocketAdapter {
 	}
 
 	async onMessageDelete(rocketMessageDeleted) {
+		if (!rocketMessageDeleted || isMatrixEncryptedMessage(rocketMessageDeleted)) {
+			return;
+		}
+
 		for await (const slack of this.slackAdapters) {
 			try {
 				if (!slack.getSlackChannel(rocketMessageDeleted.rid)) {
@@ -81,7 +86,7 @@ export default class RocketAdapter {
 
 	async onSetReaction(rocketMsg, { reaction }) {
 		try {
-			if (!this.slackBridge.isReactionsEnabled) {
+			if (!this.slackBridge.isReactionsEnabled || isMatrixEncryptedMessage(rocketMsg)) {
 				return;
 			}
 
@@ -109,7 +114,7 @@ export default class RocketAdapter {
 
 	async onUnSetReaction(rocketMsg, { reaction }) {
 		try {
-			if (!this.slackBridge.isReactionsEnabled) {
+			if (!this.slackBridge.isReactionsEnabled || isMatrixEncryptedMessage(rocketMsg)) {
 				return;
 			}
 
@@ -137,6 +142,10 @@ export default class RocketAdapter {
 	}
 
 	async onMessage(rocketMessage) {
+		if (isMatrixEncryptedMessage(rocketMessage)) {
+			return rocketMessage;
+		}
+
 		for await (const slack of this.slackAdapters) {
 			try {
 				if (!slack.getSlackChannel(rocketMessage.rid)) {

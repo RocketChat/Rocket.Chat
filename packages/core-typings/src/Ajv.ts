@@ -33,7 +33,7 @@ import { DeviceManagementPopulatedSessionSchema, DeviceManagementSessionSchema }
 import { ISubscriptionSchema } from './ISubscription';
 import { ITeamSchema } from './ITeam';
 import { IUploadWithUserSchema } from './IUpload';
-import { IDirectoryUserResultSchema, IUserSchema } from './IUser';
+import { IDirectoryUserResultSchema, IMeteorLoginTokenSchema, IPersonalAccessTokenSchema, IUserSchema } from './IUser';
 import {
 	ConferenceInstructionsSchema,
 	DirectCallInstructionsSchema,
@@ -47,6 +47,12 @@ import { IMediaCallSchema } from './mediaCalls/IMediaCall';
 import { SlashCommandSchema } from './SlashCommands';
 import { UserStatusSchema } from './UserStatus';
 import { VideoConferenceCapabilitiesSchema } from './VideoConferenceCapabilities';
+
+// Active and suspended Matrix device bindings belong only to stored login sessions.
+const apiLoginTokenSchema = z.union([IMeteorLoginTokenSchema.omit({ matrixDevice: true }), IPersonalAccessTokenSchema]);
+const apiUserServicesSchema = IUserSchema.shape.services.unwrap().extend({
+	resume: z.object({ loginTokens: z.array(apiLoginTokenSchema).optional() }).optional(),
+});
 
 const components = {
 	IBanner: IBannerSchema,
@@ -90,7 +96,7 @@ const components = {
 	ISubscription: ISubscriptionSchema,
 	ITeam: ITeamSchema,
 	IUploadWithUser: IUploadWithUserSchema,
-	IUser: IUserSchema,
+	IUser: IUserSchema.extend({ services: apiUserServicesSchema.optional() }),
 	IVoIPVideoConference: IVoIPVideoConferenceSchema,
 	LivechatInstructions: LivechatInstructionsSchema,
 	SlashCommand: SlashCommandSchema,

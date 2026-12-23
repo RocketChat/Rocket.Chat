@@ -7,7 +7,7 @@ let messageSearch: typeof import('./messageSearch').messageSearch;
 
 describe('messageSearch', () => {
 	const filterAccessibleRoomIds = sinon.stub();
-	const find = sinon.stub().returns({ toArray: async () => [] });
+	const findVisibleByRoomIdsAndSearchCriteria = sinon.stub().returns({ toArray: async () => [] });
 
 	before(async () => {
 		mock.module('@rocket.chat/core-services', {
@@ -20,7 +20,7 @@ describe('messageSearch', () => {
 		mock.module('@rocket.chat/models', {
 			exports: {
 				Users: { findOneById: async () => ({ _id: 'searcher', username: 'searcher', roles: ['user'] }) },
-				Messages: { find },
+				Messages: { findVisibleByRoomIdsAndSearchCriteria },
 				readSecondaryPreferred: () => undefined,
 			},
 		});
@@ -39,7 +39,8 @@ describe('messageSearch', () => {
 		await messageSearch('searcher', 'hello', undefined, 10, 20);
 
 		expect(filterAccessibleRoomIds.lastCall.args).to.deep.equal([['allowed', 'denied'], { _id: 'searcher', roles: ['user'] }]);
-		expect(find.lastCall.args[0]).to.have.deep.property('rid', { $in: ['allowed'] });
-		expect(find.lastCall.args[1]).to.include({ skip: 20, limit: 10 });
+		const [roomIds, , , options] = findVisibleByRoomIdsAndSearchCriteria.lastCall.args;
+		expect(roomIds).to.deep.equal(['allowed']);
+		expect(options).to.include({ skip: 20, limit: 10 });
 	});
 });

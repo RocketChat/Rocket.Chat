@@ -5,7 +5,11 @@ import { clientCallbacks } from '@rocket.chat/ui-client';
 import type { Filter } from 'mongodb';
 
 import { Messages, Subscriptions } from '../stores';
+import { clearMatrixOutbox } from './chats/matrixOutbox';
+import { clearMatrixQuotes, deleteMatrixQuote, refreshMatrixQuotes } from './e2ee/matrix/MatrixQuoteCache';
 import { roomMessageDeletes } from './e2eeSearch/roomMessageDeletes';
+import { queryClient } from './queryClient';
+import { roomsQueryKeys } from './queryKeys';
 import { upsertMessage, RoomHistoryManager } from './RoomHistoryManager';
 import { RoomManager } from './RoomManager';
 import { roomCoordinator } from './rooms/roomCoordinator';
@@ -51,18 +55,24 @@ function close(typeName: string) {
 		delete openedRooms[typeName];
 
 		if (rid) {
+			clearMatrixQuotes(rid);
 			RoomManager.close(rid);
 			return RoomHistoryManager.close(rid);
 		}
 	}
 }
 
-function closeByRid(rid: IRoom['_id']) {
-	for (const openedRoom of Object.values(openedRooms)) {
-		if (openedRoom.rid === rid) {
-			close(openedRoom.typeName);
+// A membership can end under a different display name than the route that opened it.
+function closeByRid(rid: IRoom['_id']): boolean {
+	clearMatrixOutbox(rid);
+	let closed = false;
+	for (const typeName in openedRooms) {
+		if (openedRooms[typeName].rid === rid) {
+			close(typeName);
+			closed = true;
 		}
 	}
+	return closed;
 }
 
 function closeOlderRooms() {
@@ -156,11 +166,7 @@ function createDeleteQuery({
 }
 
 const openRoom = (typeName: string, record: OpenedRoom) => {
-	if (record.ready === true && record.streamActive === true) {
-		return;
-	}
-
-	if (record.streamActive === true) {
+	if (record.streamActive) {
 		return;
 	}
 
@@ -186,6 +192,10 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 				// }
 				// Do not load command messages into channel
 				if (msg.t !== 'command') {
+					if (msg.federation?.eventId && msg.federation.replacementRevision !== undefined) {
+						refreshMatrixQuotes(record.rid, msg.federation.eventId);
+					}
+					if (msg.t === 'rm' || msg._hidden) deleteMatrixQuote(record.rid, msg._id);
 					const subscription = Subscriptions.state.find(({ rid }) => rid === record.rid);
 					const isNew = !Messages.state.find((record) => record._id === msg._id && record.temp !== true);
 
@@ -227,6 +237,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 				await RoomHistoryManager.getMore(record.rid);
 			}),
 			sdk.stream('notify-room', [`${record.rid}/deleteMessage`], (msg) => {
+				deleteMatrixQuote(record.rid, msg._id);
 				Messages.state.delete(msg._id);
 
 				// remove thread refenrece from deleted message
@@ -238,6 +249,8 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 				roomMessageDeletes.emit('deleteMessage', { _id: msg._id, rid: record.rid });
 			}),
 			sdk.stream('notify-room', [`${record.rid}/deleteMessageBulk`], async (params) => {
+				refreshMatrixQuotes(record.rid);
+				void queryClient.resetQueries({ queryKey: roomsQueryKeys.threadPreviews(record.rid) });
 				const query = createDeleteQuery(params);
 				const predicate = createPredicateFromFilter(query);
 

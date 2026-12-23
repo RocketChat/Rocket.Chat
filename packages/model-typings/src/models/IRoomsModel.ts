@@ -5,6 +5,7 @@ import type {
 	IRoom,
 	IRoomFederated,
 	IRoomNativeFederated,
+	IMatrixRoomEncryption,
 	ITeam,
 	IUser,
 } from '@rocket.chat/core-typings';
@@ -174,6 +175,8 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	countAbacEnabled(): Promise<number>;
 
 	setAsFederated(roomId: IRoom['_id'], { mrid, origin }: { mrid: string; origin: string }): Promise<UpdateResult>;
+
+	findOneAndSetMatrixEncryption(mrid: string, encryption: IMatrixRoomEncryption, onlyIfMissing?: boolean): Promise<IRoom | null>;
 
 	setFnameById(_id: IRoom['_id'], fname: IRoom['fname']): Promise<UpdateResult>;
 

@@ -8,6 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isMatrixEncryptedMessage } from '../../../../../lib/isMatrixEncryptedMessage';
 import { Messages } from '../../../../stores';
 
 const leftTab = {
@@ -131,7 +132,9 @@ export const useExportMessagesAsPDFMutation = () => {
 				return msg.html;
 			};
 
-			const messages = Messages.state.filter((record) => messageIds.includes(record._id)).sort((a, b) => a.ts.getTime() - b.ts.getTime());
+			const messages = Messages.state
+				.filter((record) => messageIds.includes(record._id) && !isMatrixEncryptedMessage(record))
+				.sort((a, b) => a.ts.getTime() - b.ts.getTime());
 
 			const jsx = (
 				<Document>

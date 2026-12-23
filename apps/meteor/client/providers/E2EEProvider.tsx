@@ -21,6 +21,8 @@ const toRoom = (e2eRoom: E2ERoom): E2EERoom => {
 			get: () => e2eRoom.getState(),
 			subscribe: (callback) => e2eRoom.onStateChange(callback),
 		},
+		getKeyId: () => e2eRoom.keyID,
+		hasKey: () => e2eRoom.hasSessionKey(),
 		resetKey: async () => {
 			const { e2eKey, e2eKeyId } = (await e2eRoom.resetRoomKey()) ?? {};
 			return e2eKey && e2eKeyId ? { e2eKey, e2eKeyId } : undefined;

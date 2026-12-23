@@ -66,6 +66,31 @@ afterEach(() => {
 });
 
 describe('MessageBox drafts', () => {
+	it('keeps unsent text editable while paused, then protects an edit until its delivery is checked', async () => {
+		const onSend = jest.fn();
+		(useChat as jest.Mock).mockReturnValue(createChatStub());
+		const view = (sendState: 'paused' | 'check-edit' | undefined) => (
+			<MessageBox showFormattingTips={false} sendState={sendState} onSend={onSend} />
+		);
+		const { rerender } = render(view('paused'), {
+			wrapper: mockAppRoot().withUserPreference('sendOnEnter', 'normal').withEndpoint('POST', '/v1/rooms.saveDraft', jest.fn()).build(),
+		});
+		const input = screen.getByRole('textbox', { name: 'Message #general' });
+		const user = userEvent.setup();
+		await user.type(input, 'my draft');
+		const submit = screen.getByRole('button', { name: 'Send' });
+		expect(submit).toBeDisabled();
+		// oxlint-disable-next-line testing-library/prefer-user-event -- the composer reads the legacy which property
+		fireEvent.keyDown(input, { key: 'Enter', which: 13, keyCode: 13 });
+		expect(onSend).not.toHaveBeenCalled();
+		rerender(view('check-edit'));
+		await user.type(input, ' and more');
+		expect(input).toHaveValue('my draft');
+		expect(submit).toBeDisabled();
+		rerender(view(undefined));
+		await user.click(submit);
+		expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'my draft' }));
+	});
 	it('should not discard a newer draft when a pending send resolves after the room changed', async () => {
 		const user = userEvent.setup();
 		const endpointHandler = jest.fn(() => null);

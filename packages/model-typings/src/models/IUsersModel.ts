@@ -9,6 +9,7 @@ import type {
 	IPersonalAccessToken,
 	AtLeast,
 	ILivechatAgentStatus,
+	IMatrixLoginBinding,
 	IMeteorLoginToken,
 	IRoom,
 	PasswordTokenRecord,
@@ -19,6 +20,7 @@ import type {
 	UpdateResult,
 	FindCursor,
 	AggregationCursor,
+	ChangeStream,
 	FindOptions,
 	Filter,
 	InsertOneResult,
@@ -367,6 +369,12 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken): Promise<UpdateResult>;
 
+	enrollMatrixLogin(uid: string, hashedToken: string, binding: IMatrixLoginBinding, cutoff: Date): Promise<UpdateResult>;
+
+	resumeMatrixLogin(uid: string, hashedToken: string, binding: IMatrixLoginBinding, cutoff: Date): Promise<UpdateResult>;
+
+	removeSuspendedMatrixDevice(uid: string, deviceId: string): Promise<UpdateResult>;
+
 	findWithLoginTokensOlderThan<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		date: Date,
 		options?: O,
@@ -379,6 +387,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	unsetPasswordEnrollTokensOlderThan(date: Date): Promise<UpdateResult>;
 
 	removeEmailVerificationTokensOlderThan(date: Date): Promise<UpdateResult>;
+	watchLoginChanges(): ChangeStream<IUser>;
 
 	unsetLoginTokens(userId: any): any;
 

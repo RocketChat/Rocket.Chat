@@ -3,6 +3,8 @@
 // window.localStorage under the hood; the keys mirror the names Meteor
 // originally wrote so sessions persist across the Meteor → SDK migration.
 
+import { isSearchIndexSyncTimeKey } from '../e2eeSearch/searchIndexSyncTime';
+
 export const STORAGE_KEYS = {
 	USER_ID: 'Meteor.userId',
 	LOGIN_TOKEN: 'Meteor.loginToken',
@@ -10,6 +12,8 @@ export const STORAGE_KEYS = {
 	E2EE_PUBLIC_KEY: 'public_key',
 	E2EE_PRIVATE_KEY: 'private_key',
 	E2EE_RANDOM_PASSWORD: 'e2e.randomPassword',
+	MATRIX_DEVICE: 'rc-matrix:last-device',
+	MATRIX_PARKED_LOGIN: 'rc-matrix:parked-login',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -86,6 +90,14 @@ export const getActiveStorage = (): Storage | undefined => getStorage();
 
 export const getStoredItem = (key: StorageKey): string | null => getStorage()?.getItem(key) ?? null;
 
+export const loginExpiration = (): number => {
+	const expiry = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN_EXPIRES);
+	return expiry ? Date.parse(expiry) : Infinity;
+};
+
+// A suspended tab can resume work before its expiry timer runs.
+export const getLiveLoginToken = (): string | null => (Date.now() >= loginExpiration() ? null : getStoredItem(STORAGE_KEYS.LOGIN_TOKEN));
+
 export const setStoredItem = (key: StorageKey, value: string): void => {
 	getStorage()?.setItem(key, value);
 	notify();
@@ -112,6 +124,50 @@ export const setStorageBackend = (backend: StorageBackend): boolean => {
 	return true;
 };
 
+const isMatrixStorageKey = (key: string): boolean => key.startsWith('rc-matrix:');
+
+// Only Matrix retirement discards device data. Catch-up times stay with the sealed search index.
+export const clearUserStorage = (storage: Storage): void => {
+	let removed: string[] = [];
+	try {
+		for (let i = 0; i < storage.length; i++) {
+			const key = storage.key(i);
+			if (key !== null && !isMatrixStorageKey(key) && !isSearchIndexSyncTimeKey(key)) removed.push(key);
+		}
+	} catch {
+		// An unreadable index can be rebuilt, but another session's Matrix device must survive.
+		try {
+			const keys = Object.keys(storage);
+			if (!keys.some(isMatrixStorageKey)) {
+				storage.clear();
+				return;
+			}
+			removed = keys.filter((key) => !isMatrixStorageKey(key));
+		} catch {
+			return;
+		}
+	}
+	for (const key of removed) {
+		try {
+			storage.removeItem(key);
+		} catch {
+			// The next key can still go.
+		}
+	}
+};
+
+export const clearSignedOutLocalStorage = (): void => {
+	const storage = getStorageForBackend('local');
+	if (!storage) return;
+	try {
+		// A replacement login in another tab owns the storage now.
+		if (storage.getItem(STORAGE_KEYS.LOGIN_TOKEN)) return;
+	} catch {
+		return;
+	}
+	clearUserStorage(storage);
+};
+
 const moveLoginKeys = (backend: StorageBackend): boolean => {
 	const keys = [
 		STORAGE_KEYS.USER_ID,
@@ -120,6 +176,8 @@ const moveLoginKeys = (backend: StorageBackend): boolean => {
 		STORAGE_KEYS.E2EE_PUBLIC_KEY,
 		STORAGE_KEYS.E2EE_PRIVATE_KEY,
 		STORAGE_KEYS.E2EE_RANDOM_PASSWORD,
+		STORAGE_KEYS.MATRIX_DEVICE,
+		STORAGE_KEYS.MATRIX_PARKED_LOGIN,
 	];
 
 	const sourceStorage = getStorageForBackend(backend === 'session' ? 'local' : 'session');
@@ -149,7 +207,7 @@ const moveLoginKeys = (backend: StorageBackend): boolean => {
 			continue;
 		}
 	}
-	sourceStorage.clear();
+	clearUserStorage(sourceStorage);
 
 	return true;
 };

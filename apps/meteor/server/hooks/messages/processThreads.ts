@@ -21,12 +21,6 @@ async function notifyUsersOnReply(message: IMessage, replies: IUser['_id'][]) {
 	return message;
 }
 
-async function metaData(message: IMessage, parentMessage: IMessage, followers: string[]) {
-	await reply({ tmid: message.tmid }, message, parentMessage, followers);
-
-	return message;
-}
-
 const notification = async (message: IMessage, room: IRoom, replies: string[]) => {
 	// skips this callback if the message was edited
 	if (isEditedMessage(message)) {
@@ -50,17 +44,19 @@ export async function processThreads(message: IMessage, room: IRoom, options?: S
 	}
 
 	const { mentionIds } = await getMentions(message);
+	const counted = Boolean(options?.matrixDevice && message.content?.algorithm === 'm.megolm.v1.aes-sha2');
+	const firstReply = !parentMessage.tcount || (counted && parentMessage.tcount === 1);
 
 	const replies = [
 		...new Set([
-			...((!parentMessage.tcount ? [parentMessage.u._id] : parentMessage.replies) || []),
-			...(!parentMessage.tcount && room.t === 'd' && room.uids ? room.uids : []),
+			...((firstReply ? [parentMessage.u._id] : parentMessage.replies) || []),
+			...(firstReply && room.t === 'd' && room.uids ? room.uids : []),
 			...mentionIds,
 		]),
 	].filter((userId) => userId !== message.u._id);
 
 	await notifyUsersOnReply(message, replies);
-	await metaData(message, parentMessage, replies);
+	await reply({ tmid: message.tmid, counted }, message, parentMessage, replies);
 
 	if (!isEditedMessage(message)) {
 		callbacks.runAsync('afterReadMessages', room, { uid: message.u._id, tmid: message.tmid });

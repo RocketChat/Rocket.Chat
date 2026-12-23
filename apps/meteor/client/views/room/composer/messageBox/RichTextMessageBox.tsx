@@ -69,6 +69,7 @@ const reducer = (_: unknown, text: string): TypingState => ({
 
 const RichTextMessageBox = ({
 	tmid,
+	sendState,
 	onSend,
 	onJoin,
 	onNavigateToNextMessage,
@@ -153,6 +154,7 @@ const RichTextMessageBox = ({
 		tmid,
 		threadExists,
 		subscription?.hadDraft === true,
+		!!tmid && !!room.federated && (room.t === 'p' || room.t === 'd'),
 	);
 	useApplyLateDraft(chat, initialValue, lateDraft);
 
@@ -219,8 +221,9 @@ const RichTextMessageBox = ({
 	const popupOptions = useComposerPopupOptions();
 	const popup = useComposerBoxPopup(popupOptions);
 
+	const checkingEdit = sendState === 'check-edit';
 	const handleSendMessage = useStableCallback(() => {
-		if (isUploading || isProcessingUploads) {
+		if (sendState || isUploading || isProcessingUploads) {
 			return;
 		}
 
@@ -247,7 +250,7 @@ const RichTextMessageBox = ({
 		event.stopPropagation();
 
 		// NOTE: if the message was reset (i.e. content changed), we keep the editing mode on
-		const reset = await chat.currentEditingMessage.reset();
+		const reset = !checkingEdit && (await chat.currentEditingMessage.reset());
 
 		if (!reset) {
 			await chat.currentEditingMessage.cancel();
@@ -308,7 +311,7 @@ const RichTextMessageBox = ({
 
 	// A contenteditable ignores `disabled`, so the handlers have to bail out themselves: the browser
 	// keeps firing keydown on an already-focused node after it stops being editable.
-	const disabled = isRecording || !canSend || isProcessingUploads;
+	const disabled = checkingEdit || isRecording || !canSend || isProcessingUploads;
 
 	const keyboardEventHandler = useStableCallback((event: KeyboardEvent) => {
 		if (disabled) {
@@ -507,8 +510,9 @@ const RichTextMessageBox = ({
 			formatters={formatters}
 			canSend={canSend}
 			useEmojis={useEmojis}
-			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}
-			sendActive={typing || isEditing || hasUploads}
+			readOnly={checkingEdit}
+			sendEnabled={!sendState && canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}
+			sendActive={!sendState && (typing || isEditing || hasUploads)}
 			inlineSize={newSizes.inlineSize}
 			e2eEnabled={e2eEnabled}
 			unencryptedMessagesAllowed={unencryptedMessagesAllowed}

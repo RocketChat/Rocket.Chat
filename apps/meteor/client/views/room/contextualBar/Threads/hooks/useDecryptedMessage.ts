@@ -5,6 +5,9 @@ import { useE2EE } from '@rocket.chat/ui-contexts';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isMatrixEncryptedMessage } from '../../../../../../lib/isMatrixEncryptedMessage';
+import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
+
 export const useDecryptedMessage = (message: IMessage): string => {
 	const { t } = useTranslation();
 	const { decryptMessage } = useE2EE();
@@ -13,6 +16,17 @@ export const useDecryptedMessage = (message: IMessage): string => {
 	useEffect(() => {
 		if (!isE2EEMessage(message)) {
 			return;
+		}
+
+		if (isMatrixEncryptedMessage(message)) {
+			let active = true;
+			setDecryptedMessage(t('E2E_message_encrypted_placeholder'));
+			void onClientMessageReceived(message).then((result) => {
+				if (active && result.e2e === 'done') setDecryptedMessage(result.msg || t('Message_with_attachment'));
+			});
+			return () => {
+				active = false;
+			};
 		}
 
 		decryptMessage(message).then((decryptedMsg) => {

@@ -1,8 +1,14 @@
 import type { IMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
+import { updateMatrixThreadCache } from '../../../lib/e2ee/matrix/MatrixThreadCache';
+import { onClientMessageReceived } from '../../../lib/onClientMessageReceived';
+import { queryClient } from '../../../lib/queryClient';
+import { sdk } from '../../../lib/SDKClient';
+import { Messages } from '../../../stores/Messages';
 import ThreadMessagePreview from './ThreadMessagePreview';
 
 const goToThread = jest.fn();
@@ -21,9 +27,16 @@ const parentMessage: IMessage = {
 	_updatedAt: new Date('2021-10-27T00:00:00.000Z'),
 };
 
-jest.mock('../../../views/room/MessageList/hooks/useParentMessage', () => ({
-	useParentMessage: () => ({ isSuccess: true, isLoading: false, data: parentMessage }),
-}));
+jest.mock('../../../lib/SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
+
+const encryptedParent = {
+	...parentMessage,
+	t: 'e2e',
+	e2e: 'done',
+	matrixText: true,
+	content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'encrypted', session_id: 'session' },
+	federation: { eventId: '$parent', sender: '@alice:host' },
+} satisfies MatrixMessage;
 
 const message: IThreadMessage = {
 	ts: new Date('2021-10-27T00:00:00.000Z'),
@@ -38,6 +51,69 @@ const message: IThreadMessage = {
 
 beforeEach(() => {
 	goToThread.mockClear();
+	Messages.state.store(parentMessage);
+});
+
+afterEach(() => {
+	Messages.state.replaceAll([]);
+	queryClient.clear();
+	jest.mocked(sdk.rest.post).mockReset();
+});
+
+const preview = <ThreadMessagePreview message={message} sequential={false} showUserAvatar />;
+
+it('updates the native parent title on edit and replaces it with the removal status even if markdown remains', async () => {
+	render(preview, { wrapper: mockAppRoot().build() });
+	expect(await screen.findByText('parent body')).toBeVisible();
+
+	const edited = { ...parentMessage, msg: 'New title', md: undefined };
+	act(() => Messages.state.store(edited));
+	expect(screen.getByText('New title')).toBeVisible();
+	act(() => Messages.state.store({ ...parentMessage, t: 'rm', msg: '' }));
+	expect(screen.getByText('message_removed')).toBeVisible();
+	expect(screen.queryByText(/parent body|New title/)).not.toBeInTheDocument();
+	expect(screen.getByText('reply body')).toBeVisible();
+});
+
+it('hides the old decrypted title during an edit and never falls back to it after removal', async () => {
+	Messages.state.store(encryptedParent);
+	render(preview, { wrapper: mockAppRoot().build() });
+	expect(await screen.findByText('parent body')).toBeVisible();
+
+	const edit = { ...encryptedParent, federation: { ...encryptedParent.federation, replacementRevision: 1 } };
+	act(() => Messages.state.store({ ...edit, e2e: 'pending' }));
+	expect(screen.getByText('E2E_message_encrypted_placeholder')).toBeVisible();
+	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
+	act(() => Messages.state.store({ ...edit, msg: 'Edited secret' }));
+	expect(screen.getByText('Edited secret')).toBeVisible();
+	act(() => Messages.state.store({ ...edit, _hidden: true }));
+	expect(screen.queryByText(/parent body|Edited secret/)).not.toBeInTheDocument();
+	act(() => Messages.state.delete(edit._id));
+	expect(screen.queryByText(/parent body|Edited secret/)).not.toBeInTheDocument();
+	expect(sdk.rest.post).not.toHaveBeenCalled();
+});
+
+it('decrypts a parent outside the timeline, tracks key changes and gives a live removal priority over the cached title', async () => {
+	Messages.state.delete(parentMessage._id);
+	const pending = { ...encryptedParent, e2e: 'pending', msg: '', md: undefined, matrixText: undefined } satisfies MatrixMessage;
+	jest.mocked(sdk.rest.post).mockResolvedValue({ messages: [pending] });
+	const stop = onClientMessageReceived.use(async (parent) => ({ ...parent, e2e: 'done', msg: 'Fetched secret', matrixText: true }));
+	try {
+		render(preview, { wrapper: mockAppRoot().withQueryClient(queryClient).build() });
+		expect(await screen.findByText('Fetched secret')).toBeVisible();
+		expect(Messages.state.has(parentMessage._id)).toBe(false);
+		act(() => updateMatrixThreadCache(() => pending));
+		expect(await screen.findByText('E2E_message_encrypted_placeholder')).toBeVisible();
+		expect(screen.queryByText('Fetched secret')).not.toBeInTheDocument();
+		act(() => updateMatrixThreadCache(() => ({ ...encryptedParent, msg: 'Recovered secret' })));
+		expect(await screen.findByText('Recovered secret')).toBeVisible();
+		act(() => Messages.state.store({ ...parentMessage, t: 'rm', msg: '' }));
+		expect(screen.getByText('message_removed')).toBeVisible();
+		act(() => Messages.state.delete(parentMessage._id));
+		expect(screen.queryByText(/Fetched secret|Recovered secret/)).not.toBeInTheDocument();
+	} finally {
+		stop();
+	}
 });
 
 it('should open the thread at the reply when the reply is clicked under the parent header', async () => {

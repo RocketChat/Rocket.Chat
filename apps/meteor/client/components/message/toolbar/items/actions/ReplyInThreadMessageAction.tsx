@@ -9,6 +9,8 @@ import {
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { isMatrixEncryptedMessage } from '../../../../../../lib/isMatrixEncryptedMessage';
+import { matrixThreadRoot } from '../../../../../lib/e2ee/matrix/MatrixThread';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
 export type ReplyInThreadMessageActionProps = {
@@ -28,7 +30,7 @@ const ReplyInThreadMessageAction = ({ message, room, subscription }: ReplyInThre
 	const isFederated = room && isRoomFederated(room);
 	const isFederationBlocked = isFederated && !isRoomNativeFederated(room);
 
-	if (isFederationBlocked) {
+	if (isFederationBlocked || ((room.federation?.encryption || isMatrixEncryptedMessage(message)) && !matrixThreadRoot(room, message))) {
 		return null;
 	}
 

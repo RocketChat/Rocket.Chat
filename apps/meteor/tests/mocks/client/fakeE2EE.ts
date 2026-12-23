@@ -8,6 +8,8 @@ export const fakeE2EEStore = <T>(state: T) => ({ get: () => state, subscribe: ()
 
 export const fakeE2EERoom = (state: E2ERoomState): E2EERoom => ({
 	state: fakeE2EEStore<E2ERoomState | undefined>(state),
+	getKeyId: () => undefined,
+	hasKey: () => state === 'READY',
 	resetKey: async () => undefined,
 	decryptContent: async () => ({}),
 });

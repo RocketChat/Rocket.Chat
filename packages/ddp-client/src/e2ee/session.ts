@@ -525,7 +525,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	async confirmPasswordSaved(): Promise<void> {
 		const generation = this.startGeneration;
 		await this.withStorage((storage) => storage.remove('randomPassword'));
-		if (!this.isStale(generation)) {
+		if (!this.isStale(generation) && this.state === 'SAVE_PASSWORD') {
 			this.setState('READY');
 		}
 	}

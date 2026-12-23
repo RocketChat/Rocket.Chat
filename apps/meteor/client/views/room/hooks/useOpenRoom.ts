@@ -97,6 +97,17 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 		return room;
 	};
 
+	const ensureSubscription = async (rid: IRoom['_id']) => {
+		const subscribed = () => Subscriptions.state.find((record) => record.rid === rid);
+		if (!user?._id || subscribed()) {
+			return;
+		}
+		const { subscription } = await getSubscription({ roomId: rid });
+		if (subscription && !subscribed()) {
+			SubscriptionsCachedStore.upsertSubscription(mapSubscriptionFromApi(subscription));
+		}
+	};
+
 	const result = useQuery({
 		// we need to add uid and username here because `user` is not loaded all at once (see UserProvider -> Meteor.user())
 		queryKey: roomsQueryKeys.roomReference(reference, type, user?._id, user?.username),
@@ -143,11 +154,10 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 				throw new TypeError('room is undefined');
 			}
 
-			if (isEmbeddedLayout && user?._id && !Subscriptions.state.find((record) => record.rid === room._id)) {
-				const { subscription } = await getSubscription({ roomId: room._id });
-				if (subscription) {
-					SubscriptionsCachedStore.upsertSubscription(mapSubscriptionFromApi(subscription));
-				}
+			// A direct link can open before the subscription arrives. The DM stream needs both records.
+			const directById = type === 'd' && room._id === reference;
+			if (isEmbeddedLayout || directById) {
+				await ensureSubscription(room._id);
 			}
 
 			const sub = Subscriptions.state.find((record) => record.t === type && (record.rid === reference || record.name === reference));
@@ -156,6 +166,10 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 				// Redirect old url using username to rid
 				directRoute.push({ rid: room._id }, (prev) => prev);
 				throw new OldUrlRoomError(undefined, { rid: room._id });
+			}
+
+			if (directById && !sub) {
+				throw new NotSubscribedToRoomError(undefined, { rid: room._id });
 			}
 
 			// if user doesn't exist at this point, anonymous read is enabled, otherwise an error would have been thrown

@@ -9,6 +9,7 @@ import { getMimeType } from '../../../../../lib/mimeTypes';
 import { getFileExtension } from '../../../../../lib/utils/getFileExtension';
 import { usePreventPropagation } from '../../../../hooks/usePreventPropagation';
 import { getRestoredUploadUrl } from '../../../../lib/chats/getRestoredUploadUrl';
+import { isUploadInFlight } from '../../../../lib/chats/Upload';
 import { formatBytes } from '../../../../lib/utils/formatBytes';
 import { useChat } from '../../contexts/ChatContext';
 import FileUploadModal from '../../modals/FileUploadModal';
@@ -31,7 +32,7 @@ const MessageComposerGenericFile = ({
 
 	const fileSize = formatBytes(upload.file.size, 2);
 	const fileExtension = getMimeType(upload.file.type, upload.file.name);
-	const isLoading = !upload.url && !upload.error;
+	const isLoading = isUploadInFlight(upload);
 
 	const handleOpenFilePreview = () => {
 		if (isLoading || upload.error) {

@@ -53,6 +53,15 @@ const createStore = (uploads: readonly Upload[]) => {
 	} as unknown as UploadsAPI;
 };
 
+it('enables Send for staged Matrix media without a plaintext upload URL', () => {
+	const chat = createChat();
+	const uploads = createStore([{ id: 'm', file: new File(['secret'], 'private'), matrix: { voice: false }, percentage: 100 }]);
+	chat.setComposerAPI({ uploads, editing: createEditing() } as unknown as ComposerAPI);
+	const { result } = renderUseFileUpload(chat);
+	expect(result.current.hasUploads).toBe(true);
+	expect(result.current.isUploading).toBe(false);
+});
+
 it('attaches the uploads of a composer set up after it mounts', () => {
 	const chat = createChat();
 	const upload: Upload = { id: 'file-1', file: new File([], 'photo.png'), url: '/file-upload/file-1/photo.png', percentage: 100 };

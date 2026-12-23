@@ -20,7 +20,6 @@ import type { ComponentProps, KeyboardEvent } from 'react';
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Messages } from '../../../stores';
 import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import {
 	useIsSelecting,
@@ -32,6 +31,7 @@ import { useMessageBody } from '../../../views/room/MessageList/hooks/useMessage
 import { useParentMessage } from '../../../views/room/MessageList/hooks/useParentMessage';
 import { isParsedMessage } from '../../../views/room/MessageList/lib/isParsedMessage';
 import Emoji from '../../Emoji';
+import MatrixQuote from '../content/MatrixQuote';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import { useShowTranslated } from '../list/MessageListContext';
 import ThreadMessagePreviewBody from './threadPreview/ThreadMessagePreviewBody';
@@ -43,10 +43,9 @@ export type ThreadMessagePreviewProps = {
 } & ComponentProps<typeof ThreadMessage>;
 
 const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
-	const parentMessage = useParentMessage(message.tmid);
+	const { data: parent, ignored, isLoading } = useParentMessage(message.rid, message.tmid);
 	const uid = useUserId();
-	const threadMainMessage = Messages.useStore((state) => state.get(message.tmid)) ?? parentMessage.data;
-	const following = Boolean(uid && threadMainMessage?.replies?.includes(uid));
+	const following = Boolean(uid && parent?.replies?.includes(uid));
 	const followStateId = useId();
 
 	const translated = useShowTranslated(message);
@@ -58,8 +57,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 	const isSelected = useIsSelectedMessage(message._id);
 	useCountSelected();
 
-	const messageType = parentMessage.isSuccess ? MessageTypes.getType(parentMessage.data) : null;
-	const messageBody = useMessageBody(parentMessage.data);
+	const messageType = parent && MessageTypes.getType(parent);
+	const messageBody = useMessageBody(messageType || ignored || sequential ? undefined : parent);
 
 	const previewMessage = isParsedMessage(messageBody) ? { md: messageBody } : { msg: messageBody };
 
@@ -102,13 +101,9 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin system={!!messageType}>
-							{parentMessage.isSuccess && !messageType && (
+							{parent && !messageType && (
 								<>
-									{(parentMessage.data as { ignored?: boolean })?.ignored ? (
-										t('Message_Ignored')
-									) : (
-										<ThreadMessagePreviewBody message={{ ...parentMessage.data, ...previewMessage }} />
-									)}
+									{ignored ? t('Message_Ignored') : <ThreadMessagePreviewBody message={{ ...parent, ...previewMessage }} />}
 									{translated && (
 										<>
 											{' '}
@@ -117,8 +112,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 									)}
 								</>
 							)}
-							{messageType?.text(t, message)}
-							{parentMessage.isLoading && <Skeleton />}
+							{parent && messageType?.text(t, parent)}
+							{isLoading && <Skeleton />}
 						</ThreadMessageOrigin>
 						{following ? <ThreadMessageFollow /> : <ThreadMessageUnfollow />}
 					</ThreadMessageContainer>
@@ -142,6 +137,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 						) : (
 							<>
 								<ThreadMessagePreviewBody message={message} />
+								{message.t === 'e2e' && <MatrixQuote message={message} compact />}
 								{translated && (
 									<>
 										{' '}

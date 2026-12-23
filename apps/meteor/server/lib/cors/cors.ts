@@ -88,7 +88,7 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 				`font-src 'self' ${cdn_prefixes} data:`,
 				'frame-src *',
 				'img-src * data: blob:',
-				'media-src * data:',
+				'media-src * data: blob:',
 				`script-src 'self' 'unsafe-eval' ${inlineHashes} ${cdn_prefixes} ${external}`,
 				`style-src 'self' 'unsafe-inline' ${cdn_prefixes}`,
 			].join('; '),

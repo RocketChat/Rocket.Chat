@@ -21,9 +21,10 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 		}
 		messageIds.push(message._id);
 	}
+	for await (const { _id } of Uploads.findMatrixMediaByMessageIds(messageIds)) files.push(_id);
 	if (keepHistory) {
 		if (showDeletedStatus) {
-			const cursor = Messages.find({ _id: { $in: messageIds } });
+			const cursor = Messages.findVisibleByIds(messageIds);
 
 			for await (const doc of cursor) {
 				await Messages.cloneAndSaveAsHistoryByRecord(
@@ -35,10 +36,10 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 			await Messages.setHiddenByIds(messageIds, true);
 		}
 
-		await Uploads.updateMany({ _id: { $in: files } }, { $set: { _hidden: true } });
+		if (files.length) await Uploads.hideFilesByIds(files);
 	} else {
 		if (!showDeletedStatus) {
-			await Messages.deleteMany({ _id: { $in: messageIds } });
+			await Messages.removeByIds(messageIds);
 		}
 		await ReadReceipts.removeByMessageIds(messageIds);
 		await ReadReceiptsArchive.removeByMessageIds(messageIds);

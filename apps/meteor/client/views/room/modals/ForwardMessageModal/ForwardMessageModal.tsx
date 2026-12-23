@@ -27,7 +27,9 @@ import { useTranslation } from 'react-i18next';
 import { QuoteAttachment } from '../../../../components/message/content/attachments/QuoteAttachment';
 import UserAndRoomAutoCompleteMultiple from '../../../../components/UserAndRoomAutoCompleteMultiple';
 import UserAvatarChip from '../../../../components/UserAutoCompleteMultiple/UserAvatarChip';
+import { resolveMatrixRoom } from '../../../../lib/e2ee/matrix/MatrixClient';
 import { prependReplies } from '../../../../lib/utils/prependReplies';
+import { Rooms } from '../../../../stores';
 
 export type DMRecipient = MessageMention & { username: string };
 
@@ -65,6 +67,13 @@ const ForwardMessageModal = ({ onClose, permalink, message, dmRecipients }: Forw
 		mutationFn: async () => {
 			if (dmRecipients) {
 				return dmRecipients.forward(dmRecipients.users.filter(({ username }) => dmUsernames.includes(username)));
+			}
+
+			for (const rid of rooms) {
+				const room = Rooms.state.get(rid);
+				if (!room || (await resolveMatrixRoom(room))) {
+					throw new Error(t('Action_not_available_encrypted_content', { action: t('Forward_message') }));
+				}
 			}
 
 			const optionalMessage = '';

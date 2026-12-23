@@ -20,6 +20,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import type { ComposerMessageProps } from '../ComposerMessage';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
@@ -40,6 +41,7 @@ const reducer = (_: unknown, event: ChangeEvent<HTMLInputElement>): boolean => {
 };
 
 export type MessageBoxProps = {
+	sendState?: ComposerMessageProps['sendState'];
 	tmid?: IMessage['_id'];
 	onSend?: (params: { value: string; tshow?: boolean; previewUrls?: string[]; isSlashCommandAllowed?: boolean }) => Promise<void>;
 	onJoin?: () => Promise<void>;
@@ -58,6 +60,7 @@ export type MessageBoxProps = {
 
 const MessageBox = ({
 	tmid,
+	sendState,
 	onSend,
 	onJoin,
 	onNavigateToNextMessage,
@@ -99,6 +102,7 @@ const MessageBox = ({
 		tmid,
 		threadExists,
 		subscription?.hadDraft === true,
+		!!tmid && !!room.federated && (room.t === 'p' || room.t === 'd'),
 	);
 	useApplyLateDraft(chat, initialValue, lateDraft);
 
@@ -151,8 +155,9 @@ const MessageBox = ({
 	const popupOptions = useComposerPopupOptions();
 	const popup = useComposerBoxPopup(popupOptions);
 
+	const checkingEdit = sendState === 'check-edit';
 	const handleSendMessage = useStableCallback(() => {
-		if (isUploading || isProcessingUploads) {
+		if (sendState || isUploading || isProcessingUploads) {
 			return;
 		}
 
@@ -174,7 +179,7 @@ const MessageBox = ({
 			event.stopPropagation();
 
 			// NOTE: if the message was reset (i.e. content changed), we keep the editing mode on
-			const reset = await chat.currentEditingMessage.reset();
+			const reset = !checkingEdit && (await chat.currentEditingMessage.reset());
 
 			if (!reset) {
 				await chat.currentEditingMessage.cancel();
@@ -186,6 +191,7 @@ const MessageBox = ({
 	};
 
 	const keyboardEventHandler = useStableCallback((event: KeyboardEvent) => {
+		if (checkingEdit && event.key !== 'Escape') return;
 		const { which: keyCode } = event;
 
 		const input = event.target as HTMLTextAreaElement;
@@ -312,6 +318,7 @@ const MessageBox = ({
 	});
 
 	const handlePaste = useStableCallback((event: ClipboardEvent<HTMLTextAreaElement>) => {
+		if (checkingEdit) return;
 		const { clipboardData } = event;
 
 		if (!clipboardData) {
@@ -408,8 +415,9 @@ const MessageBox = ({
 			formatters={formatters}
 			canSend={canSend}
 			useEmojis={useEmojis}
-			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}
-			sendActive={typing || isEditing || hasUploads}
+			readOnly={checkingEdit}
+			sendEnabled={!sendState && canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}
+			sendActive={!sendState && (typing || isEditing || hasUploads)}
 			inlineSize={sizes.inlineSize}
 			e2eEnabled={e2eEnabled}
 			unencryptedMessagesAllowed={unencryptedMessagesAllowed}
@@ -426,6 +434,7 @@ const MessageBox = ({
 					aria-label={composerPlaceholder}
 					name='msg'
 					disabled={isRecording || !canSend || isProcessingUploads}
+					readOnly={checkingEdit}
 					onChange={setTyping}
 					style={textAreaStyle}
 					placeholder={composerPlaceholder}

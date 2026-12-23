@@ -11,6 +11,7 @@ import { Messages, Subscriptions } from '@rocket.chat/models';
 import { escapeHTML, isTruthy } from '@rocket.chat/tools';
 import _ from 'underscore';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { Markdown } from '../messaging/markdown';
@@ -75,7 +76,7 @@ export class TranslationProviderRegistry {
 	}
 
 	static async translateMessage(message: IMessage, room: IRoom, targetLanguage?: string): Promise<IMessage | null> {
-		if (!TranslationProviderRegistry.enabled) {
+		if (!TranslationProviderRegistry.enabled || isMatrixEncryptedMessage(message)) {
 			return null;
 		}
 

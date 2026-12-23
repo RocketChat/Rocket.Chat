@@ -5,6 +5,7 @@ import { useLoginToken, useLogout, useRoute } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 import CurrentUserDisplay from './CurrentUserDisplay';
 import Layout from './Layout';
 
@@ -38,11 +39,7 @@ const AuthorizationFormPage = ({ oauthApp, redirectUri, user }: AuthorizationFor
 		window.close();
 	};
 
-	const logout = useLogout();
-
-	const handleLogoutButtonClick = () => {
-		logout();
-	};
+	const handleLogoutButtonClick = useProtectMatrixLogout(useLogout());
 
 	const submitRef = useRef<HTMLButtonElement>(null);
 

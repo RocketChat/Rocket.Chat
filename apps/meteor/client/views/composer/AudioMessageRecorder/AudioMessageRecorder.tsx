@@ -87,7 +87,7 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 		const fileName = `${t('Audio_record')}.mp3`;
 		const file = new File([blob], fileName, { type: 'audio/mpeg' });
 
-		await chat?.flows.uploadFiles({ files: [file] });
+		await chat?.flows.uploadFiles({ files: [file], voice: true });
 	});
 
 	useEffect(() => {

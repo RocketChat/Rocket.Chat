@@ -2,6 +2,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
 import Queue from 'queue-fifo';
 
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
@@ -251,7 +252,11 @@ class Bridge {
 		// Chatting
 		callbacks.add(
 			'afterSaveMessage',
-			(message, { room }) => this.onMessageReceived('local', 'onSaveMessage', message, room),
+			(message, { room }) => {
+				if (!isMatrixEncryptedMessage(message)) {
+					this.onMessageReceived('local', 'onSaveMessage', message, room);
+				}
+			},
 			callbacks.priority.LOW,
 			'irc-on-save-message',
 		);

@@ -34,6 +34,7 @@ import type {
 	ILivechatUnitMonitorsModel,
 	ILivechatVisitorsModel,
 	ILoginServiceConfigurationModel,
+	IMatrixLocalSendsModel,
 	IMessagesModel,
 	INotificationQueueModel,
 	INpsModel,
@@ -130,6 +131,7 @@ export const LivechatVisitors = proxify<ILivechatVisitorsModel>('ILivechatVisito
 export const LivechatUnit = proxify<ILivechatUnitModel>('ILivechatUnitModel');
 export const LivechatUnitMonitors = proxify<ILivechatUnitMonitorsModel>('ILivechatUnitMonitorsModel');
 export const LoginServiceConfiguration = proxify<ILoginServiceConfigurationModel>('ILoginServiceConfigurationModel');
+export const MatrixLocalSends = proxify<IMatrixLocalSendsModel>('IMatrixLocalSendsModel');
 export const Messages = proxify<IMessagesModel>('IMessagesModel');
 export const MediaCalls = proxify<IMediaCallsModel>('IMediaCallsModel');
 export const MediaCallNegotiations = proxify<IMediaCallNegotiationsModel>('IMediaCallNegotiationsModel');

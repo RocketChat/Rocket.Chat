@@ -2,6 +2,7 @@ import { rejects } from 'node:assert/strict';
 import { after, before, describe, it, mock } from 'node:test';
 
 import type { IAppsMessage } from '@rocket.chat/apps';
+import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
@@ -53,6 +54,26 @@ describe('The AppMessagesConverter instance', () => {
 			const appMessage = await messagesConverter.convertMessage(undefined);
 
 			expect(appMessage).to.be.undefined;
+		});
+
+		it('does not expose Matrix content to apps through text or unmapped fields', async () => {
+			const native: IMessage = {
+				...messagesMock.findOneById('SimpleMessageMock'),
+				t: 'e2e',
+				content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' },
+			};
+			const matrix: IMessage = {
+				...native,
+				msg: 'private text',
+				content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private ciphertext', session_id: 'private session' },
+				matrixMedia: { body: 'private file' },
+			};
+			for (const result of [await messagesConverter.convertMessage(matrix), await messagesConverter.convertMessageRaw(matrix)]) {
+				expect(result).to.have.property('id', matrix._id);
+				expect(JSON.stringify(result)).not.to.include('private');
+			}
+			expect(JSON.stringify(await messagesConverter.convertMessage(native))).to.include('native');
+			expect(matrix.msg).to.equal('private text');
 		});
 
 		it('should return a proper schema', async () => {

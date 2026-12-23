@@ -5,11 +5,12 @@ import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
 
 import { stripTags } from '../../../lib/utils/stringUtils';
+import { isPrivateMatrixRoom } from '../../lib/e2ee/matrix/MatrixClient';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { isSeenLater, openNotifications } from '../../lib/openNotifications';
 import { sdk } from '../../lib/SDKClient';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { useNotificationAllowed } from './useNotificationAllowed';
 
 export const useNotification = () => {
@@ -59,11 +60,17 @@ export const useNotification = () => {
 		// Reactions from different users to one message each get their own notification, with their own avatar.
 		const tag = msgId && sender && !conferenceId ? `${msgId}-${sender._id}` : msgId;
 
+		const canReply = () => {
+			const room = Rooms.state.get(rid);
+			if (room) return !room.federation?.encryption && !isPrivateMatrixRoom(room);
+			return notification.payload?.type !== 'd' && notification.payload?.type !== 'p';
+		};
+
 		const n = new Notification(notification.title, {
 			icon: notification.icon || getUserAvatarURL(sender?.username),
 			body: stripTags(message?.msg),
 			tag,
-			canReply: true,
+			canReply: canReply(),
 			silent: true,
 			requireInteraction,
 			...(window.RocketChatDesktop && notification.actions?.length ? { actions: notification.actions } : {}),
@@ -81,18 +88,17 @@ export const useNotification = () => {
 		}
 
 		if (n.addEventListener) {
-			n.addEventListener(
-				'reply',
-				({ response }) =>
-					void sdk.rest.post('/v1/chat.sendMessage', {
-						message: {
-							_id: Random.id(),
-							rid,
-							msg: response,
-							...(tmid && { tmid }),
-						},
-					}),
-			);
+			n.addEventListener('reply', ({ response }) => {
+				if (!canReply()) return;
+				void sdk.rest.post('/v1/chat.sendMessage', {
+					message: {
+						_id: Random.id(),
+						rid,
+						msg: response,
+						...(tmid && { tmid }),
+					},
+				});
+			});
 
 			// "Join" action (desktop app): join the call the same way the ongoing-call banner does. The event fires
 			// for whichever button was pressed, so it has to say which — the server names this one `join`

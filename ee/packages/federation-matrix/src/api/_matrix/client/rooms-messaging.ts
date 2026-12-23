@@ -199,6 +199,12 @@ export const addRoomsMessagingRoutes = (router: ClientRouter) => {
 
 				// TODO: deduplicate by txnId to handle bridge retries
 				try {
+					if ((await federationSDK.getLatestRoomState(roomId)).has('m.room.encryption:')) {
+						return {
+							statusCode: 403,
+							body: { errcode: 'M_FORBIDDEN', error: 'Cannot send clear messages to an encrypted room' },
+						};
+					}
 					if (isFileMessage) {
 						const fileContent: FileMessageContent = {
 							body: body.body,

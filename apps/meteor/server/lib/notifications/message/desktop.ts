@@ -1,6 +1,7 @@
 import { api } from '@rocket.chat/core-services';
 import type { IMessage, IRoom, IUser, AtLeast } from '@rocket.chat/core-typings';
 
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { metrics } from '../../metrics';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
@@ -54,15 +55,17 @@ export async function notifyDesktopUser({
 			}),
 			sender: message.u,
 			type: room.t,
-			message: {
-				msg: 'msg' in message ? message.msg : '',
-				...('t' in message && {
-					t: message.t,
-				}),
-				...('content' in message && {
-					content: message.content,
-				}),
-			},
+			message: isMatrixEncryptedMessage(message)
+				? { msg: '' }
+				: {
+						msg: 'msg' in message ? message.msg : '',
+						...('t' in message && {
+							t: message.t,
+						}),
+						...('content' in message && {
+							content: message.content,
+						}),
+					},
 			name,
 			audioNotificationValue,
 		},

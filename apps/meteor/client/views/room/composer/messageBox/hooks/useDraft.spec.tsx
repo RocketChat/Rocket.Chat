@@ -210,6 +210,26 @@ describe('flushDraft', () => {
 		await waitFor(() => expect(readLocalDraft('rid')).toBe(null));
 	});
 
+	it('never persists an encrypted thread draft to the server or clear local storage on unmount', () => {
+		const save = jest.fn();
+		const wrapper = mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', save).build();
+		const { result, rerender, unmount } = renderHook(
+			({ pending }) => useDraft('rid', pending ? undefined : 'late draft', 'root', true, pending, true),
+			{ initialProps: { pending: true }, wrapper },
+		);
+		act(() => {
+			result.current.persistLocal('private thread draft');
+		});
+		rerender({ pending: false });
+		expect(result.current.lateDraft).toBeUndefined();
+		act(() => {
+			result.current.flushDraft('private thread draft');
+		});
+		unmount();
+		expect(save).not.toHaveBeenCalled();
+		expect(readLocalDraft('rid', 'root')).toBeNull();
+	});
+
 	it('should include the tmid when flushing a thread draft', async () => {
 		const { result, endpointHandler } = renderUseDraft({ tmid: 'tmid' });
 

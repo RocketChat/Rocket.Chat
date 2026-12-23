@@ -175,7 +175,7 @@ export abstract class BaseRaw<
 		return this.#col.distinct(key, filter);
 	}
 
-	updateOneWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T>) {
+	updateOneWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]) {
 		return this.#col.updateOne(filter, update);
 	}
 

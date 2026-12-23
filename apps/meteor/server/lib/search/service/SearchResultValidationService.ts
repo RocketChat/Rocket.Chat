@@ -3,6 +3,7 @@ import { Users, Rooms } from '@rocket.chat/models';
 import { isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
 
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { canAccessRoomAsync } from '../../authorization';
 import { keepPublicAuthorFields } from '../../messages/keepPublicAuthorFields';
 import { SearchLogger } from '../logger/logger';
@@ -43,6 +44,9 @@ export class SearchResultValidationService {
 				docs: (
 					await Promise.all(
 						result.message.docs.map(async (msg) => {
+							if (isMatrixEncryptedMessage(msg)) {
+								return undefined;
+							}
 							const user = await this.getUser(msg.u._id);
 							const subscription = await this.getSubscription(msg.rid, uid);
 
