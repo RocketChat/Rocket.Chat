@@ -861,8 +861,6 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 						throw new Error('last-owner-can-not-be-removed');
 					}
 				}
-
-				await TeamMember.removeById(existingMember._id);
 			}
 
 			const removedUser = usersToRemove.find((u) => u._id === (existingMember || member).userId);
@@ -876,6 +874,11 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 							}
 						: undefined,
 				);
+			}
+
+			// Last, so that a user whose removal the room refuses stays a member, whom LDAP sync can still remove
+			if (existingMember) {
+				await TeamMember.removeById(existingMember._id);
 			}
 		}
 

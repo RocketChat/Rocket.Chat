@@ -112,7 +112,8 @@ under load.
   over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting, editing,
   pinning, reacting, deleting a message, starting a discussion, leaving, removing a member, and
   changing the name or topic are refused with `error-xmpp-federation-disabled`. A refused edit
-  or unpin saves nothing in the message history. A webhook that posts to several rooms sends to
+  or unpin saves nothing in the message history, and a user whose removal from a team is refused
+  stays a member of it. A webhook that posts to several rooms sends to
   none of them when one is refused, unless it asks for a response per room. A notice takes
   the place of the message box and says whether the license or the setting is the reason; a
   missing or malformed domain shows no notice, only the refusal. The room is writable again once
