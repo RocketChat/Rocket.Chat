@@ -2,12 +2,11 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text, View } from '../../primitives';
+import { Pressable, styled, Text, View } from '../../primitives';
 import type { WebButtonProps } from '../../types/WebAttributes';
 import { Avatar } from '../Avatar';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { ChipContract } from './Chip.contract';
 
 export type ChipProps = WebButtonProps<ChipContract>;
@@ -159,7 +158,7 @@ const Chip = (props: ChipProps) => {
 	const isDisabled = disabled ?? !dismissable;
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<ChipFrame
 				look={isDisabled ? 'disabled' : 'enabled'}
 				sizing={small ? 'small' : 'regular'}
@@ -194,7 +193,7 @@ const Chip = (props: ChipProps) => {
 					{dismissable && renderDismissSymbol?.()}
 				</BoxTransforms.Provider>
 			</ChipFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { MessageBlockContract } from './Message.contract';
 
 export type MessageBlockProps = WebInteractiveDivProps<MessageBlockContract>;
@@ -36,7 +35,7 @@ const BlockFrame = styled(Text, {
 
 function MessageBlock(props: MessageBlockProps) {
 	return (
-		<PressTarget press={props} text>
+		<Pressable press={props} text>
 			<BlockFrame
 				fixedWidth={!!props.fixedWidth}
 				className={cx('rcx-box rcx-box--full', cxx('rcx-message-block')({ 'width-fixed': !!props.fixedWidth }), props.className)}
@@ -55,7 +54,7 @@ function MessageBlock(props: MessageBlockProps) {
 			>
 				{props.children}
 			</BlockFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

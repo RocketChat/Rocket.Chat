@@ -4,11 +4,10 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { ButtonContract } from './Button.contract';
 import { SegmentContext } from './SegmentContext';
 
@@ -532,7 +531,7 @@ function Button(props: ButtonProps) {
 
 	if (props.is === 'a') {
 		return (
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<ButtonFrame
 					fontScale={fontScale}
 					box={box}
@@ -562,12 +561,12 @@ function Button(props: ButtonProps) {
 				>
 					{content}
 				</ButtonFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={{ ...props, disabled: unavailable }}>
+		<Pressable press={{ ...props, disabled: unavailable }}>
 			<ButtonFrame
 				fontScale={fontScale}
 				box={box}
@@ -600,7 +599,7 @@ function Button(props: ButtonProps) {
 			>
 				{content}
 			</ButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

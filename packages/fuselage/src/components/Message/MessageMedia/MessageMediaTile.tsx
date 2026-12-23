@@ -4,9 +4,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, Text, View } from '../../../primitives';
+import { Pressable, styled, Text, View } from '../../../primitives';
 import type { WebButtonProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
 import type { MessageMediaTileContract } from './MessageMedia.contract';
 import { MessageMediaTileContext } from './MessageMediaContext';
 
@@ -176,7 +175,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 			{src && <ImageFrame render={<img src={src} alt='' aria-hidden='true' draggable={false} />} />}
 			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
 			{pressable ? (
-				<PressTarget press={props}>
+				<Pressable press={props}>
 					<PressFrame
 						className='rcx-message-media__tile-press'
 						render={
@@ -199,7 +198,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 							/>
 						}
 					/>
-				</PressTarget>
+				</Pressable>
 			) : (
 				<ReadOnlyFrame render={<div {...ariaAndDataAttributes(props)} role='img' aria-label={label} id={props.id} title={props.title} />} />
 			)}

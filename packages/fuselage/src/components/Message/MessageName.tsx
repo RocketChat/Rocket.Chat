@@ -4,9 +4,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { MessagePartContract } from './Message.contract';
 
 export type MessageNameProps = WebInteractiveSpanProps<MessagePartContract>;
@@ -30,7 +29,7 @@ const messageNameFrame = {
 const NameFrame = styled(Text, { render: 'span', ...messageNameFrame });
 
 const MessageName = (props: MessageNameProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<NameFrame
 			className={cx('rcx-message-header__name', props.className)}
 			render={
@@ -48,7 +47,7 @@ const MessageName = (props: MessageNameProps) => (
 		>
 			{props.children}
 		</NameFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default memo(MessageName);

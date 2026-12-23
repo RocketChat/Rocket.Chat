@@ -4,9 +4,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, View } from '../../../primitives';
+import { Pressable, styled, View } from '../../../primitives';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
 import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';
 
 export type MessageStatusIndicatorProps = WebInteractiveDivProps<MessageStatusIndicatorContract>;
@@ -34,7 +33,7 @@ function MessageStatusIndicator(props: MessageStatusIndicatorProps) {
 	}
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<IndicatorFrame
 				className={cx('rcx-message-status-indicator', props.className)}
 				render={
@@ -52,7 +51,7 @@ function MessageStatusIndicator(props: MessageStatusIndicatorProps) {
 			>
 				{props.children}
 			</IndicatorFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

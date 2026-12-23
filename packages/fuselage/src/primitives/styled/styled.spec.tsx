@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
 import { styled } from '.';
-import { Image, Text, View } from '..';
+import { Image, Pressable, Text, View } from '..';
 import { render } from '../../testing';
 
 const Base = styled(View, {
@@ -90,9 +90,13 @@ describe('A frame made from another', () => {
 	});
 });
 
-it('declares no frame from a component', () => {
-	// @ts-expect-error a component is not a frame
-	const declare = () => styled(() => null, {});
+it('declares no frame from a primitive that is not frameable, or from a component', () => {
+	const declare = () => [
+		// @ts-expect-error a pressable is given the frame it renders
+		styled(Pressable, {}),
+		// @ts-expect-error a component is not a frame
+		styled(() => null, {}),
+	];
 
 	expect(declare).toBeDefined();
 });

@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebInteractiveListProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionListProps = WebInteractiveListProps<StatesPartContract>;
@@ -33,7 +32,7 @@ const StatesSuggestionListFrame = styled(View, { render: 'ul', ...statesSuggesti
 
 /** The suggestions, one item each. */
 const StatesSuggestionList = (props: StatesSuggestionListProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<StatesSuggestionListFrame
 			className={prependClassName(props.className, 'rcx-states__list')}
 			render={
@@ -51,7 +50,7 @@ const StatesSuggestionList = (props: StatesSuggestionListProps) => (
 		>
 			{props.children}
 		</StatesSuggestionListFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesSuggestionList;

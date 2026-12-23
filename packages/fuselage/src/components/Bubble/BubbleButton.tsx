@@ -5,9 +5,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebButtonBehavior, WebButtonProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { BubblePartContract } from './Bubble.contract';
 import { BubbleContent, type BubblePartLook } from './BubbleContent';
 
@@ -158,7 +157,7 @@ export const BubbleButton = ({ look, part = {}, icon, label, onClick }: BubbleBu
 	const { className, disabled } = part;
 
 	return (
-		<PressTarget press={{ ...part, onPress: onClick }}>
+		<Pressable press={{ ...part, onPress: onClick }}>
 			<BubbleButtonFrame
 				paint={disabled ? `${look.kind}-disabled` : look.kind}
 				sizing={look.small ? 'small' : 'regular'}
@@ -187,6 +186,6 @@ export const BubbleButton = ({ look, part = {}, icon, label, onClick }: BubbleBu
 			>
 				<BubbleContent place='button' labelSize={look.small ? 'small' : 'regular'} icon={icon} label={label} />
 			</BubbleButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };

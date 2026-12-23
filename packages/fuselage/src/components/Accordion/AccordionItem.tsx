@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { useCollapse } from '../../hooks/useCollapse';
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
-import { styled, Text, View } from '../../primitives';
+import { Pressable, styled, Text, View } from '../../primitives';
 import { Chevron } from '../Chevron';
-import { PressTarget } from '../PressTarget';
 import type { AccordionItemWebProps } from './AccordionWebProps';
 
 export type AccordionItemProps = AccordionItemWebProps;
@@ -178,7 +177,7 @@ const AccordionItem = (props: AccordionItemProps) => {
 			render={<section {...ariaAndDataAttributes(props)} ref={props.ref} id={props.id} />}
 		>
 			{title ? (
-				<PressTarget press={{ 'role': 'button', 'aria-expanded': expanded, disabled, 'onPress': collapsible ? toggle : undefined }}>
+				<Pressable press={{ 'role': 'button', 'aria-expanded': expanded, disabled, 'onPress': collapsible ? toggle : undefined }}>
 					<AccordionBar
 						state={state}
 						className={`rcx-box rcx-box--full rcx-box--animated rcx-accordion-item__bar${disabled ? ' rcx-accordion-item__bar--disabled' : ''}`}
@@ -197,7 +196,7 @@ const AccordionItem = (props: AccordionItemProps) => {
 						</AccordionTitle>
 						{!noncollapsible && <Chevron size='x24' up={expanded} />}
 					</AccordionBar>
-				</PressTarget>
+				</Pressable>
 			) : null}
 			<AccordionPanel
 				panel={panelExpanded ? 'expanded' : 'collapsed'}

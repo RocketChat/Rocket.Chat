@@ -3,10 +3,9 @@ import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text, View } from '../../primitives';
+import { Pressable, styled, Text, View } from '../../primitives';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
 import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { CalloutContract } from './Callout.contract';
 
 export type CalloutProps = WebSectionProps<CalloutContract>;
@@ -189,7 +188,7 @@ const Callout = (props: CalloutProps) => {
 	const isLarge = Boolean(borderBoxSize.inlineSize && borderBoxSize.inlineSize >= WRAPPER_LIMIT_SIZE);
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<CalloutFrame
 				tone={type ?? 'default'}
 				className={prependClassName(className, `rcx-box rcx-box--full rcx-callout${type ? ` rcx-callout--${type}` : ''}`)}
@@ -222,7 +221,7 @@ const Callout = (props: CalloutProps) => {
 					)}
 				</CalloutBody>
 			</CalloutFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveListItemProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionListItemProps = WebInteractiveListItemProps<StatesPartContract>;
@@ -36,7 +35,7 @@ const StatesSuggestionListItemTextFrame = styled(Text, { render: 'span', ...stat
 
 /** One suggestion, with a bullet its text sits closer to. */
 const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<StatesSuggestionListItemFrame
 			className={prependClassName(props.className, 'rcx-states__list-item')}
 			render={
@@ -54,7 +53,7 @@ const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
 		>
 			<StatesSuggestionListItemTextFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemTextFrame>
 		</StatesSuggestionListItemFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesSuggestionListItem;

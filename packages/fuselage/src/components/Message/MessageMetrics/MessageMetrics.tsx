@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, View } from '../../../primitives';
+import { Pressable, styled, View } from '../../../primitives';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
 import type { MessageMetricsPartContract } from './MessageMetrics.contract';
 
 export type MessageMetricsProps = WebInteractiveDivProps<MessageMetricsPartContract>;
@@ -28,7 +27,7 @@ const messageMetricsFrame = {
 const MetricsFrame = styled(View, { ...messageMetricsFrame });
 
 const MessageMetrics = (props: MessageMetricsProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<MetricsFrame
 			className={cx('rcx-message-metrics__content-wrapper', props.className)}
 			render={
@@ -46,7 +45,7 @@ const MessageMetrics = (props: MessageMetricsProps) => (
 		>
 			{props.children}
 		</MetricsFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default MessageMetrics;
