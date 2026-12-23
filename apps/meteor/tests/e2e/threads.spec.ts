@@ -32,6 +32,18 @@ test.describe.serial('Threads', () => {
 		await expect(page.getByTitle('Mark as read')).not.toBeVisible();
 	});
 
+	test('should edit the last thread reply with the Up Arrow key after a page load', async ({ page, api }) => {
+		const parentId = await sendMessage(api, targetChannel._id, 'parent for edit after load');
+		await sendMessage(api, targetChannel._id, 'thread reply to edit after load', parentId);
+		await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
+		await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('thread reply to edit after load');
+
+		await poHomeChannel.threadComposer.inputMessage.click();
+		await page.keyboard.press('ArrowUp');
+
+		await expect(poHomeChannel.threadComposer.inputMessage).toHaveValue('thread reply to edit after load');
+	});
+
 	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page }) => {
 		await poHomeChannel.gotoChannel(targetChannel.name);
 		await poHomeChannel.content.sendMessage('this is a message for reply');
