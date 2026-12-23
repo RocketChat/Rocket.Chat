@@ -52,6 +52,7 @@ describe('removing a user from a room', () => {
 	describe('while federation is off and the room refuses to let anyone leave', () => {
 		const user = createFakeUser({ username: 'removed' });
 		const xmppRoom = createFakeRoom({
+			t: 'c',
 			xmppFederation: { version: 1, role: 'host-muc', muc: 'general@conference.rc.example', origin: 'rc.example' },
 		});
 
@@ -77,7 +78,7 @@ describe('removing a user from a room', () => {
 		});
 
 		it('should not remove a user from a Matrix room, even automatically', async () => {
-			const matrixRoom = createFakeRoom({ federated: true });
+			const matrixRoom = createFakeRoom({ t: 'c', federated: true });
 			findRoom.resolves(matrixRoom);
 
 			await expect(removeUserFromRoom(matrixRoom._id, user, { automatic: true })).to.be.rejectedWith('refused');
