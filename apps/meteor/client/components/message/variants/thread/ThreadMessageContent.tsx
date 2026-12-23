@@ -1,4 +1,4 @@
-import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import { isE2EEMessage } from '@rocket.chat/core-typings';
 import { MessageBody } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
+import FileGroup from '../../content/fileGroup/FileGroup';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
 import Reactions from '../../content/Reactions';
@@ -21,9 +22,10 @@ import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type ThreadMessageContentProps = {
 	message: IThreadMessage | IThreadMainMessage;
+	files?: IMessage[];
 };
 
-const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
+const ThreadMessageContent = ({ message, files }: ThreadMessageContentProps) => {
 	const encrypted = isE2EEMessage(message);
 	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
@@ -66,6 +68,8 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 					)}
 				</>
 			)}
+
+			{normalizedMessage.mediaGroupType && <FileGroup message={normalizedMessage} files={files} />}
 
 			{normalizedMessage.blocks && (
 				<UiKitMessageBlock

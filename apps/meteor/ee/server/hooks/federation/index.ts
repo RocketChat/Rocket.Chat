@@ -69,6 +69,11 @@ callbacks.add(
 			return;
 		}
 
+		// Without a caption, the main message of a media group has nothing to show on other servers, which get its files.
+		if (message.mediaGroupType && !message.msg) {
+			return;
+		}
+
 		// Other servers learn of a call in the room from its memberships, and their clients show a call banner of their
 		// own. A call outside the room's session, such as one an app started, is told as any other message.
 		if (message.t === 'videoconf' && (await isMatrixRTCCallMessage(message))) {

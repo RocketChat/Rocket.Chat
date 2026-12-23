@@ -35,7 +35,8 @@ export type MessageFileListContract = ContainerContract;
 export type MessageFileListItemContract = Pick<ContainerContract, 'role'> & {
 	icon: IconName;
 	iconBackground?: 'danger' | 'success' | 'info';
-	title: string;
+	/** The file's name, or a link that opens it. */
+	title: ReactNode;
 	subtitle?: string;
 	/** Actions at the end of the row. */
 	actions?: ReactNode;

@@ -7,6 +7,8 @@ type MessageHighlightContextValue = {
 
 const MessageHighlightContext = createContext<MessageHighlightContextValue>({});
 
+export const useHighlightedMessageId = (): IMessage['_id'] | undefined => useContext(MessageHighlightContext).highlightMessageId;
+
 export const useIsMessageHighlight = (_id: IMessage['_id']): boolean => useContext(MessageHighlightContext).highlightMessageId === _id;
 
 export default MessageHighlightContext;

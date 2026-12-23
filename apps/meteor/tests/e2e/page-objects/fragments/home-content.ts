@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import { resolve, join, relative } from 'node:path';
 
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
 import { expect } from '../../utils/test';
@@ -470,6 +470,16 @@ export class HomeContent {
 		if (responsePromise) {
 			await responsePromise;
 		}
+	}
+
+	/** One image of the album in the last message, with the actions shown over it. */
+	albumTile(fileName: string): Locator {
+		return this.lastUserMessage.locator('.rcx-message-media__tile', { has: this.page.getByRole('button', { name: fileName }) });
+	}
+
+	/** The response to sending two or more files at once. Start waiting for it before sending. */
+	waitForMediaGroup(): Promise<Response> {
+		return this.page.waitForResponse((response) => /api\/v1\/rooms\.mediaConfirmGroup/.test(response.url()) && response.ok());
 	}
 
 	async sendFileMessageToThread(fileName: string, { waitForResponse = true }: { waitForResponse?: boolean } = {}): Promise<void> {

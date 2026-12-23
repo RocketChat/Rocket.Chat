@@ -100,9 +100,9 @@ jest.mock('../contexts/ChatContext', () => ({
 }));
 
 jest.mock('./MessageListItem', () => ({
-	MessageListItem: ({ message }: { message: IMessage }) => (
+	MessageListItem: ({ message, files }: { message: IMessage; files?: IMessage[] }) => (
 		<div role='listitem' data-testid='message-list-item'>
-			{message.msg}
+			{files ? [message, ...files].map(({ _id }) => _id).join(' ') : message.msg}
 		</div>
 	),
 }));
@@ -131,6 +131,16 @@ const createMessage = (_id: string, ts = new Date()): IMessage =>
 			username: 'user',
 		},
 	}) as IMessage;
+
+const createMainMessage = (_id: string): IMessage => ({ ...createMessage(_id), msg: '', mediaGroupType: 'album' });
+
+const createFileMessage = (_id: string, ts = new Date()): IMessage => ({
+	...createMessage(_id, ts),
+	msg: '',
+	files: [{ _id: `file-${_id}`, name: `${_id}.png`, type: 'image/png', size: 10, format: 'png' }],
+	mediaGroupId: 'main',
+	attachments: [{ type: 'file', title: `${_id}.png`, image_url: `/${_id}.png`, fileId: `file-${_id}` }],
+});
 
 const defaultProps = {
 	rid: 'room-id' as IRoom['_id'],
@@ -281,6 +291,30 @@ describe('MessageList scroll position', () => {
 		expect(mockVirtualizerHandle.scrollTo).not.toHaveBeenCalled();
 	});
 
+	it('should count a file group as one message in the scroll position it stores', async () => {
+		const store = {
+			scroll: 1,
+			atBottom: false,
+			update: jest.fn(),
+		};
+		(RoomManager.getStore as jest.Mock).mockReturnValue(store);
+		(useMessages as jest.Mock).mockReturnValue([
+			createMessage('message-1'),
+			createMainMessage('main'),
+			createFileMessage('file-1'),
+			createFileMessage('file-2'),
+		]);
+		mockVirtualizerHandle.scrollOffset = 50;
+
+		render(<MessageList {...defaultProps} />, { wrapper: root.build() });
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+
+		await waitFor(() => {
+			expect(store.update).toHaveBeenCalledWith({ scroll: 50, atBottom: false, cache: undefined, cacheMessageCount: 2 });
+		});
+	});
+
 	it('should update store based on scroll position', async () => {
 		const store = {
 			scroll: 1,
@@ -391,6 +425,22 @@ describe('MessageList accessibility', () => {
 		expect(list).toHaveAccessibleName();
 		// the two messages plus the foreword
 		expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+	});
+
+	it('should show files sent together as one list item', () => {
+		(useMessages as jest.Mock).mockReturnValue([
+			createMessage('message-1'),
+			createMainMessage('main'),
+			createFileMessage('file-1'),
+			createFileMessage('file-2'),
+		]);
+
+		render(<MessageList {...defaultProps} />, { wrapper: root.build() });
+
+		const items = within(screen.getByRole('list')).getAllByTestId('message-list-item');
+
+		expect(items).toHaveLength(2);
+		expect(items[1]).toHaveTextContent('main file-1 file-2');
 	});
 
 	const states: [string, Partial<MessageListProps>][] = [

@@ -1,5 +1,5 @@
 import { api } from '@rocket.chat/core-services';
-import type { IRoom, MessageAttachment } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, MessageAttachment } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 
@@ -41,6 +41,31 @@ async function showDeletedFilesInDiscussionQuotes(
 	}
 	await Messages.replaceQuotedFileAttachmentsByMessageIds(quoteIds, messageLinkPattern, replaceWith);
 	quoteIds.forEach((id) => void notifyOnMessageChange({ id }));
+}
+
+// The files of a media group are saved right after its main message.
+const MEDIA_GROUP_MAX_SPAN_MS = 60_000;
+
+/** Finds the files of the media groups whose main message the prune keeps, so that no group loses only its files. */
+async function findFilesOfKeptMediaGroups(
+	rid: IRoom['_id'],
+	{ oldest, excludePinned, ignoreThreads }: { oldest: Date; excludePinned: boolean; ignoreThreads: boolean },
+): Promise<IMessage['_id'][]> {
+	const keptGroups = await Messages.findMediaGroupsByRoomIdPinnedThreadOrTimestamp(
+		rid,
+		{ pinned: excludePinned, withReplies: ignoreThreads, ts: { $lt: oldest, $gte: new Date(oldest.getTime() - MEDIA_GROUP_MAX_SPAN_MS) } },
+		{ projection: { _id: 1 } },
+	).toArray();
+
+	if (!keptGroups.length) {
+		return [];
+	}
+
+	const files = await Messages.findVisibleFilesByMediaGroupIds(
+		keptGroups.map(({ _id }) => _id),
+		{ projection: { _id: 1 } },
+	).toArray();
+	return files.map(({ _id }) => _id);
 }
 
 type PruneScope = {
@@ -94,6 +119,37 @@ async function clearUnreadThreads({ rid, excludePinned, ignoreDiscussion, ts, fr
 	}
 }
 
+/** Removes the files left by media groups whose main message was removed, even past the limit or the end of the range. */
+async function removeRemainingMediaGroupFiles(
+	{ rid, excludePinned, ignoreDiscussion, ts, fromUsers }: PruneScope,
+	removedIds: string[],
+): Promise<{ count: number; deletedIds: string[] }> {
+	const files = await Messages.findVisibleFilesByMediaGroupIds(removedIds, { projection: { file: 1, files: 1 } }).toArray();
+	if (!files.length) {
+		return { count: 0, deletedIds: [] };
+	}
+
+	const { $lt: _lt, $lte: _lte, ...sinceOldest } = ts;
+	const removed = await Messages.removeByIdPinnedTimestampLimitAndUsers(
+		rid,
+		excludePinned,
+		ignoreDiscussion,
+		sinceOldest,
+		files.length,
+		fromUsers,
+		false,
+		files.map(({ _id }) => _id),
+	);
+
+	const uploads = FileUpload.getStore('Uploads');
+	const uploadIds = files
+		.filter(({ _id }) => removed.deletedIds.includes(_id))
+		.flatMap(({ file, files = [] }) => [file, ...files].flatMap((upload) => upload?._id ?? []));
+	await Promise.all([...new Set(uploadIds)].map((id) => uploads.deleteById(id)));
+
+	return removed;
+}
+
 async function removeMessagesInBatches({
 	rid,
 	excludePinned,
@@ -102,8 +158,8 @@ async function removeMessagesInBatches({
 	fromUsers,
 	limit,
 	ignoreThreads,
-	discussionOriginIds,
-}: PruneScope & { limit: number; ignoreThreads: boolean; discussionOriginIds: string[] }): Promise<number> {
+	excludeIds,
+}: PruneScope & { limit: number; ignoreThreads: boolean; excludeIds: string[] }): Promise<number> {
 	let remaining = limit || Infinity;
 	let count = 0;
 
@@ -117,13 +173,13 @@ async function removeMessagesInBatches({
 				Math.min(FILE_CLEANUP_BATCH_SIZE, remaining),
 				fromUsers,
 				ignoreThreads,
-				discussionOriginIds,
+				excludeIds,
 			);
 			if (!batch.length) {
 				break;
 			}
 
-			const { count: batchCount, deletedIds } = await Messages.removeByIdPinnedTimestampLimitAndUsers(
+			const removed = await Messages.removeByIdPinnedTimestampLimitAndUsers(
 				rid,
 				excludePinned,
 				ignoreDiscussion,
@@ -133,7 +189,12 @@ async function removeMessagesInBatches({
 				ignoreThreads,
 				batch,
 			);
-			count += batchCount;
+			const removedFiles = await removeRemainingMediaGroupFiles(
+				{ rid, excludePinned, ignoreDiscussion, ts, fromUsers },
+				removed.deletedIds,
+			);
+			const deletedIds = [...removed.deletedIds, ...removedFiles.deletedIds];
+			count += removed.count + removedFiles.count;
 			void api.broadcast('notify.deleteMessageBulk', rid, {
 				rid,
 				excludePinned,
@@ -203,6 +264,7 @@ export async function cleanRoomHistory({
 	const originIds = new Set(discussions.flatMap(({ pmid }) => (pmid ? [pmid] : [])));
 	const discussionOriginIds = ignoreDiscussion && ignoreDiscussionOrigin ? [...originIds] : [];
 	const prunedOriginIds = new Set<string>();
+	const excludeIds = [...discussionOriginIds, ...(await findFilesOfKeptMediaGroups(rid, { oldest, excludePinned, ignoreThreads }))];
 
 	const cursor = Messages.findFilesByRoomIdPinnedTimestampAndUsers(
 		rid,
@@ -211,7 +273,7 @@ export async function cleanRoomHistory({
 		ts,
 		fromUsers,
 		ignoreThreads,
-		discussionOriginIds,
+		excludeIds,
 		{
 			projection: { pinned: 1, file: 1, files: 1 },
 			limit,
@@ -289,6 +351,6 @@ export async function cleanRoomHistory({
 		fromUsers,
 		limit,
 		ignoreThreads,
-		discussionOriginIds,
+		excludeIds,
 	});
 }

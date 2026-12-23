@@ -13,10 +13,10 @@ import { Rooms, Uploads, Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
 import { getFileExtension } from '../../../lib/utils/getFileExtension';
+import { isImagePreviewSupported } from '../../../lib/utils/isImagePreviewSupported';
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import { callbacks } from '../../lib/callbacks';
 import { SystemLogger } from '../../lib/logger/system';
-import { isImagePreviewSupported } from '../../lib/media/file-upload/isImagePreviewSupported';
 import { FileUpload } from '../../lib/media/file-upload/lib/FileUpload';
 import { executeSendMessage } from './sendMessage';
 
@@ -189,10 +189,13 @@ export const sendFileMessage = async (
 		roomId,
 		file,
 		msgData,
+		mediaGroupId,
 	}: {
 		roomId: string;
 		file: Partial<IUpload>;
 		msgData?: Record<string, any>;
+		/** The main message of the group the file belongs to, which already notified about it. */
+		mediaGroupId?: IMessage['_id'];
 	},
 ): Promise<boolean> => {
 	const user = await Users.findOneById(userId, { projection: { services: 0 } });
@@ -225,6 +228,7 @@ export const sendFileMessage = async (
 		...(msgData?.customFields && { customFields: JSON.parse(msgData.customFields) }),
 		msg: msgData?.msg ?? '',
 		groupable: msgData?.groupable ?? false,
+		...(mediaGroupId && { mediaGroupId, groupable: true }),
 	};
 
 	const { files, attachments } = await parseFileIntoMessageAttachments(file, roomId, user);
@@ -232,7 +236,7 @@ export const sendFileMessage = async (
 	data.files = files;
 	data.attachments = attachments;
 
-	const msg = await executeSendMessage(userId, data);
+	const msg = await executeSendMessage(userId, data, mediaGroupId ? { options: { skipNotifications: true, skipUnread: true } } : undefined);
 
 	callbacks.runAsync('afterFileUpload', { user, room, message: msg });
 

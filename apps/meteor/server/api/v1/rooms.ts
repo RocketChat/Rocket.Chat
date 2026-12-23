@@ -12,7 +12,7 @@ import {
 	type UserStatus,
 } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users, Uploads, Subscriptions } from '@rocket.chat/models';
-import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
+import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmGroupProps, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import {
 	ajv,
 	ajvQuery,
@@ -51,6 +51,7 @@ import {
 import { isTruthy } from '@rocket.chat/tools';
 import * as z from 'zod';
 
+import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../lib/constants';
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
@@ -64,6 +65,7 @@ import { eraseRoom } from '../../lib/eraseRoom';
 import { findUsersOfRoomOrderedByRole } from '../../lib/findUsersOfRoomOrderedByRole';
 import { FileUpload } from '../../lib/media/file-upload';
 import { loadRoomHistory, type RoomHistoryResult } from '../../lib/messages/loadRoomHistory';
+import { sendMediaGroup } from '../../lib/messages/sendMediaGroup';
 import { notifyOnSubscriptionChanged } from '../../lib/notifyListener';
 import { openRoom } from '../../lib/openRoom';
 import type { RoomRoles } from '../../lib/roles/getRoomRoles';
@@ -2971,6 +2973,46 @@ const mediaConfirmResponse = ajv.compile<{ message: IMessage | null }>({
 	additionalProperties: false,
 });
 
+const mediaConfirmGroupBody = ajv.compile<RoomsMediaConfirmGroupProps>({
+	type: 'object',
+	properties: {
+		mediaGroupType: { type: 'string', enum: ['album', 'files'] },
+		msg: fileMessageDataSchema.properties.msg,
+		tmid: fileMessageDataSchema.properties.tmid,
+		t: { type: 'string', enum: ['e2e'] },
+		content: fileMessageDataSchema.properties.content,
+		files: {
+			type: 'array',
+			minItems: 2,
+			maxItems: MAX_MULTIPLE_UPLOADED_FILES,
+			items: {
+				type: 'object',
+				properties: {
+					_id: { type: 'string' },
+					fileName: { type: 'string' },
+					description: { type: 'string' },
+					content: fileMessageDataSchema.properties.content,
+					fileContent: fileMessageDataSchema.properties.content,
+				},
+				required: ['_id'],
+				additionalProperties: false,
+			},
+		},
+	},
+	required: ['mediaGroupType', 'files'],
+	additionalProperties: false,
+});
+const mediaConfirmGroupResponse = ajv.compile<{ message: IMessage; files: IMessage[] }>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		message: { $ref: '#/components/schemas/IMessage' },
+		files: { type: 'array', items: { $ref: '#/components/schemas/IMessage' } },
+	},
+	required: ['success', 'message', 'files'],
+	additionalProperties: false,
+});
+
 export const roomEndpoints = API.v1
 	.post(
 		'rooms.media/:rid',
@@ -3062,7 +3104,9 @@ export const roomEndpoints = API.v1
 			tags: ['Rooms'],
 			description: `Use this endpoint to send an uploaded file to a room. You can use this endpoint only after calling the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Media Files to a Room</a> endpoint and getting the file ID.
 
-Call it within 24 hours of the upload, using the same user account and room that uploaded the file. Otherwise, the request fails with \`invalid-file\`.`,
+Call it within 24 hours of the upload, using the same user account and room that uploaded the file. Otherwise, the request fails with \`invalid-file\`.
+
+To send files together as one message, use the \`Send Uploaded Files to a Room as a Group\` endpoint.`,
 			examples: {
 				params: {
 					rid: '66cd971f6fcbb8e8b3cf8e69',
@@ -3204,6 +3248,53 @@ Call it within 24 hours of the upload, using the same user account and room that
 			return API.v1.success({
 				message,
 			});
+		},
+	)
+	.post(
+		'rooms.mediaConfirmGroup/:rid',
+		{
+			summary: 'Send Uploaded Files to a Room as a Group',
+			tags: ['Rooms'],
+			description: `Use this endpoint to send 2 to ${MAX_MULTIPLE_UPLOADED_FILES} uploaded files together. You can use it only after calling the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Media Files to a Room</a> endpoint for each file. The same limits of time, user and room apply: if any file is not valid, the request fails with \`invalid-file\` and nothing is sent.
+
+It creates a main message, with the text in \`msg\` if there is any, and then one message for each file. The main message has a \`mediaGroupType\`: \`album\` to show the files as images, or \`files\` to show them as a list. Each file message has the ID of the main message in \`mediaGroupId\`. Deleting the main message deletes the files.
+
+The \`files\` in the response has only the messages that were sent, which can be fewer than requested if one fails while it is saved.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added       |`,
+			examples: {
+				params: { rid: '66cd971f6fcbb8e8b3cf8e69' },
+				body: {
+					Example: {
+						value: {
+							mediaGroupType: 'album',
+							msg: 'Team offsite',
+							files: [
+								{ _id: '69424442ddfe6ceaf280f93f', fileName: 'beach.jpg' },
+								{ _id: '69424442ddfe6ceaf280f940', description: 'The team at dinner' },
+							],
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'The ID of the room where the files will be sent.',
+			},
+			authRequired: true,
+			body: mediaConfirmGroupBody,
+			response: { 200: mediaConfirmGroupResponse, ...mediaErrors },
+		},
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			return API.v1.success(
+				await applyAirGappedRestrictionsValidation(() => sendMediaGroup(this.user, this.urlParams.rid, this.bodyParams)),
+			);
 		},
 	)
 	.get(

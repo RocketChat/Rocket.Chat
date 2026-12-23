@@ -24,7 +24,6 @@ const messageFileListFrame = {
 	width: '100%',
 	maxWidth: 480,
 	marginBlock: 'x4',
-	overflow: 'hidden',
 	backgroundColor: 'rcx-surface-light',
 	borderRadius: 'medium',
 	borderWidth: 'default',

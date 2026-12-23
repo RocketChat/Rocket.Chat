@@ -40,6 +40,7 @@ jest.mock('../stores', () => ({
 			findFirst: jest.fn(),
 			remove: jest.fn(),
 			some: jest.fn(),
+			has: jest.fn(() => false),
 		},
 	},
 	PublicSettings: {
@@ -104,6 +105,18 @@ describe('RoomHistoryManager', () => {
 		expect(Messages.state.storeMany).toHaveBeenCalledWith([expect.objectContaining({ _id: 'room-b-message', rid: 'room-b' })]);
 		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
 		expect(RoomHistoryManager.isLoading('room-b')).toBe(false);
+	});
+
+	it('loads one more page, and only one, when it ends between a media group and its main message', async () => {
+		mockedGet.mockImplementation((async (_endpoint: string, { roomId }: { roomId: string }) => ({
+			messages: [{ ...createMessage(roomId, 'file'), mediaGroupId: 'main' }],
+			cursor: { previous: 'older' },
+			unreadNotLoaded: 0,
+		})) as never);
+
+		await RoomHistoryManager.getMore('room-a');
+
+		expect(mockedGet).toHaveBeenCalledTimes(2);
 	});
 
 	it('does not request history once the session ended', async () => {

@@ -36,7 +36,7 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 		) {
 			mdTokens?.shift();
 		}
-		if (message.attachments && message.msg === '') {
+		if ((message.attachments || message.mediaGroupType) && message.msg === '') {
 			return <>{t('Message_with_attachment')}</>;
 		}
 		if (!isEncryptedMessage || message.e2e === 'done') {

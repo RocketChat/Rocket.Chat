@@ -1,4 +1,5 @@
 import {
+	type FileProp,
 	type IMessage,
 	type ISubscription,
 	type IUser,
@@ -93,6 +94,7 @@ export const sendNotification = async ({
 	room,
 	mentionIds,
 	disableAllMessageNotifications,
+	mediaGroupFiles = [],
 }: {
 	subscription: SubscriptionAggregation;
 	sender: Pick<IUser, '_id' | 'name' | 'username'>;
@@ -105,6 +107,7 @@ export const sendNotification = async ({
 	room: IRoom;
 	mentionIds: string[];
 	disableAllMessageNotifications: boolean;
+	mediaGroupFiles?: FileProp[];
 }) => {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
 		return;
@@ -153,7 +156,7 @@ export const sendNotification = async ({
 	const isThread = !!message.tmid && !message.tshow;
 	const isVideoConf = message.t === 'videoconf';
 
-	notificationMessage = await parseMessageTextPerUser(notificationMessage, message, receiver);
+	notificationMessage = await parseMessageTextPerUser(notificationMessage, message, receiver, mediaGroupFiles.length);
 
 	const isHighlighted = messageContainsHighlight(message, subscription.userHighlights);
 
@@ -232,7 +235,7 @@ export const sendNotification = async ({
 	) {
 		const emailItem = await getEmailNotificationItem({
 			emails: receiver.emails,
-			message,
+			message: mediaGroupFiles.length ? { ...message, files: mediaGroupFiles } : message,
 			receiver,
 			sender,
 			subscription,
@@ -256,7 +259,7 @@ export const sendNotification = async ({
 	}
 };
 
-export async function sendMessageNotifications(message: IMessage, room: IRoom, usersInThread: string[] = []) {
+export async function sendMessageNotifications(message: IMessage, room: IRoom, usersInThread: string[] = [], mediaGroupFiles?: FileProp[]) {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
 		return;
 	}
@@ -354,6 +357,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 				mentionIds,
 				disableAllMessageNotifications,
 				hasReplyToThread: usersInThread?.includes(subscription.u._id),
+				mediaGroupFiles,
 			}),
 	);
 
@@ -367,7 +371,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 	};
 }
 
-export async function sendAllNotifications(message: IMessage, room: IRoom) {
+export async function sendAllNotifications(message: IMessage, room: IRoom, mediaGroupFiles?: FileProp[]) {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
 		return message;
 	}
@@ -389,7 +393,7 @@ export async function sendAllNotifications(message: IMessage, room: IRoom) {
 		return message;
 	}
 
-	await sendMessageNotifications(message, room);
+	await sendMessageNotifications(message, room, [], mediaGroupFiles);
 
 	return message;
 }
@@ -406,7 +410,7 @@ settings.watch('Troubleshoot_Disable_Notifications', (value) => {
 				return message;
 			}
 
-			return sendAllNotifications(message, room);
+			return sendAllNotifications(message, room, options?.mediaGroupFiles);
 		},
 		callbacks.priority.LOW,
 		'sendNotificationsOnMessage',

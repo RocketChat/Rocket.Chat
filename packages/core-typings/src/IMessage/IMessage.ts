@@ -234,6 +234,10 @@ export const IMessageSchema = z.object({
 		})
 		.optional(),
 	files: z.array(FilePropSchema).optional(),
+	/** On each file sent as part of a media group: the `_id` of the group's main message. */
+	mediaGroupId: z.string().optional(),
+	/** On the main message of a media group: show its files as an `album` of images, or as a list of `files`. */
+	mediaGroupType: z.enum(['album', 'files']).optional(),
 	get attachments() {
 		return z.array(MessageAttachmentSchema).optional();
 	},

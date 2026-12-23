@@ -23,8 +23,9 @@ import { useMessageListNavigation } from '../../../hooks/useMessageListNavigatio
 import MessageListLoadMore from '../../../layout/MessageListLoadMore';
 import { SelectedMessageContext } from '../../../MessageList/contexts/SelectedMessagesContext';
 import { useKeepAtBottom } from '../../../MessageList/hooks/useKeepAtBottom';
-import { useKeepMountedMessages } from '../../../MessageList/hooks/useKeepMountedMessages';
+import { useKeepMountedGroupedMessages } from '../../../MessageList/hooks/useKeepMountedMessages';
 import { getDistanceFromBottom } from '../../../MessageList/lib/getDistanceFromBottom';
+import { getMessageIndexById, groupFileMessages } from '../../../MessageList/lib/groupFileMessages';
 import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
 import {
 	clearHighlightMessage,
@@ -209,6 +210,9 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 		return showMainMessage ? [mainMessage, ...messages] : messages;
 	}, [loading, showMainMessage, mainMessage, messages]);
 
+	const rows = useMemo(() => groupFileMessages(items), [items]);
+	const rowIndexById = useMemo(() => getMessageIndexById(rows), [rows]);
+
 	const leadingRows = !loading && hasPreviousPage ? 1 : 0;
 
 	const prevItemsCountRef = useRef(0);
@@ -226,17 +230,9 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 		if (!msgJumpParam || loading) {
 			return -1;
 		}
-		if (msgJumpParam === mainMessage._id) {
-			return showMainMessage ? 0 : -1;
-		}
-		const replyIndex = messages.findIndex((m) => m._id === msgJumpParam);
-		if (replyIndex < 0) {
-			return -1;
-		}
-		const mainMessageOffset = showMainMessage ? 1 : 0;
-		const previousPageLoaderOffset = hasPreviousPage ? 1 : 0;
-		return mainMessageOffset + previousPageLoaderOffset + replyIndex;
-	}, [msgJumpParam, loading, mainMessage._id, messages, showMainMessage, hasPreviousPage]);
+		const rowIndex = rowIndexById.get(msgJumpParam);
+		return rowIndex === undefined ? -1 : leadingRows + rowIndex;
+	}, [msgJumpParam, loading, rowIndexById, leadingRows]);
 
 	const lastThreadJumpKeyRef = useRef<string | undefined>(undefined);
 
@@ -290,12 +286,13 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 			// This ensures the ResizeObserver in useKeepAtBottom re-scrolls if
 			// quote/attachment content grows between now and when Virtua fires the scroll.
 			isAtBottom.current = true;
-			handle.scrollToIndex(items.length, { align: 'end' });
+			handle.scrollToIndex(rows.length, { align: 'end' });
 			setShouldJumpToBottom(false);
 			initialScrollDoneRef.current = true;
 		}
 	}, [
 		items,
+		rows.length,
 		loading,
 		msgJumpParam,
 		threadMsgTargetIndex,
@@ -400,7 +397,7 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 		};
 	}, [room._id, uid, mainMessage._id, setShouldJumpToBottom, hasNextPage, jumpToRecent]);
 
-	const keepMountedMessages = useKeepMountedMessages(items, leadingRows);
+	const keepMountedMessages = useKeepMountedGroupedMessages(rows, leadingRows);
 
 	// A thread has no selection of its own; its messages must not join the room's.
 	const [threadSelection] = useState(() => ({ selectedMessageStore: new SelectedMessageStore() }));
@@ -441,7 +438,7 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 									loadMoreMessages();
 								}
 
-								const topMessage = items[handle.findItemIndex(handle.scrollOffset) - leadingRows];
+								const topMessage = rows[handle.findItemIndex(handle.scrollOffset) - leadingRows]?.message;
 								handleDateScroll(topMessage, offset);
 							}}
 						>
@@ -454,17 +451,19 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 								<MessageListLoadMore>{isFetchingPreviousPage ? <LoadingMessagesIndicator /> : null}</MessageListLoadMore>
 							) : null}
 							{!loading &&
-								items.map((message, index, { [index - 1]: previous }) => {
+								rows.map(({ message, previous, files }, index) => {
 									const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
 									const newDay = isMessageNewDay(message, previous);
 									const shouldShowAsSequential = sequential && !newDay;
-									const firstUnread = firstUnreadMessageId === message._id;
+									const firstUnread = !!firstUnreadMessageId && rowIndexById.get(firstUnreadMessageId) === index;
 									const system = MessageTypes.isSystemMessage(message);
 
 									return (
 										<Fragment key={message._id}>
 											<ThreadMessageItem
 												message={message}
+												// the files of the thread's own main message are in the room, not in the thread
+												files={message._id === mainMessage._id ? undefined : files}
 												previous={previous}
 												sequential={sequential}
 												shouldShowAsSequential={shouldShowAsSequential}
