@@ -48,6 +48,25 @@ test('the fixture section is what its module generates', async () => {
 	assert.deepEqual([...problems, ...(await generateFrameValues(targets, true))], []);
 });
 
+const splitPrimitives = (code) => resolvePrimitives().transform.handler(code, frame)?.code;
+
+test("the zero build takes Tamagui's primitives from Tamagui, and the others from their own module", () => {
+	assert.equal(
+		splitPrimitives("import { Pressable, styled, type Frame, View as Box } from '../../../../src/primitives';"),
+		"import { styled, type Frame, View as Box } from '@tamagui/core'; import { Pressable } from '../../../../src/primitives/Pressable';",
+	);
+	assert.equal(
+		splitPrimitives("import { Pressable as Press } from '../../../../src/primitives/index';"),
+		"import { Pressable as Press } from '../../../../src/primitives/Pressable';",
+	);
+	assert.equal(splitPrimitives("import type { Frame } from '../../../../src/primitives';"), undefined);
+	assert.equal(splitPrimitives("import { View } from '../primitives';"), undefined);
+});
+
+test('the zero build rejects an import of the primitives it cannot split', () => {
+	assert.throws(() => splitPrimitives("import * as primitives from '../../../../src/primitives';"), /import the primitives by name/);
+});
+
 test('a $ reference is a problem, and the section is not written', async () => {
 	const before = readFileSync(frame, 'utf8');
 	const generate = () => `const probeFrame = { color: '$rcx-font-default', padding: '$space.x5', zIndex: '$zIndex.drag' } as const;`;
