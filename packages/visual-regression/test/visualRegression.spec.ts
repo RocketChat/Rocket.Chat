@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 const packageDir = process.env.PACKAGE_DIR ?? process.cwd();
@@ -16,8 +17,53 @@ const stories = Object.values(storybook.entries).filter(
 		e.type === 'story' && !e.tags?.includes('g0') && !e.tags?.includes('no-visual-regression') && !e.title.startsWith('Benchmarks/'),
 );
 
+const screenshotOptions = { fullPage: true, animations: 'disabled' } as const;
+
+/**
+ * Keeps what other sites answer, and how fast, out of the screenshots: a story that loads from one stays in its loading
+ * state. An `.invalid` host is how a story asks for a failed request, so it gets one.
+ */
+async function holdExternalRequests(page: Page, storybookUrl: string): Promise<void> {
+	const { origin } = new URL(storybookUrl);
+
+	await page.route(
+		(url) => url.origin !== origin,
+		async (route, request) => {
+			if (new URL(request.url()).hostname.endsWith('.invalid')) {
+				await route.abort();
+			}
+		},
+	);
+}
+
+/** Takes a screenshot once the page stops changing, and fails if it never does. */
+async function takeSettledScreenshot(page: Page): Promise<Buffer> {
+	let screenshot = await page.screenshot(screenshotOptions);
+
+	await expect(async () => {
+		const previous = screenshot;
+		screenshot = await page.screenshot(screenshotOptions);
+		expect(previous.equals(screenshot), 'the page keeps changing').toBe(true);
+	}).toPass({ timeout: 5_000 });
+
+	return screenshot;
+}
+
+/** Fails if the story or its play function threw: Storybook then shows an error page or a half-played story, and goes on. */
+async function expectStoryToHaveWorked(page: Page): Promise<void> {
+	const failure = await page.evaluate(() =>
+		['storyThrewException', 'storyErrored', 'playFunctionThrewException', 'unhandledErrorsWhilePlaying'].find((event) =>
+			(globalThis as any).__STORYBOOK_ADDONS_CHANNEL__.last(event),
+		),
+	);
+
+	expect(failure, 'the story failed').toBeUndefined();
+}
+
 for (const story of stories as any[]) {
-	test(`${story.title} ${story.name} should not have visual regressions`, async ({ page }) => {
+	test(`${story.title} ${story.name}`, async ({ page, baseURL }, testInfo) => {
+		await holdExternalRequests(page, baseURL as string);
+
 		const params = new URLSearchParams({
 			id: story.id,
 			viewMode: 'story',
@@ -32,9 +78,36 @@ for (const story of stories as any[]) {
 		const storybookRoot = page.locator('#storybook-root');
 		await storybookRoot.waitFor({ state: 'visible' });
 
-		await expect(page).toHaveScreenshot(`${story.id}.png`, {
-			fullPage: true,
-			animations: 'disabled',
-		});
+		// The root is visible before addons such as pseudo-states have changed the story. A comparison retries until it
+		// matches, but a new baseline would keep the unfinished story.
+		await page.waitForFunction(() => (globalThis as any).__STORYBOOK_ADDONS_CHANNEL__?.last('storyFinished'));
+
+		const snapshotName = `${story.id}.png`;
+		const isUpdating = testInfo.config.updateSnapshots === 'changed' || testInfo.config.updateSnapshots === 'all';
+
+		if (!isUpdating && !fs.existsSync(testInfo.snapshotPath(snapshotName))) {
+			testInfo.annotations.push({ type: 'new', description: 'This story has no baseline to compare with' });
+			const screenshotPath = testInfo.outputPath(snapshotName);
+			fs.writeFileSync(screenshotPath, await takeSettledScreenshot(page));
+			await testInfo.attach(snapshotName, { path: screenshotPath, contentType: 'image/png' });
+			await expectStoryToHaveWorked(page);
+			return;
+		}
+
+		try {
+			await expect(page).toHaveScreenshot([snapshotName], screenshotOptions);
+		} catch (error) {
+			// A page that doesn't settle and a story that failed don't match either, but they are broken, not visually different.
+			await expectStoryToHaveWorked(page);
+
+			// Playwright attaches the previous screenshot only when the page was still changing at the end of the wait.
+			if (!testInfo.attachments.some(({ name }) => name.endsWith('-previous.png'))) {
+				testInfo.annotations.push({ type: 'visual-difference' });
+			}
+
+			throw error;
+		}
+
+		await expectStoryToHaveWorked(page);
 	});
 }
