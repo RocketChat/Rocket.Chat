@@ -41,6 +41,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { rid: 1, ts: 1, _updatedAt: 1 } },
+			{ key: { rid: 1, _updatedAt: 1, _hidden: 1 } },
 			{ key: { ts: 1 } },
 			{ key: { 'u._id': 1 } },
 			{ key: { editedAt: 1 }, sparse: true },

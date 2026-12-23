@@ -1,6 +1,6 @@
 import type { IUserSession, IUserSessionConnection, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { IUsersSessionsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { FindCursor, Collection, Db, Document } from 'mongodb';
+import type { FindCursor, Collection, Db, Document, IndexDescription } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -12,6 +12,10 @@ export class UsersSessionsRaw extends BaseRaw<IUserSession> implements IUsersSes
 				return name;
 			},
 		});
+	}
+
+	protected override modelIndexes(): IndexDescription[] {
+		return [{ key: { 'connections._updatedAt': 1 } }];
 	}
 
 	updateConnectionStatusById(uid: string, connectionId: string, status: string): ReturnType<BaseRaw<IUserSession>['updateOne']> {
