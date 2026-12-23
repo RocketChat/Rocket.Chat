@@ -1,35 +1,30 @@
-import { styled, Text } from '@tamagui/core';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import type { ReactNode } from 'react';
+import { Text, useColorScheme } from 'react-native';
 
 import { useItemContext } from './ItemContext';
 
 export type ItemTitleProps = {
-	children?: import('react').ReactNode;
+	children?: ReactNode;
 };
-
-const ItemTitleFrame = styled(Text, {
-	color: '$rcx-font-default',
-	fontSize: 14,
-	lineHeight: 20,
-	fontWeight: '400',
-	flexShrink: 1,
-	flexGrow: 1,
-
-	variants: {
-		highlighted: {
-			true: {
-				color: '$rcx-font-titles-labels',
-				fontWeight: '500',
-			},
-		},
-	} as const,
-});
 
 const ItemTitle = ({ children }: ItemTitleProps) => {
 	const { highlighted } = useItemContext();
+	const colors = fontTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
 	return (
-		<ItemTitleFrame highlighted={highlighted} numberOfLines={1}>
+		<Text
+			style={{
+				color: highlighted ? colors.titlesLabels : colors.default,
+				fontSize: 14,
+				lineHeight: 20,
+				fontWeight: highlighted ? '500' : '400',
+				flexShrink: 1,
+				flexGrow: 1,
+			}}
+			numberOfLines={1}
+		>
 			{children}
-		</ItemTitleFrame>
+		</Text>
 	);
 };
 

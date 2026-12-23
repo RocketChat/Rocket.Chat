@@ -1,31 +1,29 @@
-import { styled, Text } from '@tamagui/core';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import type { ReactNode } from 'react';
+import { Text, useColorScheme } from 'react-native';
 
 import { useItemContext } from './ItemContext';
 
 export type ItemMetaProps = {
-	children?: import('react').ReactNode;
+	children?: ReactNode;
 };
-
-const ItemMetaFrame = styled(Text, {
-	color: '$rcx-font-secondary-info',
-	fontSize: 12,
-	lineHeight: 16,
-	fontWeight: '400',
-	flexShrink: 0,
-
-	variants: {
-		highlighted: {
-			true: {
-				color: '$rcx-font-titles-labels',
-				fontWeight: '500',
-			},
-		},
-	} as const,
-});
 
 const ItemMeta = ({ children }: ItemMetaProps) => {
 	const { highlighted } = useItemContext();
-	return <ItemMetaFrame highlighted={highlighted}>{children}</ItemMetaFrame>;
+	const colors = fontTokens[useColorScheme() === 'dark' ? 'dark' : 'light'];
+	return (
+		<Text
+			style={{
+				color: highlighted ? colors.titlesLabels : colors.secondaryInfo,
+				fontSize: 12,
+				lineHeight: 16,
+				fontWeight: highlighted ? '500' : '400',
+				flexShrink: 0,
+			}}
+		>
+			{children}
+		</Text>
+	);
 };
 
 export default ItemMeta;

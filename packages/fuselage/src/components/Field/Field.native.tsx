@@ -1,23 +1,17 @@
-import { styled, View } from '@tamagui/core';
+import type { ReactNode } from 'react';
 import { createContext } from 'react';
+import { View } from 'react-native';
 
 export const FieldContext = createContext(false);
 
 export type FieldProps = {
-	children?: import('react').ReactNode;
+	children?: ReactNode;
 };
-
-const FieldFrame = styled(View, {
-	flexDirection: 'column',
-	alignItems: 'stretch',
-	flexShrink: 0,
-	width: '100%',
-});
 
 function Field({ children }: FieldProps) {
 	return (
 		<FieldContext.Provider value={true}>
-			<FieldFrame>{children}</FieldFrame>
+			<View style={{ flexDirection: 'column', alignItems: 'stretch', flexShrink: 0, width: '100%' }}>{children}</View>
 		</FieldContext.Provider>
 	);
 }
