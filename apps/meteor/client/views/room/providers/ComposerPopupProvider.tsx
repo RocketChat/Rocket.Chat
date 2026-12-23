@@ -238,6 +238,7 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					title: t('Emoji'),
 					triggerLength: 2,
 					shouldOpen: shouldOpenEmojiPopup,
+					requireNavigationForEnter: true,
 					getItemsFromLocal: async (filter: string) => {
 						const toneRegexes = getToneRegexes();
 

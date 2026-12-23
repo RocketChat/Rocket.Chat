@@ -18,6 +18,7 @@ export type ComposerPopupOption<T extends { _id: string; sort?: number } = { _id
 
 	matchSelectorRegex?: RegExp;
 	shouldOpen?: (filter: string) => boolean;
+	requireNavigationForEnter?: boolean;
 	preview?: boolean;
 
 	getValue: (item: T) => string;

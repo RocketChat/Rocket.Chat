@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { ChatAPI } from '../../../lib/chats/ChatAPI';
 import { emoji } from '../../../lib/emoji';
@@ -30,11 +30,12 @@ const renderWithMockAppRoot = () => {
 	});
 };
 
-const renderPopupHook = (getText: () => string) => {
+const renderPopupHook = (getText: () => string, replaceText: jest.Mock = jest.fn()) => {
 	const Wrapper = mockAppRoot().withUserPreference('useEmojis', true).build();
 	const chat = {
 		composer: {
 			substring: (start: number, end?: number) => getText().substring(start, end),
+			replaceText,
 			get selection() {
 				const length = getText().length;
 				return { start: length, end: length };
@@ -66,7 +67,9 @@ beforeEach(() => {
 		':-1:': { emojiPackage: 'native', unicode: '👎' },
 		':-1_tone1:': { emojiPackage: 'native', unicode: '👎🏻' },
 		':+1:': { emojiPackage: 'native', unicode: '👍' },
+		':smile:': { emojiPackage: 'native', unicode: '😄' },
 		':smiley:': { emojiPackage: 'native', unicode: '😃' },
+		':smirk:': { emojiPackage: 'native', unicode: '😏' },
 		':cool-dog:': { emojiPackage: 'emojiCustom', name: 'cool-dog' },
 		':-dog:': { emojiPackage: 'emojiCustom', name: '-dog' },
 		':-aa:': { emojiPackage: 'emojiCustom', name: '-aa' },
@@ -199,11 +202,13 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 			expect(result.current.option?.trigger).toBe(':');
 			expect(result.current.filter).toBe('-new');
 
-			// Long pasted token with trailing space should fail fast without quadratic backtracking
-			const start = Date.now();
-			updateText(`:-ab${'c'.repeat(16000)} `);
-			expect(result.current.option).toBeUndefined();
-			expect(Date.now() - start).toBeLessThan(200);
+			// Long pasted tokens (8k and 16k chars) with trailing space should fail fast without quadratic backtracking
+			for (const length of [8000, 16000]) {
+				const start = Date.now();
+				updateText(`:-ab${'c'.repeat(length)} `);
+				expect(result.current.option).toBeUndefined();
+				expect(Date.now() - start).toBeLessThan(200);
+			}
 		} finally {
 			act(() => {
 				cleanup?.();
@@ -269,5 +274,109 @@ describe('ComposerPopupProvider emoji autocomplete', () => {
 
 		const leadingHyphenAlias = await emojiPopup?.getItemsFromLocal?.('-alias');
 		expect(leadingHyphenAlias?.map((item) => item._id)).toEqual([':-alias:']);
+	});
+
+	it('should not accept an emoji suggestion on Enter without explicit navigation, while supporting Arrow keys and Tab', async () => {
+		let text = '';
+		const replaceText = jest.fn();
+		const { result } = renderPopupHook(() => text, replaceText);
+		const node = document.createElement('textarea');
+		let cleanup: (() => void) | void;
+
+		act(() => {
+			cleanup = result.current.callbackRef(node);
+		});
+
+		const dispatchKey = (key: string, which: number, extra: Partial<KeyboardEventInit> = {}) => {
+			const event = new KeyboardEvent('keydown', { key, which, keyCode: which, cancelable: true, ...extra });
+			act(() => {
+				node.dispatchEvent(event);
+			});
+			return event;
+		};
+
+		const dispatchKeyUp = (key: string, which: number) => {
+			act(() => {
+				node.dispatchEvent(new KeyboardEvent('keyup', { key, which, keyCode: which, cancelable: true }));
+			});
+		};
+
+		const typeText = async (next: string) => {
+			text = next;
+			act(() => {
+				node.dispatchEvent(new Event('input'));
+			});
+			await waitFor(() => {
+				expect(result.current.option?.trigger).toBe(':');
+				expect(result.current.items?.[0]?.isSuccess).toBe(true);
+			});
+		};
+
+		try {
+			// Scenario A: Enter without explicit navigation must pass through to send the message
+			await typeText(':smi');
+			expect(result.current.focused).toBeUndefined();
+			const enterWithoutNav = dispatchKey('Enter', 13);
+			expect(enterWithoutNav.defaultPrevented).toBe(false);
+			expect(replaceText).not.toHaveBeenCalled();
+
+			// Scenario D: Shift+Enter must pass through to insert a newline
+			const shiftEnterWithoutNav = dispatchKey('Enter', 13, { shiftKey: true });
+			expect(shiftEnterWithoutNav.defaultPrevented).toBe(false);
+			expect(replaceText).not.toHaveBeenCalled();
+
+			// Scenario B1: ArrowDown twice then Enter inserts the second suggestion (and keyup does not clear selection)
+			const arrowDown1 = dispatchKey('ArrowDown', 40);
+			dispatchKeyUp('ArrowDown', 40);
+			expect(arrowDown1.defaultPrevented).toBe(true);
+			expect(result.current.focused?._id).toBe(':smile:');
+
+			dispatchKey('ArrowDown', 40);
+			dispatchKeyUp('ArrowDown', 40);
+			expect(result.current.focused?._id).toBe(':smiley:');
+
+			// Shift+Enter should still pass through even with an item focused
+			const shiftEnterWithNav = dispatchKey('Enter', 13, { shiftKey: true });
+			expect(shiftEnterWithNav.defaultPrevented).toBe(false);
+			expect(replaceText).not.toHaveBeenCalled();
+
+			const enterWithNav = dispatchKey('Enter', 13);
+			expect(enterWithNav.defaultPrevented).toBe(true);
+			expect(replaceText).toHaveBeenCalledWith('😃 ', { start: 0, end: 4 });
+			replaceText.mockClear();
+
+			// Scenario B2: ArrowUp from unfocused wraps to the last suggestion, then Enter inserts it
+			await typeText(':smi');
+			expect(result.current.focused).toBeUndefined();
+			const arrowUp = dispatchKey('ArrowUp', 38);
+			dispatchKeyUp('ArrowUp', 38);
+			expect(arrowUp.defaultPrevented).toBe(true);
+			expect(result.current.focused?._id).toBe(':smirk:');
+
+			const enterAfterArrowUp = dispatchKey('Enter', 13);
+			expect(enterAfterArrowUp.defaultPrevented).toBe(true);
+			expect(replaceText).toHaveBeenCalledWith('😏 ', { start: 0, end: 4 });
+			replaceText.mockClear();
+
+			// Changing the filter after ArrowDown clears selection so Enter sends instead of inserting an old pick
+			await typeText(':smi');
+			dispatchKey('ArrowDown', 40);
+			dispatchKeyUp('ArrowDown', 40);
+			expect(result.current.focused?._id).toBe(':smile:');
+			await typeText(':smil');
+			expect(result.current.focused).toBeUndefined();
+			const enterAfterFilterChange = dispatchKey('Enter', 13);
+			expect(enterAfterFilterChange.defaultPrevented).toBe(false);
+			expect(replaceText).not.toHaveBeenCalled();
+
+			// Scenario C: Tab without navigation inserts the first suggestion
+			const tabWithoutNav = dispatchKey('Tab', 9);
+			expect(tabWithoutNav.defaultPrevented).toBe(true);
+			expect(replaceText).toHaveBeenCalledWith('😄 ', { start: 0, end: 5 });
+		} finally {
+			act(() => {
+				cleanup?.();
+			});
+		}
 	});
 });

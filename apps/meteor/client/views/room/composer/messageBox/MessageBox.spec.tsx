@@ -277,3 +277,142 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		outside.remove();
 	});
 });
+
+describe('MessageBox emoji popup keyboard behavior', () => {
+	const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+	beforeAll(() => {
+		Element.prototype.scrollIntoView = jest.fn();
+	});
+
+	afterAll(() => {
+		Element.prototype.scrollIntoView = originalScrollIntoView;
+	});
+
+	const emojiItems = [
+		{ _id: ':smile:', unicode: '😄' },
+		{ _id: ':smiley:', unicode: '😃' },
+	];
+
+	const setupEmojiPopupOption = () => {
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([
+			{
+				trigger: ':',
+				prefix: '',
+				suffix: ' ',
+				triggerAnywhere: true,
+				triggerLength: 2,
+				closeOnEsc: true,
+				requireNavigationForEnter: true,
+				title: 'Emoji',
+				getItemsFromLocal: async (filter: string) => emojiItems.filter((item) => item._id.includes(filter)),
+				getItemsFromServer: async () => [],
+				getValue: (item: { _id: string; unicode: string }) => item.unicode,
+				renderItem: ({ item }: { item: { _id: string } }) => <>{item._id}</>,
+			},
+		]);
+	};
+
+	it('should send the message on Enter and insert a newline on Shift+Enter without an emoji popup', async () => {
+		const user = userEvent.setup();
+		const onSend = jest.fn(() => Promise.resolve());
+		renderMessageBox(
+			onSend,
+			jest.fn(() => null),
+		);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, 'hello');
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13, shiftKey: true });
+		expect(onSend).not.toHaveBeenCalled();
+		expect(composer).toHaveValue('hello\n');
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'hello\n' })));
+	});
+
+	it('should send the typed shortcode on Enter when no emoji suggestion was navigated', async () => {
+		const user = userEvent.setup();
+		setupEmojiPopupOption();
+		const onSend = jest.fn(() => Promise.resolve());
+		renderMessageBox(
+			onSend,
+			jest.fn(() => null),
+		);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, ':smi');
+		await screen.findByRole('option', { name: ':smile:' });
+		expect(composer).not.toHaveAttribute('aria-activedescendant');
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: ':smi' })));
+	});
+
+	it('should insert a newline on Shift+Enter when the emoji popup is open', async () => {
+		const user = userEvent.setup();
+		setupEmojiPopupOption();
+		const onSend = jest.fn(() => Promise.resolve());
+		renderMessageBox(
+			onSend,
+			jest.fn(() => null),
+		);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, ':smi');
+		await screen.findByRole('option', { name: ':smile:' });
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13, shiftKey: true });
+		expect(onSend).not.toHaveBeenCalled();
+		expect(composer).toHaveValue(':smi\n');
+	});
+
+	it('should insert the navigated suggestion on Enter after ArrowDown', async () => {
+		const user = userEvent.setup();
+		setupEmojiPopupOption();
+		const onSend = jest.fn(() => Promise.resolve());
+		renderMessageBox(
+			onSend,
+			jest.fn(() => null),
+		);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, ':smi');
+		await screen.findByRole('option', { name: ':smile:' });
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'ArrowDown', which: 40, keyCode: 40 });
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyUp(composer, { key: 'ArrowDown', which: 40, keyCode: 40 });
+		await waitFor(() => expect(composer).toHaveAttribute('aria-activedescendant', 'popup-item-:smile:'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		expect(onSend).not.toHaveBeenCalled();
+		await waitFor(() => expect(composer).toHaveValue('😄 '));
+	});
+
+	it('should insert the first suggestion on Tab without prior navigation', async () => {
+		const user = userEvent.setup();
+		setupEmojiPopupOption();
+		const onSend = jest.fn(() => Promise.resolve());
+		renderMessageBox(
+			onSend,
+			jest.fn(() => null),
+		);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, ':smi');
+		await screen.findByRole('option', { name: ':smile:' });
+		expect(composer).not.toHaveAttribute('aria-activedescendant');
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Tab', which: 9, keyCode: 9 });
+		expect(onSend).not.toHaveBeenCalled();
+		await waitFor(() => expect(composer).toHaveValue('😄 '));
+	});
+});

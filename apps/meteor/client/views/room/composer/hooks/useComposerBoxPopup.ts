@@ -55,6 +55,12 @@ const keys = {
 	ARROW_DOWN: 40,
 } as const;
 
+const getSortedItems = <T extends { _id: string; sort?: number }>(items: UseQueryResult<T[]>[]) =>
+	items
+		.filter((item) => item.isSuccess)
+		.flatMap((item) => item.data)
+		.sort((a, b) => (('sort' in a && a.sort) || 0) - (('sort' in b && b.sort) || 0));
+
 export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 	options: ComposerBoxPopupOptions<T>[],
 ): ComposerBoxPopupResult<T> => {
@@ -84,11 +90,11 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 			return;
 		}
 		setFocused((focused) => {
-			const sortedItems = items
-				.filter((item) => item.isSuccess)
-				.flatMap((item) => item.data)
-				.sort((a, b) => (('sort' in a && a.sort) || 0) - (('sort' in b && b.sort) || 0));
-			return sortedItems.find((item) => item._id === focused?._id) ?? sortedItems[0];
+			const sortedItems = getSortedItems(items);
+			if (option.requireNavigationForEnter && !focused) {
+				return undefined;
+			}
+			return sortedItems.find((item) => item._id === focused?._id) ?? (option.requireNavigationForEnter ? undefined : sortedItems[0]);
 		});
 	}, [items, option, suspended, setFocused]);
 
@@ -128,7 +134,7 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 			return;
 		}
 
-		const optionIndex = options.findIndex(({ trigger, matchSelectorRegex, triggerAnywhere, triggerLength, shouldOpen }) => {
+		const nextOptionIndex = options.findIndex(({ trigger, matchSelectorRegex, triggerAnywhere, triggerLength, shouldOpen }) => {
 			const selector =
 				matchSelectorRegex ?? (triggerAnywhere ? new RegExp(`(?:^|\\s)(${trigger})([^\\s]*$)`) : new RegExp(`(?:^)(${trigger})([^\\s]*$)`));
 			const match = value.match(selector);
@@ -140,21 +146,30 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 			}
 			return shouldOpen ? shouldOpen(match[2] ?? '') : true;
 		});
-		setOptionIndex(optionIndex);
-		const option = options[optionIndex];
-		if (!option) {
+		const nextOption = options[nextOptionIndex];
+		setOptionIndex(nextOptionIndex);
+		if (!nextOption) {
 			setFocused(undefined);
 			setFilter('');
+			return undefined;
 		}
 
-		if (option) {
-			const selector =
-				option.matchSelectorRegex ??
-				(option.triggerAnywhere ? new RegExp(`(?:^|\\s)(${option.trigger})([^\\s]*$)`) : new RegExp(`(?:^)(${option.trigger})([^\\s]*$)`));
-			const result = value.match(selector);
-			setFilter(commandsRef.current?.getFilter?.() ?? (result ? result[2] : ''));
+		const selector =
+			nextOption.matchSelectorRegex ??
+			(nextOption.triggerAnywhere
+				? new RegExp(`(?:^|\\s)(${nextOption.trigger})([^\\s]*$)`)
+				: new RegExp(`(?:^)(${nextOption.trigger})([^\\s]*$)`));
+		const result = value.match(selector);
+		const nextFilter = commandsRef.current?.getFilter?.() ?? (result ? result[2] : '');
+
+		if (
+			(nextOptionIndex !== optionIndex || (nextOption.requireNavigationForEnter && nextFilter !== filter)) &&
+			(nextOption.requireNavigationForEnter || option?.requireNavigationForEnter)
+		) {
+			setFocused(undefined);
 		}
-		return option;
+		setFilter(nextFilter);
+		return nextOption;
 	});
 
 	const handleFocus = useStableCallback((event: FocusEvent) => {
@@ -190,11 +205,17 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 		}
 
 		if (event.which === keys.ENTER || event.which === keys.TAB) {
-			if (!focused) {
+			const withModifier = event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+			if (event.which === keys.ENTER && option.requireNavigationForEnter && withModifier) {
 				return;
 			}
 
-			if ('disabled' in focused && focused.disabled) {
+			const target = focused ?? (event.which === keys.TAB && option.requireNavigationForEnter ? getSortedItems(items)[0] : undefined);
+			if (!target) {
+				return;
+			}
+
+			if ('disabled' in target && target.disabled) {
 				if (event.which === keys.ENTER) {
 					event.preventDefault();
 					event.stopImmediatePropagation();
@@ -203,7 +224,7 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 				return;
 			}
 
-			select(focused);
+			select(target);
 
 			event.preventDefault();
 			event.stopImmediatePropagation();
@@ -211,13 +232,10 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 		}
 		if (event.which === keys.ARROW_UP && !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)) {
 			moveByKeyboard((focused) => {
-				const list = items
-					.filter((item) => item.isSuccess)
-					.flatMap((item) => item.data)
-					.sort((a, b) => (('sort' in a && a.sort) || 0) - (('sort' in b && b.sort) || 0));
+				const list = getSortedItems(items);
 
-				if (!list) {
-					return;
+				if (!list.length) {
+					return undefined;
 				}
 
 				const focusedIndex = list.findIndex((item) => item === focused);
@@ -230,12 +248,9 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 		}
 		if (event.which === keys.ARROW_DOWN && !(event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)) {
 			moveByKeyboard((focused) => {
-				const list = items
-					.filter((item) => item.isSuccess)
-					.flatMap((item) => item.data)
-					.sort((a, b) => (('sort' in a && a.sort) || 0) - (('sort' in b && b.sort) || 0));
+				const list = getSortedItems(items);
 
-				if (!list) {
+				if (!list.length) {
 					return undefined;
 				}
 
