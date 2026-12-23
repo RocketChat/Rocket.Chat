@@ -370,3 +370,48 @@ describe('E2ERoom.decrypt', () => {
 		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: 'hi' });
 	});
 });
+
+describe('E2ERoom.shouldConvertSentMessages', () => {
+	const makeReadyRoom = () => {
+		const room = makeRoom();
+		room.state = 'READY';
+		return room;
+	};
+
+	it('should convert a message sent before the room was resumed', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: 'hello' });
+
+		room.resume();
+
+		await expect(pending).resolves.toBe(true);
+	});
+
+	it('should not convert a message sent before the room was paused', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: 'hello' });
+
+		room.pause();
+
+		await expect(pending).resolves.toBe(false);
+	});
+
+	it('should not convert a slash command sent before the room was resumed', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: '/help' });
+
+		room.resume();
+
+		await expect(pending).resolves.toBe(false);
+	});
+
+	it('should not convert a message when the room stops being ready before it is resumed', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: 'hello' });
+
+		room.state = 'WAITING_KEYS';
+		room.resume();
+
+		await expect(pending).resolves.toBe(false);
+	});
+});
