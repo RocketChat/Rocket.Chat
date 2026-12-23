@@ -1,9 +1,8 @@
 import { mergeRefs } from '../../helpers/mergeRefs';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebFullButtonProps } from '../../types/WebBoundProps';
-import { PressTarget } from '../PressTarget';
 import { useElementDisabled } from '../Select/useElementDisabled';
 import type { LinkButtonContract } from './LinkButton.contract';
 
@@ -84,7 +83,7 @@ function LinkButton(props: LinkButtonProps) {
 	const [disabled, disabledRef] = useElementDisabled(Boolean(props.disabled));
 
 	return (
-		<PressTarget press={props} text>
+		<Pressable press={props} text>
 			<LinkButtonFrame
 				look={disabled ? 'disabled' : 'enabled'}
 				className={['rcx-link-button', className].filter(Boolean).join(' ')}
@@ -99,7 +98,7 @@ function LinkButton(props: LinkButtonProps) {
 			>
 				{children}
 			</LinkButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

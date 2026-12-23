@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesSubtitleProps = WebInteractiveDivProps<StatesPartContract>;
@@ -36,7 +35,7 @@ const StatesSubtitleFrame = styled(Text, { render: 'div', ...statesSubtitleFrame
 
 /** Why it happened, or what it means. */
 const StatesSubtitle = (props: StatesSubtitleProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<StatesSubtitleFrame
 			className={prependClassName(props.className, 'rcx-states__subtitle')}
 			render={
@@ -54,7 +53,7 @@ const StatesSubtitle = (props: StatesSubtitleProps) => (
 		>
 			{props.children}
 		</StatesSubtitleFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesSubtitle;

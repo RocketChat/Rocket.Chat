@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebAnchorProps } from '../../types/WebElementAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesLinkProps = WebAnchorProps<StatesPartContract> & { tabIndex?: number };
@@ -28,7 +27,7 @@ const StatesLinkFrame = styled(Text, { render: 'a', ...statesLinkFrame });
 
 /** Where the user can learn more, or go next. */
 const StatesLink = (props: StatesLinkProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<StatesLinkFrame
 			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-states__link')}
 			render={
@@ -50,7 +49,7 @@ const StatesLink = (props: StatesLinkProps) => (
 		>
 			{props.children}
 		</StatesLinkFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesLink;

@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, Text } from '../../../primitives';
+import { Pressable, styled, Text } from '../../../primitives';
 import type { WebInteractiveSpanProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
 import type { MessageStatusPrivateIndicatorContract } from './MessageStatusIndicator.contract';
 
 export type MessageStatusPrivateIndicatorProps = WebInteractiveSpanProps<MessageStatusPrivateIndicatorContract>;
@@ -22,7 +21,7 @@ const messageStatusPrivateIndicatorFrame = {
 const PrivateIndicatorFrame = styled(Text, { render: 'span', ...messageStatusPrivateIndicatorFrame });
 
 const MessageStatusPrivateIndicator = (props: MessageStatusPrivateIndicatorProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<PrivateIndicatorFrame
 			className={cx('rcx-message-status-indicator__item', props.className)}
 			render={
@@ -40,7 +39,7 @@ const MessageStatusPrivateIndicator = (props: MessageStatusPrivateIndicatorProps
 		>
 			{props.children}
 		</PrivateIndicatorFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default MessageStatusPrivateIndicator;

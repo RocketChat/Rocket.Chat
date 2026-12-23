@@ -5,11 +5,10 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text, View } from '../../primitives';
+import { Pressable, styled, Text, View } from '../../primitives';
 import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { IconButtonContract } from './IconButton.contract';
 import { SegmentContext } from './SegmentContext';
 
@@ -741,7 +740,7 @@ function IconButton(props: IconButtonProps) {
 
 	if (props.is === 'a') {
 		return (
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<IconButtonFrame
 					box={size}
 					layer={layerOf(Boolean(badge), Boolean(segment))}
@@ -767,12 +766,12 @@ function IconButton(props: IconButtonProps) {
 				>
 					{content}
 				</IconButtonFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<IconButtonFrame
 				box={size}
 				layer={layerOf(Boolean(badge), Boolean(segment))}
@@ -801,7 +800,7 @@ function IconButton(props: IconButtonProps) {
 			>
 				{content}
 			</IconButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

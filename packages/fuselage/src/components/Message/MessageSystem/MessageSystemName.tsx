@@ -2,8 +2,7 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, Text } from '../../../primitives';
-import { PressTarget } from '../../PressTarget';
+import { Pressable, styled, Text } from '../../../primitives';
 import type { MessageNameProps } from '../MessageName';
 
 export type MessageSystemNameProps = MessageNameProps;
@@ -29,7 +28,7 @@ const NameFrame = styled(Text, { render: 'span', ...messageSystemNameFrame });
  * The name of who the system message is about, kept whole beside the text.
  */
 const MessageSystemName = (props: MessageSystemNameProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<NameFrame
 			className={cx('rcx-message-system__name', props.className)}
 			render={
@@ -47,7 +46,7 @@ const MessageSystemName = (props: MessageSystemNameProps) => (
 		>
 			{props.children}
 		</NameFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default MessageSystemName;

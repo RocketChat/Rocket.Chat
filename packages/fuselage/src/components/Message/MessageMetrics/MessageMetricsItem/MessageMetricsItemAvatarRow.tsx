@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../../../helpers/ariaAndDataAttributes
 import { cx } from '../../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../../helpers/pickWebPressHandlers';
-import { styled, View } from '../../../../primitives';
+import { Pressable, styled, View } from '../../../../primitives';
 import type { WebInteractiveDivProps } from '../../../../types/WebAttributes';
-import { PressTarget } from '../../../PressTarget';
 import type { MessageMetricsPartContract } from '../MessageMetrics.contract';
 
 export type MessageMetricsItemProps = WebInteractiveDivProps<MessageMetricsPartContract>;
@@ -27,7 +26,7 @@ const messageMetricsAvatarRowFrame = {
 const AvatarRowFrame = styled(View, { ...messageMetricsAvatarRowFrame });
 
 const MessageMetricsItemAvatarRow = (props: MessageMetricsItemProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<AvatarRowFrame
 			className={cx('rcx-message-metrics__avatar-row', props.className)}
 			render={
@@ -45,7 +44,7 @@ const MessageMetricsItemAvatarRow = (props: MessageMetricsItemProps) => (
 		>
 			{props.children}
 		</AvatarRowFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default MessageMetricsItemAvatarRow;

@@ -5,8 +5,7 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 /* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
-import { styled, Text, View } from '../../primitives';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, Text, View } from '../../primitives';
 import { TableHeadContext } from './TableHead';
 import type { WebTableCellProps } from './TableWebProps';
 
@@ -174,7 +173,7 @@ const TableCell = (props: TableCellProps) => {
 
 	if ((props.is ?? (headerKind || rowHeader ? 'th' : 'td')) === 'th') {
 		return (
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<TableCellFrame
 					tone={color ?? (rowHeader ? 'hint' : 'secondary')}
 					scale={scale}
@@ -204,12 +203,12 @@ const TableCell = (props: TableCellProps) => {
 				>
 					{innerElement}
 				</TableCellFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<TableCellFrame
 				tone={color ?? (rowHeader ? 'hint' : 'secondary')}
 				scale={scale}
@@ -239,7 +238,7 @@ const TableCell = (props: TableCellProps) => {
 			>
 				{innerElement}
 			</TableCellFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

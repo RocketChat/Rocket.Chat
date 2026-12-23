@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { styled, View } from '../../../primitives';
+import { Pressable, styled, View } from '../../../primitives';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
 import type { MessageReactionContract } from './MessageReactions.contract';
 
 export type MessageReactionProps = WebPressableDivProps<MessageReactionContract> & { title?: string };
@@ -68,7 +67,7 @@ function MessageReaction(props: MessageReactionProps) {
 	const { role = 'button', tabIndex = 0, mine } = props;
 
 	return (
-		<PressTarget press={{ ...props, role }}>
+		<Pressable press={{ ...props, role }}>
 			<ReactionFrame
 				mine={!!mine}
 				className={cx('rcx-message-reactions__reaction', !!mine && 'rcx-message-reactions__reaction--mine', props.className)}
@@ -87,7 +86,7 @@ function MessageReaction(props: MessageReactionProps) {
 			>
 				{props.children}
 			</ReactionFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

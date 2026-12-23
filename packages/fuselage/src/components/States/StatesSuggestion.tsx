@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionProps = WebInteractiveDivProps<StatesPartContract>;
@@ -34,7 +33,7 @@ const StatesSuggestionFrame = styled(View, { render: 'div', ...statesSuggestionF
 
 /** What the user can try, as a line of text and a list. */
 const StatesSuggestion = (props: StatesSuggestionProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<StatesSuggestionFrame
 			className={prependClassName(props.className, 'rcx-states__suggestion')}
 			render={
@@ -52,7 +51,7 @@ const StatesSuggestion = (props: StatesSuggestionProps) => (
 		>
 			{props.children}
 		</StatesSuggestionFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesSuggestion;

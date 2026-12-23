@@ -39,9 +39,9 @@ The published build registers the Tamagui configuration itself when it is loaded
 
 ### React Native
 
-Nothing here is visible on the web: the web build renders the same elements, and `PressTarget` renders only its children there. The additions apply where the `react-native` export condition resolves and are not exported from the package index:
+Nothing here is visible on the web: the web build renders the same elements, and `Pressable` renders only its children there. The additions apply where the `react-native` export condition resolves and are not exported from the package index:
 
 - `Box` and `Text` render through a host resolved per platform (`View`, `Text`, `TextInput`, `Image` on native); a `Box` with a press handler renders a `Pressable`.
 - A native input maps `onChangeText` to the neutral `onChange`.
-- `PressTarget` makes a frame pressable on native with a `Pressable` that carries the press handlers and the `role` and `aria-*` states; `Button`, `IconButton`, `Chip` and `Tag` take their press through it.
+- `Pressable` makes a frame pressable on native with React Native's own `Pressable` that carries the press handlers and the `role` and `aria-*` states; `Button`, `IconButton`, `Chip` and `Tag` take their press through it.
 - `ToggleSwitch` has a native twin that draws its track and thumb as views.

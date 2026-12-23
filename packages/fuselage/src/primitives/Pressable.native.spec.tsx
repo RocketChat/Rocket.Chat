@@ -1,15 +1,15 @@
 import type { ReactElement } from 'react';
 
-import { PressTarget as renderPressTarget } from './PressTarget.native';
+import { Pressable as renderPressable } from './Pressable.native';
 
 jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
 
 const child = <span>Tag</span>;
 
-const press = (props: Parameters<typeof renderPressTarget>[0]['press']) =>
-	renderPressTarget({ press: props, children: child }) as ReactElement<Record<string, unknown>>;
+const press = (props: Parameters<typeof renderPressable>[0]['press']) =>
+	renderPressable({ press: props, children: child }) as ReactElement<Record<string, unknown>>;
 
-describe('PressTarget on React Native', () => {
+describe('Pressable on React Native', () => {
 	it('renders the children unwrapped when nobody listens', () => {
 		expect(press({}).props.children).toBe(child);
 		expect(press({}).type).not.toBe('RNPressable');
@@ -106,7 +106,7 @@ describe('PressTarget on React Native', () => {
 	it('hands a text frame the press itself instead of wrapping it', () => {
 		const onPress = jest.fn();
 		const frame = <span data-frame>Name</span>;
-		const element = renderPressTarget({ press: { onPress, role: 'link', testID: 'name' }, children: frame, text: true }) as ReactElement<
+		const element = renderPressable({ press: { onPress, role: 'link', testID: 'name' }, children: frame, text: true }) as ReactElement<
 			Record<string, unknown>
 		>;
 
@@ -125,6 +125,6 @@ describe('PressTarget on React Native', () => {
 	it('leaves a text frame nobody listens to untouched', () => {
 		const frame = <span>Name</span>;
 
-		expect(renderPressTarget({ press: {}, children: frame, text: true })).toEqual(<>{frame}</>);
+		expect(renderPressable({ press: {}, children: frame, text: true })).toEqual(<>{frame}</>);
 	});
 });

@@ -2,8 +2,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import { divRef, type WebContextualbarProps } from './ContextualbarWebProps';
 
 export type ContextualbarProps = WebContextualbarProps;
@@ -65,7 +64,7 @@ function Contextualbar(props: ContextualbarProps) {
 	const { stretch, position, children, className } = props;
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<BarFrame
 				placement={position ?? 'static'}
 				stretch={stretch}
@@ -88,7 +87,7 @@ function Contextualbar(props: ContextualbarProps) {
 			>
 				{children}
 			</BarFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

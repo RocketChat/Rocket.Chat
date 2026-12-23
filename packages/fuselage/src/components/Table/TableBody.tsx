@@ -1,8 +1,7 @@
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebTableSectionProps } from './TableWebProps';
 
 export type TableBodyProps = WebTableSectionProps;
@@ -24,7 +23,7 @@ const tableBodyFrame = {
 const TableBodyFrame = styled(View, tableBodyFrame);
 
 const TableBody = (props: TableBodyProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<TableBodyFrame
 			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__body')}
 			render={
@@ -41,7 +40,7 @@ const TableBody = (props: TableBodyProps) => (
 		>
 			{props.children}
 		</TableBodyFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default TableBody;

@@ -6,9 +6,8 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
 /* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
-import { styled, View } from '../../primitives';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
-import { PressTarget } from '../PressTarget';
 import type { ItemContract } from './Item.contract';
 import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
@@ -924,7 +923,7 @@ const Item = (props: ItemProps) => {
 
 	return (
 		<ItemContext.Provider value={contextValue}>
-			<PressTarget press={disabled ? { disabled } : props}>{renderRow()}</PressTarget>
+			<Pressable press={disabled ? { disabled } : props}>{renderRow()}</Pressable>
 		</ItemContext.Provider>
 	);
 };

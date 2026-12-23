@@ -1,8 +1,7 @@
 import { useContext } from 'react';
 import { Image } from 'react-native';
 
-import { styled } from '../../primitives';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled } from '../../primitives';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
 
@@ -90,7 +89,7 @@ const AvatarImage = (props: AvatarImageProps) => {
 	const stacked = useContext(AvatarStackContext);
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<AvatarImageFrame
 				shape={rounded ? 'rounded' : shapeOf(size)}
 				objectFit={objectFit}
@@ -104,7 +103,7 @@ const AvatarImage = (props: AvatarImageProps) => {
 				testID={props.testID}
 				ref={props.ref}
 			/>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

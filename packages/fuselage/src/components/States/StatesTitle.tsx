@@ -2,9 +2,8 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, Text } from '../../primitives';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveHeadingProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesTitleProps = WebInteractiveHeadingProps<StatesPartContract>;
@@ -31,7 +30,7 @@ const StatesTitleFrame = styled(Text, { render: 'h3', ...statesTitleFrame });
 
 /** What happened, in a few words. */
 const StatesTitle = (props: StatesTitleProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<StatesTitleFrame
 			className={prependClassName(props.className, 'rcx-states__title')}
 			render={
@@ -50,7 +49,7 @@ const StatesTitle = (props: StatesTitleProps) => (
 		>
 			{props.children}
 		</StatesTitleFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesTitle;
