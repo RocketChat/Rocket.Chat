@@ -1,5 +1,4 @@
-import { Base64 } from '@rocket.chat/base64';
-
+import { Base64 } from './base64';
 import { PrefixedBase64 } from './prefixed';
 
 const prefix = '32c9e7917b78';

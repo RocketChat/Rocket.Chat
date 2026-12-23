@@ -1,7 +1,7 @@
+import { Rsa } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchOpenResult, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { generate } from '../e2ee/crypto/rsa';
 import { createSearchIndexSession, deriveSearchIndexWrapKey } from './searchIndexSession';
 
 const methods = ['open', 'upsert', 'remove', 'removeRoom', 'listRooms', 'search', 'getRoomState', 'setRoomState', 'stats', 'wipe'] as const;
@@ -58,8 +58,8 @@ let privateKey: CryptoKey;
 let otherPrivateKey: CryptoKey;
 
 beforeAll(async () => {
-	privateKey = (await generate()).privateKey;
-	otherPrivateKey = (await generate()).privateKey;
+	privateKey = (await Rsa.generate()).privateKey;
+	otherPrivateKey = (await Rsa.generate()).privateKey;
 });
 
 describe('deriveSearchIndexWrapKey', () => {

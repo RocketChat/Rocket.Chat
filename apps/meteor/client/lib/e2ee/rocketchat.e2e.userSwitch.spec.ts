@@ -1,7 +1,7 @@
+import { Keychain, Rsa } from '@rocket.chat/ddp-client/e2ee';
+
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
-import * as Rsa from './crypto/rsa';
-import { Keychain } from './keychain';
 import { e2e } from './rocketchat.e2e';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -33,8 +33,9 @@ jest.mock('../SDKClient', () => ({
 	sdk: { rest: { get: jest.fn(), post: jest.fn() } },
 }));
 
-jest.mock('./crypto/rsa', () => ({
-	importPrivateKey: jest.fn(async (jwk: { owner: string }) => ({ owner: jwk.owner })),
+jest.mock('@rocket.chat/ddp-client/e2ee', () => ({
+	...jest.requireActual('@rocket.chat/ddp-client/e2ee'),
+	Rsa: { importPrivateKey: jest.fn(async (jwk: { owner: string }) => ({ owner: jwk.owner })) },
 }));
 
 // startClient runs only in a secure context (HTTPS), which jsdom does not report.
