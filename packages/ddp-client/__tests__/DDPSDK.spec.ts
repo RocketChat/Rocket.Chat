@@ -424,6 +424,45 @@ it('should log in again before restoring subscriptions after a reconnection', as
 	sdk.connection.close();
 });
 
+it('ignores a late login failure on an earlier socket even if the session ID is reused', async () => {
+	const sdk = DDPSDK.create('ws://localhost:1234');
+	sdk.account.setCredentials({ id: 'uid', token: 'token' });
+	const first = Promise.withResolvers<never>();
+	jest.spyOn(sdk.account, 'loginWithToken').mockReturnValueOnce(first.promise);
+	await handleConnection(server, sdk.connection.connect());
+	sdk.connection.close();
+	await handleConnection(server, sdk.connection.connect());
+	const login = JSON.parse((await server.nextMessage) as string);
+	first.reject({ error: 403 });
+	await Promise.resolve();
+	expect(sdk.account.user?.token).toBe('token');
+	server.send(JSON.stringify({ msg: 'result', id: login.id, result: { id: 'uid', token: 'token' } }));
+	sdk.connection.close();
+});
+
+it('keeps subscriptions behind an asynchronous replacement login after a temporary refusal', async () => {
+	const sdk = DDPSDK.create('ws://localhost:1234', { inFlightMethods: 'resend' });
+	const original = sdk.account.loginWithToken.bind(sdk.account);
+	sdk.account.loginWithToken = async (token) => {
+		try {
+			return await original(token);
+		} catch {
+			const result = await sdk.client.callAsyncWithOptions('login', { wait: true, session: true }, { resume: 'replacement' });
+			sdk.account.setCredentials(result);
+			return result;
+		}
+	};
+	const subscription = await loginAndReconnect(sdk);
+	const login = JSON.parse((await server.nextMessage) as string);
+	server.send(JSON.stringify({ msg: 'result', id: login.id, error: { error: 503 } }));
+	const replacement = JSON.parse((await server.nextMessage) as string);
+	expect(replacement).toMatchObject({ method: 'login', params: [{ resume: 'replacement' }] });
+	server.send(JSON.stringify({ msg: 'result', id: replacement.id, result: { id: 'uid', token: 'replacement' } }));
+	expect(JSON.parse((await server.nextMessage) as string)).toMatchObject({ msg: 'sub', id: subscription.id });
+	expect(sdk.account.user?.token).toBe('replacement');
+	sdk.connection.close();
+});
+
 it('should drop the credentials when the server refuses the token after a reconnection', async () => {
 	const sdk = DDPSDK.create('ws://localhost:1234');
 	const subscription = await loginAndReconnect(sdk);
