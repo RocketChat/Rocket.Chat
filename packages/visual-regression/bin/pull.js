@@ -104,13 +104,14 @@ async function download({ layers }) {
 	return archive;
 }
 
-/** Puts the archived snapshots in place of the current ones, which stay untouched if anything fails. */
+/** Puts the archived snapshots in place of the current ones, which are deleted only after that. */
 function replaceSnapshots(packageDir, archive) {
 	const testDir = path.join(packageDir, 'test');
 	const snapshotsDir = path.join(testDir, 'snapshots');
 
 	fs.mkdirSync(testDir, { recursive: true });
 	const stagingDir = fs.mkdtempSync(path.join(testDir, 'snapshots-'));
+	const previousDir = `${stagingDir}-previous`;
 
 	try {
 		execFileSync('tar', ['-xzf', '-', '-C', stagingDir], { input: archive });
@@ -120,8 +121,21 @@ function replaceSnapshots(packageDir, archive) {
 			throw new Error('The published file has no snapshots in it.');
 		}
 
-		fs.rmSync(snapshotsDir, { recursive: true, force: true });
-		fs.renameSync(stagingDir, snapshotsDir);
+		const hasPrevious = fs.existsSync(snapshotsDir);
+		if (hasPrevious) {
+			fs.renameSync(snapshotsDir, previousDir);
+		}
+
+		try {
+			fs.renameSync(stagingDir, snapshotsDir);
+		} catch (error) {
+			if (hasPrevious) {
+				fs.renameSync(previousDir, snapshotsDir);
+			}
+			throw error;
+		}
+
+		fs.rmSync(previousDir, { recursive: true, force: true });
 		return count;
 	} finally {
 		fs.rmSync(stagingDir, { recursive: true, force: true });
