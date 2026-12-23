@@ -1,7 +1,7 @@
 import type { IncomingHttpHeaders } from 'http';
 
 import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
-import { AUTH_PROTOCOL_PREFIX, COMPACT_WIRE_PROTOCOL, OP, fromCompact, toCompact } from '@rocket.chat/ddp-client';
+import { AUTH_PROTOCOL_PREFIX, COMPACT_WIRE_PROTOCOL, OP, fromAuthProtocol, fromCompact, toCompact } from '@rocket.chat/ddp-client';
 import { ejsonStringify, ejsonParse } from '@rocket.chat/tools';
 import WebSocket from 'ws';
 
@@ -58,12 +58,12 @@ const offeredProtocols = (headers: IncomingHttpHeaders): string[] =>
 /** The resume token a client put in the handshake's subprotocols, if any. */
 export const getHandshakeToken = (headers: IncomingHttpHeaders): string | undefined =>
 	offeredProtocols(headers)
-		.find((protocol) => protocol.startsWith(AUTH_PROTOCOL_PREFIX))
-		?.slice(AUTH_PROTOCOL_PREFIX.length) || undefined;
+		.map(fromAuthProtocol)
+		.find((token) => token !== undefined);
 
 /** The handshake's headers without the resume token, so the connection object never exposes it. */
 export const withoutHandshakeToken = (headers: IncomingHttpHeaders): IncomingHttpHeaders => {
-	if (!getHandshakeToken(headers)) {
+	if (!offeredProtocols(headers).some((protocol) => protocol.startsWith(AUTH_PROTOCOL_PREFIX))) {
 		return headers;
 	}
 	return {

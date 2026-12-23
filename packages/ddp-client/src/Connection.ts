@@ -180,6 +180,18 @@ export class ConnectionImpl
 		return this.connect();
 	}
 
+	// A browser refuses protocols it can't send; plain DDP still connects, and the client logs in with a method.
+	private openSocket(url: string, protocols?: string[]): WebSocket {
+		if (protocols?.length) {
+			try {
+				return new this.WS(url, protocols);
+			} catch {
+				// fall through to plain DDP
+			}
+		}
+		return new this.WS(url);
+	}
+
 	connect() {
 		// Same idempotency guard as `reconnect()` — multiple call sites
 		// (`reconnect()`, ws.onclose retry timer, external `startConnect`) can
@@ -200,8 +212,7 @@ export class ConnectionImpl
 		this.status = 'connecting';
 
 		const url = `${this.ssl ? 'wss://' : 'ws://'}${this.url}/websocket`;
-		const protocols = this.getProtocols?.();
-		const ws = protocols?.length ? new this.WS(url, protocols) : new this.WS(url);
+		const ws = this.openSocket(url, this.getProtocols?.());
 
 		this.ws = ws;
 
