@@ -43,7 +43,7 @@ describe('meteorBridge', () => {
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
 		unloadAccounts();
-		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state that lives outside the app, so the suite cache reset never clears it
+		// oxlint-disable-next-line typescript/no-require-imports -- import() keeps returning the cached copy after its require.cache entries are deleted
 		({ loginHooks } = require('@rocket.chat/accounts'));
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);

@@ -2,6 +2,7 @@ import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -211,7 +212,8 @@ describe('login hooks', () => {
 		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;
 	});
 
-	it('keeps running callbacks when no error reporter was set', async () => {
+	it('logs callback errors and keeps running when no error reporter was set', async () => {
+		const logError = sinon.stub(Logger.prototype, 'error');
 		delete require.cache[require.resolve('./loginHooks')];
 		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state, so each test loads a fresh copy
 		const unset: typeof import('./loginHooks') = require('./loginHooks');
@@ -222,8 +224,11 @@ describe('login hooks', () => {
 		unset.loginHooks.onLogin(next);
 
 		await unset.runOnLogin(connection, makeAttempt());
+		logError.restore();
 
 		expect(next.calledOnce).to.be.true;
 		expect(reportException.called).to.be.false;
+		expect(logError.calledOnce).to.be.true;
+		expect(logError.firstCall.args[0]).to.include({ msg: 'Exception in onLogin callback' });
 	});
 });
