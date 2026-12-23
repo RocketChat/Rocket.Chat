@@ -10057,6 +10057,27 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rocket.chat/accounts@workspace:^, @rocket.chat/accounts@workspace:packages/accounts":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/accounts@workspace:packages/accounts"
+  dependencies:
+    "@rocket.chat/core-services": "workspace:^"
+    "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/models": "workspace:^"
+    "@rocket.chat/tsconfig": "workspace:*"
+    "@types/chai": "npm:~4.3.20"
+    "@types/ejson": "npm:^2.2.2"
+    "@types/node": "npm:~26.6.12"
+    "@types/sinon": "npm:^10.0.20"
+    ajv: "npm:^8.20.0"
+    chai: "npm:^4.5.0"
+    ejson: "npm:^2.2.3"
+    sinon: "npm:^19.0.5"
+    tsx: "npm:~4.22.5"
+    typescript: "npm:~7.0.2"
+  languageName: unknown
+  linkType: soft
+
 "@rocket.chat/agenda@workspace:^, @rocket.chat/agenda@workspace:packages/agenda":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/agenda@workspace:packages/agenda"
@@ -11262,6 +11283,7 @@ __metadata:
     "@react-pdf/renderer": "npm:~4.5.1"
     "@rocket.chat/abac": "workspace:^"
     "@rocket.chat/account-utils": "workspace:^"
+    "@rocket.chat/accounts": "workspace:^"
     "@rocket.chat/agenda": "workspace:^"
     "@rocket.chat/ai-search": "workspace:^"
     "@rocket.chat/api-client": "workspace:^"

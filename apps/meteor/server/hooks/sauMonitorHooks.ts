@@ -1,15 +1,14 @@
 import { hashLoginToken } from '@rocket.chat/account-utils';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+import { getLoginOptions, loginHooks } from '@rocket.chat/accounts';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { getHeader } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
 import { Meteor } from 'meteor/meteor';
 
-import { getLoginOptions } from '../lib/auth/ILoginAttempt';
-import type { ILoginAttempt } from '../lib/auth/ILoginAttempt';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 
-Accounts.onLogin((info: ILoginAttempt) => {
+loginHooks.onLogin((info: ILoginAttempt) => {
 	const {
 		connection: { httpHeaders },
 	} = info;
@@ -41,7 +40,7 @@ Accounts.onLogin((info: ILoginAttempt) => {
 	}
 });
 
-Accounts.onLogout((info) => {
+loginHooks.onLogout((info) => {
 	if (!info.user) {
 		return;
 	}

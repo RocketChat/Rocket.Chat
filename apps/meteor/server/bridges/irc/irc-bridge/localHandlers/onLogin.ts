@@ -1,5 +1,6 @@
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+
 import type Bridge from '..';
-import type { ILoginAttempt } from '../../../../lib/auth/ILoginAttempt';
 import { registerLocalUser } from '../registerLocalUser';
 
 export default function handleOnLogin(this: Bridge, { user }: ILoginAttempt) {

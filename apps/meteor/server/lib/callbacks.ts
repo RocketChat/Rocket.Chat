@@ -1,3 +1,4 @@
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import type { ICreateRoomOptions } from '@rocket.chat/core-services';
 import type {
 	IMessage,
@@ -22,7 +23,6 @@ import type {
 import type { Updater } from '@rocket.chat/models';
 import type { FilterOperators } from 'mongodb';
 
-import type { ILoginAttempt } from './auth/ILoginAttempt';
 import { Callbacks } from './callbacks/callbacksBase';
 import type { SendMessageOptions } from './messages/sendMessage';
 import type { IBusinessHourBehavior } from './omnichannel/business-hour/AbstractBusinessHour';

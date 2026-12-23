@@ -95,6 +95,7 @@
 		"@react-pdf/renderer": "~4.5.1",
 		"@rocket.chat/abac": "workspace:^",
 		"@rocket.chat/account-utils": "workspace:^",
+		"@rocket.chat/accounts": "workspace:^",
 		"@rocket.chat/agenda": "workspace:^",
 		"@rocket.chat/ai-search": "workspace:^",
 		"@rocket.chat/api-client": "workspace:^",
