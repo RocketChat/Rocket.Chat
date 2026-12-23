@@ -8,6 +8,9 @@ const RELATIVE_IMPORT = /\b(?:(import|export)(\s+type)?\s*\{([^}]*)\}\s*)?\bfrom
 /** The primitives that are Tamagui's own exports under Fuselage's types. */
 const TAMAGUI_PRIMITIVES = ['View', 'Text', 'styled'];
 
+/** What `src/primitives/bases.ts` exports: the primitives frames are declared from, and `styled`. */
+const BASES = [...TAMAGUI_PRIMITIVES, 'Image', 'TextField'];
+
 const isPrimitives = (specifier, importer, modules = TAMAGUI_PRIMITIVES) => {
 	const target = resolve(dirname(importer), specifier);
 	return target === primitives || ['index', ...modules].some((module) => target === join(primitives, module));
@@ -44,7 +47,7 @@ export const resolvePrimitives = () => ({
 	name: 'fuselage-resolve-primitives',
 	enforce: 'pre',
 	resolveId(specifier, importer) {
-		if (!importer || !specifier.startsWith('.') || !isPrimitives(specifier, importer.split('?')[0], ['Image', ...TAMAGUI_PRIMITIVES])) {
+		if (!importer || !specifier.startsWith('.') || !isPrimitives(specifier, importer.split('?')[0], BASES)) {
 			return null;
 		}
 

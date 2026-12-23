@@ -7,4 +7,5 @@ export { Pressable } from './Pressable';
 export { ScrollArea } from './ScrollArea';
 export { styled } from './styled';
 export { Text } from './Text';
+export { TextField } from './TextField';
 export { View } from './View';

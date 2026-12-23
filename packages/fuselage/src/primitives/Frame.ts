@@ -12,7 +12,9 @@ import type {
 } from '@tamagui/core';
 import type { ReactElement, ReactNode, Ref } from 'react';
 
-export type FrameKind = 'box' | 'text' | 'image';
+import type { TextFieldProps } from './TextField/TextField';
+
+export type FrameKind = 'box' | 'text' | 'image' | 'field';
 
 /** On native, text does not inherit a font from the box around it. */
 type NoFont = {
@@ -23,16 +25,24 @@ type BoxProps<TVariants> = GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleB
 
 type BoxStyle = Omit<Partial<InferStyleProps<typeof View, object>>, keyof NoFont>;
 
+type TextProps<TVariants> = GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants>;
+
+type TextStyle = Partial<InferStyleProps<typeof Text, object>>;
+
+type PlaceholderStyle = { placeholderTextColor?: TextStyle['color'] };
+
 export type FrameProps<TVariants, TKind extends FrameKind> = {
 	box: BoxProps<TVariants>;
-	text: GetFinalProps<RNTamaguiTextNonStyleProps, TextStylePropsBase, TVariants> & { ref?: Ref<TamaguiTextElement> };
+	text: TextProps<TVariants> & { ref?: Ref<TamaguiTextElement> };
 	image: BoxProps<TVariants> & { src?: string; alt?: string; children?: never };
+	field: Omit<TextProps<TVariants>, keyof TextFieldProps> & PlaceholderStyle & TextFieldProps & { children?: never };
 }[TKind];
 
 export type FrameStyle<TKind extends FrameKind> = {
 	box: BoxStyle;
-	text: Partial<InferStyleProps<typeof Text, object>>;
+	text: TextStyle;
 	image: BoxStyle;
+	field: TextStyle & PlaceholderStyle;
 }[TKind];
 
 /** An element that takes the design system's style values and the variants it declares. */

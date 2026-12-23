@@ -147,6 +147,8 @@ test('the zero build resolves every reference of the fixture', async () => {
 		'{transform:rotate(90deg)}',
 		'{object-fit:cover}',
 		/\{aspect-ratio:2\}/,
+		/::placeholder ?\{color:var\(--rcx-font-hint\)/,
+		'{text-align:center}',
 	]) {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);
