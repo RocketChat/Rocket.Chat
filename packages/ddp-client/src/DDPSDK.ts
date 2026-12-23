@@ -57,6 +57,8 @@ export type DDPSDKOptions = {
 	 * session is logged in before its first frame. A server that doesn't speak it keeps the client on DDP. Defaults to `false`.
 	 */
 	compactWire?: boolean;
+	/** The token to carry in the handshake while the account has none yet, such as the one a page stored. */
+	getHandshakeToken?: () => string | undefined;
 };
 
 /** The REST base URL for a server URL given with an http(s) or ws(s) scheme. */
@@ -102,6 +104,13 @@ const waitForHandshakeLogin = (ddp: DDPDispatcher): Promise<LoginResult> =>
 	});
 
 export class DDPSDK implements SDK {
+	private handshake?: { token: string; login: Promise<LoginResult> };
+
+	/** The login the server made from the current socket's handshake, when that handshake carried `token`. */
+	handshakeLogin(token: string): Promise<LoginResult> | undefined {
+		return this.handshake?.token === token ? this.handshake.login : undefined;
+	}
+
 	constructor(
 		readonly connection: Connection,
 		readonly client: ClientStream,
@@ -239,6 +248,7 @@ export class DDPSDK implements SDK {
 			inFlightMethods = 'reject',
 			logoutOnRefusedResume = true,
 			compactWire = false,
+			getHandshakeToken,
 		} = { ...this.defaultOptions, ...options };
 
 		const ddp = new DDPDispatcher(undefined, encode, decode);
@@ -249,7 +259,7 @@ export class DDPSDK implements SDK {
 			if (!compactWire) {
 				return undefined;
 			}
-			handshakeToken = account.user?.token;
+			handshakeToken = account.user?.token ?? getHandshakeToken?.();
 			return [COMPACT_WIRE_PROTOCOL, ...(handshakeToken ? [`${AUTH_PROTOCOL_PREFIX}${handshakeToken}`] : [])];
 		};
 
@@ -278,8 +288,10 @@ export class DDPSDK implements SDK {
 		handleConnectionLoss(connection, stream, inFlightMethods);
 
 		connection.on('connected', async () => {
+			sdk.handshake = undefined;
 			if (handshakeToken && connection.protocol === COMPACT_WIRE_PROTOCOL) {
 				const login = waitForHandshakeLogin(ddp);
+				sdk.handshake = { token: handshakeToken, login };
 				// The server runs the handshake's login before any frame of this socket, so nothing waits for it.
 				stream.releaseHeld();
 				[...stream.subscriptions.entries()].forEach(([, sub]) => {

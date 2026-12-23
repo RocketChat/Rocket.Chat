@@ -123,7 +123,10 @@ export const callLoginMethod = async (credentials: { resume?: string } & Record<
 		const resumeToken = credentials.resume ?? (await logInOverRest(credentials));
 
 		await waitForConnection();
-		const result = (await getDdpSdk().client.callAsyncWithOptions('login', { wait: true }, { resume: resumeToken })) as LoginResult;
+		const sdk = getDdpSdk();
+		// A socket whose handshake carried this token was already logged in with it by the server.
+		const result = (await (sdk.handshakeLogin(resumeToken) ??
+			sdk.client.callAsyncWithOptions('login', { wait: true }, { resume: resumeToken }))) as LoginResult;
 		if (!result?.id || !result.token) {
 			throw new Error('No result from call to login');
 		}
