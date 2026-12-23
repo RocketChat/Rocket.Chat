@@ -121,3 +121,13 @@ describe('container and layout blocks', () => {
 		expect(validateLayoutBlocks([block])).not.toEqual([]);
 	});
 });
+
+it.each([{}, { minValue: 1, maxValue: 100 }, { minValue: 101, maxValue: 105 }])('accepts a linear scale within 100 choices', (range) => {
+	expect(validateLayoutBlocks([{ type: 'actions', elements: [{ type: 'linear_scale', ...range }] }])).toEqual([]);
+});
+
+it('reports a linear scale exceeding 100 choices with the default minimum', () => {
+	expect(validateLayoutBlocks([{ type: 'actions', elements: [{ type: 'linear_scale', maxValue: 100 }] }])).toEqual([
+		{ path: '$input[0].elements[0].maxValue', expected: 'A linear scale can have at most 100 choices.' },
+	]);
+});
