@@ -247,6 +247,8 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		// TODO looks like this one was not being used (so I'll left it commented)
 		// await this.joinDiscussionOnMessage({ message, room, user });
 
+		FederationActions.throwIfXMPPRoomIsReadOnly(room, user);
+
 		if (!FederationActions.shouldPerformAction(message, room)) {
 			throw new FederationMatrixInvalidConfigurationError('Unable to send message');
 		}
@@ -335,12 +337,16 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 	// }
 
 	async beforeReacted(message: IMessage, room: AtLeast<IRoom, 'federated'>) {
+		FederationActions.throwIfXMPPRoomIsReadOnly(room);
+
 		if (!FederationActions.shouldPerformAction(message, room)) {
 			throw new FederationMatrixInvalidConfigurationError('Unable to react to message');
 		}
 	}
 
 	async beforeDelete(message: IMessage, room: IRoom) {
+		FederationActions.throwIfXMPPRoomIsReadOnly(room);
+
 		if (!FederationActions.shouldPerformAction(message, room)) {
 			throw new FederationMatrixInvalidConfigurationError('Unable to delete message');
 		}

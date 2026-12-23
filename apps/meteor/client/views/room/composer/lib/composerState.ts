@@ -7,6 +7,7 @@ export type ComposerState =
 	| { kind: 'airGappedRestricted' }
 	| { kind: 'omnichannel' }
 	| { kind: 'federation'; blocked: boolean }
+	| { kind: 'xmppOff' }
 	| { kind: 'anonymous' }
 	| { kind: 'readOnly' }
 	| { kind: 'archived' }
@@ -21,6 +22,7 @@ export type ComposerStateInput = {
 	isOmnichannel: boolean;
 	isFederation: boolean;
 	isFederationBlocked: boolean;
+	isXMPPOff: boolean;
 	isAnonymous: boolean;
 	isReadOnly: boolean;
 	isArchived: boolean;
@@ -35,6 +37,7 @@ export const resolveComposerState = ({
 	isOmnichannel,
 	isFederation,
 	isFederationBlocked,
+	isXMPPOff,
 	isAnonymous,
 	isReadOnly,
 	isArchived,
@@ -53,6 +56,10 @@ export const resolveComposerState = ({
 
 	if (isFederation) {
 		return { kind: 'federation', blocked: isFederationBlocked };
+	}
+
+	if (isXMPPOff) {
+		return { kind: 'xmppOff' };
 	}
 
 	if (isAnonymous) {

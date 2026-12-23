@@ -158,7 +158,7 @@ export const unpinMessage = async (userId: string, message: IMessage) => {
 		username: me.username,
 	};
 
-	const room = await Rooms.findOneById(originalMessage.rid, { projection: { ...roomAccessAttributes, lastMessage: 1 } });
+	const room = await Rooms.findOneById(originalMessage.rid, { projection: { ...roomAccessAttributes, lastMessage: 1, xmppFederation: 1 } });
 	if (!room) {
 		throw new ClientSafeError('not-authorized', 'Not Authorized', { method: 'unpinMessage' });
 	}
