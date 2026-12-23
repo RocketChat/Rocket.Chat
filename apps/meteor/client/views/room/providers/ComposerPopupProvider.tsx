@@ -37,7 +37,15 @@ const getToneRegexes = () => {
 	return [exactFinalTone, colorBlind, seeColor];
 };
 
+// Prevent ASCII emoticons such as `:-D` and `:-P` from opening the emoji popup while keeping `:-1:`
+const EMOJI_MATCH_SELECTOR_REGEX = /(?:^|\s)(:)((?!-(?!\d))[^\s]*)$/;
+
 const matchesEmojiSuggestion = (id: string, key: string, filterRegex: RegExp, [exactFinalTone, colorBlind, seeColor]: RegExp[]) => {
+	// Require a prefix match for `:-` filters so emoticons do not match mid-word hyphens like `:fleur-de-lis:`
+	if (key.startsWith(':-') && !id.toLowerCase().startsWith(key.toLowerCase())) {
+		return false;
+	}
+
 	if (!filterRegex.test(id)) {
 		return false;
 	}
@@ -219,6 +227,7 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					prefix: '',
 					title: t('Emoji'),
 					triggerLength: 2,
+					matchSelectorRegex: EMOJI_MATCH_SELECTOR_REGEX,
 					getItemsFromLocal: async (filter: string) => {
 						const toneRegexes = getToneRegexes();
 
