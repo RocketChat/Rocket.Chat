@@ -98,6 +98,7 @@ under load.
   missing. This covers a module lost while Rocket.Chat was down, which no `license.module`
   event announces. A single miss stops nothing, since Rocket.Chat answers before it has
   loaded its license when it starts; a check that cannot read the license counts as neither.
+  Stopping does not wait for remote rooms still being rejoined (R7), and rejoins no more of them.
 - **R16** While Rocket.Chat treats XMPP as off (R2), whatever the reason, every room federated
   over XMPP is read-only, as a Matrix room is while Matrix federation is off: posting, editing,
   pinning, reacting, deleting a message, starting a discussion, leaving, removing a member, and

@@ -45,19 +45,15 @@ const freePort = (): Promise<number> =>
 		});
 	});
 
-const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
-	new Promise((resolve, reject) => {
-		const started = Date.now();
-		const timer = setInterval(() => {
-			if (check()) {
-				clearInterval(timer);
-				resolve();
-			} else if (Date.now() - started > timeoutMs) {
-				clearInterval(timer);
-				reject(new Error('Timed out'));
-			}
-		}, 25);
-	});
+const waitFor = async (check: () => boolean, timeoutMs = 15000): Promise<void> => {
+	const started = Date.now();
+	while (!check()) {
+		if (Date.now() - started > timeoutMs) {
+			throw new Error('Timed out');
+		}
+		await sleep(25);
+	}
+};
 
 const holdSecondLicenseRead = (): ((granted: boolean) => void) => {
 	let finish: (granted: boolean) => void = () => undefined;
@@ -206,6 +202,27 @@ describe('XMPPServerService lifecycle', () => {
 
 			await passLicenseCheck();
 			expect(service.isRunning()).toBe(false);
+		});
+
+		it('does not wait for a remote-room rejoin in progress to stop (configuration-and-lifecycle R15)', async () => {
+			await service.stopped();
+			const peer = await startSilentPeer();
+			mockRemoteRoomWithTwoMembers();
+			service = new XMPPServerService({ resolver: async () => [{ host: '127.0.0.1', port: peer.port }] });
+
+			try {
+				void service.started();
+				await waitFor(() => peer.connections.length === 1);
+				hasModule.mockResolvedValue(false);
+				await passLicenseCheck();
+				expect(service.isRunning()).toBe(true);
+
+				await passLicenseCheck();
+				expect(service.isRunning()).toBe(false);
+				expect(peer.connections).toHaveLength(1);
+			} finally {
+				peer.close();
+			}
 		});
 
 		it('keeps running when the license is back by the next check, as while Rocket.Chat restarts (configuration-and-lifecycle R15)', async () => {

@@ -12,7 +12,9 @@ Supersedes [ADR 0017](0017-reconfigure-restarts-the-listener-for-listener-settin
   what triggers a reconfiguration, how they are serialized, how a stop proceeds, and the
   fingerprint that decides between a restart and a soft update.
 - In addition, while the server runs, the service asks for the license every 30 seconds. Two
-  answers in a row without the module run a reconfiguration, which stops the server.
+  answers in a row without the module stop the server at once, then run a reconfiguration.
+  This stop does not wait for its turn among the reconfigurations, since one that is rejoining
+  remote rooms can take minutes.
 - For a minute after a `license.module` event the service also reads its whole configuration
   again, at growing intervals.
 - Only an explicit "no" counts. A license that cannot be read, because Rocket.Chat is down or
