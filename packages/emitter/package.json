@@ -32,7 +32,7 @@
 		"/dist"
 	],
 	"scripts": {
-		"build": "rollup -c",
+		"build": "rm -rf dist && rolldown -c && tsc -p tsconfig.build.json --emitDeclarationOnly",
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
@@ -44,11 +44,9 @@
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:~",
-		"@rollup/plugin-terser": "~1.0.2",
-		"@rollup/plugin-typescript": "~12.3.1",
 		"jest": "~30.5.2",
-		"rollup": "~4.62.5",
-		"typescript": "~5.9.3"
+		"rolldown": "~1.2.18",
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

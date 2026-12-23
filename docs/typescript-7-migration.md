@@ -14,7 +14,6 @@ supports TS7.
 | --- | --- |
 | `@rocket.chat/lint-config` | the ESLint plugins oxlint loads as JS plugins (jest, storybook, testing-library) import `@typescript-eslint/utils`, which links the JS compiler API. Typed linting itself runs on oxlint's TS7-based tsgolint. `installConfig.hoistingLimits: workspaces` nests the plugins beside the pinned TS. |
 | `@rocket.chat/message-parser` | webpack-cli loads `webpack.config.ts` through ts-node. |
-| `@rocket.chat/emitter`, `@rocket.chat/mp3-encoder`, `@rocket.chat/css-in-js`, `@rocket.chat/fuselage-hooks`, `@rocket.chat/styled` | `@rollup/plugin-typescript` links the JS compiler API. |
 
 ## Constraints to respect when migrating the rest
 
@@ -33,7 +32,7 @@ supports TS7.
 ## Follow-ups
 
 - Drop each pin as its tool ships TS7 (or a TS6-bridge) support:
-  `@typescript-eslint/utils` (in the oxlint JS plugins), `@rollup/plugin-typescript`, ts-node (→ Node native type
+  `@typescript-eslint/utils` (in the oxlint JS plugins), ts-node (→ Node native type
   stripping), typedoc.
 - Add a non-blocking TS7 typecheck job to track the remaining pinned packages,
   then promote it to a required check once they are all green.
