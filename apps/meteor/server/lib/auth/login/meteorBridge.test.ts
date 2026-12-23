@@ -1,7 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
 import type { ILoginAttempt, LoginConnection } from '@rocket.chat/accounts';
-import { loginHooks } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -18,6 +17,11 @@ const Accounts = {
 const findOneById = sinon.stub();
 const reportException = sinon.stub();
 
+const unloadAccounts = () =>
+	Object.keys(require.cache)
+		.filter((id) => id.includes('/packages/accounts/'))
+		.forEach((id) => delete require.cache[id]);
+
 const connection = { id: 'connection-id' } as LoginConnection;
 const makeAttempt = (): ILoginAttempt => ({
 	type: 'password',
@@ -29,6 +33,7 @@ const makeAttempt = (): ILoginAttempt => ({
 });
 
 describe('meteorBridge', () => {
+	let loginHooks: typeof import('@rocket.chat/accounts').loginHooks;
 	let validate: (attempt: ILoginAttempt) => Promise<boolean>;
 	let result: unknown;
 	let rejection: unknown;
@@ -37,6 +42,9 @@ describe('meteorBridge', () => {
 		mockModel('Users', { findOneById });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../error-handler/reportException', { exports: { reportException } });
+		unloadAccounts();
+		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state that lives outside the app, so the suite cache reset never clears it
+		({ loginHooks } = require('@rocket.chat/accounts'));
 		await import('./meteorBridge');
 		loginHooks.validateLoginAttempt(() => result);
 		loginHooks.validateLoginAttempt(() => {
@@ -48,7 +56,10 @@ describe('meteorBridge', () => {
 		[[validate]] = Accounts.validateLoginAttempt.args;
 	});
 
-	after(() => mock.restoreAll());
+	after(() => {
+		mock.restoreAll();
+		unloadAccounts();
+	});
 
 	it('allows an attempt every validator passes', async () => {
 		result = true;

@@ -210,4 +210,20 @@ describe('login hooks', () => {
 		expect(findOneById.calledOnceWithExactly('user-id')).to.be.true;
 		expect(onLogout.calledOnceWithExactly({ user: undefined, connection })).to.be.true;
 	});
+
+	it('keeps running callbacks when no error reporter was set', async () => {
+		delete require.cache[require.resolve('./loginHooks')];
+		// oxlint-disable-next-line typescript/no-require-imports -- the registry is module state, so each test loads a fresh copy
+		const unset: typeof import('./loginHooks') = require('./loginHooks');
+		const next = sinon.stub();
+		unset.loginHooks.onLogin(() => {
+			throw new Error('boom');
+		});
+		unset.loginHooks.onLogin(next);
+
+		await unset.runOnLogin(connection, makeAttempt());
+
+		expect(next.calledOnce).to.be.true;
+		expect(reportException.called).to.be.false;
+	});
 });
