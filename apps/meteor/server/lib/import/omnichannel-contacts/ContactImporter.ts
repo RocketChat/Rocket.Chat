@@ -15,7 +15,7 @@ export class ContactImporter extends Importer {
 	constructor(info: ImporterInfo, importRecord: IImport, converterOptions: ConverterOptions = {}) {
 		super(info, importRecord, converterOptions);
 
-		this.csvParser = parse;
+		this.csvParser = (csv) => parse(csv, { bom: true });
 	}
 
 	override async prepareUsingLocalFile(fullFilePath: string): Promise<ImporterProgress> {
