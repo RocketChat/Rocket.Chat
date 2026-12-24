@@ -166,6 +166,13 @@ describe('api', () => {
 			expect(sent.html).to.include('<p>&lt;b&gt;Ana&lt;/b&gt; /room?id=1&tab=info</p>');
 		});
 
+		it('should keep $$, $& and $` in a name when wrapping the HTML in the email body', async () => {
+			await Mailer.send({ ...email, html: '<p>[name]</p>', data: { name: 'Ana $$ $& $` Lee' } });
+
+			const sent = await deliveredEmail();
+			expect(sent.html).to.include('<p>Ana $$ $&amp; $` Lee</p>');
+		});
+
 		it('should build the text from the HTML when no text is given', async () => {
 			await Mailer.send({ ...email, html: '<p>Hello <b>[name]</b></p>', data: { name: 'Ana' } });
 
