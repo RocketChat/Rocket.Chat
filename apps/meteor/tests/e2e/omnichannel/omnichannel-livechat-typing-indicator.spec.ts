@@ -43,7 +43,7 @@ test.describe.serial('OC - Livechat - Typing indicator', () => {
 				message: 'Hello, I need help',
 				isOffline: false,
 			});
-			await poHomeOmnichannel.navbar.openChat(visitor.name);
+			await poHomeOmnichannel.openAssignedChat(visitor.name);
 			await expect(poHomeOmnichannel.content.lastUserMessage).toBeVisible();
 		});
 

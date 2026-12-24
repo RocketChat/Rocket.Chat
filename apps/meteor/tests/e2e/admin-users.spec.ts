@@ -41,18 +41,18 @@ test.describe('Admin > Users', () => {
 
 		await test.step('should not be visible in the Active tab', async () => {
 			await admin.getTabByName('Active').click();
-			await expect(admin.getUserRowByUsername(user.data.username)).not.toBeVisible();
+			await expect(admin.pageContent.getByRole('heading', { name: 'No active users', exact: true })).toBeVisible();
 		});
 
 		await test.step('should not be visible in the Deactivated tab', async () => {
 			await admin.getTabByName('Deactivated').click();
-			await expect(admin.getUserRowByUsername(user.data.username)).not.toBeVisible();
+			await expect(admin.pageContent.getByRole('heading', { name: 'No deactivated users', exact: true })).toBeVisible();
 		});
 
 		await test.step('should move from Pending to Active tab', async () => {
 			await admin.getTabByName('Pending').click();
 			await admin.activatePendingUser(user.data.username);
-			await expect(admin.getUserRowByUsername(user.data.username)).not.toBeVisible();
+			await expect(admin.pageContent.getByRole('heading', { name: 'No pending users', exact: true })).toBeVisible();
 			await admin.getTabByName('Active').click();
 			await expect(admin.getUserRowByUsername(user.data.username)).toBeVisible();
 		});
@@ -60,7 +60,7 @@ test.describe('Admin > Users', () => {
 		await test.step('should move from Active to Deactivated tab', async () => {
 			await admin.getTabByName('Active').click();
 			await admin.dispatchUserAction(user.data.username, 'Deactivate');
-			await expect(admin.getUserRowByUsername(user.data.username)).not.toBeVisible();
+			await expect(admin.pageContent.getByRole('heading', { name: 'No active users', exact: true })).toBeVisible();
 			await admin.getTabByName('Deactivated').click();
 			await expect(admin.getUserRowByUsername(user.data.username)).toBeVisible();
 		});

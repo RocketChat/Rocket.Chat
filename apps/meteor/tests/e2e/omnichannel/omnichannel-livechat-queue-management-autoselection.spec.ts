@@ -6,6 +6,7 @@ import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
 import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChat } from '../page-objects/omnichannel';
+import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect } from '../utils/test';
 
 const firstVisitor = createFakeVisitor();
@@ -23,7 +24,11 @@ test.describe('OC - Livechat - Queue Management', () => {
 
 	const waitingQueueMessage = 'This is a message from Waiting Queue';
 
+	preserveSettings(['Omnichannel_queue_delay_timeout', 'Livechat_maximum_chats_per_agent']);
+
 	test.beforeAll(async ({ api, browser }) => {
+		// Leave time for a queue cycle and delivery of each position update within the assertion window.
+		await expect(await api.post('/settings/Omnichannel_queue_delay_timeout', { value: 2 })).toBeOK();
 		await Promise.all([
 			api.post('/settings/Livechat_Routing_Method', { value: 'Auto_Selection' }),
 			api.post('/settings/Livechat_accept_chats_with_no_agents', { value: true }),
@@ -75,7 +80,7 @@ test.describe('OC - Livechat - Queue Management', () => {
 			await liveChatContext.close();
 		});
 
-		test('Update user position on Queue', async () => {
+		test('Update user position on Queue', async ({ api }) => {
 			await test.step('should start livechat session', async () => {
 				await poLiveChat.openAnyLiveChatAndSendMessage({
 					liveChatUser: firstVisitor,
@@ -105,6 +110,8 @@ test.describe('OC - Livechat - Queue Management', () => {
 			});
 
 			await test.step('should start the queue by making the agent available again', async () => {
+				// Keep the second visitor queued until they can see their new position.
+				await expect(await api.post('/settings/Livechat_maximum_chats_per_agent', { value: 1 })).toBeOK();
 				await poHomeOmnichannel.navbar.switchOmnichannelStatus('online');
 			});
 
@@ -117,6 +124,7 @@ test.describe('OC - Livechat - Queue Management', () => {
 			});
 
 			await test.step('secondary session should be taken by user1', async () => {
+				await expect(await api.post('/settings/Livechat_maximum_chats_per_agent', { value: 2 })).toBeOK();
 				await expect(poLiveChat2.queuePosition(1)).not.toBeVisible();
 			});
 		});

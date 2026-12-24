@@ -1,5 +1,3 @@
-import type { Page } from '@playwright/test';
-
 import { createFakeVisitor } from '../../mocks/data';
 import { IS_EE } from '../config/constants';
 import { createAuxContext } from '../fixtures/createAuxContext';
@@ -20,8 +18,6 @@ test.describe('OC - Forwarding to away departments (EE)', () => {
 	let poHomeOmnichannelOnlineAgent: HomeOmnichannel;
 	let poHomeOmnichannelAwayAgent: HomeOmnichannel;
 
-	let omnichannelPage: Page | undefined;
-
 	let manager: Awaited<ReturnType<typeof createManager>>;
 	let onlineAgent: Awaited<ReturnType<typeof createAgent>>;
 	let awayAgent: Awaited<ReturnType<typeof createAgent>>;
@@ -30,7 +26,7 @@ test.describe('OC - Forwarding to away departments (EE)', () => {
 	let conversation: Awaited<ReturnType<typeof createConversation>>;
 	let visitor: { name: string; email: string };
 
-	test.beforeAll(async ({ api }) => {
+	test.beforeAll(async ({ api, browser }) => {
 		[manager, onlineAgent, awayAgent, initialDepartment, forwardToOfflineDepartment] = await Promise.all([
 			createManager(api, 'user1'),
 			createAgent(api, 'user1'),
@@ -45,7 +41,7 @@ test.describe('OC - Forwarding to away departments (EE)', () => {
 		await expect(forwardToOfflineDepartment.response).toBeOK();
 
 		const responses = await Promise.all([
-			setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 300),
+			setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 1),
 			setSettingValueById(api, 'Omnichannel_enable_department_removal', true),
 			setSettingValueById(api, 'Livechat_enabled_when_agent_idle', false),
 			addAgentToDepartment(api, { department: initialDepartment.data, agentId: 'user1' }),
@@ -55,34 +51,29 @@ test.describe('OC - Forwarding to away departments (EE)', () => {
 		for (const response of responses) {
 			await expect(response).toBeOK();
 		}
+
+		// Keep the same idle agent connected while each manager starts with the normal idle limit.
+		const { page } = await createAuxContext(browser, Users.user2);
+		poHomeOmnichannelAwayAgent = new HomeOmnichannel(page);
+		await expect(poHomeOmnichannelAwayAgent.navbar.getUserStatusBadge('away')).toBeVisible();
+		await expect(await setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 300)).toBeOK();
 	});
 
-	test.beforeEach(async ({ page, browser, api }) => {
+	test.beforeEach(async ({ page }) => {
 		visitor = createFakeVisitor();
-		// Online Agent window opens with idleTimeLimit of 300 by default, therefore it will remain online
 		poHomeOmnichannelOnlineAgent = new HomeOmnichannel(page);
 		await poHomeOmnichannelOnlineAgent.goto();
-
-		await expect(await setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 1)).toBeOK();
-
-		// Away Agent window opens with idleTimeLimit of 1, therefore after a second it will turn away
-		({ page: omnichannelPage } = await createAuxContext(browser, Users.user2, '/', false));
-		poHomeOmnichannelAwayAgent = new HomeOmnichannel(omnichannelPage);
-		await poHomeOmnichannelAwayAgent.waitForHome();
 		await expect(poHomeOmnichannelAwayAgent.navbar.getUserStatusBadge('away')).toBeVisible();
 	});
 
 	test.afterEach(async ({ api }) => {
-		if (omnichannelPage) {
-			await omnichannelPage.context().close();
-		}
-
 		await expect(await setSettingValueById(api, 'Livechat_waiting_queue', false)).toBeOK();
-		await expect(await setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 300)).toBeOK();
 	});
 
 	test.afterAll(async ({ api }) => {
+		await poHomeOmnichannelAwayAgent?.page.close();
 		const responses = await Promise.all([
+			setSettingValueById(api, 'Accounts_Default_User_Preferences_idleTimeLimit', 300),
 			initialDepartment.delete(),
 			forwardToOfflineDepartment.delete(),
 			manager.delete(),

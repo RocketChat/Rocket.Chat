@@ -1,6 +1,6 @@
 import type { FrameLocator, Locator, Page } from '@playwright/test';
 
-import { expect } from '../utils/test';
+import { expect, waitForApp } from '../utils/test';
 
 abstract class Main {
 	protected abstract readonly page: Page;
@@ -15,10 +15,10 @@ abstract class Main {
 	 * on something else, e.g. a login iframe replacing the login form.
 	 */
 	async goto(url = '/home', until?: Locator): Promise<void> {
-		await this.page.goto(url);
+		await this.page.goto(url, { waitUntil: 'domcontentloaded' });
 
 		if (until) {
-			await expect(until).toBeVisible();
+			await waitForApp(until, 5000);
 			return;
 		}
 
@@ -26,7 +26,7 @@ abstract class Main {
 	}
 
 	waitForDisplay() {
-		return expect(this.root).toBeVisible();
+		return waitForApp(this.root, 5000);
 	}
 
 	waitForDismissal() {

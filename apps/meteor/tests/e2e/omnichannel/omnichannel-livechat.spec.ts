@@ -7,7 +7,7 @@ import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChat } from '../page-objects/omnichannel';
 import { setSettingValueById } from '../utils';
 import { createAgent } from '../utils/omnichannel/agents';
-import { test, expect } from '../utils/test';
+import { test, expect, useSerialPage } from '../utils/test';
 
 const firstVisitor = createFakeVisitor();
 
@@ -25,16 +25,16 @@ test.describe.serial('OC - Livechat', () => {
 		expect(statusCode).toBe(200);
 	});
 
+	useSerialPage(async (page) => {
+		poHomeOmnichannel = new HomeOmnichannel(page);
+
+		await poHomeOmnichannel.goto();
+	});
+
 	test.beforeAll(async ({ browser, api }) => {
 		({ page: livechatPage } = await createAuxContext(browser, Users.user1, '/livechat', false));
 
 		poLiveChat = new OmnichannelLiveChat(livechatPage, api);
-	});
-
-	test.beforeEach(async ({ page }) => {
-		poHomeOmnichannel = new HomeOmnichannel(page);
-
-		await poHomeOmnichannel.goto();
 	});
 
 	test.afterAll(async ({ api }) => {
@@ -43,7 +43,6 @@ test.describe.serial('OC - Livechat', () => {
 
 	test('OC - Livechat - Send message to online agent', async () => {
 		await test.step('expect message to be sent by livechat', async () => {
-			await poLiveChat.page.reload();
 			await poLiveChat.openAnyLiveChat();
 			await poLiveChat.sendMessage(firstVisitor, false);
 
@@ -54,15 +53,13 @@ test.describe.serial('OC - Livechat', () => {
 		});
 
 		await test.step('expect message to be received by agent', async () => {
-			await poHomeOmnichannel.navbar.openChat(firstVisitor.name);
+			await poHomeOmnichannel.openAssignedChat(firstVisitor.name);
 			await expect(poHomeOmnichannel.content.lastUserMessage).toBeVisible();
 			await expect(poHomeOmnichannel.content.lastUserMessage).toContainText('this_a_test_message_from_user');
 		});
 	});
 
 	test('OC - Livechat - Send message to livechat customer', async () => {
-		await poHomeOmnichannel.navbar.openChat(firstVisitor.name);
-
 		await test.step('expect message to be sent by agent', async () => {
 			await poHomeOmnichannel.content.sendMessage('this_a_test_message_from_agent');
 			await expect(poLiveChat.page.locator('div >> text="this_a_test_message_from_agent"')).toBeVisible();
@@ -101,8 +98,6 @@ test.describe.serial('OC - Livechat', () => {
 	});
 
 	test('OC - Livechat - Close livechat conversation', async () => {
-		await poHomeOmnichannel.navbar.openChat(firstVisitor.name);
-
 		await test.step('expect livechat conversation to be closed by agent', async () => {
 			await poHomeOmnichannel.quickActionsRoomToolbar.closeChat({ comment: 'this_is_a_test_comment' });
 		});
@@ -154,7 +149,7 @@ test.describe.serial('OC - Livechat - Visitors closing the room is disabled', ()
 	});
 
 	test('OC - Livechat - Close chat disabled, agents can close', async () => {
-		await poHomeOmnichannel.navbar.openChat(firstVisitor.name);
+		await poHomeOmnichannel.openAssignedChat(firstVisitor.name);
 
 		await test.step('expect livechat conversation to be closed by agent', async () => {
 			await poHomeOmnichannel.quickActionsRoomToolbar.closeChat({ comment: 'this_is_a_test_comment' });
@@ -203,7 +198,7 @@ test.describe.serial('OC - Livechat - Resub after close room', () => {
 		});
 
 		await test.step('expect message to be received by agent', async () => {
-			await poHomeOmnichannel.navbar.openChat(secondVisitor.name);
+			await poHomeOmnichannel.openAssignedChat(secondVisitor.name);
 			await expect(poHomeOmnichannel.content.lastUserMessage).toBeVisible();
 			await expect(poHomeOmnichannel.content.lastUserMessage).toContainText('this_a_test_message_from_user');
 		});
@@ -250,7 +245,7 @@ test.describe('OC - Livechat - Resume chat after closing', () => {
 		});
 
 		await test.step('expect message to be received by agent', async () => {
-			await poHomeOmnichannel.navbar.openChat(firstVisitor.name);
+			await poHomeOmnichannel.openAssignedChat(firstVisitor.name);
 			await expect(poHomeOmnichannel.content.lastUserMessage).toBeVisible();
 			await expect(poHomeOmnichannel.content.lastUserMessage).toContainText('this_a_test_message_from_user');
 		});
@@ -265,11 +260,12 @@ test.describe('OC - Livechat - Resume chat after closing', () => {
 test.describe('OC - Livechat - Close chat using widget', () => {
 	let poLiveChat: OmnichannelLiveChat;
 	let agent: Awaited<ReturnType<typeof createAgent>>;
+	let agentPage: Page;
 
 	test.beforeAll(async ({ api, browser }) => {
 		agent = await createAgent(api, 'user1');
 
-		await createAuxContext(browser, Users.user1, '/', true);
+		({ page: agentPage } = await createAuxContext(browser, Users.user1));
 	});
 
 	test.beforeEach(async ({ page, api }) => {
@@ -279,7 +275,7 @@ test.describe('OC - Livechat - Close chat using widget', () => {
 	});
 
 	test.afterAll(async () => {
-		await agent.delete();
+		await Promise.all([agent.delete(), agentPage.close()]);
 	});
 
 	test('OC - Livechat - Close Chat', async () => {

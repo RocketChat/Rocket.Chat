@@ -3,7 +3,7 @@ import type { Route } from '@playwright/test';
 import { IS_EE } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { OmnichannelReports } from '../page-objects/omnichannel';
-import { test, expect } from '../utils/test';
+import { test, expect, useSerialPage } from '../utils/test';
 
 const ENDPOINTS = {
 	BY_STATUS: /\/v1\/livechat\/analytics\/dashboards\/conversations-by-status/,
@@ -28,12 +28,13 @@ test.describe.serial('Omnichannel Reports', () => {
 		await expect(requests.every((request) => request.status() === 200)).toBe(true);
 	});
 
-	test.beforeEach(async ({ page }) => {
+	useSerialPage(async (page) => {
 		poReports = new OmnichannelReports(page);
+		await poReports.goto();
 	});
 
-	test.beforeEach(async () => {
-		await poReports.goto();
+	test.afterEach(async ({ page }) => {
+		await page.unrouteAll({ behavior: 'wait' });
 	});
 
 	test.afterAll(async ({ api }) => {

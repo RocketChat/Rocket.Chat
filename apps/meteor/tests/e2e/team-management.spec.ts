@@ -4,7 +4,7 @@ import { Users } from './fixtures/userStates';
 import { HomeTeam } from './page-objects';
 import { CreateNewTeamModal, CreateNewChannelModal } from './page-objects/fragments/modals';
 import { createTargetChannel, deleteTeam, isChannelMember, updatePermissions } from './utils';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
@@ -91,145 +91,88 @@ test.describe.serial('teams-management', () => {
 		newChannelModal = new CreateNewChannelModal(page);
 	});
 
-	test('create a private team, reply in a thread and make the team read-only', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeam private', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeam, {
-				private: true,
-				members: ['user1'],
+	test.describe(() => {
+		useSerialPage((page) => new HomeTeam(page).goto());
+
+		test('create a private team, reply in a thread and make the team read-only', async ({ page }) => {
+			await test.step('should create targetTeam private', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeam, {
+					private: true,
+					members: ['user1'],
+				});
+
+				await expect(page).toHaveURL(`/group/${targetTeam}`);
+				await poHomeTeam.toastMessage.dismissToast();
 			});
 
-			await expect(page).toHaveURL(`/group/${targetTeam}`);
-			await poHomeTeam.toastMessage.dismissToast();
-		});
-
-		await test.step('should send hello in the targetTeam and reply in a thread', async () => {
-			await poHomeTeam.content.sendMessage('hello');
-			await poHomeTeam.content.openReplyInThread();
-			await poHomeTeam.threadComposer.inputMessage.type('any-reply-message');
-			await page.keyboard.press('Enter');
-			await expect(poHomeTeam.content.lastUserThreadMessage).toHaveText('any-reply-message');
-			await poHomeTeam.btnContextualbarClose.click();
-		});
-
-		await test.step('should set targetTeam as readonly', async () => {
-			await poHomeTeam.headerToolbar.openTeamInfo();
-			await poHomeTeam.tabs.room.btnEdit.click();
-			await poHomeTeam.tabs.editRoom.advancedSettingsAccordion.click();
-			await poHomeTeam.tabs.editRoom.checkboxReadOnly.click();
-			await poHomeTeam.tabs.editRoom.btnSave.click();
-
-			await expect(poHomeTeam.content.getSystemMessageByText('set room to read-only')).toBeVisible();
-		});
-	});
-
-	test('create a public team, remove a member and delete the team', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeamNonPrivate non private', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeamNonPrivate, {
-				private: false,
-				members: ['user1'],
+			await test.step('should send hello in the targetTeam and reply in a thread', async () => {
+				await poHomeTeam.content.sendMessage('hello');
+				await poHomeTeam.content.openReplyInThread();
+				await poHomeTeam.threadComposer.inputMessage.fill('any-reply-message');
+				await page.keyboard.press('Enter');
+				await expect(poHomeTeam.content.lastUserThreadMessage).toHaveText('any-reply-message');
+				await poHomeTeam.btnContextualbarClose.click();
 			});
 
-			await expect(page).toHaveURL(`/channel/${targetTeamNonPrivate}`);
-			await poHomeTeam.toastMessage.dismissToast();
+			await test.step('should set targetTeam as readonly', async () => {
+				await poHomeTeam.headerToolbar.openTeamInfo();
+				await poHomeTeam.tabs.room.btnEdit.click();
+				await poHomeTeam.tabs.editRoom.advancedSettingsAccordion.click();
+				await poHomeTeam.tabs.editRoom.checkboxReadOnly.click();
+				await poHomeTeam.tabs.editRoom.btnSave.click();
+
+				await expect(poHomeTeam.content.getSystemMessageByText('set room to read-only')).toBeVisible();
+			});
 		});
 
-		await test.step('should remove user1 from targetTeamNonPrivate', async () => {
-			await poHomeTeam.headerToolbar.openMoreOptions();
-			await poHomeTeam.headerToolbar.openTeamMembers();
-			await poHomeTeam.tabs.members.showAllUsers();
-			await poHomeTeam.tabs.members.openMemberOptionMoreActions('user1');
-			await poHomeTeam.tabs.members.getMenuItemAction('Remove from team').click();
-			await poHomeTeam.tabs.members.confirmRemoveUser();
-			await poHomeTeam.toastMessage.dismissToast();
-			await expect(poHomeTeam.tabs.members.memberOption('user1')).not.toBeVisible();
-		});
+		test('create a public team, remove a member and delete the team', async ({ page }) => {
+			await test.step('should create targetTeamNonPrivate non private', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeamNonPrivate, {
+					private: false,
+					members: ['user1'],
+				});
 
-		await test.step('should delete targetTeamNonPrivate', async () => {
-			await poHomeTeam.headerToolbar.openTeamInfo();
-			await poHomeTeam.tabs.room.deleteTeam();
-
-			await poHomeTeam.navbar.typeSearch(targetTeamNonPrivate);
-			await expect(poHomeTeam.navbar.getSearchRoomByName(targetTeamNonPrivate)).not.toBeVisible();
-		});
-	});
-
-	test('create a read-only team and reject a duplicate team name', async ({ page }) => {
-		await poHomeTeam.goto();
-		await test.step('should create targetTeamReadOnly readonly', async () => {
-			await poHomeTeam.navbar.createNew('Team', targetTeamReadOnly, {
-				readOnly: true,
-				members: ['user1'],
+				await expect(page).toHaveURL(`/channel/${targetTeamNonPrivate}`);
+				await poHomeTeam.toastMessage.dismissToast();
 			});
 
-			await expect(page).toHaveURL(`/group/${targetTeamReadOnly}`);
-			await expect(poHomeTeam.composer.readOnlyFooter).toBeVisible();
+			await test.step('should remove user1 from targetTeamNonPrivate', async () => {
+				await poHomeTeam.headerToolbar.openMoreOptions();
+				await poHomeTeam.headerToolbar.openTeamMembers();
+				await poHomeTeam.tabs.members.showAllUsers();
+				await poHomeTeam.tabs.members.openMemberOptionMoreActions('user1');
+				await poHomeTeam.tabs.members.getMenuItemAction('Remove from team').click();
+				await poHomeTeam.tabs.members.confirmRemoveUser();
+				await poHomeTeam.toastMessage.dismissToast();
+				await expect(poHomeTeam.tabs.members.memberOption('user1')).not.toBeVisible();
+			});
+
+			await test.step('should delete targetTeamNonPrivate', async () => {
+				await poHomeTeam.headerToolbar.openTeamInfo();
+				await poHomeTeam.tabs.room.deleteTeam();
+
+				await poHomeTeam.navbar.typeSearch(targetTeamNonPrivate);
+				await expect(poHomeTeam.navbar.getSearchRoomByName(targetTeamNonPrivate)).not.toBeVisible();
+				await page.keyboard.press('Escape');
+			});
 		});
 
-		await test.step('should throw validation error if team name already exists', async () => {
-			newTeamModal = new CreateNewTeamModal(page);
-			await poHomeTeam.navbar.createNew('Team', targetTeam);
-			await expect(newTeamModal.inputName).toHaveAttribute('aria-invalid', 'true');
-		});
-	});
+		test('create a read-only team and reject a duplicate team name', async ({ page }) => {
+			await test.step('should create targetTeamReadOnly readonly', async () => {
+				await poHomeTeam.navbar.createNew('Team', targetTeamReadOnly, {
+					readOnly: true,
+					members: ['user1'],
+				});
 
-	test('cannot move or create rooms without the corresponding permissions', async ({ api }) => {
-		await updatePermissions(api, [
-			{ _id: 'move-room-to-team', roles: ['moderator'] },
-			{ _id: 'create-team-channel', roles: ['moderator'] },
-			{ _id: 'create-team-group', roles: ['moderator'] },
-		]);
-		await poHomeTeam.gotoGroup(targetTeam);
-		await poHomeTeam.headerToolbar.openTeamChannels();
-		await expect(poHomeTeam.tabs.channels.btnAddExisting).not.toBeVisible();
-		await expect(poHomeTeam.tabs.channels.btnCreateNew).not.toBeVisible();
-	});
+				await expect(page).toHaveURL(`/group/${targetTeamReadOnly}`);
+				await expect(poHomeTeam.composer.readOnlyFooter).toBeVisible();
+			});
 
-	test.describe('with create-team-channel permission only', () => {
-		test.beforeAll(async ({ api }) => {
-			await updatePermissions(api, [
-				{ _id: 'create-team-channel', roles: ['admin'] },
-				{ _id: 'create-team-group', roles: ['moderator'] },
-			]);
-		});
-
-		test('should allow creating a channel in a team if user has the create-team-channel permission, but not the create-team-group permission', async () => {
-			await poHomeTeam.gotoGroup(targetTeam);
-			await poHomeTeam.headerToolbar.openTeamChannels();
-			await expect(poHomeTeam.tabs.channels.btnCreateNew).toBeVisible();
-			await poHomeTeam.tabs.channels.btnCreateNew.click();
-
-			await newChannelModal.inputName.fill(targetChannelNameInTeam);
-			await expect(newChannelModal.checkboxPrivate).not.toBeChecked();
-			await expect(newChannelModal.checkboxPrivate).toBeDisabled();
-			await newChannelModal.btnCreate.click();
-
-			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetChannelNameInTeam);
-		});
-	});
-
-	test.describe('with create-team-group permission only', () => {
-		test.beforeAll(async ({ api }) => {
-			await updatePermissions(api, [
-				{ _id: 'create-team-group', roles: ['admin'] },
-				{ _id: 'create-team-channel', roles: ['moderator'] },
-			]);
-		});
-
-		test('should allow creating a group in a team if user has the create-team-group permission, but not the create-team-channel permission', async () => {
-			await poHomeTeam.gotoGroup(targetTeam);
-			await poHomeTeam.headerToolbar.openTeamChannels();
-			await expect(poHomeTeam.tabs.channels.btnCreateNew).toBeVisible();
-			await poHomeTeam.tabs.channels.btnCreateNew.click();
-
-			await newChannelModal.inputName.fill(targetGroupNameInTeam);
-			const { checkboxPrivate } = newChannelModal;
-			await expect(checkboxPrivate).toBeChecked();
-			await expect(checkboxPrivate).toBeDisabled();
-			await newChannelModal.btnCreate.click();
-
-			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetGroupNameInTeam);
+			await test.step('should throw validation error if team name already exists', async () => {
+				newTeamModal = new CreateNewTeamModal(page);
+				await poHomeTeam.navbar.createNew('Team', targetTeam);
+				await expect(newTeamModal.inputName).toHaveAttribute('aria-invalid', 'true');
+			});
 		});
 	});
 
@@ -238,28 +181,97 @@ test.describe.serial('teams-management', () => {
 		{ type: 'public channel', name: targetChannelNameInTeam, permission: 'delete-team-channel', otherPermission: 'delete-team-group' },
 	];
 
-	test('can move a channel into a team but cannot remove rooms without remove-team-channel permission', async ({ api, page }) => {
-		await updatePermissions(api, [
-			{ _id: 'move-room-to-team', roles: ['owner'] },
-			{ _id: 'remove-team-channel', roles: ['moderator'] },
-		]);
-		await poHomeTeam.gotoGroup(targetTeam);
-		await poHomeTeam.headerToolbar.openTeamChannels();
+	test.describe(() => {
+		test.beforeAll(async ({ api }) => {
+			await updatePermissions(api, [
+				{ _id: 'move-room-to-team', roles: ['moderator'] },
+				{ _id: 'create-team-channel', roles: ['moderator'] },
+				{ _id: 'create-team-group', roles: ['moderator'] },
+			]);
+		});
+		useSerialPage(async (page) => {
+			const team = new HomeTeam(page);
+			await team.gotoGroup(targetTeam);
+			await team.headerToolbar.openTeamChannels();
+		});
 
-		const { channels } = poHomeTeam.tabs;
-		await channels.addExistingChannel(targetChannel);
-		await expect(channels.channelsList).toContainText(targetChannel);
+		test('cannot move or create rooms without the corresponding permissions', async () => {
+			await poHomeTeam.tabs.channels.waitForDisplay();
+			await expect(poHomeTeam.tabs.channels.btnAddExisting).not.toBeVisible();
+			await expect(poHomeTeam.tabs.channels.btnCreateNew).not.toBeVisible();
+		});
 
-		for (const { type, name } of teamRooms) {
-			await test.step(`check the ${type} menu`, async () => {
-				await channels.openChannelOptionMoreActions(name);
-				const menu = page.getByRole('menu', { exact: true });
-				await expect(menu).toBeVisible();
-				await expect(menu.getByRole('menuitem', { name: 'Remove from team' })).not.toBeVisible();
-				await page.keyboard.press('Escape');
-				await expect(menu).toBeHidden();
+		test.describe('with create-team-channel permission only', () => {
+			test.beforeAll(async ({ api }) => {
+				await updatePermissions(api, [
+					{ _id: 'create-team-channel', roles: ['admin'] },
+					{ _id: 'create-team-group', roles: ['moderator'] },
+				]);
 			});
-		}
+
+			test('should allow creating a channel in a team if user has the create-team-channel permission, but not the create-team-group permission', async ({
+				api,
+			}) => {
+				await expect(poHomeTeam.tabs.channels.btnCreateNew).toBeVisible();
+				await poHomeTeam.tabs.channels.btnCreateNew.click();
+
+				await newChannelModal.inputName.fill(targetChannelNameInTeam);
+				await expect(newChannelModal.checkboxPrivate).not.toBeChecked();
+				await expect(newChannelModal.checkboxPrivate).toBeDisabled();
+				await newChannelModal.btnCreate.click();
+
+				await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetChannelNameInTeam);
+				await updatePermissions(api, [{ _id: 'create-team-channel', roles: ['moderator'] }]);
+				await expect(poHomeTeam.tabs.channels.btnCreateNew).toBeHidden();
+			});
+		});
+
+		test.describe('with create-team-group permission only', () => {
+			test.beforeAll(async ({ api }) => {
+				await updatePermissions(api, [
+					{ _id: 'create-team-group', roles: ['admin'] },
+					{ _id: 'create-team-channel', roles: ['moderator'] },
+				]);
+			});
+
+			test('should allow creating a group in a team if user has the create-team-group permission, but not the create-team-channel permission', async () => {
+				await expect(poHomeTeam.tabs.channels.btnCreateNew).toBeVisible();
+				await poHomeTeam.tabs.channels.btnCreateNew.click();
+
+				await newChannelModal.inputName.fill(targetGroupNameInTeam);
+				const { checkboxPrivate } = newChannelModal;
+				await expect(checkboxPrivate).toBeChecked();
+				await expect(checkboxPrivate).toBeDisabled();
+				await newChannelModal.btnCreate.click();
+
+				await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetGroupNameInTeam);
+			});
+		});
+
+		test('can move a channel into a team but cannot remove rooms without remove-team-channel permission', async ({ api, page }) => {
+			await updatePermissions(api, [
+				{ _id: 'move-room-to-team', roles: ['owner'] },
+				{ _id: 'remove-team-channel', roles: ['moderator'] },
+			]);
+			await poHomeTeam.gotoGroup(targetTeam);
+			await poHomeTeam.headerToolbar.openTeamChannels();
+
+			const { channels } = poHomeTeam.tabs;
+			await expect(channels.btnAddExisting).toBeVisible();
+			await channels.addExistingChannel(targetChannel);
+			await expect(channels.channelsList).toContainText(targetChannel);
+
+			for (const { type, name } of teamRooms) {
+				await test.step(`check the ${type} menu`, async () => {
+					await channels.openChannelOptionMoreActions(name);
+					const menu = page.getByRole('menu', { exact: true });
+					await expect(menu).toBeVisible();
+					await expect(menu.getByRole('menuitem', { name: 'Remove from team' })).not.toBeVisible();
+					await page.keyboard.press('Escape');
+					await expect(menu).toBeHidden();
+				});
+			}
+		});
 	});
 
 	test('can remove rooms but cannot delete them without the corresponding delete permission', async ({ api, page }) => {
@@ -297,11 +309,13 @@ test.describe.serial('teams-management', () => {
 
 	teamRooms.forEach(({ type, name, permission, otherPermission }) => {
 		test(`can delete a ${type} with ${permission}`, async ({ api, page }) => {
-			await updatePermissions(api, [
-				{ _id: permission, roles: ['owner'] },
-				{ _id: otherPermission, roles: ['moderator'] },
+			const [info] = await Promise.all([
+				api.get('/rooms.info', { roomName: name }),
+				updatePermissions(api, [
+					{ _id: permission, roles: ['owner'] },
+					{ _id: otherPermission, roles: ['moderator'] },
+				]),
 			]);
-			const info = await api.get('/rooms.info', { roomName: name });
 			await expect(info).toBeOK();
 			const { room } = await info.json();
 			await expect(await api.post('/teams.addRooms', { teamName: targetTeam, rooms: [room._id] })).toBeOK();
@@ -316,8 +330,10 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.tabs.channels.confirmDeleteRoom();
 			await poHomeTeam.toastMessage.dismissToast();
 
-			await poHomeTeam.navbar.openChat(targetTeam);
+			await poHomeTeam.sidebar.getFilterItemByName(targetTeam).click();
+			await poHomeTeam.content.waitForChannel();
 			await poHomeTeam.headerToolbar.openTeamChannels();
+			await expect(poHomeTeam.tabs.channels.channelsList).toContainText(targetChannel);
 			await expect(poHomeTeam.tabs.channels.channelsList).not.toContainText(name);
 		});
 	});
@@ -326,7 +342,10 @@ test.describe.serial('teams-management', () => {
 		await updatePermissions(api, [{ _id: 'remove-team-channel', roles: ['owner'] }]);
 		const user1Page = await browser.newPage({ storageState: Users.user1.state });
 		const user1Channel = new HomeTeam(user1Page);
-		await Promise.all([user1Channel.gotoGroup(targetTeam), poHomeTeam.gotoGroup(targetTeam)]);
+		await Promise.all([
+			user1Channel.gotoGroup(targetTeam).then(() => user1Channel.headerToolbar.openTeamInfo()),
+			poHomeTeam.gotoGroup(targetTeam),
+		]);
 
 		await test.step('remove the last channel from the team', async () => {
 			await poHomeTeam.headerToolbar.openTeamChannels();
@@ -337,7 +356,6 @@ test.describe.serial('teams-management', () => {
 			await poHomeTeam.toastMessage.dismissToast('error');
 		});
 
-		await user1Channel.headerToolbar.openTeamInfo();
 		await user1Channel.tabs.room.leaveRoom();
 		await user1Page.close();
 		await poHomeTeam.headerToolbar.openMoreOptions();
@@ -380,10 +398,13 @@ test.describe('teams-management-remove-member-channel-selection', () => {
 	});
 
 	test('should load the channel selection modal when removing a member that belongs to team channels', async ({ api }) => {
-		expect(await isChannelMember(api, selectedChannel, 'user1')).toBe(true);
-		expect(await isChannelMember(api, unselectedChannel, 'user1')).toBe(true);
-
-		await poHomeTeam.gotoGroup(targetTeamWithChannels);
+		const [selected, unselected] = await Promise.all([
+			isChannelMember(api, selectedChannel, 'user1'),
+			isChannelMember(api, unselectedChannel, 'user1'),
+			poHomeTeam.gotoGroup(targetTeamWithChannels),
+		]);
+		expect(selected).toBe(true);
+		expect(unselected).toBe(true);
 		await poHomeTeam.headerToolbar.openMoreOptions();
 		await poHomeTeam.headerToolbar.openTeamMembers();
 		await poHomeTeam.tabs.members.showAllUsers();

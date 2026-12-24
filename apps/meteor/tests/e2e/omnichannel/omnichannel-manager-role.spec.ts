@@ -1,5 +1,4 @@
 import { faker } from '@faker-js/faker';
-import type { Page } from '@playwright/test';
 
 import { IS_EE } from '../config/constants';
 import { Users } from '../fixtures/userStates';
@@ -25,7 +24,6 @@ test.describe('OC - Manager Role', () => {
 	let departments: Awaited<ReturnType<typeof createDepartment>>[];
 	let conversations: Awaited<ReturnType<typeof createConversation>>[];
 	let agents: Awaited<ReturnType<typeof createAgent>>[];
-	let poOmnichannel: HomeOmnichannel;
 
 	let manager: Awaited<ReturnType<typeof createManager>>;
 
@@ -97,12 +95,10 @@ test.describe('OC - Manager Role', () => {
 		await setSettingValueById(api, 'Omnichannel_enable_department_removal', false);
 	});
 
-	test.beforeEach(async ({ page }: { page: Page }) => {
-		poOmnichannel = new HomeOmnichannel(page);
+	test('OC - Manager Role - Basic permissions', async ({ page }) => {
+		const poOmnichannel = new HomeOmnichannel(page);
 		await poOmnichannel.chats.goto();
-	});
 
-	test('OC - Manager Role - Basic permissions', async () => {
 		await test.step('expect agent to not have access to omnichannel administration', async () => {
 			await expect(poOmnichannel.omnisidenav.getSidebarLinkByName('Contact center')).toBeVisible();
 			await expect(poOmnichannel.omnisidenav.getSidebarLinkByName('Analytics')).toBeVisible();
@@ -115,7 +111,10 @@ test.describe('OC - Manager Role', () => {
 		});
 	});
 
-	test('OC - Manager Role - Contact Center', async () => {
+	test('OC - Manager Role - Contact Center', async ({ page }) => {
+		const poOmnichannel = new HomeOmnichannel(page);
+		await poOmnichannel.chats.goto();
+
 		await test.step('expect to be able to view all chats', async () => {
 			await expect(poOmnichannel.chats.table.findRowByName(ROOM_A)).toBeVisible();
 			await expect(poOmnichannel.chats.table.findRowByName(ROOM_B)).toBeVisible();
