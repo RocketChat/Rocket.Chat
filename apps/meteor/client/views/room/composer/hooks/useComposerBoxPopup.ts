@@ -303,15 +303,18 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 	};
 };
 
+export const showsPreviewList = (items: UseQueryResult<unknown[]>[]) =>
+	items.some((item) => (item.isLoading && item.fetchStatus !== 'idle') || (item.isSuccess && item.data.length > 0));
+
 /**
  * The listbox the message field controls while a composer popup shows one.
  */
 export const getComposerPopupListboxId = (
-	popup: Pick<ReturnType<typeof useComposerBoxPopup>, 'option' | 'suspended' | 'listboxId'>,
+	popup: Pick<ReturnType<typeof useComposerBoxPopup>, 'option' | 'suspended' | 'listboxId' | 'items'>,
 	showsList?: boolean,
 ) => {
 	if (popup.option?.preview && !popup.suspended) {
-		return `${popup.listboxId}-preview`;
+		return popup.items && showsPreviewList(popup.items) ? `${popup.listboxId}-preview` : undefined;
 	}
 
 	if (popup.option && showsList) {
