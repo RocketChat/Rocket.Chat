@@ -551,8 +551,7 @@ describe('miscellaneous', () => {
 			const res = await request
 				.get(api('spotlight'))
 				.query({
-					// Use a non-exact (prefix) query so the regex search path runs; the exact-username
-					// match branch in Spotlight.searchUsers does not honor the usernames exclusion list.
+					// Use a prefix query to exercise the regex search path.
 					query: adminUsername.slice(0, -2),
 					usernames: adminUsername,
 				})
@@ -563,6 +562,27 @@ describe('miscellaneous', () => {
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.property('users').and.to.be.an('array');
 			expect(res.body.users.map((u: { username: string }) => u.username)).to.not.include(adminUsername);
+		});
+
+		it('should exclude exact usernames from insider and outsider searches regardless of case', async () => {
+			for (const rid of [testChannel._id, undefined]) {
+				const search = (usernames?: string) =>
+					request
+						.get(api('spotlight'))
+						.query({ query: `@${user.username}`, ...(rid && { rid }), ...(usernames && { usernames }) })
+						.set(credentials)
+						.expect('Content-Type', 'application/json')
+						.expect(200);
+
+				const baseline = await search();
+				expect(baseline.body.users.map((result: { username: string }) => result.username)).to.include(user.username);
+
+				for (const excluded of [user.username, user.username.toUpperCase()]) {
+					const res = await search(excluded);
+					expect(res.body).to.have.property('success', true);
+					expect(res.body.users.map((result: { username: string }) => result.username)).to.not.include(user.username);
+				}
+			}
 		});
 		describe('anonymous (unauthenticated) requests', () => {
 			after(() => updateSetting('Accounts_AllowAnonymousRead', false));
