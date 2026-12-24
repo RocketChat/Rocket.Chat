@@ -178,7 +178,7 @@ export class AgendaCronJobs {
 
 	public async removeByNamePattern(pattern: RegExp): Promise<void> {
 		if (!this.scheduler) {
-			this.reservedJobs = this.reservedJobs.filter(({ name }) => !pattern.test(name));
+			this.reservedJobs = this.reservedJobs.filter(({ name }) => name.search(pattern) === -1);
 			return;
 		}
 
