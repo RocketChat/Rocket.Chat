@@ -10004,7 +10004,7 @@ __metadata:
     jest: "npm:~30.5.2"
     mem: "npm:^8.1.1"
     mongodb: "npm:6.16.0"
-    mongodb-memory-server: "npm:^10.2.3"
+    mongodb-memory-server-core: "npm:^10.2.3"
     p-limit: "npm:3.1.0"
     typescript: "npm:~7.0.2"
   languageName: unknown
@@ -31559,7 +31559,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mongodb-memory-server-core@npm:10.4.3, mongodb-memory-server-core@npm:^10.2.3":
+"mongodb-memory-server-core@npm:^10.2.3":
   version: 10.4.3
   resolution: "mongodb-memory-server-core@npm:10.4.3"
   dependencies:
@@ -31576,16 +31576,6 @@ __metadata:
     tslib: "npm:^2.8.1"
     yauzl: "npm:^3.2.0"
   checksum: 10/23f918435779bd042d25959bee52519b20d7b59063c9d2304864690b9bd595575e4ab1432411144fb6f3e919821699f264ae471aba545739d2e7bed4ababd530
-  languageName: node
-  linkType: hard
-
-"mongodb-memory-server@npm:^10.2.3":
-  version: 10.4.3
-  resolution: "mongodb-memory-server@npm:10.4.3"
-  dependencies:
-    mongodb-memory-server-core: "npm:10.4.3"
-    tslib: "npm:^2.8.1"
-  checksum: 10/6c21bc36485233fa9d0fcd0b8f083c8f379f298822de89fff35d5c5a556db07d9cf85bc095990ad4454eb2b60db1c701198cb64550b4a1f52f25a0e8c4d55203
   languageName: node
   linkType: hard
 

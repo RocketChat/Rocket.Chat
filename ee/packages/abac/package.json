@@ -39,7 +39,7 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/node": "~26.6.12",
 		"jest": "~30.5.2",
-		"mongodb-memory-server": "^10.2.3",
+		"mongodb-memory-server-core": "^10.2.3",
 		"typescript": "~7.0.2"
 	}
 }
