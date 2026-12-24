@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
-import { DeviceContext } from '../DeviceContext';
-import { useMediaDeviceMicrophonePermission } from './useMediaDevicePermission';
+import { DeviceContext } from '../DeviceContext.js';
+import { useMediaDeviceMicrophonePermission } from './useMediaDevicePermission.js';
 
 const states = [
 	{ expectedState: 'granted', state: 'granted', requestDevice: 'function' },

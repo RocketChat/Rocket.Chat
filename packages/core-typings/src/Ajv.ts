@@ -1,39 +1,39 @@
 import * as UiKit from '@rocket.chat/ui-kit';
 import * as z from 'zod';
 
-import { IBannerSchema } from './IBanner';
-import { ICalendarEventSchema } from './ICalendarEvent';
-import { CallHistoryItemSchema, CallHistoryItemStateSchema } from './ICallHistoryItem';
+import { IBannerSchema } from './IBanner.js';
+import { ICalendarEventSchema } from './ICalendarEvent.js';
+import { CallHistoryItemSchema, CallHistoryItemStateSchema } from './ICallHistoryItem.js';
 import {
 	CloudConfirmationPollDataPendingSchema,
 	CloudConfirmationPollDataSuccessSchema,
 	CloudRegistrationIntentDataSchema,
 	CloudRegistrationStatusSchema,
-} from './ICloud';
-import { IContactPublicSchema } from './IContact';
-import { ICustomSoundSchema } from './ICustomSound';
-import { ICustomUserStatusSchema } from './ICustomUserStatus';
-import { IEmailInboxSchema } from './IEmailInbox';
-import { IEmojiCustomSchema } from './IEmojiCustom';
-import { IIncomingIntegrationSchema, IOutgoingIntegrationSchema } from './IIntegration';
-import { IIntegrationHistorySchema } from './IIntegrationHistory';
-import { IInviteSchema } from './IInvite';
-import { IMeApiUserSchema } from './IMeApiUser';
-import * as MessageSchemas from './IMessage';
-import { IMessageSchema } from './IMessage/IMessage';
-import * as MarkdownSchemas from './IMessage/RootSchema';
-import { IModerationAuditSchema, IModerationReportSchema } from './IModerationReport';
-import { IImportSchema } from './import/IImport';
-import { IOAuthAppsSchema } from './IOAuthApps';
-import { IPermissionSchema } from './IPermission';
-import { IReadReceiptWithUserSchema } from './IReadReceipt';
-import { IRoleSchema } from './IRole';
-import { IDirectoryChannelResultSchema, IRoomAdminSchema, IRoomSchema } from './IRoom';
-import { DeviceManagementPopulatedSessionSchema, DeviceManagementSessionSchema } from './ISession';
-import { ISubscriptionSchema } from './ISubscription';
-import { ITeamSchema } from './ITeam';
-import { IUploadWithUserSchema } from './IUpload';
-import { IDirectoryUserResultSchema, IUserSchema } from './IUser';
+} from './ICloud.js';
+import { IContactPublicSchema } from './IContact.js';
+import { ICustomSoundSchema } from './ICustomSound.js';
+import { ICustomUserStatusSchema } from './ICustomUserStatus.js';
+import { IEmailInboxSchema } from './IEmailInbox.js';
+import { IEmojiCustomSchema } from './IEmojiCustom.js';
+import { IIncomingIntegrationSchema, IOutgoingIntegrationSchema } from './IIntegration.js';
+import { IIntegrationHistorySchema } from './IIntegrationHistory.js';
+import { IInviteSchema } from './IInvite.js';
+import { IMeApiUserSchema } from './IMeApiUser.js';
+import { IMessageSchema } from './IMessage/IMessage.js';
+import * as MessageSchemas from './IMessage/index.js';
+import * as MarkdownSchemas from './IMessage/RootSchema.js';
+import { IModerationAuditSchema, IModerationReportSchema } from './IModerationReport.js';
+import { IImportSchema } from './import/IImport.js';
+import { IOAuthAppsSchema } from './IOAuthApps.js';
+import { IPermissionSchema } from './IPermission.js';
+import { IReadReceiptWithUserSchema } from './IReadReceipt.js';
+import { IRoleSchema } from './IRole.js';
+import { IDirectoryChannelResultSchema, IRoomAdminSchema, IRoomSchema } from './IRoom.js';
+import { DeviceManagementPopulatedSessionSchema, DeviceManagementSessionSchema } from './ISession.js';
+import { ISubscriptionSchema } from './ISubscription.js';
+import { ITeamSchema } from './ITeam.js';
+import { IUploadWithUserSchema } from './IUpload.js';
+import { IDirectoryUserResultSchema, IUserSchema } from './IUser.js';
 import {
 	ConferenceInstructionsSchema,
 	DirectCallInstructionsSchema,
@@ -42,11 +42,11 @@ import {
 	ILivechatVideoConferenceSchema,
 	IVoIPVideoConferenceSchema,
 	LivechatInstructionsSchema,
-} from './IVideoConference';
-import { IMediaCallSchema } from './mediaCalls/IMediaCall';
-import { SlashCommandSchema } from './SlashCommands';
-import { UserStatusSchema } from './UserStatus';
-import { VideoConferenceCapabilitiesSchema } from './VideoConferenceCapabilities';
+} from './IVideoConference.js';
+import { IMediaCallSchema } from './mediaCalls/IMediaCall.js';
+import { SlashCommandSchema } from './SlashCommands/index.js';
+import { UserStatusSchema } from './UserStatus.js';
+import { VideoConferenceCapabilitiesSchema } from './VideoConferenceCapabilities.js';
 
 const components = {
 	IBanner: IBannerSchema,

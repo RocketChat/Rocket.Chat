@@ -1,9 +1,9 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import type { IRoom } from './IRoom';
-import { IUserSchema, type IUser } from './IUser';
-import { TimestampSchema, type AtLeast } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import type { IRoom } from './IRoom.js';
+import { IUserSchema, type IUser } from './IUser.js';
+import { TimestampSchema, type AtLeast } from './utils.js';
 
 export type DirectCallParams = {
 	uid: IUser['_id'];

@@ -3,11 +3,11 @@ import { getBaseURI, isExternal } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import BoldSpan from './BoldSpan';
-import ItalicSpan from './ItalicSpan';
-import PlainSpan from './PlainSpan';
-import { sanitizeUrl } from './sanitizeUrl';
-import StrikeSpan from './StrikeSpan';
+import BoldSpan from './BoldSpan.js';
+import ItalicSpan from './ItalicSpan.js';
+import PlainSpan from './PlainSpan.js';
+import { sanitizeUrl } from './sanitizeUrl.js';
+import StrikeSpan from './StrikeSpan.js';
 
 export type LinkSpanProps = {
 	href: string;

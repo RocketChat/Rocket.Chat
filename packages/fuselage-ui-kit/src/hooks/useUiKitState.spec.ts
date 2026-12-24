@@ -2,8 +2,8 @@ import { BlockContext, type CheckboxElement, type MultiStaticSelectElement } fro
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 
-import { UiKitContext } from '../contexts/UiKitContext';
-import { useUiKitState } from './useUiKitState';
+import { UiKitContext } from '../contexts/UiKitContext.js';
+import { useUiKitState } from './useUiKitState.js';
 
 describe('state function', () => {
 	const context: BlockContext = BlockContext.NONE;

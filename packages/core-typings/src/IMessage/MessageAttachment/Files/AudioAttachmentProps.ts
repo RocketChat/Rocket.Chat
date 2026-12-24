@@ -1,8 +1,8 @@
 import * as z from 'zod';
 
-import { MessageAttachmentBaseSchema } from '../MessageAttachmentBase';
-import type { FileAttachmentProps } from './FileAttachmentProps';
-import { FilePropSchema } from './FileProp';
+import { MessageAttachmentBaseSchema } from '../MessageAttachmentBase.js';
+import type { FileAttachmentProps } from './FileAttachmentProps.js';
+import { FilePropSchema } from './FileProp.js';
 
 export const AudioAttachmentPropsSchema = MessageAttachmentBaseSchema.extend({
 	audio_url: z.string(),

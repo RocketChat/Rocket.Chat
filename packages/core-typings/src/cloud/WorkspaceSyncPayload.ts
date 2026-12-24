@@ -1,10 +1,10 @@
 import type * as UiKit from '@rocket.chat/ui-kit';
 import * as z from 'zod';
 
-import { IBannerSchema } from '../IBanner';
-import { TimestampSchema } from '../utils';
-import { AnnouncementSchema } from './Announcement';
-import { NpsSurveyAnnouncementSchema } from './NpsSurveyAnnouncement';
+import { IBannerSchema } from '../IBanner.js';
+import { TimestampSchema } from '../utils.js';
+import { AnnouncementSchema } from './Announcement.js';
+import { NpsSurveyAnnouncementSchema } from './NpsSurveyAnnouncement.js';
 
 export const WorkspaceSyncPayloadSchema = z.object({
 	workspaceId: z.string(),

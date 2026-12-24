@@ -3,7 +3,7 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 
-import { useShortcut } from '../../hooks/useShortcut';
+import { useShortcut } from '../../hooks/useShortcut.js';
 
 const isAtBackdropChildren = (e: MouseEvent, backdrop: HTMLElement): boolean => {
 	const { parentElement } = e.target as HTMLElement;

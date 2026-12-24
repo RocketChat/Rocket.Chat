@@ -2,8 +2,8 @@ import type * as MessageParser from '@rocket.chat/message-parser';
 import { render, screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
 
-import { MarkupInteractionContext } from '.';
-import Markup from './Markup';
+import { MarkupInteractionContext } from './index.js';
+import Markup from './Markup.js';
 
 it('renders empty', () => {
 	const { container } = render(<Markup tokens={[]} />);
