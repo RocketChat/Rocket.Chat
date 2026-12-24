@@ -48,6 +48,23 @@ let skipReferences = false;
 let codeFence = '';
 }}
 
+{
+  let fenceCloseCache = null;
+
+  function getLastCloseOffset(len) {
+    if (fenceCloseCache === null) {
+      fenceCloseCache = new Map();
+      const re = /(?:^|\r\n|\r|\n)(`{3,})[ \t]*(?=\r|\n|$)/g;
+      let match;
+      while ((match = re.exec(input)) !== null) {
+        const fenceStart = match.index + match[0].indexOf('`');
+        fenceCloseCache.set(match[1].length, fenceStart);
+      }
+    }
+    return fenceCloseCache.get(len) ?? -1;
+  }
+}
+
 Start
   = @BigEmoji !.
   / (Blocks / Paragraph / EndOfLine { return paragraph([plain('')]); })+
@@ -157,7 +174,9 @@ TimestampRules = "<t:" date:(Unixtime / ISO8601Date / ISO8601DateWithoutMillisec
  *     console.log('hello world');
  * ```
  */
-Code = "```" language:CodeLanguage? EndOfLine lines:CodeLine+ EndOfLine "```" { return code(lines, language); }
+Code = "```" language:CodeLanguage? EndOfLine &{ return getLastCloseOffset(3) > offset(); } lines:CodeLine+ CodeClose { return code(lines, language); }
+
+CodeClose = "```" !"`" [ \t]* &(EndOfLine / !.)
 
 CodeLanguage = $[a-zA-Z0-9 \_\-.]+
 
@@ -165,21 +184,14 @@ CodeLanguage = $[a-zA-Z0-9 \_\-.]+
  * Code fenced by four or more backticks, so it can hold a ``` fence of its own.
  * Only a line with exactly the opening backticks closes it.
  */
-LongCode = fence:$("````" "`"*) &{ codeFence = fence; return true; } language:CodeLanguage? EndOfLine lines:LongCodeLine+ LongCodeClose { return code(lines, language); }
+LongCode = fence:$("````" "`"*) &{ codeFence = fence; return true; } language:CodeLanguage? EndOfLine &{ return getLastCloseOffset(fence.length) > offset(); } lines:LongCodeLine+ LongCodeClose { return code(lines, language); }
 
 LongCodeLine = !LongCodeClose text:$[^\r\n]* EndOfLine { return codeLine(plain(text)); }
 
 LongCodeClose = fence:$"`"+ &{ return fence === codeFence; } [ \t]* &(EndOfLine / !.)
 
-CodeLine
-  = chunk:CodeChunk { return codeLine(chunk); }
-  / "\n" chunk:CodeChunk { return codeLine(chunk); }
-  / "\n" !"```" { return codeLine(plain('')); }
-
-// Charclass avoids per-char lookahead; never consume start of "```".
-// Trailing 1-2 backticks before a line end (or EOF) are content, not a fence.
-CodeChunkChar = [^\r\n`] / "`" [^`\r\n] / "`" "`" [^`\r\n] / "`" "`" &("\r" / "\n" / !.) / "`" &("\r" / "\n" / !.)
-CodeChunk = text:$(CodeChunkChar)+ { return plain(text); }
+// Only a standalone closing fence line ends the block; backticks inside content lines stay literal.
+CodeLine = !CodeClose text:$[^\r\n]* EndOfLine { return codeLine(plain(text)); }
 
 /**
  *
