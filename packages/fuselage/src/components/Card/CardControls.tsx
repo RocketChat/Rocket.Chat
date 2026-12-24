@@ -22,6 +22,7 @@ const cardControlsFrame = {
 	minHeight: 'auto',
 	display: 'flex',
 	gap: 'x8',
+	flexWrap: 'wrap',
 } as const;
 
 // end of generated
