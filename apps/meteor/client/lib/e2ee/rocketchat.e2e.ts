@@ -56,6 +56,16 @@ let failedToDecodeKey = false;
 
 const log = createLogger('E2E');
 
+/** Whether both stringified JWKs are of the same RSA pair. The private key alone tells its public one, by the modulus `n`. */
+const isKeyPair = (privateKey: string, publicKey: string): boolean => {
+	try {
+		const { n } = JSON.parse(privateKey);
+		return Boolean(n) && n === JSON.parse(publicKey).n;
+	} catch {
+		return false;
+	}
+};
+
 type KeyPair = {
 	public_key: string | null;
 	private_key: string | null;
@@ -380,6 +390,7 @@ class E2E extends Emitter {
 	private async persistKeys(
 		{ public_key, private_key }: KeyPair,
 		password: string,
+		generation: number,
 		{ force }: { force: boolean } = { force: false },
 	): Promise<void> {
 		if (typeof public_key !== 'string' || typeof private_key !== 'string') {
@@ -390,6 +401,11 @@ class E2E extends Emitter {
 
 		if (!encodedPrivateKey) {
 			throw new Error('Failed to encode private key with provided password.');
+		}
+
+		// The request goes out as the account now logged in, which must not get the keys of the previous one.
+		if (this.isStale(generation)) {
+			throw new Error('The session ended before the keys were sent');
 		}
 
 		await sdk.rest.post('/v1/e2e.setUserPublicAndPrivateKeys', {
@@ -416,6 +432,12 @@ class E2E extends Emitter {
 			public_key: getStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY),
 			private_key: getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY),
 		};
+	}
+
+	private clearStorage(): void {
+		removeStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY);
+		removeStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY);
+		removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
 	}
 
 	initiateHandshake() {
@@ -481,9 +503,12 @@ class E2E extends Emitter {
 			return;
 		}
 
-		if (!public_key && this.db_public_key) {
-			public_key = this.db_public_key;
+		// Stored keys that are not the pair the server has belong to another account or were replaced.
+		if (!private_key || !this.db_public_key || !isKeyPair(private_key, this.db_public_key)) {
+			this.clearStorage();
+			private_key = null;
 		}
+		public_key = this.db_public_key ?? null;
 
 		if (this.db_private_key && !private_key) {
 			try {
@@ -544,7 +569,7 @@ class E2E extends Emitter {
 			if (this.isStale(generation)) {
 				return;
 			}
-			await this.persistKeys(keys, password);
+			await this.persistKeys(keys, password, generation);
 			if (this.isStale(generation)) {
 				return;
 			}
@@ -577,9 +602,7 @@ class E2E extends Emitter {
 		this.startGeneration++;
 
 		// Every E2EE item in storage belongs to this user. The next user on this browser must not read any of them.
-		removeStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY);
-		removeStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY);
-		removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
+		this.clearStorage();
 		this.instancesByRoomId = {};
 		this.privateKey = undefined;
 		this.publicKey = undefined;
@@ -595,9 +618,10 @@ class E2E extends Emitter {
 	}
 
 	async changePassword(newPassword: string): Promise<void> {
-		await this.persistKeys(this.getKeysFromLocalStorage(), newPassword, { force: true });
+		const generation = this.startGeneration;
+		await this.persistKeys(this.getKeysFromLocalStorage(), newPassword, generation, { force: true });
 
-		if (getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) {
+		if (!this.isStale(generation) && getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)) {
 			setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, newPassword);
 		}
 	}
