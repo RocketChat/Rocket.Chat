@@ -453,6 +453,14 @@ export class Presence extends ServiceClass implements IPresence {
 			if (!claimUpdate) {
 				return false;
 			}
+			// The expiration job passes the expired user snapshot with an endActive that has no
+			// statusId, so it names no specific claim: retrying against fresh state would end
+			// whatever claim is current then (a just-chosen Invisible, or the manual status
+			// another instance already restored) instead of the expired one. A guard miss
+			// means the expired claim is already gone, so stop here.
+			if (typeof uidOrUser !== 'string') {
+				return false;
+			}
 		}
 		return false;
 	}

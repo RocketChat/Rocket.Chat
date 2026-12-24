@@ -529,4 +529,21 @@ describe('Presence', () => {
 		await presence.clearActiveState('alice');
 		await expect(cronJobs.has('presence-status-expiration')).resolves.toBe(false);
 	});
+
+	it('should not end a newer status when the expiration write races it', async () => {
+		const expiredAt = new Date(Date.now() - 1000);
+		usersModel.findExpiredStatuses.mockReturnValue([
+			alice({ status: UserStatus.BUSY, statusDefault: UserStatus.BUSY, statusSource: 'manual', statusExpiresAt: expiredAt }),
+		]);
+		aliceIsConnected();
+		// The user chose Invisible after the job read the expired status, so the guarded
+		// write misses; retrying would read the Invisible claim and end that instead.
+		usersModel.findOneById.mockResolvedValue(alice({ status: UserStatus.OFFLINE, statusDefault: UserStatus.OFFLINE, statusSource: 'manual' }));
+		usersModel.updatePresenceAndStatus.mockResolvedValue(null);
+
+		await presence.started();
+
+		expect(usersModel.updatePresenceAndStatus).toHaveBeenCalledTimes(1);
+		expect(listener.received).toEqual([]);
+	});
 });
