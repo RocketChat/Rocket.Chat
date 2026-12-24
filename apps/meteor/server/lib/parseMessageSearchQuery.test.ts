@@ -10,8 +10,6 @@ describe('parseMessageSearchQuery', () => {
 		user: createFakeUser(),
 	};
 
-	const utcOffset = new Date().getTimezoneOffset() / 60;
-
 	[
 		{
 			text: 'from:rodrigo mention:gabriel chat',
@@ -177,17 +175,17 @@ describe('parseMessageSearchQuery', () => {
 		},
 		{
 			text: 'before:01-01-2023',
-			query: { ts: { $lte: new Date(2023, 0, 1, utcOffset) } },
+			query: { ts: { $lte: new Date(Date.UTC(2023, 0, 1)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'after:01-01-2023',
-			query: { ts: { $gte: new Date(2023, 0, 2, utcOffset) } },
+			query: { ts: { $gte: new Date(Date.UTC(2023, 0, 2)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'on:01-01-2023',
-			query: { ts: { $gte: new Date(2023, 0, 1, utcOffset), $lt: new Date(2023, 0, 2, utcOffset) } },
+			query: { ts: { $gte: new Date(Date.UTC(2023, 0, 1)), $lt: new Date(Date.UTC(2023, 0, 2)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
@@ -205,6 +203,49 @@ describe('parseMessageSearchQuery', () => {
 			const { query, options } = parseMessageSearchQuery(text, params);
 			expect(query).to.deep.equal(expectedQuery);
 			expect(options).to.deep.equal(expectedOptions);
+		});
+	});
+});
+
+describe('parseMessageSearchQuery date filters with a user utcOffset', () => {
+	const options = { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 };
+
+	[
+		{
+			utcOffset: 5.5,
+			text: 'on:20/12/2026',
+			query: { ts: { $gte: new Date('2026-12-19T18:30:00.000Z'), $lt: new Date('2026-12-20T18:30:00.000Z') } },
+		},
+		{
+			utcOffset: 5.5,
+			text: 'before:20/12/2026',
+			query: { ts: { $lte: new Date('2026-12-19T18:30:00.000Z') } },
+		},
+		{
+			utcOffset: 5.5,
+			text: 'after:20/12/2026',
+			query: { ts: { $gte: new Date('2026-12-20T18:30:00.000Z') } },
+		},
+		{
+			utcOffset: -3,
+			text: 'on:20/12/2026',
+			query: { ts: { $gte: new Date('2026-12-20T03:00:00.000Z'), $lt: new Date('2026-12-21T03:00:00.000Z') } },
+		},
+		{
+			utcOffset: -3,
+			text: 'before:20/12/2026',
+			query: { ts: { $lte: new Date('2026-12-20T03:00:00.000Z') } },
+		},
+		{
+			utcOffset: -3,
+			text: 'after:20/12/2026',
+			query: { ts: { $gte: new Date('2026-12-21T03:00:00.000Z') } },
+		},
+	].forEach(({ utcOffset, text, query: expectedQuery }) => {
+		it(`should parse ${JSON.stringify(text)} for a user at UTC${utcOffset > 0 ? '+' : ''}${utcOffset}`, () => {
+			const { query, options: parsedOptions } = parseMessageSearchQuery(text, { user: createFakeUser({ utcOffset }) });
+			expect(query).to.deep.equal(expectedQuery);
+			expect(parsedOptions).to.deep.equal(options);
 		});
 	});
 });
