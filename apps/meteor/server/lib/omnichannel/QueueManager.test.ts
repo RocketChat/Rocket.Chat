@@ -10,7 +10,7 @@ import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import sinon from 'sinon';
 
 const guest = { _id: 'visitor-id', username: 'guest-1', token: 'visitor-token', activity: [] } as unknown as ILivechatVisitor;
@@ -31,6 +31,7 @@ describe('QueueManager.startConversation', () => {
 	});
 
 	before(async () => {
+		// MongoDB transactions require a replica set even for a single test server.
 		replSet = await MongoMemoryReplSet.create({
 			replSet: { count: 1, storageEngine: 'wiredTiger', args: ['--setParameter', 'enableTestCommands=1'] },
 		});
