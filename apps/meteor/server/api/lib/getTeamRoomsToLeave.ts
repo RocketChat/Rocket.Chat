@@ -6,8 +6,8 @@ import { Rooms } from '@rocket.chat/models';
  * Finds which of the given rooms belong to the team, for a user about to leave both.
  * Throws when any of them refuses to let users leave, so that it can be known before the user is out of the team.
  */
-export const getTeamRoomsToLeave = async (teamId: ITeam['_id'], rids: IRoom['_id'][] = []): Promise<IRoom['_id'][]> => {
-	if (!rids.length) {
+export const getTeamRoomsToLeave = async (teamId: ITeam['_id'], rids?: IRoom['_id'][] | null): Promise<IRoom['_id'][]> => {
+	if (!rids?.length) {
 		return [];
 	}
 
