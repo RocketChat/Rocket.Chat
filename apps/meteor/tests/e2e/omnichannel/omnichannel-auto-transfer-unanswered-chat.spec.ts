@@ -63,9 +63,9 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 
 		await agent2.poHomeChannel.navbar.switchOmnichannelStatus('online');
 
-		// wait for the chat to be closed automatically for 5 seconds
-		await agent1.page.waitForTimeout(7000);
-
+		// Wait until the unanswered chat transfers to agent2 instead of sleeping for a fixed duration.
+		await agent2.poHomeChannel.navbar.typeSearch(newVisitor.name);
+		await expect(agent2.poHomeChannel.navbar.getSearchRoomByName(newVisitor.name)).toBeVisible({ timeout: 15_000 });
 		await agent2.poHomeChannel.navbar.openChat(newVisitor.name);
 	});
 });
