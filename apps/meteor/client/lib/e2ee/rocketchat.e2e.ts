@@ -402,13 +402,14 @@ class E2E extends Emitter {
 		}
 
 		const span = log.span('startClient');
-		if (this.userId === userId) {
+		// A start that failed, for example with no network, can be tried again.
+		if (this.userId === userId && this.state !== 'ERROR') {
 			return;
 		}
 
 		span.info(this.state);
 
-		if (this.userId) {
+		if (this.userId && this.userId !== userId) {
 			// Another user logged in on this page with no logout (login with a token). The stored keys and the saved
 			// password are not stored per user, so drop the previous user's session before the new one reads them.
 			const stopping = this.stopClient();
@@ -466,6 +467,19 @@ class E2E extends Emitter {
 			}
 		}
 
+		try {
+			await this.finishStart({ public_key, private_key }, generation);
+		} catch (error) {
+			// The session ended meanwhile: the failure belongs to the previous one.
+			if (this.isStale(generation)) {
+				return;
+			}
+			this.setState('ERROR');
+			throw error;
+		}
+	}
+
+	private async finishStart({ public_key, private_key }: KeyPair, generation: number): Promise<void> {
 		if (public_key && private_key) {
 			await this.loadKeys({ public_key, private_key }, generation);
 		} else {
@@ -476,10 +490,8 @@ class E2E extends Emitter {
 			return;
 		}
 
-		this.setState('READY');
-
+		// Room keys are shared once READY, so the server must have the public key they are encrypted for.
 		if (!this.db_public_key || !this.db_private_key) {
-			this.setState('LOADING_KEYS');
 			const keys = this.getKeysFromLocalStorage();
 			const password = await this.createRandomPassword(generation);
 			if (this.isStale(generation)) {
@@ -490,6 +502,8 @@ class E2E extends Emitter {
 				return;
 			}
 		}
+
+		this.setState('READY');
 
 		const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
 		if (randomPassword) {
@@ -593,7 +607,8 @@ class E2E extends Emitter {
 				return;
 			}
 			this.setState('ERROR');
-			return span.error('Error importing private key: ', error);
+			span.error('Error importing private key: ', error);
+			throw error;
 		}
 	}
 
@@ -616,7 +631,8 @@ class E2E extends Emitter {
 				return;
 			}
 			this.setState('ERROR');
-			return span.set('error', error).error('Error generating key');
+			span.set('error', error).error('Error generating key');
+			throw error;
 		}
 
 		try {
@@ -632,7 +648,8 @@ class E2E extends Emitter {
 				return;
 			}
 			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting public key');
+			span.set('error', error).error('Error exporting public key');
+			throw error;
 		}
 
 		try {
@@ -647,7 +664,8 @@ class E2E extends Emitter {
 				return;
 			}
 			this.setState('ERROR');
-			return span.set('error', error).error('Error exporting private key');
+			span.set('error', error).error('Error exporting private key');
+			throw error;
 		}
 
 		await this.requestSubscriptionKeys();
