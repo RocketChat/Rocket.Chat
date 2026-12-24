@@ -166,7 +166,60 @@ describe('CloudAnnouncementsModule', () => {
 			viewId: 'announcement-1',
 		});
 		expect(mockedBannerDismiss.calledOnceWith('user-1', 'announcement-1')).to.be.true;
+
+		await new Promise<void>((resolve) => {
+			setImmediate(resolve);
+		});
+
+		expect(mockedServerFetch.calledOnce).to.be.true;
 		expect(mockedSystemLoggerError.called).to.be.false;
+	});
+
+	it('should forward the resolved announcement id when viewId does not match a banner', async () => {
+		mockedBannersFindByIds.returns({
+			toArray: async () => [{ _id: 'legacy', surface: 'modal' }],
+		});
+
+		const module = new CloudAnnouncementsModule();
+		const payload = {
+			appId: 'cloud-announcements-core',
+			type: 'viewClosed',
+			triggerId: 'trigger-1',
+			user: {
+				_id: 'user-1',
+				username: 'john',
+				name: 'John',
+			},
+			payload: {
+				view: {
+					viewId: 'missing',
+					id: 'legacy',
+				},
+				isCleared: true,
+			},
+		} as unknown as UiKitCoreAppViewClosedPayload;
+
+		const result = await module.viewClosed(payload);
+		expect(result).to.deep.equal({
+			type: 'modal.close',
+			triggerId: 'trigger-1',
+			appId: 'cloud-announcements-core',
+			viewId: 'legacy',
+		});
+		expect(mockedBannerDismiss.calledOnceWith('user-1', 'legacy')).to.be.true;
+
+		await new Promise<void>((resolve) => {
+			setImmediate(resolve);
+		});
+
+		expect(mockedServerFetch.calledOnce).to.be.true;
+		expect(mockedSystemLoggerError.called).to.be.false;
+
+		const [, requestInit] = mockedServerFetch.firstCall.args;
+		const body = JSON.parse(requestInit.body);
+		expect(body.type).to.equal('viewClosed');
+		expect(body.payload.viewId).to.equal('legacy');
+		expect(body.payload.view.viewId).to.equal('legacy');
 	});
 
 	it('should catch and log InvalidCoreAppInteractionError inside handlePayload and return undefined', async () => {

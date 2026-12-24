@@ -82,7 +82,16 @@ export class CloudAnnouncementsModule implements IUiKitCoreApp {
 
 		// for viewClosed we just need to let Cloud know that the banner was closed, no need to wait for the response
 
-		void this.handlePayload(payload);
+		void this.handlePayload({
+			...payload,
+			payload: {
+				...payload.payload,
+				view: {
+					...payload.payload.view,
+					viewId: announcement._id,
+				},
+			},
+		});
 
 		return {
 			type,
