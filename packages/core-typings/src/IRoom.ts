@@ -438,7 +438,8 @@ export type RoomAdminFieldsType =
 	| 'broadcast'
 	| 'uids'
 	| 'avatarETag'
-	| 'abacAttributes';
+	| 'abacAttributes'
+	| 'encrypted';
 
 export const IRoomAdminSchema = IRoomSchema.pick({
 	_id: true,
