@@ -10014,6 +10014,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/account-service@workspace:ee/apps/account-service"
   dependencies:
+    "@rocket.chat/accounts": "workspace:^"
     "@rocket.chat/core-services": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
@@ -10025,11 +10026,9 @@ __metadata:
     "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tracing": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
-    "@types/bcrypt": "npm:^6.0.0"
     "@types/node": "npm:~26.6.12"
     "@types/polka": "npm:^0.5.8"
     "@types/prometheus-gc-stats": "npm:^0.6.4"
-    bcrypt: "npm:^6.0.0"
     ejson: "npm:^2.2.3"
     eventemitter3: "npm:^5.0.4"
     mem: "npm:^8.1.1"
