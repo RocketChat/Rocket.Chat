@@ -317,6 +317,15 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.countDocuments(query);
 	}
 
+	countGroupedByTeamId(teamIds: ITeam['_id'][]): Promise<{ _id: ITeam['_id']; count: number }[]> {
+		return this.col
+			.aggregate<{ _id: ITeam['_id']; count: number }>([
+				{ $match: { teamId: { $in: teamIds }, teamMain: { $exists: false } } },
+				{ $group: { _id: '$teamId', count: { $sum: 1 } } },
+			])
+			.toArray();
+	}
+
 	findPaginatedByTeamIdContainingNameAndDefault<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

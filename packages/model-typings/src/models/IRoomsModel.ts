@@ -93,6 +93,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	countByTeamId(teamId: ITeam['_id']): Promise<number>;
+	countGroupedByTeamId(teamIds: ITeam['_id'][]): Promise<{ _id: ITeam['_id']; count: number }[]>;
 
 	findPaginatedByTeamIdContainingNameAndDefault<
 		T extends Document = IRoom,
