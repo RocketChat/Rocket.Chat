@@ -24,6 +24,7 @@ import {
 	ABACAttributesFlexTab,
 	ABACManageAttributesFlexTab,
 } from './fragments';
+import { EncryptionSetup } from './fragments/e2ee';
 import { SidebarRail } from './fragments/siderail';
 import { RoomToolbar } from './fragments/toolbar';
 import { UserCard } from './fragments/user-card';
@@ -192,12 +193,8 @@ export class HomeChannel extends RoutedPage {
 		return this.dialogSaveE2EEPassword.getByRole('button', { name: 'I saved my password' });
 	}
 
-	get bannerSaveEncryptionPassword(): Locator {
-		return this.page.getByRole('button', { name: 'Save your new E2EE password' });
-	}
-
-	get bannerEnterE2EEPassword(): Locator {
-		return this.page.getByRole('button', { name: 'Enter your E2E password' });
+	get encryptionSetup(): EncryptionSetup {
+		return new EncryptionSetup(this.page);
 	}
 
 	get audioRecorder(): Locator {

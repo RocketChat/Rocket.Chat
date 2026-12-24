@@ -12,10 +12,6 @@ export class EncryptedRoomPage extends HomeContent {
 		this.toolbar = new EncryptedRoomToolbar(page);
 	}
 
-	get encryptedTitle() {
-		return this.page.getByRole('button', { name: '- encrypted' });
-	}
-
 	get encryptionNotReadyIndicator() {
 		return this.page.getByText("You're sending an unencrypted message");
 	}

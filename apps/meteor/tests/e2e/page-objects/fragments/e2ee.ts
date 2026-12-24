@@ -1,40 +1,73 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '../../utils/test';
+import { EnterE2EEPasswordModal, SaveE2EEPasswordModal } from './modals';
 import { Navbar } from './navbar';
+import { ToastMessages } from './toast-messages';
 
-abstract class E2EEBanner {
-	constructor(protected root: Locator) {}
+export class EncryptionSetup {
+	constructor(private readonly page: Page) {}
 
-	click() {
-		return this.root.click();
+	private get dialog(): Locator {
+		return this.page.getByRole('dialog', { name: 'Encryption setup', exact: true });
 	}
 
-	async waitForDisappearance() {
-		await expect(this.root).not.toBeVisible();
-	}
-}
-
-export class SaveE2EEPasswordBanner extends E2EEBanner {
-	constructor(page: Page) {
-		super(page.getByRole('button', { name: 'Save your new E2EE password' }));
-	}
-}
-
-export class EnterE2EEPasswordBanner extends E2EEBanner {
-	constructor(page: Page) {
-		// TODO: there is a typo in the default translation
-		super(page.getByRole('button', { name: 'Enter your E2E password' }));
-	}
-}
-
-export class E2EEKeyDecodeFailureBanner extends E2EEBanner {
-	constructor(page: Page) {
-		super(page.getByRole('button', { name: "Wasn't possible to decode your encryption key to be imported." }));
+	private nativeTask(dialog: Locator): Locator {
+		return dialog.getByRole('group', { name: 'Rocket.Chat encryption', exact: true });
 	}
 
-	async expectToNotBeVisible() {
-		await expect(this.root).not.toBeVisible();
+	get btnViewPassword(): Locator {
+		return this.nativeTask(this.dialog).getByRole('button', { name: 'View password', exact: true });
+	}
+
+	get btnEnterPassword(): Locator {
+		return this.nativeTask(this.dialog).getByRole('button', { name: 'Enter your E2E password', exact: true });
+	}
+
+	async open() {
+		await this.page.getByRole('button', { name: 'Finish setup', exact: true }).click();
+		await expect(this.dialog).toBeVisible();
+	}
+
+	async finishLater() {
+		await this.dialog.getByRole('button', { name: 'Finish later', exact: true }).click();
+		await expect(this.dialog).not.toBeVisible();
+	}
+
+	async openSavePassword() {
+		await this.open();
+		await this.btnViewPassword.click();
+		const modal = new SaveE2EEPasswordModal(this.page);
+		await modal.waitForDisplay();
+		return modal;
+	}
+
+	async openEnterPassword() {
+		await this.open();
+		await this.btnEnterPassword.click();
+		const modal = new EnterE2EEPasswordModal(this.page);
+		await modal.waitForDisplay();
+		return modal;
+	}
+
+	async unlock(password: string) {
+		const modal = await this.openEnterPassword();
+		await modal.enterPassword(password);
+		await this.waitForCompletion();
+	}
+
+	async waitForCompletion() {
+		const toast = new ToastMessages(this.page);
+		await toast.waitForDisplay({ type: 'success', message: 'E2E encryption enabled' });
+
+		const summary = this.dialog.or(this.page.getByRole('dialog', { name: 'Steps completed', exact: true }));
+		if (await summary.isVisible()) {
+			await expect(this.nativeTask(summary).getByText('Completed', { exact: true })).toBeVisible();
+			await summary.getByRole('button', { name: /^(Finish later|Back to chat)$/ }).click();
+			await expect(summary).not.toBeVisible();
+		}
+
+		await toast.dismissToast();
 	}
 }
 
