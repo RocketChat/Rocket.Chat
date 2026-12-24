@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { getRandomValues, randomUUID, subtle } from 'react-native-quick-crypto';
 
+import { checkSession } from '../../../packages/ddp-client/__vectors__/checkSession';
 import { checkVectors, type VectorResult } from '../../../packages/ddp-client/__vectors__/checkVectors';
 
 const crypto = { subtle, getRandomValues, randomUUID } as unknown as e2ee.CryptoProvider;
@@ -19,7 +20,7 @@ const timeMessages = async (): Promise<VectorResult> => {
 };
 
 const run = async (): Promise<VectorResult[]> => {
-	const results = await checkVectors(e2ee, crypto);
+	const results = [...(await checkSession(e2ee)), ...(await checkVectors(e2ee, crypto))];
 	try {
 		return [...results, await timeMessages()];
 	} catch (error) {
