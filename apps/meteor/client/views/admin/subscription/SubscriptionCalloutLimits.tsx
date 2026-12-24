@@ -32,7 +32,7 @@ export const SubscriptionCalloutLimits = () => {
 					<Trans
 						i18nKey='subscription.callout.description.limitsReached'
 						count={start_fair_policy.length}
-						value={{ val: start_fair_policy.map(toTranslationKey) }}
+						values={{ val: start_fair_policy.map(toTranslationKey) }}
 					>
 						Your workspace reached the <>{start_fair_policy.map(toTranslationKey)}</> limit.
 						<ExternalLink
@@ -97,7 +97,7 @@ export const SubscriptionCalloutLimits = () => {
 				<Callout type='danger' title={t('subscription.callout.allPremiumCapabilitiesDisabled')}>
 					<Trans
 						i18nKey='subscription.callout.description.limitsExceeded'
-						count={disable_modules.length}
+						count={invalidate_license.length}
 						values={{ val: invalidate_license.map(toTranslationKey) }}
 					>
 						Your workspace exceeded the <>{invalidate_license.map(toTranslationKey)}</> license limit.
