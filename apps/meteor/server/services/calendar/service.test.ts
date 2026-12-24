@@ -382,6 +382,20 @@ describe('CalendarService', () => {
 				expect(result).to.equal('https://special-meeting.com/123');
 			});
 		});
+
+		it('should ignore a malformed percent-encoded meeting URL', async () => {
+			await testPrivateMethod(service, 'parseDescriptionForMeetingUrl', async (method) => {
+				const result = await method('Join: ?callUrl=https%3A%2F%2Fexample.com%2F%');
+				expect(result).to.be.undefined;
+			});
+		});
+
+		it('should still decode a double-encoded meeting URL', async () => {
+			await testPrivateMethod(service, 'parseDescriptionForMeetingUrl', async (method) => {
+				const result = await method('Join: ?callUrl=https%253A%252F%252Fexample.com%252Fmeeting');
+				expect(result).to.equal('https://example.com/meeting');
+			});
+		});
 	});
 
 	describe('Private: doSetupNextNotification', () => {
