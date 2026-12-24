@@ -1,19 +1,15 @@
 import type { Page } from '@playwright/test';
 
-import { SaveE2EEPasswordBanner } from '../page-objects/fragments/e2ee';
-import { SaveE2EEPasswordModal } from '../page-objects/fragments/modals';
+import { EncryptionSetup } from '../page-objects/fragments/e2ee';
+import { expect } from '../utils/test';
 
-/**
- * Click the banner to open the dialog to save the generated password
- */
 export const setupE2EEPassword = async (page: Page) => {
-	const saveE2EEPasswordBanner = new SaveE2EEPasswordBanner(page);
-	const saveE2EEPasswordModal = new SaveE2EEPasswordModal(page);
-
-	await saveE2EEPasswordBanner.click();
-	const password = await saveE2EEPasswordModal.getPassword();
-	await saveE2EEPasswordModal.confirm();
-	await saveE2EEPasswordBanner.waitForDisappearance();
+	const setup = new EncryptionSetup(page);
+	const modal = await setup.openSavePassword();
+	const password = await modal.getPassword();
+	expect(password).toBeTruthy();
+	await modal.confirm();
+	await setup.waitForCompletion();
 
 	return password;
 };

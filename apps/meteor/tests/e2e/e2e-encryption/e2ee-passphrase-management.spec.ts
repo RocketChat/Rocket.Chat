@@ -2,11 +2,10 @@ import { faker } from '@faker-js/faker';
 
 import { ADMIN_CREDENTIALS } from '../config/constants';
 import injectInitialData from '../fixtures/inject-initial-data';
-import { Users, storeState, restoreState } from '../fixtures/userStates';
+import { Users, storeState } from '../fixtures/userStates';
 import { AccountSecurity, HomeChannel } from '../page-objects';
-import { Authenticated } from '../page-objects/auth';
 import { Navbar } from '../page-objects/fragments';
-import { CreateE2EEChannel, E2EEKeyDecodeFailureBanner, EnterE2EEPasswordBanner } from '../page-objects/fragments/e2ee';
+import { CreateE2EEChannel, EncryptionSetup } from '../page-objects/fragments/e2ee';
 import { EnterE2EEPasswordModal, ResetE2EEPasswordModal } from '../page-objects/fragments/modals';
 import { LoginPage } from '../page-objects/login';
 import { deletePrivateRoomsByName } from '../utils';
@@ -53,25 +52,18 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 
 		test('expect the randomly generated password to work', async ({ page }) => {
 			const loginPage = new LoginPage(page);
-			const enterE2EEPasswordBanner = new EnterE2EEPasswordBanner(page);
-			const enterE2EEPasswordModal = new EnterE2EEPasswordModal(page);
-			const e2EEKeyDecodeFailureBanner = new E2EEKeyDecodeFailureBanner(page);
 			const navbar = new Navbar(page);
 
 			const password = await setupE2EEPassword(page);
 
 			// Log out
 			await navbar.logout();
+			await loginPage.waitForIt();
 
 			// Login again
 			await loginPage.loginByUserState(Users.admin);
 
-			// Enter the saved password
-			await enterE2EEPasswordBanner.click();
-			await enterE2EEPasswordModal.enterPassword(password);
-
-			// No error banner
-			await e2EEKeyDecodeFailureBanner.expectToNotBeVisible();
+			await new EncryptionSetup(page).unlock(password);
 		});
 
 		test('expect to manually reset the password', async ({ page }) => {
@@ -89,20 +81,19 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 		test('should reset e2e password from the modal', async ({ page }) => {
 			const navbar = new Navbar(page);
 			const loginPage = new LoginPage(page);
-			const enterE2EEPasswordBanner = new EnterE2EEPasswordBanner(page);
-			const enterE2EEPasswordModal = new EnterE2EEPasswordModal(page);
 			const resetE2EEPasswordModal = new ResetE2EEPasswordModal(page);
 
 			await setupE2EEPassword(page);
 
 			// Logout
 			await navbar.logout();
+			await loginPage.waitForIt();
 
 			// Login again
 			await loginPage.loginByUserState(Users.admin);
 
 			// Reset E2EE password
-			await enterE2EEPasswordBanner.click();
+			const enterE2EEPasswordModal = await new EncryptionSetup(page).openEnterPassword();
 			await enterE2EEPasswordModal.forgotPassword();
 			await resetE2EEPasswordModal.confirmReset();
 			await loginPage.waitForIt();
@@ -114,9 +105,6 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 		test('expect to manually set a new password', async ({ page }) => {
 			const accountSecurityPage = new AccountSecurity(page);
 			const loginPage = new LoginPage(page);
-			const enterE2EEPasswordBanner = new EnterE2EEPasswordBanner(page);
-			const enterE2EEPasswordModal = new EnterE2EEPasswordModal(page);
-			const e2EEKeyDecodeFailureBanner = new E2EEKeyDecodeFailureBanner(page);
 			const navbar = new Navbar(page);
 
 			const newPassword = faker.internet.password({
@@ -136,16 +124,12 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 
 			// Log out
 			await navbar.logout();
+			await loginPage.waitForIt();
 
 			// Login again
 			await loginPage.loginByUserState(Users.admin);
 
-			// Enter the saved password
-			await enterE2EEPasswordBanner.click();
-			await enterE2EEPasswordModal.enterPassword(newPassword);
-
-			// No error banner
-			await e2EEKeyDecodeFailureBanner.expectToNotBeVisible();
+			await new EncryptionSetup(page).unlock(newPassword);
 		});
 	});
 
@@ -154,33 +138,28 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 
 		test('expect to recover the keys using the recovery key', async ({ page }) => {
 			await test.step('Recover the keys', async () => {
-				await page.goto('/home');
 				await injectInitialData();
-				await restoreState(page, Users.userE2EE);
-				const navbar = new Navbar(page);
-
-				await navbar.logout();
+				const home = new HomeChannel(page);
+				await home.goto();
+				await home.navbar.logout();
 
 				const loginPage = new LoginPage(page);
+				await loginPage.waitForIt();
 				await loginPage.loginByUserState(Users.userE2EE, { except: ['private_key', 'public_key'] });
 
-				const enterE2EEPasswordBanner = new EnterE2EEPasswordBanner(page);
-				const enterE2EEPasswordModal = new EnterE2EEPasswordModal(page);
-				const e2EEKeyDecodeFailureBanner = new E2EEKeyDecodeFailureBanner(page);
-
-				await enterE2EEPasswordBanner.click();
-				await enterE2EEPasswordModal.enterPassword('minus mobile dexter forest elvis');
-				await e2EEKeyDecodeFailureBanner.expectToNotBeVisible();
+				await home.encryptionSetup.unlock('minus mobile dexter forest elvis');
 			});
 		});
 	});
 });
 
-test.use({ storageState: Users.admin.state });
-
 const roomSetupSettingsList = ['E2E_Enable', 'E2E_Allow_Unencrypted_Messages'];
 
 test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
+	// Keep the imported room keys out of the clean login used after a password reset.
+	const roomUser = { ...Users.admin, state: { ...Users.admin.state } };
+	test.use({ storageState: roomUser.state });
+
 	const createdChannels: string[] = [];
 	let poAccountSecurity: AccountSecurity;
 	let poHomeChannel: HomeChannel;
@@ -213,14 +192,14 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 		await poAccountSecurity.securityE2EEncryptionSection.click();
 		await poAccountSecurity.securityE2EEncryptionResetKeyButton.click();
 
-		await page.locator('role=button[name="Login"]').waitFor();
+		const loginPage = new LoginPage(page);
+		await loginPage.waitForIt();
+		await loginPage.loginByUserState(Users.admin);
 
-		await injectInitialData();
-		await restoreState(page, Users.admin);
-
-		await new Authenticated(page).goto();
-
-		await expect(poHomeChannel.bannerSaveEncryptionPassword).toBeVisible();
+		const setup = poHomeChannel.encryptionSetup;
+		await setup.open();
+		await expect(setup.btnViewPassword).toBeVisible();
+		await setup.finishLater();
 
 		const channelName = faker.string.uuid();
 
@@ -228,7 +207,7 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 
 		await expect(page).toHaveURL(`/group/${channelName}`);
 
-		await expect(poHomeChannel.content.encryptedRoomHeaderIcon.first()).toBeVisible();
+		await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
 		await expect(poHomeChannel.btnRoomSaveE2EEPassword).toBeVisible();
 
 		await poHomeChannel.roomToolbar.btnDisableE2EEncryption.waitFor();
@@ -240,7 +219,8 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 
 		await poHomeChannel.btnRoomSaveE2EEPassword.click();
 
-		e2eePassword = (await page.evaluate(() => localStorage.getItem('e2e.randomPassword'))) || 'undefined';
+		e2eePassword = await page.evaluate(() => localStorage.getItem('e2e.randomPassword') ?? '');
+		expect(e2eePassword).toBeTruthy();
 
 		await expect(poHomeChannel.dialogSaveE2EEPassword).toBeVisible();
 		await expect(poHomeChannel.dialogSaveE2EEPassword).toContainText(e2eePassword);
@@ -248,6 +228,7 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 		await poHomeChannel.btnSavedMyPassword.click();
 
 		await poHomeChannel.composer.inputMessage.waitFor();
+		await poHomeChannel.content.waitForEncryptionReady();
 
 		await poHomeChannel.content.sendMessage('hello world');
 
@@ -262,8 +243,14 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 		// Logout to remove e2ee keys
 		await poHomeChannel.navbar.logout();
 
-		await injectInitialData();
-		await restoreState(page, Users.admin, { except: ['private_key', 'public_key'] });
+		const loginPage = new LoginPage(page);
+		await loginPage.waitForIt();
+		await loginPage.loginByUserState(Users.admin, { except: ['private_key', 'public_key'] });
+
+		const setup = poHomeChannel.encryptionSetup;
+		await setup.open();
+		await expect(setup.btnEnterPassword).toBeVisible();
+		await setup.finishLater();
 
 		const channelName = faker.string.uuid();
 
@@ -271,7 +258,7 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 
 		await expect(page).toHaveURL(`/group/${channelName}`);
 
-		await expect(poHomeChannel.content.encryptedRoomHeaderIcon.first()).toBeVisible();
+		await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
 
 		await poHomeChannel.btnRoomEnterE2EEPassword.waitFor();
 
@@ -288,18 +275,16 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 
 		await enterE2EEPasswordModal.enterPassword(e2eePassword);
 
-		await expect(poHomeChannel.bannerEnterE2EEPassword).not.toBeVisible();
-
+		await setup.waitForCompletion();
 		await poHomeChannel.composer.inputMessage.waitFor();
-		// For E2EE to complete init setup
-		await page.waitForTimeout(300);
+		await poHomeChannel.content.waitForEncryptionReady();
 
 		await poHomeChannel.content.sendMessage('hello world');
 
 		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('hello world');
 		await expect(poHomeChannel.content.lastUserMessage.locator('.rcx-icon--name-key')).toBeVisible();
 
-		await storeState(page, Users.admin);
+		await storeState(page, roomUser);
 	});
 
 	test('expect waiting for room keys state', async ({ page }) => {
@@ -311,7 +296,8 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 
 		await expect(page).toHaveURL(`/group/${channelName}`);
 
-		await expect(poHomeChannel.content.encryptedRoomHeaderIcon.first()).toBeVisible();
+		await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
+		await poHomeChannel.content.waitForEncryptionReady();
 
 		await poHomeChannel.content.sendMessage('hello world');
 
@@ -326,14 +312,13 @@ test.describe.serial('E2EE Passphrase Management - Room Setup States', () => {
 		await poAccountSecurity.securityE2EEncryptionSection.click();
 		await poAccountSecurity.securityE2EEncryptionResetKeyButton.click();
 
-		await page.locator('role=button[name="Login"]').waitFor();
+		const loginPage = new LoginPage(page);
+		await loginPage.waitForIt();
 
 		await page.reload();
 
-		await page.locator('role=button[name="Login"]').waitFor();
-
-		await injectInitialData();
-		await restoreState(page, Users.admin);
+		await loginPage.waitForIt();
+		await loginPage.loginByUserState(Users.admin);
 
 		await poHomeChannel.navbar.typeSearch(channelName);
 		await poHomeChannel.navbar.getSearchRoomByName(channelName).click();

@@ -58,7 +58,8 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 
 		await expect(page).toHaveURL(`/group/${channelName}`);
 		await encryptedRoomPage.waitForChannel();
-		await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+		await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
+		await encryptedRoomPage.waitForEncryptionReady();
 		await expect(encryptedRoomPage.encryptionNotReadyIndicator).not.toBeVisible();
 
 		await encryptedRoomPage.sendMessage(messageText);
@@ -67,6 +68,7 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 
 		// Log out
 		await navbar.logout();
+		await loginPage.waitForIt();
 
 		// Login again
 		await loginPage.loginByUserState(Users.admin);
@@ -74,7 +76,7 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 		// Navigate to the encrypted channel WITHOUT entering the password
 
 		await navbar.openChat(channelName);
-		await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+		await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
 		await expect(encryptedRoomPage.encryptionNotReadyIndicator).toBeVisible();
 
 		await expect(encryptedRoomPage.lastMessage.encryptedIcon).toBeVisible();
@@ -96,7 +98,8 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 		await createE2EEChannel.createAndStore(channelName, createdChannels);
 
 		await expect(page).toHaveURL(`/group/${channelName}`);
-		await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+		await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
+		await encryptedRoomPage.waitForEncryptionReady();
 		await expect(encryptedRoomPage.encryptionNotReadyIndicator).not.toBeVisible();
 
 		await test.step('upload the file with encryption', async () => {
@@ -118,7 +121,7 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 
 		await test.step('disable encryption in the room', async () => {
 			await encryptedRoomPage.disableEncryption();
-			await expect(encryptedRoomPage.encryptedTitle).not.toBeVisible();
+			await expect(encryptedRoomPage.encryptedRoomHeaderIcon).not.toBeVisible();
 		});
 
 		await test.step('upload the file without encryption', async () => {
@@ -139,11 +142,12 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 
 		await test.step('enable encryption in the room', async () => {
 			await encryptedRoomPage.enableEncryption();
-			await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+			await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
 		});
 
 		// Log out
 		await navbar.logout();
+		await loginPage.waitForIt();
 
 		// Login again
 		await loginPage.loginByUserState(Users.admin);
@@ -151,7 +155,7 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 		await expect(navbar.btnCreateNew).toBeVisible();
 
 		await navbar.openChat(channelName);
-		await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+		await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
 
 		await expect(encryptedRoomPage.lastNthMessage(1).body).toHaveText(
 			'This message is end-to-end encrypted. To view it, you must enter your encryption key in your account settings.',
@@ -182,7 +186,8 @@ test.describe('E2EE Encryption and Decryption - Basic Features', () => {
 			await createE2EEChannel.createAndStore(targetChannelName, createdChannels);
 
 			await expect(page).toHaveURL(`/group/${targetChannelName}`);
-			await expect(encryptedRoomPage.encryptedTitle).toBeVisible();
+			await expect(encryptedRoomPage.encryptedRoomHeaderIcon).toBeVisible();
+			await encryptedRoomPage.waitForEncryptionReady();
 			await expect(encryptedRoomPage.encryptionNotReadyIndicator).not.toBeVisible();
 
 			await encryptedRoomPage.sendMessage('First encrypted message.');

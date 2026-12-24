@@ -57,6 +57,8 @@ const loadStartup = () => {
 	mockLoggedInCallbacks = [];
 	mockUsersListeners = [];
 	mockUsers = new Map();
+	const account = { uid: undefined as string | undefined, onLogout: jest.fn() };
+	const ensureConnectedAndAuthenticated = jest.fn(async () => undefined);
 
 	jest.doMock('../../lib/SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
 	jest.doMock('../../lib/loggedIn', () => ({
@@ -64,8 +66,8 @@ const loadStartup = () => {
 	}));
 	jest.doMock('../../lib/sdk/ddpSdk', () => ({
 		clearStoredCredentials: jest.fn(),
-		ensureConnectedAndAuthenticated: jest.fn(async () => undefined),
-		getDdpSdk: () => ({ account: { onLogout: jest.fn() } }),
+		ensureConnectedAndAuthenticated,
+		getDdpSdk: () => ({ account }),
 		isAuthError: jest.fn(),
 	}));
 	jest.doMock('../../lib/sdk/storage', () => ({ STORAGE_KEYS: {}, getStoredItem: () => 'token' }));
@@ -87,6 +89,8 @@ const loadStartup = () => {
 		// oxlint-disable-next-line @typescript-eslint/no-require-imports
 		require('../../startup/startup');
 	});
+
+	return { account, ensureConnectedAndAuthenticated };
 };
 
 // One entry per event: the `Record` type makes a missing event a compile error.
@@ -134,7 +138,10 @@ const scenarios: Record<DesktopWindowEvent, () => void> = {
 
 	'status-changed': () => {
 		it('should fire with the user status after login', async () => {
-			loadStartup();
+			const { account, ensureConnectedAndAuthenticated } = loadStartup();
+			expect(ensureConnectedAndAuthenticated).not.toHaveBeenCalled();
+
+			account.uid = 'uid';
 			await Promise.all(mockLoggedInCallbacks.map((callback) => callback()));
 
 			await waitFor(() => expect(eventsOf('status-changed')).toEqual([{ type: 'status-changed', detail: 'online' }]));
