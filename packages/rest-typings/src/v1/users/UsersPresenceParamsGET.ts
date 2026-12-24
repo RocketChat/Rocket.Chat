@@ -3,6 +3,8 @@ import { ajvQuery } from '../Ajv';
 export type UsersPresenceParamsGET = {
 	from?: string;
 	ids?: string | string[];
+	offset?: number;
+	count?: number;
 };
 
 const UsersPresenceParamsGetSchema = {
@@ -20,6 +22,8 @@ const UsersPresenceParamsGetSchema = {
 			description:
 				'The IDs of the users whose presence you want. Provide one ID as `?ids=userId1`, multiple comma-separated IDs as `?ids=userId1,userId2`, or repeat the parameter as `?ids=userId1&ids=userId2`.',
 		},
+		offset: { type: 'number', nullable: true },
+		count: { type: 'number', nullable: true },
 	},
 	additionalProperties: false,
 };
