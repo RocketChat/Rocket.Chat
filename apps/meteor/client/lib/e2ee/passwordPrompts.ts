@@ -1,0 +1,96 @@
+import { imperativeModal } from '@rocket.chat/ui-client';
+
+import { t } from '../../../lib/i18n';
+import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
+import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
+import * as banners from '../banners';
+import { dispatchToastMessage } from '../toast';
+import type { E2ESession } from './E2ESession';
+
+const BANNER_ID = 'e2e';
+
+/** Asks the user for the encryption password, or to save a new one, when the session needs it. */
+export const createPasswordPrompts = (session: E2ESession) => {
+	const closeBanner = () => banners.closeById(BANNER_ID);
+
+	const dismiss = () => {
+		closeBanner();
+		imperativeModal.close();
+	};
+
+	const openEnterPasswordModal = () => {
+		if (!session.canUnlock()) {
+			return;
+		}
+
+		imperativeModal.open({
+			component: EnterE2EPasswordModal,
+			props: {
+				onClose: imperativeModal.close,
+				onCancel: () => {
+					dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
+					dismiss();
+				},
+				onConfirm: async (password) => {
+					if (!(await session.unlock(password))) {
+						// The banner can already belong to the next user.
+						imperativeModal.close();
+						return;
+					}
+
+					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
+					dismiss();
+				},
+			},
+		});
+	};
+
+	const openSavePasswordModal = () => {
+		const randomPassword = session.getPasswordToSave();
+		if (!randomPassword) {
+			return;
+		}
+
+		imperativeModal.open({
+			component: SaveE2EPasswordModal,
+			props: {
+				randomPassword,
+				onClose: imperativeModal.close,
+				onCancel: dismiss,
+				onConfirm: () => {
+					session.confirmPasswordSaved();
+					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
+					dismiss();
+				},
+			},
+		});
+	};
+
+	session.on('ENTER_PASSWORD', () =>
+		banners.open({
+			id: BANNER_ID,
+			title: () => t('Enter_your_E2E_password'),
+			html: () => t('Click_here_to_enter_your_password'),
+			modifiers: ['large'],
+			closable: false,
+			icon: 'key',
+			action: openEnterPasswordModal,
+		}),
+	);
+
+	session.on('SAVE_PASSWORD', () =>
+		banners.open({
+			id: BANNER_ID,
+			title: () => t('Save_your_new_E2EE_password'),
+			html: () => t('Click_here_to_view_and_save_your_new_E2EE_password'),
+			modifiers: ['large'],
+			closable: false,
+			icon: 'key',
+			action: openSavePasswordModal,
+		}),
+	);
+
+	session.on('DISABLED', closeBanner);
+
+	return { openEnterPasswordModal, openSavePasswordModal };
+};

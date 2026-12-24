@@ -40,7 +40,7 @@ const shareKey = (from: E2ERoom, to: E2ERoom) => {
 	to['cipher'].keyID = from.keyID;
 };
 
-const makeRoom = () => new E2ERoom('user-1', { _id: 'room-1', t: 'p', encrypted: true } as any);
+const makeRoom = () => new E2ERoom('user-1', { _id: 'room-1', t: 'p', encrypted: true } as any, e2e);
 
 describe('E2ERoom.createGroupKey', () => {
 	beforeEach(() => {

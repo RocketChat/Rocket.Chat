@@ -4,14 +4,14 @@ import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { getSearchIndexBackend } from '../lib/e2eeSearch/desktopSearchIndexBackend';
 import {
 	e2eSearchIndexRuntime,
 	e2eSearchIndexSession,
 	e2eSearchIndexSettings,
 	e2eSearchIndexWriter,
 	startIndexingSearchRoom,
-} from '../lib/e2ee/rocketchat.e2e';
-import { getSearchIndexBackend } from '../lib/e2eeSearch/desktopSearchIndexBackend';
+} from '../lib/e2eeSearch/e2eSearchIndex';
 import { toRoomCoverage } from '../lib/e2eeSearch/roomCoverage';
 import { searchLocalIndex } from '../lib/e2eeSearch/searchLocalIndex';
 import { Messages, Users } from '../stores';

@@ -1,4 +1,4 @@
-import { Keychain, Rsa } from '@rocket.chat/ddp-client/e2ee';
+import { Rsa } from '@rocket.chat/ddp-client/e2ee';
 
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
@@ -33,8 +33,16 @@ jest.mock('../SDKClient', () => ({
 	sdk: { rest: { get: jest.fn(), post: jest.fn() } },
 }));
 
+const mockDecryptKey = jest.fn();
+const mockEncryptKey = jest.fn();
+
 jest.mock('@rocket.chat/ddp-client/e2ee', () => ({
 	...jest.requireActual('@rocket.chat/ddp-client/e2ee'),
+	Keychain: class {
+		decryptKey = mockDecryptKey;
+
+		encryptKey = mockEncryptKey;
+	},
 	Rsa: { importPrivateKey: jest.fn(async (jwk: { owner: string }) => ({ owner: jwk.owner })) },
 }));
 
@@ -66,6 +74,13 @@ const untilCalled = async (mock: jest.Mock) => {
 	expect(mock).toHaveBeenCalled();
 };
 
+/** Starts a user with no key on this browser, who then enters the password. */
+const startWithPassword = async (userId: string) => {
+	await e2e.startClient(userId);
+	expect(e2e.getState()).toBe('ENTER_PASSWORD');
+	await e2e.unlock('password');
+};
+
 const loadedKeyOwner = () => (e2e.privateKey as unknown as { owner: string } | undefined)?.owner;
 
 describe('E2E client on a user switch with no logout', () => {
@@ -73,9 +88,7 @@ describe('E2E client on a user switch with no logout', () => {
 
 	beforeEach(async () => {
 		jest.spyOn(e2e, 'onE2EEReady').mockResolvedValue(undefined);
-		jest
-			.spyOn(e2e, 'decodePrivateKey')
-			.mockImplementation(async (encrypted: string) => privateKeyOf(encrypted.replace('encrypted-private-key-of-', '')));
+		mockDecryptKey.mockImplementation(async (encrypted: string) => privateKeyOf(encrypted.replace('encrypted-private-key-of-', '')));
 		(sdk.rest.get as jest.Mock).mockImplementation(async () => serverKeysOf(loggedInUser));
 
 		await e2e.stopClient();
@@ -98,9 +111,9 @@ describe('E2E client on a user switch with no logout', () => {
 		expect(loadedKeyOwner()).toBe('user-a');
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 
-		expect(e2e.decodePrivateKey).toHaveBeenCalledWith(encryptedPrivateKeyOf('user-b'));
+		expect(mockDecryptKey).toHaveBeenCalledWith(encryptedPrivateKeyOf('user-b'), 'password');
 		expect(Rsa.importPrivateKey).toHaveBeenLastCalledWith(JSON.parse(privateKeyOf('user-b')));
 		expect(loadedKeyOwner()).toBe('user-b');
 		expect(e2e.publicKey).toBe(publicKeyOf('user-b'));
@@ -113,7 +126,7 @@ describe('E2E client on a user switch with no logout', () => {
 		(e2e as unknown as { instancesByRoomId: Record<string, unknown> }).instancesByRoomId = { room1: { owner: 'user-a' } };
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 
 		expect((e2e as unknown as { instancesByRoomId: Record<string, unknown> }).instancesByRoomId).toEqual({});
 	});
@@ -123,7 +136,7 @@ describe('E2E client on a user switch with no logout', () => {
 		setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, 'password of user a');
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 
 		expect(getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)).toBeNull();
 		expect(e2e.getState()).toBe('READY');
@@ -136,7 +149,7 @@ describe('E2E client on a user switch with no logout', () => {
 		const startOfUserA = e2e.startClient('user-a');
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 		keysOfUserA.resolve(serverKeysOf('user-a'));
 		await startOfUserA;
 
@@ -152,7 +165,7 @@ describe('E2E client on a user switch with no logout', () => {
 		const startOfUserA = e2e.startClient('user-a');
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 		keysOfUserA.reject(new Error('network error'));
 
 		await expect(startOfUserA).resolves.toBeUndefined();
@@ -167,6 +180,7 @@ describe('E2E client on a user switch with no logout', () => {
 		const startOfUserB = e2e.startClient('user-b');
 		const startOfUserC = e2e.startClient('user-c');
 		await Promise.all([startOfUserB, startOfUserC]);
+		await e2e.unlock('password');
 
 		expect(e2e.getUserId()).toBe('user-c');
 		expect(loadedKeyOwner()).toBe('user-c');
@@ -192,7 +206,7 @@ describe('E2E client on a user switch with no logout', () => {
 		await untilCalled(Rsa.importPrivateKey as jest.Mock);
 
 		loggedInUser = 'user-b';
-		await e2e.startClient('user-b');
+		await startWithPassword('user-b');
 		importOfUserA.resolve({ owner: 'user-a' });
 		await startOfUserA;
 
@@ -275,6 +289,8 @@ describe('E2E client on a user switch with no logout', () => {
 		loggedInUser = 'user-b';
 
 		await e2e.startClient('user-b');
+		expect(e2e.getState()).toBe('ENTER_PASSWORD');
+		await e2e.unlock('password');
 
 		expect(loadedKeyOwner()).toBe('user-b');
 		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBe(privateKeyOf('user-b'));
@@ -283,14 +299,63 @@ describe('E2E client on a user switch with no logout', () => {
 	it('does not send the keys when the user logs out while they are being encrypted', async () => {
 		await e2e.startClient('user-a');
 		const encryption = deferred<never>();
-		const encryptKey = jest.spyOn(Keychain.prototype, 'encryptKey').mockReturnValueOnce(encryption.promise);
+		mockEncryptKey.mockReturnValueOnce(encryption.promise);
 
 		const change = e2e.changePassword('new password');
-		await untilCalled(encryptKey as unknown as jest.Mock);
+		await untilCalled(mockEncryptKey);
 		await e2e.stopClient();
 		encryption.resolve({} as never);
 
 		await expect(change).rejects.toThrow('The session ended');
 		expect(sdk.rest.post).not.toHaveBeenCalled();
+	});
+
+	it('keeps waiting for the password after a wrong one', async () => {
+		window.localStorage.clear();
+		await e2e.startClient('user-a');
+		mockDecryptKey.mockRejectedValueOnce(new Error('wrong password'));
+
+		await expect(e2e.unlock('wrong')).rejects.toThrow('wrong password');
+		expect(e2e.getState()).toBe('ENTER_PASSWORD');
+
+		await e2e.unlock('password');
+		expect(e2e.getState()).toBe('READY');
+		expect(loadedKeyOwner()).toBe('user-a');
+	});
+
+	it('loads the keys once when the password is submitted twice', async () => {
+		window.localStorage.clear();
+		await e2e.startClient('user-a');
+
+		await Promise.all([e2e.unlock('password'), e2e.unlock('password')]);
+
+		expect(Rsa.importPrivateKey).toHaveBeenCalledTimes(1);
+		expect(e2e.onE2EEReady).toHaveBeenCalledTimes(1);
+	});
+
+	it('uses the public key of the server, not one left in storage', async () => {
+		window.localStorage.clear();
+		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, 'left over');
+		await e2e.startClient('user-a');
+
+		await e2e.unlock('password');
+
+		expect(e2e.publicKey).toBe(publicKeyOf('user-a'));
+	});
+
+	it('loads no key when the user logs out while the password is being checked', async () => {
+		window.localStorage.clear();
+		await e2e.startClient('user-a');
+		const decryption = deferred<string>();
+		mockDecryptKey.mockReturnValueOnce(decryption.promise);
+
+		const unlocking = e2e.unlock('password');
+		await e2e.stopClient();
+		decryption.resolve(privateKeyOf('user-a'));
+		await expect(unlocking).resolves.toBe(false);
+
+		expect(e2e.privateKey).toBeUndefined();
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBeNull();
+		expect(e2e.getState()).toBe('DISABLED');
 	});
 });

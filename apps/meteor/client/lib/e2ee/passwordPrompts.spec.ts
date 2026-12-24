@@ -1,0 +1,130 @@
+import { Emitter } from '@rocket.chat/emitter';
+import { imperativeModal } from '@rocket.chat/ui-client';
+
+import * as banners from '../banners';
+import { dispatchToastMessage } from '../toast';
+import type { E2ESession } from './E2ESession';
+import { createPasswordPrompts } from './passwordPrompts';
+
+jest.mock('@rocket.chat/ui-client', () => ({
+	...jest.requireActual('@rocket.chat/ui-client'),
+	imperativeModal: { open: jest.fn(), close: jest.fn() },
+}));
+
+jest.mock('../../../lib/i18n', () => ({
+	t: (key: string) => key,
+}));
+
+jest.mock('../toast', () => ({
+	dispatchToastMessage: jest.fn(),
+}));
+
+jest.mock('../banners', () => ({
+	closeById: jest.fn(),
+	open: jest.fn(),
+}));
+
+const setup = (session: Partial<E2ESession> = {}) => {
+	const fake = Object.assign(new Emitter(), {
+		canUnlock: () => true,
+		unlock: jest.fn().mockResolvedValue(true),
+		getPasswordToSave: () => 'random password',
+		confirmPasswordSaved: jest.fn(),
+		...session,
+	});
+	return { session: fake, ...createPasswordPrompts(fake as unknown as E2ESession) };
+};
+
+const getModalProps = () => (imperativeModal.open as jest.Mock).mock.calls.at(-1)?.[0].props;
+const clickBanner = () => (banners.open as jest.Mock).mock.calls.at(-1)?.[0].action();
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('entering the password', () => {
+	it('shows a banner that opens the modal when the session needs the password', () => {
+		const { session } = setup();
+
+		session.emit('ENTER_PASSWORD');
+		expect(banners.open).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2e' }));
+		expect(imperativeModal.open).not.toHaveBeenCalled();
+
+		clickBanner();
+		expect(imperativeModal.open).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the E2EE alert open when the modal header close button is used', () => {
+		setup().openEnterPasswordModal();
+
+		getModalProps().onClose();
+
+		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
+		expect(banners.closeById).not.toHaveBeenCalled();
+	});
+
+	it('dismisses the E2EE alert when the user explicitly cancels entering the password', () => {
+		setup().openEnterPasswordModal();
+
+		getModalProps().onCancel();
+
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'info', message: 'End_To_End_Encryption_Not_Enabled' });
+		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
+		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+	});
+
+	it('dismisses the E2EE alert after the password is entered successfully', async () => {
+		const { session, openEnterPasswordModal } = setup();
+		openEnterPasswordModal();
+
+		await getModalProps().onConfirm('password');
+
+		expect(session.unlock).toHaveBeenCalledWith('password');
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'success', message: 'E2E_encryption_enabled' });
+		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
+		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+	});
+
+	it('leaves the modal open and tells it when the password is wrong', async () => {
+		setup({ unlock: jest.fn().mockRejectedValue(new Error('wrong password')) }).openEnterPasswordModal();
+
+		await expect(getModalProps().onConfirm('password')).rejects.toThrow('wrong password');
+
+		expect(imperativeModal.close).not.toHaveBeenCalled();
+		expect(dispatchToastMessage).not.toHaveBeenCalled();
+	});
+
+	it('only closes the modal when the session ended meanwhile', async () => {
+		setup({ unlock: jest.fn().mockResolvedValue(false) }).openEnterPasswordModal();
+
+		await getModalProps().onConfirm('password');
+
+		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
+		expect(dispatchToastMessage).not.toHaveBeenCalled();
+		expect(banners.closeById).not.toHaveBeenCalled();
+	});
+
+	it('opens nothing when there is no key to unlock', () => {
+		setup({ canUnlock: () => false }).openEnterPasswordModal();
+
+		expect(imperativeModal.open).not.toHaveBeenCalled();
+	});
+});
+
+describe('saving the password', () => {
+	it('shows the generated password and confirms it to the session', () => {
+		const { session } = setup();
+
+		session.emit('SAVE_PASSWORD');
+		clickBanner();
+		expect(getModalProps().randomPassword).toBe('random password');
+		getModalProps().onConfirm();
+
+		expect(session.confirmPasswordSaved).toHaveBeenCalledTimes(1);
+		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+	});
+});
+
+it('closes the banner when the session is disabled', () => {
+	setup().session.emit('DISABLED');
+
+	expect(banners.closeById).toHaveBeenCalledWith('e2e');
+});
