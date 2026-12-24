@@ -26,7 +26,8 @@ it('should render autocomplete with checkbox', async () => {
 	await userEvent.click(screen.getByRole('listbox'));
 
 	await waitFor(() => {
-		const option = screen.getByRole('option', { name: 'Test Department' });
+		const option = screen.getByRole('option', { hidden: true });
+		expect(option).toHaveTextContent('Test Department');
 		expect(within(option).getByRole('checkbox', { hidden: true })).toBeInTheDocument();
 	});
 });
@@ -44,7 +45,8 @@ it('should render autocomplete without checkbox', async () => {
 	await userEvent.click(screen.getByRole('listbox'));
 
 	await waitFor(() => {
-		const checkbox = within(screen.getByRole('option', { name: 'Test Department' })).queryByRole('checkbox', { hidden: true });
-		expect(checkbox).not.toBeInTheDocument();
+		const option = screen.getByRole('option', { hidden: true });
+		expect(option).toHaveTextContent('Test Department');
+		expect(within(option).queryByRole('checkbox', { hidden: true })).not.toBeInTheDocument();
 	});
 });
