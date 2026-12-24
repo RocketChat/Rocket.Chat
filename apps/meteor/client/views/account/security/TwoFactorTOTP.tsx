@@ -1,13 +1,12 @@
-import { Button, Field, FieldLabel, FieldRow, Stack, Text, TextInput, ToggleSwitch } from '@rocket.chat/fuselage';
-import { useStableCallback, useSafely } from '@rocket.chat/fuselage-hooks';
-import { useSetModal, useToastMessageDispatch, useUser, useEndpoint } from '@rocket.chat/ui-contexts';
+import { Button, CodeSnippet, Field, FieldLabel, FieldRow, Stack, Text, TextInput, ToggleSwitch } from '@rocket.chat/fuselage';
+import { useClipboard, useSafely, useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useEndpoint, useSetModal, useToastMessageDispatch, useUser } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
-import { useState, useCallback, useEffect, useId } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import qrcode from 'yaqrcode';
 
-import TextCopy from '../../../components/TextCopy';
 import TwoFactorTotpModal from '../../../components/TwoFactorModal/TwoFactorTotpModal';
 import BackupCodesModal from './BackupCodesModal';
 import TotpQrCode from './layout/TotpQrCode';
@@ -39,6 +38,11 @@ const TwoFactorTOTP = () => {
 	const [codesRemaining, setCodesRemaining] = useSafely(useState(0));
 
 	const { register, handleSubmit } = useForm<TwoFactorTOTPFormData>({ defaultValues: { authCode: '' } });
+
+	const { copy, hasCopied } = useClipboard(totpSecret || '', {
+		onCopySuccess: () => dispatchToastMessage({ type: 'success', message: t('Copied') }),
+		onCopyError: (error) => dispatchToastMessage({ type: 'error', message: error }),
+	});
 
 	const totpEnabled = user?.services?.totp?.enabled;
 
@@ -155,7 +159,9 @@ const TwoFactorTOTP = () => {
 				<>
 					<Text>{t('Scan_QR_code')}</Text>
 					<Text>{t('Scan_QR_code_alternative_s')}</Text>
-					<TextCopy text={totpSecret || ''} />
+					<CodeSnippet buttonText={hasCopied ? t('Copied') : t('Copy')} buttonDisabled={hasCopied} onClick={() => copy()}>
+						{totpSecret || ''}
+					</CodeSnippet>
 					<TotpQrCode src={qrCode} />
 					<Field>
 						<FieldLabel htmlFor={totpCodeId}>{t('Enter_code_provided_by_authentication_app')}</FieldLabel>
