@@ -28,8 +28,8 @@ const buttonFrame = {
 	letterSpacing: 0,
 	minWidth: '5rem',
 	height: 'x40',
-	paddingBlock: 8,
-	paddingInline: 14,
+	paddingBlock: 9,
+	paddingInline: 15,
 	flexDirection: 'row',
 	minHeight: 'auto',
 	textAlign: 'center',
@@ -273,22 +273,22 @@ const buttonFonts = {
 const buttonSmall = {
 	minWidth: 'x56',
 	height: 'x28',
-	paddingBlock: 4,
-	paddingInline: 6,
+	paddingBlock: 5,
+	paddingInline: 7,
 } as const;
 
 const buttonMedium = {
 	minWidth: 'x64',
 	height: 'x32',
-	paddingBlock: 6,
-	paddingInline: 10,
+	paddingBlock: 7,
+	paddingInline: 11,
 } as const;
 
 const buttonLarge = {
 	minWidth: '6rem',
 	height: 'x48',
-	paddingBlock: 12,
-	paddingInline: 22,
+	paddingBlock: 13,
+	paddingInline: 23,
 } as const;
 
 const buttonSquares = {
@@ -489,6 +489,12 @@ const boxOf = (size: ButtonProps['size'], compact: boolean, square: boolean) => 
 };
 
 /**
+ * A label counts as present whenever React would render something for it, which
+ * includes the numeric `0` a truthiness check would discard.
+ */
+const hasVisibleLabel = (children: ButtonProps['children']): boolean => children === 0 || Boolean(children);
+
+/**
  * Indicates an actionable user action.
  */
 function Button(props: ButtonProps) {
@@ -513,6 +519,8 @@ function Button(props: ButtonProps) {
 
 	const fontScale = fontScaleOf(size);
 	const box = boxOf(size, Boolean(compact), Boolean(square));
+	// The margin separates the icon from the label, so it is carried by an icon that has one beside it
+	const iconClasses = !square && hasVisibleLabel(children) ? 'rcx-button__icon rcx-button__icon--spaced' : 'rcx-button__icon';
 
 	// A link has no disabled state, so it keeps the colors of its kind
 	const paint = props.is === 'a' || !unavailable ? (variant ?? 'secondary') : (`${variant ?? 'secondary'}-disabled` as const);
@@ -521,8 +529,8 @@ function Button(props: ButtonProps) {
 		// The button is not a Box, so without this the margins of a Margins above it would land on the Boxes inside it
 		<BoxTransforms.Provider value={null}>
 			<ButtonContent paint={paint} className='rcx-button--content'>
-				{icon && !loading && <Icon className='rcx-button__icon' size='x16' name={icon} />}
-				{loading && <Icon className='rcx-button__icon' size='x16' name='loading' />}
+				{icon && !loading && <Icon className={iconClasses} size='x16' name={icon} />}
+				{loading && <Icon className={iconClasses} size='x16' name='loading' />}
 				{children}
 			</ButtonContent>
 		</BoxTransforms.Provider>
