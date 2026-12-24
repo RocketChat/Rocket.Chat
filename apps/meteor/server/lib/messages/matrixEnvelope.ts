@@ -1,5 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IEncryptedContentFederation, IMessage, IRoom, MatrixThreadRelation } from '@rocket.chat/core-typings';
+import { isRoomNativeFederated } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 import { makeFunction } from '@rocket.chat/patch-injection';
 
@@ -170,6 +171,9 @@ export function requireMatrixEnvelope(
 	inbound: boolean,
 	previewUrls?: string[],
 ) {
+	if (room.federation && !isRoomNativeFederated(room)) {
+		throw new ClientSafeError('error-not-allowed', 'Waiting for Matrix room provisioning');
+	}
 	const encryption = room.federation?.encryption;
 	const { content } = message;
 	if (!encryption && content?.algorithm !== megolm) {

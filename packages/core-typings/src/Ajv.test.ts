@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { schemas } from './Ajv';
+import { hasRoomNativeFederation, IRoomSchema, isRoomNativeFederated } from './IRoom';
 
 type JsonSchema = { [key: string]: any };
 
@@ -12,6 +13,19 @@ describe('REST component schemas', () => {
 		assert.equal(components.AlertBlock.description, 'A short notice about something the reader should know, styled by its level.');
 		assert.equal(components.ContainerBlock.properties.title.description, 'At most 150 characters.');
 		assert.equal(components.IMediaCall.properties.acceptedAt.description, 'The timestamp of the moment the callee accepted the call');
+	});
+
+	it('preserves pending Matrix encryption without treating the room as provisioned', () => {
+		const encryption = { algorithm: 'm.megolm.v1.aes-sha2', rotation_period_ms: 5000, rotation_period_msgs: 10 };
+		const pending = { version: 1, encryption };
+		const complete = { ...pending, mrid: '!group:example.org', origin: 'example.org' };
+		const schema = IRoomSchema.pick({ federated: true, federation: true });
+		for (const federation of [pending, complete]) {
+			const room = schema.parse({ federated: true, federation });
+			assert.deepEqual(room.federation, federation);
+			assert.equal(hasRoomNativeFederation(room), true);
+			assert.equal(isRoomNativeFederated(room), federation === complete);
+		}
 	});
 
 	it('marks deprecated properties', () => {

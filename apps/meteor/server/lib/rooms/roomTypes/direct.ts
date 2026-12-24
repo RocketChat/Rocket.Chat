@@ -1,5 +1,5 @@
 import type { AtLeast } from '@rocket.chat/core-typings';
-import { isRoomFederated, isRoomNativeFederated } from '@rocket.chat/core-typings';
+import { hasRoomNativeFederation, isRoomFederated, isRoomNativeFederated } from '@rocket.chat/core-typings';
 import { Subscriptions } from '@rocket.chat/models';
 
 import type { IRoomTypeServerDirectives } from '../../../../definition/IRoomTypeConfig';
@@ -39,7 +39,7 @@ roomCoordinator.add(DirectMessageRoomType, {
 
 	async allowMemberAction(room, action, _userId) {
 		if (isRoomFederated(room)) {
-			if (isRoomNativeFederated(room) && isFederationEnabled()) {
+			if (hasRoomNativeFederation(room) && isFederationEnabled()) {
 				return true;
 			}
 			return false;

@@ -35,6 +35,7 @@ import {
 	VideoConferenceStatus,
 	getVideoConferenceMemberFederation,
 	hasJoinedVideoConference,
+	hasRoomNativeFederation,
 	isDirectVideoConference,
 	isInVideoConference,
 	isGroupVideoConference,
@@ -1986,7 +1987,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	/** Undefined outside a federated room; refuses one where federated calls cannot run. */
 	private async getSessionForNewCall(rid: IRoom['_id'], providerName: string): Promise<VideoConferenceFederation | undefined> {
 		const room = await Rooms.findOneById(rid, { projection: { federated: 1, federation: 1 } });
-		if (!room || !isRoomNativeFederated(room)) {
+		if (!room || !hasRoomNativeFederation(room)) {
 			return undefined;
 		}
 
@@ -1998,7 +1999,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			throw new Error('error-videoconf-federation-requires-livekit');
 		}
 
-		if (!room.federation.mrid) {
+		if (!isRoomNativeFederated(room)) {
 			throw new Error('error-videoconf-federation-room-not-ready');
 		}
 

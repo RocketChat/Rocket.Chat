@@ -34,9 +34,16 @@ export type IMatrixRoomEncryption = z.infer<typeof IMatrixRoomEncryptionSchema>;
 const IRoomNativeFederationSchema = z.object({
 	version: z.number(),
 	// Matrix's room ID. Example: !XqJXqZxXqJXq:matrix.org
-	mrid: z.string(),
-	origin: z.string(),
+	mrid: z.string().min(1),
+	origin: z.string().min(1),
 	encryption: IMatrixRoomEncryptionSchema.optional(),
+});
+
+// A room can be saved before Matrix assigns its identity.
+const IRoomPendingFederationSchema = z.strictObject({
+	...IRoomNativeFederationSchema.shape,
+	mrid: z.undefined().optional(),
+	origin: z.undefined().optional(),
 });
 
 export const IRoomSchema = z.object({
@@ -115,7 +122,7 @@ export const IRoomSchema = z.object({
 
 	/* @deprecated */
 	federated: z.boolean().optional(),
-	federation: IRoomNativeFederationSchema.optional(),
+	federation: z.union([IRoomNativeFederationSchema, IRoomPendingFederationSchema]).optional(),
 	xmppFederation: IRoomXMPPFederationSchema.optional(),
 	/* @deprecated */
 	customFields: z.record(z.string(), z.any()).optional(),
@@ -168,13 +175,22 @@ export interface IRoomFederated extends IRoom {
 }
 
 export interface IRoomNativeFederated extends IRoomFederated {
-	federation: NonNullable<IRoom['federation']>;
+	federation: z.infer<typeof IRoomNativeFederationSchema>;
 }
 
 export const isRoomFederated = (room: Partial<IRoom>): room is IRoomFederated => 'federated' in room && room.federated === true;
 
+/** Includes rooms that still need to be provisioned on Matrix. */
+export const hasRoomNativeFederation = (room: Partial<IRoom>): room is IRoomFederated & Required<Pick<IRoom, 'federation'>> =>
+	isRoomFederated(room) && room.federation !== undefined;
+
 export const isRoomNativeFederated = (room: Partial<IRoom>): room is IRoomNativeFederated =>
-	isRoomFederated(room) && 'federation' in room && room.federation !== undefined;
+	hasRoomNativeFederation(room) &&
+	typeof room.federation.version === 'number' &&
+	typeof room.federation.mrid === 'string' &&
+	room.federation.mrid.length > 0 &&
+	typeof room.federation.origin === 'string' &&
+	room.federation.origin.length > 0;
 
 export interface IRoomXMPPFederated extends IRoom {
 	xmppFederation: IRoomXMPPFederation;

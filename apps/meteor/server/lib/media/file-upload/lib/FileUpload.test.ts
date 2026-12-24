@@ -160,17 +160,26 @@ describe('FileUpload', () => {
 		const federation = { mrid: '!dm:rc1', serverName: 'rc1', mediaId, mxcUri: `mxc://rc1/${mediaId}`, encrypted: true };
 		const upload = { rid: 'room', userId: 'me', name: `${mediaId}.bin`, type: 'application/octet-stream', size: 2, federation };
 		const content = Buffer.from([1, 2]);
+		const findRoom = sinon.stub();
 
 		beforeEach(() => {
 			const room = {
 				_id: 'room',
 				t: 'd',
 				federated: true,
-				federation: { mrid: federation.mrid, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
+				federation: { version: 1, origin: 'rc1', mrid: federation.mrid, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
 			};
-			mockModel('Rooms', { findOneById: sinon.stub().resolves(room) });
+			mockModel('Rooms', { findOneById: findRoom.resolves(room) });
 			mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'me' }) });
 			for (const name of ['FileUpload_Enabled', 'FileUpload_Enabled_Direct', 'E2E_Enable_Encrypt_Files']) settingsGetMap.set(name, true);
+		});
+
+		it('refuses ordinary and device uploads while Matrix provisioning is pending', async () => {
+			for (const marker of [{ version: 1 }, { version: 1, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } }]) {
+				findRoom.resolves({ _id: 'room', t: 'd', federated: true, federation: marker });
+				await rejects(FileUpload.validateFileUpload({ ...upload, federation: undefined }, content), /Matrix room/);
+				await rejects(FileUpload.validateFileUpload(upload, content), /Matrix room/);
+			}
 		});
 
 		it('allows only room-bound opaque federation data, never native uploads or mixed metadata', async () => {

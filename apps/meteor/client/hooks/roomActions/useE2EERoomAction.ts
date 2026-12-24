@@ -1,4 +1,4 @@
-import { isRoomFederated, type IRoom } from '@rocket.chat/core-typings';
+import { isRoomFederated, isRoomNativeFederated, type IRoom } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { imperativeModal, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useSetting, usePermission, useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -29,7 +29,7 @@ function useCanEnableMatrixEncryption(room: IRoom) {
 		canAccessFederation &&
 		licensed &&
 		encryption === 'clear' &&
-		Boolean(room.federation?.mrid) &&
+		isRoomNativeFederated(room) &&
 		!room.archived &&
 		!room.broadcast &&
 		!room.teamMain &&
@@ -123,7 +123,7 @@ export const useE2EERoomAction = () => {
 	};
 
 	const action = useStableCallback(() => {
-		if (canEnableMatrix && room.federation) {
+		if (canEnableMatrix && isRoomNativeFederated(room)) {
 			const modal = imperativeModal.open({
 				component: EnableMatrixEncryptionModal,
 				props: {

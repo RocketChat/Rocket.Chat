@@ -13,7 +13,7 @@ import { hashLoginToken } from '@rocket.chat/account-utils';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError } from '@rocket.chat/core-services';
-import { isE2EEUpload, type IRoom, type IUpload, type IUser } from '@rocket.chat/core-typings';
+import { isE2EEUpload, isRoomNativeFederated, type IRoom, type IUpload, type IUser } from '@rocket.chat/core-typings';
 import { Users, Avatars, UserDataFiles, Uploads, Settings, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 import { streamToBuffer } from '@rocket.chat/tools';
 import type { NextFunction } from 'connect';
@@ -108,10 +108,13 @@ async function triggerPreFileUploadEvent(file: IUpload, content?: Buffer | strin
 }
 
 function validateMatrixUpload(file: IUpload, room: IRoom | null | undefined, user: IUser | undefined, content?: Buffer | string): boolean {
+	if (room?.federation && !isRoomNativeFederated(room)) {
+		throw new ClientSafeError('error-file-upload-disabled', 'Waiting for Matrix room provisioning');
+	}
 	if (!room?.federation?.encryption && file.federation?.encrypted !== true) return false;
 	if (
-		!room?.federated ||
-		room.federation?.encryption?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		!room?.federation?.mrid ||
+		room.federation.encryption?.algorithm !== 'm.megolm.v1.aes-sha2' ||
 		!user ||
 		!Buffer.isBuffer(content) ||
 		content.length !== file.size ||

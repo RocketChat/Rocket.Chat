@@ -37,7 +37,7 @@ class RoomService extends ServiceClass implements Pick<IRoomService, 'performUse
 	}
 }
 
-const room = { _id: 'room1', t: 'p', federated: true, federation: { mrid: '!room1:remote.test', origin: 'remote.test' } };
+const room = { _id: 'room1', t: 'p', federated: true, federation: { version: 1, mrid: '!room1:remote.test', origin: 'remote.test' } };
 const user = { _id: 'user1', username: 'alice' };
 
 const settings = new SettingsService();
