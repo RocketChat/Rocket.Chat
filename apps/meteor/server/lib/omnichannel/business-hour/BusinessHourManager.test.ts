@@ -270,9 +270,7 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 		client = await MongoClient.connect(replSet.getUri());
 		db = client.db('business_hour_manager_test');
 
-		mock.module('../../../settings', { exports: { settings: { get: () => true } } });
-		mock.module('../../callbacks', { exports: {} });
-		mock.module('../logger', { exports: { businessHourLogger: { error: () => undefined } } });
+		mock.module('../../../settings', { exports: {} });
 		({ BusinessHourManager } = await import('./BusinessHourManager'));
 	});
 
@@ -287,13 +285,13 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 		workHours = tuesday('09:00', '14:00');
 		const a = await startInstance();
 		const b = await startInstance();
-		await a.restartCronJobsIfNecessary();
-		await b.restartCronJobsIfNecessary();
+		await a.createCronJobsForWorkHours();
+		await b.createCronJobsForWorkHours();
 
 		workHours = tuesday('10:00', '15:00');
-		await a.restartCronJobsIfNecessary();
+		await a.createCronJobsForWorkHours();
 		workHours = tuesday('12:00', '17:00');
-		await b.restartCronJobsIfNecessary();
+		await b.createCronJobsForWorkHours();
 
 		const jobNames = (await db.collection('rocketchat_cron').find().toArray()).map(({ name }) => name).sort();
 		expect(jobNames).to.deep.equal(['Tuesday/12:00/open', 'Tuesday/17:00/close']);
