@@ -78,7 +78,7 @@ class POP3Intercepter {
 			}
 
 			// parse raw email data to  JSON object
-			simpleParser(data, (_err, mail) => {
+			simpleParser(Buffer.from(data, 'latin1'), (_err, mail) => {
 				void processDirectEmail(mail);
 			});
 
