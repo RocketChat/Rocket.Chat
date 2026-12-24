@@ -8,6 +8,7 @@ import {
 	BannersRaw,
 	CalendarEventRaw,
 	ContactsRaw,
+	ScheduledMessagesRaw,
 	CallHistoryRaw,
 	CredentialTokensRaw,
 	CronHistoryRaw,
@@ -96,6 +97,7 @@ registerModel('IAvatarsModel', new AvatarsRaw(db));
 registerModel('IBannersDismissModel', new BannersDismissRaw(db));
 registerModel('IBannersModel', new BannersRaw(db));
 registerModel('ICalendarEventModel', new CalendarEventRaw(db));
+registerModel('IScheduledMessagesModel', new ScheduledMessagesRaw(db));
 registerModel('ICallHistoryModel', new CallHistoryRaw(db));
 registerModel('IContactsModel', new ContactsRaw(db));
 registerModel('ICredentialTokensModel', new CredentialTokensRaw(db));

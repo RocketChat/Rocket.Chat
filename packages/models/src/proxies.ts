@@ -66,6 +66,7 @@ import type {
 	IUsersModel,
 	IVideoConferenceModel,
 	ICalendarEventModel,
+	IScheduledMessagesModel,
 	IContactsModel,
 	IExchangeContactSyncStateModel,
 	IExchangeCalendarSyncStateModel,
@@ -165,6 +166,7 @@ export const UserDataFiles = proxify<IUserDataFilesModel>('IUserDataFilesModel')
 export const UsersSessions = proxify<IUsersSessionsModel>('IUsersSessionsModel');
 export const VideoConference = proxify<IVideoConferenceModel>('IVideoConferenceModel');
 export const CalendarEvent = proxify<ICalendarEventModel>('ICalendarEventModel');
+export const ScheduledMessages = proxify<IScheduledMessagesModel>('IScheduledMessagesModel');
 export const Contacts = proxify<IContactsModel>('IContactsModel');
 export const ExchangeContactSyncState = proxify<IExchangeContactSyncStateModel>('IExchangeContactSyncStateModel');
 export const ExchangeCalendarSyncState = proxify<IExchangeCalendarSyncStateModel>('IExchangeCalendarSyncStateModel');
