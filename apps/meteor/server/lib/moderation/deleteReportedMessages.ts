@@ -10,17 +10,17 @@ import { FileUpload } from '../media/file-upload';
 export async function deleteReportedMessages(messages: IMessage[], user: IUser): Promise<void> {
 	const keepHistory = settings.get<boolean>('Message_KeepHistory');
 	const showDeletedStatus = settings.get<boolean>('Message_ShowDeletedStatus');
-	const files: string[] = [];
+	const fileIds = new Set<string>();
 	const messageIds: string[] = [];
 	for (const message of messages) {
-		if (message.file) {
-			files.push(message.file._id);
-		}
-		if (message.files && message.files.length > 0) {
-			files.concat(message.files.map((file) => file._id));
+		for (const file of [message.file, ...(message.files ?? [])]) {
+			if (file?._id) {
+				fileIds.add(file._id);
+			}
 		}
 		messageIds.push(message._id);
 	}
+	const files = [...fileIds];
 	if (keepHistory) {
 		if (showDeletedStatus) {
 			const cursor = Messages.find({ _id: { $in: messageIds } });
