@@ -221,3 +221,33 @@ describe('E2E onE2EEReady', () => {
 		expect(observe).not.toHaveBeenCalled();
 	});
 });
+
+describe('E2E.onSubscriptionChanged', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('imports a suggested key only when the user has no room key', async () => {
+		const e2eRoom = {
+			importSuggestedKey: jest.fn().mockResolvedValue(true),
+			keyReceived: jest.fn(),
+			resume: jest.fn(),
+			isSupportedRoomType: () => true,
+			isWaitingKeys: () => false,
+			isReady: () => false,
+		};
+		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue(e2eRoom as unknown as E2ERoom);
+		jest.spyOn(e2e, 'acceptSuggestedKey').mockResolvedValue(undefined);
+		const subscription = {
+			...createFakeSubscription({ rid: 'room-1' }),
+			encrypted: true,
+			E2ESuggestedKey: 'suggested',
+		} as SubscriptionWithRoom;
+
+		await e2e.onSubscriptionChanged({ ...subscription, E2EKey: 'room key' });
+		expect(e2eRoom.importSuggestedKey).not.toHaveBeenCalled();
+
+		await e2e.onSubscriptionChanged({ ...subscription, E2EKey: undefined });
+		expect(e2eRoom.importSuggestedKey).toHaveBeenCalledWith('suggested');
+	});
+});

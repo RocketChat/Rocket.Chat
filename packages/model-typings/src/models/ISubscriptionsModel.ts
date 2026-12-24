@@ -152,10 +152,13 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	setGroupE2EKey(_id: string, key: string): Promise<UpdateResult>;
 
-	setGroupE2EKeyAndOldRoomKeys(_id: string, key: string, oldRoomKeys: ISubscription['oldRoomKeys']): Promise<UpdateResult>;
+	/** Makes the suggested key the room key. Changes nothing when the suggestion is another one now, or the member has the room key. */
+	acceptGroupE2ESuggestedKey(_id: string, key: string, oldRoomKeys: ISubscription['oldRoomKeys']): Promise<UpdateResult>;
 
+	/** Resolves to `null` when the member already has the room key. */
 	setGroupE2ESuggestedKey(uid: string, rid: string, key: string): Promise<null | WithId<ISubscription>>;
 
+	/** Resolves to `null` when the member already has the room key. */
 	setGroupE2ESuggestedKeyAndOldRoomKeys(
 		uid: string,
 		rid: string,
@@ -163,7 +166,8 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		suggestedOldRoomKeys: ISubscription['suggestedOldRoomKeys'],
 	): Promise<null | WithId<ISubscription>>;
 
-	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string): Promise<UpdateResult | Document>;
+	/** Leaves a newer suggestion in place. */
+	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string, suggestedKey: string): Promise<UpdateResult | Document>;
 
 	setOnHoldByRoomId(roomId: string): Promise<UpdateResult>;
 	unsetOnHoldByRoomId(roomId: string): Promise<UpdateResult>;

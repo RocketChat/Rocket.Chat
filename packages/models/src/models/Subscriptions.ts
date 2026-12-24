@@ -615,8 +615,8 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	async setGroupE2EKeyAndOldRoomKeys(_id: string, key: string, oldRoomKeys?: ISubscription['oldRoomKeys']): Promise<UpdateResult> {
-		const query = { _id };
+	async acceptGroupE2ESuggestedKey(_id: string, key: string, oldRoomKeys?: ISubscription['oldRoomKeys']): Promise<UpdateResult> {
+		const query = { _id, E2ESuggestedKey: key, E2EKey: { $exists: false } };
 		const update = { $set: { E2EKey: key, ...(oldRoomKeys && { oldRoomKeys }) } };
 		return this.updateOne(query, update);
 	}
@@ -628,7 +628,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	}
 
 	setGroupE2ESuggestedKey(uid: string, rid: string, key: string): Promise<null | WithId<ISubscription>> {
-		const query = { rid, 'u._id': uid };
+		const query = { rid, 'u._id': uid, 'E2EKey': { $exists: false } };
 		const update = { $set: { E2ESuggestedKey: key } };
 		return this.findOneAndUpdate(query, update, { returnDocument: 'after' });
 	}
@@ -646,13 +646,13 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		key: string,
 		suggestedOldRoomKeys?: ISubscription['suggestedOldRoomKeys'],
 	): Promise<null | WithId<ISubscription>> {
-		const query = { rid, 'u._id': uid };
+		const query = { rid, 'u._id': uid, 'E2EKey': { $exists: false } };
 		const update = { $set: { E2ESuggestedKey: key, ...(suggestedOldRoomKeys && { suggestedOldRoomKeys }) } };
 		return this.findOneAndUpdate(query, update, { returnDocument: 'after' });
 	}
 
-	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string): Promise<UpdateResult | Document> {
-		const query = { _id };
+	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string, suggestedKey: string): Promise<UpdateResult | Document> {
+		const query = { _id, E2ESuggestedKey: suggestedKey };
 		return this.updateOne(query, { $unset: { E2ESuggestedKey: 1, suggestedOldRoomKeys: 1 } });
 	}
 

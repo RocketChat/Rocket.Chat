@@ -166,7 +166,8 @@ class E2E extends Emitter {
 			return;
 		}
 
-		if (sub.E2ESuggestedKey) {
+		// A suggestion is for a member without the room key.
+		if (sub.E2ESuggestedKey && !sub.E2EKey) {
 			if (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey)) {
 				await this.acceptSuggestedKey(sub.rid);
 				e2eRoom.keyReceived();
