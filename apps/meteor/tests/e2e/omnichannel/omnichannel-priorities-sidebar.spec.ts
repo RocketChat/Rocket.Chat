@@ -79,7 +79,7 @@ test.describe.serial('OC - Priorities [Sidebar]', () => {
 		await test.step('expect to change subscription priority using sidebar menu', async () => {
 			await poHomeChannel.content.btnTakeChat.click();
 			await systemMessage.locator('text="joined the channel"').waitFor();
-			await page.waitForTimeout(500);
+			await expect(poHomeChannel.composer.inputMessage).toBeEnabled();
 
 			await expect(poHomeChannel.roomInfo.getLabel('Priority')).not.toBeVisible();
 

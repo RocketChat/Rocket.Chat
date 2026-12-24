@@ -1,11 +1,18 @@
+import type { IMessage } from '@rocket.chat/core-typings';
+
 import { setStorageBackend } from '../sdk/storage';
 import { sdk } from '../SDKClient';
-import type { EncryptedFileUploadContent } from './ChatAPI';
+import type { ChatAPI, EncryptedFileUploadContent } from './ChatAPI';
+import { processMessageUploads } from './flows/processMessageUploads';
 import { isEncryptedUpload } from './Upload';
 import { createUploadsAPI, forgetOtherUsersSavedUploads } from './uploads';
 
 jest.mock('../SDKClient', () => ({
-	sdk: { rest: { upload: jest.fn() } },
+	sdk: { rest: { upload: jest.fn(), post: jest.fn() } },
+}));
+
+jest.mock('../e2ee/rocketchat.e2e', () => ({
+	e2e: { getInstanceByRoomId: async () => undefined },
 }));
 
 jest.mock('../UserAction', () => ({
@@ -701,5 +708,19 @@ describe('UploadsStore progress', () => {
 		await sending;
 
 		expect(store.get()[0]).toMatchObject({ id: 'file-1', url: '/file-upload/file-1/file', percentage: 100 });
+	});
+});
+
+describe('UploadsStore sending', () => {
+	it('sends the image with the alt text the user set', async () => {
+		const store = createUploadsAPI({ rid: 'room' });
+		attach(store);
+		await uploadFile(store, 'file-1');
+		store.editUploadAltText('file-1', 'A cat');
+		const chat = { composer: { uploads: store }, currentEditingMessage: { getMID: () => undefined } } as unknown as ChatAPI;
+
+		await processMessageUploads(chat, { rid: 'room', msg: '' } as IMessage);
+
+		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/rooms.mediaConfirm/room/file-1', expect.objectContaining({ description: 'A cat' }));
 	});
 });
