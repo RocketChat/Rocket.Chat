@@ -68,7 +68,7 @@ const getSortedMembers = (members: RoomMember[], useRealName = false) => {
 };
 
 const updateMemberInCache = (
-	options: MembersListOptions,
+	options: Pick<MembersListOptions, 'rid' | 'roomType' | 'type' | 'debouncedText'>,
 	queryClient: QueryClient,
 	memberId: string,
 	role: AtLeast<IRole, '_id'>,
@@ -82,20 +82,23 @@ const updateMemberInCache = (
 				return oldData;
 			}
 
-			const allMembers = oldData.pages.flatMap((page) => {
-				const members = page.members.map((member) => {
-					if (member._id === memberId) {
-						member.roles = member.roles ?? [];
-						if (type === 'added' && !member.roles.includes(role._id)) {
-							member.roles.push(role._id);
-						} else if (type === 'removed') {
-							member.roles = member.roles.filter((roleId) => roleId !== role._id);
-						}
+			const allMembers = oldData.pages.flatMap((page) =>
+				page.members.map((member) => {
+					if (member._id !== memberId) {
+						return member;
 					}
+
+					const roles = member.roles ?? [];
+					if (type === 'added' && !roles.includes(role._id)) {
+						return { ...member, roles: [...roles, role._id] };
+					}
+					if (type === 'removed') {
+						return { ...member, roles: roles.filter((roleId) => roleId !== role._id) };
+					}
+
 					return member;
-				});
-				return members;
-			});
+				}),
+			);
 
 			const sortedMembers = getSortedMembers(allMembers, useRealName);
 
@@ -118,25 +121,22 @@ const updateMemberInCache = (
 };
 
 export const useMembersList = (options: MembersListOptions) => {
-	const getMembers = useEndpoint('GET', endpointsByRoomType[options.roomType]);
+	const { rid, roomType, type, debouncedText } = options;
+	const getMembers = useEndpoint('GET', endpointsByRoomType[roomType]);
 	const useRealName = useSetting<boolean>('UI_Use_Real_Name', false);
 	const queryClient = useQueryClient();
 
 	const subscribeToNotifyLoggedIn = useStream('notify-logged');
 	useEffect(() => {
-		const unsubscribe = subscribeToNotifyLoggedIn('roles-change', ({ type, ...role }) => {
-			if (!role.scope) {
+		const unsubscribe = subscribeToNotifyLoggedIn('roles-change', ({ type: changeType, ...role }) => {
+			if (!role.scope || role.scope !== rid || !role.u?._id) {
 				return;
 			}
 
-			if (!role.u?._id) {
-				return;
-			}
-
-			updateMemberInCache(options, queryClient, role.u._id, role as IRole, type, useRealName);
+			updateMemberInCache({ rid, roomType, type, debouncedText }, queryClient, role.u._id, role as IRole, changeType, useRealName);
 		});
 		return unsubscribe;
-	}, [options, queryClient, subscribeToNotifyLoggedIn, useRealName]);
+	}, [debouncedText, queryClient, rid, roomType, subscribeToNotifyLoggedIn, type, useRealName]);
 
 	return useInfiniteQuery({
 		queryKey: roomsQueryKeys.members(options.rid, options.roomType, options.type, options.debouncedText),

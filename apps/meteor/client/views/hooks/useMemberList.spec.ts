@@ -36,20 +36,24 @@ describe('useMembersList', () => {
 	let fakeMembersPage1: MembersPage;
 	let fakeMembersPage2: MembersPage;
 
-	const wrapper = mockAppRoot()
-		.withJohnDoe()
-		.withSetting('UI_Use_Real_Name', false)
-		.withEndpoint('GET', '/v1/im.members', (_params) => {
-			mockDMMembersEndpoint();
-			return fakeMembersPage1 as any;
-		})
-		.withEndpoint('GET', '/v1/rooms.membersOrderedByRole', (_params) => {
-			mockRoomMembersEndpoint();
-			return fakeMembersPage1 as any;
-		});
+	const createWrapper = () =>
+		mockAppRoot()
+			.withJohnDoe()
+			.withSetting('UI_Use_Real_Name', false)
+			.withEndpoint('GET', '/v1/im.members', (_params) => {
+				mockDMMembersEndpoint();
+				return fakeMembersPage1 as any;
+			})
+			.withEndpoint('GET', '/v1/rooms.membersOrderedByRole', (_params) => {
+				mockRoomMembersEndpoint();
+				return fakeMembersPage1 as any;
+			});
+
+	let wrapper: ReturnType<typeof createWrapper>;
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		wrapper = createWrapper();
 
 		fakeMembersPage1 = {
 			offset: 0,
@@ -245,10 +249,11 @@ describe('useMembersList', () => {
 			});
 		});
 
-		user2 = result.current.data?.pages[0].members.find((m) => m._id === 'user2') as RoomMember;
-
-		await waitFor(() => expect(user2?.roles).toContain('owner'));
-		await waitFor(() => expect(user2?.roles).toContain('leader'));
+		await waitFor(() => {
+			user2 = result.current.data?.pages[0].members.find((m) => m._id === 'user2') as RoomMember;
+			expect(user2?.roles).toContain('owner');
+			expect(user2?.roles).toContain('leader');
+		});
 	});
 
 	it('sorts members list cache by "roles > status > username/name" logic on roles-change', async () => {
@@ -399,5 +404,91 @@ describe('useMembersList', () => {
 
 		await waitFor(() => expect(result.current.data?.pages[0].members.map((m) => m._id)).toStrictEqual(['userC', 'userA']));
 		await waitFor(() => expect(result.current.data?.pages[1].members.map((m) => m._id)).toStrictEqual(['userB', 'userD']));
+	});
+
+	it('ignores roles-change events from a different room scope', async () => {
+		const subscribeMock = jest.fn();
+		let rolesChangeCallback: ((payload: any) => void) | undefined;
+
+		subscribeMock.mockImplementation((eventName, cb) => {
+			if (eventName === 'roles-change') {
+				rolesChangeCallback = cb;
+			}
+			return () => undefined;
+		});
+		mockUseStream.mockReturnValue(subscribeMock);
+
+		const { result } = renderHook(
+			() =>
+				useMembersList({
+					rid: 'room123',
+					type: 'all',
+					limit: 3,
+					debouncedText: '',
+					roomType: 'c',
+				}),
+			{ wrapper: wrapper.build() },
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		await act(async () => {
+			rolesChangeCallback?.({
+				type: 'added',
+				scope: 'otherRoom456',
+				u: { _id: 'user2' },
+				_id: 'owner',
+			});
+		});
+
+		const user2 = result.current.data?.pages[0].members.find((m) => m._id === 'user2') as RoomMember;
+		expect(user2?.roles).toEqual(['leader']);
+		expect(result.current.data?.pages[0].members.map((m) => m._id)).toStrictEqual(['user1', 'user2', 'user3']);
+	});
+
+	it('does not mutate existing cached member roles when updating cache on roles-change', async () => {
+		const subscribeMock = jest.fn();
+		let rolesChangeCallback: ((payload: any) => void) | undefined;
+
+		subscribeMock.mockImplementation((eventName, cb) => {
+			if (eventName === 'roles-change') {
+				rolesChangeCallback = cb;
+			}
+			return () => undefined;
+		});
+		mockUseStream.mockReturnValue(subscribeMock);
+
+		const { result } = renderHook(
+			() =>
+				useMembersList({
+					rid: 'room123',
+					type: 'all',
+					limit: 3,
+					debouncedText: '',
+					roomType: 'c',
+				}),
+			{ wrapper: wrapper.build() },
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		const initialUser2 = result.current.data?.pages[0].members.find((m) => m._id === 'user2') as RoomMember;
+		const initialRoles = initialUser2.roles;
+
+		await act(async () => {
+			rolesChangeCallback?.({
+				type: 'added',
+				scope: 'room123',
+				u: { _id: 'user2' },
+				_id: 'owner',
+			});
+		});
+
+		await waitFor(() => {
+			const updatedUser2 = result.current.data?.pages[0].members.find((m) => m._id === 'user2') as RoomMember;
+			expect(updatedUser2.roles).toEqual(['leader', 'owner']);
+		});
+		expect(initialUser2.roles).toEqual(['leader']);
+		expect(initialRoles).toEqual(['leader']);
 	});
 });
