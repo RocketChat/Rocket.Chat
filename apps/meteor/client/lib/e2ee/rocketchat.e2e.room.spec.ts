@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
 import * as Aes from './crypto/aes';
@@ -385,19 +385,6 @@ describe('E2ERoom.importSuggestedKey', () => {
 	});
 });
 
-describe('E2ERoom.handshake', () => {
-	it('does not become ready with a malformed room key', async () => {
-		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
-		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(createFakeSubscription({ rid: 'room-1', E2EKey: 'malformed' }));
-		const room = makeRoom();
-
-		await room.handshake();
-
-		expect(room.getState()).toBe('ERROR');
-		jest.restoreAllMocks();
-	});
-});
-
 describe('E2ERoom key distribution', () => {
 	const makeRoomSharingWithAllBut = (invalidKey: string) => {
 		const room = makeRoom();
@@ -433,5 +420,43 @@ describe('E2ERoom key distribution', () => {
 		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.provideUsersSuggestedGroupKeys', {
 			usersSuggestedGroupKeys: { 'room-1': [{ _id: 'u2', key: 'for-valid', oldKeys: undefined }] },
 		});
+	});
+});
+
+describe('E2ERoom.handshake', () => {
+	beforeEach(() => {
+		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
+		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(undefined);
+		jest.spyOn(Rooms.state, 'get').mockReturnValue({ _id: 'room-1', t: 'p', e2eKeyId: 'kid' } as any);
+	});
+
+	afterEach(() => jest.restoreAllMocks());
+
+	it('does not become ready with a malformed room key', async () => {
+		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(createFakeSubscription({ rid: 'room-1', E2EKey: 'malformed' }));
+		const room = makeRoom();
+
+		await room.handshake();
+
+		expect(room.getState()).toBe('ERROR');
+	});
+
+	it('asks the server for the key of a room whose key the user does not have', async () => {
+		const request = jest.spyOn(e2e, 'requestSubscriptionKeys').mockResolvedValue(undefined);
+		const room = makeRoom();
+
+		await room.handshake();
+
+		expect(request).toHaveBeenCalled();
+		expect(room.getState()).toBe('WAITING_KEYS');
+	});
+
+	it('keeps waiting for the key when the request fails', async () => {
+		jest.spyOn(e2e, 'requestSubscriptionKeys').mockRejectedValue(new Error('network'));
+		const room = makeRoom();
+
+		await room.handshake();
+
+		expect(room.getState()).toBe('WAITING_KEYS');
 	});
 });

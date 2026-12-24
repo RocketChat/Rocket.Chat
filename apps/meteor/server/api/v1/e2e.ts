@@ -238,11 +238,12 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Request Subscription Keys',
 			tags: ['E2E'],
-			description: `Requests the E2E encryption keys for the rooms the authenticated user is subscribed to. Other room members are notified to share their keys with the requesting user. This endpoint replaces the \`e2e.requestSubscriptionKeys\` DDP method, which was removed in 9.0.0. 
+			description: `Requests the E2E encryption keys for the rooms the authenticated user is subscribed to. The user joins the queue of each room, and the clients of the members who have the key share it. This endpoint replaces the \`e2e.requestSubscriptionKeys\` DDP method, which was removed in 9.0.0. 
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
+| 9.3.0   | The user joins the queue returned by \`e2e.fetchUsersWaitingForGroupKey\`. Before, a request could get no answer. |
 | 8.6.0   | Added       |`,
 			authRequired: true,
 			response: {
