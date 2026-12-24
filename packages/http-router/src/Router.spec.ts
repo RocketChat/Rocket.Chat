@@ -814,4 +814,91 @@ describe('Router', () => {
 			expect(api.querySchemas['/api/v1/users/{id}'].get).toEqual(querySchema);
 		});
 	});
+
+	describe('Contentless status codes', () => {
+		const emptyResponseValidator = ajv.compile({});
+
+		it('should return 204 No Content with custom headers and without default Content-Type', async () => {
+			const api = new Router('/api');
+
+			api.delete(
+				'item',
+				{
+					response: {
+						204: emptyResponseValidator,
+					},
+				},
+				async () => ({
+					statusCode: 204,
+					body: undefined as unknown as Record<string, never>,
+					headers: {
+						'X-Deleted': 'true',
+					},
+				}),
+			);
+
+			const response = await request(serve(api)).delete('/api/item');
+
+			expect(response.status).toBe(204);
+			expect(response.text).toBe('');
+			expect(response.headers['x-deleted']).toBe('true');
+			expect(response.headers['content-type']).toBeUndefined();
+		});
+
+		it('should return 304 Not Modified and preserve ETag and Cache-Control headers', async () => {
+			const api = new Router('/api');
+
+			api.get(
+				'cached',
+				{
+					response: {
+						304: emptyResponseValidator,
+					},
+				},
+				async () => ({
+					statusCode: 304,
+					body: undefined as unknown as Record<string, never>,
+					headers: {
+						'ETag': '"abc123"',
+						'Cache-Control': 'max-age=60',
+					},
+				}),
+			);
+
+			const response = await request(serve(api)).get('/api/cached');
+
+			expect(response.status).toBe(304);
+			expect(response.text).toBe('');
+			expect(response.headers.etag).toBe('"abc123"');
+			expect(response.headers['cache-control']).toBe('max-age=60');
+			expect(response.headers['content-type']).toBeUndefined();
+		});
+
+		it('should return 205 Reset Content with custom headers', async () => {
+			const api = new Router('/api');
+
+			api.post(
+				'reset',
+				{
+					response: {
+						205: emptyResponseValidator,
+					},
+				},
+				async () => ({
+					statusCode: 205,
+					body: undefined as unknown as Record<string, never>,
+					headers: {
+						'X-Reset': '1',
+					},
+				}),
+			);
+
+			const response = await request(serve(api)).post('/api/reset');
+
+			expect(response.status).toBe(205);
+			expect(response.text).toBe('');
+			expect(response.headers['x-reset']).toBe('1');
+			expect(response.headers['content-type']).toBeUndefined();
+		});
+	});
 });
