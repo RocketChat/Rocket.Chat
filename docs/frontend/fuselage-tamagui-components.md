@@ -34,7 +34,7 @@ The answer is either a design note decision or a row in [Deviations](#deviations
 | Rule | Enforcer |
 | --- | --- |
 | No frame bails to the runtime; no `@tamagui/*` reachable from the client | zero `enforce` mode in `build:vite`, and the zero graph receipt |
-| Compiled output looks like the runtime output, in the light theme | visual regression, runtime and zero legs against the same baselines. It opens each story with no theme global, so in the light scheme of its browser: dark and high contrast have no baseline, and G3 checks dark by computed style and high contrast by hand |
+| Compiled output looks like the runtime output, in the light theme | visual regression, runtime and zero legs against the same baselines, those of the base commit's runtime build. It opens each story with no theme global, so in the light scheme of its browser: dark and high contrast have no baseline, and G3 checks dark by computed style and high contrast by hand |
 | `className` never in a render-element spread; no `{...props}` on a frame | lint rule `rocket.chat/render-element-spread` |
 | Frame values name tokens, theme keys and conditions the Tamagui config has, never a CSS custom property, a length with a unit (a length is a number, see [policy 5](#policies)) or a token in a font property; generated sections are in sync | `generate:frame-values --check`, run by `yarn lint` ([`generate-frame-values.mts`](../../packages/fuselage/scripts/generate-frame-values.mts)) |
 | The Tamagui config's tokens and themes, plus the generated type scale, match `fuselage-tokens` | `generate:tamagui-tokens --check`, run by `yarn workspace @rocket.chat/fuselage test:verify` |
@@ -104,7 +104,7 @@ Decided once, so no component reopens them.
 
 ## Approval
 
-`ggazzo` approves API changes and visible changes (the "intended" rows of G6). Visual regression baselines are regenerated only under the `visual-change-approved` label, in their own `test:` commit whose diff is reviewed against the commit that made the baselines stale.
+`ggazzo` approves API changes and visible changes (the "intended" rows of G6). A visible change is reviewed in the page that the visual regression check publishes to the pull request's Artifacts tab and links in its job summary, which shows each story before, after and their diff, and is approved with the `visual-change-approved` label. The label tolerates only pixel differences. Baselines are not committed: CI publishes them for each `develop` commit ([how to compare locally](../../packages/fuselage/README.md#development)).
 
 ## Deviations
 

@@ -665,6 +665,10 @@ jobs:
     needs: [packages-build, release-versions, test-guard]
     if: needs.test-guard.outputs.skip-tests != 'true'
 
+    permissions:
+      contents: read
+      packages: read
+      pull-requests: write
     uses: ./.github/workflows/ci-test-visual-regression.yml
     with:
       node-version: ${{ needs.release-versions.outputs.node-version }}

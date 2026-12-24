@@ -25,7 +25,8 @@ jobs:
     name: Detect Fuselage Changes
 
     outputs:
-      fuselage: ${{ steps.affected.outputs.fuselage }}
+      base: ${{ steps.base.outputs.sha }}
+      fuselage: ${{ steps.affected.outputs.affected }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,43 +45,118 @@ jobs:
             pull_request) base="$(git rev-parse HEAD^1)" ;;
             merge_group) base="$MERGE_GROUP_BASE_SHA" ;;
             push) base="$PUSH_BEFORE_SHA" ;;
+            # a release has nothing to be compared with
             *) base="" ;;
           esac
 
-          if [[ -n "$base" ]]; then
-            git fetch --no-tags --depth=1 origin "$base" || true
-          fi
-
           echo "sha=${base}" >> "$GITHUB_OUTPUT"
 
-      # Affected covers fuselage's own files, its workspace dependencies and its locked external dependencies;
-      # an unresolvable base makes turbo treat every package as affected, so the tests run.
       - name: Check whether fuselage is affected
         id: affected
+        if: steps.base.outputs.sha != ''
+        uses: ./.github/actions/package-affected
+        with:
+          package: '@rocket.chat/fuselage'
+          base: ${{ steps.base.outputs.sha }}
+
+  # Gets the base commit's baselines once, for both test legs.
+  baselines:
+    needs: [changes]
+    if: needs.changes.outputs.fuselage == 'true'
+
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: read
+
+    name: Get Visual Regression Baselines
+
+    outputs:
+      # A re-run job can download the artifacts of earlier attempts, so the name says which one the legs must use.
+      artifact: visual-regression-baselines-${{ github.run_attempt }}
+
+    env:
+      BASE_SHA: ${{ needs.changes.outputs.base }}
+      SNAPSHOTS: packages/fuselage/test/snapshots
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Any failure moves on to the next source: ghcr.io denies access, instead of answering "not found", while the image
+      # doesn't exist or is private.
+      - name: Pull the published baselines
+        id: published
         env:
-          TURBO_SCM_BASE: ${{ steps.base.outputs.sha }}
-          TURBO_SCM_HEAD: HEAD
-          TURBO_TELEMETRY_DISABLED: 1
+          VISUAL_BASELINES_TOKEN: ${{ github.token }}
         run: |
-          if [[ -z "$TURBO_SCM_BASE" ]]; then
-            echo "fuselage=true" >> "$GITHUB_OUTPUT"
+          if node packages/visual-regression/bin/pull.js --package packages/fuselage "$BASE_SHA"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Compared with the published baselines of \`${BASE_SHA}\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Only for a base from before the baselines left git, which the pull script tells apart: a later one can still carry
+      # a few PNGs from an old branch, and every story without one would pass as new.
+      - name: Use the baselines committed in the base
+        id: committed
+        if: steps.published.outputs.found != 'true'
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
+          if git cat-file -e "$BASE_SHA:packages/visual-regression/bin/pull.js" 2>/dev/null ||
+            ! git cat-file -e "$BASE_SHA:$SNAPSHOTS" 2>/dev/null; then
             exit 0
           fi
 
-          version="$(node -p "require('./package.json').devDependencies.turbo")"
-          affected="$(npx --yes "turbo@${version}" ls --affected --output=json | jq '[.packages.items[].name] | index("@rocket.chat/fuselage") != null')"
+          rm -rf "$SNAPSHOTS"
+          git archive "$BASE_SHA" "$SNAPSHOTS" | tar -x
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "Compared with the baselines committed in \`${BASE_SHA}\`." >> "$GITHUB_STEP_SUMMARY"
 
-          echo "@rocket.chat/fuselage affected: ${affected}"
-          echo "fuselage=${affected}" >> "$GITHUB_OUTPUT"
+      # From here on, the workspace is the base commit's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.published.outputs.found != 'true' && steps.committed.outputs.found != 'true'
+        with:
+          ref: ${{ needs.changes.outputs.base }}
+
+      - name: Setup NodeJS
+        if: steps.published.outputs.found != 'true' && steps.committed.outputs.found != 'true'
+        uses: ./.github/actions/setup-node
+        with:
+          cache-modules: true
+          install: true
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+        if: steps.published.outputs.found != 'true' && steps.committed.outputs.found != 'true'
+
+      # The packages build artifact has the pull request's packages, not the base's.
+      - name: Render the base's baselines
+        if: steps.published.outputs.found != 'true' && steps.committed.outputs.found != 'true'
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+        run: |
+          yarn turbo run build --filter=@rocket.chat/fuselage...
+          yarn workspace @rocket.chat/fuselage run build-storybook
+          rm -rf "$SNAPSHOTS"
+          yarn workspace @rocket.chat/fuselage run visual-regression-update
+          echo "Compared with baselines rendered from \`${BASE_SHA}\` for this run." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: visual-regression-baselines-${{ github.run_attempt }}
+          path: ${{ env.SNAPSHOTS }}
+          if-no-files-found: error
+          retention-days: 5
 
   test:
-    needs: [changes]
+    needs: [changes, baselines]
     if: needs.changes.outputs.fuselage == 'true'
 
     # the snapshots are rendered by the arm64 Playwright image, which runs natively here
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
+      pull-requests: read
 
     # Both builds compare against the same baselines: Fuselage must render the same compiled as on the Tamagui runtime.
     # Zero builds run cold: no step restores a Tamagui compiler cache (node_modules/.cache is neither cached nor in the
@@ -89,17 +165,18 @@ jobs:
     #
     # The `visual-change-approved` label means the pull request changes pixels on purpose: the legs still run and
     # report their diffs, but only the pixel comparison is tolerated (a broken build or a failing g0 spec still fails
-    # the leg), and `update-baselines` produces the new baselines. A re-run reuses the original event payload, so the
-    # label is only seen by a run a new push starts: adding it doesn't start one.
+    # the leg). Adding it doesn't start a run: re-run the failed jobs.
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Test Visual Regression
-            artifact: playwright-visual-results
+            artifact: playwright-visual-report
+            page: fuselage-visual-changes.html
             zero-runtime: ''
           - name: Test Visual Regression (zero-runtime)
-            artifact: playwright-visual-results-zero-runtime
+            artifact: playwright-visual-report-zero-runtime
+            page: fuselage-visual-changes-zero-runtime.html
             zero-runtime: '1'
 
     name: ${{ matrix.name }}
@@ -130,10 +207,28 @@ jobs:
           STORYBOOK_DISABLE_TELEMETRY: 1
           FUSELAGE_ZERO_RUNTIME: ${{ matrix.zero-runtime }}
 
+      # A branch from before the baselines left git can still carry its own.
+      - name: Remove committed baselines
+        run: rm -rf packages/fuselage/test/snapshots
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ needs.baselines.outputs.artifact }}
+          path: packages/fuselage/test/snapshots
+
       - name: Run visual regression tests
         id: visual
-        continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change-approved') }}
-        run: yarn workspace @rocket.chat/fuselage run visual-regression
+        run: |
+          status=0
+          yarn workspace @rocket.chat/fuselage run visual-regression || status=$?
+
+          # The harness exits with 3 when pixel differences are the only failures: the last step decides about them.
+          if [[ "$status" == 3 ]]; then
+            echo "differences=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          exit "$status"
 
       - uses: ./.github/actions/setup-playwright
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.zero-runtime == '1' }}
@@ -142,51 +237,107 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.zero-runtime == '1' }}
         run: yarn workspace @rocket.chat/fuselage run test:stories storybook-static
 
-      - name: Upload visual regression results
+      - name: Upload the Playwright report
+        id: report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: ${{ failure() || steps.visual.outcome == 'failure' }}
+        if: ${{ !cancelled() && (steps.visual.outcome == 'success' || steps.visual.outcome == 'failure') }}
         with:
           name: ${{ matrix.artifact }}-${{ github.event.number || github.run_id }}
-          path: packages/fuselage/test-results
+          path: packages/fuselage/playwright-report
 
-  # The only job that writes baselines, and only for a pull request labelled `visual-change-approved`. It uploads the
-  # regenerated snapshots as an artifact; committing them (a `test:` commit, reviewed against the change that made them
-  # stale) is a human step. Snapshots come from the runtime build, which the zero-runtime leg is compared against.
-  update-baselines:
-    needs: [changes]
-    if: needs.changes.outputs.fuselage == 'true' && contains(github.event.pull_request.labels.*.name, 'visual-change-approved')
+      # An artifact that is not zipped opens in the browser, but it takes its name from the file, and the legs share a run.
+      - name: Name the page of changed stories after the leg
+        id: page
+        if: ${{ !cancelled() && hashFiles('packages/fuselage/visual-changes.html') != '' }}
+        env:
+          PAGE: ${{ runner.temp }}/${{ matrix.page }}
+        run: |
+          mv packages/fuselage/visual-changes.html "$PAGE"
+          echo "path=${PAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the page of changed stories
+        id: changes
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() && steps.page.outputs.path != '' }}
+        with:
+          path: ${{ steps.page.outputs.path }}
+          archive: false
+
+      - name: Link the screenshots in the job summary
+        if: ${{ !cancelled() && (steps.changes.outputs.artifact-url != '' || steps.report.outputs.artifact-url != '') }}
+        env:
+          PAGE_URL: ${{ steps.changes.outputs.artifact-url }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+        run: |
+          if [[ -n "$PAGE_URL" ]]; then
+            echo "**[See the new and changed stories](${PAGE_URL})**" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [[ -n "$REPORT_URL" ]]; then
+            echo "[Download the full Playwright report](${REPORT_URL})" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The label is read here, not from the event: a re-run must see a label added after the run started, and merge queue
+      # events carry no labels.
+      - name: Require approval of the visual differences
+        if: ${{ !cancelled() && steps.visual.outputs.differences == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ "$EVENT_NAME" == 'push' ]]; then
+            echo "::warning::This push changed how stories look. See the screenshots linked in the job summary."
+            exit 0
+          fi
+
+          # refs/heads/gh-readonly-queue/<base>/pr-<number>-<base sha>
+          if [[ "$EVENT_NAME" == 'merge_group' && "$GITHUB_REF" =~ /pr-([0-9]+)-[0-9a-f]{40}$ ]]; then
+            PR_NUMBER="${BASH_REMATCH[1]}"
+          fi
+
+          approved="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq 'any(.labels[]; .name == "visual-change-approved")')"
+          if [[ "$approved" == 'true' ]]; then
+            echo "The visual differences are approved in #${PR_NUMBER}."
+            exit 0
+          fi
+
+          echo "::error::Stories look different from the base. If that is intended, have the pull request labelled visual-change-approved and re-run the failed jobs (all jobs, if this run is more than five days old)."
+          exit 1
+
+  # Kept apart from the tests so the job that can write to pull requests never runs the repository's code. It is a
+  # convenience on top of the links in the job summaries, so it never fails the check.
+  publish:
+    needs: [test]
+    # The token of a pull request from a fork is read-only.
+    if: ${{ !cancelled() && needs.test.result != 'skipped' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    continue-on-error: true
 
     runs-on: ubuntu-24.04-arm
     permissions:
-      contents: read
+      pull-requests: write
 
-    name: Update Visual Regression Baselines
+    name: Publish Visual Changes
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup NodeJS
-        uses: ./.github/actions/setup-node
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          node-version: ${{ inputs.node-version }}
-          cache-modules: true
-          install: true
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          pattern: fuselage-visual-changes*.html
+          path: pages
+          merge-multiple: true
 
-      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
-
-      - uses: ./.github/actions/restore-packages
-
-      - name: Build Storybook
-        run: yarn workspace @rocket.chat/fuselage run build-storybook
+      - name: Publish the pages to the pull request's Artifacts tab
+        shell: bash
         env:
-          STORYBOOK_DISABLE_TELEMETRY: 1
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          shopt -s nullglob
 
-      - name: Regenerate baselines
-        run: yarn workspace @rocket.chat/fuselage run visual-regression-update
-
-      - name: Upload baselines
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: visual-regression-baselines-${{ github.event.number || github.run_id }}
-          path: packages/fuselage/test/snapshots
+          for page in pages/*.html; do
+            gh api --silent -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/artifacts/$(basename "$page" .html)" \
+              -f type=embedded_html -f commit_oid="$HEAD_SHA" -F body=@"$page" ||
+              echo "::warning::Could not publish $(basename "$page") to the pull request. The job summary links it."
+          done
