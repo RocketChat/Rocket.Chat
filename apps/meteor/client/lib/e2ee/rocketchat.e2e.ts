@@ -975,7 +975,6 @@ class E2E extends Emitter {
 
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
-		// oxlint-disable-next-line typescript/no-unsafe-return -- typing the pairs exposes `key: string | undefined` (encryptGroupKeyForParticipant can fail), which the endpoint type does not accept
 		return Object.fromEntries(
 			(
 				await Promise.all(
@@ -987,11 +986,11 @@ class E2E extends Emitter {
 						}
 						const usersWithKeys = await e2eRoom.encryptGroupKeyForParticipantsWaitingForTheKeys(usersWaitingForE2EKeys[room]);
 
-						if (!usersWithKeys) {
+						if (!usersWithKeys?.length) {
 							return;
 						}
 
-						return [room, usersWithKeys];
+						return [room, usersWithKeys] as const;
 					}),
 				)
 			).filter(isTruthy),

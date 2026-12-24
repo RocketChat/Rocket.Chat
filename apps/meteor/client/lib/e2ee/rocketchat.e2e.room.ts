@@ -11,6 +11,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { isEncryptedMessageContent, isFileAttachment, isRemovedFileAttachment } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
+import { isTruthy } from '@rocket.chat/tools';
 import type { Optional } from '@tanstack/react-query';
 import EJSON from 'ejson';
 
@@ -584,7 +585,7 @@ export class E2ERoom extends Emitter {
 				const encryptedGroupKey = await this.encryptGroupKeyForParticipant(user.publicKey);
 				if (!encryptedGroupKey) {
 					span.warn(`Could not encrypt group key for user ${user._id}`);
-					return;
+					continue;
 				}
 				if (decryptedOldGroupKeys) {
 					const oldKeys = await this.encryptOldKeysForParticipant(user.publicKey, decryptedOldGroupKeys);
@@ -594,6 +595,10 @@ export class E2ERoom extends Emitter {
 					}
 				}
 				usersSuggestedGroupKeys[this.roomId].push({ _id: user._id, key: encryptedGroupKey, oldKeys: undefined });
+			}
+
+			if (!usersSuggestedGroupKeys[this.roomId].length) {
+				return;
 			}
 
 			await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys });
@@ -900,14 +905,14 @@ export class E2ERoom extends Emitter {
 			users.map(async (user) => {
 				const { _id, public_key } = user;
 				const key = await this.encryptGroupKeyForParticipant(public_key);
-				if (decryptedOldGroupKeys) {
-					const oldKeys = await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys);
-					return { _id, key, oldKeys };
+				if (!key) {
+					return;
 				}
-				return { _id, key };
+				const oldKeys = decryptedOldGroupKeys && (await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys));
+				return { _id, key, oldKeys: oldKeys || undefined };
 			}),
 		);
 
-		return usersWithKeys;
+		return usersWithKeys.filter(isTruthy);
 	}
 }

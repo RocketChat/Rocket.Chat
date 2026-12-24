@@ -397,3 +397,41 @@ describe('E2ERoom.handshake', () => {
 		jest.restoreAllMocks();
 	});
 });
+
+describe('E2ERoom key distribution', () => {
+	const makeRoomSharingWithAllBut = (invalidKey: string) => {
+		const room = makeRoom();
+		jest.spyOn(room, 'isReady').mockReturnValue(true);
+		jest.spyOn(room, 'encryptGroupKeyForParticipant').mockImplementation(async (key) => (key === invalidKey ? undefined : `for-${key}`));
+		return room;
+	};
+
+	beforeEach(() => jest.clearAllMocks());
+
+	it('leaves out only the waiting users whose public key is invalid', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
+
+		const keys = await room.encryptGroupKeyForParticipantsWaitingForTheKeys([
+			{ _id: 'u1', public_key: 'invalid' },
+			{ _id: 'u2', public_key: 'valid' },
+		]);
+
+		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);
+	});
+
+	it('shares a new room key with the other members when one has an invalid public key', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
+		(sdk.rest.get as jest.Mock).mockResolvedValue({
+			users: [
+				{ _id: 'u1', e2e: { public_key: 'invalid' } },
+				{ _id: 'u2', e2e: { public_key: 'valid' } },
+			],
+		});
+
+		await room.encryptKeyForOtherParticipants();
+
+		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.provideUsersSuggestedGroupKeys', {
+			usersSuggestedGroupKeys: { 'room-1': [{ _id: 'u2', key: 'for-valid', oldKeys: undefined }] },
+		});
+	});
+});
