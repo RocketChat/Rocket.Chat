@@ -1,5 +1,5 @@
 import OAuthServer, { OAuthError, UnauthorizedRequestError } from '@node-oauth/oauth2-server';
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { OAuthApps, Users } from '@rocket.chat/models';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';

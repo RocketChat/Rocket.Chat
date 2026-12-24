@@ -1,5 +1,5 @@
-import { generateStampedLoginToken, hashStampedToken } from '@rocket.chat/account-utils';
-import type { StampedLoginToken } from '@rocket.chat/account-utils';
+import { generateStampedLoginToken, hashStampedToken } from '@rocket.chat/accounts';
+import type { StampedLoginToken } from '@rocket.chat/accounts';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 

@@ -1,6 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';

@@ -1,4 +1,4 @@
-import { BCRYPT_ROUNDS } from '@rocket.chat/account-utils';
+import { BCRYPT_ROUNDS } from '@rocket.chat/accounts';
 import { isOAuthUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';

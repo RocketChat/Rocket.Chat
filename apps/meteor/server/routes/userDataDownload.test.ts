@@ -61,7 +61,7 @@ const expectDelivered = (req: IncomingMessage, res: ReturnType<typeof createResp
 
 describe('userDataDownload route', () => {
 	before(async () => {
-		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
+		mock.module('@rocket.chat/accounts', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
 		mock.module('@rocket.chat/http-router', { exports: { mountNodeHandler } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: {} } });
 		mock.module('../lib/cors/cors', { exports: { setStaticFilesHeaders } });

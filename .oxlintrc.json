@@ -371,7 +371,7 @@
 			}
 		},
 		{
-			"files": ["packages/{account-utils,sha256,models}/**/*"],
+			"files": ["packages/{accounts,sha256,models}/**/*"],
 			"rules": {
 				"new-cap": [
 					"error",

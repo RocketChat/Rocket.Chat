@@ -61,7 +61,7 @@ describe('MCP endpoint', () => {
 	let handleMcpPost: (typeof import('./index'))['handleMcpPost'];
 
 	before(async () => {
-		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken } });
+		mock.module('@rocket.chat/accounts', { exports: { hashLoginToken } });
 		mockModel('Users', usersModel);
 		mock.module('./metadata', {
 			exports: {

@@ -1,6 +1,5 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
 import type { ILoginAttempt } from '@rocket.chat/accounts';
-import { getLoginOptions, loginHooks } from '@rocket.chat/accounts';
+import { getLoginOptions, hashLoginToken, loginHooks } from '@rocket.chat/accounts';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { getHeader } from '@rocket.chat/tools';
 import { Meteor } from 'meteor/meteor';

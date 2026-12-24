@@ -32,7 +32,7 @@ describe('User Converter', () => {
 		mock.module('../../../users/setUserActiveStatus', { exports: { setUserActiveStatus: sinon.stub() } });
 		mock.module('../../../notifyListener', { exports: { notifyOnUserChange: sinon.stub() } });
 		mock.module('./generateTempPassword', { exports: { generateTempPassword } });
-		mock.module('@rocket.chat/account-utils', { exports: { hashPassword: hashPasswordMock } });
+		mock.module('@rocket.chat/accounts', { exports: { hashPassword: hashPasswordMock } });
 		mock.module('../../../auth/insertUser', { exports: { insertUser } });
 		({ UserConverter } = await import('./UserConverter'));
 	});

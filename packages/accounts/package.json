@@ -30,11 +30,15 @@
 		"@rocket.chat/core-services": "workspace:^",
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/models": "workspace:^",
+		"@rocket.chat/random": "workspace:^",
+		"@rocket.chat/sha256": "workspace:^",
 		"ajv": "^8.20.0",
+		"bcrypt": "^6.0.0",
 		"ejson": "^2.2.3"
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@types/bcrypt": "^6.0.0",
 		"@types/chai": "~4.3.20",
 		"@types/ejson": "^2.2.2",
 		"@types/node": "~26.6.12",

@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { Authorization } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
 import type { Request, Response, NextFunction } from 'express';

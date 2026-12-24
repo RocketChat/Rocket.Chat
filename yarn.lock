@@ -10045,18 +10045,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rocket.chat/account-utils@workspace:^, @rocket.chat/account-utils@workspace:packages/account-utils":
-  version: 0.0.0-use.local
-  resolution: "@rocket.chat/account-utils@workspace:packages/account-utils"
-  dependencies:
-    "@rocket.chat/random": "workspace:^"
-    "@rocket.chat/sha256": "workspace:^"
-    "@types/bcrypt": "npm:^6.0.0"
-    bcrypt: "npm:^6.0.0"
-    typescript: "npm:~7.0.2"
-  languageName: unknown
-  linkType: soft
-
 "@rocket.chat/accounts@workspace:^, @rocket.chat/accounts@workspace:packages/accounts":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/accounts@workspace:packages/accounts"
@@ -10064,12 +10052,16 @@ __metadata:
     "@rocket.chat/core-services": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/models": "workspace:^"
+    "@rocket.chat/random": "workspace:^"
+    "@rocket.chat/sha256": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
+    "@types/bcrypt": "npm:^6.0.0"
     "@types/chai": "npm:~4.3.20"
     "@types/ejson": "npm:^2.2.2"
     "@types/node": "npm:~26.6.12"
     "@types/sinon": "npm:^10.0.20"
     ajv: "npm:^8.20.0"
+    bcrypt: "npm:^6.0.0"
     chai: "npm:^4.5.0"
     ejson: "npm:^2.2.3"
     sinon: "npm:^19.0.5"
@@ -11282,7 +11274,6 @@ __metadata:
     "@react-aria/toolbar": "npm:^3.0.0-nightly.5042"
     "@react-pdf/renderer": "npm:~4.5.1"
     "@rocket.chat/abac": "workspace:^"
-    "@rocket.chat/account-utils": "workspace:^"
     "@rocket.chat/accounts": "workspace:^"
     "@rocket.chat/agenda": "workspace:^"
     "@rocket.chat/ai-search": "workspace:^"
