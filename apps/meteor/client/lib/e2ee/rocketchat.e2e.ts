@@ -199,7 +199,7 @@ class E2E extends Emitter {
 			return;
 		}
 
-		if (sub.E2EKey && e2eRoom.isWaitingKeys()) {
+		if (sub.E2EKey && e2eRoom.isWaitingKeys() && e2eRoom.isCurrentRoomKey(sub.E2EKey)) {
 			e2eRoom.keyReceived();
 			return;
 		}

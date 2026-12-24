@@ -361,7 +361,7 @@ export class E2ERoom extends Emitter {
 
 		try {
 			const groupKey = Subscriptions.state.find((record) => record.rid === this.roomId)?.E2EKey;
-			if (groupKey) {
+			if (groupKey && this.isCurrentRoomKey(groupKey)) {
 				await this.importGroupKey(groupKey);
 				this.setState('READY');
 				span.info('Group key imported');
@@ -422,10 +422,29 @@ export class E2ERoom extends Emitter {
 		return Binary.encode(decryptedKey.buffer);
 	}
 
+	private get currentRoomKeyId(): string | undefined {
+		return Rooms.state.get(this.roomId)?.e2eKeyId ?? this.roomKeyId;
+	}
+
+	/** After a reset, a key of before it can still arrive. Used as the new one, it would write messages nobody can read. */
+	isCurrentRoomKey(wrappedKey: string): boolean {
+		const roomKeyId = this.currentRoomKeyId;
+		// The wrapped key takes the last 344 characters. A malformed one has no ID, and the import reports it.
+		const kid = wrappedKey.slice(0, -344);
+		if (!roomKeyId || !kid || kid === roomKeyId) {
+			return true;
+		}
+
+		// Before 7.0 each client took the ID from the start of the encoded key, whatever the ID of the room was.
+		const isLegacyId = (id: string) => id.startsWith('eyJ');
+		const wasReset = roomKeyId !== this.roomKeyId;
+		return isLegacyId(kid) && (isLegacyId(roomKeyId) || !wasReset);
+	}
+
 	/** Another member wrote this key, so a malformed one counts as refused. */
 	async importSuggestedKey(suggestedKey: string): Promise<boolean> {
 		try {
-			return await this.importGroupKey(suggestedKey);
+			return this.isCurrentRoomKey(suggestedKey) && (await this.importGroupKey(suggestedKey));
 		} catch (error) {
 			log.span('importSuggestedKey').set('error', error).error('Malformed suggested key');
 			return false;
@@ -470,7 +489,7 @@ export class E2ERoom extends Emitter {
 			}
 
 			// A new room starts without a key ID, and must not store `undefined` as its ID.
-			this.keyID = this.keyID || this.roomKeyId || kid || crypto.randomUUID();
+			this.keyID = this.keyID || this.currentRoomKeyId || kid || crypto.randomUUID();
 			this.sessionKeyExportedString = exportedKey;
 			this.groupSessionKey = key;
 			span.info('Group key imported');

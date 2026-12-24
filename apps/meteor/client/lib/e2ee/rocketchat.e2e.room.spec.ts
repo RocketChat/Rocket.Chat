@@ -514,3 +514,60 @@ describe('E2ERoom.handshake', () => {
 		expect(room.getState()).toBe('WAITING_KEYS');
 	});
 });
+
+describe('E2ERoom after a room key reset', () => {
+	const wrappedKey = (kid: string) => `${kid}${'A'.repeat(342)}==`;
+	const previousKey = wrappedKey('00000000-0000-0000-0000-0000000000aa');
+	const currentKeyId = '00000000-0000-0000-0000-0000000000bb';
+
+	const setRoomKeyId = (e2eKeyId: string) => Rooms.state.store({ _id: 'room-1', t: 'p', encrypted: true, e2eKeyId } as any);
+
+	beforeEach(() => setRoomKeyId(currentKeyId));
+
+	afterEach(() => {
+		Rooms.state.delete('room-1');
+		Subscriptions.state.delete('subscription-1');
+		jest.restoreAllMocks();
+	});
+
+	it('refuses a suggestion of the previous key and takes one of the current key', async () => {
+		const room = makeRoom();
+		const importGroupKey = jest.spyOn(room, 'importGroupKey').mockResolvedValue(true);
+
+		await expect(room.importSuggestedKey(previousKey)).resolves.toBe(false);
+		expect(importGroupKey).not.toHaveBeenCalled();
+
+		await expect(room.importSuggestedKey(wrappedKey(currentKeyId))).resolves.toBe(true);
+	});
+
+	it('takes a key whose old-format ID was written by another client', async () => {
+		setRoomKeyId('eyJhbGciOiJB');
+		const room = makeRoom();
+		jest.spyOn(room, 'importGroupKey').mockResolvedValue(true);
+
+		await expect(room.importSuggestedKey(wrappedKey('eyJrdHkiOiJv'))).resolves.toBe(true);
+	});
+
+	it('takes a key with an old-format ID in a room with a newer ID, until the room key is reset', async () => {
+		const room = Object.assign(makeRoom(), { roomKeyId: currentKeyId });
+		expect(room.isCurrentRoomKey(wrappedKey('eyJrdHkiOiJv'))).toBe(true);
+
+		setRoomKeyId('00000000-0000-0000-0000-0000000000cc');
+
+		expect(room.isCurrentRoomKey(wrappedKey('eyJrdHkiOiJv'))).toBe(false);
+	});
+
+	it('asks for the current key while the subscription still has the previous one', async () => {
+		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
+		const request = jest.spyOn(e2e, 'requestSubscriptionKeys').mockResolvedValue(undefined);
+		Subscriptions.state.store({ ...createFakeSubscription({ _id: 'subscription-1', rid: 'room-1' }), E2EKey: previousKey } as any);
+		const room = makeRoom();
+		const importGroupKey = jest.spyOn(room, 'importGroupKey');
+
+		await room.handshake();
+
+		expect(importGroupKey).not.toHaveBeenCalled();
+		expect(room.isWaitingKeys()).toBe(true);
+		expect(request).toHaveBeenCalledTimes(1);
+	});
+});
