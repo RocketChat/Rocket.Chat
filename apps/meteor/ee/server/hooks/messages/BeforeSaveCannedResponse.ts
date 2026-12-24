@@ -71,7 +71,7 @@ export class BeforeSaveCannedResponse {
 				(placeholder.from === 'agent' ? placeholder.get(await getAgent(agentId)) : placeholder.get(await this.getVisitor(room.v._id))) ??
 				'';
 
-			return (await messageText).replace(new RegExp(`{{${field}}}`, 'g'), data);
+			return (await messageText).replace(new RegExp(`{{${field}}}`, 'g'), () => data);
 		}, Promise.resolve(message.msg));
 
 		return message;
