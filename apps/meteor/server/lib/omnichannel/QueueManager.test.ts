@@ -1,5 +1,7 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatInquiryRecord, ILivechatVisitor, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus, OmnichannelSourceType } from '@rocket.chat/core-typings';
 import type { InsertionModel } from '@rocket.chat/model-typings';
@@ -9,6 +11,7 @@ import { expect } from 'chai';
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import sinon from 'sinon';
 
 const guest = { _id: 'visitor-id', username: 'guest-1', token: 'visitor-token', activity: [] } as unknown as ILivechatVisitor;
 const roomInfo = { source: { type: OmnichannelSourceType.WIDGET } };
@@ -124,5 +127,86 @@ describe('QueueManager.startConversation', () => {
 		await expect(startConversation()).to.be.rejectedWith('Cannot call abortTransaction after calling commitTransaction');
 
 		expect(await stored()).to.deep.equal({ rooms: [], inquiries: [] });
+	});
+});
+
+describe('QueueManager', () => {
+	const sandbox = sinon.createSandbox();
+
+	const settingsGet = sandbox.stub();
+	const triggerEvent = sandbox.stub();
+	const prepareLivechatRoom = sandbox.stub();
+	const createLivechatRoom = sandbox.stub();
+	const noop = async () => undefined;
+
+	const LivechatInquiry = { setStatusById: sandbox.stub() };
+	const LivechatRooms = { findOneById: sandbox.stub() };
+	const LivechatContacts = { findOneEnabledById: sandbox.stub() };
+
+	const AppEvents = { IPreLivechatRoomCreatePrevent: 'IPreLivechatRoomCreatePrevent' };
+
+	const visitor = { _id: 'visitor', username: 'guest', token: 'token' };
+	const source = { type: OmnichannelSourceType.WIDGET };
+	const room = { _id: 'rid', contactId: 'contact', v: { _id: visitor._id }, source };
+	const verifyingInquiry = { _id: 'inquiry', rid: room._id, status: LivechatInquiryStatus.VERIFYING };
+
+	let QueueManager: any;
+
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { ClientSafeError, Message: {}, Omnichannel: { isWithinMACLimit: async () => true } },
+		});
+		mock.module('./Helper', { exports: { prepareLivechatRoom, createLivechatRoom } });
+		mock.module('./RoutingManager', { exports: { RoutingManager: { getConfig: () => ({ autoAssignAgent: true }) } } });
+		mock.module('./hooks', {
+			exports: { afterInquiryQueued: noop, afterRoomQueued: noop, beforeDelegateAgent: noop, beforeRouteChat: noop, onNewRoom: noop },
+		});
+		for (const specifier of ['../../../ee/server/lib/omnichannel/Helper', '../../hooks/messages/sendNotificationsOnMessage']) {
+			mock.module(specifier, { exports: {} });
+		}
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		({ QueueManager } = await import('./QueueManager'));
+	});
+
+	after(() => mock.restoreAll());
+
+	beforeEach(() => {
+		sandbox.reset();
+		mockModel('LivechatInquiry', LivechatInquiry);
+		mockModel('LivechatRooms', LivechatRooms);
+		mockModel('LivechatContacts', LivechatContacts);
+
+		settingsGet.withArgs('Livechat_accept_chats_with_no_agents').returns(true);
+		settingsGet.withArgs('Livechat_Require_Contact_Verification').returns('always');
+		settingsGet.withArgs('Livechat_waiting_queue').returns(true);
+		LivechatRooms.findOneById.resolves(room);
+		LivechatInquiry.setStatusById.callsFake(async (_id: string, status: LivechatInquiryStatus) => ({ ...verifyingInquiry, status }));
+	});
+
+	it('should refuse the conversation with error-app-prevented and create no room when an app prevents it', async () => {
+		triggerEvent.withArgs(AppEvents.IPreLivechatRoomCreatePrevent).rejects(new AppsEngineException('blocked by app'));
+
+		const error = await QueueManager.requestRoom({ guest: visitor, rid: room._id, roomInfo: { source } }).catch((e: unknown) => e);
+
+		expect(error).to.be.instanceOf(ClientSafeError);
+		expect(error).to.include({ error: 'error-app-prevented', reason: 'blocked by app' });
+		expect(createLivechatRoom.called).to.be.false;
+	});
+
+	it('should move a verifying inquiry to the queue once its contact channel is verified', async () => {
+		LivechatContacts.findOneEnabledById.resolves({ channels: [{ verified: true, visitor: { visitorId: visitor._id, source } }] });
+
+		await QueueManager.verifyInquiry(verifyingInquiry, room);
+
+		expect(LivechatInquiry.setStatusById.args).to.deep.equal([[verifyingInquiry._id, LivechatInquiryStatus.QUEUED]]);
+	});
+
+	it('should keep the inquiry in verifying while its contact channel is not verified', async () => {
+		LivechatContacts.findOneEnabledById.resolves({ channels: [{ verified: false, visitor: { visitorId: visitor._id, source } }] });
+
+		await expect(QueueManager.verifyInquiry(verifyingInquiry, room)).to.be.rejectedWith('error-failed-to-verify-inquiry');
+
+		expect(LivechatInquiry.setStatusById.called).to.be.false;
 	});
 });

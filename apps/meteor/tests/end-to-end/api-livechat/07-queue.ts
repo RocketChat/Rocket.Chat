@@ -1478,3 +1478,65 @@ describe('LIVECHAT - Queue', () => {
 		});
 	});
 });
+
+(IS_EE ? describe : describe.skip)('LIVECHAT - Queue info for visitors', () => {
+	let department: ILivechatDepartment;
+	let agent: IUser;
+	const visitors: ILivechatVisitor[] = [];
+	const rooms: IOmnichannelRoom[] = [];
+
+	const startRoom = async () => {
+		const visitor = await createVisitor(department._id);
+		const room = await createLivechatRoom(visitor.token);
+		visitors.push(visitor);
+		return { visitor, room };
+	};
+
+	before((_t, done) => getCredentials(done));
+
+	before(async () => {
+		await Promise.all([
+			updateSetting('Livechat_enabled', true),
+			updateSetting('Livechat_Routing_Method', 'Manual_Selection'),
+			updateSetting('Livechat_waiting_queue', true),
+			updateSetting('Omnichannel_enable_department_removal', true),
+			updateEESetting('Livechat_Require_Contact_Verification', 'never'),
+		]);
+		({
+			department,
+			agent: { user: agent },
+		} = await createDepartmentWithAnOnlineAgent());
+	});
+
+	after(async () => {
+		await Promise.all(rooms.map((room) => closeOmnichannelRoom(room._id)));
+		await Promise.all([...visitors.map((visitor) => deleteVisitor(visitor.token)), deleteDepartment(department._id), deleteUser(agent)]);
+		await Promise.all([
+			updateSetting('Livechat_Routing_Method', 'Auto_Selection'),
+			updateSetting('Livechat_waiting_queue', false),
+			updateSetting('Omnichannel_enable_department_removal', false),
+			updateEESetting('Livechat_Require_Contact_Verification', 'never'),
+		]);
+	});
+
+	it('should give a queued visitor an estimated waiting time from the average duration of the closed chats', async () => {
+		const { room: closedRoom } = await startRoom();
+		await closeOmnichannelRoom(closedRoom._id);
+		const { metrics } = await getLivechatRoomInfo(closedRoom._id);
+		const { visitor, room } = await startRoom();
+		rooms.push(room);
+
+		const { body } = await request.get(api('livechat/config')).query({ token: visitor.token }).expect(200);
+
+		expect(metrics?.chatDuration).to.be.a('number');
+		expect(body.config.queueInfo).to.include({ spot: 1, estimatedWaitTimeSeconds: metrics?.chatDuration });
+	});
+
+	it('should keep a new inquiry in verifying when contact verification is required', async () => {
+		await updateEESetting('Livechat_Require_Contact_Verification', 'always');
+		const { room } = await startRoom();
+		rooms.push(room);
+
+		expect(await fetchInquiry(room._id)).to.have.property('status', 'verifying');
+	});
+});
