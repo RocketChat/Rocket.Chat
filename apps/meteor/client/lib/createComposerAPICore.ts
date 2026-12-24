@@ -94,9 +94,9 @@ export const createComposerAPICore = ({
 
 	const insertText = (text: string): void => {
 		setText(text, {
-			selection: ({ start, end }) => ({
+			selection: ({ start }) => ({
 				start: start + text.length,
-				end: end + text.length,
+				end: start + text.length,
 			}),
 		});
 	};
