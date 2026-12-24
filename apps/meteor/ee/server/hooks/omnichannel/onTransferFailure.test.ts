@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -12,17 +12,19 @@ const findOneEnabledAndNotArchivedById = sinon.stub();
 type OnTransferFailure = (room: Record<string, unknown>, params: Record<string, unknown>) => Promise<boolean>;
 let onTransferFailure: OnTransferFailure;
 
-before(async () => {
-	mock.module('../../../../server/lib/callbacks', { exports: { callbacks } });
-	mock.module('../../../../server/lib/omnichannel/Helper', { exports: { forwardRoomToDepartment } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../../lib/omnichannel/logger', { exports: { cbLogger: { debug: sinon.stub(), info: sinon.stub() } } });
-
-	await import('./onTransferFailure');
-	onTransferFailure = callbacks.add.firstCall.args[1];
-});
-
 describe('livechat:onTransferFailure', () => {
+	before(async () => {
+		mock.module('../../../../server/lib/callbacks', { exports: { callbacks } });
+		mock.module('../../../../server/lib/omnichannel/Helper', { exports: { forwardRoomToDepartment } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../../lib/omnichannel/logger', { exports: { cbLogger: { debug: sinon.stub(), info: sinon.stub() } } });
+
+		await import('./onTransferFailure');
+		onTransferFailure = callbacks.add.firstCall.args[1];
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatDepartment', { findOneEnabledAndNotArchivedById });
 	});
