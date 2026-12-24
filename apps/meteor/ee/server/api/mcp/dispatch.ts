@@ -123,6 +123,15 @@ export const dispatchTool = async (
 			if (value === undefined) {
 				continue;
 			}
+			if (Array.isArray(value)) {
+				for (const item of value) {
+					if (item === undefined) {
+						continue;
+					}
+					qs.append(key, typeof item === 'string' ? item : JSON.stringify(item));
+				}
+				continue;
+			}
 			qs.append(key, typeof value === 'string' ? value : JSON.stringify(value));
 		}
 		const query = qs.toString();

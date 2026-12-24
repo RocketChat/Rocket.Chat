@@ -68,6 +68,33 @@ describe('MCP tool dispatch', () => {
 		expect(result).to.deep.equal({ ok: true, status: 200, body: { message: { _id: 'message-id' } } });
 	});
 
+	it('serializes GET array arguments as repeated query parameters', async () => {
+		process.env.PORT = '3100';
+		const fetchMock = sandbox.stub(global, 'fetch').resolves(new Response(JSON.stringify({ members: [], total: 0 }), { status: 200 }));
+
+		await dispatchTool(
+			{
+				name: 'get_rooms_membersOrderedByRole',
+				description: 'Get room members ordered by role',
+				inputSchema: { type: 'object' },
+				path: '/api/v1/rooms.membersOrderedByRole',
+				method: 'get',
+			},
+			{
+				roomId: 'GENERAL',
+				status: ['online', undefined, 'away'],
+				empty: [],
+				fields: { username: 1 },
+			},
+			auth,
+		);
+
+		const [url] = fetchMock.firstCall.args;
+		expect(url).to.equal(
+			'http://127.0.0.1:3100/api/v1/rooms.membersOrderedByRole?roomId=GENERAL&status=online&status=away&fields=%7B%22username%22%3A1%7D',
+		);
+	});
+
 	it('gives the intelligent search answer more time than other tools', async () => {
 		sandbox.stub(global, 'fetch').callsFake(async () => new Response(JSON.stringify({ success: true }), { status: 200 }));
 		const timeoutSpy = sandbox.spy(AbortSignal, 'timeout');
