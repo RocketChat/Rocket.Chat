@@ -36,7 +36,7 @@ const getEmailNotificationItem = async ({
 	sender,
 	subscription,
 	room,
-	hasMentionToUser,
+	isMentioned,
 }: {
 	emails: NonNullable<NonNullable<SubscriptionAggregation['receiver'][0]>['emails']>;
 	message: AtLeast<IMessage, '_id' | 'u' | 'msg' | 't' | 'attachments'>;
@@ -44,7 +44,7 @@ const getEmailNotificationItem = async ({
 	sender: Pick<IUser, '_id' | 'name' | 'username'>;
 	subscription: SubscriptionAggregation;
 	room: IRoom;
-	hasMentionToUser: boolean;
+	isMentioned: boolean;
 }): Promise<NotificationItem | undefined> => {
 	const email = emails.find(({ verified }) => verified);
 	if (!email) {
@@ -77,7 +77,7 @@ const getEmailNotificationItem = async ({
 			subscription,
 			room,
 			emailAddress: email.address,
-			hasMentionToUser,
+			isMentioned,
 		}),
 	};
 };
@@ -92,6 +92,7 @@ export const sendNotification = async ({
 	notificationMessage,
 	room,
 	mentionIds,
+	userMentionIds,
 	disableAllMessageNotifications,
 }: {
 	subscription: SubscriptionAggregation;
@@ -104,6 +105,7 @@ export const sendNotification = async ({
 	notificationMessage: string;
 	room: IRoom;
 	mentionIds: string[];
+	userMentionIds: string[];
 	disableAllMessageNotifications: boolean;
 }) => {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
@@ -237,7 +239,7 @@ export const sendNotification = async ({
 			sender,
 			subscription,
 			room,
-			hasMentionToUser,
+			isMentioned: userMentionIds.includes(subscription.u._id),
 		});
 
 		if (emailItem) {
@@ -352,6 +354,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 				notificationMessage,
 				room,
 				mentionIds,
+				userMentionIds: mentionIdsWithoutGroups,
 				disableAllMessageNotifications,
 				hasReplyToThread: usersInThread?.includes(subscription.u._id),
 			}),
