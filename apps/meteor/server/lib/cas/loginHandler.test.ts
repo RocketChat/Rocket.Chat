@@ -127,7 +127,29 @@ describe('loginHandlerCAS', () => {
 				},
 			]);
 		});
+// Regression test: String.prototype.replace treats $$, $&, $`, and $' in replacement strings as special patterns
+		// unless a replacer function is passed.
+		it('should preserve literal $ replacement sequences in mapped CAS attributes', async () => {
+			settingValues.set('CAS_Creation_User_Enabled', true);
+			removeNotExpiredById.resolves({
+				userInfo: {
+					username: 'alice',
+					attributes: {
+						mail: ['alice@example.com'],
+						displayName: ["Alice $$ $& $` $' Bob"],
+					},
+				},
+			});
 
+			await handler({ cas: { credentialToken: 'valid-token' } });
+
+			expect(createNewUser.firstCall.args[1].attributes).to.deep.equal({
+				email: 'alice@example.com',
+				name: "Alice $$ $& $` $' Bob",
+				username: undefined,
+				rooms: undefined,
+			});
+		});
 		it('should ignore CAS attributes from a CAS 1.0 server', async () => {
 			settingValues.set('CAS_version', '1.0');
 			settingValues.set('CAS_Creation_User_Enabled', true);
