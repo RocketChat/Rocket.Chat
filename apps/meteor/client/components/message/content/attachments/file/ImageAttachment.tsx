@@ -37,7 +37,7 @@ const ImageAttachment = ({
 					setLoadImage={setLoadImage}
 					dataSrc={getURL(link || url)}
 					src={getURL(url)}
-					previewUrl={`data:image/png;base64,${imagePreview}`}
+					previewUrl={imagePreview ? `data:image/png;base64,${imagePreview}` : undefined}
 					id={id}
 					alt={altText}
 				/>
