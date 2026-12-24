@@ -1,10 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { isDiscussionMessage, isThreadMainMessage, isE2EEMessage } from '@rocket.chat/core-typings';
-import { MessageBody } from '@rocket.chat/fuselage';
+import { isDiscussionMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
@@ -13,12 +11,12 @@ import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
+import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
-import MessageContentBody from '../../MessageContentBody';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
@@ -31,49 +29,25 @@ export type RoomMessageContentProps = {
 };
 
 const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
-	const encrypted = isE2EEMessage(message);
 	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 	const chat = useChat();
-	const { t } = useTranslation();
 
 	const normalizedMessage = useNormalizedMessage(message);
-	const isMessageEncrypted = encrypted && normalizedMessage.e2e === 'pending';
-
 	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 
 	return (
 		<>
-			{isMessageEncrypted && (
-				<MessageBody role='document' aria-roledescription={t('message_body')}>
-					{t('E2E_message_encrypted_placeholder')}
-				</MessageBody>
-			)}
-
-			{!!quotes.length && (
-				<Attachments
-					attachments={quotes}
-					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
-				/>
-			)}
-
-			{!normalizedMessage.blocks?.length && !!normalizedMessage.md?.length && (
-				<>
-					{(!encrypted || normalizedMessage.e2e === 'done') && (
-						<MessageContentBody
-							id={`${normalizedMessage._id}-content`}
-							md={normalizedMessage.md}
-							msg={normalizedMessage.mdSource}
-							mentions={normalizedMessage.mentions}
-							channels={normalizedMessage.channels}
-							searchText={searchText}
-						/>
-					)}
-				</>
-			)}
+			<MessageText
+				message={message}
+				normalizedMessage={normalizedMessage}
+				quotes={quotes}
+				id={`${normalizedMessage._id}-content`}
+				searchText={searchText}
+			/>
 
 			{!!attachments && (
 				<Attachments

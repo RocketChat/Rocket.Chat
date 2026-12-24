@@ -1,21 +1,18 @@
 import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
-import { isE2EEMessage } from '@rocket.chat/core-typings';
-import { MessageBody } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
+import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
-import MessageContentBody from '../../MessageContentBody';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
@@ -24,48 +21,19 @@ export type ThreadMessageContentProps = {
 };
 
 const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
-	const encrypted = isE2EEMessage(message);
 	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 
-	const { t } = useTranslation();
-
 	const normalizedMessage = useNormalizedMessage(message);
-
-	const isMessageEncrypted = encrypted && normalizedMessage?.e2e === 'pending';
 
 	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 
 	return (
 		<>
-			{isMessageEncrypted && (
-				<MessageBody role='document' aria-roledescription={t('message_body')}>
-					{t('E2E_message_encrypted_placeholder')}
-				</MessageBody>
-			)}
-
-			{!!quotes?.length && (
-				<Attachments
-					attachments={quotes}
-					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
-				/>
-			)}
-
-			{!normalizedMessage.blocks?.length && !!normalizedMessage.md?.length && (
-				<>
-					{(!encrypted || normalizedMessage.e2e === 'done') && (
-						<MessageContentBody
-							md={normalizedMessage.md}
-							msg={normalizedMessage.mdSource}
-							mentions={normalizedMessage.mentions}
-							channels={normalizedMessage.channels}
-						/>
-					)}
-				</>
-			)}
+			<MessageText message={message} normalizedMessage={normalizedMessage} quotes={quotes} />
 
 			{normalizedMessage.blocks && (
 				<UiKitMessageBlock
