@@ -12,7 +12,6 @@ import ReactionTooltip from './ReactionTooltip';
 
 const normalizeUsernames = (names: string[]) => names.map<string>(normalizeUsername);
 
-// TODO: replace it with proper usage of i18next plurals
 export type ReactionProps = {
 	hasReacted: (name: string) => boolean;
 	counter: number;
