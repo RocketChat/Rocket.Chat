@@ -20,9 +20,7 @@ on:
         required: false
 
 env:
-  MONGO_URL: mongodb://localhost:27017/rocketchat?replicaSet=rs0&directConnection=true
   TOOL_NODE_FLAGS: ${{ vars.TOOL_NODE_FLAGS }}
-  ENTERPRISE_LICENSE: ${{ inputs.enterprise-license }}
 
 permissions: {}
 
@@ -32,7 +30,7 @@ jobs:
     permissions:
       contents: read
 
-    name: Unit Tests
+    name: ${{ inputs.cache-only && 'Unit Tests' || 'Unit Tests and Storybook' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,11 +48,23 @@ jobs:
       - uses: ./.github/actions/restore-packages
 
       - name: Unit Test
+        env:
+          MONGO_URL: mongodb://localhost:27017/rocketchat?replicaSet=rs0&directConnection=true
+          ENTERPRISE_LICENSE: ${{ inputs.enterprise-license }}
         run: yarn testunit --concurrency=1
 
       - name: Fuselage frame platform check
         if: ${{ !inputs.cache-only }}
         run: yarn workspace @rocket.chat/fuselage test:verify
+
+      - uses: ./.github/actions/setup-playwright
+        if: ${{ !inputs.cache-only }}
+
+      - name: Test Storybook
+        if: ${{ !inputs.cache-only }}
+        run: yarn test-storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         if: ${{ !inputs.cache-only }}
