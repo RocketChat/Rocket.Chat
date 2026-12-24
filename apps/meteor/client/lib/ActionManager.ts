@@ -99,6 +99,16 @@ export class ActionManager implements IActionManager {
 			async () => {
 				let interaction: UiKit.ServerInteraction | undefined;
 
+				const viewId =
+					userInteraction.type === 'viewClosed'
+						? userInteraction.payload.viewId
+						: userInteraction.type === 'viewSubmit'
+							? userInteraction.viewId
+							: undefined;
+
+				// The response may open a replacement under the same view id; only the instance that was open before it is ours to dispose.
+				const instance = viewId ? this.viewInstances.get(viewId) : undefined;
+
 				try {
 					interaction = (await sdk.rest.post(`/apps/ui.interaction/${appId}`, {
 						...userInteraction,
@@ -109,12 +119,17 @@ export class ActionManager implements IActionManager {
 				} finally {
 					switch (userInteraction.type) {
 						case 'viewSubmit':
-							if (!!interaction && !['errors', 'modal.update', 'modal.push', 'contextual_bar.update'].includes(interaction.type))
+							if (
+								!!interaction &&
+								!['errors', 'modal.update', 'modal.push', 'contextual_bar.update'].includes(interaction.type) &&
+								this.viewInstances.get(userInteraction.viewId) === instance
+							)
 								this.disposeView(userInteraction.viewId);
 							break;
 
 						case 'viewClosed':
-							if (!!interaction && interaction.type !== 'errors') this.disposeView(userInteraction.payload.viewId);
+							if (!!interaction && interaction.type !== 'errors' && this.viewInstances.get(userInteraction.payload.viewId) === instance)
+								this.disposeView(userInteraction.payload.viewId);
 							break;
 					}
 				}
