@@ -1,17 +1,18 @@
-import { getLoginOptions } from '@rocket.chat/accounts';
-import { Accounts } from 'meteor/accounts-base';
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { getLoginOptions, registerLoginHandler, runLoginHandlers } from '@rocket.chat/accounts';
 
 import { callbacks } from '../callbacks';
 import { checkCodeForUser } from './code';
 
-Accounts.registerLoginHandler('totp', function (options) {
+export const totpLoginHandler: LoginHandler = function (options, context) {
 	if (!options.totp?.code) {
 		return;
 	}
 
-	// @ts-expect-error - not sure how to type this yet
-	return Accounts._runLoginHandlers(this, options.totp.login);
-});
+	return runLoginHandlers(this, options.totp.login, context);
+};
+
+registerLoginHandler('totp', totpLoginHandler);
 
 callbacks.add(
 	'onValidateLogin',

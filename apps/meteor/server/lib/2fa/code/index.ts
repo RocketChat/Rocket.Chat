@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 
+import { getConnectionLoginToken } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, IMethodConnection } from '@rocket.chat/core-typings';
 import { TwoFactorChallenges, Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
 
 import { settings } from '../../../settings';
 import { normalizeHeaders } from '../../shared/getModifiedHttpHeaders';
@@ -79,11 +79,8 @@ export function getRememberDate(from: Date = new Date()): Date | undefined {
 }
 
 function isAuthorizedForToken(connection: IMethodConnection, user: TwoFactorUser, options: ITwoFactorOptions): boolean {
-	// Resolve the current login token from both transports:
-	// - DDP: the login flow registers it in `Accounts._accountData`, read via `_getLoginToken`.
-	// - REST: it is not registered in account data, so it is carried on `connection.token`.
-	// Both are needed; REST is the fallback that fixes `bypassTwoFactor` PATs (SUP-1064).
-	const currentToken = Accounts._getLoginToken(connection.id) || connection.token;
+	// The `connection.token` fallback covers REST, which `bypassTwoFactor` PATs depend on (SUP-1064)
+	const currentToken = getConnectionLoginToken(connection.id) || connection.token;
 	const tokenObject = user.services?.resume?.loginTokens?.find((i) => i.hashedToken === currentToken);
 
 	if (!tokenObject) {
@@ -143,9 +140,7 @@ export async function rememberAuthorizationByToken(token: string, userId: IUser[
 }
 
 async function rememberAuthorization(connection: IMethodConnection, user: TwoFactorUser): Promise<void> {
-	// Same dual-transport resolution as `isAuthorizedForToken`: DDP reads from `Accounts._accountData`
-	// via `_getLoginToken`, REST falls back to the token carried on `connection.token`.
-	const currentToken = Accounts._getLoginToken(connection.id) || connection.token;
+	const currentToken = getConnectionLoginToken(connection.id) || connection.token;
 
 	const expires = getRememberDate();
 	if (!expires) {

@@ -8,15 +8,9 @@ Accounts._expireTokens = expireLoginTokens;
 
 type Callbacks = {
 	added(id: string, record: object): void;
-	changed(id: string, record: object): void;
-	removed(id: string): void;
 };
 
-// Stores the callbacks for the disconnection reactivity bellow
-const userCallbacks = new Map<string, Set<{ hashedToken: string; callbacks: Callbacks }>>();
-
-// Overrides the native observe changes to prevent database polling and stores the callbacks
-// for the users' tokens to re-implement the reactivity based on our database listeners
+// Answers every observe with a single read, so Meteor never polls the database
 const { mongo } = MongoInternals.defaultRemoteCollectionDriver();
 MongoInternals.Connection.prototype._observeChanges = async function (
 	{
@@ -34,8 +28,6 @@ MongoInternals.Connection.prototype._observeChanges = async function (
 	_ordered: boolean,
 	callbacks: Callbacks,
 ): Promise<any> {
-	let cbs: Set<{ hashedToken: string; callbacks: Callbacks }>;
-	let data: { hashedToken: string; callbacks: Callbacks };
 	if (callbacks?.added) {
 		const records = await mongo
 			.rawCollection(collectionName)
@@ -47,44 +39,9 @@ MongoInternals.Connection.prototype._observeChanges = async function (
 		for (const { _id, ...fields } of records) {
 			callbacks.added(String(_id), fields);
 		}
-
-		if (collectionName === 'users' && selector['services.resume.loginTokens.hashedToken']) {
-			cbs = userCallbacks.get(selector._id) || new Set();
-			data = {
-				hashedToken: selector['services.resume.loginTokens.hashedToken'],
-				callbacks,
-			};
-
-			cbs.add(data);
-			userCallbacks.set(selector._id, cbs);
-		}
 	}
 
 	return {
-		stop(): void {
-			if (cbs) {
-				cbs.delete(data);
-			}
-		},
+		stop: (): void => undefined,
 	};
-};
-
-// Re-implement meteor's reactivity that uses observe to disconnect sessions when the token
-// associated was removed
-export const processOnChange = (diff: Record<string, any>, id: string): void => {
-	if (!diff || !('services.resume.loginTokens' in diff)) {
-		return;
-	}
-	const loginTokens: undefined | { hashedToken: string }[] = diff['services.resume.loginTokens'];
-	const tokens = loginTokens?.map(({ hashedToken }) => hashedToken);
-
-	const cbs = userCallbacks.get(id);
-	if (cbs) {
-		[...cbs]
-			.filter(({ hashedToken }) => !tokens?.includes(hashedToken))
-			.forEach((item) => {
-				item.callbacks.removed(id);
-				cbs.delete(item);
-			});
-	}
 };

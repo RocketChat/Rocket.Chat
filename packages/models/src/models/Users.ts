@@ -1747,6 +1747,42 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
+	unsetOneLoginTokenHashedOrPlain(_id: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: token }, { token }] } } },
+		);
+	}
+
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ 'services.resume.loginTokens.hashedToken': hashedToken },
+			{ projection: { 'services.resume.loginTokens.$': 1 } },
+		);
+	}
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ $or: [{ 'services.resume.loginTokens.hashedToken': hashedToken }, { 'services.resume.loginTokens.token': token }] },
+			{ projection: { 'services.resume.loginTokens': 1 } },
+		);
+	}
+
+	addHashedResumeToken(userId: IUser['_id'], token: string, loginToken: { hashedToken: string; when: Date | number }) {
+		return this.updateOneWithoutTimestamp(
+			{ '_id': userId, 'services.resume.loginTokens.token': token },
+			{ $addToSet: { 'services.resume.loginTokens': loginToken } },
+		);
+	}
+
+	removePlainResumeToken(userId: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $pull: { 'services.resume.loginTokens': { token } } });
+	}
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $set: { 'services.password.bcrypt': hash } });
+	}
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken) {
 		return this.updateOneWithoutTimestamp(
 			{ _id: userId },

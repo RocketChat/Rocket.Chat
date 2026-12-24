@@ -1,4 +1,5 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
+import { processLoginTokenChange } from '@rocket.chat/accounts';
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { AutoUpdateRecord, IMeteor } from '@rocket.chat/core-services';
 import type { ILivechatAgent, LoginServiceConfiguration } from '@rocket.chat/core-typings';
@@ -22,7 +23,7 @@ import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
 import { setValue, updateValue } from '../../settings/raw';
-import { processOnChange } from './userReactivity';
+import './userReactivity';
 
 const disableMsgRoundtripTracking = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_ROUNDTRIP_TRACKING).toLowerCase());
 
@@ -56,7 +57,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 			invalidatePublicationUserCache(data.id);
 
 			if (data.clientAction === 'updated' && data.diff) {
-				processOnChange(data.diff, data.id);
+				processLoginTokenChange(data.diff, data.id);
 			}
 
 			if (!monitorAgents) {

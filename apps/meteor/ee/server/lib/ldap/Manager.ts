@@ -1,15 +1,14 @@
-import { hashPassword } from '@rocket.chat/accounts';
+import { hashPassword, runLoginHandlers } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILDAPEntry, LDAPLoginResult, ILDAPUniqueIdentifierField, IUser, LoginUsername, IImportUser } from '@rocket.chat/core-typings';
 import { Users as UsersRaw } from '@rocket.chat/models';
 import { SHA256 } from '@rocket.chat/sha256';
 import ldapEscape from 'ldap-escape';
 import limax from 'limax';
-// #ToDo: #TODO: Remove Meteor dependencies
-import { Accounts } from 'meteor/accounts-base';
 import _ from 'underscore';
 
 import { omit } from '../../../../lib/utils/omit';
+import { getLoginContext } from '../../../../server/lib/auth/login/loginContext';
 import { callbacks } from '../../../../server/lib/callbacks';
 import type { UserConverterOptions } from '../../../../server/lib/import/classes/converters/UserConverter';
 import { setUserAvatar } from '../../../../server/lib/users/setUserAvatar';
@@ -553,7 +552,7 @@ export class LDAPManager {
 			},
 		};
 
-		return Accounts._runLoginHandlers(this, loginRequest);
+		return runLoginHandlers(this, loginRequest, getLoginContext());
 	}
 
 	private static getAvatarFromUser(ldapUser: ILDAPEntry): any | undefined {

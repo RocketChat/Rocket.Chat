@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/accounts';
+import { hashLoginToken, loginMethod, releaseConnection } from '@rocket.chat/accounts';
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import type { Router } from '@rocket.chat/http-router';
@@ -17,16 +17,13 @@ import type { Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
 import type { Next } from 'hono';
-import { Accounts } from 'meteor/accounts-base';
-import { DDP } from 'meteor/ddp';
-import { DDPCommon } from 'meteor/ddp-common';
-import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
 import { license } from '../../ee/server/api/v1/middlewares/license';
 import { licenseRequired } from '../../ee/server/api/v1/middlewares/licenseRequired';
 import { isObject } from '../../lib/utils/isObject';
 import { checkCodeForUser } from '../lib/2fa/code';
+import { getLoginContext } from '../lib/auth/login/loginContext';
 import { getNestedProp } from '../lib/getNestedProp';
 import { notifyOnUserChangeAsync } from '../lib/notifyListener';
 import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
@@ -221,18 +218,12 @@ export const defaultRateLimiterOptions: RateLimiterOptions = {
 	intervalTimeInMS: settings.get<number>('API_Enable_Rate_Limiter_Limit_Time_Default'),
 };
 
-export const generateConnection = (
-	ipAddress: string,
-	httpHeaders: Record<string, any>,
-): {
-	id: string;
-	close: () => void;
-	clientAddress: string;
-	httpHeaders: Record<string, any>;
-} => ({
+export const generateConnection = (ipAddress: string, httpHeaders: Record<string, any>): IMethodConnection => ({
 	id: Random.id(),
 	// oxlint-disable-next-line @typescript-eslint/no-empty-function
 	close() {},
+	// oxlint-disable-next-line @typescript-eslint/no-empty-function
+	onClose() {},
 	httpHeaders,
 	clientAddress: ipAddress,
 });
@@ -782,7 +773,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 						userId: this.userId,
 						request: this.request,
 						options: _options,
-						connection: connection as unknown as IMethodConnection,
+						connection,
 					}))
 				) {
 					this.twoFactorChecked = true;
@@ -798,7 +789,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			} catch (e: any) {
 				result = api.errorResult(e);
 			} finally {
-				delete Accounts._accountData[connection.id];
+				releaseConnection(connection.id);
 			}
 
 			return result;
@@ -1040,16 +1031,12 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			},
 			async function action() {
 				const { request } = this;
-				const args = loginCompatibility(this.bodyParams, request);
+				const loginOptions = loginCompatibility(this.bodyParams, request);
 
-				const invocation = new DDPCommon.MethodInvocation({
-					connection: generateConnection(this.requestIp || '', this.request.headers),
-				});
+				const invocation = { connection: generateConnection(this.requestIp || '', this.request.headers) };
 
 				try {
-					const auth = await DDP._CurrentInvocation.withValue(invocation as any, async (): Promise<{ id: string; token: string }> =>
-						Meteor.callAsync('login', args),
-					);
+					const auth = await loginMethod(invocation, loginOptions, getLoginContext());
 					const user = await Users.findOne(
 						{
 							_id: auth.id,

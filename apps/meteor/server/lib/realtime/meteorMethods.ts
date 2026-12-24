@@ -6,7 +6,7 @@ import { createMeteorInvocation } from '../utils/createMeteorInvocation';
 import { getMeteorConnection } from './meteorConnection';
 
 // accounts-base still throws Meteor.Error, which the DDP server would otherwise hide behind a generic 500
-const toClientSafeError = (err: unknown): unknown => {
+export const toClientSafeError = (err: unknown): unknown => {
 	if (err instanceof ClientSafeError || !isClientSafeError(err)) {
 		return err;
 	}

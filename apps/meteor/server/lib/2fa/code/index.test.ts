@@ -41,7 +41,7 @@ const loadTwoFactor = (TOTPCheck: typeof TOTPCheckMock, settingsGet: sinon.Sinon
 	mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback: class extends DisabledCheckMock {} } });
 	mock.module('../../shared/getModifiedHttpHeaders', { exports: { normalizeHeaders: (headers: unknown) => headers } });
 	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _getLoginToken: getLoginToken } } });
+	mock.module('@rocket.chat/accounts', { exports: { getConnectionLoginToken: getLoginToken } });
 	delete require.cache[require.resolve('./index')];
 	// oxlint-disable-next-line @typescript-eslint/no-require-imports
 	const twoFactor = require('./index');
@@ -99,8 +99,7 @@ describe('checkCodeForUser - bypassTwoFactor token resolution (SUP-1064)', () =>
 		expect(authorized).to.be.equal(true);
 	});
 
-	it('should honor a bypassTwoFactor token resolved from account data (DDP, _getLoginToken)', async () => {
-		// DDP: the token is registered in Accounts._accountData and read via _getLoginToken.
+	it('should honor a bypassTwoFactor token resolved from account data (DDP, the connection login token)', async () => {
 		getLoginTokenStub.returns(HASHED_TOKEN);
 
 		const authorized = await checkCodeForUser({
