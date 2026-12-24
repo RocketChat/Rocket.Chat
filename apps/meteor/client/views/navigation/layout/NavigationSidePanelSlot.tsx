@@ -11,7 +11,7 @@ export type NavigationSidePanelSlotProps = {
  * The side panel's place in the navigation region, next to the sidebar.
  */
 const NavigationSidePanelSlot = ({ hidden, children }: NavigationSidePanelSlotProps) => (
-	<Box width='x280' className={[hidden && 'hidden-visibility']}>
+	<Box width='x280' invisible={hidden}>
 		{children}
 	</Box>
 );

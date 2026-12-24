@@ -1,5 +1,6 @@
 import { createTamagui, createTokens } from '@tamagui/core';
 
+import { animations } from './tamagui.animations';
 import { media as conditions } from './tamagui.media';
 import { media as breakpoints, themes, tokens, webTokens } from './tamagui.tokens';
 
@@ -19,6 +20,7 @@ export const tamaguiConfig = createTamagui({
 			space: 'somewhat-strict-web',
 		},
 	},
+	...(animations ? { animations } : {}),
 });
 
 type FuselageTamaguiConfig = typeof tamaguiConfig;

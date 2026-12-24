@@ -3,6 +3,7 @@ import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useLayout, useSession } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
+import { NAVIGATION_DRAWER_ID } from '../../lib/constants';
 import SidebarTogglerButton from './SidebarTogglerButton';
 
 const SideBarToggler = () => {
@@ -15,6 +16,7 @@ const SideBarToggler = () => {
 	return (
 		<SidebarTogglerButton
 			pressed={!sidebar.isCollapsed}
+			controls={NAVIGATION_DRAWER_ID}
 			onClick={toggleSidebar}
 			badge={!isLayoutEmbedded && unreadMessagesBadge && unreadMessagesBadge}
 		/>

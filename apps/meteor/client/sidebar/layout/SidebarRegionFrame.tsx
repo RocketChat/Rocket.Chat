@@ -1,0 +1,54 @@
+import { Box, Drawer } from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
+
+import { NAVIGATION_DRAWER_ID } from '../../lib/constants';
+import { useSidebarWidth } from '../hooks/useSidebarWidth';
+
+export type SidebarRegionFrameProps = {
+	/** Lays the sidebar over the content as a modal drawer, as on phones. */
+	'overlay': boolean;
+	/** The sidebar is shown: slid in when overlaid, or given its room beside the content. */
+	'open': boolean;
+	/** Asks the overlaid sidebar to close, on Escape or a press on the backdrop. */
+	'onClose': () => void;
+	/** Names the overlaid sidebar, a dialog. */
+	'aria-label': string;
+	/** Hides the sidebar while the admin, account or rail content is laid over it. */
+	'covered': boolean;
+	'children': ReactNode;
+};
+
+/**
+ * The sidebar's region beside the main content, wider on wide screens, or slid over the content on phones. The admin,
+ * account and rail content is portalled into it, over the sidebar.
+ */
+const SidebarRegionFrame = ({ overlay, open, onClose, 'aria-label': ariaLabel, covered, children }: SidebarRegionFrameProps) => {
+	const width = useSidebarWidth();
+
+	return (
+		<Drawer
+			id={NAVIGATION_DRAWER_ID}
+			type={overlay ? 'overlay' : 'inline'}
+			open={open}
+			onOpenChange={(next) => !next && onClose()}
+			aria-label={overlay ? ariaLabel : undefined}
+		>
+			<Box
+				id='sidebar-region'
+				position='relative'
+				zIndex={2}
+				display='flex'
+				flexDirection='column'
+				height='100%'
+				width={width}
+				minWidth={width}
+			>
+				<Box display='flex' flexDirection='column' height='100%' invisible={covered}>
+					{children}
+				</Box>
+			</Box>
+		</Drawer>
+	);
+};
+
+export default SidebarRegionFrame;
