@@ -18,7 +18,7 @@ export const useMarkAsUnreadMutation = () => {
 					roomId: string;
 					subscription: ISubscription;
 			  }) => {
-			LegacyRoomManager.close(subscription.t + subscription.name);
+			LegacyRoomManager.closeByRid(subscription.rid);
 			if ('message' in props) {
 				const { message } = props;
 				await unreadMessages({ firstUnreadMessage: { _id: message._id } });
