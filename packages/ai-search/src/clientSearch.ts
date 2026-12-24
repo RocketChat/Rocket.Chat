@@ -113,7 +113,7 @@ export const SEARCH_FILTERS: Record<SearchFilterKey, SearchFilterConfig> = {
 
 const FILTER_PATTERN = new RegExp(`(?:^|\\s)(${SEARCH_FILTER_KEYS.join('|')}):(?:"([^"]*)"|(\\S*))`, 'gi');
 
-export const isSearchFilterKey = (value: string): value is SearchFilterKey => value in SEARCH_FILTERS;
+export const isSearchFilterKey = (value: string): value is SearchFilterKey => Object.hasOwn(SEARCH_FILTERS, value);
 
 export const getSearchFilterConfig = (key: SearchFilterKey): SearchFilterConfig => SEARCH_FILTERS[key];
 
