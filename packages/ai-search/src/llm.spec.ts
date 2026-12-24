@@ -95,6 +95,29 @@ describe('AI Search LLM helpers', () => {
 			});
 		});
 
+		it('extracts text from assistant content parts', async () => {
+			const fetch: AIServiceFetch = async () => ({
+				ok: true,
+				status: 200,
+				json: async () => ({
+					choices: [{ message: { content: [{ type: 'text', text: 'Answer ' }, { type: 'text', text: 'from parts.' }] } }],
+				}),
+				text: async () => '',
+			});
+
+			await expect(
+				generateOpenAICompatibleSearchAnswer({
+					query: 'What happened?',
+					messages: [{ text: 'A source' }],
+					provider: { name: 'OpenAI compatible', baseUrl: 'https://llm.example.com', apiKey: 'secret', model: 'gpt-test' },
+					systemPrompt: 'Use sources only.',
+					fetch,
+					maxMessages: 4,
+					maxTextLength: 200,
+				}),
+			).resolves.toMatchObject({ answer: 'Answer from parts.' });
+		});
+
 		it('throws on provider failures and empty responses', async () => {
 			const failedFetch: AIServiceFetch = async () => ({
 				ok: false,
