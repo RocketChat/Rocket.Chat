@@ -219,8 +219,8 @@ export class BusinessHourManager {
 		let jobs = await this.findWorkHoursCronJobs();
 
 		for (;;) {
-			await this.removeCronJobs();
 			await Promise.all(jobs.map(({ name, schedule, callback }) => this.cronJobs.add(name, schedule, callback)));
+			await this.removeCronJobs(jobs.map(({ name }) => name));
 
 			const current = await this.findWorkHoursCronJobs();
 			if (haveSameNames(current, jobs)) {
@@ -268,8 +268,8 @@ export class BusinessHourManager {
 		return this.types.get(type);
 	}
 
-	private async removeCronJobs(): Promise<void> {
-		await this.cronJobs.removeByNamePattern(WORK_HOURS_JOB_NAME_PATTERN);
+	private async removeCronJobs(except: string[] = []): Promise<void> {
+		await this.cronJobs.removeByNamePattern(WORK_HOURS_JOB_NAME_PATTERN, except);
 	}
 
 	hasDaylightSavingTimeChanged(timezone: IBusinessHourTimezone): boolean {
