@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -15,6 +15,8 @@ describe('generateUsernameSuggestion', () => {
 		mock.module('../../settings', { exports: { settings: { get: getStub } } });
 		({ generateUsernameSuggestion } = await import('./getUsernameSuggestion'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		getStub.reset();
