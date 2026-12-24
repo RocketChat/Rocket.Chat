@@ -182,6 +182,7 @@ const inputControls = {
 		overflow: 'auto',
 		resize: 'none',
 		wordWrap: 'break-word',
+		wordBreak: 'normal',
 		verticalAlign: 'middle',
 		whiteSpace: 'normal',
 	},
