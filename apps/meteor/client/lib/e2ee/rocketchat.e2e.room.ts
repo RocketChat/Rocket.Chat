@@ -443,28 +443,35 @@ export class E2ERoom extends Emitter {
 			return true;
 		}
 
+		const { keyID, groupSessionKey: replacedKey } = this;
+		let exportedKey: string;
+
 		// Decrypt obtained encrypted session key
 		try {
 			if (!e2e.privateKey) {
 				throw new Error('Private key not found');
 			}
 			const decryptedKey = await Rsa.decrypt(e2e.privateKey, decodedKey);
-			this.sessionKeyExportedString = Binary.encode(decryptedKey.buffer);
+			exportedKey = Binary.encode(decryptedKey.buffer);
 		} catch (error) {
 			span.set('error', error).error('Error decrypting group key');
 			return false;
 		}
 
-		// When a new e2e room is created, it will be initialized without an e2e key id
-		// This will prevent new rooms from storing `undefined` as the keyid
-		if (!this.keyID) {
-			this.keyID = this.roomKeyId || kid || crypto.randomUUID();
-		}
-
 		// Import session key for use.
 		try {
-			const key = await Aes.importKey(JSON.parse(this.sessionKeyExportedString));
-			// Key has been obtained. E2E is now in session.
+			const key = await Aes.importKey(JSON.parse(exportedKey));
+
+			// The room can change its key meanwhile, and this one must not take the place of the new one.
+			const changed = this.keyID !== keyID || this.groupSessionKey !== replacedKey;
+			if (changed && this.keyID !== kid) {
+				span.info('The room key changed while this one was being opened');
+				return false;
+			}
+
+			// A new room starts without a key ID, and must not store `undefined` as its ID.
+			this.keyID = this.keyID || this.roomKeyId || kid || crypto.randomUUID();
+			this.sessionKeyExportedString = exportedKey;
 			this.groupSessionKey = key;
 			span.info('Group key imported');
 		} catch (error) {
@@ -476,10 +483,11 @@ export class E2ERoom extends Emitter {
 	}
 
 	async createNewGroupKey() {
-		this.groupSessionKey = await Aes.generate();
-		const sessionKeyExported = await Aes.exportJwk(this.groupSessionKey);
-		this.sessionKeyExportedString = JSON.stringify(sessionKeyExported);
+		const key = await Aes.generate();
+		const exportedKey = JSON.stringify(await Aes.exportJwk(key));
 		this.keyID = crypto.randomUUID();
+		this.sessionKeyExportedString = exportedKey;
+		this.groupSessionKey = key;
 	}
 
 	private discardGroupKey() {
@@ -648,14 +656,15 @@ export class E2ERoom extends Emitter {
 			return span.set('error', error).error('Error importing user key');
 		}
 
-		if (this.sessionKeyExportedString === undefined) {
+		const { keyID, sessionKeyExportedString } = this;
+		if (sessionKeyExportedString === undefined) {
 			return span.error('No group key to encrypt');
 		}
 
 		// Encrypt session key for this user with his/her public key
 		try {
-			const encryptedUserKey = await Rsa.encrypt(userKey, Binary.decode(this.sessionKeyExportedString));
-			const encryptedUserKeyToString = PrefixedBase64.encode([this.keyID, encryptedUserKey]);
+			const encryptedUserKey = await Rsa.encrypt(userKey, Binary.decode(sessionKeyExportedString));
+			const encryptedUserKeyToString = PrefixedBase64.encode([keyID, encryptedUserKey]);
 			span.info('Group key encrypted for participant');
 			return encryptedUserKeyToString;
 		} catch (error) {
@@ -700,13 +709,14 @@ export class E2ERoom extends Emitter {
 		const span = log.span('encryptText');
 
 		try {
-			if (!this.groupSessionKey) {
+			const { keyID, groupSessionKey } = this;
+			if (!groupSessionKey) {
 				throw new Error('No group session key found.');
 			}
 
-			const { iv, ciphertext } = await Aes.encrypt(this.groupSessionKey, data);
+			const { iv, ciphertext } = await Aes.encrypt(groupSessionKey, data);
 			const encryptedData = {
-				kid: this.keyID,
+				kid: keyID,
 				iv: Base64.encode(iv),
 				ciphertext: Base64.encode(ciphertext),
 			};

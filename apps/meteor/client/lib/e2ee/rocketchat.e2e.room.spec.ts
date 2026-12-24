@@ -5,10 +5,13 @@ import { Rooms, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
 import * as Aes from './crypto/aes';
+import * as Rsa from './crypto/rsa';
+import { PrefixedBase64 } from './prefixed';
 import { e2e } from './rocketchat.e2e';
 import { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('./crypto/aes');
+jest.mock('./crypto/rsa', () => ({ ...jest.requireActual('./crypto/rsa'), decrypt: jest.fn() }));
 jest.mock('../../../client/lib/SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(), get: jest.fn() } },
 }));
@@ -89,6 +92,57 @@ describe('E2ERoom.createGroupKey', () => {
 
 		expect(encryptForOthersSpy).toHaveBeenCalledTimes(1);
 		expect(sdk.rest.post).toHaveBeenCalledTimes(2); // both setRoomKeyID and updateGroupKey are called
+	});
+});
+
+describe('E2ERoom when the room key changes', () => {
+	const wrappedKey = (kid: string) => PrefixedBase64.encode([kid, new Uint8Array(256)]);
+
+	beforeEach(() => {
+		jest.replaceProperty(e2e, 'privateKey', {} as Rsa.PrivateKey);
+		(Rsa.decrypt as jest.Mock).mockResolvedValue(new TextEncoder().encode('{}'));
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('labels a message with the key that encrypted it', async () => {
+		const room = makeRoom();
+		room.keyID = 'old-key';
+		room.groupSessionKey = 'old' as unknown as Aes.Key;
+		(Aes.encrypt as jest.Mock).mockResolvedValueOnce({ iv: new Uint8Array(12), ciphertext: new Uint8Array(1) });
+
+		const encrypting = room.encryptMessageContent({ msg: 'hi' });
+		room.onRoomKeyReset('new-key');
+
+		await expect(encrypting).resolves.toMatchObject({ kid: 'old-key' });
+	});
+
+	it('does not use a key that the room replaced while it was being opened', async () => {
+		const room = makeRoom();
+		room.keyID = 'old-key';
+		(Aes.importKey as jest.Mock).mockResolvedValueOnce('old');
+
+		const importing = room.importGroupKey(wrappedKey('00000000-0000-0000-0000-0000000000aa'));
+		room.onRoomKeyReset('new-key');
+
+		await expect(importing).resolves.toBe(false);
+		expect(room.groupSessionKey).toBeNull();
+		expect(room.keyID).toBe('new-key');
+	});
+
+	it('keeps the ID of the room key when a key with another ID replaces it', async () => {
+		const kid = '00000000-0000-0000-0000-0000000000bb';
+		const room = makeRoom();
+		room.keyID = 'old-key';
+		room.groupSessionKey = 'old' as unknown as Aes.Key;
+		(Aes.importKey as jest.Mock).mockResolvedValueOnce('new');
+
+		await expect(room.importGroupKey(wrappedKey(kid))).resolves.toBe(true);
+
+		expect(room.keyID).toBe('old-key');
+		expect(room.groupSessionKey).toBe('new');
 	});
 });
 
