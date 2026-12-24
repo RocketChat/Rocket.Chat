@@ -58,6 +58,16 @@ describe('AI Search client helpers', () => {
 			expect(createAppliedFilter('after', '2026-1-1')).toBeUndefined();
 			expect(createAppliedFilter('before', 'yesterday')).toBeUndefined();
 		});
+
+		it('rejects calendar dates that overflow the requested month', () => {
+			expect(createAppliedFilter('after', '2026-02-31')).toBeUndefined();
+			expect(createAppliedFilter('before', '2026-04-31')).toBeUndefined();
+			expect(createAppliedFilter('after', '2026-02-29')).toBeUndefined();
+		});
+
+		it('accepts leap-year dates', () => {
+			expect(createAppliedFilter('after', '2024-02-29')).toEqual(appliedFilter('after', '2024-02-29'));
+		});
 	});
 
 	describe('parseSearchInput', () => {
