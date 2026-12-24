@@ -92,7 +92,9 @@ http://localhost:3000
 ```
 
 On the first run the Setup Wizard asks you to create the **admin** user and the
-organization. That's it — you are running.
+organization, then registers the workspace with Rocket.Chat Cloud and waits
+until you confirm an email. That's it — you are running. To start without the
+wizard, see [Skip the Setup Wizard](#skip-the-setup-wizard).
 
 `yarn dev` runs the Rocket.Chat server and the web client together:
 
@@ -111,6 +113,27 @@ stops Vite, Meteor and the bundled Mongo together.
 
 > The first Meteor compilation is slow (several minutes). Subsequent ones use
 > the cache and are much faster.
+
+### Skip the Setup Wizard
+
+On a fresh database, start the server with the wizard marked as completed and
+the admin user created from the environment:
+
+```bash
+cd apps/meteor
+OVERWRITE_SETTING_Show_Setup_Wizard=completed \
+ADMIN_USERNAME=admin ADMIN_PASS=<password> ADMIN_EMAIL=admin@example.com \
+yarn dev
+```
+
+- The server creates the admin only while no user has the `admin` role. On a
+  database that already has one, the `ADMIN_*` variables do nothing.
+- The wizard stays closed only when `completed` comes from the variable. If you
+  set it in the database or in the admin UI instead, the next start sends you
+  back to the registration step.
+- The workspace is not registered, so what needs Cloud (the Marketplace, the
+  push gateway, Cloud licenses) does not work. Register it from
+  **Administration → Workspace** when you need it.
 
 ### Against a remote server — client work without a local server
 
@@ -182,6 +205,8 @@ exported in your shell is picked up on the next start. The most used ones:
 | `ROOT_URL` | public URL; must match how you open it in the browser |
 | `MONGO_URL` | point at an external Mongo instead of the bundled one (see section 5) |
 | `ROCKETCHAT_LICENSE` | enables Enterprise (EE) features |
+| `OVERWRITE_SETTING_<setting id>` | sets that setting's value on every start, e.g. `OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled=false` |
+| `ADMIN_USERNAME`, `ADMIN_PASS`, `ADMIN_EMAIL` | create the admin user on a database without one (see [Skip the Setup Wizard](#skip-the-setup-wizard)) |
 
 ---
 
