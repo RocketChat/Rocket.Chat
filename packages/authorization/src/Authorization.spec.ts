@@ -47,6 +47,22 @@ describe('Authorization service', () => {
 			expect(roomsModel.findByIds).toHaveBeenCalledWith(['rid-1', 'deleted'], expect.anything());
 		});
 
+		it('should check at most 50 rooms at the same time', async () => {
+			const rids = Array.from({ length: 120 }, (_, i) => `rid-${i}`);
+			roomsModel.findByIds.mockReturnValue(cursorOf(rids.map((rid) => room(rid))));
+			let running = 0;
+			let mostRunning = 0;
+			canAccessRoomMock.mockImplementation(async () => {
+				mostRunning = Math.max(mostRunning, ++running);
+				await new Promise((resolve) => setImmediate(resolve));
+				running--;
+				return true;
+			});
+
+			expect(await service.filterAccessibleRoomIds(rids, user)).toEqual(rids);
+			expect(mostRunning).toBe(50);
+		});
+
 		it('should return only the rooms the user can access, loading the rooms once', async () => {
 			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1'), room('rid-2'), room('rid-3')]));
 			canAccessRoomMock.mockImplementation(async (r) => r?._id !== 'rid-2');

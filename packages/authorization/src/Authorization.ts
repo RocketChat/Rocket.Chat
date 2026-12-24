@@ -9,6 +9,8 @@ import { canAccessRoom } from './canAccessRoom';
 import { canReadRoom } from './canReadRoom';
 import './canAccessRoomLivechat';
 
+const MAX_CONCURRENT_ACCESS_CHECKS = 50;
+
 // Register as class
 export class Authorization extends ServiceClass implements IAuthorization {
 	protected name = 'authorization';
@@ -119,9 +121,15 @@ export class Authorization extends ServiceClass implements IAuthorization {
 
 	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
 		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
-		const allowed = await Promise.all(rooms.map((room) => this.canAccessRoom(room, user)));
+		const accessible: IRoom['_id'][] = [];
 
-		return rooms.filter((_, index) => allowed[index]).map(({ _id }) => _id);
+		for (let start = 0; start < rooms.length; start += MAX_CONCURRENT_ACCESS_CHECKS) {
+			const batch = rooms.slice(start, start + MAX_CONCURRENT_ACCESS_CHECKS);
+			const allowed = await Promise.all(batch.map((room) => this.canAccessRoom(room, user)));
+			accessible.push(...batch.filter((_, index) => allowed[index]).map(({ _id }) => _id));
+		}
+
+		return accessible;
 	}
 
 	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
