@@ -17,12 +17,15 @@ import { sendMessage } from './chats/flows/sendMessage';
 import { uploadFiles } from './chats/flows/uploadFiles';
 import { ReadStateManager } from './chats/readStateManager';
 import { CurrentEditingMessage } from './CurrentEditingMessage';
+import { savePendingEdit, takePendingEdit } from './editingStateStore';
 import { UserAction } from './UserAction';
 
 export class ChatMessages implements ChatAPI {
 	public uid: string | undefined;
 
 	public tmid?: IMessage['_id'];
+
+	private rid: IRoom['_id'];
 
 	public composer: ComposerAPI | undefined;
 
@@ -32,6 +35,34 @@ export class ChatMessages implements ChatAPI {
 		this.composer?.release();
 		this.composer = composer;
 		this.composerEvents.emit('change');
+
+		if (composer) {
+			void this.restorePendingEdit(composer);
+		}
+	};
+
+	private restorePendingEdit = async (composer: ComposerAPI): Promise<void> => {
+		if (this.currentEditingMessage.getMID()) {
+			return;
+		}
+
+		const pending = takePendingEdit(this.rid, this.tmid);
+
+		if (!pending) {
+			return;
+		}
+
+		const message = await this.data.findMessageByID(pending.mid);
+
+		if (!message || this.composer !== composer || this.currentEditingMessage.getMID()) {
+			return;
+		}
+
+		this.currentEditingMessage.setMID(pending.mid);
+		setHighlightMessage(pending.mid);
+		composer.setEditingMode(true);
+		composer.setText(pending.text);
+		composer.setCursorToEnd();
 	};
 
 	public subscribeToComposer = (callback: () => void): (() => void) => this.composerEvents.on('change', callback);
@@ -145,6 +176,7 @@ export class ChatMessages implements ChatAPI {
 
 	public constructor(params: { rid: IRoom['_id']; tmid?: IMessage['_id']; uid: IUser['_id'] | undefined; actionManager: IActionManager }) {
 		const { rid, tmid } = params;
+		this.rid = rid;
 		this.tmid = tmid;
 		this.uid = params.uid;
 		this.data = createDataAPI({ rid, tmid });
@@ -188,12 +220,13 @@ export class ChatMessages implements ChatAPI {
 	}
 
 	public async release() {
-		if (this.currentEditingMessage.getMID()) {
-			if (!this.tmid) {
-				await this.currentEditingMessage.cancel();
-				await this.currentEditingMessage.stop();
-			}
-			this.composer?.clear();
+		const mid = this.currentEditingMessage.getMID();
+
+		if (mid && this.composer) {
+			// Leaving the room must not discard an unsaved edit; keep it
+			// aside (not as the room draft) and restore it on return.
+			savePendingEdit(this.rid, this.tmid, { mid, text: this.composer.text });
+			await this.currentEditingMessage.stop();
 		}
 	}
 }
