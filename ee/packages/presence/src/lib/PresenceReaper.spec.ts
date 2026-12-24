@@ -1,4 +1,5 @@
 import { UserStatus, type IUserSession, type IUserSessionConnection } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import { mockModel } from '@rocket.chat/models/testing';
 import type { Collection, FindCursor, WithId } from 'mongodb';
 
@@ -159,10 +160,12 @@ describe('PresenceReaper schedule', () => {
 
 	let reaper: PresenceReaper;
 	let tick: () => void;
+	let warn: jest.SpyInstance;
 	let pendingRuns: { resolve: () => void; reject: (error: Error) => void }[];
 
 	beforeEach(() => {
 		pendingRuns = [];
+		warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 		jest.spyOn(timers, 'setInterval').mockImplementation(((callback: () => void) => {
 			tick = callback;
 			return {} as NodeJS.Timeout;
@@ -195,6 +198,15 @@ describe('PresenceReaper schedule', () => {
 		tick();
 
 		expect(reaper.run).toHaveBeenCalledTimes(2);
+	});
+
+	it('should log each tick it skips, so a run that never finishes is noticed', () => {
+		tick();
+		expect(warn).not.toHaveBeenCalled();
+
+		tick();
+		tick();
+		expect(warn).toHaveBeenCalledTimes(2);
 	});
 
 	it('should run again on the next tick after a run fails', async () => {

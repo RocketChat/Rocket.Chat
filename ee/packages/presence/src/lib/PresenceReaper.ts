@@ -51,9 +51,10 @@ export class PresenceReaper {
 		if (this.running) return;
 		this.running = true;
 
-		// Run every 1 minute, skipping ticks while the previous run is still going
+		// Cleanup passes must not overlap
 		this.intervalId = setInterval(() => {
 			if (this.currentRun) {
+				logger.warn({ msg: 'Skipping presence reaper run, the previous one is still in progress' });
 				return;
 			}
 
