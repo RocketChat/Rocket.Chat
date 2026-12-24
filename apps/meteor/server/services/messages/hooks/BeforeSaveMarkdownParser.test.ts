@@ -132,4 +132,84 @@ describe('Markdown parser', () => {
 		expect(attachment1).to.have.property('descriptionMd');
 		expect(attachment2).to.not.have.property('descriptionMd');
 	});
+
+	it('should forward config options (katex, colors, customDomains, emoticons) for sync and async paths', async () => {
+		process.env.MESSAGE_MAX_PARSE_LENGTH = '0';
+		const markdownParser = new BeforeSaveMarkdownParser(true);
+		const config = {
+			colors: true,
+			emoticons: false,
+			customDomains: ['local'],
+			katex: {
+				dollarSyntax: true,
+				parenthesisSyntax: true,
+			},
+		};
+
+		const shortMsg = await markdownParser.parseMarkdown({
+			message: createMessage('\\(x^2\\) $a^2$ gitlab.local :) color:#ff0000', {
+				attachments: [{ description: 'gitlab.local $y^2$' }],
+			}),
+			config,
+		});
+
+		const shortInlines = (shortMsg.md?.[0] as any)?.value ?? [];
+		expect(shortInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'x^2' });
+		expect(shortInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'a^2' });
+		expect(shortInlines).to.deep.include({ type: 'COLOR', value: { r: 255, g: 0, b: 0, a: 255 } });
+		expect(shortInlines.some((n: any) => n.type === 'LINK' && n.value?.src?.value === '//gitlab.local')).to.equal(true);
+		expect(shortInlines.some((n: any) => n.type === 'EMOJI')).to.equal(false);
+
+		const attInlines = ((shortMsg.attachments?.[0] as any)?.descriptionMd?.[0] as any)?.value ?? [];
+		expect(attInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'y^2' });
+		expect(attInlines.some((n: any) => n.type === 'LINK' && n.value?.src?.value === '//gitlab.local')).to.equal(true);
+
+		const longPayload = `${'a '.repeat(2100)}\\(x^2\\) $a^2$ gitlab.local :) color:#ff0000`;
+		const longMsg = await markdownParser.parseMarkdown({
+			message: createMessage(longPayload, {
+				attachments: [{ description: `${'b '.repeat(2100)}gitlab.local $z^2$` }],
+			}),
+			config,
+		});
+
+		const longInlines = (longMsg.md?.[0] as any)?.value ?? [];
+		expect(longInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'x^2' });
+		expect(longInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'a^2' });
+		expect(longInlines).to.deep.include({ type: 'COLOR', value: { r: 255, g: 0, b: 0, a: 255 } });
+		expect(longInlines.some((n: any) => n.type === 'LINK' && n.value?.src?.value === '//gitlab.local')).to.equal(true);
+		expect(longInlines.some((n: any) => n.type === 'EMOJI')).to.equal(false);
+
+		const longAttInlines = ((longMsg.attachments?.[0] as any)?.descriptionMd?.[0] as any)?.value ?? [];
+		expect(longAttInlines).to.deep.include({ type: 'INLINE_KATEX', value: 'z^2' });
+		expect(longAttInlines.some((n: any) => n.type === 'LINK' && n.value?.src?.value === '//gitlab.local')).to.equal(true);
+	});
+
+	it('should preserve nested list color and katex inlines on async path', async () => {
+		process.env.MESSAGE_MAX_PARSE_LENGTH = '0';
+		const markdownParser = new BeforeSaveMarkdownParser(true);
+		const config = {
+			colors: true,
+			emoticons: false,
+			customDomains: ['local'],
+			katex: {
+				dollarSyntax: true,
+				parenthesisSyntax: true,
+			},
+		};
+
+		const nestedLongMsg = await markdownParser.parseMarkdown({
+			message: createMessage(`- ${'a '.repeat(2100)}top\n  - color:#ff0000\n  - \\(x^2\\)`, {
+				attachments: [{ description: `- ${'b '.repeat(2100)}att\n  - color:#00ff00\n  - $z^2$` }],
+			}),
+			config,
+		});
+
+		const nestedItems = (nestedLongMsg.md?.[0] as any)?.value?.[0]?.nested?.[0]?.value ?? [];
+		expect(nestedItems[0]?.value).to.deep.include({ type: 'COLOR', value: { r: 255, g: 0, b: 0, a: 255 } });
+		expect(nestedItems[1]?.value).to.deep.include({ type: 'INLINE_KATEX', value: 'x^2' });
+
+		const nestedAttItems = ((nestedLongMsg.attachments?.[0] as any)?.descriptionMd?.[0] as any)?.value?.[0]?.nested?.[0]?.value ?? [];
+		expect(nestedAttItems[0]?.value).to.deep.include({ type: 'COLOR', value: { r: 0, g: 255, b: 0, a: 255 } });
+		expect(nestedAttItems[1]?.value).to.deep.include({ type: 'INLINE_KATEX', value: 'z^2' });
+	});
 });

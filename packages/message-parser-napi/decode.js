@@ -45,11 +45,41 @@ function plain(value) {
 	return { type: 'PLAIN_TEXT', value };
 }
 
+function isNonWsPlain(node) {
+	return node !== undefined && node.type === 'PLAIN_TEXT' && node.value.trim() !== '';
+}
+
+function isEmojiNode(node) {
+	return node !== undefined && node.type === 'EMOJI';
+}
+
+function joinEmoji(arr) {
+	const len = arr.length;
+	if (len <= 1) return arr;
+	const result = new Array(len);
+	for (let i = 0; i < len; i++) {
+		const cur = arr[i];
+		if (cur.type === 'EMOJI' && cur.shortCode !== undefined) {
+			const display = cur.value && cur.value.type === 'PLAIN_TEXT' ? cur.value.value : '';
+			const isEmoticon = cur.shortCode !== display;
+			const prev = i > 0 ? arr[i - 1] : undefined;
+			const next = i + 1 < len ? arr[i + 1] : undefined;
+			if (isNonWsPlain(prev) || isNonWsPlain(next) || isEmojiNode(prev) || isEmojiNode(next)) {
+				result[i] = plain(isEmoticon ? display : `:${display}:`);
+				continue;
+			}
+		}
+		result[i] = cur;
+	}
+	return result;
+}
+
 function reducePlainTexts(arr) {
 	if (arr.length <= 1) return arr;
+	const joined = joinEmoji(arr);
 	const out = [];
-	for (let i = 0; i < arr.length; i++) {
-		const cur = arr[i];
+	for (let i = 0; i < joined.length; i++) {
+		const cur = joined[i];
 		if (cur.type === 'PLAIN_TEXT' && out.length > 0 && out[out.length - 1].type === 'PLAIN_TEXT') {
 			out[out.length - 1].value += cur.value;
 		} else {
@@ -57,6 +87,32 @@ function reducePlainTexts(arr) {
 		}
 	}
 	return out;
+}
+
+function parseColorHex(hex) {
+	if (hex.length === 6 || hex.length === 8) {
+		return {
+			type: 'COLOR',
+			value: {
+				r: parseInt(hex.slice(0, 2), 16),
+				g: parseInt(hex.slice(2, 4), 16),
+				b: parseInt(hex.slice(4, 6), 16),
+				a: hex.length === 8 ? parseInt(hex.slice(6, 8), 16) : 255,
+			},
+		};
+	}
+	if (hex.length === 3 || hex.length === 4) {
+		return {
+			type: 'COLOR',
+			value: {
+				r: parseInt(hex[0] + hex[0], 16),
+				g: parseInt(hex[1] + hex[1], 16),
+				b: parseInt(hex[2] + hex[2], 16),
+				a: hex.length === 4 ? parseInt(hex[3] + hex[3], 16) : 255,
+			},
+		};
+	}
+	return { type: 'COLOR', value: { r: 0, g: 0, b: 0, a: 255 } };
 }
 
 function decode(buf, input) {
@@ -149,77 +205,6 @@ function decode(buf, input) {
 	}
 
 	let ei = 0; // event index
-
-	function collectNestedLines(parentSk) {
-		const lines = [];
-		const savedEi = ei;
-		let scan = savedEi;
-		while (scan < events.length) {
-			const ev = events[scan];
-			if (ev[0] === 2 && ev[1] === parentSk) break;
-			if (ev[0] === 1 && ev[1] === SK_NestedListLine) {
-				scan++;
-				let indentWidth = 0;
-				let marker = '-';
-				let number;
-				if (scan < events.length && events[scan][0] === 9) {
-					indentWidth = parseInt(readStr(events[scan][1], events[scan][2])) || 0;
-					scan++;
-				}
-				if (scan < events.length && events[scan][0] === 9) {
-					marker = readStr(events[scan][1], events[scan][2]);
-					scan++;
-				}
-				if (marker === 'ordered' && scan < events.length && events[scan][0] === 9) {
-					number = parseInt(readStr(events[scan][1], events[scan][2]));
-					scan++;
-				}
-				const lineInlines = [];
-				while (scan < events.length) {
-					if (events[scan][0] === 2 && events[scan][1] === SK_NestedListLine) {
-						scan++;
-						break;
-					}
-					if (events[scan][0] === 3) {
-						lineInlines.push(plain(sliceInput(events[scan][1], events[scan][2])));
-					}
-					scan++;
-				}
-				lines.push({ indentWidth, marker, inlines: reducePlainTexts(lineInlines), number });
-			} else {
-				scan++;
-			}
-		}
-		return lines;
-	}
-
-	function applyNestedLists(lines) {
-		const result = [];
-		let i = 0;
-		while (i < lines.length) {
-			const firstWidth = lines[i].indentWidth;
-			const firstMarker = lines[i].marker;
-			const items = [];
-			while (i < lines.length && lines[i].marker === firstMarker && lines[i].indentWidth <= firstWidth) {
-				const itemWidth = lines[i].indentWidth;
-				const { inlines, number } = lines[i];
-				i++;
-				const start = i;
-				while (i < lines.length && lines[i].indentWidth > itemWidth) i++;
-				const nestedResult = start < i ? applyNestedLists(lines.slice(start, i)) : undefined;
-				const item = { type: 'LIST_ITEM', value: inlines };
-				if (number !== undefined) item.number = number;
-				if (nestedResult && nestedResult.length > 0) item.nested = nestedResult;
-				items.push(item);
-			}
-			if (firstMarker === 'ordered') {
-				result.push({ type: 'ORDERED_LIST', value: items });
-			} else {
-				result.push({ type: 'UNORDERED_LIST', value: items });
-			}
-		}
-		return result;
-	}
 
 	function collectInlines(parentSk) {
 		const inlines = [];
@@ -358,7 +343,7 @@ function decode(buf, input) {
 						inlines.push({ type: 'INLINE_KATEX', value: text });
 						break;
 					case SK_Color:
-						inlines.push({ type: 'COLOR', value: { r: 0, g: 0, b: 0, a: 255 }, raw: text });
+						inlines.push(parseColorHex(text));
 						break;
 					default:
 						inlines.push(plain(text));
@@ -389,6 +374,70 @@ function decode(buf, input) {
 			ei++;
 		}
 		return inlines;
+	}
+
+	function collectNestedLines(parentSk) {
+		const lines = [];
+		const savedEi = ei;
+		let scan = savedEi;
+		while (scan < events.length) {
+			const ev = events[scan];
+			if (ev[0] === 2 && ev[1] === parentSk) break;
+			if (ev[0] === 1 && ev[1] === SK_NestedListLine) {
+				scan++;
+				let indentWidth = 0;
+				let marker = '-';
+				let number;
+				if (scan < events.length && events[scan][0] === 9) {
+					indentWidth = parseInt(readStr(events[scan][1], events[scan][2])) || 0;
+					scan++;
+				}
+				if (scan < events.length && events[scan][0] === 9) {
+					marker = readStr(events[scan][1], events[scan][2]);
+					scan++;
+				}
+				if (marker === 'ordered' && scan < events.length && events[scan][0] === 9) {
+					number = parseInt(readStr(events[scan][1], events[scan][2]));
+					scan++;
+				}
+				ei = scan;
+				const lineInlines = collectInlines(SK_NestedListLine);
+				scan = ei;
+				lines.push({ indentWidth, marker, inlines: reducePlainTexts(lineInlines), number });
+			} else {
+				scan++;
+			}
+		}
+		ei = savedEi;
+		return lines;
+	}
+
+	function applyNestedLists(lines) {
+		const result = [];
+		let i = 0;
+		while (i < lines.length) {
+			const firstWidth = lines[i].indentWidth;
+			const firstMarker = lines[i].marker;
+			const items = [];
+			while (i < lines.length && lines[i].marker === firstMarker && lines[i].indentWidth <= firstWidth) {
+				const itemWidth = lines[i].indentWidth;
+				const { inlines, number } = lines[i];
+				i++;
+				const start = i;
+				while (i < lines.length && lines[i].indentWidth > itemWidth) i++;
+				const nestedResult = start < i ? applyNestedLists(lines.slice(start, i)) : undefined;
+				const item = { type: 'LIST_ITEM', value: inlines };
+				if (number !== undefined) item.number = number;
+				if (nestedResult && nestedResult.length > 0) item.nested = nestedResult;
+				items.push(item);
+			}
+			if (firstMarker === 'ordered') {
+				result.push({ type: 'ORDERED_LIST', value: items });
+			} else {
+				result.push({ type: 'UNORDERED_LIST', value: items });
+			}
+		}
+		return result;
 	}
 
 	function collectListItems(parentSk, ordered) {
@@ -546,6 +595,14 @@ function decode(buf, input) {
 
 		if (tag === 3 /* LEAF_TEXT */) {
 			nodes.push({ type: 'PARAGRAPH', value: [plain(sliceInput(ev[1], ev[2]))] });
+			ei++;
+			continue;
+		}
+
+		if (tag === 4 /* LEAF_STR */) {
+			if (ev[1] === SK_Katex) {
+				nodes.push({ type: 'KATEX', value: sliceInput(ev[2], ev[3]) });
+			}
 			ei++;
 			continue;
 		}
