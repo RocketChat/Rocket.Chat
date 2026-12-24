@@ -53,7 +53,7 @@ Meteor.methods<ServerMethods>({
 			upsert: true,
 		});
 		if (updatedResetTimeValue.modifiedCount || updatedResetTimeValue.upsertedCount) {
-			void notifyOnSettingChangedById('IRC_Bridge_Last_Ping');
+			void notifyOnSettingChangedById('IRC_Bridge_Reset_Time');
 		}
 
 		if (!ircEnabled) {
