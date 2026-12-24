@@ -128,10 +128,28 @@ class E2E extends Emitter {
 	}
 
 	async onE2EEReady() {
+		const span = log.span('onE2EEReady');
+		const generation = this.startGeneration;
+
 		this.initiateHandshake();
-		await this.handleAsyncE2EESuggestedKey();
-		await this.decryptSubscriptions();
-		await this.initiateKeyDistribution();
+
+		for (const step of [
+			() => this.handleAsyncE2EESuggestedKey(),
+			() => this.decryptSubscriptions(),
+			() => this.initiateKeyDistribution(),
+		]) {
+			try {
+				await step();
+			} catch (error) {
+				// A failed request must not leave the session without following its subscriptions.
+				span.set('error', error).error('Error while getting ready');
+			}
+
+			if (this.isStale(generation)) {
+				return;
+			}
+		}
+
 		this.observeSubscriptions();
 	}
 
@@ -1034,28 +1052,28 @@ class E2E extends Emitter {
 				return;
 			}
 
-			const { usersWaitingForE2EKeys = {} } = await sdk.rest.get('/v1/e2e.fetchUsersWaitingForGroupKey', { roomIds: sampleIds });
-
-			if (!Object.keys(usersWaitingForE2EKeys).length) {
-				return;
-			}
-
-			const userKeysWithRooms = await this.getSuggestedE2EEKeys(usersWaitingForE2EKeys);
-
-			if (!Object.keys(userKeysWithRooms).length) {
-				return;
-			}
-
 			try {
+				const { usersWaitingForE2EKeys = {} } = await sdk.rest.get('/v1/e2e.fetchUsersWaitingForGroupKey', { roomIds: sampleIds });
+
+				if (!Object.keys(usersWaitingForE2EKeys).length) {
+					return;
+				}
+
+				const userKeysWithRooms = await this.getSuggestedE2EEKeys(usersWaitingForE2EKeys);
+
+				if (!Object.keys(userKeysWithRooms).length) {
+					return;
+				}
+
 				await sdk.rest.post('/v1/e2e.provideUsersSuggestedGroupKeys', { usersSuggestedGroupKeys: userKeysWithRooms });
 			} catch (error) {
-				return span.error('provideUsersSuggestedGroupKeys', error);
+				return span.error('Error distributing keys', error);
 			}
 		};
 
-		// Run first call right away, then schedule for 10s in the future
-		await keyDistribution();
+		// The interval is set before the first run ends, so that stopping meanwhile clears it.
 		this.keyDistributionInterval = setInterval(keyDistribution, 10000);
+		await keyDistribution();
 	}
 }
 

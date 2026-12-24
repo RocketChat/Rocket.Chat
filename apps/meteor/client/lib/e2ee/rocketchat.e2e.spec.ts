@@ -1,8 +1,10 @@
+import type { IRoom } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
+import { Rooms } from '../../stores';
 import * as banners from '../banners';
 import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
@@ -178,5 +180,44 @@ describe('E2E.startClient', () => {
 		Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
 
 		await expect(e2e.startClient('user-1')).rejects.toThrow('secure contexts');
+	});
+});
+
+describe('E2E onE2EEReady', () => {
+	afterEach(async () => {
+		await e2e.stopClient();
+		jest.restoreAllMocks();
+	});
+
+	it('follows the subscriptions and keeps distributing keys when the first requests fail', async () => {
+		jest.useFakeTimers();
+		jest.spyOn(e2e, 'getUserId').mockReturnValue('me');
+		jest.spyOn(e2e, 'handleAsyncE2EESuggestedKey').mockRejectedValue(new Error('network'));
+		jest.spyOn(e2e, 'getSample').mockResolvedValue(['room-1']);
+		jest.spyOn(Rooms.state, 'filter').mockReturnValue([{ _id: 'room-1' }] as IRoom[]);
+		const observe = jest.spyOn(e2e, 'observeSubscriptions').mockImplementation();
+		(sdk.rest as any).get = jest.fn().mockRejectedValue(new Error('network'));
+
+		await e2e.onE2EEReady();
+		expect(observe).toHaveBeenCalledTimes(1);
+		expect(sdk.rest.get).toHaveBeenCalledTimes(1);
+
+		await jest.advanceTimersByTimeAsync(10000);
+		expect(sdk.rest.get).toHaveBeenCalledTimes(2);
+		jest.useRealTimers();
+	});
+
+	it('stays stopped when the client stops while a request is failing', async () => {
+		jest.spyOn(e2e, 'handleAsyncE2EESuggestedKey').mockImplementation(async () => {
+			await e2e.stopClient();
+			throw new Error('unauthorized');
+		});
+		const distribute = jest.spyOn(e2e, 'initiateKeyDistribution');
+		const observe = jest.spyOn(e2e, 'observeSubscriptions').mockImplementation();
+
+		await e2e.onE2EEReady();
+
+		expect(distribute).not.toHaveBeenCalled();
+		expect(observe).not.toHaveBeenCalled();
 	});
 });
