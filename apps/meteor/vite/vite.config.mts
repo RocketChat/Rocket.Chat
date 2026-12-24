@@ -294,6 +294,9 @@ const serverRoutes = [
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
+	// OAuth discovery for MCP clients and the desktop agent.
+	'/.well-known/oauth-authorization-server',
+	'/.well-known/oauth-protected-resource',
 ];
 
 // Cookies the server sets (rc_token for avatars and downloads) are scoped to its own domain; rewrite them to the dev origin.
@@ -522,6 +525,11 @@ export default defineConfig({
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),
 			'/sockjs': proxyTo({ ws: true }),
+			// Only the consent's POST reaches the server; GET and HEAD stay with the web client.
+			'/oauth/authorize': {
+				...proxyTo(),
+				bypass: (req: { method?: string; url?: string }) => (req.method === 'GET' || req.method === 'HEAD' ? req.url : undefined),
+			},
 		},
 	},
 	build: {
