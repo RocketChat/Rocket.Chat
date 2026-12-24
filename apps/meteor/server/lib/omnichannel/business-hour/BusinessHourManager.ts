@@ -13,6 +13,7 @@ import { closeBusinessHour } from './closeBusinessHour';
 
 const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
+const WORK_HOURS_JOB_NAME_PATTERN = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\/\d{2}:\d{2}\/(open|close)$/;
 
 export class BusinessHourManager {
 	private types: Map<string, IBusinessHourType> = new Map();
@@ -20,8 +21,6 @@ export class BusinessHourManager {
 	private behavior: IBusinessHourBehavior;
 
 	private cronJobs: AgendaCronJobs;
-
-	private cronJobsCache: string[] = [];
 
 	constructor(cronJobs: AgendaCronJobs) {
 		this.cronJobs = cronJobs;
@@ -40,7 +39,6 @@ export class BusinessHourManager {
 
 	async stopManager(): Promise<void> {
 		await this.removeCronJobs();
-		this.clearCronJobsCache();
 		this.removeCallbacks();
 		await this.behavior.onDisableBusinessHours();
 		await this.cronJobs.remove(CRON_DAYLIGHT_JOB_NAME);
@@ -193,7 +191,6 @@ export class BusinessHourManager {
 
 	private async createCronJobsForWorkHours(): Promise<void> {
 		await this.removeCronJobs();
-		this.clearCronJobsCache();
 		const [workHours] = await this.behavior.findHoursToCreateJobs();
 		if (!workHours) {
 			return;
@@ -216,7 +213,6 @@ export class BusinessHourManager {
 				const time = moment(hour, 'HH:mm').day(day);
 				const jobName = `${time.format('dddd')}/${time.format('HH:mm')}/${type}`;
 				const scheduleAt = `${time.minutes()} ${time.hours()} * * ${time.day()}`;
-				this.addToCache(jobName);
 				return this.cronJobs.add(jobName, scheduleAt, () => job(day, hour));
 			}),
 		);
@@ -245,15 +241,7 @@ export class BusinessHourManager {
 	}
 
 	private async removeCronJobs(): Promise<void> {
-		await Promise.all(this.cronJobsCache.map((jobName) => this.cronJobs.remove(jobName)));
-	}
-
-	private addToCache(jobName: string): void {
-		this.cronJobsCache.push(jobName);
-	}
-
-	private clearCronJobsCache(): void {
-		this.cronJobsCache = [];
+		await this.cronJobs.removeByNamePattern(WORK_HOURS_JOB_NAME_PATTERN);
 	}
 
 	hasDaylightSavingTimeChanged(timezone: IBusinessHourTimezone): boolean {
