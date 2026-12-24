@@ -623,6 +623,12 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 		{
 			summary: 'Update User E2E Key in Room',
 			tags: ['E2E'],
+			description: `Sets the E2E key of the authenticated user in an encrypted room. When \`uid\` is another member, the key is suggested to that member instead, unless they already have the room key.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Ignores a key for another member who already has the room key |`,
 			examples: {
 				body: {
 					Example: {
@@ -670,11 +676,12 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 			tags: ['E2E'],
 			description: `Suggests E2E group keys to members of encrypted rooms who are waiting for a key. For each room, list the users and the room key encrypted with each user's public key. Each user then accepts or rejects the suggested key. The users are removed from the room's queue of users waiting for a key.
 
-Rooms that the authenticated user can't access are skipped, and users who aren't members of a room are ignored. If E2E encryption is disabled in the workspace, the request succeeds without making any changes.
+Rooms that the authenticated user can't access are skipped, and users who aren't members of a room or who already have its key are ignored. If E2E encryption is disabled in the workspace, the request succeeds without making any changes.
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
+| 9.3.0   | Ignores users who already have the room key |
 | 6.10.0  | Added       |`,
 			examples: {
 				body: {
