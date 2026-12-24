@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/core';
 import type { ReactElement, ReactNode } from 'react';
-import { isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, isValidElement, useCallback, useId, useMemo, useRef } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
@@ -10,6 +10,7 @@ import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { VirtualizedListAttributes, WebDivRef, WebOlRef, WebUlRef } from '../../types/WebElementAttributes';
 import type { ItemGroupContract } from './Item.contract';
 import { ItemGroupContext, useItemGroupContext } from './ItemGroupContext';
+import ItemGroupHeader from './ItemGroupHeader';
 import ItemGroupTitle from './ItemGroupTitle';
 import type { ItemPartProps } from './types';
 import { useIdRegistry } from './useIdRegistry';
@@ -117,7 +118,7 @@ const ringOf = (dropTarget: ItemGroupProps['dropTarget']) => {
 
 /**
  * Finds the group's own title among its children, so the group can be labelled before any effect runs.
- * A title rendered by another component is not visible here and only labels the group once mounted.
+ * Only looks inside elements that always render their children: a title inside any other component labels the group once mounted.
  */
 const findTitle = (node: ReactNode): ReactElement<{ id?: string }> | undefined => {
 	if (Array.isArray(node)) {
@@ -130,11 +131,16 @@ const findTitle = (node: ReactNode): ReactElement<{ id?: string }> | undefined =
 		return undefined;
 	}
 
-	if (!isValidElement<{ id?: string; children?: ReactNode }>(node) || node.type === ItemGroup) {
+	if (!isValidElement<{ id?: string; children?: ReactNode }>(node)) {
 		return undefined;
 	}
 
-	return node.type === ItemGroupTitle ? node : findTitle(node.props.children);
+	if (node.type === ItemGroupTitle) {
+		return node;
+	}
+
+	const rendersChildren = typeof node.type === 'string' || node.type === Fragment || node.type === ItemGroupHeader;
+	return rendersChildren ? findTitle(node.props.children) : undefined;
 };
 
 /**
@@ -162,7 +168,6 @@ const ItemGroup = (props: ItemGroupProps) => {
 	const generatedTitleId = useId();
 	const title = useMemo(() => findTitle(children), [children]);
 	const initialTitleId = title ? (title.props.id ?? generatedTitleId) : undefined;
-	const [mounted, setMounted] = useState(false);
 	const titleClaimant = useRef<string>(undefined);
 	const [disclosureIds, registerDisclosure] = useIdRegistry();
 	const disclosures = disclosureIds.length > 0;
@@ -176,20 +181,13 @@ const ItemGroup = (props: ItemGroupProps) => {
 		[generatedTitleId],
 	);
 
-	// Once mounted, only registered titles label the group: one found in the children may not have been rendered
-	useEffect(() => {
-		if (initialTitleId) {
-			setMounted(true);
-		}
-	}, [initialTitleId]);
-
 	const contextValue = useMemo(
 		() => ({ claimTitleId, registerTitle, registerDisclosure, disclosures, depth, density }),
 		[claimTitleId, registerTitle, registerDisclosure, disclosures, depth, density],
 	);
 
 	const hasOwnLabel = !!props['aria-label'] || !!props['aria-labelledby'];
-	const titleId = titleIds.join(' ') || (mounted ? undefined : initialTitleId);
+	const titleId = titleIds.join(' ') || initialTitleId;
 	const ariaLabelledBy = hasOwnLabel ? undefined : titleId;
 
 	const classes = cx(

@@ -339,6 +339,8 @@ describe('ItemGroup', () => {
 	});
 
 	describe('in server-rendered markup', () => {
+		const Collapsed = (_props: { children: ReactNode }) => null;
+
 		afterEach(() => {
 			document.body.innerHTML = '';
 		});
@@ -366,6 +368,31 @@ describe('ItemGroup', () => {
 			);
 
 			expect(screen.getByRole('list', { name: 'Moderators' })).toHaveAttribute('aria-labelledby', 'custom-id');
+		});
+
+		it('is not labelled by a title that its parent does not render', () => {
+			document.body.innerHTML = renderToString(
+				<ItemGroup data-testid='group'>
+					<Collapsed>
+						<ItemGroupTitle>Hidden</ItemGroupTitle>
+					</Collapsed>
+				</ItemGroup>,
+			);
+
+			expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
+		});
+
+		it('is labelled by the rendered title when another one is not rendered', () => {
+			document.body.innerHTML = renderToString(
+				<ItemGroup data-testid='group'>
+					<Collapsed>
+						<ItemGroupTitle id='hidden-id'>Hidden</ItemGroupTitle>
+					</Collapsed>
+					<ItemGroupTitle>Moderators</ItemGroupTitle>
+				</ItemGroup>,
+			);
+
+			expect(screen.getByTestId('group')).toHaveAccessibleName('Moderators');
 		});
 
 		it('is not labelled by the title of a nested group', () => {
@@ -408,20 +435,6 @@ describe('ItemGroup', () => {
 		);
 
 		expect(screen.getByRole('list', { name: 'Moderators' })).toBeInTheDocument();
-	});
-
-	it('is not labelled by a title that its parent does not render', () => {
-		const Collapsed = (_props: { children: ReactNode }) => null;
-
-		render(
-			<ItemGroup data-testid='group'>
-				<Collapsed>
-					<ItemGroupTitle>Hidden</ItemGroupTitle>
-				</Collapsed>
-			</ItemGroup>,
-		);
-
-		expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
 	});
 
 	it('marks nested groups with their depth, capped at 4, and inherits the density unless it sets its own', () => {
