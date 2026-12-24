@@ -4,7 +4,7 @@ import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
-import { Rooms } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import * as banners from '../banners';
 import { sdk } from '../SDKClient';
 import { dispatchToastMessage } from '../toast';
@@ -249,5 +249,31 @@ describe('E2E.onSubscriptionChanged', () => {
 
 		await e2e.onSubscriptionChanged({ ...subscription, E2EKey: undefined });
 		expect(e2eRoom.importSuggestedKey).toHaveBeenCalledWith('suggested');
+	});
+});
+
+describe('E2E with a subscription whose room has not loaded', () => {
+	const missing = createFakeSubscription({ rid: 'missing-room' }) as SubscriptionWithRoom;
+
+	beforeEach(() => {
+		(e2e as unknown as { userId: string }).userId = 'user-1';
+		jest.spyOn(Subscriptions.state, 'filter').mockReturnValue([{ ...missing, encrypted: true }]);
+	});
+
+	afterEach(async () => {
+		await e2e.stopClient();
+		jest.restoreAllMocks();
+	});
+
+	it('does not wait for the room to decrypt the last messages', async () => {
+		await expect(e2e.decryptSubscriptions()).resolves.toBeUndefined();
+	});
+
+	it('stops waiting for the room when the client stops', async () => {
+		const instance = e2e.getInstanceByRoomId('missing-room');
+
+		await e2e.stopClient();
+
+		await expect(instance).resolves.toBeNull();
 	});
 });

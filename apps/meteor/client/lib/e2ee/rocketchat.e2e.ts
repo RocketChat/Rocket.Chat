@@ -242,50 +242,79 @@ class E2E extends Emitter {
 	async handleAsyncE2EESuggestedKey() {
 		const span = log.span('handleAsyncE2EESuggestedKey');
 		const subs = Subscriptions.state.filter((sub) => typeof sub.E2ESuggestedKey !== 'undefined');
-		await Promise.all(
-			subs
-				.filter((sub) => sub.E2ESuggestedKey && !sub.E2EKey)
-				.map(async (sub) => {
-					const e2eRoom = await e2e.getInstanceByRoomId(sub.rid);
-					span.set('subscription_id', sub._id).set('room_id', sub.rid);
+		await this.handleSubscriptions(
+			subs.filter((sub) => sub.E2ESuggestedKey && !sub.E2EKey),
+			async (sub) => {
+				const e2eRoom = await e2e.getInstanceByRoomId(sub.rid);
+				span.set('subscription_id', sub._id).set('room_id', sub.rid);
 
-					if (!e2eRoom) {
-						return;
-					}
+				if (!e2eRoom) {
+					return;
+				}
 
-					if (sub.E2ESuggestedKey && (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey))) {
-						span.info('importedE2ESuggestedKey');
-						await e2e.acceptSuggestedKey(sub.rid);
-						e2eRoom.keyReceived();
-					} else {
-						span.error('invalidE2ESuggestedKey');
-						await e2e.rejectSuggestedKey(sub.rid);
-					}
+				if (sub.E2ESuggestedKey && (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey))) {
+					span.info('importedE2ESuggestedKey');
+					await e2e.acceptSuggestedKey(sub.rid);
+					e2eRoom.keyReceived();
+				} else {
+					span.error('invalidE2ESuggestedKey');
+					await e2e.rejectSuggestedKey(sub.rid);
+				}
 
-					if (sub.encrypted) {
-						e2eRoom.resume();
-					} else {
-						e2eRoom.pause();
-					}
-				}),
+				if (sub.encrypted) {
+					e2eRoom.resume();
+				} else {
+					e2eRoom.pause();
+				}
+			},
 		);
 		span.info('handledAsyncE2ESuggestedKey');
 	}
 
-	private waitForRoom(rid: IRoom['_id']): Promise<IRoom> {
-		return new Promise((resolve) => {
-			const room = Rooms.state.get(rid);
+	private readonly pendingRooms = new Map<IRoom['_id'], Promise<IRoom | null>>();
 
-			if (room) resolve(room);
+	/** Resolves to `null` when the session ends before the client has the room. Callers share the wait for a room. */
+	private waitForRoom(rid: IRoom['_id']): Promise<IRoom | null> {
+		const room = Rooms.state.get(rid);
+		if (room) {
+			return Promise.resolve(room);
+		}
 
-			const unsubscribe = Rooms.useStore.subscribe((state) => {
-				const room = state.get(rid);
-				if (room) {
-					unsubscribe();
-					resolve(room);
-				}
-			});
+		const pending = this.pendingRooms.get(rid);
+		if (pending) {
+			return pending;
+		}
+
+		const waiting = new Promise<IRoom | null>((resolve) => {
+			const settle = (room: IRoom | null) => {
+				stopFollowing.forEach((stop) => stop());
+				this.pendingRooms.delete(rid);
+				resolve(room);
+			};
+			const stopFollowing = [
+				Rooms.useStore.subscribe((state) => {
+					const room = state.get(rid);
+					if (room) {
+						settle(room);
+					}
+				}),
+				this.on('DISABLED', () => settle(null)),
+			];
 		});
+		this.pendingRooms.set(rid, waiting);
+		return waiting;
+	}
+
+	/** Runs `handle` for each subscription. The ones whose room the client does not have yet are not waited for. */
+	private async handleSubscriptions(subscriptions: SubscriptionWithRoom[], handle: (subscription: SubscriptionWithRoom) => Promise<void>) {
+		await Promise.all(
+			subscriptions.map(async (subscription) => {
+				if (Rooms.state.get(subscription.rid)) {
+					return handle(subscription);
+				}
+				handle(subscription).catch((error) => log.span('handleSubscriptions').error('Error handling a subscription', error));
+			}),
+		);
 	}
 
 	async getInstanceByRoomId(rid: IRoom['_id']): Promise<E2ERoom | null> {
@@ -293,7 +322,12 @@ class E2E extends Emitter {
 			return null;
 		}
 
+		const generation = this.startGeneration;
 		const room = await this.waitForRoom(rid);
+
+		if (!room || this.isStale(generation)) {
+			return null;
+		}
 
 		if (room.t !== 'd' && room.t !== 'p') {
 			return null;
@@ -917,11 +951,7 @@ class E2E extends Emitter {
 	async decryptSubscriptions(): Promise<void> {
 		const subscriptions = Subscriptions.state.filter((subscription) => !!subscription.encrypted);
 
-		await Promise.all(
-			subscriptions.map(async (subscription) => {
-				await this.decryptSubscription(subscription);
-			}),
-		);
+		await this.handleSubscriptions(subscriptions, (subscription) => this.decryptSubscription(subscription));
 	}
 
 	openAlert(config: Omit<LegacyBannerPayload, 'id'>): void {
