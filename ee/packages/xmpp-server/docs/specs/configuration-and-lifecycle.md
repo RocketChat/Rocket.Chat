@@ -120,16 +120,18 @@ under load.
   a missing or malformed domain shows no notice, only the refusal. The room is writable
   again once XMPP is on. A client follows a license change on its next load, and an open one
   within seconds, except when a V2 license is added, which Rocket.Chat does not announce to
-  clients. A message posted before the room became read-only and not sent stays unsent. What a
+  clients. A message posted before the room became read-only and not sent stays unsent. One
+  being saved as XMPP goes off can still be sent, until the server stops. What a
   remote user sends is still accepted, since the server can run for up to a minute after the
   license is lost (R15) and a peer does not send a refused message again. Losing access always
   takes effect, even while XMPP is off: a user whom LDAP channel or team sync removes is removed
   at once, and once XMPP is on again is neither an occupant of the hosted room nor rejoined to
   the remote one ([remote-muc R4](remote-muc.md)). An app can still refuse such a removal, as it
-  can in any room. Banning is not refused either: it is a security action that lets an
-  administrator remove someone urgently, and in a hosted room the ban applies once XMPP is on
-  again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP is on does not
-  make the rooms read-only.
+  can in any room, and while ABAC is on, team sync removes a user from no team, XMPP or not,
+  unless it also has a team to add them to. Banning is not refused either: it is a security
+  action that lets an administrator remove someone urgently, and in a hosted room the ban applies
+  once XMPP is on again ([hosted-muc R4, R20](hosted-muc.md)). A service that is down while XMPP
+  is on does not make the rooms read-only.
 
 **Microservice**
 
