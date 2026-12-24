@@ -202,14 +202,14 @@ export class E2ERoom extends Emitter {
 		this.setState('KEYS_RECEIVED');
 	}
 
-	async shouldConvertSentMessages(message: { msg?: string }) {
+	async shouldConvertSentMessages(message: { msg?: string }): Promise<boolean> {
 		if (!this.isReady() || this[PAUSED]) {
 			return false;
 		}
 
 		if (this[PAUSED] === undefined) {
 			return new Promise((resolve) => {
-				this.once('PAUSED', resolve);
+				this.once('PAUSED', () => resolve(this.shouldConvertSentMessages(message)));
 			});
 		}
 
