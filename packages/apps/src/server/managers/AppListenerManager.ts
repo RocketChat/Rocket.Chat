@@ -1040,6 +1040,7 @@ export class AppListenerManager {
 						actionId,
 						view,
 						room: data.room,
+						triggerId,
 						isCleared,
 						user,
 					})
@@ -1127,7 +1128,7 @@ export class AppListenerManager {
 				case UIKitIncomingInteractionType.VIEW_CLOSED: {
 					const { view, isCleared } = interaction.payload as { view: IUIKitSurface; isCleared: boolean };
 
-					return { appId, actionId, view, visitor, room, isCleared };
+					return { appId, actionId, view, visitor, room, triggerId, isCleared };
 				}
 			}
 		})(type, data);
