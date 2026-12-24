@@ -79,6 +79,11 @@ export const updateMessage = async function (
 
 	const { _id, ...editedMessage } = messageData;
 
+	// Thread metadata is maintained by reply and follow operations. Do not write back a stale snapshot when editing.
+	delete editedMessage.tcount;
+	delete editedMessage.tlm;
+	delete editedMessage.replies;
+
 	if (!editedMessage.msg) {
 		delete editedMessage.md;
 	}
