@@ -22,7 +22,7 @@ export const useE2EEncryption = () => {
 		}
 
 		if (enabled && !adminEmbedded) {
-			e2e.startClient(userId);
+			e2e.startClient(userId).catch((error) => console.error('Error starting E2EE', error));
 		} else {
 			e2e.setState('DISABLED');
 			e2e.closeAlert();
