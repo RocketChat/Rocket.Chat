@@ -48,6 +48,8 @@ describe('getTeamRoomsToLeave', () => {
 
 	it('should look for no rooms when none is given', async () => {
 		expect(await getTeamRoomsToLeave('team')).to.deep.equal([]);
+		// The endpoints accept null too
+		expect(await getTeamRoomsToLeave('team', null)).to.deep.equal([]);
 		expect(findByTeamIdAndRoomsId.called).to.equal(false);
 	});
 });
