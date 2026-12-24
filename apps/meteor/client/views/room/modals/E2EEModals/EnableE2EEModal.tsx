@@ -1,6 +1,7 @@
-import { Box } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
+
+import ModalParagraph from '../../../../components/ModalParagraph';
 
 export type EnableE2EEModalProps = {
 	onConfirm: () => void;
@@ -20,9 +21,7 @@ const EnableE2EEModal = ({ onConfirm, onClose, roomType }: EnableE2EEModalProps)
 			onConfirm={onConfirm}
 			onCancel={onClose}
 		>
-			<Box marginBlockEnd={16} is='p'>
-				{t('E2E_enable_encryption_description', { roomType })}
-			</Box>
+			<ModalParagraph>{t('E2E_enable_encryption_description', { roomType })}</ModalParagraph>
 		</GenericModal>
 	);
 };

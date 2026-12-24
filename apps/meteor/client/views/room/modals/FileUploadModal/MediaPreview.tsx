@@ -1,4 +1,4 @@
-import { AudioPlayer, Box, Icon } from '@rocket.chat/fuselage';
+import { AudioPlayer } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,6 +6,8 @@ import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETy
 import { useFileAsDataURL } from '../../hooks/useFileAsDataURL';
 import { FilePreviewType } from './FilePreview';
 import ImagePreview from './ImagePreview';
+import FilePreviewLabel from './layout/FilePreviewLabel';
+import FilePreviewVideo from './layout/FilePreviewVideo';
 import PreviewSkeleton from './PreviewSkeleton';
 
 export type MediaPreviewProps = {
@@ -26,12 +28,7 @@ const MediaPreview = ({ file, url: remoteUrl, fileType, altText }: MediaPreviewP
 	}
 
 	if (typeof url !== 'string') {
-		return (
-			<Box display='flex' alignItems='center' width='full' gap={4}>
-				<Icon name='image' size='x24' />
-				{t('FileUpload_Cannot_preview_file')}
-			</Box>
-		);
+		return <FilePreviewLabel icon='image'>{t('FileUpload_Cannot_preview_file')}</FilePreviewLabel>;
 	}
 
 	if (fileType === FilePreviewType.IMAGE) {
@@ -40,10 +37,10 @@ const MediaPreview = ({ file, url: remoteUrl, fileType, altText }: MediaPreviewP
 
 	if (fileType === FilePreviewType.VIDEO) {
 		return (
-			<Box is='video' width='full' controls>
+			<FilePreviewVideo>
 				<source src={url} type={userAgentMIMETypeFallback(file.type)} />
 				{t('Browser_does_not_support_video_element')}
-			</Box>
+			</FilePreviewVideo>
 		);
 	}
 

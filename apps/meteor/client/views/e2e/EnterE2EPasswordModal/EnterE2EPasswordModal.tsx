@@ -1,10 +1,12 @@
-import { Box, PasswordInput, Field, FieldGroup, FieldRow, FieldError, FieldLink, Stack } from '@rocket.chat/fuselage';
+import { PasswordInput, Field, FieldGroup, FieldRow, FieldError, FieldLink } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import ModalBody from '../../../components/ModalBody';
+import ModalParagraph from '../../../components/ModalParagraph';
 import { useResetE2EPasswordMutation } from '../../hooks/useResetE2EPasswordMutation';
 
 const isInvalidE2EEPasswordError = (error: unknown): boolean => error instanceof DOMException && error.name === 'OperationError';
@@ -63,7 +65,7 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 				onCancel={onClose}
 				onConfirm={() => resetE2EPassword.mutate()}
 			>
-				<Box is='p'>{t('Reset_E2EE_password_description')}</Box>
+				<ModalParagraph>{t('Reset_E2EE_password_description')}</ModalParagraph>
 			</GenericModal>
 		);
 	}
@@ -79,8 +81,8 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 			onClose={onClose}
 			onCancel={onCancel}
 		>
-			<Stack gap={24}>
-				<Box>{t('E2E_password_request_text')}</Box>
+			<ModalBody>
+				<ModalParagraph>{t('E2E_password_request_text')}</ModalParagraph>
 				<FieldGroup>
 					<Field>
 						<FieldRow>
@@ -119,7 +121,7 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 						</FieldRow>
 					</Field>
 				</FieldGroup>
-			</Stack>
+			</ModalBody>
 		</GenericModal>
 	);
 };
