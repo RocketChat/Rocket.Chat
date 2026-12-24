@@ -1,5 +1,6 @@
 import { Emitter } from '@rocket.chat/emitter';
 
+import { fromCompact, toCompact } from './compactWire';
 import type { ConnectedPayload, ConnectPayload, FailedPayload } from './types/connectionPayloads';
 import type { DDPClient } from './types/DDPClient';
 import type { PongPayload } from './types/heartbeatsPayloads';
@@ -76,6 +77,13 @@ export class MinimalDDPClient extends Emitter<MinimalDDPClientEvents> implements
 		}
 	}
 
+	private compactWire = false;
+
+	/** Switches the frames of the current socket between DDP and the compact wire the server agreed to. */
+	setCompactWire(enabled: boolean): void {
+		this.compactWire = enabled;
+	}
+
 	/**
 	 * @remarks
 	 * if the received message is a valid DDP message, it will be emitted as an event.
@@ -85,7 +93,8 @@ export class MinimalDDPClient extends Emitter<MinimalDDPClientEvents> implements
 	 * @throws {Error} - If the message is not a valid JSON.
 	 */
 	handleMessage(payload: string): void {
-		const data = this.decode(payload) as IncomingPayload;
+		const decoded = this.decode(payload);
+		const data = (this.compactWire ? fromCompact(decoded) : decoded) as IncomingPayload;
 
 		Object.freeze(data);
 
@@ -140,7 +149,7 @@ export class MinimalDDPClient extends Emitter<MinimalDDPClientEvents> implements
 
 	onDispatchMessage(callback: (msg: string) => void): RemoveListener {
 		return this.on('send', (payload) => {
-			callback(this.encode(payload));
+			callback(this.encode(this.compactWire ? (toCompact(payload) as unknown as OutgoingPayload) : payload));
 		});
 	}
 

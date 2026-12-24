@@ -41,6 +41,8 @@ export const getDdpSdk = (): DDPSDK => {
 			decode: EJSON.parse,
 			inFlightMethods: 'resend',
 			logoutOnRefusedResume: false,
+			compactWire: true,
+			getHandshakeToken: () => readStoredLoginToken() ?? undefined,
 		});
 		// TODO: This is a temporary fix to ensure Accounts/Meteor and Update Session On Window Close work together.
 		try {
