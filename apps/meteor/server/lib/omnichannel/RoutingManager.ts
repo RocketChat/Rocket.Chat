@@ -282,9 +282,9 @@ export const RoutingManager: Routing = {
 		}
 
 		try {
-			const result = await LivechatInquiry.takeInquiry(_id, inquiry.lockedAt);
+			const result = await LivechatInquiry.takeInquiry(_id, inquiry.lockedAt, inquiry.status);
 			if (result.modifiedCount === 0) {
-				logger.error({ msg: 'Failed to take inquiry because lockedAt did not match', inquiryId: _id, lockedAt: inquiry.lockedAt });
+				logger.error({ msg: 'Failed to take inquiry because its status or lock changed', inquiryId: _id, lockedAt: inquiry.lockedAt });
 				throw new Error('error-taking-inquiry-lockedAt-mismatch');
 			}
 
