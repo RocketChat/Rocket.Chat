@@ -62,12 +62,7 @@ test.describe.serial('Notification Sounds', () => {
 		await poHomeChannel.navbar.btnHome.click();
 		await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
 
-		await page.waitForTimeout(100); // wait for the sound to play
-
-		const audioCalls = await page.evaluate(() => window.__audioCalls);
-		expect(audioCalls).toHaveProperty('src');
-		expect(audioCalls.src).toContain('chime');
-		expect(audioCalls.played).toBe(true);
+		await expect.poll(() => page.evaluate(() => window.__audioCalls)).toMatchObject({ src: expect.stringContaining('chime'), played: true });
 	});
 
 	test.describe('Notification sound preferences', () => {
@@ -90,12 +85,8 @@ test.describe.serial('Notification Sounds', () => {
 			await poHomeChannel.navbar.btnHome.click();
 			await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
 
-			await page.waitForTimeout(100); // wait for the sound to play
+			await expect.poll(() => page.evaluate(() => window.__audioCalls)).toMatchObject({ src: expect.stringContaining('ringtone'), played: true });
 
-			const audioCalls = await page.evaluate(() => window.__audioCalls);
-			expect(audioCalls).toHaveProperty('src');
-			expect(audioCalls.src).toContain('ringtone');
-			expect(audioCalls.played).toBe(true);
 		});
 	});
 
@@ -116,12 +107,8 @@ test.describe.serial('Notification Sounds', () => {
 			await poHomeChannel.navbar.btnHome.click();
 			await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
 
-			await page.waitForTimeout(100); // wait for the sound to play
+			await expect.poll(() => page.evaluate(() => window.__audioCalls)).toMatchObject({ src: expect.stringContaining('door'), played: true });
 
-			const audioCalls = await page.evaluate(() => window.__audioCalls);
-			expect(audioCalls).toHaveProperty('src');
-			expect(audioCalls.src).toContain('door');
-			expect(audioCalls.played).toBe(true);
 		});
 	});
 
