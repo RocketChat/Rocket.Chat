@@ -3234,6 +3234,18 @@ describe('[Chat]', () => {
 			);
 		});
 
+		describe('while the page size is above the most records the API returns', () => {
+			before(() => updateSetting('API_Upper_Count_Limit', 5));
+
+			after(() => updateSetting('API_Upper_Count_Limit', 100));
+
+			it('should return the page size that chat.search can fill', async () => {
+				const res = await request.get(api('chat.getSearchProvider')).set(credentials).expect(200);
+
+				expect(res.body.provider.settings).to.have.property('PageSize', 5);
+			});
+		});
+
 		it('should require a session while anonymous read is off', async () => {
 			await request.get(api('chat.getSearchProvider')).expect(401);
 		});

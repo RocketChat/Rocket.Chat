@@ -146,7 +146,6 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 	// With no open index, only the server search runs: the local part is done unless the index is still opening.
 	const localDone = localIndex ? localQuery.isSuccess || localQuery.isError : indexStatus !== 'opening';
 	const {
-		isSuccess,
 		data: messageSearchData,
 		isPending,
 		isPlaceholderData: isServerPlaceholder,
@@ -161,7 +160,9 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		// The list merges the server hits with the local hits of the new text, so it never shows hits of another text.
 		keepOtherSearchResults: !localSearch,
 	});
-	const serverDocs = localSearch && searchText.trim() && isSuccess ? messageSearchData : [];
+	// A next page that fails sets the query to an error, but the pages before it stay.
+	const hasServerResults = !!messageSearchData;
+	const serverDocs = localSearch && searchText.trim() && messageSearchData ? messageSearchData : [];
 	// TODO: drop this filter of the server hits when the server date filter adds `utcOffset` with the right sign (parseMessageSearchQuery.ts)
 	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
 	const canLoadMoreServer = hasNextPage && !isServerPlaceholder;
@@ -184,7 +185,7 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		localPending: !!localIndex && localQuery.isPending,
 		localPlaceholder: localQuery.isPlaceholderData,
 		serverPending: isPending,
-		serverSuccess: isSuccess,
+		serverSuccess: hasServerResults,
 		serverPlaceholder: isServerPlaceholder,
 	});
 	const loadMore = () => {
@@ -204,7 +205,7 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		indexStatus,
 		hits,
 		serverMessages: messageSearchData ?? [],
-		isServerSearchSuccess: isSuccess,
+		isServerSearchSuccess: hasServerResults,
 		isServerSearchPending: isPending,
 		...panel,
 		itemCount: (localSearch ? hits.length : messageSearchData?.length) ?? 0,
