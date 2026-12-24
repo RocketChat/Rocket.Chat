@@ -251,6 +251,12 @@ describe('CsvImporter', () => {
 			expect(updateRecord.calledWithExactly({ 'count.users': 2 })).to.be.true;
 		});
 
+		it('should add a user without an email when the email column is blank', async () => {
+			await runImport([{ name: 'users.csv', content: 'alice,,Alice Smith\nbob,  ,Bob Jones' }]);
+
+			expect(converter.addUser.getCalls().map((call) => call.args[0].emails)).to.deep.equal([[], []]);
+		});
+
 		it('should delegate contacts.csv rows to the contact importer and count the accepted ones', async () => {
 			await runImport([{ name: 'Contacts.CSV', content: `${CONTACTS_CSV}\n,,` }]);
 
