@@ -1353,14 +1353,14 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	updateNameAndAlertByRoomId(roomId: string, name: string, fname: string): Promise<UpdateResult | Document> {
+	updateNameAndAlertByRoomId(roomId: string, name: string, fname: string, alert = true): Promise<UpdateResult | Document> {
 		const query = { rid: roomId };
 
 		const update: UpdateFilter<ISubscription> = {
 			$set: {
 				name,
 				fname,
-				alert: true,
+				...(alert && { alert: true }),
 			},
 		};
 
