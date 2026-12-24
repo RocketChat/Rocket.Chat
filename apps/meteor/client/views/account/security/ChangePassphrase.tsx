@@ -13,13 +13,12 @@ import {
 	Text,
 } from '@rocket.chat/fuselage';
 import { PasswordVerifierList } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, usePasswordPolicy } from '@rocket.chat/ui-contexts';
+import { useE2EE, useToastMessageDispatch, usePasswordPolicy } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId } from 'react';
 import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 import { useE2EEState } from '../../room/hooks/useE2EEState';
 import SecuritySection from './layout/SecuritySection';
 
@@ -44,11 +43,8 @@ const useValidatePassphrase = (passphrase: string) => {
 };
 
 const useChangeE2EPasswordMutation = () => {
-	return useMutation({
-		mutationFn: async (newPassword: string) => {
-			await e2e.changePassword(newPassword);
-		},
-	});
+	const { changePassword } = useE2EE();
+	return useMutation({ mutationFn: changePassword });
 };
 
 const defaultValues = {
@@ -59,6 +55,7 @@ const defaultValues = {
 export const ChangePassphrase = () => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
+	const { enterPassword } = useE2EE();
 
 	const uniqueId = useId();
 	const passphraseId = `passphrase-${uniqueId}`;
@@ -151,7 +148,7 @@ export const ChangePassphrase = () => {
 							<FieldHint id={passphraseHintId}>
 								<Trans i18nKey='Enter_current_E2EE_password_to_set_new'>
 									To set a new password, first
-									<LinkButton onClick={() => e2e.decodePrivateKeyFlow()}>enter your current E2EE password.</LinkButton>
+									<LinkButton onClick={enterPassword}>enter your current E2EE password.</LinkButton>
 								</Trans>
 							</FieldHint>
 						)}
