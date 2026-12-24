@@ -5,7 +5,7 @@ import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannelAndReturnFullRoom, deleteChannel } from './utils';
 import { sendMessageFromUser } from './utils/sendMessage';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -145,10 +145,10 @@ test.describe('Messaging', () => {
 	});
 
 	test.describe('Message by "chat.postMessage" API method', () => {
+		useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel));
+
 		test('expect show a message', async ({ api }) => {
 			const messageText = faker.lorem.sentence();
-
-			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -161,8 +161,6 @@ test.describe('Messaging', () => {
 		test('expect show attachment text', async ({ api }) => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
-
-			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
@@ -181,8 +179,6 @@ test.describe('Messaging', () => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
 
-			await channelPage.gotoChannel(targetChannel);
-
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
 				text: messageText,
@@ -199,8 +195,6 @@ test.describe('Messaging', () => {
 		test('expect show attachment text without emoji inside code block', async ({ api }) => {
 			const messageText = faker.lorem.sentence();
 			const attachmentText = faker.lorem.sentence();
-
-			await channelPage.gotoChannel(targetChannel);
 
 			await api.post('/chat.postMessage', {
 				channel: targetChannel,
