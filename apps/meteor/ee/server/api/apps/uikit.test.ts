@@ -12,7 +12,7 @@ let AppUIKitInteractionApi: any;
 
 const withRecordedView = sinon.stub();
 const recordInteractionView = sinon.stub();
-
+const reportInvalidInteractionBlocks = sinon.stub();
 const convertToApp = sinon.stub();
 const convertMessageById = sinon.stub();
 const convertRoomById = sinon.stub();
@@ -48,7 +48,7 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		});
 		mock.module('../../../../server/lib/uikit/recordedViews', { exports: { recordInteractionView, withRecordedView } });
 		mock.module('../../../../server/lib/uikit/reportInvalidBlocks', {
-			exports: { reportInvalidInteractionBlocks: sinon.stub().returns(false) },
+			exports: { reportInvalidInteractionBlocks },
 		});
 		mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
 		mock.module('../../lib/apps/orchestrator', { exports: { Apps: {} } });
@@ -68,6 +68,8 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 		getConverters.reset();
 		withRecordedView.reset();
 		recordInteractionView.reset();
+		reportInvalidInteractionBlocks.reset();
+		reportInvalidInteractionBlocks.returns(false);
 
 		convertToApp.returns(appUser);
 		convertMessageById.resolves(appMessage);
@@ -409,6 +411,28 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 			expect(triggerEvent.called).to.equal(false);
 			expect(res.status.calledOnceWithExactly(400)).to.equal(true);
 			expect(res.send.calledOnceWithExactly({ error: 'The view is no longer available' })).to.equal(true);
+		});
+
+		it('responds 409 when the app returns an invalid view update', async () => {
+			reportInvalidInteractionBlocks.returns(true);
+
+			await api.routeHandler(
+				{
+					params: { id: 'app-id' },
+					user: reqUser,
+					body: {
+						type: 'viewSubmit',
+						actionId: 'action-id',
+						triggerId: 'trigger-id',
+						payload: { view: { id: 'view-id' } },
+					},
+				},
+				res,
+			);
+
+			expect(res.status.calledOnceWithExactly(409)).to.equal(true);
+			expect(res.send.calledOnceWithExactly({ error: 'The view update was not delivered' })).to.equal(true);
+			expect(recordInteractionView.called).to.equal(false);
 		});
 
 		it('responds 409 so the client keeps the view open when the view update was not delivered', async () => {

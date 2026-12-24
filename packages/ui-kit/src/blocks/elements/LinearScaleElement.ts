@@ -14,11 +14,20 @@ export const LinearScaleElementSchema = z
 		...actionableShape,
 	})
 	.superRefine((element, ctx) => {
-		if (element.minValue === undefined || element.maxValue === undefined) {
+		const minValue = element.minValue ?? 0;
+		const maxValue = element.maxValue ?? 10;
+
+		if (minValue > maxValue) {
+			ctx.addIssue({
+				code: 'custom',
+				message: 'Linear scale minimum value cannot exceed maximum value',
+				path: ['minValue'],
+			});
+
 			return;
 		}
 
-		if (element.maxValue - element.minValue + 1 > 100) {
+		if (maxValue - minValue + 1 > 100) {
 			ctx.addIssue({
 				code: 'custom',
 				message: 'Linear scale cannot contain more than 100 points',
@@ -26,5 +35,3 @@ export const LinearScaleElementSchema = z
 			});
 		}
 	});
-
-export type LinearScaleElement = z.infer<typeof LinearScaleElementSchema>;
