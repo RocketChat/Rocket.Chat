@@ -208,8 +208,10 @@ export class E2ERoom extends Emitter {
 		}
 
 		if (this[PAUSED] === undefined) {
-			return new Promise((resolve) => {
-				this.once('PAUSED', resolve);
+			return new Promise<boolean>((resolve) => {
+				this.once('PAUSED', (paused: boolean) => {
+					resolve(!paused && message.msg?.[0] !== '/');
+				});
 			});
 		}
 

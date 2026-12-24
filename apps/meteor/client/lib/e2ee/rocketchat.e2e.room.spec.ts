@@ -370,3 +370,38 @@ describe('E2ERoom.decrypt', () => {
 		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: 'hi' });
 	});
 });
+
+describe('E2ERoom.shouldConvertSentMessages', () => {
+	const makeReadyRoom = () => {
+		const room = makeRoom();
+		room.state = 'READY';
+		return room;
+	};
+
+	it('resolves true when resumed while PAUSED is undefined', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: 'hello' });
+
+		room.resume();
+
+		expect(await pending).toBe(true);
+	});
+
+	it('resolves false when paused while PAUSED is undefined', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: 'hello' });
+
+		room.pause();
+
+		expect(await pending).toBe(false);
+	});
+
+	it('resolves false for slash commands when resumed while PAUSED is undefined', async () => {
+		const room = makeReadyRoom();
+		const pending = room.shouldConvertSentMessages({ msg: '/help' });
+
+		room.resume();
+
+		expect(await pending).toBe(false);
+	});
+});
