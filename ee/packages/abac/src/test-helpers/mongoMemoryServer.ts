@@ -14,6 +14,7 @@ type SharedState = {
 let sharedState: SharedState | null = null;
 let initialization: Promise<SharedState> | null = null;
 
+// Concurrent callers must share one MongoDB instance even during startup.
 const ensureState = async (): Promise<SharedState> => {
 	if (sharedState) {
 		return sharedState;

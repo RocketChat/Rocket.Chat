@@ -31,6 +31,7 @@ describe('QueueManager.startConversation', () => {
 	});
 
 	before(async () => {
+		// MongoDB transactions require a replica set even for a single test server.
 		replSet = await MongoMemoryReplSet.create({
 			replSet: { count: 1, storageEngine: 'wiredTiger', args: ['--setParameter', 'enableTestCommands=1'] },
 		});
