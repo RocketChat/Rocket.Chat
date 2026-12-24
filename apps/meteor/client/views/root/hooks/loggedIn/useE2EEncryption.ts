@@ -62,7 +62,7 @@ export const useE2EEncryption = () => {
 
 		// Encrypt messages before sending
 		const offClientBeforeSendMessage = onClientBeforeSendMessage.use(async (message) => {
-			const e2eRoom = await e2e.getInstanceByRoomId(message.rid);
+			const e2eRoom = await e2e.getInstanceToSend(message.rid);
 
 			if (!e2eRoom) {
 				return message;

@@ -78,7 +78,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 
 async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
-	const e2eRoom = await e2e.getInstanceByRoomId(rid);
+	const e2eRoom = await e2e.getInstanceToSend(rid);
 	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
 	const filesToUpload = store.get();
 

@@ -38,7 +38,15 @@ export const uploadFiles = async (
 			value: file.name,
 		});
 
-		const e2eRoom = await e2e.getInstanceByRoomId(room._id);
+		const e2eRoom = await e2e.getInstanceToSend(room._id).catch(() => undefined);
+
+		if (e2eRoom === undefined) {
+			dispatchToastMessage({
+				type: 'error',
+				message: t('Error_encrypting_file'),
+			});
+			return;
+		}
 
 		if (!e2eRoom || !settings.peek('E2E_Enable_Encrypt_Files')) {
 			await uploadsStore.send(file);
