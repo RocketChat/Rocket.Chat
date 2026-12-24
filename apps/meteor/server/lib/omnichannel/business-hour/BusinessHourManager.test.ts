@@ -1,8 +1,13 @@
 /* oxlint-disable @typescript-eslint/no-empty-function */
-import { after, afterEach, before, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { AgendaCronJobs } from '@rocket.chat/cron';
+import type { IWorkHoursCronJobsWrapper } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
+import type { Db } from 'mongodb';
+import { MongoClient } from 'mongodb';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import sinon from 'sinon';
 
 const formatStub = sinon.stub().returns('00:00');
@@ -128,7 +133,6 @@ describe('[OC] BusinessHourManager', () => {
 
 		it('should remove the cron job for the DST verifier when the manager stops', async () => {
 			sinon.stub(manager, 'removeCronJobs');
-			sinon.stub(manager, 'clearCronJobsCache');
 			sinon.stub(manager, 'removeCallbacks');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier');
 			await manager.stopManager();
@@ -141,7 +145,6 @@ describe('[OC] BusinessHourManager', () => {
 			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier');
 			sinon.stub(manager, 'removeCronJobs');
-			sinon.stub(manager, 'clearCronJobsCache');
 			sinon.stub(manager, 'removeCallbacks');
 			await manager.restartManager();
 			expect(cronRemoveStub.called).to.be.true;
@@ -210,5 +213,89 @@ describe('[OC] BusinessHourManager', () => {
 			await expect(manager.startDaylightSavingTimeVerifier()).not.to.be.rejected;
 			expect(loggerStub.called).to.be.false;
 		});
+	});
+
+	describe('removeCronJobs()', () => {
+		let removeByNamePatternStub: sinon.SinonStub;
+		let manager: any;
+
+		beforeEach(() => {
+			removeByNamePatternStub = sinon.stub().resolves();
+			manager = new BusinessHourManager({ removeByNamePattern: removeByNamePatternStub });
+		});
+
+		it('should remove the business hour jobs even when this instance has not scheduled any', async () => {
+			await manager.removeCronJobs();
+			expect(removeByNamePatternStub.calledOnce).to.be.true;
+		});
+
+		it('should remove only business hour jobs', async () => {
+			await manager.removeCronJobs();
+			const [pattern] = removeByNamePatternStub.firstCall.args;
+
+			for (const name of ['Sunday/00:00/open', 'Tuesday/12:00/open', 'Saturday/23:59/close']) {
+				expect(pattern.test(name), name).to.be.true;
+			}
+			for (const name of ['livechat-business-hour-daylight-saving-time-verifier', 'Cleanup OEmbed cache', 'NPS']) {
+				expect(pattern.test(name), name).to.be.false;
+			}
+		});
+	});
+});
+
+describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
+	let replSet: MongoMemoryReplSet;
+	let client: MongoClient;
+	let db: Db;
+	let workHours: IWorkHoursCronJobsWrapper;
+	const schedulers: AgendaCronJobs[] = [];
+
+	const tuesday = (open: string, close: string): IWorkHoursCronJobsWrapper => ({
+		start: [{ day: 'Tuesday', times: [open] }],
+		finish: [{ day: 'Tuesday', times: [close] }],
+	});
+
+	const startInstance = async () => {
+		const cronJobs = new AgendaCronJobs();
+		await cronJobs.start(db);
+		schedulers.push(cronJobs);
+
+		const manager = new BusinessHourManager(cronJobs);
+		manager.registerBusinessHourBehavior({ findHoursToCreateJobs: async () => [workHours] });
+		return manager;
+	};
+
+	before(async () => {
+		replSet = await MongoMemoryReplSet.create({ replSet: { storageEngine: 'wiredTiger' } });
+		client = await MongoClient.connect(replSet.getUri());
+		db = client.db('business_hour_manager_test');
+
+		mock.module('../../../settings', { exports: { settings: { get: () => true } } });
+		mock.module('../../callbacks', { exports: {} });
+		mock.module('../logger', { exports: { businessHourLogger: { error: () => undefined } } });
+		({ BusinessHourManager } = await import('./BusinessHourManager'));
+	});
+
+	after(async () => {
+		await Promise.all(schedulers.map((cronJobs) => (cronJobs as any).scheduler.stop()));
+		mock.restoreAll();
+		await client.close();
+		await replSet.stop();
+	});
+
+	it('should keep only the jobs of the last work hours saved, whichever instance saved the earlier ones', async () => {
+		workHours = tuesday('09:00', '14:00');
+		const a = await startInstance();
+		const b = await startInstance();
+		await a.restartCronJobsIfNecessary();
+		await b.restartCronJobsIfNecessary();
+
+		workHours = tuesday('10:00', '15:00');
+		await a.restartCronJobsIfNecessary();
+		workHours = tuesday('12:00', '17:00');
+		await b.restartCronJobsIfNecessary();
+
+		const jobNames = (await db.collection('rocketchat_cron').find().toArray()).map(({ name }) => name).sort();
+		expect(jobNames).to.deep.equal(['Tuesday/12:00/open', 'Tuesday/17:00/close']);
 	});
 });
