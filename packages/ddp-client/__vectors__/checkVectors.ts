@@ -2,8 +2,11 @@ import vectors from './vectors.json';
 
 type CryptoProvider = import('../src/e2ee').CryptoProvider;
 type Entry = typeof import('../src/e2ee');
-// The built entry declares its own `Keychain` class, whose private fields make it a different type from the source's.
-type E2EE = Omit<Entry, 'Keychain'> & {
+// The built entry declares its own classes, whose private fields make them different types from the source's.
+type E2EE = Omit<Entry, 'Keychain' | 'RoomCipher'> & {
+	RoomCipher: new (
+		options: ConstructorParameters<Entry['RoomCipher']>[0],
+	) => Pick<InstanceType<Entry['RoomCipher']>, 'createKey' | 'decrypt' | 'encrypt' | 'importKey' | 'importOldKeys' | 'wrapKeyFor'>;
 	Keychain: new (userId: string) => Pick<InstanceType<Entry['Keychain']>, 'decryptKey' | 'encryptKey'>;
 };
 
@@ -23,8 +26,11 @@ export const checkVectors = async (
 		Binary,
 		Keychain,
 		PrefixedBase64,
+		RoomCipher,
 		decodeEncryptedContent,
+		decryptFile,
 		encryptAESCTR,
+		encryptFile,
 		generatePassphrase,
 		sha256HashFromArrayBuffer,
 	}: E2EE,
@@ -97,6 +103,33 @@ export const checkVectors = async (
 
 		const key = await Aes.importKey(JSON.parse(unwrapped));
 		expectEqual(await Aes.decrypt(key, await Aes.encrypt(key, new TextEncoder().encode('olá 👋'))), 'olá 👋');
+	});
+
+	await check('room cipher reads with the current and the previous key', async () => {
+		const [previous, current] = vectors.rooms;
+		const privateKey = await Rsa.importPrivateKey(JSON.parse(account.privateKey));
+		const cipher = new RoomCipher({ getPrivateKey: () => privateKey });
+		expectEqual(await cipher.importKey(current.wrapped), true);
+		await cipher.importOldKeys([{ e2eKeyId: previous.kid, ts: new Date(), E2EKey: previous.wrapped }]);
+
+		for (const { content, plaintext } of [previous.messages[0], current.messages[0]]) {
+			const { content: decrypted } = await cipher.decrypt(content as Parameters<typeof cipher.decrypt>[0]);
+			expectEqual(decrypted?.msg, JSON.parse(plaintext).msg);
+		}
+	});
+
+	await check('room cipher round trip with another member', async () => {
+		const { publicKey, privateKey } = await Rsa.generate();
+		const sender = new RoomCipher({ getPrivateKey: () => undefined });
+		const receiver = new RoomCipher({ getPrivateKey: () => privateKey });
+		await sender.createKey();
+		await receiver.importKey(await sender.wrapKeyFor(JSON.stringify(await Rsa.exportPublicKey(publicKey))));
+		expectEqual((await receiver.decrypt(await sender.encrypt({ msg: 'olá 👋' }))).content?.msg, 'olá 👋');
+	});
+
+	await check('file round trip', async () => {
+		const encrypted = await encryptFile(Binary.decode('file content'), 'name.txt');
+		expectEqual(Binary.encode(await decryptFile(encrypted.bytes, encrypted)), 'file content');
 	});
 
 	await check('file', async () => {
