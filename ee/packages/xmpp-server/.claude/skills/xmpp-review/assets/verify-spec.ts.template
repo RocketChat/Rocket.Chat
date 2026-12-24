@@ -1,0 +1,133 @@
+// Scratch checks for a review: copy into the worktree as tests/end-to-end/verify-review.spec.ts.
+// Each case asserts the behaviour the standard or the spec asks for, so a failing case confirms
+// the finding; OBSERVED lines record what actually happened, for the review comment.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { after, before, describe, it } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { uniqueSuffix } from './helper/config';
+import { isChat, isGroupchat } from './helper/predicates';
+import {
+	createDirectMessage,
+	createHostedRoom,
+	createLocalUser,
+	inviteToRoom,
+	listMessages,
+	messagesWithText,
+	overrideSetting,
+	sendMessage,
+	teardown,
+	WIDENED_USERNAMES,
+} from './helper/rocketchat';
+import type { LocalUser, RocketChat } from './helper/rocketchat';
+import { handledCount, registerXmppUser, serviceStats, setupSuite, waitUntilHandledCount } from './helper/suite';
+import type { XmppUser } from './helper/xmpp-client';
+
+const observed = (label: string, value: unknown) => console.log(`OBSERVED ${label}: ${JSON.stringify(value)}`);
+
+/** Runs a read-only query in the stack's database. execFile, not a shell: `$regex` must reach mongosh. */
+const mongo = (script: string): unknown =>
+	JSON.parse(
+		execFileSync('docker', ['exec', 'xmpp-server-mongo-1', 'mongosh', '--quiet', 'rocketchat', '--eval', `EJSON.stringify(${script}, { relaxed: true })`])
+			.toString()
+			.trim(),
+	);
+
+const serviceContainer = (): string =>
+	execFileSync('docker', ['ps', '--filter', 'name=xmpp-server-service', '--format', '{{.Names}}']).toString().trim();
+
+/** The service's log lines since `since` (e.g. '2m') that contain `text`; debug lines need `stack-from-pr.sh … debug`. */
+const serviceLog = (since: string, text: string): string[] =>
+	execFileSync('docker', ['logs', '--since', since, serviceContainer()], { stdio: ['ignore', 'pipe', 'pipe'] })
+		.toString()
+		.split('\n')
+		.filter((line) => line.includes(text));
+
+/** Restarts xmpp-server-service and waits until it answers again and has restored its rooms. */
+async function restartService(): Promise<void> {
+	execFileSync('docker', ['restart', serviceContainer()]);
+	for (let i = 0; i < 60 && !(await serviceStats().catch(() => undefined)); i++) {
+		await sleep(2000);
+	}
+	await sleep(10000);
+}
+
+/**
+ * A local user whose username may hold `@` or capitals. Such a username logs in as an email, so
+ * the email is the username lowercased; the display name must not hold `@`, or the
+ * device-management login email takes Rocket.Chat down.
+ */
+const createLookalikeUser = (rc: RocketChat, username: string): Promise<LocalUser> =>
+	createLocalUser(rc, 'lookalike', username, {
+		email: username.includes('@') ? username.toLowerCase() : `${uniqueSuffix()}@mail.example`,
+		name: 'Look Alike',
+	});
+
+describe('review checks', () => {
+	let rc: RocketChat;
+	let alice: XmppUser;
+	let owner: LocalUser;
+
+	before(async () => {
+		rc = await setupSuite();
+		alice = await registerXmppUser(rc, 'alice');
+		owner = await createLocalUser(rc, 'owner');
+		await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+	});
+
+	after(() => teardown(rc));
+
+	// Pattern: a reply from an Openfire user, addressed the way their client addresses it.
+	it('an Openfire reply reaches the local user it answers', async () => {
+		const local = await createLookalikeUser(rc, `XE2E-Upper-${uniqueSuffix()}`);
+		const dm = await createDirectMessage(rc, local, alice.bareJid);
+		const outbound = `outbound ${uniqueSuffix()}`;
+		await sendMessage(local, dm._id, outbound);
+		const received = await alice.waitFor(isChat({ from: local.jid, body: outbound }), 'the outbound message');
+		observed('from as Openfire delivered it', received.attrs.from);
+
+		const before = await handledCount('message.received');
+		const reply = `reply ${uniqueSuffix()}`;
+		await alice.sendChat(received.attrs.from.split('/')[0], reply);
+		await waitUntilHandledCount('message.received', before + 1);
+		await sleep(2000);
+
+		observed('reply stored in the DM', (await messagesWithText(local, dm, reply)).length);
+		observed('reply stored anywhere', mongo(`db.rocketchat_message.countDocuments({ msg: ${JSON.stringify(reply)} })`));
+		observed('service log', serviceLog('1m', 'unknown local user').at(-1)?.match(/"to":"[^"]+"/)?.[0]);
+		assert.equal((await messagesWithText(local, dm, reply)).length, 1, 'the reply never reached the local user');
+	});
+
+	// Pattern: XMPP occupants and Rocket.Chat members of a hosted room must see the same messages.
+	it('XMPP occupants and Rocket.Chat members see the same messages', async () => {
+		const mallory = await registerXmppUser(rc, 'mallory');
+		const lookalike = await createLookalikeUser(rc, mallory.bareJid);
+		const room = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-review-${uniqueSuffix()}` });
+		await inviteToRoom(owner, room, lookalike.username);
+		const muc = room.xmppFederation?.role === 'host-muc' ? room.xmppFederation.muc : '';
+		await alice.joinRoom(muc);
+
+		const failedBefore = (await serviceStats())?.failed?.['muc.occupantJoined'] ?? 0;
+		await mallory.joinRoom(muc);
+		await sleep(3000);
+		observed('muc.occupantJoined failures', [failedBefore, (await serviceStats())?.failed?.['muc.occupantJoined'] ?? 0]);
+
+		const text = `groupchat ${uniqueSuffix()}`;
+		const cursor = alice.cursor();
+		await mallory.sendGroupchat(muc, text);
+		const seenByXmpp = await alice
+			.waitFor(isGroupchat({ roomJid: muc, body: text }), 'the groupchat', { after: cursor, timeoutMs: 10000 })
+			.then(
+				() => true,
+				() => false,
+			);
+		await sleep(3000);
+		const seenByRocketChat = (await listMessages(owner, room)).some((message) => message.msg === text);
+		observed('seen by the XMPP occupant / stored in Rocket.Chat', [seenByXmpp, seenByRocketChat]);
+		assert.equal(seenByXmpp, seenByRocketChat, 'XMPP occupants and Rocket.Chat members see different messages');
+	});
+
+	// For a restart case, call restartService() between a check before and a check after, and
+	// add a control case with the same steps and no trigger.
+});
