@@ -3,6 +3,7 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { createFakeMessage, createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
+import { clearMatrixOutbox, enqueueMatrixText, hasMatrixPending } from '../../../lib/chats/matrixOutbox';
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import '../../../lib/rooms/roomTypes/private';
 import '../../../lib/rooms/roomTypes/public';
@@ -48,6 +49,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	LegacyRoomManager.closeAllRooms();
+	clearMatrixOutbox();
 	acknowledge.length = 0;
 	listeners.clear();
 	Messages.state.replaceAll([]);
@@ -60,7 +62,7 @@ describe.each([
 	{ type: 'p', route: 'group' },
 ] as const)('$route thread links', ({ type, route }) => {
 	const rid = 'thread-room-id';
-	const name = 'internal-name';
+	const name = 'internal-matrix-name';
 	const fname = 'Project';
 
 	it.each(['cache', 'server'])('keeps one live stream across the ID-to-name redirect (%s)', async (source) => {
@@ -137,9 +139,14 @@ describe.each([
 		expect(listeners.size).toBe(2);
 	});
 
-	it('retires the old stream on rename', () => {
+	it('retires the old stream on rename without discarding pending Matrix messages', () => {
 		Rooms.state.store(createFakeRoom({ _id: rid, t: type, name: 'old-name' }));
 		LegacyRoomManager.open({ typeName: `${type}old-name`, rid });
+		enqueueMatrixText(
+			{ id: 'pending', rid, uid: 'john.doe', text: 'draft' },
+			() => Promise.reject(new Error('offline')),
+			() => 'offline',
+		);
 		const subscription = createFakeSubscription({ rid, t: type, name, fname, open: true });
 		renderHook(() => useRedirectOnSettingsChanged(subscription), {
 			wrapper: mockAppRoot()
@@ -148,5 +155,6 @@ describe.each([
 		});
 		expect(listeners.size).toBe(0);
 		expect(LegacyRoomManager.getOpenedRoomByRid(rid)).toBeUndefined();
+		expect(hasMatrixPending('pending')).toBe(true);
 	});
 });
