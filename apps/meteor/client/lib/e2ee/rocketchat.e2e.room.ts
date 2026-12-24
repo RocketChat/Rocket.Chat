@@ -128,7 +128,8 @@ export class E2ERoom extends Emitter {
 		this.typeOfRoom = room.t;
 		this.roomKeyId = room.e2eKeyId;
 
-		this.once('READY', async () => {
+		// A key reset by another member discards the old keys, so each `READY` loads them again.
+		this.on('READY', async () => {
 			this.oldRoomKeysLoaded = this.decryptOldRoomKeys();
 			await this.oldRoomKeysLoaded;
 			return this.decryptPendingMessages();
@@ -139,7 +140,7 @@ export class E2ERoom extends Emitter {
 		this.setState('NOT_STARTED');
 	}
 
-	/** Resolves when the old room keys, which the first `READY` loads, are in memory. */
+	/** Resolves when the old room keys, which each `READY` loads, are in memory. */
 	whenOldRoomKeysLoaded(): Promise<void> {
 		return this.oldRoomKeysLoaded;
 	}

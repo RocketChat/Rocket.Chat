@@ -1,7 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { waitFor } from '@testing-library/react';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
-import { Subscriptions } from '../../stores';
+import { Messages, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
 import * as Aes from './crypto/aes';
@@ -284,6 +285,77 @@ describe('E2ERoom.decryptSubscription', () => {
 		await decryptWhile(() => Subscriptions.state.delete('subscription-1'));
 
 		expect(Subscriptions.state.get('subscription-1')).toBeUndefined();
+	});
+});
+
+describe('E2ERoom room key reset by another member', () => {
+	const encryptedMessage = (_id: string) =>
+		({
+			_id,
+			rid: 'room-1',
+			t: 'e2e',
+			e2e: 'pending',
+			msg: '',
+			content: { algorithm: 'rc.v2.aes-sha2', kid: 'key-1', iv: 'aXY=', ciphertext: 'Y2lwaGVy' },
+		}) as any;
+
+	const aesKey = () => ({ algorithm: { name: 'AES-GCM' }, extractable: false, type: 'secret', usages: ['decrypt'] }) as unknown as Aes.Key;
+	const previousKey = aesKey();
+
+	const resetRoomKeyAndReceiveNewOne = async (e2eRoom: E2ERoom) => {
+		e2eRoom.keyID = 'key-1';
+		e2eRoom.groupSessionKey = previousKey;
+		e2eRoom.keyReceived();
+		e2eRoom.setState('READY');
+		expect(e2eRoom.isReady()).toBe(true);
+		// Lets everything the first READY starts finish before the reset.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		e2eRoom.onRoomKeyReset('key-2');
+		Subscriptions.state.store({
+			...createFakeSubscription({ rid: 'room-1' }),
+			oldRoomKeys: [{ e2eKeyId: 'key-1', ts: new Date(), E2EKey: 'encrypted-previous-key' }],
+		});
+
+		e2eRoom.keyReceived();
+		e2eRoom.groupSessionKey = aesKey();
+	};
+
+	beforeEach(() => {
+		jest.spyOn(E2ERoom.prototype, 'decryptSessionKey').mockResolvedValue(previousKey);
+		(Aes.decrypt as jest.Mock).mockImplementation(async (key) => {
+			if (key !== previousKey) {
+				throw new Error('wrong key');
+			}
+			return JSON.stringify({ msg: 'old message' });
+		});
+	});
+
+	afterEach(() => {
+		Subscriptions.state.replaceAll([]);
+		Messages.state.replaceAll([]);
+		(Aes.decrypt as jest.Mock).mockReset();
+		jest.restoreAllMocks();
+	});
+
+	it('still decrypts messages sent with the previous key', async () => {
+		const e2eRoom = makeRoom();
+		await resetRoomKeyAndReceiveNewOne(e2eRoom);
+
+		e2eRoom.setState('READY');
+		await e2eRoom.whenOldRoomKeysLoaded();
+
+		await expect(e2eRoom.decryptMessage(encryptedMessage('m1'))).resolves.toMatchObject({ msg: 'old message', e2e: 'done' });
+	});
+
+	it('decrypts the messages that arrived while it waited for the new key', async () => {
+		const e2eRoom = makeRoom();
+		await resetRoomKeyAndReceiveNewOne(e2eRoom);
+		Messages.state.store(encryptedMessage('m1'));
+
+		e2eRoom.setState('READY');
+
+		await waitFor(() => expect(Messages.state.get('m1')).toMatchObject({ msg: 'old message', e2e: 'done' }));
 	});
 });
 
