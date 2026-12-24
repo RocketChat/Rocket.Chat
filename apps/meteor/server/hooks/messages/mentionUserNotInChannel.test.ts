@@ -69,6 +69,16 @@ describe('mention-user-not-in-channel', () => {
 		expect(broadcast.calledOnceWith('notify.ephemeralMessage', 'alice', 'room1')).to.be.true;
 	});
 
+	it('lists only the mentioned users who are not in the room', async () => {
+		findByRoomIdAndUserIds.returns({ toArray: async () => [{ u: { _id: 'carol' } }] });
+		const bob = { _id: 'bob', username: 'bob', name: 'Bob' };
+		const carol = { _id: 'carol', username: 'carol', name: 'Carol' };
+
+		await afterSaveMessage(messageMentioningBob({ mentions: [bob, carol] }), { room });
+
+		expect(broadcast.firstCall.args[3].mentions).to.deep.equal([bob]);
+	});
+
 	it('still warns for a message sent less than 60 seconds ago', async () => {
 		await afterSaveMessage(messageMentioningBob({ ts: secondsAgo(30) }), { room });
 
