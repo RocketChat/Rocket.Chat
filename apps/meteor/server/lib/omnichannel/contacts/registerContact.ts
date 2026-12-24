@@ -91,7 +91,7 @@ export async function registerContact(
 	const livechatData: Record<string, string> = validateCustomFields(allowedCF, customFields, { ignoreAdditionalFields: true });
 
 	const fieldsToRemove = {
-		// if field is explicitely set to empty string, remove
+		// if field is explicitly set to empty string, remove
 		...(phone === '' && { phone: 1 }),
 		...(visitorEmail === '' && { visitorEmails: 1 }),
 		...(!contactManager?.username && { contactManager: 1 }),

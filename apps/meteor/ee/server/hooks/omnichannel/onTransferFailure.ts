@@ -44,7 +44,7 @@ const onTransferFailure = async (
 
 	if (currentHops > maxHops) {
 		cbLogger.debug({
-			msg: 'Max fallback forward depth reached. Chat wont be transfered',
+			msg: 'Max fallback forward depth reached. Chat wont be transferred',
 			roomId: room._id,
 			hops: currentHops,
 			maxHops,
