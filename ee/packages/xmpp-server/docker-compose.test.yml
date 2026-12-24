@@ -55,7 +55,7 @@ services:
       # the license is checked against this host, so it need not be where Rocket.Chat is reached
       ROOT_URL: ${XMPP_STACK_ROOT_URL:-http://rc.host}
       PORT: 3000
-      ROCKETCHAT_LICENSE: ${ENTERPRISE_LICENSE:?set ENTERPRISE_LICENSE, a license with the federation module}
+      ROCKETCHAT_LICENSE: ${ENTERPRISE_LICENSE:?set ENTERPRISE_LICENSE, a license with the xmpp-federation module}
       TEST_MODE: 'true'
       OVERWRITE_SETTING_Show_Setup_Wizard: completed
       OVERWRITE_SETTING_Cloud_Workspace_Client_Id: temp_id

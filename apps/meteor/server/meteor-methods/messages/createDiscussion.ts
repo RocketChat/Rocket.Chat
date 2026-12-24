@@ -12,6 +12,7 @@ import { attachMessage } from '../../lib/messages/attachMessage';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createRoom } from '../../lib/rooms/createRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { throwIfXMPPRoomIsReadOnly } from '../../services/federation/utils';
 import { settings } from '../../settings';
 
 const getParentRoom = async (rid: IRoom['_id']) => {
@@ -111,6 +112,8 @@ const create = async ({
 			method: 'DiscussionCreation',
 		});
 	}
+
+	throwIfXMPPRoomIsReadOnly(parentRoom);
 
 	if (parentRoom.prid) {
 		throw new ClientSafeError('error-nested-discussion', 'Cannot create nested discussions', {

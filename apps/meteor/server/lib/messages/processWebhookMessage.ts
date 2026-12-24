@@ -5,6 +5,7 @@ import _ from 'underscore';
 
 import { ensureArray } from '../../../lib/utils/arrayUtils';
 import { trim } from '../../../lib/utils/stringUtils';
+import { throwIfXMPPRoomIsReadOnly } from '../../services/federation/utils';
 import { settings } from '../../settings';
 import { validateRoomMessagePermissionsAsync } from '../authorization/canSendMessage';
 import { SystemLogger } from '../logger/system';
@@ -181,6 +182,8 @@ export async function processWebhookMessage(
 			}
 			await validateRoomMessagePermissionsAsync(room, { uid: user._id, ...user });
 			await validateWebhookMessage(message, room, user);
+			// Refused before anything is sent, so that the other rooms do not get a message reported as failed
+			throwIfXMPPRoomIsReadOnly(room);
 			rooms.push({ room, channel });
 		} catch (caught: any) {
 			// A room the user cannot access must look the same as one that does not exist.

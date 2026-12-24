@@ -27,6 +27,7 @@ export const CoreModules = [
 	'fips',
 	'experimental-enterprise-features',
 	'video-conference-native',
+	'xmpp-federation',
 ] as const;
 
 export type InternalModuleName = (typeof CoreModules)[number];

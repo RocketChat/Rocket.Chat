@@ -1,6 +1,6 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
-import { isOmnichannelRoom, isRoomFederated, isRoomNativeFederated } from '@rocket.chat/core-typings';
-import { usePermission } from '@rocket.chat/ui-contexts';
+import { isOmnichannelRoom, isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
+import { usePermission, useSetting } from '@rocket.chat/ui-contexts';
 
 import { useAirGappedRestriction } from '../../../../hooks/useAirGappedRestriction';
 import { useRoom } from '../../contexts/RoomContext';
@@ -18,6 +18,7 @@ export const useComposerState = (subscription?: ISubscription): ComposerState =>
 	const room = useRoom();
 
 	const canJoinWithoutCode = usePermission('join-without-join-code');
+	const xmppServerEnabled = useSetting('XMPP_Server_Enabled', false);
 	const [isAirGappedRestricted] = useAirGappedRestriction();
 	const isAnonymous = useMessageComposerIsAnonymous();
 	const isReadOnly = useMessageComposerIsReadOnly(room);
@@ -31,6 +32,7 @@ export const useComposerState = (subscription?: ISubscription): ComposerState =>
 		isOmnichannel: isOmnichannelRoom(room),
 		isFederation: isRoomFederated(room),
 		isFederationBlocked: !isRoomNativeFederated(room),
+		isXMPPOff: isRoomXMPPFederated(room) && !xmppServerEnabled,
 		isAnonymous: Boolean(isAnonymous),
 		isReadOnly: Boolean(isReadOnly),
 		isArchived: Boolean(isArchived),

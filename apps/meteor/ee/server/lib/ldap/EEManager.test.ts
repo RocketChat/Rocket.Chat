@@ -99,6 +99,12 @@ describe('EEManager', () => {
 			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
 		});
 
+		it('should mark the removal as automatic, so that an XMPP room does not refuse it while XMPP is off (configuration-and-lifecycle R16)', async () => {
+			await syncUserChannels(['groupA']);
+
+			expect(removeUserFromRoomStub.calledOnceWithExactly('ridB', user, { automatic: true })).to.be.true;
+		});
+
 		it('should skip Team channels on removal without aborting the rest of the pass', async () => {
 			roomsStub.findOneByNonValidatedName.withArgs('missing-channel').resolves({ _id: 'ridTeam', teamMain: true });
 
@@ -116,6 +122,17 @@ describe('EEManager', () => {
 
 			expect(addUserToRoomStub.calledWith('ridA', user)).to.be.true;
 			expect(removeUserFromRoomStub.calledWith('ridA', user)).to.be.false;
+			expect(removeUserFromRoomStub.calledWith('ridC', user)).to.be.true;
+		});
+
+		it('should remove the user from the remaining channels when one refuses the removal', async () => {
+			setupSettings({ groupA: 'channel-a', groupB: 'channel-b', groupC: 'channel-c' });
+			roomsStub.findOneByNonValidatedName.withArgs('channel-c').resolves({ _id: 'ridC' });
+			removeUserFromRoomStub.withArgs('ridB', user).rejects(new Error('refused'));
+
+			await syncUserChannels(['groupA']);
+
+			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
 			expect(removeUserFromRoomStub.calledWith('ridC', user)).to.be.true;
 		});
 

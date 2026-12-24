@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ITeam } from '@rocket.chat/core-typings';
 
 import { api, apiUrl } from '../../../../../../apps/meteor/tests/data/api-data';
 import { sendMessage as sendMessageViaRest } from '../../../../../../apps/meteor/tests/data/messages.helper';
@@ -305,6 +305,35 @@ export async function banFromRoom(user: LocalUser, room: RoomRef, userId: string
 
 export async function leaveRoom(user: LocalUser, room: RoomRef): Promise<void> {
 	await post(user.config, `${endpointPrefix[room.t]}.leave`, { roomId: room._id });
+}
+
+/** Creates a team with a main room that is not federated, holding the given channels and deleted with the suite. */
+export async function createTeamWithChannels(
+	rc: RocketChat,
+	owner: LocalUser,
+	{ members, channels }: { members: LocalUser[]; channels: RoomRef[] },
+): Promise<ITeam> {
+	const { team } = await post<{ team: ITeam }>(owner.config, 'teams.create', {
+		name: `xe2e-team-${uniqueSuffix()}`,
+		type: 0,
+		members: members.map(({ username }) => username),
+	});
+	rc.cleanup.add(() => post(rc.admin, 'teams.delete', { teamId: team._id }));
+	await post(owner.config, 'teams.addRooms', { teamId: team._id, rooms: channels.map(({ _id }) => _id) });
+	return team;
+}
+
+export async function leaveTeam(user: LocalUser, team: ITeam, channels: RoomRef[]): Promise<void> {
+	await post(user.config, 'teams.leave', { teamId: team._id, rooms: channels.map(({ _id }) => _id) });
+}
+
+export async function removeFromTeam(user: LocalUser, team: ITeam, userId: string, channels: RoomRef[]): Promise<void> {
+	await post(user.config, 'teams.removeMember', { teamId: team._id, userId, rooms: channels.map(({ _id }) => _id) });
+}
+
+export async function listTeamMemberUsernames(user: LocalUser, team: ITeam): Promise<string[]> {
+	const { members } = await get<{ members: { user: { username: string } }[] }>(user.config, 'teams.members', { teamId: team._id });
+	return members.map((member) => member.user.username);
 }
 
 export async function setRoomType(user: LocalUser, room: RoomRef, type: 'c' | 'p'): Promise<RoomRef> {

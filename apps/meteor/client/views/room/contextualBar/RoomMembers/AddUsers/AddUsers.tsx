@@ -11,7 +11,7 @@ import {
 	ContextualbarFooter,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useSetModal, useEndpoint, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import { useToastMessageDispatch, useSetModal, useEndpoint, useRoomToolbox, useSetting } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { Controller, useForm, useFormState } from 'react-hook-form';
@@ -40,7 +40,8 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 	// we are dropping the non native federation for now
 	const isFederationBlocked = room && !isRoomNativeFederated(room);
 	const isFederated = roomIsFederated && !isFederationBlocked;
-	const isXmppHostedMuc = isRoomXMPPHostedMuc(room);
+	const xmppEnabled = useSetting('XMPP_Server_Enabled', false);
+	const canAddXmppUsers = xmppEnabled && isRoomXMPPHostedMuc(room);
 
 	const setModal = useSetModal();
 	const queryClient = useQueryClient();
@@ -132,7 +133,7 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 							render={({ field }) => (
 								<UserAutoCompleteMultiple
 									federated={isFederated}
-									xmpp={isXmppHostedMuc}
+									xmpp={canAddXmppUsers}
 									placeholder={t('Choose_users')}
 									aria-describedby={`${usersFieldId}-error`}
 									{...field}
