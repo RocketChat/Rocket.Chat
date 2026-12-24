@@ -15,13 +15,13 @@ const modelsMock = {
 	},
 	Messages: {
 		findOneById: sinon.stub(),
-		setReactions: sinon.stub(),
-		unsetReactions: sinon.stub(),
+		addReaction: sinon.stub(),
+		removeReaction: sinon.stub(),
 	},
 	Rooms: {
 		findOneById: sinon.stub(),
-		unsetReactionsInLastMessage: sinon.stub(),
-		setReactionsInLastMessage: sinon.stub(),
+		addReactionInLastMessage: sinon.stub(),
+		removeReactionInLastMessage: sinon.stub(),
 	},
 };
 const canAccessRoomAsyncMock = sinon.stub();
@@ -195,11 +195,12 @@ describe('Reactions', () => {
 			canAccessRoomAsyncMock.reset();
 			hasPermissionAsyncMock.reset();
 			isTheLastMessageMock.reset();
-			modelsMock.Messages.setReactions.reset();
-			modelsMock.Rooms.setReactionsInLastMessage.reset();
-			modelsMock.Rooms.unsetReactionsInLastMessage.reset();
-			modelsMock.Messages.unsetReactions.reset();
+			modelsMock.Messages.addReaction.reset();
+			modelsMock.Messages.removeReaction.reset();
+			modelsMock.Rooms.addReactionInLastMessage.reset();
+			modelsMock.Rooms.removeReactionInLastMessage.reset();
 			callbacksRunMock.reset();
+			notifyOnMessageChangeMock.reset();
 		});
 		it('should throw an error if user is muted from the room', async () => {
 			const room = {
@@ -227,7 +228,7 @@ describe('Reactions', () => {
 			canAccessRoomAsyncMock.resolves(false);
 			await expect(setReaction(room, user, message, ':test:')).to.be.rejectedWith("You can't send messages because the room is readonly.");
 		});
-		it('should remove the user reaction if userAlreadyReacted is true and call unsetReaction if reaction is the last one on message', async () => {
+		it('should call Messages.removeReaction when userAlreadyReacted is true', async () => {
 			const room = {
 				_id: 'test',
 			};
@@ -243,11 +244,14 @@ describe('Reactions', () => {
 				},
 			};
 			const reaction = ':test:';
+			const updatedMessage = { _id: 'test' };
+			modelsMock.Messages.removeReaction.resolves(updatedMessage);
 
 			await setReaction(room, user, message, reaction, true);
-			expect(modelsMock.Messages.unsetReactions.calledWith(message._id)).to.be.true;
+			expect(modelsMock.Messages.removeReaction.calledWith(message._id, reaction, user.username)).to.be.true;
+			expect(modelsMock.Rooms.removeReactionInLastMessage.called).to.be.false;
 		});
-		it('should call Rooms.unsetReactionsInLastMessage when userAlreadyReacted is true and reaction is the last one on message', async () => {
+		it('should call Rooms.removeReactionInLastMessage when userAlreadyReacted is true and message is the last one', async () => {
 			const room = {
 				_id: 'test',
 				lastMessage: 'test',
@@ -264,37 +268,16 @@ describe('Reactions', () => {
 				},
 			};
 			const reaction = ':test:';
+			const updatedMessage = { _id: 'test' };
+			modelsMock.Messages.removeReaction.resolves(updatedMessage);
 
-			isTheLastMessageMock.resolves(true);
-
-			await setReaction(room, user, message, reaction, true);
-			expect(modelsMock.Messages.unsetReactions.calledWith(message._id)).to.be.true;
-			expect(modelsMock.Rooms.unsetReactionsInLastMessage.calledWith(room._id)).to.be.true;
-		});
-		it('should update the reactions object when userAlreadyReacted is true and there is more reactions on message', async () => {
-			const room = {
-				_id: 'test',
-			};
-			const user = {
-				username: 'test',
-			};
-			const message = {
-				_id: 'test',
-				reactions: {
-					':test:': {
-						usernames: ['test'],
-					},
-					':test2:': {
-						usernames: ['test'],
-					},
-				},
-			};
-			const reaction = ':test:';
+			isTheLastMessageMock.returns(true);
 
 			await setReaction(room, user, message, reaction, true);
-			expect(modelsMock.Messages.setReactions.calledWith(message._id, sinon.match({ ':test2:': { usernames: ['test'] } }))).to.be.true;
+			expect(modelsMock.Messages.removeReaction.calledWith(message._id, reaction, user.username)).to.be.true;
+			expect(modelsMock.Rooms.removeReactionInLastMessage.calledWith(room._id, message._id, reaction, user.username)).to.be.true;
 		});
-		it('should call Rooms.setReactionsInLastMessage when userAlreadyReacted is true and reaction is not the last one on message', async () => {
+		it('should return early without side effects when Messages.removeReaction returns null', async () => {
 			const room = {
 				_id: 'test',
 				lastMessage: 'test',
@@ -308,21 +291,18 @@ describe('Reactions', () => {
 					':test:': {
 						usernames: ['test'],
 					},
-					':test2:': {
-						usernames: ['test'],
-					},
 				},
 			};
 			const reaction = ':test:';
-
-			isTheLastMessageMock.resolves(true);
+			modelsMock.Messages.removeReaction.resolves(null);
+			isTheLastMessageMock.returns(true);
 
 			await setReaction(room, user, message, reaction, true);
-			expect(modelsMock.Messages.setReactions.calledWith(message._id, sinon.match({ ':test2:': { usernames: ['test'] } }))).to.be.true;
-			expect(modelsMock.Rooms.setReactionsInLastMessage.calledWith(room._id, sinon.match({ ':test2:': { usernames: ['test'] } }))).to.be
-				.true;
+			expect(modelsMock.Rooms.removeReactionInLastMessage.called).to.be.false;
+			expect(callbacksRunMock.called).to.be.false;
+			expect(notifyOnMessageChangeMock.called).to.be.false;
 		});
-		it('should call afterUnsetReaction callback when userAlreadyReacted is true', async () => {
+		it('should call afterUnsetReaction callback with the updated message and oldMessage snapshot when userAlreadyReacted is true', async () => {
 			const room = {
 				_id: 'test',
 			};
@@ -338,17 +318,20 @@ describe('Reactions', () => {
 				},
 			};
 			const reaction = ':test:';
+			const updatedMessage = { _id: 'test', reactions: { ':other:': { usernames: ['bob'] } } };
+			modelsMock.Messages.removeReaction.resolves(updatedMessage);
 
 			await setReaction(room, user, message, reaction, true);
 			expect(
 				callbacksRunMock.calledWith(
 					'afterUnsetReaction',
-					sinon.match({ _id: 'test' }),
+					updatedMessage,
 					sinon.match({ user, reaction, shouldReact: false, oldMessage: message }),
 				),
 			).to.be.true;
+			expect(notifyOnMessageChangeMock.calledWith({ id: updatedMessage._id })).to.be.true;
 		});
-		it('should set reactions when userAlreadyReacted is false', async () => {
+		it('should call Messages.addReaction when userAlreadyReacted is false', async () => {
 			const room = {
 				_id: 'test',
 			};
@@ -359,31 +342,14 @@ describe('Reactions', () => {
 				_id: 'test',
 			};
 			const reaction = ':test:';
-			await setReaction(room, user, message, reaction, false);
-			expect(modelsMock.Messages.setReactions.calledWith(message._id, sinon.match({ ':test:': { usernames: ['test'] } }))).to.be.true;
-		});
-		it('should properly add username to the list of reactions when userAlreadyReacted is false', async () => {
-			const room = {
-				_id: 'test',
-			};
-			const user = {
-				username: 'test2',
-			};
-			const message = {
-				_id: 'test',
-				reactions: {
-					':test:': {
-						usernames: ['test'],
-					},
-				},
-			};
-			const reaction = ':test:';
+			const updatedMessage = { _id: 'test', reactions: { ':test:': { usernames: ['test'] } } };
+			modelsMock.Messages.addReaction.resolves(updatedMessage);
 
 			await setReaction(room, user, message, reaction, false);
-			expect(modelsMock.Messages.setReactions.calledWith(message._id, sinon.match({ ':test:': { usernames: ['test', 'test2'] } }))).to.be
-				.true;
+			expect(modelsMock.Messages.addReaction.calledWith(message._id, reaction, user.username)).to.be.true;
+			expect(modelsMock.Rooms.addReactionInLastMessage.called).to.be.false;
 		});
-		it('should call Rooms.setReactionInLastMessage when userAlreadyReacted is false', async () => {
+		it('should call Rooms.addReactionInLastMessage when userAlreadyReacted is false and message is the last one', async () => {
 			const room = {
 				_id: 'x5',
 				lastMessage: 'test',
@@ -395,15 +361,36 @@ describe('Reactions', () => {
 				_id: 'test',
 			};
 			const reaction = ':test:';
+			const updatedMessage = { _id: 'test', reactions: { ':test:': { usernames: ['test'] } } };
+			modelsMock.Messages.addReaction.resolves(updatedMessage);
 
-			isTheLastMessageMock.resolves(true);
+			isTheLastMessageMock.returns(true);
 
 			await setReaction(room, user, message, reaction, false);
-			expect(modelsMock.Messages.setReactions.calledWith(message._id, sinon.match({ ':test:': { usernames: ['test'] } }))).to.be.true;
-			expect(modelsMock.Rooms.setReactionsInLastMessage.calledWith(room._id, sinon.match({ ':test:': { usernames: ['test'] } }))).to.be
-				.true;
+			expect(modelsMock.Messages.addReaction.calledWith(message._id, reaction, user.username)).to.be.true;
+			expect(modelsMock.Rooms.addReactionInLastMessage.calledWith(room._id, message._id, reaction, user.username)).to.be.true;
 		});
-		it('should call afterSetReaction callback when userAlreadyReacted is false', async () => {
+		it('should return early without side effects when Messages.addReaction returns null', async () => {
+			const room = {
+				_id: 'x5',
+				lastMessage: 'test',
+			};
+			const user = {
+				username: 'test',
+			};
+			const message = {
+				_id: 'test',
+			};
+			const reaction = ':test:';
+			modelsMock.Messages.addReaction.resolves(null);
+			isTheLastMessageMock.returns(true);
+
+			await setReaction(room, user, message, reaction, false);
+			expect(modelsMock.Rooms.addReactionInLastMessage.called).to.be.false;
+			expect(callbacksRunMock.called).to.be.false;
+			expect(notifyOnMessageChangeMock.called).to.be.false;
+		});
+		it('should call afterSetReaction callback with the updated message when userAlreadyReacted is false', async () => {
 			const room = {
 				_id: 'test',
 			};
@@ -414,11 +401,13 @@ describe('Reactions', () => {
 				_id: 'test',
 			};
 			const reaction = ':test:';
+			const updatedMessage = { _id: 'test', reactions: { ':test:': { usernames: ['test'] } } };
+			modelsMock.Messages.addReaction.resolves(updatedMessage);
 
 			await setReaction(room, user, message, reaction, false);
-			expect(
-				callbacksRunMock.calledWith('afterSetReaction', sinon.match({ _id: 'test' }), sinon.match({ user, reaction, shouldReact: true })),
-			).to.be.true;
+			expect(callbacksRunMock.calledWith('afterSetReaction', updatedMessage, sinon.match({ user, reaction, shouldReact: true }))).to.be
+				.true;
+			expect(notifyOnMessageChangeMock.calledWith({ id: updatedMessage._id })).to.be.true;
 		});
 		it('should return undefined on a successful reaction', async () => {
 			const room = {
@@ -431,6 +420,7 @@ describe('Reactions', () => {
 				_id: 'test',
 			};
 			const reaction = ':test:';
+			modelsMock.Messages.addReaction.resolves({ _id: 'test', reactions: { ':test:': { usernames: ['test'] } } });
 
 			expect(await setReaction(room, user, message, reaction, false)).to.be.undefined;
 		});
