@@ -90,6 +90,29 @@ describe('InstanceStatus expiration index', () => {
 		expect(createIndexMock).toHaveBeenCalledWith({ _updatedAt: 1 }, { expireAfterSeconds: InstanceStatus.indexExpire });
 	});
 
+	it('should still create the index when another instance already dropped the outdated one', async () => {
+		indexesMock.mockResolvedValue([{ name: '_updatedAt_1', key: { _updatedAt: 1 }, expireAfterSeconds: InstanceStatus.indexExpire + 60 }]);
+		dropIndexMock.mockRejectedValue(new Error('index not found with name [_updatedAt_1]'));
+
+		await InstanceStatus.registerInstance('test', {});
+		await flushPromises();
+
+		expect(createIndexMock).toHaveBeenCalledWith({ _updatedAt: 1 }, { expireAfterSeconds: InstanceStatus.indexExpire });
+	});
+
+	it('should leave a compound index that starts with _updatedAt alone', async () => {
+		indexesMock.mockResolvedValue([
+			{ name: 'custom', key: { _updatedAt: 1, name: 1 } },
+			{ name: '_updatedAt_1', key: { _updatedAt: 1 }, expireAfterSeconds: InstanceStatus.indexExpire + 60 },
+		]);
+
+		await InstanceStatus.registerInstance('test', {});
+		await flushPromises();
+
+		expect(dropIndexMock).toHaveBeenCalledTimes(1);
+		expect(dropIndexMock).toHaveBeenCalledWith('_updatedAt_1');
+	});
+
 	it('should log the error when the index cannot be created', async () => {
 		const error = new Error('Index already exists with different options');
 		createIndexMock.mockRejectedValue(error);

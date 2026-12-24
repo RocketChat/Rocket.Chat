@@ -38,14 +38,15 @@ let createIndexes = async () => {
 	};
 
 	const indexes = await InstanceStatusModel.indexes().catch(() => []);
-	const expirationIndex = indexes.find((index) => index.key?._updatedAt === 1);
+	const expirationIndex = indexes.find(({ key }) => key?._updatedAt === 1 && Object.keys(key).length === 1);
 
 	if (expirationIndex?.expireAfterSeconds === indexExpire) {
 		return;
 	}
 
 	if (expirationIndex?.name) {
-		await InstanceStatusModel.dropIndex(expirationIndex.name);
+		// Another instance may have dropped it first; if the old index is still there, creating the new one fails and is logged
+		await InstanceStatusModel.dropIndex(expirationIndex.name).catch(() => undefined);
 	}
 
 	await InstanceStatusModel.createIndex({ _updatedAt: 1 }, { expireAfterSeconds: indexExpire });
