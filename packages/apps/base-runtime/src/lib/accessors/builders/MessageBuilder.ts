@@ -18,6 +18,8 @@ export class MessageBuilder implements IMessageBuilder {
 
 	private attachmentsChanged = false;
 
+	private blocksChanged = false;
+
 	private customFieldsChanged = false;
 
 	constructor(message?: IMessage) {
@@ -38,6 +40,7 @@ export class MessageBuilder implements IMessageBuilder {
 		this.msg.editedAt = new Date();
 
 		this.changes = structuredClone(this.msg);
+		this.blocksChanged = Boolean(data.blocks);
 
 		return this as IMessageBuilder;
 	}
@@ -215,6 +218,8 @@ export class MessageBuilder implements IMessageBuilder {
 			this.msg.blocks.push(...blocks);
 		}
 
+		this.blocksChanged = true;
+
 		return this as IMessageBuilder;
 	}
 
@@ -223,6 +228,7 @@ export class MessageBuilder implements IMessageBuilder {
 
 		this.msg.blocks = blockArray;
 		this.changes.blocks = blockArray;
+		this.blocksChanged = true;
 
 		return this as IMessageBuilder;
 	}
@@ -256,6 +262,10 @@ export class MessageBuilder implements IMessageBuilder {
 
 		if (this.attachmentsChanged) {
 			changes.attachments = structuredClone(this.msg.attachments);
+		}
+
+		if (this.blocksChanged) {
+			changes.blocks = structuredClone(this.msg.blocks);
 		}
 
 		if (this.customFieldsChanged) {
