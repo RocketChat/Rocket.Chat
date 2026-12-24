@@ -129,12 +129,14 @@ class NotificationClass {
 		mid,
 		items,
 		user,
+		notBefore,
 	}: {
 		uid: string;
 		rid: string;
 		mid: string;
 		items: NotificationItem[];
 		user?: Partial<IUser>;
+		notBefore?: Date;
 	}): Promise<void> {
 		const receiver =
 			user ||
@@ -168,6 +170,7 @@ class NotificationClass {
 			mid,
 			ts: new Date(),
 			...(schedule && { schedule }),
+			...(notBefore && { notBefore }),
 			items,
 		});
 	}
