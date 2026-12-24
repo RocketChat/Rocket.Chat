@@ -58,14 +58,24 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 		await poLiveChat.btnSendMessageToOnlineAgent.click();
 	});
 
-	test('expect chat to be auto transferred to next agent within 5 seconds of no reply from first agent', async () => {
+	test('expect chat to be auto transferred to next agent within 5 seconds of no reply from first agent', async ({ api }) => {
 		await agent1.poHomeChannel.navbar.openChat(newVisitor.name);
 
 		await agent2.poHomeChannel.navbar.switchOmnichannelStatus('online');
 
-		// Wait until the unanswered chat transfers to agent2 instead of sleeping for a fixed duration.
-		await agent2.poHomeChannel.navbar.typeSearch(newVisitor.name);
-		await expect(agent2.poHomeChannel.navbar.getSearchRoomByName(newVisitor.name)).toBeVisible({ timeout: 15_000 });
+		// Wait until the unanswered chat is reassigned to user2 instead of sleeping for a fixed duration.
+		await expect
+			.poll(
+				async () => {
+					const response = await api.get('/livechat/rooms', { roomName: newVisitor.name });
+					expect(response.status()).toBe(200);
+					const { rooms } = await response.json();
+					return rooms[0]?.servedBy?.username;
+				},
+				{ timeout: 15_000 },
+			)
+			.toBe('user2');
+
 		await agent2.poHomeChannel.navbar.openChat(newVisitor.name);
 	});
 });
