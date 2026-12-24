@@ -21,7 +21,7 @@ export interface IPresence extends IServiceClass {
 		userId: string,
 		newState: Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'>,
 	): Promise<boolean>;
-	endActiveState(userId: string, statusId?: string): Promise<boolean>;
+	endActiveState(userId: string, statusId?: string, expectedStatusExpiresAt?: Date | null): Promise<boolean>;
 	clearActiveState(userId: string): Promise<boolean>;
 	setConnectionStatus(uid: string, status: UserStatus, session: string): Promise<boolean>;
 	toggleBroadcast(enabled: boolean): void;
