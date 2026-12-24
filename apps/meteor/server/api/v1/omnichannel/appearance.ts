@@ -378,7 +378,7 @@ Permission required: \`view-livechat-manager\`
 				useragent: this.request.headers.get('user-agent') || '',
 			});
 
-			const promises = eligibleSettings.map(({ _id, value }) => auditSettingOperation(Settings.updateValueById, _id, value));
+			const promises = eligibleSettings.map(({ _id, value }) => auditSettingOperation(Settings.updateValueNotBlockedById, _id, value));
 			(await Promise.all(promises)).forEach((value, index) => {
 				if (value?.modifiedCount) {
 					void notifyOnSettingChangedById(eligibleSettings[index]._id);

@@ -380,7 +380,7 @@ A successful response only means the license provided follows the accepted forma
 			useragent: this.request.headers.get('user-agent') || '',
 		});
 
-		if ((await auditSettingOperation(Settings.updateValueById, 'Enterprise_License', license)).modifiedCount) {
+		if ((await auditSettingOperation(Settings.updateValueNotBlockedById, 'Enterprise_License', license)).modifiedCount) {
 			void notifyOnSettingChangedById('Enterprise_License');
 		}
 

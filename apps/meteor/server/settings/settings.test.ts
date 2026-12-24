@@ -1,5 +1,6 @@
 import { beforeEach, describe, it } from 'node:test';
 
+import type { ISetting } from '@rocket.chat/core-typings';
 import { expect, spy } from 'chai';
 
 import { CachedSettings } from './CachedSettings';
@@ -759,5 +760,114 @@ describe('Settings', () => {
 		await settingsRegistry.add(testSetting._id, testSetting.value, testSetting);
 
 		expect(settings.get(testSetting._id)).to.be.equal(false);
+	});
+
+	describe('SETTINGS_BLOCKED and SETTINGS_HIDDEN', () => {
+		const bootRegistry = () => {
+			const settings = new CachedSettings();
+			Settings.settings = settings;
+			for (const stored of Settings.data.values()) {
+				settings.set(stored as ISetting);
+			}
+			settings.initialized();
+			return new SettingsRegistry({ store: settings, model: Settings as any });
+		};
+
+		const addSettings = (registry: SettingsRegistry, ids: string[]) =>
+			registry.addGroup('group', async function () {
+				await Promise.all(ids.map((id) => this.add(id, 0, { type: 'int', sorter: 0 })));
+			});
+
+		it('should block every setting and a new group with "*"', async () => {
+			process.env.SETTINGS_BLOCKED = '*';
+
+			await addSettings(bootRegistry(), ['Site_Url', 'Setting_Added_In_A_Later_Release']);
+
+			expect(Settings.findOne({ _id: 'group' })).to.include({ blocked: true, hidden: false });
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true, hidden: false });
+			expect(Settings.findOne({ _id: 'Setting_Added_In_A_Later_Release' })).to.include({ blocked: true });
+		});
+
+		it('should leave the settings an exclusion matches editable', async () => {
+			process.env.SETTINGS_BLOCKED = '*,!Site_Url,!Layout_*';
+
+			await addSettings(bootRegistry(), ['Site_Url', 'Layout_Home_Body', 'LDAP_Enable']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: false });
+			expect(Settings.findOne({ _id: 'Layout_Home_Body' })).to.include({ blocked: false });
+			expect(Settings.findOne({ _id: 'LDAP_Enable' })).to.include({ blocked: true });
+		});
+
+		it('should keep blocking an exact list as before wildcards existed', async () => {
+			process.env.SETTINGS_BLOCKED = 'Site_Url, LDAP_Enable';
+
+			await addSettings(bootRegistry(), ['Site_Url', 'Layout_Home_Body', 'LDAP_Enable']);
+
+			expect(Settings.findOne({ _id: 'group' })).to.include({ blocked: false });
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true });
+			expect(Settings.findOne({ _id: 'Layout_Home_Body' })).to.include({ blocked: false });
+			expect(Settings.findOne({ _id: 'LDAP_Enable' })).to.include({ blocked: true });
+		});
+
+		it('should hide the settings that match a prefix glob', async () => {
+			process.env.SETTINGS_HIDDEN = 'Cloud_*';
+
+			await addSettings(bootRegistry(), ['Cloud_Workspace_Id', 'Site_Url']);
+
+			expect(Settings.findOne({ _id: 'group' })).to.include({ hidden: false });
+			expect(Settings.findOne({ _id: 'Cloud_Workspace_Id' })).to.include({ hidden: true, blocked: false });
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ hidden: false });
+		});
+
+		it('should block a setting already stored when a later boot blocks it', async () => {
+			await addSettings(bootRegistry(), ['Site_Url']);
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: false });
+
+			process.env.SETTINGS_BLOCKED = '*';
+			await addSettings(bootRegistry(), ['Site_Url']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true });
+		});
+
+		it('should give a blocked setting the value of OVERWRITE_SETTING_<id>, and the new one on every boot', async () => {
+			process.env.SETTINGS_BLOCKED = '*';
+			process.env.OVERWRITE_SETTING_Site_Url = '1';
+
+			await addSettings(bootRegistry(), ['Site_Url']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({
+				blocked: true,
+				value: 1,
+				processEnvValue: 1,
+				valueSource: 'processEnvValue',
+				packageValue: 0,
+			});
+
+			process.env.OVERWRITE_SETTING_Site_Url = '2';
+			const registry = bootRegistry();
+			await addSettings(registry, ['Site_Url']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true, value: 2, processEnvValue: 2 });
+			expect(Settings.settings.get('Site_Url')).to.be.equal(2);
+		});
+
+		it('should give a setting the value of OVERWRITE_SETTING_<id> on the boot that starts blocking it', async () => {
+			await addSettings(bootRegistry(), ['Site_Url']);
+
+			process.env.SETTINGS_BLOCKED = '*';
+			process.env.OVERWRITE_SETTING_Site_Url = '3';
+			await addSettings(bootRegistry(), ['Site_Url']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true, value: 3, valueSource: 'processEnvValue' });
+		});
+
+		it('should give a blocked setting its initial value from the <id> env var', async () => {
+			process.env.SETTINGS_BLOCKED = '*';
+			process.env.Site_Url = '4';
+
+			await addSettings(bootRegistry(), ['Site_Url']);
+
+			expect(Settings.findOne({ _id: 'Site_Url' })).to.include({ blocked: true, value: 4, valueSource: 'processEnvValue' });
+		});
 	});
 });
