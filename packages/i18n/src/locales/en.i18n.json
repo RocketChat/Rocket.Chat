@@ -7099,6 +7099,8 @@
     "other": "{{count}} unread threaded messages"
   },
   "Threads_Description": "Threads allow organized discussions around a specific message.",
+  "Threads_Mark_Room_Unread_For_Non_Followers": "Mark the room as unread for members who don't follow the thread",
+  "Threads_Mark_Room_Unread_For_Non_Followers_Description": "When enabled, a reply sent only to a thread highlights the room in the sidebar of every member, not only of the thread followers. It doesn't change the unread counter or send notifications to members who don't follow the thread.",
   "Threads_unavailable_for_federation": "Threads are unavailable for federated rooms",
   "Threads_unread_count": {
     "one": "Threads, {{count}} unread",

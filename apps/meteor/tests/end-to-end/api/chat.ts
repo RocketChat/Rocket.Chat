@@ -5388,6 +5388,130 @@ describe('Threads', () => {
 		});
 	});
 
+	describe('a reply sent only to the thread', () => {
+		let sender: TestUser<IUser>;
+		let follower: TestUser<IUser>;
+		let member: TestUser<IUser>;
+		let bannedMember: TestUser<IUser>;
+		let senderCredentials: Credentials;
+		let followerCredentials: Credentials;
+		let memberCredentials: Credentials;
+		let channel: IRoom;
+		let parentMessage: IMessage;
+
+		const replyToThread = (msg: string) =>
+			sendMessage({
+				message: { rid: channel._id, msg, tmid: parentMessage._id },
+				requestCredentials: senderCredentials,
+			}).expect(200);
+
+		before(async () => {
+			[sender, follower, member, bannedMember] = await Promise.all([createUser(), createUser(), createUser(), createUser()]);
+			[senderCredentials, followerCredentials, memberCredentials] = await Promise.all([
+				login(sender.username, password),
+				login(follower.username, password),
+				login(member.username, password),
+			]);
+			channel = (
+				await createRoom({
+					type: 'c',
+					name: `thread-only-reply-unread-${Date.now()}`,
+					members: [sender.username, follower.username, member.username, bannedMember.username],
+				})
+			).body.channel;
+			await request.post(api('rooms.banUser')).set(credentials).send({ roomId: channel._id, userId: bannedMember._id }).expect(200);
+		});
+
+		beforeEach(async () => {
+			parentMessage = (await sendSimpleMessage({ roomId: channel._id, userCredentials: followerCredentials })).body.message;
+			await Promise.all(
+				[senderCredentials, followerCredentials, memberCredentials].map((userCredentials) =>
+					request.post(api('subscriptions.read')).set(userCredentials).send({ rid: channel._id, readThreads: true }).expect(200),
+				),
+			);
+		});
+
+		after(() =>
+			Promise.all([
+				updateSetting('Threads_Mark_Room_Unread_For_Non_Followers', false),
+				deleteRoom({ type: 'c', roomId: channel._id }),
+				deleteUser(sender),
+				deleteUser(follower),
+				deleteUser(member),
+				deleteUser(bannedMember),
+			]),
+		);
+
+		describe('when rooms are not marked unread for members who do not follow the thread', () => {
+			before(() => updateSetting('Threads_Mark_Room_Unread_For_Non_Followers', false));
+
+			it('should mark the channel unread only for the thread followers', async () => {
+				await replyToThread('hello');
+
+				await retry('follower subscription has the thread as unread', async () => {
+					const followerSubscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
+					expect(followerSubscription.tunread).to.include(parentMessage._id);
+				});
+				const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+				expect(memberSubscription.alert).to.be.false;
+			});
+		});
+
+		describe('when rooms are marked unread for members who do not follow the thread', () => {
+			before(() => updateSetting('Threads_Mark_Room_Unread_For_Non_Followers', true));
+
+			it('should mark the channel unread for every member but the sender, without counting the reply', async () => {
+				await replyToThread('hello');
+
+				await retry('member subscription has the channel as unread', async () => {
+					const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+					expect(memberSubscription).to.include({ alert: true, unread: 0 });
+				});
+				const [senderSubscription, followerSubscription, memberSubscription] = await Promise.all([
+					getSubscriptionByRoomId(channel._id, senderCredentials),
+					getSubscriptionByRoomId(channel._id, followerCredentials),
+					getSubscriptionByRoomId(channel._id, memberCredentials),
+				]);
+				expect(senderSubscription.alert).to.be.false;
+				expect(followerSubscription.alert).to.be.true;
+				expect(followerSubscription.tunread).to.include(parentMessage._id);
+				expect(memberSubscription.tunread ?? []).to.not.include(parentMessage._id);
+			});
+
+			it('should not highlight the room for a banned member', async () => {
+				await withDatabase((db) =>
+					db
+						.collection<ISubscription>('rocketchat_subscription')
+						.updateOne({ 'rid': channel._id, 'u._id': bannedMember._id }, { $set: { alert: false } }),
+				);
+
+				await replyToThread('hello');
+
+				await retry('member subscription has the channel as unread', async () => {
+					const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+					expect(memberSubscription.alert).to.be.true;
+				});
+				const bannedSubscription = await withDatabase((db) =>
+					db.collection<ISubscription>('rocketchat_subscription').findOne({ 'rid': channel._id, 'u._id': bannedMember._id }),
+				);
+				expect(bannedSubscription).to.include({ status: 'BANNED', alert: false });
+			});
+
+			it('should clear the highlight when the member reads the channel', async () => {
+				await replyToThread('hello');
+
+				await retry('member subscription has the channel as unread', async () => {
+					const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+					expect(memberSubscription.alert).to.be.true;
+				});
+				await request.post(api('subscriptions.read')).set(memberCredentials).send({ rid: channel._id }).expect(200);
+
+				const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+				expect(memberSubscription.alert).to.be.false;
+			});
+		});
+	});
+
 	describe('[/chat.syncThreadMessages]', () => {
 		let testChannel: IRoom;
 		let threadMessage: IThreadMessage;

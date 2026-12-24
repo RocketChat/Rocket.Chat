@@ -91,6 +91,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [docs/features/](docs/features/) — per-feature notes
   - [uikit/](docs/features/uikit/README.md) — UiKit blocks, surfaces, rendering, interactions; field reference and per-surface support matrix
   - [discussions.md](docs/features/discussions.md) — what a discussion is, how it is created, its card and quote, why discussions never nest, and why a discussion started inside a discussion keeps its card there but is listed in the parent
+  - [thread-unread.md](docs/features/thread-unread.md) — who a thread reply marks the room unread for, and the setting that extends the highlight to members who don't follow the thread
   - [client-boot.md](docs/features/client-boot.md) — the path to the first screen, and why components on it must not suspend
   - [web-client-hosting.md](docs/features/web-client-hosting.md) — how the server serves the Vite-built client (manifest, entry injection, CDN, cache) and how to serve the client from another host
   - [e2ee-local-search.md](docs/features/e2ee-local-search.md) — local search of end-to-end encrypted messages: index session, writer, history crawler and pacing, deletes, query merge with the server search, opt-in, desktop bridge contract
