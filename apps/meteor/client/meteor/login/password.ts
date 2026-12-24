@@ -24,7 +24,7 @@ const toUserSelector = (userDescriptor: UserDescriptor) => {
 const hashPassword = (password: string) => ({ digest: SHA256(password), algorithm: 'sha-256' });
 
 const loginWithPassword = (userDescriptor: UserDescriptor, password: string, callback: LoginCallback) => {
-	callLoginMethod({ methodArguments: [{ user: toUserSelector(userDescriptor), password: hashPassword(password) }] }).then(
+	callLoginMethod({ user: toUserSelector(userDescriptor), password: hashPassword(password) }).then(
 		() => callback(undefined),
 		(error: MeteorErrorLike) => callback(error),
 	);
@@ -36,9 +36,7 @@ export const loginWithPasswordAndTOTP = (
 	code: string,
 	callback?: LoginCallback,
 ): Promise<void> =>
-	callLoginMethod({
-		methodArguments: [{ totp: { login: { user: toUserSelector(userDescriptor), password: hashPassword(password) }, code } }],
-	}).then(
+	callLoginMethod({ totp: { login: { user: toUserSelector(userDescriptor), password: hashPassword(password) }, code } }).then(
 		() => callback?.(undefined),
 		(error) => {
 			// Callers that pass a callback (overrideLoginMethod) drop the promise, so it must not reject for them.

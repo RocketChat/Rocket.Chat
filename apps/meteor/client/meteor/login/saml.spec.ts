@@ -37,7 +37,7 @@ describe('loginWithSamlToken', () => {
 		await new Promise((resolve) => loginWithSamlToken('credential-token', resolve));
 
 		expect(mockCallLoginMethod).toHaveBeenLastCalledWith({
-			methodArguments: [{ totp: { login: { saml: true, credentialToken: 'credential-token' }, code: '123456' } }],
+			totp: { login: { saml: true, credentialToken: 'credential-token' }, code: '123456' },
 		});
 	});
 });

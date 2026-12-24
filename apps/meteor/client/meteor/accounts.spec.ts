@@ -1,13 +1,19 @@
 import type { useUserIdStore as UserIdStore } from '../lib/user';
 
 const mockLogin = jest.fn();
+const mockRestLogin = jest.fn();
+
+jest.mock('../lib/RestApiClient', () => ({
+	APIClient: { post: (...args: unknown[]) => mockRestLogin(...args) },
+}));
 
 jest.mock('../lib/sdk/ddpSdk', () => ({
 	getDdpSdk: () => ({
 		connection: { status: 'connected' },
 		client: { callAsyncWithOptions: mockLogin },
-		account: { clearCredentials: jest.fn() },
+		account: { clearCredentials: jest.fn(), setCredentials: jest.fn() },
 	}),
+	adoptAccountFromMeteorLoginResult: jest.fn(),
 }));
 
 const loadAccounts = (): { useUserIdStore: typeof UserIdStore; accounts: typeof import('./accounts') } => {
@@ -53,5 +59,68 @@ describe('page load resume', () => {
 
 		expect(useUserIdStore.getState()).toBeUndefined();
 		expect(localStorage.getItem('Meteor.loginToken')).toBeNull();
+	});
+});
+
+describe('logging in with credentials', () => {
+	const credentials = { user: { username: 'alice' }, password: { digest: 'digest', algorithm: 'sha-256' } };
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		localStorage.clear();
+	});
+
+	it('logs in over REST and resumes the socket with the token it gets', async () => {
+		mockRestLogin.mockResolvedValue({ data: { userId: 'user-id', authToken: 'rest-token' } });
+		mockLogin.mockResolvedValue({ id: 'user-id', token: 'rest-token' });
+		const { useUserIdStore, accounts } = loadAccounts();
+
+		await accounts.callLoginMethod(credentials);
+
+		expect(mockRestLogin).toHaveBeenCalledWith('/v1/login', credentials);
+		expect(mockLogin).toHaveBeenCalledWith('login', { wait: true }, { resume: 'rest-token' });
+		expect(useUserIdStore.getState()).toBe('user-id');
+	});
+
+	it('rejects a refused login with the error the login form reads', async () => {
+		mockRestLogin.mockRejectedValue({ success: false, status: 'error', error: 'Unauthorized', message: 'Unauthorized' });
+		const { accounts } = loadAccounts();
+
+		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
+			error: 401,
+			reason: 'Unauthorized',
+			details: undefined,
+		});
+		expect(mockLogin).not.toHaveBeenCalled();
+	});
+
+	it('keeps the code and details of a second-factor challenge', async () => {
+		mockRestLogin.mockRejectedValue({ success: false, error: 'totp-required', message: 'TOTP Required', details: { method: 'totp' } });
+		const { accounts } = loadAccounts();
+
+		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
+			error: 'totp-required',
+			reason: 'TOTP Required',
+			details: { method: 'totp' },
+		});
+	});
+
+	it('shows the error of a failure whose body has no message', async () => {
+		mockRestLogin.mockRejectedValue({ success: false, error: 'Internal server error' });
+		const { accounts } = loadAccounts();
+
+		await expect(accounts.callLoginMethod(credentials)).rejects.toEqual({
+			error: 'Internal server error',
+			reason: 'Internal server error',
+			details: undefined,
+		});
+	});
+
+	it('rejects with a failure that never reached the server as it is', async () => {
+		const error = new TypeError('Failed to fetch');
+		mockRestLogin.mockRejectedValue(error);
+		const { accounts } = loadAccounts();
+
+		await expect(accounts.callLoginMethod(credentials)).rejects.toBe(error);
 	});
 });

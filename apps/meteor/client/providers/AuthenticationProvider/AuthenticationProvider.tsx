@@ -81,13 +81,13 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 					});
 			},
 			loginWithIframe: (token: string, callback) =>
-				callLoginMethod({ methodArguments: [{ iframe: true, token }] }).catch((error) => {
+				callLoginMethod({ iframe: true, token }).catch((error) => {
 					console.error(error);
 					callback?.(error);
 					throw error;
 				}),
 			loginWithTokenRoute: (token: string, callback) =>
-				callLoginMethod({ methodArguments: [{ token }] }).catch((error) => {
+				callLoginMethod({ token }).catch((error) => {
 					console.error(error);
 					callback?.(error);
 					throw error;

@@ -26,7 +26,7 @@ describe('loginWithPassword', () => {
 	])('sends %s as the user selector and the SHA-256 digest of the password', async (_, userDescriptor, user) => {
 		const error = await new Promise((resolve) => getLoginWithMethod('loginWithPassword')?.(userDescriptor, 'secret', resolve));
 
-		expect(mockCallLoginMethod).toHaveBeenCalledWith({ methodArguments: [{ user, password: sha256OfSecret }] });
+		expect(mockCallLoginMethod).toHaveBeenCalledWith({ user, password: sha256OfSecret });
 		expect(error).toBeUndefined();
 	});
 });
@@ -54,7 +54,7 @@ describe('loginWithPasswordAndTOTP', () => {
 
 		expect(callback).toHaveBeenCalledWith(error);
 		expect(mockCallLoginMethod).toHaveBeenCalledWith({
-			methodArguments: [{ totp: { login: { user: { username: 'alice' }, password: sha256OfSecret }, code: '123456' } }],
+			totp: { login: { user: { username: 'alice' }, password: sha256OfSecret }, code: '123456' },
 		});
 	});
 

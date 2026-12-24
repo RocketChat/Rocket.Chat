@@ -38,12 +38,8 @@ export const getConnectionStatus = (): ConnectionStatus => {
 
 // Deployments behind ddp-streamer only answer these over the socket; every other method goes through the
 // REST method bridge.
-const isSocketMethod = (method: string, args: unknown[]): boolean =>
-	method === 'logout' ||
-	method === 'setUserStatus' ||
-	method.startsWith('UserPresence:') ||
-	method.startsWith('stream-') ||
-	(method === 'login' && Boolean((args[0] as { resume?: string } | undefined)?.resume));
+const isSocketMethod = (method: string): boolean =>
+	method === 'logout' || method === 'setUserStatus' || method.startsWith('UserPresence:') || method.startsWith('stream-');
 
 const unwrapMethodResult = (message: string): unknown => {
 	const response = parseDDP(message) as { error?: unknown; result?: unknown };
@@ -55,7 +51,7 @@ const unwrapMethodResult = (message: string): unknown => {
 };
 
 const callOverREST = async (method: string, params: unknown[]): Promise<any> => {
-	const endpoint = !getUserId() || method === 'login' ? 'method.callAnon' : 'method.call';
+	const endpoint = !getUserId() ? 'method.callAnon' : 'method.call';
 
 	let body: { message?: unknown };
 	try {
@@ -82,7 +78,7 @@ let pendingMethods = 0;
 const callMethodOnce = async (method: string, args: unknown[]): Promise<any> => {
 	pendingMethods++;
 	try {
-		return await (isSocketMethod(method, args) ? getDdpSdk().client.callAsync(method, ...args) : callOverREST(method, args));
+		return await (isSocketMethod(method) ? getDdpSdk().client.callAsync(method, ...args) : callOverREST(method, args));
 	} finally {
 		pendingMethods--;
 	}
@@ -92,8 +88,7 @@ export const callMethod = async (method: string, ...args: unknown[]): Promise<an
 	try {
 		return await callMethodOnce(method, args);
 	} catch (error) {
-		// Methods guarded by a second factor retry with the code the user enters; login answers its own challenge.
-		if (method === 'login') throw error;
+		// Methods guarded by a second factor retry with the code the user enters.
 		return process2faAsyncReturn({
 			error,
 			onCode: (twoFactorCode, twoFactorMethod) => callMethodOnce(method, [...args, { twoFactorCode, twoFactorMethod }]),
