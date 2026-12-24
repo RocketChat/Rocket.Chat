@@ -128,4 +128,8 @@ export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 	): FindCursor<DocumentWithProjection<T, O>> {
 		return this.find<T, O>({ rid: { $in: rids } }, options);
 	}
+
+	expireById(fileId: IUpload['_id']): Promise<UpdateResult> {
+		return this.updateOne({ _id: fileId }, { $set: { expiresAt: new Date() } });
+	}
 }

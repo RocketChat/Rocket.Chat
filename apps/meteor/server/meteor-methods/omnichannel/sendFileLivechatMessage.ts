@@ -7,7 +7,7 @@ import type {
 	IMessage,
 	IUpload,
 } from '@rocket.chat/core-typings';
-import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, Uploads } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { ajv } from '@rocket.chat/rest-typings';
 
@@ -44,7 +44,7 @@ export const sendFileLivechatMessage = async ({
 
 	// The file is already stored, so a rejected message must not leave it behind.
 	if (!room) {
-		await FileUpload.getStore('Uploads').deleteById(file._id);
+		await Uploads.expireById(file._id);
 		return false;
 	}
 

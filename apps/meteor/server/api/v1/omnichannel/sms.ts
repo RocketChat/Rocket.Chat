@@ -9,7 +9,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { LivechatVisitors, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, LivechatDepartment, Uploads } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
 import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
@@ -222,8 +222,8 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 			try {
 				const uploadedFile = await getUploadFile(details, smsUrl);
 				// The guest's history may have been removed while the media was downloading.
-				if (rid && !(await LivechatRooms.findOneById(rid, { projection: { _id: 1 } }))) {
-					await FileUpload.getStore('Uploads').deleteById(uploadedFile._id);
+				if (rid && !(await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, token, { projection: { _id: 1 } }))) {
+					await Uploads.expireById(uploadedFile._id);
 					throw new Error('error-invalid-room');
 				}
 				file = {

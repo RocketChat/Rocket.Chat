@@ -39,4 +39,6 @@ export interface IUploadsModel extends IBaseUploadsModel<IUpload> {
 		rids: IRoom['_id'][],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+
+	expireById(fileId: IUpload['_id']): Promise<UpdateResult>;
 }

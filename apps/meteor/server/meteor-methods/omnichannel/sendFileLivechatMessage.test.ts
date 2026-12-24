@@ -4,8 +4,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-const removeUpload = sinon.stub();
-const getStore = sinon.stub().returns({ deleteById: removeUpload });
+const expireUpload = sinon.stub();
 const getVisitorByToken = sinon.stub();
 const findOneOpenByRoomIdAndVisitorToken = sinon.stub();
 const sendMessageLivechat = sinon.stub();
@@ -18,7 +17,6 @@ describe('sendFileLivechatMessage', () => {
 		mock.module('../../lib/media/file-upload', {
 			exports: {
 				FileUpload: {
-					getStore,
 					getPath: sinon.stub().returns('/file/url'),
 					resizeImagePreview: sinon.stub().resolves(undefined),
 				},
@@ -33,14 +31,14 @@ describe('sendFileLivechatMessage', () => {
 	before(() => {
 		mockModel('LivechatVisitors', { getVisitorByToken });
 		mockModel('LivechatRooms', { findOneOpenByRoomIdAndVisitorToken });
+		mockModel('Uploads', { expireById: expireUpload });
 	});
 
 	const file = { _id: 'upload-one', name: 'file.txt', type: 'text/plain', size: 3, _updatedAt: new Date() };
 
 	beforeEach(() => {
-		removeUpload.reset();
-		removeUpload.resolves();
-		getStore.resetHistory();
+		expireUpload.reset();
+		expireUpload.resolves();
 		getVisitorByToken.reset();
 		findOneOpenByRoomIdAndVisitorToken.reset();
 		sendMessageLivechat.reset();
@@ -55,34 +53,34 @@ describe('sendFileLivechatMessage', () => {
 		expect(findOneOpenByRoomIdAndVisitorToken.calledOnceWithExactly('room-one', 'visitor-token')).to.be.true;
 		expect(sendMessageLivechat.calledOnce).to.be.true;
 		expect(sendMessageLivechat.firstCall.args[0].message.file._id).to.equal('upload-one');
-		expect(removeUpload.notCalled).to.be.true;
+		expect(expireUpload.notCalled).to.be.true;
 	});
 
-	it('removes the stored upload when the guest history was removed after the file was stored', async () => {
+	it('expires the stored upload when the guest history was removed after the file was stored', async () => {
 		findOneOpenByRoomIdAndVisitorToken.resolves(null);
 
 		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.false;
 
-		expect(removeUpload.calledOnceWithExactly('upload-one')).to.be.true;
+		expect(expireUpload.calledOnceWithExactly('upload-one')).to.be.true;
 		expect(sendMessageLivechat.notCalled).to.be.true;
 	});
 
-	it('removes the stored upload when the visitor no longer exists', async () => {
+	it('expires the stored upload when the visitor no longer exists', async () => {
 		getVisitorByToken.resolves(null);
 
 		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.false;
 
 		expect(findOneOpenByRoomIdAndVisitorToken.notCalled).to.be.true;
-		expect(removeUpload.calledOnceWithExactly('upload-one')).to.be.true;
+		expect(expireUpload.calledOnceWithExactly('upload-one')).to.be.true;
 		expect(sendMessageLivechat.notCalled).to.be.true;
 	});
 
-	it('propagates a failure to remove the rejected upload', async () => {
+	it('propagates a failure to expire the rejected upload', async () => {
 		findOneOpenByRoomIdAndVisitorToken.resolves(null);
-		removeUpload.rejects(new Error('upload store unavailable'));
+		expireUpload.rejects(new Error('database unavailable'));
 
 		await expect(sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.rejectedWith(
-			'upload store unavailable',
+			'database unavailable',
 		);
 		expect(sendMessageLivechat.notCalled).to.be.true;
 	});

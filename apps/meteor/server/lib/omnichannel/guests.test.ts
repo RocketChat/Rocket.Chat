@@ -8,7 +8,7 @@ import sinon from 'sinon';
 const modelsMock = {
 	LivechatVisitors: { disableById: sinon.stub() },
 	LivechatInquiry: { findByVisitorIds: sinon.stub(), removeByIds: sinon.stub() },
-	LivechatRooms: { findByVisitorId: sinon.stub(), removeByVisitorId: sinon.stub() },
+	LivechatRooms: { findByVisitorId: sinon.stub(), closeOpenRoomsByVisitorId: sinon.stub(), removeByVisitorId: sinon.stub() },
 	Messages: { removeByRoomIds: sinon.stub() },
 	ReadReceipts: { removeByRoomIds: sinon.stub() },
 	ReadReceiptsArchive: { removeByRoomIds: sinon.stub() },
@@ -74,8 +74,12 @@ describe('removeGuest', () => {
 		modelsMock.LivechatInquiry.removeByIds.resolves();
 		modelsMock.LivechatRooms.findByVisitorId.reset();
 		modelsMock.LivechatRooms.findByVisitorId.callsFake(() => ({ toArray: async () => rooms }));
+		modelsMock.LivechatRooms.closeOpenRoomsByVisitorId.reset();
+		modelsMock.LivechatRooms.closeOpenRoomsByVisitorId.resolves();
 		modelsMock.LivechatRooms.removeByVisitorId.reset();
-		modelsMock.LivechatRooms.removeByVisitorId.resolves();
+		modelsMock.LivechatRooms.removeByVisitorId.callsFake(async () => {
+			rooms = [];
+		});
 		modelsMock.Messages.removeByRoomIds.reset();
 		modelsMock.Messages.removeByRoomIds.resolves();
 		modelsMock.ReadReceipts.removeByRoomIds.reset();
@@ -189,16 +193,44 @@ describe('removeGuest', () => {
 		expect(fileUploadMock.removeFilesByRoomId.calledOnceWithExactly('room-one')).to.be.true;
 	});
 
-	it('removes uploads that finished during cleanup once the rooms are gone', async () => {
+	it('removes uploads that finished during cleanup after closing the rooms and before deleting them', async () => {
 		rooms = [{ _id: 'room-one' }, { _id: 'room-two' }];
 		remainingUploads = [{ _id: 'late-upload-one' }, { _id: 'late-upload-two' }];
 
 		await removeGuest({ _id: 'visitor-id' });
 
 		expect(modelsMock.Uploads.findByRoomIds.calledOnceWithExactly(['room-one', 'room-two'], { projection: { _id: 1 } })).to.be.true;
-		expect(modelsMock.Uploads.findByRoomIds.calledAfter(modelsMock.LivechatRooms.removeByVisitorId)).to.be.true;
+		expect(modelsMock.LivechatRooms.closeOpenRoomsByVisitorId.calledOnceWithExactly('visitor-id', sinon.match.date)).to.be.true;
+		expect(modelsMock.Uploads.findByRoomIds.calledAfter(modelsMock.LivechatRooms.closeOpenRoomsByVisitorId)).to.be.true;
+		expect(modelsMock.LivechatRooms.removeByVisitorId.calledAfter(deleteUploadMock)).to.be.true;
 		expect(deleteUploadMock.getCalls().map(({ args }) => args[0])).to.deep.equal(['late-upload-one', 'late-upload-two']);
 		expect(modelsMock.LivechatVisitors.disableById.calledAfter(deleteUploadMock)).to.be.true;
+	});
+
+	it('deletes the remaining uploads on retry after the final sweep failed', async () => {
+		rooms = [{ _id: 'room-one' }];
+		remainingUploads = [{ _id: 'late-upload' }];
+		deleteUploadMock.onFirstCall().rejects(new Error('upload store unavailable'));
+
+		await expect(removeGuest({ _id: 'visitor-id' })).to.be.rejectedWith('upload store unavailable');
+		await removeGuest({ _id: 'visitor-id' });
+
+		expect(deleteUploadMock.getCalls().map(({ args }) => args[0])).to.deep.equal(['late-upload', 'late-upload']);
+		expect(modelsMock.LivechatRooms.removeByVisitorId.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+	});
+
+	it('finds the remaining uploads again on retry when listing them failed', async () => {
+		rooms = [{ _id: 'room-one' }];
+		remainingUploads = [{ _id: 'late-upload' }];
+		modelsMock.Uploads.findByRoomIds.onFirstCall().throws(new Error('cursor failed'));
+
+		await expect(removeGuest({ _id: 'visitor-id' })).to.be.rejectedWith('cursor failed');
+		expect(modelsMock.LivechatVisitors.disableById.notCalled).to.be.true;
+		await removeGuest({ _id: 'visitor-id' });
+
+		expect(deleteUploadMock.calledOnceWithExactly('late-upload')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
 	});
 
 	it('reports a failed final upload sweep and leaves the visitor enabled', async () => {
@@ -210,6 +242,7 @@ describe('removeGuest', () => {
 		await expect(removeGuest({ _id: 'visitor-id' })).to.be.rejectedWith(sweepError.message);
 
 		expect(deleteUploadMock.calledOnceWithExactly('late-upload')).to.be.true;
+		expect(modelsMock.LivechatRooms.removeByVisitorId.notCalled).to.be.true;
 		expect(modelsMock.LivechatInquiry.findByVisitorIds.notCalled).to.be.true;
 		expect(modelsMock.LivechatVisitors.disableById.notCalled).to.be.true;
 	});

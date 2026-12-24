@@ -127,10 +127,14 @@ async function cleanGuestHistory(_id: string) {
 		throwCleanupErrors(cleanupErrors, 'error-cleaning-guest-history');
 	}
 
-	await LivechatRooms.removeByVisitorId(_id);
 	if (roomIds.length) {
+		// A visitor upload to a closed room is rejected, so closing the rooms first leaves none behind after the sweep.
+		await LivechatRooms.closeOpenRoomsByVisitorId(_id, new Date());
 		await removeRemainingRoomUploads(roomIds);
 	}
+
+	// The rooms are what a retry uses to find the uploads left by a failed cleanup, so they go last.
+	await LivechatRooms.removeByVisitorId(_id);
 
 	const livechatInquiries = await LivechatInquiry.findByVisitorIds([_id]).toArray();
 	await LivechatInquiry.removeByIds(livechatInquiries.map(({ _id }) => _id));
@@ -171,7 +175,7 @@ async function removeGuestRoomFilesAndSubscriptions(roomIds: string[]) {
 }
 
 /**
- * Removes uploads still stored for the guest's deleted rooms, including those whose upload finished while cleanup was running.
+ * Removes uploads still stored for the guest's rooms, including those whose upload finished while cleanup was running.
  */
 async function removeRemainingRoomUploads(roomIds: string[]) {
 	const uploadStore = FileUpload.getStore('Uploads');

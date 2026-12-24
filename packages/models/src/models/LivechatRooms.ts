@@ -2388,6 +2388,16 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		return this.updateOne(query, update);
 	}
 
+	closeOpenRoomsByVisitorId(visitorId: string, closedAt: Date) {
+		const query: Filter<IOmnichannelRoom> = {
+			't': 'l',
+			'v._id': visitorId,
+			'open': true,
+		};
+
+		return this.updateMany(query, { $set: { closedAt }, $unset: { open: 1 } });
+	}
+
 	removeByVisitorId(_id: string) {
 		const query: Filter<IOmnichannelRoom> = {
 			't': 'l',
