@@ -80,7 +80,10 @@ export class AppUploadBridge extends UploadBridge {
 		const uploadedFile = await fileStore.insert(getUploadDetails(details), buffer);
 		this.orch.debugLog(`The App ${appId} has created an upload`, uploadedFile);
 		if (details.visitorToken) {
-			await sendFileLivechatMessage({ roomId: details.rid, visitorToken: details.visitorToken, file: uploadedFile });
+			const message = await sendFileLivechatMessage({ roomId: details.rid, visitorToken: details.visitorToken, file: uploadedFile });
+			if (!message) {
+				throw new Error(`Livechat room "${details.rid}" is no longer open for this visitor`);
+			}
 		} else {
 			await sendFileMessage(details.userId, {
 				roomId: details.rid,
