@@ -222,6 +222,11 @@ export class BusinessHourManager {
 			await Promise.all(jobs.map(({ name, schedule, callback }) => this.cronJobs.add(name, schedule, callback)));
 			await this.removeCronJobs(jobs.map(({ name }) => name));
 
+			if (!settings.get('Livechat_enable_business_hours')) {
+				await this.removeCronJobs();
+				return;
+			}
+
 			const current = await this.findWorkHoursCronJobs();
 			if (haveSameNames(current, jobs)) {
 				return;

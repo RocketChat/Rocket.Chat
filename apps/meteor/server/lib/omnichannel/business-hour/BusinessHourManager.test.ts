@@ -270,7 +270,7 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 		client = await MongoClient.connect(replSet.getUri());
 		db = client.db('business_hour_manager_test');
 
-		mock.module('../../../settings', { exports: {} });
+		mock.module('../../../settings', { exports: { settings: { get: () => true } } });
 		({ BusinessHourManager } = await import('./BusinessHourManager'));
 	});
 
