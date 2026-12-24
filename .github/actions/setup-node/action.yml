@@ -64,12 +64,12 @@ runs:
     - name: yarn install
       if: inputs.install && inputs.type == 'development'
       shell: bash
-      run: YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn
+      run: npm_config_nodedir="$(node -p 'path.resolve(process.execPath, "../..")')" YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn
 
     - name: yarn install production
       if: inputs.install && inputs.type == 'production'
       shell: bash
-      run: YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn workspaces focus --all --production
+      run: npm_config_nodedir="$(node -p 'path.resolve(process.execPath, "../..")')" YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn workspaces focus --all --production
 
     - name: restore yarn config file
       if: inputs.install
