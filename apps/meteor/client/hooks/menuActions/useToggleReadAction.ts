@@ -36,7 +36,7 @@ export const useToggleReadAction = ({ rid, isUnread, subscription }: ToggleReadA
 				return;
 			}
 
-			LegacyRoomManager.close(subscription.t + subscription.name);
+			LegacyRoomManager.closeByRid(rid);
 
 			router.navigate('/home');
 

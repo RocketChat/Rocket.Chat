@@ -24,6 +24,7 @@ export { UserContext, type UserContextValue, type Fields, type FindOptions } fro
 export { UserCardContext, type UserCardContextValue } from './UserCardContext';
 export { UserPresenceContext, type UserPresenceContextValue } from './UserPresenceContext';
 export { DeviceContext, type Device, type DeviceContextValue } from './DeviceContext';
+export { E2EEContext, type E2EEContextValue, type E2EERoom, type E2EEState, type E2ERoomState } from './E2EEContext';
 export {
 	E2EESearchContext,
 	type E2EESearchContextValue,
@@ -123,6 +124,7 @@ export { useIsDeviceManagementEnabled } from './hooks/useIsDeviceManagementEnabl
 export { useSetOutputMediaDevice } from './hooks/useSetOutputMediaDevice';
 export { useSetInputMediaDevice } from './hooks/useSetInputMediaDevice';
 export { useAccountsCustomFields } from './hooks/useAccountsCustomFields';
+export { useE2EE } from './hooks/useE2EE';
 export { useE2EESearchActions } from './hooks/useE2EESearchActions';
 export { useE2EESearchIndex } from './hooks/useE2EESearchIndex';
 export { useE2EESearchIndexVersion } from './hooks/useE2EESearchIndexVersion';

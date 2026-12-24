@@ -1,7 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom, createFakeSubscription } from '../../../../../../../tests/mocks/data';
+import { LegacyRoomManager } from '../../../../../../lib/LegacyRoomManager';
 import { useRoomLeave } from './useRoomLeave';
 
 const mockRoom = createFakeRoom({ _id: 'room1', t: 'c', name: 'room1', fname: 'Room 1' });
@@ -9,7 +11,7 @@ const mockSubscription = createFakeSubscription({ name: 'room1', t: 'c', disable
 
 jest.mock('../../../../../../../client/lib/LegacyRoomManager', () => ({
 	LegacyRoomManager: {
-		close: jest.fn(),
+		closeByRid: jest.fn(),
 	},
 }));
 
@@ -36,4 +38,20 @@ it('should return null if user does not have subscription', () => {
 
 	const { result } = renderHook(() => useRoomLeave(mockRoom), { wrapper });
 	expect(result.current).toBeNull();
+});
+
+it('should close a direct message, which has no name of its own, after leaving it', async () => {
+	const room = createFakeRoom({ _id: 'dm-id', t: 'd', name: undefined });
+	const { result } = renderHook(() => useRoomLeave(room), {
+		wrapper: mockAppRoot()
+			.withPermission('leave-p')
+			.withSubscription({ ...mockSubscription, t: 'd', rid: 'dm-id' })
+			.withEndpoint('POST', '/v1/im.leave', () => null as any)
+			.build(),
+	});
+
+	act(() => result.current?.());
+	await userEvent.click(screen.getByRole('button', { name: 'Leave_room' }));
+
+	await waitFor(() => expect(LegacyRoomManager.closeByRid).toHaveBeenCalledWith('dm-id'));
 });

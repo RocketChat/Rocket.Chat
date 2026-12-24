@@ -57,6 +57,15 @@ function close(typeName: string) {
 	}
 }
 
+/** Closes a room whatever reference it was opened with: a direct message is opened by its id, a channel by its name. */
+function closeByRid(rid: IRoom['_id']) {
+	for (const openedRoom of Object.values(openedRooms)) {
+		if (openedRoom.rid === rid) {
+			close(openedRoom.typeName);
+		}
+	}
+}
+
 function closeOlderRooms() {
 	if (Object.keys(openedRooms).length <= maxRoomsOpen) {
 		return;
@@ -321,6 +330,8 @@ export const LegacyRoomManager = {
 	getOpenedRoomByRid,
 
 	close,
+
+	closeByRid,
 
 	closeAllRooms,
 
