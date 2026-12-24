@@ -28,10 +28,16 @@ export const configureLdapEnterprise = async (): Promise<void> => {
 					return;
 				}
 
-				const settingValue = settings.get<string>(intervalSetting);
+				const toCron = (interval: unknown): string | undefined => {
+					if (typeof interval !== 'string') {
+						return undefined;
+					}
+					return ldapIntervalValuesToCronMap[interval] ?? (isValidCron(interval) ? interval : undefined);
+				};
 				const schedule =
-					ldapIntervalValuesToCronMap[settingValue] ??
-					(isValidCron(settingValue) ? settingValue : ((await Settings.findOneById(intervalSetting))?.packageValue as string));
+					toCron(settings.get<string>(intervalSetting)) ??
+					toCron((await Settings.findOneById(intervalSetting))?.packageValue) ??
+					ldapIntervalValuesToCronMap.every_24_hours;
 				if (schedule) {
 					if (schedule !== lastSchedule && (await cronJobs.has(jobName))) {
 						await cronJobs.remove(jobName);
