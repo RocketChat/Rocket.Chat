@@ -37,7 +37,7 @@ const UsersTableRow = ({
 					}
 					subtitle={name && `@${username}`}
 				>
-					{bio && <MarkdownText variant='inline' fontScale='p2' color='hint' withTruncatedText content={bio} />}
+					{bio && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={bio} />}
 				</IdentityCell>
 			</GenericTableCell>
 			{mediaQuery && canViewFullOtherUserInfo && <GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>}
