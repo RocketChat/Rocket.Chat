@@ -17,14 +17,20 @@ export type AuthLoginResponse = {
 	data: { userId: string; authToken: string; me: IMeApiUser };
 };
 
+export type AuthLogoutResponse = {
+	success: true;
+	status: 'success';
+	data: { message: string };
+};
+
 export type AuthEndpoints = {
 	'/v1/login': {
 		POST: (params: LoginRequest) => AuthLoginResponse;
 	};
 
 	'/v1/logout': {
-		POST: (params?: never) => void;
-		GET: (params?: never) => void;
+		POST: (params?: never) => AuthLogoutResponse;
+		GET: (params?: never) => AuthLogoutResponse;
 	};
 };
 

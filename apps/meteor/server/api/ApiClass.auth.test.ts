@@ -81,13 +81,18 @@ describe('APIClass login and logout', () => {
 	});
 
 	(['post', 'get'] as const).forEach((method) => {
-		it(`invalidates the session and keeps the empty ${method} logout response`, async () => {
+		it(`invalidates the session and returns the JSON ${method} logout response`, async () => {
 			logoutSession.resetHistory();
 			const token = `${method}-session-token`;
 			const response = await request(app)[method]('/auth-test/logout').set('x-auth-token', token).expect(200);
-			expect(response.text).to.equal('');
+			expect(response.body).to.deep.equal({
+				success: true,
+				status: 'success',
+				data: { message: "You've been logged out!" },
+			});
 			const operation = api.router.typedRoutes['/auth-test/logout'][method];
-			expect(operation.responses[200]).to.not.have.property('content');
+			expect(operation.responses[200]).to.have.property('content');
+			expect(operation.responses[200].content).to.have.property('application/json');
 			expect(Boolean(operation.deprecated)).to.equal(method === 'get');
 			expect(logoutSession.calledOnceWithExactly({ userId: user._id, loginToken: hashLoginToken(token) })).to.be.true;
 		});
