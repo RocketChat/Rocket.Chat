@@ -281,6 +281,15 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	setAsDeletedByIdsAndUser(_ids: string[], user: IMessage['u']): Promise<Document | UpdateResult>;
 	setHiddenById(_id: string, hidden: boolean): Promise<UpdateResult>;
 	setHiddenByIds(_ids: string[], hidden: boolean): Promise<Document | UpdateResult>;
+	findPinNoticesByRoomIdAndPinnedMessageId<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		rid: string,
+		pinnedMessageId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	clearPinNoticesAttachmentsByRoomIdAndPinnedMessageId(rid: string, pinnedMessageId: string): Promise<UpdateResult>;
 	setPinnedByIdAndUserId(
 		_id: string,
 		pinnedBy: Pick<IUser, '_id' | 'username'> | undefined,

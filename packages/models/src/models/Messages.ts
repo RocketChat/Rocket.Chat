@@ -1150,6 +1150,25 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.updateMany(query, update);
 	}
 
+	private pinNoticesQuery(rid: string, pinnedMessageId: string): Filter<IMessage> {
+		return {
+			rid,
+			't': { $in: ['message_pinned', 'message_pinned_e2e'] },
+			'attachments.id': pinnedMessageId,
+		};
+	}
+
+	findPinNoticesByRoomIdAndPinnedMessageId<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(rid: string, pinnedMessageId: string, options?: O): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(this.pinNoticesQuery(rid, pinnedMessageId), options);
+	}
+
+	clearPinNoticesAttachmentsByRoomIdAndPinnedMessageId(rid: string, pinnedMessageId: string): Promise<UpdateResult> {
+		return this.updateMany(this.pinNoticesQuery(rid, pinnedMessageId), { $set: { attachments: [] } });
+	}
+
 	setAsDeletedByIdAndUser(_id: string, user: IMessage['u']): Promise<UpdateResult> {
 		const query = { _id };
 
