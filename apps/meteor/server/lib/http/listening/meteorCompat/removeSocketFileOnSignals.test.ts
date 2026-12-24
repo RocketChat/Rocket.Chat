@@ -6,13 +6,22 @@ import { expect } from 'chai';
 import { removeSocketFileOnSignals } from './removeSocketFileOnSignals';
 
 describe('removeSocketFileOnSignals', () => {
-	for (const signal of ['SIGINT', 'SIGTERM']) {
-		it(`removes the socket file on ${signal}`, () => {
+	for (const [signal, exitCode] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
+		it(`removes the socket file before exiting on ${signal}`, async () => {
 			const removeSocketFile = mock.fn();
 			const processEvents = new EventEmitter();
-			removeSocketFileOnSignals(removeSocketFile, processEvents);
+			const exit = mock.fn((code: number) => {
+				expect(removeSocketFile.mock.callCount()).to.equal(1);
+				expect(code).to.equal(exitCode);
+			});
+			removeSocketFileOnSignals(removeSocketFile, processEvents, exit);
+			const logSignal = mock.fn();
+			processEvents.on(signal, logSignal);
 			processEvents.emit(signal);
-			expect(removeSocketFile.mock.callCount()).to.equal(1);
+			expect(logSignal.mock.callCount()).to.equal(1);
+			expect(exit.mock.callCount()).to.equal(0);
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			expect(exit.mock.callCount()).to.equal(1);
 		});
 	}
 
