@@ -6,7 +6,7 @@ import { isTruthy } from '@rocket.chat/tools';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import sampleSize from 'lodash/sampleSize';
 
-import type { E2EDependencies } from './E2EDependencies';
+import type { E2EDependencies, E2EStorage, E2EStorageKey } from './E2EDependencies';
 import type { E2EEState } from './E2EEState';
 import { createLogger } from './logger';
 import { E2ERoom } from './rocketchat.e2e.room';
@@ -379,17 +379,35 @@ export class E2ESession extends Emitter {
 		});
 	}
 
-	getStoredKeys(): KeyPair {
-		return {
-			public_key: this.dependencies.storage.get('publicKey'),
-			private_key: this.dependencies.storage.get('privateKey'),
-		};
+	private storageQueue: Promise<unknown> = Promise.resolve();
+
+	/** Runs one storage operation at a time, so that a write in progress never lands after the removal of a logout. */
+	private withStorage<T>(operation: (storage: E2EStorage) => Promise<T>): Promise<T> {
+		const result = this.storageQueue.then(() => operation(this.dependencies.storage));
+		this.storageQueue = result.catch(() => undefined);
+		return result;
 	}
 
-	private clearStorage(): void {
-		this.dependencies.storage.remove('publicKey');
-		this.dependencies.storage.remove('privateKey');
-		this.dependencies.storage.remove('randomPassword');
+	/** Stores nothing when the session of `generation` ended. */
+	private store(key: E2EStorageKey, value: string, generation: number): Promise<void> {
+		return this.withStorage(async (storage) => {
+			if (!this.isStale(generation)) {
+				await storage.set(key, value);
+			}
+		});
+	}
+
+	private async clearStorage(): Promise<void> {
+		await Promise.all(
+			(['publicKey', 'privateKey', 'randomPassword'] as const).map((key) => this.withStorage((storage) => storage.remove(key))),
+		);
+	}
+
+	async getStoredKeys(): Promise<KeyPair> {
+		return this.withStorage(async (storage) => ({
+			public_key: await storage.get('publicKey'),
+			private_key: await storage.get('privateKey'),
+		}));
 	}
 
 	initiateHandshake() {
@@ -397,13 +415,16 @@ export class E2ESession extends Emitter {
 	}
 
 	/** The generated password that the user still has to save. */
-	getPasswordToSave(): string | null {
-		return this.dependencies.storage.get('randomPassword');
+	getPasswordToSave(): Promise<string | null> {
+		return this.withStorage((storage) => storage.get('randomPassword'));
 	}
 
-	confirmPasswordSaved(): void {
-		this.dependencies.storage.remove('randomPassword');
-		this.setState('READY');
+	async confirmPasswordSaved(): Promise<void> {
+		const generation = this.startGeneration;
+		await this.withStorage((storage) => storage.remove('randomPassword'));
+		if (!this.isStale(generation)) {
+			this.setState('READY');
+		}
 	}
 
 	/**
@@ -442,7 +463,10 @@ export class E2ESession extends Emitter {
 			return;
 		}
 
-		const keys = this.loadStoredKeys();
+		const keys = await this.failingAsError(generation, () => this.loadStoredKeys());
+		if (this.isStale(generation)) {
+			return;
+		}
 
 		if (this.db_private_key && !keys.private_key) {
 			this.setState('ENTER_PASSWORD');
@@ -452,13 +476,13 @@ export class E2ESession extends Emitter {
 		await this.finishStart(keys, generation);
 	}
 
-	/** Drops stored keys that are not the pair the server has: they belong to another account or were replaced. */
-	private loadStoredKeys(): KeyPair {
-		const { private_key } = this.getStoredKeys();
+	/** Drops stored keys that are not this account's: the logout of another user can have failed to remove them. */
+	private async loadStoredKeys(): Promise<KeyPair> {
+		const { private_key } = await this.getStoredKeys();
 		if (private_key && this.db_public_key && isKeyPair(private_key, this.db_public_key)) {
 			return { public_key: this.db_public_key, private_key };
 		}
-		this.clearStorage();
+		await this.clearStorage();
 		return { public_key: null, private_key: null };
 	}
 
@@ -542,7 +566,7 @@ export class E2ESession extends Emitter {
 
 		// Room keys are shared once READY, so the server must have the public key they are encrypted for.
 		if (!this.db_public_key || !this.db_private_key) {
-			const keys = this.getStoredKeys();
+			const keys = await this.getStoredKeys();
 			const password = await this.createRandomPassword(generation);
 			if (this.isStale(generation)) {
 				return;
@@ -555,7 +579,8 @@ export class E2ESession extends Emitter {
 
 		this.setState('READY');
 
-		if (this.getPasswordToSave()) {
+		const passwordToSave = await this.getPasswordToSave();
+		if (passwordToSave && !this.isStale(generation)) {
 			this.setState('SAVE_PASSWORD');
 		}
 	}
@@ -569,8 +594,8 @@ export class E2ESession extends Emitter {
 		span.info(this.state);
 		this.startGeneration++;
 
-		// Every E2EE item in storage belongs to this user. The next user on this browser must not read any of them.
-		this.clearStorage();
+		// Every E2EE item in storage belongs to this user. The next user on this device must not read any of them.
+		const cleared = this.clearStorage();
 		this.instancesByRoomId = {};
 		this.privateKey = undefined;
 		this.publicKey = undefined;
@@ -584,13 +609,16 @@ export class E2ESession extends Emitter {
 		this.pendingSubscriptionKeysRequest = undefined;
 		this.pendingUnlock = undefined;
 		this.setState('DISABLED');
+		await cleared;
 	}
 
 	async changePassword(newPassword: string): Promise<void> {
-		await this.persistKeys(this.getStoredKeys(), newPassword, this.startGeneration, { force: true });
+		const generation = this.startGeneration;
+		const keys = await this.getStoredKeys();
+		await this.persistKeys(keys, newPassword, generation, { force: true });
 
-		if (this.dependencies.storage.get('randomPassword')) {
-			this.dependencies.storage.set('randomPassword', newPassword);
+		if (await this.getPasswordToSave()) {
+			await this.store('randomPassword', newPassword, generation);
 		}
 	}
 
@@ -630,8 +658,8 @@ export class E2ESession extends Emitter {
 		if (this.isStale(generation)) {
 			return;
 		}
-		this.dependencies.storage.set('publicKey', public_key);
 		this.publicKey = public_key;
+		await this.store('publicKey', public_key, generation);
 
 		try {
 			const privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
@@ -640,7 +668,7 @@ export class E2ESession extends Emitter {
 			}
 			this.privateKey = privateKey;
 
-			this.dependencies.storage.set('privateKey', private_key);
+			await this.store('privateKey', private_key, generation);
 		} catch (error) {
 			if (this.isStale(generation)) {
 				return;
@@ -681,7 +709,7 @@ export class E2ESession extends Emitter {
 			}
 
 			this.publicKey = JSON.stringify(publicKey);
-			this.dependencies.storage.set('publicKey', JSON.stringify(publicKey));
+			await this.store('publicKey', this.publicKey, generation);
 		} catch (error) {
 			if (this.isStale(generation)) {
 				return;
@@ -697,7 +725,7 @@ export class E2ESession extends Emitter {
 				return;
 			}
 
-			this.dependencies.storage.set('privateKey', JSON.stringify(privateKey));
+			await this.store('privateKey', JSON.stringify(privateKey), generation);
 		} catch (error) {
 			if (this.isStale(generation)) {
 				return;
@@ -734,9 +762,7 @@ export class E2ESession extends Emitter {
 
 	async createRandomPassword(generation = this.startGeneration): Promise<string> {
 		const randomPassword = await generatePassphrase();
-		if (!this.isStale(generation)) {
-			this.dependencies.storage.set('randomPassword', randomPassword);
-		}
+		await this.store('randomPassword', randomPassword, generation);
 		return randomPassword;
 	}
 
