@@ -6,6 +6,7 @@ import { ILivechatPrioritySchema } from '../ILivechatPriority';
 import type { ILivechatVisitor } from '../ILivechatVisitor';
 import { IOmnichannelServiceLevelAgreementsSchema } from '../IOmnichannelServiceLevelAgreements';
 import { IRocketChatRecordSchema } from '../IRocketChatRecord';
+import { ISecurityLabelSchema } from '../ISecurityLabel';
 import { IUserSchema, type IUser } from '../IUser';
 import { TimestampSchema } from '../utils';
 import { FilePropSchema } from './MessageAttachment/Files/FileProp';
@@ -294,6 +295,8 @@ export const IMessageSchema = z.object({
 	customFields: z.record(z.string(), z.any()).optional(),
 
 	content: EncryptedContentSchema.optional(),
+
+	securityLabel: ISecurityLabelSchema.optional(),
 
 	// Read receipts migration flag
 	receiptsArchived: z.boolean().optional(),

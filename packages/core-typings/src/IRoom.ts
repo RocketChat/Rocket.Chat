@@ -7,6 +7,7 @@ import type { ILivechatVisitor } from './ILivechatVisitor';
 import { IMessageSchema, MessageTypesValuesSchema, type IMessage } from './IMessage';
 import type { IOmnichannelServiceLevelAgreements } from './IOmnichannelServiceLevelAgreements';
 import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { ISecurityClearanceSchema, ISecurityLabelSchema } from './ISecurityLabel';
 import { IUserSchema, type IUser } from './IUser';
 import { RoomTypeSchema } from './RoomType';
 import { TimestampSchema, type Branded } from './utils';
@@ -43,6 +44,9 @@ export const IRoomSchema = z.object({
 	encrypted: z.boolean().optional(),
 	// The existence of an abac attribute definition indicates that ABAC is enabled for the room
 	abacAttributes: z.array(IAbacAttributeDefinitionSchema).optional(),
+	// The labels the room may carry; its presence puts the room under data-centric security
+	securityClearance: ISecurityClearanceSchema.optional(),
+	defaultSecurityLabel: ISecurityLabelSchema.pick({ policyId: true, classification: true, categories: true }).optional(),
 	topic: z.string().optional(),
 
 	reactWhenReadOnly: z.boolean().optional(),

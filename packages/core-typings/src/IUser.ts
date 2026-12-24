@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { IAbacAttributeDefinitionSchema } from './IAbacAttribute';
 import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { ISecurityClearanceSchema } from './ISecurityLabel';
 import { PresenceSourceSchema, UserStatusSchema } from './UserStatus';
 import type { Serialized } from './utils';
 import { TimestampSchema } from './utils';
@@ -382,6 +383,8 @@ export const IUserSchema = IRocketChatRecordSchema.extend({
 	inactiveReason: z.enum(['deactivated', 'pending_approval', 'idle_too_long']).optional(),
 	providerId: z.string().optional(),
 	abacAttributes: z.array(IAbacAttributeDefinitionSchema).optional(),
+	// One clearance per security policy the user is cleared under
+	securityClearances: z.array(ISecurityClearanceSchema).optional(),
 });
 
 export type IUser = z.infer<typeof IUserSchema>;
