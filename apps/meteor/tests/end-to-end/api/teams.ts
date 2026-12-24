@@ -639,6 +639,31 @@ describe('/teams.addMembers', () => {
 			.then(() => done())
 			.catch(done);
 	});
+
+	it('should add the other members and skip a user banned from the team', async () => {
+		await addMembers(credentials, testTeam.name, [testUser._id]);
+		await request.post(api('rooms.banUser')).set(credentials).send({ roomId: testTeam.roomId, userId: testUser._id }).expect(200);
+
+		await request
+			.post(api('teams.addMembers'))
+			.set(credentials)
+			.send({
+				teamName: testTeam.name,
+				members: [
+					{ userId: testUser._id, roles: ['owner'] },
+					{ userId: testUser2._id, roles: ['member'] },
+				],
+			})
+			.expect(200);
+
+		const { body: team } = await request.get(api('teams.members')).set(credentials).query({ teamName: testTeam.name }).expect(200);
+		const memberIds = (team.members as ITeamMemberInfo[]).map(({ user }) => user._id);
+		expect(memberIds).to.include(testUser2._id);
+		expect(memberIds).to.not.include(testUser._id);
+
+		const { body: room } = await request.get(api('rooms.bannedUsers')).set(credentials).query({ roomId: testTeam.roomId }).expect(200);
+		expect(room.bannedUsers.map(({ _id }: IUser) => _id)).to.deep.equal([testUser._id]);
+	});
 });
 
 describe('/teams.members', () => {

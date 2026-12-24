@@ -24,13 +24,21 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { findOneById: sinon.stub(), insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
 
-const TeamMember = { insertMany: sinon.stub() };
+const TeamMember = {
+	insertMany: sinon.stub(),
+	updateRolesByTeamIdAndUserId: sinon.stub(),
+	deleteByUserIdAndTeamId: sinon.stub(),
+};
+
+const Subscriptions = { findOneBannedSubscription: sinon.stub(), addRolesByUserId: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
 const addUserToRoom = sinon.stub();
+
+const removeUserFromRoom = sinon.stub();
 
 const filterDefaultChannelsForUser = sinon.stub();
 
@@ -84,7 +92,7 @@ describe('Team service', () => {
 		});
 		mock.module('../../lib/rooms/removeUserFromRoom', {
 			exports: {
-				removeUserFromRoom: sinon.stub(),
+				removeUserFromRoom,
 			},
 		});
 		mock.module('../../lib/notifyListener', {
@@ -110,6 +118,7 @@ describe('Team service', () => {
 		mockModel('Rooms', Rooms);
 		mockModel('Users', Users);
 		mockModel('TeamMember', TeamMember);
+		mockModel('Subscriptions', Subscriptions);
 	});
 
 	beforeEach(() => {
@@ -201,6 +210,59 @@ describe('Team service', () => {
 
 		expect(addUserToRoom.callCount).to.equal(1);
 		expect(addUserToRoom.firstCall.args[0]).to.equal('allowed-room');
+	});
+
+	describe('addMembers', () => {
+		beforeEach(() => {
+			Users.findOneById.resolves({ _id: 'user-1', username: 'user-1' });
+			Team.findOneById.resolves({ roomId: 'main-room' });
+			Subscriptions.findOneBannedSubscription.reset();
+			Subscriptions.addRolesByUserId.reset();
+			Subscriptions.addRolesByUserId.resolves({ matchedCount: 1 });
+			TeamMember.updateRolesByTeamIdAndUserId.resolves({ matchedCount: 1 });
+		});
+
+		it('should not add or give roles to a user banned from the main room', async () => {
+			Subscriptions.findOneBannedSubscription.withArgs('main-room', 'user-1').resolves({ _id: 'sub-1', status: 'BANNED' });
+
+			await service.addMembers('admin', 'team-id', [{ userId: 'user-1', roles: ['owner'] }]);
+
+			expect(addUserToRoom.called).to.be.false;
+			expect(Subscriptions.addRolesByUserId.called).to.be.false;
+		});
+
+		it('should give the roles when federation handles the addition to the main room', async () => {
+			addUserToRoom.resolves(undefined);
+
+			await service.addMembers('admin', 'team-id', [{ userId: 'user-1', roles: ['owner'] }]);
+
+			expect(Subscriptions.addRolesByUserId.firstCall.args).to.deep.equal(['user-1', ['owner'], 'main-room']);
+		});
+	});
+
+	describe('removeMemberFromTeams', () => {
+		beforeEach(() => {
+			Users.findOneById.resolves({ _id: 'user-1', username: 'user-1' });
+			Team.findOneById.resolves({ _id: 'team-id', roomId: 'main-room' });
+			Subscriptions.findOneBannedSubscription.reset();
+			TeamMember.deleteByUserIdAndTeamId.reset();
+			removeUserFromRoom.reset();
+		});
+
+		it('should remove the team membership of a user banned from the main room', async () => {
+			Subscriptions.findOneBannedSubscription.withArgs('main-room', 'user-1').resolves({ _id: 'sub-1', status: 'BANNED' });
+
+			await service.removeMemberFromTeams('user-1', ['team-id']);
+
+			expect(TeamMember.deleteByUserIdAndTeamId.firstCall.args).to.deep.equal(['user-1', 'team-id']);
+		});
+
+		it('should leave the team membership to the main room removal when the user is not banned', async () => {
+			await service.removeMemberFromTeams('user-1', ['team-id']);
+
+			expect(removeUserFromRoom.firstCall.args[0]).to.equal('main-room');
+			expect(TeamMember.deleteByUserIdAndTeamId.called).to.be.false;
+		});
 	});
 
 	it('should filter the default rooms without refreshing the member attributes or auditing the grant', async () => {

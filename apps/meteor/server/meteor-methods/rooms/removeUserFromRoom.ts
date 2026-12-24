@@ -50,6 +50,12 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 		});
 	}
 
+	if (await Subscriptions.findOneBannedSubscription(data.rid, removedUser._id)) {
+		throw new ClientSafeError('error-user-is-banned', 'User is banned from this room', {
+			method: 'removeUserFromRoom',
+		});
+	}
+
 	await Room.beforeUserRemoved(room);
 
 	if (!canKickAnyUser) {
