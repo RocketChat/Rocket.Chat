@@ -266,6 +266,13 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		return this.findOne<T>(query, projection && { projection });
 	}
 
+	findOneEnabledAndNotArchivedById<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(_id: ILivechatDepartment['_id'], options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ _id, enabled: true, archived: { $ne: true } }, options);
+	}
+
 	findEnabledWithAgentsAndBusinessUnit<T extends Document = ILivechatDepartment>(
 		_: any,
 		projection?: FindOptions<T>['projection'],
