@@ -1,4 +1,4 @@
-import { Rsa } from '@rocket.chat/ddp-client/e2ee';
+import { E2ERoom, Rsa } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { waitFor } from '@testing-library/react';
 
@@ -18,7 +18,6 @@ import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
 import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
-import { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

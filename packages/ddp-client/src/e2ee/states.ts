@@ -1,3 +1,5 @@
+export type E2EEState = 'NOT_STARTED' | 'DISABLED' | 'LOADING_KEYS' | 'READY' | 'SAVE_PASSWORD' | 'ENTER_PASSWORD' | 'ERROR';
+
 export type E2ERoomState =
 	| 'NOT_STARTED'
 	| 'DISABLED'

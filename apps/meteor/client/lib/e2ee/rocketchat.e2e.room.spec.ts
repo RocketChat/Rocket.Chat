@@ -1,4 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 import { waitFor } from '@testing-library/react';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
@@ -6,7 +7,6 @@ import { Messages, Rooms, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
 import { e2e } from './rocketchat.e2e';
-import { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('../../../client/lib/SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(), get: jest.fn() } },

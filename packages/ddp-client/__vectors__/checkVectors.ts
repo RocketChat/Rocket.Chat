@@ -3,7 +3,19 @@ import vectors from './vectors.json';
 type CryptoProvider = import('../src/e2ee').CryptoProvider;
 type Entry = typeof import('../src/e2ee');
 // The built entry declares its own classes, whose private fields make them different types from the source's.
-type E2EE = Omit<Entry, 'Keychain' | 'RoomCipher'> & {
+type E2EE = Pick<
+	Entry,
+	| 'Aes'
+	| 'Rsa'
+	| 'Binary'
+	| 'PrefixedBase64'
+	| 'decodeEncryptedContent'
+	| 'decryptFile'
+	| 'encryptAESCTR'
+	| 'encryptFile'
+	| 'generatePassphrase'
+	| 'sha256HashFromArrayBuffer'
+> & {
 	RoomCipher: new (
 		options: ConstructorParameters<Entry['RoomCipher']>[0],
 	) => Pick<InstanceType<Entry['RoomCipher']>, 'createKey' | 'decrypt' | 'encrypt' | 'importKey' | 'importOldKeys' | 'wrapKeyFor'>;

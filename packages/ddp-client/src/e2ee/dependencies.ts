@@ -1,24 +1,32 @@
 import type { RestClientInterface } from '@rocket.chat/api-client';
-import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
-import type { DecryptFailure } from '@rocket.chat/ddp-client/e2ee';
-import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
+import type { IE2EEMessage, IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
+
+import type { E2ELogger } from './logger';
+import type { DecryptFailure } from './roomCipher';
+
+/** A subscription together with the last message of its room, which the client shows in the room list. */
+export type E2ESubscription = ISubscription & Pick<IRoom, 'lastMessage'>;
 
 export type E2EStorageKey = 'publicKey' | 'privateKey' | 'randomPassword';
 
-/** Keeps the keys of the logged in user on the device. */
+/**
+ * Keeps the keys of the logged in user on the device. `privateKey` and `randomPassword` are secrets in clear text, so the
+ * storage has to be private to the app.
+ */
 export type E2EStorage = {
 	get(key: E2EStorageKey): Promise<string | null>;
 	set(key: E2EStorageKey, value: string): Promise<void>;
 	remove(key: E2EStorageKey): Promise<void>;
 };
 
-/** The rooms, subscriptions and messages that the client holds. */
+/** The rooms, subscriptions and messages that the client holds. A client without a store can use `E2EMemoryRecords`. */
 export type E2ERecords = {
 	getRoom(rid: IRoom['_id']): IRoom | undefined;
 	filterRooms(predicate: (room: IRoom) => boolean): IRoom[];
 	onRoomsChange(callback: () => void): () => void;
-	getSubscription(rid: IRoom['_id']): SubscriptionWithRoom | undefined;
-	filterSubscriptions(predicate: (subscription: SubscriptionWithRoom) => boolean): SubscriptionWithRoom[];
+	getSubscription(rid: IRoom['_id']): E2ESubscription | undefined;
+	filterSubscriptions(predicate: (subscription: E2ESubscription) => boolean): E2ESubscription[];
+	/** Has to run also after a change of the room's `encrypted` or `e2eKeyId`. */
 	onSubscriptionsChange(callback: () => void): () => void;
 	/** `update` gets the last message now in the subscription, and returns it unchanged to keep it. */
 	updateLastMessage(rid: IRoom['_id'], update: (current: IMessage) => IMessage): void;
@@ -35,4 +43,6 @@ export type E2EDependencies = {
 	supportsRoomType(type: string): boolean;
 	/** The text shown in place of content that could not be decrypted. */
 	describeFailure(failure: DecryptFailure): string;
+	/** Defaults to no logs. */
+	createLogger?(title: string): E2ELogger;
 };

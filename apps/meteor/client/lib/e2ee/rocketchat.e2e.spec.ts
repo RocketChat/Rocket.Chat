@@ -1,4 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
@@ -6,7 +7,6 @@ import { createFakeSubscription } from '../../../tests/mocks/data';
 import { Rooms, Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
 import { e2e } from './rocketchat.e2e';
-import type { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

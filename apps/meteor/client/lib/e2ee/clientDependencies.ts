@@ -1,4 +1,5 @@
 import type { IE2EEMessage } from '@rocket.chat/core-typings';
+import type { E2EDependencies } from '@rocket.chat/ddp-client/e2ee';
 
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
 import { t } from '../../../lib/i18n';
@@ -6,7 +7,7 @@ import { Messages, Rooms, Subscriptions } from '../../stores';
 import { roomCoordinator } from '../rooms/roomCoordinator';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
-import type { E2EDependencies } from './E2EDependencies';
+import { createLogger } from './logger';
 
 const storageKeys = {
 	publicKey: STORAGE_KEYS.E2EE_PUBLIC_KEY,
@@ -44,4 +45,5 @@ export const clientDependencies: E2EDependencies = {
 	},
 	supportsRoomType: (type) => roomCoordinator.getRoomDirectives(type).allowRoomSettingChange({}, RoomSettingsEnum.E2E),
 	describeFailure: (failure) => (failure === 'wrong-key' ? t('E2E_Key_Error') : t('E2E_indecipherable')),
+	createLogger,
 };
