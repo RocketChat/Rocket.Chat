@@ -1,26 +1,50 @@
 import { FieldGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, ButtonGroup, Button, Callout } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormSubtitle, FormTitle, ActionLink } from '@rocket.chat/layout';
-import { validateEmail } from '@rocket.chat/tools';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useLoginSendEmailConfirmation } from './hooks/useLoginSendEmailConfirmation.js';
+const emailAtom = /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~\-\u0080-\u{10FFFF}]+$/u;
+const quotedLocalPart = /^"(?:[^"\\\p{Cc}]|\\[^\p{Cc}])*"$/u;
+const domainLabel = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\u00B7-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
+const addressLiteral = /^\[(?:IPv6:[0-9a-f:.]+|(?:\d{1,3}\.){3}\d{1,3})\]$/i;
 
-const emailAtom = /^[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~-]+$/u;
-const quotedLocalPart = /^"(?:[^"\\\p{Cc}]|\\[^\p{Cc}])+"$/u;
-const domainLabel = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
-
-// Existing accounts can have quoted local parts or internationalized addresses.
-const isConfirmationEmail = (value: string): boolean => {
-	if (!validateEmail(value)) {
+const isAddressLiteral = (domain: string): boolean => {
+	if (!addressLiteral.test(domain)) {
 		return false;
 	}
 
-	const [local, domain] = value.split('@');
-	const validLocal = quotedLocalPart.test(local) || local.split('.').every((part) => emailAtom.test(part));
+	const address = domain.slice(1, -1);
 
-	return validLocal && domain.split('.').every((label) => domainLabel.test(label));
+	if (/^IPv6:/i.test(address)) {
+		try {
+			new URL(`http://[${address.slice(5)}]/`);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	return address.split('.').every((part) => Number(part) <= 255);
+};
+
+const isConfirmationEmail = (value: string): boolean => {
+	const separator = value.lastIndexOf('@');
+
+	if (separator <= 0 || separator === value.length - 1) {
+		return false;
+	}
+
+	const local = value.slice(0, separator);
+	const domain = value.slice(separator + 1);
+
+	const validLocal =
+		quotedLocalPart.test(local) || (!/[\p{Cc}\p{Z}]/u.test(local) && local.split('.').every((part) => emailAtom.test(part)));
+
+	const validDomain = isAddressLiteral(domain) || domain.split('.').every((label) => domainLabel.test(label));
+
+	return validLocal && validDomain;
 };
 
 export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string; onBackToLogin: () => void }) => {
@@ -37,7 +61,7 @@ export const EmailConfirmationForm = ({ email, onBackToLogin }: { email?: string
 		email: string;
 	}>({
 		defaultValues: {
-			email: validateEmail(initialEmail) ? initialEmail : '',
+			email: isConfirmationEmail(initialEmail) ? initialEmail : '',
 		},
 	});
 

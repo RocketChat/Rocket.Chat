@@ -14,7 +14,7 @@ const submitEmail = async (email: string) => {
 
 	const input = screen.getByRole('textbox');
 	if (email) {
-		await user.type(input, email);
+		await user.type(input, email.replaceAll('[', '[['));
 	}
 	await user.click(screen.getByRole('button', { name: 'registration.component.form.sendConfirmationEmail' }));
 
@@ -39,6 +39,10 @@ it.each([
 	'last.@example.com',
 	'user@bad..de',
 	'"first last@example.com',
+	'user@[999.0.0.1]',
+	'user@[192.168.1]',
+	'user@[IPv6:::::]',
+	'user@[IPv6:12345::1]',
 ])('rejects malformed address %s', async (email) => {
 	const { input, sendConfirmation } = await submitEmail(email);
 
@@ -55,6 +59,12 @@ it.each([
 	'user@bücher.de',
 	'first.last+tag@example.com',
 	'josé@example.org',
+	'"first@last"@example.com',
+	'user@[192.0.2.1]',
+	'user@[IPv6:2001:db8::1]',
+	'user@l·l.cat',
+	'用户@example.com',
+	'☃@example.com',
 ])('requests a confirmation email once for %s', async (email) => {
 	const { input, sendConfirmation } = await submitEmail(email);
 
