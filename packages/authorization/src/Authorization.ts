@@ -9,6 +9,8 @@ import { canAccessRoom } from './canAccessRoom';
 import { canReadRoom } from './canReadRoom';
 import './canAccessRoomLivechat';
 
+const MAX_CONCURRENT_ACCESS_CHECKS = 50;
+
 // Register as class
 export class Authorization extends ServiceClass implements IAuthorization {
 	protected name = 'authorization';
@@ -105,18 +107,8 @@ export class Authorization extends ServiceClass implements IAuthorization {
 		return this.canAccessRoom(room, { _id: user });
 	}
 
-	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
-		const uniqueRids = [...new Set(rids)];
-
-		if (!uniqueRids.length) {
-			return false;
-		}
-
-		if (!user) {
-			return false;
-		}
-
-		const rooms = await Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(uniqueRids, {
+	private findRoomsForAccessCheck(rids: IRoom['_id'][]) {
+		return Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(rids, {
 			projection: {
 				_id: 1,
 				t: 1,
@@ -125,7 +117,29 @@ export class Authorization extends ServiceClass implements IAuthorization {
 				abacAttributes: 1,
 			},
 		}).toArray();
+	}
 
+	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
+		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
+		const accessible: IRoom['_id'][] = [];
+
+		for (let start = 0; start < rooms.length; start += MAX_CONCURRENT_ACCESS_CHECKS) {
+			const batch = rooms.slice(start, start + MAX_CONCURRENT_ACCESS_CHECKS);
+			const allowed = await Promise.all(batch.map((room) => this.canAccessRoom(room, user)));
+			accessible.push(...batch.filter((_, index) => allowed[index]).map(({ _id }) => _id));
+		}
+
+		return accessible;
+	}
+
+	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
+		const uniqueRids = [...new Set(rids)];
+
+		if (!uniqueRids.length || !user) {
+			return false;
+		}
+
+		const rooms = await this.findRoomsForAccessCheck(uniqueRids);
 		if (rooms.length !== uniqueRids.length) {
 			return false;
 		}

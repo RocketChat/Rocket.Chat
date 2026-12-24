@@ -1,13 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchHit, E2EESearchIndex, E2EESearchStatus } from '@rocket.chat/ui-contexts';
-import {
-	useE2EESearchActions,
-	useE2EESearchIndex,
-	useE2EESearchSettings,
-	useE2EESearchStatus,
-	useSetting,
-	useUser,
-} from '@rocket.chat/ui-contexts';
+import { useE2EESearchActions, useE2EESearchIndex, useE2EESearchSettings, useE2EESearchStatus, useUser } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 
 import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../../lib/e2eeSearch/parseLocalSearchQuery';
@@ -17,6 +10,7 @@ import { mergeSearchHits, toServerSearchHit } from '../../../../../lib/e2eeSearc
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
 import { canLoadMoreLocalHits, useLocalMessageSearchQuery } from './useLocalMessageSearchQuery';
 import { useLocalSearchIndexRoomCatchUp } from './useLocalSearchIndexRoomCatchUp';
+import { useMessageSearchProviderQuery } from './useMessageSearchProviderQuery';
 import { useMessageSearchQuery } from './useMessageSearchQuery';
 
 type RoomMessageSearchParams = {
@@ -138,8 +132,10 @@ const useLocalSearchScope = () => {
 
 /** The search of the messages of the room, merging the local search of the encrypted messages and the server search. */
 export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSearchParams): RoomMessageSearch => {
-	const pageSize = useSetting('PageSize', 10);
-	const [limit, setLimit] = useState(pageSize);
+	const providerQuery = useMessageSearchProviderQuery();
+	const pageSize = Math.max(1, Number(providerQuery.data?.settings?.PageSize) || 10);
+	const [localPageCount, setLocalPageCount] = useState(1);
+	const limit = localPageCount * pageSize;
 	const room = useRoom();
 	const utcOffset = useUser()?.utcOffset;
 	const { localSearch, roomChosen, localIndex, indexOpen, indexStatus } = useLocalSearchScope();
@@ -150,22 +146,26 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 	// With no open index, only the server search runs: the local part is done unless the index is still opening.
 	const localDone = localIndex ? localQuery.isSuccess || localQuery.isError : indexStatus !== 'opening';
 	const {
-		isSuccess,
 		data: messageSearchData,
 		isPending,
 		isPlaceholderData: isServerPlaceholder,
+		hasNextPage,
+		isFetchingNextPage,
+		fetchNextPage,
 	} = useMessageSearchQuery({
 		searchText: localSearch ? withoutSearchOrder(searchText) : searchText,
-		limit,
+		pageSize,
 		globalSearch: globalSearch && !localSearch,
 		enabled: !localSearch || !!searchText.trim(),
 		// The list merges the server hits with the local hits of the new text, so it never shows hits of another text.
 		keepOtherSearchResults: !localSearch,
 	});
-	const serverDocs = localSearch && searchText.trim() && isSuccess ? messageSearchData : [];
+	// A next page that fails sets the query to an error, but the pages before it stay.
+	const hasServerResults = !!messageSearchData;
+	const serverDocs = localSearch && searchText.trim() && messageSearchData ? messageSearchData : [];
 	// TODO: drop this filter of the server hits when the server date filter adds `utcOffset` with the right sign (parseMessageSearchQuery.ts)
 	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
-	const canLoadMoreServer = serverDocs.length >= limit && !isServerPlaceholder;
+	const canLoadMoreServer = hasNextPage && !isServerPlaceholder;
 	const { hits: listedHits, serverHitsCanShow } = listHits({
 		localHits: localQuery.data ?? [],
 		serverDocs,
@@ -185,10 +185,17 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		localPending: !!localIndex && localQuery.isPending,
 		localPlaceholder: localQuery.isPlaceholderData,
 		serverPending: isPending,
-		serverSuccess: isSuccess,
+		serverSuccess: hasServerResults,
 		serverPlaceholder: isServerPlaceholder,
 	});
-	const loadMore = () => setLimit((limit) => limit + pageSize);
+	const loadMore = () => {
+		if (canLoadMoreLocal) {
+			setLocalPageCount((count) => count + 1);
+		}
+		if (canLoadMoreServer && (!localSearch || serverHitsCanShow) && !isFetchingNextPage) {
+			void fetchNextPage();
+		}
+	};
 
 	return {
 		localSearch,
@@ -198,11 +205,11 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		indexStatus,
 		hits,
 		serverMessages: messageSearchData ?? [],
-		isServerSearchSuccess: isSuccess,
+		isServerSearchSuccess: hasServerResults,
 		isServerSearchPending: isPending,
 		...panel,
 		itemCount: (localSearch ? hits.length : messageSearchData?.length) ?? 0,
-		loadingMore: isServerPlaceholder || localQuery.isPlaceholderData,
+		loadingMore: isServerPlaceholder || isFetchingNextPage || localQuery.isPlaceholderData,
 		loadMore,
 		onEndReached: canLoadMoreHits ? loadMore : undefined,
 	};

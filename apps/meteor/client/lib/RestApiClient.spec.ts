@@ -93,6 +93,15 @@ describe('APIClient', () => {
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
 	});
 
+	it.each(['/v1/chat.getSearchProvider', '/v1/chat.search', '/v1/rooms.getByTypeAndName'])(
+		'ends the session when %s, a read the user asked for, is rejected for its token',
+		async (path) => {
+			respond(401, sessionRejected);
+			await expect(APIClient.get(path as any, { searchText: 'hello' } as any)).rejects.toMatchObject({ error: sessionRejected.error });
+			expect(clearStoredCredentials).toHaveBeenCalledTimes(1);
+		},
+	);
+
 	it('keeps the session on a forbidden answer', async () => {
 		respond(403, { success: false, error: 'error-not-allowed' });
 		await expect(APIClient.post('/v1/rooms.hide' as any, { roomId: 'room' } as any)).rejects.toMatchObject({ error: 'error-not-allowed' });

@@ -6,6 +6,7 @@ import {
 	type IUpload,
 	type RequiredField,
 	type RoomAdminFieldsType,
+	type RoomType,
 	isPrivateRoom,
 	isPublicRoom,
 	type IUser,
@@ -84,7 +85,7 @@ import { executeUnarchiveRoom } from '../../meteor-methods/rooms/unarchiveRoom';
 import { unmuteUserInRoom } from '../../meteor-methods/rooms/unmuteUserInRoom';
 import { saveNotificationSettingsMethod } from '../../meteor-methods/users/saveNotificationSettings';
 import type { NotificationFieldType } from '../../meteor-methods/users/saveNotificationSettings';
-import { roomsGetMethod } from '../../publications/room';
+import { getRoomByTypeAndName, roomsGetMethod } from '../../publications/room';
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
@@ -3792,6 +3793,97 @@ Permission required: \`preview-c-room\` (only to read a public channel you have 
 			});
 
 			return API.v1.success(result);
+		},
+	)
+	.get(
+		'rooms.getByTypeAndName',
+		{
+			summary: 'Get Room by Type and Name',
+			tags: ['Rooms'],
+			description: `Gets the room that a room URL points to, from the room type and the name in the URL. The web client uses it to open a room.
+
+A direct message is found by the room ID or by the username of the other user. Without a session, only public channels can be read, and only when **Accounts** → **Allow Anonymous Read** is on. An auth token that is no longer valid returns 401, also while anonymous read is on.
+
+A room that does not exist returns \`error-invalid-room\`, and a room the user cannot access returns \`error-no-permission\`. The last message is left out for users without the \`preview-c-room\` permission when **Store Last Message** is on.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Added. Replaces the \`getRoomByTypeAndName\` method. |`,
+			examples: {
+				query: {
+					type: 'c',
+					name: 'general',
+				},
+				response: {
+					200: {
+						Success: {
+							value: {
+								room: {
+									_id: 'GENERAL',
+									t: 'c',
+									name: 'general',
+									fname: 'general',
+									u: { _id: 'rocket.cat', username: 'rocket.cat' },
+									ts: '2024-02-14T14:34:49.365Z',
+									_updatedAt: '2024-07-16T08:49:34.732Z',
+									usersCount: 36,
+									msgs: 55,
+									default: true,
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Room Not Found': {
+							value: {
+								success: false,
+								error: 'Invalid room [error-invalid-room]',
+								errorType: 'error-invalid-room',
+							},
+						},
+					},
+				},
+			},
+			authOrAnonRequired: true,
+			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
+			query: ajvQuery.compile<{ type: RoomType; name: string }>({
+				type: 'object',
+				properties: {
+					type: { type: 'string', enum: ['c', 'd', 'p', 'l'], description: 'The room type in the URL.' },
+					name: {
+						type: 'string',
+						minLength: 1,
+						description: 'The room name in the URL. For a direct message, the room ID or the username of the other user.',
+					},
+				},
+				required: ['type', 'name'],
+				additionalProperties: false,
+			}),
+			response: {
+				200: ajv.compile<{ room: IRoom }>({
+					type: 'object',
+					properties: {
+						room: { type: 'object' }, // relaxed: IRoomSchema requires `u`, which direct messages lack
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['room', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+			},
+		},
+		async function action() {
+			// The web client ends its session on this answer; as an anonymous user, it would keep a session that is dead.
+			if (!this.user && this.request.headers.get('x-auth-token')) {
+				return API.v1.unauthorized('You must be logged in to do this.');
+			}
+
+			const { type, name } = this.queryParams;
+
+			return API.v1.success({ room: await getRoomByTypeAndName(this.user, type, name) });
 		},
 	);
 type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &

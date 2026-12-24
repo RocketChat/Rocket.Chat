@@ -1,7 +1,7 @@
 import { isPublicRoom, type IRoom, type RoomType } from '@rocket.chat/core-typings';
 import { getObjectKeys } from '@rocket.chat/tools';
 import { useEmbeddedLayout } from '@rocket.chat/ui-client';
-import { useEndpoint, useMethod, usePermission, useRoute, useSetting, useUser } from '@rocket.chat/ui-contexts';
+import { useEndpoint, usePermission, useRoute, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import type { EndpointFunction } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
@@ -15,6 +15,7 @@ import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { RoomManager } from '../../../lib/RoomManager';
+import { mapRoomFromApi } from '../../../lib/utils/mapRoomFromApi';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
 import { useOpenRoomMutation } from './useOpenRoomMutation';
@@ -33,7 +34,7 @@ const throwRoomDataError = async (
 		directRoute: ReturnType<typeof useRoute>;
 	},
 ): Promise<never> => {
-	const errorCode = error && typeof error === 'object' && 'error' in error ? error.error : undefined;
+	const errorCode = error && typeof error === 'object' && 'errorType' in error ? error.errorType : undefined;
 
 	// "No permission" means the room exists but the user can't see it — surface the
 	// not-found/no-access screen rather than retrying it as a transient failure.
@@ -64,7 +65,7 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 	const user = useUser();
 	const hasPreviewPermission = usePermission('preview-c-room');
 	const allowAnonymousRead = useSetting('Accounts_AllowAnonymousRead', true);
-	const getRoomByTypeAndName = useMethod('getRoomByTypeAndName');
+	const getRoomByTypeAndName = useEndpoint('GET', '/v1/rooms.getByTypeAndName');
 	const createDirectMessage = useEndpoint('POST', '/v1/im.create');
 	const getSubscription = useEndpoint('GET', '/v1/subscriptions.getOne');
 	const isEmbeddedLayout = useEmbeddedLayout();
@@ -123,7 +124,7 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 
 			let roomData: IRoom;
 			try {
-				roomData = await getRoomByTypeAndName(type, reference);
+				roomData = mapRoomFromApi((await getRoomByTypeAndName({ type, name: reference })).room);
 			} catch (error) {
 				return throwRoomDataError(error, { type, reference, createDirectMessage, directRoute });
 			}

@@ -59,7 +59,7 @@ const LocalMessageSearchHit = ({ hit, author, showUserAvatar, onOpen }: LocalMes
 					{/* The same mark as an encrypted message in the room. */}
 					{hit.encrypted && (
 						<MessageStatusIndicator>
-							<MessageStatusIndicatorItem name='key' data-qa='local-message-search-hit-encrypted' />
+							<MessageStatusIndicatorItem name='key' title={t('Encrypted_message')} />
 						</MessageStatusIndicator>
 					)}
 				</MessageHeader>
