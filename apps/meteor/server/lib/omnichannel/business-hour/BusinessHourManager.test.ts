@@ -255,13 +255,13 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 		finish: [{ day: 'Tuesday', times: [close] }],
 	});
 
-	const startInstance = async () => {
+	const startInstance = async (findHoursToCreateJobs = async () => [workHours]) => {
 		const cronJobs = new AgendaCronJobs();
 		await cronJobs.start(db);
 		schedulers.push(cronJobs);
 
 		const manager = new BusinessHourManager(cronJobs);
-		manager.registerBusinessHourBehavior({ findHoursToCreateJobs: async () => [workHours] });
+		manager.registerBusinessHourBehavior({ findHoursToCreateJobs });
 		return manager;
 	};
 
@@ -295,5 +295,33 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 
 		const jobNames = (await db.collection('rocketchat_cron').find().toArray()).map(({ name }) => name).sort();
 		expect(jobNames).to.deep.equal(['Tuesday/12:00/open', 'Tuesday/17:00/close']);
+	});
+
+	it('should keep only the jobs of the last work hours saved when another instance saves while this one rebuilds', async () => {
+		const readOnA = Promise.withResolvers<void>();
+		const savedOnB = Promise.withResolvers<void>();
+		let firstRead = true;
+		const a = await startInstance(async () => {
+			const hours = workHours;
+			if (firstRead) {
+				firstRead = false;
+				readOnA.resolve();
+				await savedOnB.promise;
+			}
+			return [hours];
+		});
+		const b = await startInstance();
+
+		workHours = tuesday('09:00', '16:00');
+		const savingOnA = a.createCronJobsForWorkHours();
+		await readOnA.promise;
+
+		workHours = tuesday('09:00', '18:00');
+		await b.createCronJobsForWorkHours();
+		savedOnB.resolve();
+		await savingOnA;
+
+		const jobNames = (await db.collection('rocketchat_cron').find().toArray()).map(({ name }) => name).sort();
+		expect(jobNames).to.deep.equal(['Tuesday/09:00/open', 'Tuesday/18:00/close']);
 	});
 });

@@ -15,6 +15,32 @@ const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
 const WORK_HOURS_JOB_NAME_PATTERN = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\/\d{2}:\d{2}\/(open|close)$/;
 
+type WorkHoursCronJob = {
+	name: string;
+	schedule: string;
+	callback: () => Promise<void>;
+};
+
+const toWorkHoursCronJob = (
+	day: string,
+	hour: string,
+	type: 'open' | 'close',
+	callback: (day: string, hour: string) => Promise<void>,
+): WorkHoursCronJob => {
+	const time = moment(hour, 'HH:mm').day(day);
+	return {
+		name: `${time.format('dddd')}/${time.format('HH:mm')}/${type}`,
+		schedule: `${time.minutes()} ${time.hours()} * * ${time.day()}`,
+		callback: () => callback(day, hour),
+	};
+};
+
+const haveSameNames = (a: WorkHoursCronJob[], b: WorkHoursCronJob[]): boolean => {
+	const namesOfB = new Set(b.map(({ name }) => name));
+	const namesOfA = new Set(a.map(({ name }) => name));
+	return namesOfA.size === namesOfB.size && [...namesOfA].every((name) => namesOfB.has(name));
+};
+
 export class BusinessHourManager {
 	private types: Map<string, IBusinessHourType> = new Map();
 
@@ -190,32 +216,34 @@ export class BusinessHourManager {
 	}
 
 	private async createCronJobsForWorkHours(): Promise<void> {
-		await this.removeCronJobs();
-		const [workHours] = await this.behavior.findHoursToCreateJobs();
-		if (!workHours) {
-			return;
+		let jobs = await this.findWorkHoursCronJobs();
+
+		for (;;) {
+			await this.removeCronJobs();
+			await Promise.all(jobs.map(({ name, schedule, callback }) => this.cronJobs.add(name, schedule, callback)));
+
+			const current = await this.findWorkHoursCronJobs();
+			if (haveSameNames(current, jobs)) {
+				return;
+			}
+			jobs = current;
 		}
-
-		const { start, finish } = workHours;
-
-		await Promise.all(start.map(({ day, times }) => this.scheduleCronJob(times, day, 'open', this.openWorkHoursCallback)));
-		await Promise.all(finish.map(({ day, times }) => this.scheduleCronJob(times, day, 'close', this.closeWorkHoursCallback)));
 	}
 
-	private async scheduleCronJob(
-		items: string[],
-		day: string,
-		type: 'open' | 'close',
-		job: (day: string, hour: string) => void,
-	): Promise<void> {
-		await Promise.all(
-			items.map((hour) => {
-				const time = moment(hour, 'HH:mm').day(day);
-				const jobName = `${time.format('dddd')}/${time.format('HH:mm')}/${type}`;
-				const scheduleAt = `${time.minutes()} ${time.hours()} * * ${time.day()}`;
-				return this.cronJobs.add(jobName, scheduleAt, () => job(day, hour));
-			}),
-		);
+	private async findWorkHoursCronJobs(): Promise<WorkHoursCronJob[]> {
+		const [workHours] = await this.behavior.findHoursToCreateJobs();
+		if (!workHours) {
+			return [];
+		}
+
+		return [
+			...workHours.start.flatMap(({ day, times }) =>
+				times.map((hour) => toWorkHoursCronJob(day, hour, 'open', this.openWorkHoursCallback)),
+			),
+			...workHours.finish.flatMap(({ day, times }) =>
+				times.map((hour) => toWorkHoursCronJob(day, hour, 'close', this.closeWorkHoursCallback)),
+			),
+		];
 	}
 
 	private async openWorkHoursCallback(day: string, hour: string): Promise<void> {
