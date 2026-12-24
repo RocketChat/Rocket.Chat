@@ -32,15 +32,18 @@ Every member publishes on **their own homeserver's SFU** and watches the members
 ## Signalling: memberships in the Matrix room
 
 Matrix clients are mid-migration, and each generation announces memberships, names SFUs and derives LiveKit
-identities differently. This server announces and reads the form every generation sends by default and reads,
-Element Call's `compatibility` mode:
+identities differently. `Federation_Service_MatrixRTC_Mode` picks the profile this server **announces** in; every
+profile is always **read**:
 
-| Membership                                             | Transport announced   | Identity published as | How others get a token for our SFU               |
-| ------------------------------------------------------ | --------------------- | --------------------- | ------------------------------------------------ |
-| state `org.matrix.msc3401.call.member`, one per device | `livekit_service_url` | `@user:server:DEVICE` | OpenID at our lk-jwt-service-compatible endpoint |
+| Profile                   | Membership                                                  | Transport announced   | Identity published as | How others get a token for our SFU               |
+| ------------------------- | ----------------------------------------------------------- | --------------------- | --------------------- | ------------------------------------------------ |
+| `compatibility` (default) | state `org.matrix.msc3401.call.member`, one per device      | `livekit_service_url` | `@user:server:DEVICE` | OpenID at our lk-jwt-service-compatible endpoint |
+| `matrix_2_0`              | sticky `m.rtc.member` (MSC4354), fresh `member.id` per join | `livekit_service_url` | `@user:server:DEVICE` | OpenID at our lk-jwt-service-compatible endpoint |
 
-Matrix 2.0 memberships (sticky `m.rtc.member` events, MSC4354), Element Call's other mode, are future work: this
-server neither sends nor reads them, so a member announced only that way is not in the call here
+These are what Element Call 0.27 and later do in its two modes, and both work with it and between Rocket.Chat
+servers. Element Call 0.26 and earlier announce `matrix_2_0` memberships under `org.matrix.msc4143.rtc.member`, in
+an older content shape, and read nothing else: this server still reads those, but they never see its `matrix_2_0`
+members, so calls with them need `compatibility`
 ([protocol §0](protocol.md#0-sources-and-generations), [§2](protocol.md#2-membership-in-matrix_2_0-mode)).
 
 Homeserver-issued tokens (MSC4195) are not supported. This server never names its SFU by its address (`url`) alone,
@@ -48,16 +51,24 @@ and a membership that does is not read, so its member stays out of the call here
 from the member's homeserver, which no deployed Element Call asks for either
 ([protocol §4.1](protocol.md#41-what-element-expects-per-generation), [§5](protocol.md#5-token-issuance)).
 
-Rings are `org.matrix.msc4075.rtc.notification` and declines `org.matrix.msc4310.rtc.decline`. This server sends both
-as plain timeline events; Element sends them sticky where its homeserver allows, and they are read as the timeline
-events they also are. A ring relates (`m.reference`) to the caller's membership event and mentions the callee.
+Reading a remote membership yields every identity its sender may publish as (`livekitIdentity` plus
+`livekitIdentityAliases`), since the same membership maps to different identities in different client generations.
+
+Rings are `org.matrix.msc4075.rtc.notification` and declines `org.matrix.msc4310.rtc.decline`. A ring goes out in its
+caller's membership's form: sticky beside a `matrix_2_0` membership, as Element Call sends it, and a plain timeline
+event beside a `compatibility` one. A decline follows the profile this server announces in. Sticky ones are read as
+the timeline events they also are. A ring relates (`m.reference`) to the caller's membership event and mentions the
+callee.
 
 ## Data model
 
 - **`IMatrixRTCMembership`** (`rocketchat_matrix_rtc_memberships`): one device's presence in one session, local or
   remote. It holds the member's transport (their SFU's token service), their LiveKit identity, their homeserver,
   the event that announced them and when the membership stops counting (`expiresAt`). A user is in a federated call
-  while any of their memberships counts.
+  while any of their memberships counts. Its `mode` says which form announced it: a `compatibility` membership is
+  keyed by its `stateKey`, a `matrix_2_0` one by its `memberId`, the sticky key. A local one may also be a claim a
+  join has yet to announce (`pending`), or carry the turn an instance took to announce it again (`refreshingUntil`)
+  or to announce its leave (`leavingUntil`).
 - **`IVideoConference.federation`** `{ mrid, slotId }`: the session a conference mirrors.
 - **`IVideoConferenceUser.federation`** `{ serverName, transport, livekitIdentity, local }`: where a roster member
   publishes, taken from their latest membership. This is what a client uses to know which connection carries whose
@@ -115,18 +126,25 @@ of a federated room.
 - **Join**: the first `join`, `callConfig` or `federatedToken` for a local user creates their membership. A client
   joining a call that already has remote members asks for their SFU straight away, possibly before its join is
   announced, so the token request announces it too. That means a device id
-  generated for the join, a fresh member id and this server's SFU as the transport. The membership is announced as a
-  `call.member` state event. Repeated calls return the same membership. (`FederationMatrix.joinRTCSession`)
-- **One membership per user and conference**, on any number of instances: a join first claims the membership, and
-  only the join whose claim stands announces it. A claim counts as nobody's membership. A join on another instance
-  meanwhile waits up to ten seconds for that announcement, and fails if it does not come; the next heartbeat or token
-  request tries again. A claim lapses after 30 seconds, so an instance that stopped while announcing does not keep its
-  member out, and a join whose announcement failed gives its claim up at once.
+  generated for the join, a fresh member id and this server's SFU as the transport. The membership is announced in
+  the mode's form: a `call.member` state event in `compatibility`, a sticky `m.rtc.member` in `matrix_2_0`. Repeated
+  calls return the same membership. (`FederationMatrix.joinRTCSession`)
+- **One membership per user and conference**, on any number of instances and in either mode: a join first claims the
+  membership, in the form it is about to announce, and only the join whose claim stands announces it. A claim counts
+  as nobody's membership. A join on another instance meanwhile waits up to ten seconds for that announcement, and
+  fails if it does not come; the next heartbeat or token request tries again. A claim lapses after 30 seconds, so an
+  instance that stopped while announcing does not keep its member out, and a join whose announcement failed gives its
+  claim up at once.
 - **Refresh**: each heartbeat (`renewPresence`) re-announces a membership due to expire within 10 minutes, and
-  recreates one a sweep removed. One instance at a time refreshes a membership, from the announcement it read; the
-  others keep the one that still counts. A refresh's turn lapses like a claim. A member still being rung is not announced by a heartbeat: only arriving does. A membership carries `expires`, and its content changes on every refresh, since
-  identical state would be a no-op.
-- **Late joiners**: a server that joins the room mid-call reads this server's memberships from the room state.
+  recreates one a sweep removed. A membership is refreshed in the form it was announced in, whatever the mode is now.
+  One instance at a time refreshes a membership, from the announcement it read; the others keep the one that still
+  counts. A refresh's turn lapses like a claim. A member still being rung is not announced by a heartbeat: only
+  arriving does. Sticky memberships last an hour and are sent again as they were; compatibility memberships carry
+  `expires`, and their content changes on every refresh, since identical state would be a no-op. A raised hand moves
+  to the event that announced the membership again.
+- **Late joiners**: a server that joins the room mid-call reads this server's compatibility memberships from the room
+  state, and receives its unexpired sticky memberships from the SDK (MSC4354), since nothing else would tell it for up
+  to an hour.
 - **Leave**: leaving, or the lease running out, sends the leave form and removes the membership. This server plays
   the role Matrix clients give to delayed events: it knows when its user is gone. A leave first takes the turn to
   announce it, so leaves on two instances send one, and no refresh announces the membership again from then on. The
@@ -141,16 +159,17 @@ of a federated room.
 ## Inbound (other servers' members)
 
 The federation SDK emits `homeserver.matrix.event` for every accepted event; the MatrixRTC handler takes the
-membership (`call.member`), notification and decline types.
+membership, notification and decline types.
 
 - A membership event does not update one row: it triggers a **rebuild of the room's remote memberships** from the
-  room's current state (`call.member`). Arrival order therefore doesn't matter, and the same rebuild runs at startup for
+  room's current state (`call.member`) and its unexpired sticky events, keeping the current entry per sender and
+  sticky key as matrix-js-sdk does. Arrival order therefore doesn't matter, and the same rebuild runs at startup for
   rooms with calls. Rebuilds are queued and coalesced per room. A room's events reach one instance at a time, in
   order, while the federation SDK holds the room's processing lock, so instances do not race each other over them.
 - A membership counts only when its sender is on another server, is joined to the room, is in slot `m.call#ROOM`
   and has not expired. Its expiry is the sender's, but never more than two expiry periods past the event, counted from
-  when it arrived if it claims to be from the future. Each remote row carries the identity the sender publishes as (§4.1
-  of the protocol).
+  when it arrived if it claims to be from the future. Each remote row carries every identity the sender may publish as
+  (§4.1 of the protocol).
 - The session's conference is then found or started, and roster entries are joined or left.
 - A live `ring` rings the local users it mentions (or every local member of a DM when it mentions the room),
   through the existing ring path. Only local users joined to the room are rung, since being rung makes them members
@@ -173,10 +192,10 @@ membership (`call.member`), notification and decline types.
 
 Endpoints this server serves for other servers' members:
 
-| Path                                                               | Auth                          | For                                                          |
-| ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------ |
-| `GET /_matrix/federation/v1/openid/userinfo`                       | none (token in the query)     | vouching for this server's users                             |
-| `POST /matrixrtc/livekit-jwt/{get_token,sfu/get}`, `GET …/healthz` | OpenID in the body, CORS open | lk-jwt-service clients: other servers' members, Element Call |
+| Path                                                               | Auth                          | For                                                                            |
+| ------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------ |
+| `GET /_matrix/federation/v1/openid/userinfo`                       | none (token in the query)     | vouching for this server's users                                               |
+| `POST /matrixrtc/livekit-jwt/{get_token,sfu/get}`, `GET …/healthz` | OpenID in the body, CORS open | lk-jwt-service clients: `compatibility` and `matrix_2_0` members, Element Call |
 
 `/matrixrtc/livekit-jwt` is the `livekit_service_url` this server announces. Unlike lk-jwt-service, its OpenID
 endpoints also require the member to be joined to the room. That is checked before the token's homeserver is asked
@@ -228,7 +247,8 @@ the federation package through `IMatrixRTCLiveKitIssuer`.
 - The client opens one subscribe-only connection per `(serverName, transport)` of joined remote members, with a
   token from `video-conference.federatedToken`, and closes it when those members are gone. A token that fails is asked
   for again twice (after 1 s and 3 s) before the SFU is reported and dropped until the set of SFUs changes.
-- A participant is shown only when their identity matches a roster member's `livekitIdentity` on that connection. Anyone else there watches the SFU from another server. The name and
+- A participant is shown only when their identity matches a roster member's `livekitIdentity` or one of their
+  `livekitIdentityAliases` on that connection. Anyone else there watches the SFU from another server. The name and
   avatar come from the roster, not from the identity.
 - Hands and reactions of this server's members, and every mute request, go over the data channel of the sender's
   own SFU. Those of other servers' members come from the room instead (see [Hands and
@@ -262,9 +282,10 @@ They cross homeservers the way Element Call sends them, so Rocket.Chat and Eleme
 
 ## Settings
 
-| Setting                                | Purpose                                                                                                                                          |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Federation_Service_MatrixRTC_Enabled` | Allows calls in federated rooms. Public, so the call button can follow it. The federation SDK's sticky events stay off: nothing here needs them. |
+| Setting                                | Purpose                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Federation_Service_MatrixRTC_Enabled` | Allows calls in federated rooms. Public, so the call button can follow it. Also turns on the federation SDK's sticky events (MSC4354), which `@rocket.chat/federation-sdk` keeps off unless asked: every profile reads sticky memberships, and `matrix_2_0` sends its memberships, rings and declines sticky. |
+| `Federation_Service_MatrixRTC_Mode`    | `compatibility` or `matrix_2_0`: the profile this server announces memberships in (see [Signalling](#signalling-memberships-in-the-matrix-room)).                                                                                                                                                             |
 
 LiveKit must be configured as for any native call ([native-video-conference](../native-video-conference/README.md)).
 Closing a call's room goes through LiveKit's server API at `VideoConf_LiveKit_Api_Url`, or, when it is empty, at
@@ -292,9 +313,12 @@ audio and video in calls between them, lives in
 - This server's SFU must create LiveKit rooms on demand (`room.auto_create`, LiveKit's default), since nothing
   creates them ahead of the first token. This differs from lk-jwt-service, which pre-creates rooms and runs its SFU
   with `room.auto_create: false` (`protocol.md` §5.3).
-- **No Matrix 2.0 memberships.** A member announced only with sticky `m.rtc.member` events, as Element Call does in
-  its `matrix_2_0` mode, is not in the call here, and does not see this server's members.
-- Rings and declines are plain events, so a server that joins the room after a ring was sent never hears it.
+- A server joining a room mid-call learns of Synapse members only when they refresh (up to an hour): Synapse does
+  not push existing sticky events to newly joined servers yet.
+- In `compatibility`, rings and declines are plain events, so a server that joins the room after a ring was sent
+  never hears it.
+- Sticky events that arrive while calls in federated rooms are off are not kept, so after turning them on this
+  server learns of `matrix_2_0` members already in a call only when they refresh (up to an hour).
 - A homeserver whose token service is on a host it names only through the authenticated `/rtc/transports`, not in
   its `.well-known`, cannot be subscribed to: this server cannot tell that the host is the homeserver's.
 - Every homeserver in the local test environment is on a private network, so it sets
@@ -302,8 +326,9 @@ audio and video in calls between them, lives in
   rules still apply, and the server logs a warning at startup. Never set it in production.
 - Mute requests reach only Rocket.Chat clients. A user on two devices has one hand, kept on their latest membership.
 - **Announcements this server can lose track of.** It may still be announcing a member to other servers that it
-  cannot withdraw, until the membership expires. That is four hours after it was announced, or up to four hours and
-  ten minutes after its last refresh, which adds four hours to an expiry at most ten minutes away:
+  cannot withdraw, until the membership expires. For a `compatibility` membership that is four hours after it was
+  announced, or up to four hours and ten minutes after its last refresh, which adds four hours to an expiry at most ten
+  minutes away; for a sticky `matrix_2_0` one, an hour after it was last sent:
   - the membership event was sent but recording it failed, so a later leave does not find it;
   - a join, heartbeat or token request was already on its way when the member left or the call ended, and announced
     the member afterwards;

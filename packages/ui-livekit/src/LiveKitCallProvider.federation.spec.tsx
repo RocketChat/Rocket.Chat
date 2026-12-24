@@ -128,7 +128,8 @@ const members: CallMember[] = [
 		federation: {
 			serverName: 'rc2',
 			transport: 'wss://lk.rc2',
-			livekitIdentity: '@carol:rc2:DEV',
+			livekitIdentity: 'h-carol',
+			livekitIdentityAliases: ['@carol:rc2:DEV'],
 			local: false,
 		},
 	},

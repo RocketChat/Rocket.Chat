@@ -84,6 +84,11 @@ export const VideoConferenceMemberFederationSchema = z
 		transport: z.string().describe('Tells that SFU apart from others on the same homeserver: see `getMatrixRTCTransportKey`.'),
 		/** The LiveKit identity the member publishes as. */
 		livekitIdentity: z.string().describe('The LiveKit identity the member publishes as.'),
+		/** Other identities the member may publish as: see `IMatrixRTCMembership.livekitIdentityAliases`. */
+		livekitIdentityAliases: z
+			.array(z.string())
+			.optional()
+			.describe('Other identities the member may publish as: see `IMatrixRTCMembership.livekitIdentityAliases`.'),
 		/**
 		 * When a member of another server raised their hand, as the room says. Hands of this server's members travel over
 		 * the call itself, so theirs are never here.

@@ -60,7 +60,7 @@ const call = { _id: 'call', federation: { mrid: MRID, slotId: SLOT } } as IVideo
 const user = { _id: 'alice-id' } as IUser;
 
 const membership = (fields: Partial<IMatrixRTCMembership>): IMatrixRTCMembership =>
-	({ mrid: MRID, slotId: SLOT, callId: 'call', ...fields }) as IMatrixRTCMembership;
+	({ mrid: MRID, slotId: SLOT, callId: 'call', mode: 'matrix_2_0', ...fields }) as IMatrixRTCMembership;
 
 const alice = membership({
 	local: true,
@@ -87,7 +87,7 @@ describe('getRemoteLiveKitToken', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-		configureMatrixRTC({ enabled: true });
+		configureMatrixRTC({ enabled: true, profile: 'compatibility' });
 		mockIsTokenServiceOf.mockResolvedValue(true);
 		mockGetConfig.mockImplementation(((key: string) => (key === 'serverName' ? 'rc1' : undefined)) as typeof federationSDK.getConfig);
 		mockFindOneActiveLocal.mockResolvedValue(alice);
@@ -207,7 +207,7 @@ describe('getRemoteLiveKitToken', () => {
 
 		it('asks no other server for a token while calls in federated rooms are off, though the member is announced', async () => {
 			sessionWith(alice, bobOn({ type: 'livekit', serviceUrl: REMOTE_SERVICE }));
-			configureMatrixRTC({ enabled: false });
+			configureMatrixRTC({ enabled: false, profile: 'compatibility' });
 
 			await expect(getRemoteLiveKitToken(call, user, 'rc2', REMOTE_SERVICE)).rejects.toThrow('disabled');
 			expect(mockRequestJson).not.toHaveBeenCalled();
