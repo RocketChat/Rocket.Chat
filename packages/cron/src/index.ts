@@ -176,6 +176,16 @@ export class AgendaCronJobs {
 		logger.debug({ msg: `Cron job "${name}" removed`, jobName: name });
 	}
 
+	public async removeByNamePattern(pattern: RegExp, except: string[] = []): Promise<void> {
+		if (!this.scheduler) {
+			this.reservedJobs = this.reservedJobs.filter(({ name }) => name.search(pattern) === -1 || except.includes(name));
+			return;
+		}
+
+		const removed = await this.scheduler.cancel({ name: { $regex: pattern, $nin: except } });
+		logger.debug({ msg: 'Cron jobs removed by name pattern', pattern: pattern.source, removed });
+	}
+
 	public async has(jobName: string): Promise<boolean> {
 		if (!this.scheduler) {
 			return Boolean(this.reservedJobs.find(({ name }) => name === jobName));
