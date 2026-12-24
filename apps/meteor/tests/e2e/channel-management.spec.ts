@@ -6,7 +6,7 @@ import { HomeChannel } from './page-objects';
 import { CreateNewDiscussionModal } from './page-objects/fragments';
 import { createTargetChannelAndReturnFullRoom, deleteChannel } from './utils';
 import { sendMessageFromUser } from './utils/sendMessage';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 
@@ -166,10 +166,11 @@ test.describe.serial('channel-management', () => {
 				await user1Channel?.page.close();
 			});
 
-			test.beforeEach(async () => {
-				await poHomeChannel.gotoChannel(targetChannel);
-				await poHomeChannel.roomToolbar.openMembersTab();
-				await poHomeChannel.tabs.members.showAllUsers();
+			useSerialPage(async (page) => {
+				const admin = new HomeChannel(page);
+				await admin.gotoChannel(targetChannel);
+				await admin.roomToolbar.openMembersTab();
+				await admin.tabs.members.showAllUsers();
 			});
 
 			test('mute and unmute user1 while they have the channel open', async () => {

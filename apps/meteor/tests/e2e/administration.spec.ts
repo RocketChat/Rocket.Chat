@@ -84,8 +84,9 @@ test.describe.parallel('administration', () => {
 			await expect(page).toHaveURL('/admin/settings/Email');
 		});
 
-		test('create a user and show the join default channels option only during creation', async () => {
-			const username = faker.internet.username();
+		test('create a user and show the join default channels option only during creation', async ({ page }) => {
+			const username = faker.string.uuid();
+			const toast = new ToastMessages(page);
 
 			await poAdminUsers.btnNewUser.click();
 			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
@@ -97,19 +98,30 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminUsers.editUser.chipUserRole).toBeVisible();
 			await expect(poAdminUsers.editUser.joinDefaultChannels).toBeVisible();
 			await poAdminUsers.editUser.btnAddUser.click();
+			await toast.dismissToast();
 
 			await poAdminUsers.searchUser(username);
 			await poAdminUsers.getUserRowByUsername(username).click();
 			await poAdminUsers.userInfo.btnEdit.click();
 			await expect(poAdminUsers.editUser.inputUserName).toHaveValue(username);
 			await expect(poAdminUsers.editUser.joinDefaultChannels).not.toBeVisible();
+
+			await test.step('delete the newly created user', async () => {
+				await poAdminUsers.editUser.close();
+				await poAdminUsers.deleteUser(username);
+				await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
+
+				await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+
+				await toast.waitForDisplay();
+				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
+			});
 		});
 
 		test.describe('Delete user', () => {
 			const nonEmptyChannelName = faker.string.uuid();
 			const emptyChannelName = faker.string.uuid();
 			let ownerUser: IUser;
-			let user: IUser;
 			let poToastMessage: ToastMessages;
 
 			test.beforeEach(({ page }) => {
@@ -117,15 +129,6 @@ test.describe.parallel('administration', () => {
 			});
 
 			test.beforeAll(async ({ api }) => {
-				const createUserResponse = await api.post('/users.create', {
-					email: faker.internet.email(),
-					name: faker.person.fullName(),
-					password: faker.internet.password(),
-					username: faker.internet.username(),
-				});
-
-				user = (await createUserResponse.json()).user;
-
 				const createOwnerUserResponse = await api.post('/users.create', {
 					email: faker.internet.email(),
 					name: faker.person.fullName(),
@@ -164,16 +167,6 @@ test.describe.parallel('administration', () => {
 				await expect(page.getByRole('dialog').getByRole('button', { name: 'Delete' })).toBeVisible();
 
 				await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-				await poToastMessage.waitForDisplay();
-				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
-			});
-
-			test('expect to delete user', async ({ page }) => {
-				await poAdminUsers.deleteUser(user.username);
-				await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
-
-				await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-
 				await poToastMessage.waitForDisplay();
 				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
 			});
@@ -293,37 +286,28 @@ test.describe.parallel('administration', () => {
 				await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
 			});
 
-			test('should add user1 as moderator of target channel', async ({ page }) => {
+			test('add and remove a channel moderator, then return to permissions', async ({ page }) => {
 				await poAdminPermissions.openRoleByName('Moderator').click();
 				await poAdminPermissions.btnUsersInRole.click();
-
 				await poAdminPermissions.inputRoom.fill(channelName);
 				await page.getByRole('option', { name: channelName }).click();
 
-				await poAdminPermissions.inputUsers.pressSequentially('user1');
-				await page.getByRole('option', { name: 'user1' }).click();
-				await poAdminPermissions.btnAdd.click();
+				await test.step('add user1 as moderator of the target channel', async () => {
+					await poAdminPermissions.inputUsers.pressSequentially('user1');
+					await page.getByRole('option', { name: 'user1' }).click();
+					await poAdminPermissions.btnAdd.click();
+					await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
+				});
 
-				await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
-			});
+				await test.step('remove user1 as moderator of the target channel', async () => {
+					await poAdminPermissions.removeUserFromRoleByUsername('user1');
+					await expect(page.getByRole('heading', { name: 'No results found' })).toBeVisible();
+				});
 
-			test('should remove user1 as moderator of target channel', async ({ page }) => {
-				await poAdminPermissions.openRoleByName('Moderator').click();
-				await poAdminPermissions.btnUsersInRole.click();
-
-				await poAdminPermissions.inputRoom.fill(channelName);
-				await page.getByRole('option', { name: channelName }).click();
-
-				await poAdminPermissions.removeUserFromRoleByUsername('user1');
-				await expect(page.locator('h3 >> text="No results found"')).toBeVisible();
-			});
-
-			test('should back to the permissions page', async ({ page }) => {
-				await poAdminPermissions.openRoleByName('Moderator').click();
-				await poAdminPermissions.btnUsersInRole.click();
-				await poAdminPermissions.btnBack.click();
-
-				await expect(page.locator('h1 >> text="Permissions"')).toBeVisible();
+				await test.step('go back to the permissions page', async () => {
+					await poAdminPermissions.btnBack.click();
+					await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeVisible();
+				});
 			});
 		});
 	});
