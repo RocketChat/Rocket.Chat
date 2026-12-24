@@ -4,7 +4,7 @@ import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useEndpoint, useMethod, usePermission, useRoute, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import type { EndpointFunction } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 
 import { roomFields } from '../../../../lib/publishFields';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
@@ -12,11 +12,11 @@ import { NotAuthorizedError } from '../../../lib/errors/NotAuthorizedError';
 import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { OldUrlRoomError } from '../../../lib/errors/OldUrlRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { RoomManager } from '../../../lib/RoomManager';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
+import { openRoomStream } from './openRoomStream';
 import { useOpenRoomMutation } from './useOpenRoomMutation';
 
 const throwRoomDataError = async (
@@ -71,10 +71,7 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 	const directRoute = useRoute('direct');
 	const openRoom = useOpenRoomMutation();
 
-	// Try to resolve the reference to a known rid using locally cached subscriptions and rooms.
-	// Returns null when the cache can't safely answer (anonymous user, public preview, DM redirect
-	// from a username URL, missing record). The caller still validates side effects.
-	const tryCacheShortcut = useCallback((): { rid: IRoom['_id'] } | undefined => {
+	const getCachedRoom = (): IRoom | undefined => {
 		if (!user?._id || !reference || !type) {
 			return undefined;
 		}
@@ -96,22 +93,34 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 		if (sub.open === false) {
 			return undefined;
 		}
-		return { rid: sub.rid };
-	}, [reference, type, user?._id]);
+		return room;
+	};
+
+	const ensureSubscription = async (rid: IRoom['_id']) => {
+		const subscribed = () => Subscriptions.state.find((record) => record.rid === rid);
+		if (!user?._id || subscribed()) {
+			return;
+		}
+		const { subscription } = await getSubscription({ roomId: rid });
+		if (subscription && !subscribed()) {
+			SubscriptionsCachedStore.upsertSubscription(mapSubscriptionFromApi(subscription));
+		}
+	};
 
 	const result = useQuery({
 		// we need to add uid and username here because `user` is not loaded all at once (see UserProvider -> Meteor.user())
 		queryKey: roomsQueryKeys.roomReference(reference, type, user?._id, user?.username),
 
-		// Render immediately from local cache when we already know the rid; queryFn still runs in
-		// the background to revalidate permissions / fetch fresh room fields.
-		placeholderData: tryCacheShortcut,
+		placeholderData: () => {
+			const cached = getCachedRoom();
+			return cached && { rid: cached._id };
+		},
 
 		queryFn: async (): Promise<{ rid: IRoom['_id'] }> => {
-			const cached = tryCacheShortcut();
+			const cached = getCachedRoom();
 			if (cached) {
-				LegacyRoomManager.open({ typeName: type + reference, rid: cached.rid });
-				return cached;
+				openRoomStream(cached);
+				return { rid: cached._id };
 			}
 			if ((user && !user.username) || (!user && !allowAnonymousRead)) {
 				throw new NotAuthorizedError();
@@ -144,20 +153,22 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 				throw new TypeError('room is undefined');
 			}
 
-			if (isEmbeddedLayout && user?._id && !Subscriptions.state.find((record) => record.rid === room._id)) {
-				const { subscription } = await getSubscription({ roomId: room._id });
-				if (subscription) {
-					SubscriptionsCachedStore.upsertSubscription(mapSubscriptionFromApi(subscription));
-				}
+			// A direct link can open before the subscription arrives. The DM stream needs both records.
+			const directById = type === 'd' && room._id === reference;
+			if (isEmbeddedLayout || directById) {
+				await ensureSubscription(room._id);
 			}
 
 			const sub = Subscriptions.state.find((record) => record.t === type && (record.rid === reference || record.name === reference));
 
 			if (reference !== undefined && room._id !== reference && type === 'd') {
 				// Redirect old url using username to rid
-				LegacyRoomManager.close(type + reference);
 				directRoute.push({ rid: room._id }, (prev) => prev);
 				throw new OldUrlRoomError(undefined, { rid: room._id });
+			}
+
+			if (directById && !sub) {
+				throw new NotSubscribedToRoomError(undefined, { rid: room._id });
 			}
 
 			// if user doesn't exist at this point, anonymous read is enabled, otherwise an error would have been thrown
@@ -165,7 +176,7 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 				throw new NotSubscribedToRoomError(undefined, { rid: room._id });
 			}
 
-			LegacyRoomManager.open({ typeName: type + reference, rid: room._id });
+			openRoomStream(room);
 
 			if (room._id === RoomManager.opened) {
 				return { rid: room._id };

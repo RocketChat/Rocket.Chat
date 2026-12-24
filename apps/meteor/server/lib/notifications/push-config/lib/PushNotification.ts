@@ -4,6 +4,7 @@ import { Users } from '@rocket.chat/models';
 import { settings } from '../../../../settings';
 import { callbacks } from '../../../callbacks';
 import { RocketChatAssets } from '../../../media/assets';
+import { messageForIntegration } from '../../../messages/messageForIntegration';
 import { metrics } from '../../../metrics';
 import { getWorkspaceURL } from '../../../utils/getURL';
 import { replaceMentionedUsernamesWithFullNames, parseMessageTextPerUser } from '../../message';
@@ -141,7 +142,7 @@ class PushNotification {
 		});
 
 		return {
-			message,
+			message: messageForIntegration(message),
 			notification: this.getNotificationConfig({
 				...pushData,
 				rid: message.rid,

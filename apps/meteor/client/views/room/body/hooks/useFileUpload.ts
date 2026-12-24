@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import type { Upload } from '../../../../lib/chats/Upload';
+import { isUploadInFlight, type Upload } from '../../../../lib/chats/Upload';
 import { useChat } from '../../contexts/ChatContext';
 
 const emptySubscribe = () => () => undefined;
@@ -43,7 +43,7 @@ export const useFileUpload = () => {
 		[chat],
 	);
 
-	const isUploading = uploads.length > 0 && uploads.some((upload) => !upload.url && !upload.error);
+	const isUploading = uploads.some(isUploadInFlight);
 
 	return useMemo(
 		() => ({

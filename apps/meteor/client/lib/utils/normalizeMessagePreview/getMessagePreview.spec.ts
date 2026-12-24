@@ -80,6 +80,17 @@ describe('getMessagePreview', () => {
 	});
 
 	describe('when message is E2EE', () => {
+		it('keeps decrypted Matrix text out of sidebar previews', () => {
+			const message = createFakeMessage({
+				t: 'e2e',
+				e2e: 'done',
+				msg: 'private',
+				content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'ciphertext', session_id: 'session' },
+			});
+			expect(getMessagePreview(createFakeSubscription(), message, mockT)).toBe('Encrypted_message_preview_unavailable');
+			expect(mockNormalizeMessagePreview).not.toHaveBeenCalled();
+		});
+
 		it('should return encrypted message preview when e2e is not done', () => {
 			const room = createFakeSubscription();
 			const message = createFakeMessage({ t: 'e2e', e2e: 'pending' });

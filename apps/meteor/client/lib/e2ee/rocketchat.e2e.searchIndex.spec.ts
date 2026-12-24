@@ -37,11 +37,6 @@ jest.mock('../toast', () => ({
 	dispatchToastMessage: jest.fn(),
 }));
 
-jest.mock('../banners', () => ({
-	closeById: jest.fn(),
-	open: jest.fn(),
-}));
-
 const methods = [
 	'open',
 	'upsert',
@@ -135,7 +130,7 @@ describe('E2E client and the local search index', () => {
 		expect(toHex(scope.wrapKey as Uint8Array)).toBe(toHex(await deriveSearchIndexWrapKey(privateKey, 'u1')));
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeUndefined();
 	});
@@ -168,7 +163,7 @@ describe('E2E client and the local search index', () => {
 
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('sends the deletes of a chosen room to the index, and none of another room', async () => {
@@ -185,7 +180,7 @@ describe('E2E client and the local search index', () => {
 		await waitFor(() => expect(bridge.remove).toHaveBeenCalled());
 		expect(bridge.remove.mock.calls).toEqual([[['gone-r1']]]);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('indexes a message that decryptMessage decrypts while the index is open, and nothing after logout', async () => {
@@ -213,7 +208,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.upsert).toHaveBeenCalledTimes(1);
 		expect(bridge.upsert.mock.calls[0][0]).toEqual([expect.objectContaining({ id: 'm1', rid: 'r1', body: 'budget review on friday' })]);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 		await e2e.decryptMessage(encrypted as never);
 		await e2eSearchIndexWriter.flush();
 
@@ -249,7 +244,7 @@ describe('E2E client and the local search index', () => {
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['old']);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('indexes the last message of a room that is not open when the client decrypts it for the room list', async () => {
@@ -300,7 +295,7 @@ describe('E2E client and the local search index', () => {
 
 		await becomeReady();
 		const decrypting = E2ERoom.prototype.decryptSubscription.call(room as never);
-		await e2e.stopClient();
+		e2e.stopClient();
 		decrypt.resolve({ ...encrypted, e2e: 'done', msg: 'invoice sent to the client' });
 		await decrypting;
 		await e2eSearchIndexWriter.flush();
@@ -342,7 +337,7 @@ describe('E2E client and the local search index', () => {
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert).toHaveBeenCalledTimes(1);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('indexes a live message that failed to decrypt (room key missing) after the room key arrives', async () => {
@@ -378,7 +373,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.upsert.mock.calls[0][0]).toEqual([expect.objectContaining({ id: 'm1', rid: 'r1', body: 'budget review on friday' })]);
 		expect(roomDecrypt).toHaveBeenLastCalledWith(expect.objectContaining({ _id: 'm1', e2e: 'pending', msg: 'ciphertext' }));
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('keeps a live message that failed to decrypt for a retry only in a room that the user chose', async () => {
@@ -407,7 +402,7 @@ describe('E2E client and the local search index', () => {
 
 		expect(onDecryptFailed.mock.calls.map(([message]) => message.rid)).toEqual(['r1']);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('does not index a message whose decrypt ends after the user left its room (for example, a quoted message)', async () => {
@@ -446,7 +441,7 @@ describe('E2E client and the local search index', () => {
 
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('does not index a message whose decrypt ends after another user logged in on the same page', async () => {
@@ -473,7 +468,7 @@ describe('E2E client and the local search index', () => {
 		await waitFor(() => expect(parseQuote).toHaveBeenCalled());
 
 		// Another user logs in with no page reload, and the index of that user opens.
-		await e2e.stopClient();
+		e2e.stopClient();
 		Subscriptions.state.replaceAll([{ _id: 's3', rid: 'r1', u: { _id: 'u3' } }] as never);
 		const { privateKey: privateKeyOfSecondUser } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u3';
@@ -487,11 +482,12 @@ describe('E2E client and the local search index', () => {
 
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('asks to decrypt the failed messages of a room again only after the old keys of the room are loaded', async () => {
 		(e2e as unknown as { userId: string }).userId = 'u1';
+		await becomeReady();
 		Rooms.state.store({ _id: 'r1', t: 'p', encrypted: true } as never);
 		const oldKeys = deferred<void>();
 		jest.spyOn(E2ERoom.prototype, 'handshake').mockResolvedValue(undefined);
@@ -516,7 +512,7 @@ describe('E2E client and the local search index', () => {
 
 		off();
 		Rooms.state.delete('r1');
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('indexes nothing and requests no history when the desktop app reports the index as unavailable', async () => {
@@ -543,7 +539,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
 		delete (globalThis as { fetch?: unknown }).fetch;
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('does not open the index, and wipes nothing, when the user did not turn the local search on in the desktop app', async () => {
@@ -559,7 +555,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.wipe).not.toHaveBeenCalled();
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeUndefined();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('stops using the index without a wipe when the desktop app turns the local search off, and opens it again when it turns on', async () => {
@@ -582,7 +578,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.open).toHaveBeenCalledTimes(2);
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('removes the rows of a room that the user removed in the desktop app, and starts the backfill of a room indexed from the search', async () => {
@@ -606,7 +602,7 @@ describe('E2E client and the local search index', () => {
 		expect(e2eSearchIndexSettings.get()?.rooms).toEqual(['r1']);
 		expect(requestRoomCatchUp).toHaveBeenCalledWith('r1');
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('restarts the crawler when a number changes in the desktop settings, and not when only the rooms change', async () => {
@@ -629,7 +625,7 @@ describe('E2E client and the local search index', () => {
 			expect(after).not.toBe(before);
 		});
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('removes at open the rows of a room that the user removed in the desktop app while the page was closed', async () => {
@@ -651,7 +647,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.removeRoom.mock.calls).toEqual([['r2']]);
 
 		SubscriptionsCachedStore.useReady.setState(false);
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('loads the settings again when the same user logs in after a logout', async () => {
@@ -660,7 +656,7 @@ describe('E2E client and the local search index', () => {
 		e2e.privateKey = privateKey;
 
 		await becomeReady();
-		await e2e.stopClient();
+		e2e.stopClient();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		await becomeReady();
@@ -668,7 +664,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.getSettings.mock.calls).toEqual([['u1'], ['u1']]);
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('sends the names of the encrypted rooms to the desktop app once the settings loaded, and again only when they change', async () => {
@@ -691,7 +687,7 @@ describe('E2E client and the local search index', () => {
 		Subscriptions.state.replaceAll([{ _id: 's3', rid: 'r3', u: { _id: 'u1' }, encrypted: true, name: 'other' }] as never);
 		expect(bridge.setRoomNames).toHaveBeenLastCalledWith([{ rid: 'r3', name: 'other' }]);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	it('keeps the name of a chosen room after its encryption was turned off, and does not crawl that room', async () => {
@@ -708,7 +704,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.setRoomNames).toHaveBeenLastCalledWith([{ rid: 'r1', name: 'Secret' }]);
 		expect(e2eSearchIndexRuntime.getProgress()?.rooms).toBe(0);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 	});
 
 	describe('quoted message links', () => {

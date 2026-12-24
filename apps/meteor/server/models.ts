@@ -41,6 +41,7 @@ import {
 	LivechatTriggerRaw,
 	LivechatVisitorsRaw,
 	LoginServiceConfigurationRaw,
+	MatrixLocalSendsRaw,
 	MediaCallsRaw,
 	MediaCallNegotiationsRaw,
 	MessageReadsRaw,
@@ -130,6 +131,7 @@ registerModel('ILivechatPriorityModel', new LivechatPriorityRaw(db));
 registerModel('ILivechatTriggerModel', new LivechatTriggerRaw(db));
 registerModel('ILivechatVisitorsModel', new LivechatVisitorsRaw(db));
 registerModel('ILoginServiceConfigurationModel', new LoginServiceConfigurationRaw(db));
+registerModel('IMatrixLocalSendsModel', new MatrixLocalSendsRaw(db));
 registerModel('IMediaCallsModel', new MediaCallsRaw(db));
 registerModel('IMediaCallNegotiationsModel', new MediaCallNegotiationsRaw(db));
 registerModel('IMessageReadsModel', new MessageReadsRaw(db));

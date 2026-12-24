@@ -37,6 +37,7 @@ export const useComposerActions = ({ tmid, onSend }: ComposerActionsOptions) => 
 				chat?.action.stop('typing');
 				const newMessageSent = await chat?.flows.sendMessage({
 					text,
+					fromComposer: true,
 					tshow,
 					previewUrls,
 					isSlashCommandAllowed,

@@ -3,8 +3,10 @@ import { Messages, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 import moment from 'moment';
 
+import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { getMomentLocale } from '../getMomentLocale';
+import { i18n } from '../i18n';
 import { Message } from '../messaging/Message';
 import * as Mailer from '../notifications/email/api';
 
@@ -69,9 +71,12 @@ export async function sendViaEmail(
 	)
 		.map((message: IMessage) => {
 			const dateTime = moment(message.ts).locale(lang).format('L LT');
+			const text = isMatrixEncryptedMessage(message)
+				? escapeHTML(i18n.t('Encrypted_message', { lng: lang }))
+				: Message.parse(message, data.language);
 			return `<p style='margin-bottom: 5px'><b>${escapeHTML(
 				message.u.username ?? '',
-			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${Message.parse(message, data.language)}</p>`;
+			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${text}</p>`;
 		})
 		.join('');
 

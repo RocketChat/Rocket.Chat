@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
@@ -12,6 +13,7 @@ import { createFakeMessageWithAttachment } from '../../../../../tests/mocks/data
 const fakeStorageModel = { findOneById: sinon.stub(), deleteFile: sinon.stub() };
 const settingsStub = { watch: sinon.stub(), get: sinon.stub() };
 const settingsGetMap = new Map();
+const findMatrixMediaByRoomId = sinon.stub();
 const messagesModelStub = {
 	find: sinon.stub(),
 };
@@ -31,7 +33,9 @@ describe('FileUpload', () => {
 		mock.module('sharp', { exports: { default: sinon.stub() } });
 		mock.module('stream-buffers', { exports: { default: sinon.stub() } });
 		mock.module('@rocket.chat/tools', { exports: {} });
-		mock.module('../../../i18n', { exports: {} });
+		mock.module('../../../i18n', { exports: { i18n: { t: (key: string) => key } } });
+		mock.module('@rocket.chat/apps', { exports: { Apps: {} } });
+		mock.module('../../../authorization/canAccessRoom', { exports: { canAccessRoomAsync: async () => true } });
 		mock.module('../../../logger/system', { exports: { SystemLogger: systemLoggerStub } });
 		mock.module('../../../rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorStub } });
 		mock.module('../../../../ufs', { exports: {} });
@@ -42,7 +46,8 @@ describe('FileUpload', () => {
 		mock.module('../../../utils/lib/JWTHelper', {
 			exports: { validateAndDecodeJWT: validateAndDecodeJWTStub, generateJWT: sinon.stub() },
 		});
-		mock.module('../../../utils/restrictions', { exports: {} });
+		mock.module('../../../utils/restrictions', { exports: { fileUploadIsValidContentType: () => true } });
+		settingsStub.watch.callsFake((_name, notify) => notify('1024'));
 		mock.module('../../../../api/lib/MultipartUploadHandler', { exports: {} });
 		mock.module('@rocket.chat/accounts', {
 			exports: { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
@@ -54,6 +59,7 @@ describe('FileUpload', () => {
 
 	before(() => {
 		mockModel('Messages', messagesModelStub);
+		mockModel('Uploads', { findMatrixMediaByRoomId });
 		new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 		settingsStub.get.callsFake((settingName) => settingsGetMap.get(settingName));
@@ -61,6 +67,8 @@ describe('FileUpload', () => {
 
 	beforeEach(() => {
 		messagesModelStub.find.reset();
+		findMatrixMediaByRoomId.reset();
+		findMatrixMediaByRoomId.returns([]);
 		fakeStorageModel.findOneById.reset();
 		fakeStorageModel.deleteFile.reset();
 		validateAndDecodeJWTStub.reset();
@@ -137,6 +145,68 @@ describe('FileUpload', () => {
 			{ 'files._id': { $exists: true } },
 		]);
 		expect(fakeStorageModel.deleteFile.calledOnceWith('old-file')).to.be.true;
+	});
+
+	describe('Matrix encrypted uploads', () => {
+		it('erases encrypted media without a clear file in a room message, including abandoned uploads', async () => {
+			messagesModelStub.find.returns([]);
+			findMatrixMediaByRoomId.withArgs('room').returns([{ _id: 'bound', message_id: 'm' }, { _id: 'abandoned' }]);
+			fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
+			await FileUpload.removeFilesByRoomId('room');
+			expect(fakeStorageModel.deleteFile.args.map(([id]) => id)).to.deep.equal(['bound', 'abandoned']);
+		});
+
+		const mediaId = 'c'.repeat(32);
+		const federation = { mrid: '!dm:rc1', serverName: 'rc1', mediaId, mxcUri: `mxc://rc1/${mediaId}`, encrypted: true };
+		const upload = { rid: 'room', userId: 'me', name: `${mediaId}.bin`, type: 'application/octet-stream', size: 2, federation };
+		const content = Buffer.from([1, 2]);
+		const findRoom = sinon.stub();
+
+		beforeEach(() => {
+			const room = {
+				_id: 'room',
+				t: 'd',
+				federated: true,
+				federation: { version: 1, origin: 'rc1', mrid: federation.mrid, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
+			};
+			mockModel('Rooms', { findOneById: findRoom.resolves(room) });
+			mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'me' }) });
+			for (const name of ['FileUpload_Enabled', 'FileUpload_Enabled_Direct', 'E2E_Enable_Encrypt_Files']) settingsGetMap.set(name, true);
+		});
+
+		it('refuses ordinary and device uploads while Matrix provisioning is pending', async () => {
+			for (const marker of [{ version: 1 }, { version: 1, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } }]) {
+				findRoom.resolves({ _id: 'room', t: 'd', federated: true, federation: marker });
+				await rejects(FileUpload.validateFileUpload({ ...upload, federation: undefined }, content), /Matrix room/);
+				await rejects(FileUpload.validateFileUpload(upload, content), /Matrix room/);
+			}
+		});
+
+		it('allows only room-bound opaque federation data, never native uploads or mixed metadata', async () => {
+			expect(await FileUpload.validateFileUpload(upload, content)).to.equal(true);
+			for (const changes of [
+				{ federation: undefined },
+				{ federation: { ...federation, encrypted: undefined } },
+				{ federation: { ...federation, mrid: '!elsewhere:rc1' } },
+				{ federation: { ...federation, mxcUri: 'mxc://elsewhere/other' } },
+				{ type: 'image/png' },
+				{ name: 'portrait.png' },
+				{ size: 1 },
+				{ content: { algorithm: 'native', ciphertext: 'native' } },
+			]) {
+				await rejects(FileUpload.validateFileUpload({ ...upload, ...changes }, content), /Encrypted Matrix/);
+			}
+		});
+
+		it('keeps upload policy in force and blocks ordinary file URLs even when uploads are public', async () => {
+			for (const name of ['FileUpload_Enabled', 'FileUpload_Enabled_Direct', 'E2E_Enable_Encrypt_Files']) {
+				settingsGetMap.set(name, false);
+				await rejects(FileUpload.validateFileUpload(upload, content));
+				settingsGetMap.set(name, true);
+			}
+			await rejects(FileUpload.validateFileUpload({ ...upload, size: 1025 }, Buffer.alloc(1025)), /File_exceeds/);
+			expect(await FileUpload.requestCanAccessFiles({ url: '/file-upload/id/name' }, upload)).to.equal(false);
+		});
 	});
 
 	describe('requestCanAccessFiles', () => {

@@ -1,8 +1,11 @@
-import { isE2EEMessage } from '@rocket.chat/core-typings';
+import { isE2EEMessage, type IMessage } from '@rocket.chat/core-typings';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { e2e } from '../../../../../lib/e2ee/rocketchat.e2e';
+import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
 import { useDecryptedMessage } from './useDecryptedMessage';
+
+jest.mock('../../../../../lib/onClientMessageReceived', () => ({ onClientMessageReceived: jest.fn() }));
 
 // Mock the dependencies
 jest.mock('@rocket.chat/core-typings', () => ({
@@ -33,6 +36,16 @@ describe('useDecryptedMessage', () => {
 		const { result } = renderHook(() => useDecryptedMessage(message));
 
 		expect(result.current).toBe('Hello, world!');
+		expect(e2e.decryptMessage).not.toHaveBeenCalled();
+	});
+
+	it('shows decrypted Matrix thread titles and never treats pending server text as the title', async () => {
+		jest.mocked(isE2EEMessage).mockReturnValue(true);
+		const message = { t: 'e2e', e2e: 'pending', msg: 'server text', content: { algorithm: 'm.megolm.v1.aes-sha2' } } as IMessage;
+		jest.mocked(onClientMessageReceived).mockResolvedValue({ ...message, msg: 'private title', e2e: 'done' });
+		const { result } = renderHook(() => useDecryptedMessage(message));
+		expect(result.current).not.toBe('server text');
+		await waitFor(() => expect(result.current).toBe('private title'));
 		expect(e2e.decryptMessage).not.toHaveBeenCalled();
 	});
 

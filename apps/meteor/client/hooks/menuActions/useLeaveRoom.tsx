@@ -39,7 +39,7 @@ export const useLeaveRoomAction = ({ rid, type, name, roomOpen }: LeaveRoomProps
 				if (roomOpen) {
 					router.navigate('/home');
 				}
-				LegacyRoomManager.close(rid);
+				LegacyRoomManager.closeByRid(rid);
 			} catch (error) {
 				dispatchToastMessage({ type: 'error', message: error });
 			} finally {

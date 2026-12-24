@@ -1,15 +1,36 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { Icon } from '@rocket.chat/fuselage';
 import { HeaderState } from '@rocket.chat/ui-client';
-import { useSetting } from '@rocket.chat/ui-contexts';
+import { useTooltipClose, useTooltipOpen } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
+
+import { useRoomEncryptionDetails } from './useRoomEncryptionDetails';
 
 export type EncryptedProps = { room: IRoom };
 
 const Encrypted = ({ room }: EncryptedProps) => {
-	const { t } = useTranslation();
-	const e2eEnabled = useSetting('E2E_Enable');
-	return e2eEnabled && room?.encrypted ? <HeaderState title={t('Encrypted')} icon='key' color='status-font-on-success' /> : null;
+	const openTooltip = useTooltipOpen();
+	const closeTooltip = useTooltipClose();
+	const { mode, label, open } = useRoomEncryptionDetails(room);
+	if (room.t === 'l' || mode === 'clear' || mode === 'checking') return null;
+
+	return (
+		<HeaderState
+			icon={
+				mode === 'unknown' ? (
+					'question-mark'
+				) : (
+					<Icon name='key' size='x16' color={mode === 'matrix' ? 'status-font-on-service-2' : 'status-font-on-success'} />
+				)
+			}
+			title={label}
+			aria-label={label}
+			aria-haspopup='dialog'
+			onFocus={(event) => openTooltip(label, event.currentTarget)}
+			onBlur={closeTooltip}
+			onClick={open}
+		/>
+	);
 };
 
 export default memo(Encrypted);

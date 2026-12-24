@@ -15,17 +15,22 @@ import { i18n } from '../../../server/lib/i18n';
 import { slashCommands } from '../../../server/lib/utils/slashCommand';
 import { settings } from '../../../server/settings';
 import { registerFederationRoutes } from '../api/federation';
+import '../api/matrixDeliveryAdmin';
+import { configureMatrixDeviceLifecycle } from '../hooks/federation/matrixDeviceLifecycle';
+import { commitLocalMatrixMessage, configureMatrixLocalRecovery } from '../lib/federation/matrixLocalCommit';
 
 const logger = new Logger('Federation');
 
 const configureFederation = async () => {
 	const serviceEnabled = License.hasModule('federation') && settings.get('Federation_Service_Enabled');
-	if (!serviceEnabled) {
-		disableFederationMatrixRTC();
-		return;
-	}
 
 	try {
+		if (!serviceEnabled) {
+			disableFederationMatrixRTC();
+			await Promise.all([configureMatrixDeviceLifecycle(), configureMatrixLocalRecovery()]);
+			return;
+		}
+
 		await configureFederationMatrixSettings({
 			instanceId: InstanceStatus.id(),
 			domain: settings.get('Federation_Service_Domain'),
@@ -43,25 +48,22 @@ const configureFederation = async () => {
 			xmppBridgeASToken: settings.get('Federation_XMPP_Bridge_AS_Token'),
 			matrixRTCEnabled: settings.get('Federation_Service_MatrixRTC_Enabled'),
 		});
+		await Promise.all([configureMatrixDeviceLifecycle(), configureMatrixLocalRecovery()]);
 	} catch (err) {
 		logger.error({ msg: 'Failed to start federation-matrix service', err });
 	}
 };
 
 export const startFederationService = async (): Promise<void> => {
-	api.registerService(new FederationMatrix());
-
-	await registerFederationRoutes();
-
-	// `setupFederationMatrix()` runs the SDK's `init()`, which registers the DB
-	// collections (including `AppServiceStateCollection`). It must complete
-	// before the settings watcher below, whose initial fire calls `setConfig`
-	// and resolves repositories that depend on those collections.
+	// Do not accept federation traffic or start recovery on an unapproved database.
 	try {
 		await setupFederationMatrix();
-	} catch (err) {
-		logger.error({ msg: 'Failed to setup federation-matrix:', err });
+	} catch {
+		logger.error('Matrix startup failed; federation remains fenced. Check database availability, delivery format and restore approval.');
+		return;
 	}
+	api.registerService(new FederationMatrix(commitLocalMatrixMessage));
+	await registerFederationRoutes();
 
 	settings.watchMultiple(
 		[

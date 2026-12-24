@@ -5,6 +5,7 @@ import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { Messages, PublicSettings, Subscriptions } from '../stores';
+import { confirmMatrixEcho } from './chats/matrixOutbox';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { sdk } from './SDKClient';
@@ -31,10 +32,21 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 
 export const messagesBeingUpserted = new Set<IMessage['_id']>();
 
+// A history page or a slow decryption can finish after a live edit or redaction.
+function isCurrentProjection(message: IMessage) {
+	if (message.content?.algorithm !== 'm.megolm.v1.aes-sha2' || !message.federation) return true;
+	const current = Messages.state.get(message._id)?.federation;
+	return (
+		current?.eventId !== message.federation.eventId || (current.replacementRevision ?? 0) <= (message.federation.replacementRevision ?? 0)
+	);
+}
+
 export async function upsertMessage({ msg, subscription }: { msg: IMessage & { ignored?: boolean }; subscription?: ISubscription }) {
 	messagesBeingUpserted.add(msg._id);
 	try {
-		Messages.state.store(await processMessage(msg, { subscription }));
+		const processed = await processMessage(msg, { subscription });
+		if (isCurrentProjection(processed)) Messages.state.store(processed);
+		confirmMatrixEcho(processed);
 	} finally {
 		messagesBeingUpserted.delete(msg._id);
 	}
@@ -48,7 +60,10 @@ export async function upsertMessageBulk({
 	subscription?: ISubscription;
 }) {
 	const processedMsgs = await Promise.all(msgs.map(async (msg) => processMessage(msg, { subscription })));
-	Messages.state.storeMany(processedMsgs);
+	Messages.state.storeMany(
+		processedMsgs.some((msg) => !isCurrentProjection(msg)) ? processedMsgs.filter(isCurrentProjection) : processedMsgs,
+	);
+	for (const message of processedMsgs) confirmMatrixEcho(message);
 }
 
 const defaultLimit = parseInt(getConfig('roomListLimit') ?? '50') || 50;

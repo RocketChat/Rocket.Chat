@@ -38,6 +38,18 @@ const generateSubscription = (
 	},
 });
 
+function prepareMatrixDirectEncryption(matrix: IRoom['federation'], memberCount: number): void {
+	if (
+		matrix &&
+		!matrix.mrid &&
+		memberCount === 2 &&
+		settings.get<boolean>('Federation_Service_Enabled') &&
+		settings.get<boolean>('Federation_Service_Join_Encrypted_Rooms')
+	) {
+		matrix.encryption = { algorithm: 'm.megolm.v1.aes-sha2' };
+	}
+}
+
 async function applyPreRoomCreateAppEvents<T extends object>(roomInfo: T, usernames: string[]): Promise<void> {
 	const tmpRoom: { _USERNAMES?: (string | undefined)[] } & T = {
 		...roomInfo,
@@ -205,7 +217,21 @@ export async function createDirectRoom(
 	};
 
 	if (isNewRoom) {
+		const matrix = roomInfo.federated ? roomInfo.federation : undefined;
+		prepareMatrixDirectEncryption(matrix, uids.length);
+		const matrixRoomId = matrix?.mrid;
+		const algorithm = matrix?.encryption?.algorithm;
 		await applyPreRoomCreateAppEvents(roomInfo, usernames);
+		if (
+			matrix &&
+			(!roomInfo.federated ||
+				!roomInfo.federation ||
+				roomInfo.federation.mrid !== matrixRoomId ||
+				roomInfo.federation.encryption?.algorithm !== algorithm ||
+				roomInfo.encrypted)
+		) {
+			throw new ClientSafeError('error-not-allowed', 'Room changes conflict with Matrix direct message encryption.');
+		}
 	}
 
 	// @ts-expect-error - TODO: room expects `u` to be passed, but it's not part of the original object in here

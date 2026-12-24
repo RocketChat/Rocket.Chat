@@ -2,28 +2,19 @@ import { isPublicRoom, type IRoom } from '@rocket.chat/core-typings';
 import { getObjectKeys } from '@rocket.chat/tools';
 import { useEndpoint, usePermission, useUser } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback } from 'react';
 
 import { roomFields } from '../../../../lib/publishFields';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
 import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { RoomManager } from '../../../lib/RoomManager';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapRoomFromApi } from '../../../lib/utils/mapRoomFromApi';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
+import { openRoomStream } from './openRoomStream';
 import { useOpenRoomMutation } from './useOpenRoomMutation';
-
-/**
- * Whether this room's type is looked up by id rather than by name.
- *
- * `findRoom` matches channels and groups by name, but a direct room has no usable one and an omnichannel room is
- * fetched by id outright — so for those two the identifier is the rid.
- */
-const isRoomFoundById = (room: IRoom): boolean => room.t === 'd' || room.t === 'l';
 
 /**
  * Opens a room by its id, for callers that already know the rid and can't go through the router-driven
@@ -36,7 +27,7 @@ export function useOpenRoomById(rid: IRoom['_id']) {
 	const getSubscription = useEndpoint('GET', '/v1/subscriptions.getOne');
 	const openRoom = useOpenRoomMutation();
 
-	const tryCacheShortcut = useCallback((): { rid: IRoom['_id'] } | undefined => {
+	const getCachedRoom = (): IRoom | undefined => {
 		if (!user?._id) {
 			return undefined;
 		}
@@ -52,25 +43,19 @@ export function useOpenRoomById(rid: IRoom['_id']) {
 		if (!sub || sub.open === false) {
 			return undefined;
 		}
-		return { rid };
-	}, [rid, user?._id]);
+		return room;
+	};
 
 	return useQuery({
 		queryKey: [...roomsQueryKeys.room(rid), 'open', user?._id, user?.username],
 
-		placeholderData: tryCacheShortcut,
+		placeholderData: () => getCachedRoom() && { rid },
 
 		queryFn: async (): Promise<{ rid: IRoom['_id'] }> => {
-			const cached = tryCacheShortcut();
+			const cached = getCachedRoom();
 			if (cached) {
-				const room = Rooms.state.get(rid);
-				if (room) {
-					const openIdentifier = isRoomFoundById(room) ? rid : room.name;
-					if (openIdentifier) {
-						LegacyRoomManager.open({ typeName: room.t + openIdentifier, rid });
-					}
-				}
-				return cached;
+				openRoomStream(cached);
+				return { rid };
 			}
 
 			let roomData: IRoom | null = null;
@@ -122,13 +107,7 @@ export function useOpenRoomById(rid: IRoom['_id']) {
 				throw new NotSubscribedToRoomError(undefined, { rid: room._id });
 			}
 
-			// LegacyRoomManager starts the message stream that the composer waits on (via `streamActive`). It
-			// resolves the room through `findRoom`, and passing the wrong identifier leaves the composer stuck
-			// loading, so pick per room type.
-			const openIdentifier = isRoomFoundById(room) ? rid : room.name;
-			if (openIdentifier) {
-				LegacyRoomManager.open({ typeName: room.t + openIdentifier, rid });
-			}
+			openRoomStream(room);
 
 			if (rid === RoomManager.opened) {
 				return { rid };

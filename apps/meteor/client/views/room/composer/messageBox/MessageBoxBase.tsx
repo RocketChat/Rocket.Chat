@@ -26,6 +26,7 @@ import MessageBoxHint from './MessageBoxHint';
 import MessageBoxReplies from './MessageBoxReplies';
 
 type MessageBoxBaseProps = {
+	readOnly?: boolean;
 	rid: IRoom['_id'];
 	tmid?: IMessage['_id'];
 	input: ReactNode;
@@ -57,6 +58,7 @@ type MessageBoxBaseProps = {
 };
 
 const MessageBoxBase = ({
+	readOnly,
 	rid,
 	tmid,
 	input,
@@ -142,16 +144,21 @@ const MessageBoxBase = ({
 					<MessageComposerToolbarActions aria-label={t('Message_composer_toolbox_primary_actions')}>
 						<MessageComposerAction
 							icon='emoji'
-							disabled={!useEmojis || isRecording || !canSend}
+							disabled={readOnly || !useEmojis || isRecording || !canSend}
 							onClick={onEmojiClick}
 							title={t('Emoji')}
 						/>
 						<MessageComposerActionsDivider />
 						{composer && formatters.length > 0 && (
-							<MessageBoxFormattingToolbar composer={composer} variant={variant} items={formatters} disabled={isRecording || !canSend} />
+							<MessageBoxFormattingToolbar
+								composer={composer}
+								variant={variant}
+								items={formatters}
+								disabled={readOnly || isRecording || !canSend}
+							/>
 						)}
 						<MessageBoxActionsToolbar
-							canSend={canSend}
+							canSend={canSend && !readOnly}
 							isMicrophoneDenied={isMicrophoneDenied}
 							rid={rid}
 							tmid={tmid}

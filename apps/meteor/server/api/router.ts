@@ -46,7 +46,8 @@ export class RocketChatAPIRouter<
 		return async (c: HonoContext): Promise<ResponseSchema<TypedOptions>> => {
 			const { req } = c;
 
-			const request = req.raw.clone();
+			// A second, unread stream would retain the entire binary upload.
+			const request = req.header('content-type') === 'application/octet-stream' ? req.raw : req.raw.clone();
 
 			const context = convertHonoContextToApiActionContext(c, { logger });
 

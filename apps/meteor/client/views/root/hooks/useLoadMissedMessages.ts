@@ -3,6 +3,8 @@ import { useConnectionStatus } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
+import { queryClient } from '../../../lib/queryClient';
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { upsertMessageBulk } from '../../../lib/RoomHistoryManager';
 import { sdk } from '../../../lib/SDKClient';
 import { mapMessageFromApi } from '../../../lib/utils/mapMessageFromApi';
@@ -21,6 +23,7 @@ import { Subscriptions } from '../../../stores/Subscriptions';
  * @param rid - Room ID
  */
 const loadMissedMessages = async (rid: IRoom['_id']): Promise<void> => {
+	void queryClient.resetQueries({ queryKey: roomsQueryKeys.threadPreviews(rid) });
 	const isLoaded = (record: IMessage & { temp?: boolean }) => record.rid === rid && record._hidden !== true && !record.temp;
 
 	const newestLoaded = Messages.state.findFirst(isLoaded, (a, b) => b.ts.getTime() - a.ts.getTime());

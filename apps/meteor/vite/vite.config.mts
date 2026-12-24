@@ -507,6 +507,7 @@ export default defineConfig({
 		},
 	},
 	optimizeDeps: {
+		exclude: ['@matrix-org/matrix-sdk-crypto-wasm'],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {

@@ -1,6 +1,6 @@
 import { Messages, PublicSettings } from '../stores';
 import { getUserPreference } from './getUserPreference';
-import { RoomHistoryManager } from './RoomHistoryManager';
+import { RoomHistoryManager, upsertMessage, upsertMessageBulk } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
 import { getUserId } from './user';
 
@@ -35,6 +35,7 @@ jest.mock('./utils/getConfig', () => ({
 jest.mock('../stores', () => ({
 	Messages: {
 		state: {
+			get: jest.fn(),
 			store: jest.fn(),
 			storeMany: jest.fn(),
 			findFirst: jest.fn(),
@@ -84,6 +85,27 @@ describe('RoomHistoryManager', () => {
 		RoomHistoryManager.close('room-a');
 		RoomHistoryManager.close('room-b');
 		jest.clearAllMocks();
+	});
+
+	it('does not replace a live Matrix edit with a late original or an obsolete history page', async () => {
+		const message = {
+			...createMessage('room-a', 'edited'),
+			ts: new Date(),
+			_updatedAt: new Date(),
+			t: 'e2e' as const,
+			content: { algorithm: 'm.megolm.v1.aes-sha2' as const, session_id: 'session', ciphertext: 'encrypted' },
+			federation: { eventId: '$original' },
+		};
+		const version = (replacementRevision: number) => ({ ...message, federation: { ...message.federation, replacementRevision } });
+		jest.mocked(Messages.state.get).mockReturnValue(version(2));
+		await upsertMessage({ msg: message });
+		expect(Messages.state.store).not.toHaveBeenCalled();
+		const unrelated = { ...message, _id: 'other', federation: { eventId: '$other' } };
+		await upsertMessageBulk({ msgs: [version(1), unrelated] });
+		expect(Messages.state.storeMany).toHaveBeenCalledWith([unrelated]);
+		await upsertMessage({ msg: version(3) });
+		expect(Messages.state.store).toHaveBeenCalledWith(expect.objectContaining({ federation: version(3).federation }));
+		jest.mocked(Messages.state.get).mockReset();
 	});
 
 	it('loads history when crypto.randomUUID is unavailable', async () => {

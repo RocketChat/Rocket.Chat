@@ -1,29 +1,25 @@
-import type { IMessage } from '@rocket.chat/core-typings';
 import { isDiscussionMessage, isThreadMainMessage, isE2EEMessage } from '@rocket.chat/core-typings';
 import { MessageBody } from '@rocket.chat/fuselage';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
+import { matrixReadLabel, type MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
-import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
 import Location from '../../content/Location';
-import MessageActions from '../../content/MessageActions';
+import MatrixQuote from '../../content/MatrixQuote';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
-import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
-import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
-import MessageContentBody from '../../MessageContentBody';
+import { useMessageListIsBroadcast, useMessageListReadReceipts } from '../../list/MessageListContext';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
-import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
+import MatrixMediaAttachment from './MatrixMediaAttachment';
+import RoomMessageBody from './RoomMessageBody';
 
 export type RoomMessageContentProps = {
-	message: IMessage;
+	message: MatrixMessage;
 	unread: boolean;
 	mention: boolean;
 	all: boolean;
@@ -31,8 +27,8 @@ export type RoomMessageContentProps = {
 };
 
 const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
+	const { matrixError } = message;
 	const encrypted = isE2EEMessage(message);
-	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
@@ -42,8 +38,16 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 
 	const normalizedMessage = useNormalizedMessage(message);
 	const isMessageEncrypted = encrypted && normalizedMessage.e2e === 'pending';
+	const megolm = encrypted && message.content?.algorithm === 'm.megolm.v1.aes-sha2';
+	const hasMatrixMedia = megolm && message.matrixMedia !== undefined;
 
-	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
+	if (megolm && isMessageEncrypted) {
+		return (
+			<MessageBody role='document' aria-roledescription={t('message_body')}>
+				{t(matrixReadLabel(matrixError))}
+			</MessageBody>
+		);
+	}
 
 	return (
 		<>
@@ -53,56 +57,20 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				</MessageBody>
 			)}
 
-			{!!quotes.length && (
-				<Attachments
-					attachments={quotes}
-					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
+			{megolm && <MatrixQuote message={message} />}
+
+			{hasMatrixMedia && message.e2e === 'done' && (
+				<MatrixMediaAttachment
+					key={`${message.rid}:${message._id}`}
+					id={`${message._id}-content`}
+					rid={message.rid}
+					raw={message.matrixMedia}
+					msg={message.msg}
 				/>
 			)}
 
-			{!normalizedMessage.blocks?.length && !!normalizedMessage.md?.length && (
-				<>
-					{(!encrypted || normalizedMessage.e2e === 'done') && (
-						<MessageContentBody
-							id={`${normalizedMessage._id}-content`}
-							md={normalizedMessage.md}
-							msg={normalizedMessage.mdSource}
-							mentions={normalizedMessage.mentions}
-							channels={normalizedMessage.channels}
-							searchText={searchText}
-						/>
-					)}
-				</>
-			)}
-
-			{!!attachments && (
-				<Attachments
-					id={message.files?.[0]?._id}
-					attachments={attachments}
-					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
-				/>
-			)}
-
-			{normalizedMessage.blocks && (
-				<UiKitMessageBlock
-					rid={normalizedMessage.rid}
-					mid={normalizedMessage._id}
-					blocks={normalizedMessage.blocks}
-					mentions={normalizedMessage.mentions}
-				/>
-			)}
-
-			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews urls={normalizedMessage.urls} />}
-
-			{normalizedMessage.actionLinks?.length && (
-				<MessageActions
-					message={normalizedMessage}
-					actions={normalizedMessage.actionLinks.map(({ method_id: methodId, i18nLabel, ...action }) => ({
-						methodId,
-						i18nLabel: i18nLabel as TranslationKey,
-						...action,
-					}))}
-				/>
+			{!hasMatrixMedia && (
+				<RoomMessageBody message={message} normalizedMessage={normalizedMessage} encrypted={encrypted} searchText={searchText} />
 			)}
 
 			{normalizedMessage.reactions && Object.keys(normalizedMessage.reactions).length && <Reactions message={normalizedMessage} />}
@@ -130,7 +98,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				/>
 			)}
 
-			{normalizedMessage.location && <Location location={normalizedMessage.location} />}
+			{!hasMatrixMedia && normalizedMessage.location && <Location location={normalizedMessage.location} />}
 
 			{broadcast && !!messageUser.username && normalizedMessage.u._id !== uid && (
 				<BroadcastMetrics username={messageUser.username} message={normalizedMessage} />

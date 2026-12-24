@@ -13,7 +13,7 @@ import { FieldGroup, Field, FieldLabel, FieldRow, FieldError, FieldHint } from '
 import { useEndpoint, useToastMessageDispatch, useSetting } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useId, memo } from 'react';
-import { useForm, Controller, useFormState } from 'react-hook-form';
+import { useForm, Controller, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
@@ -30,7 +30,15 @@ const CreateDirectMessage = ({ onClose, onSuccess }: CreateDirectMessageProps) =
 
 	const createDirectAction = useEndpoint('POST', '/v1/dm.create');
 
-	const { control, handleSubmit } = useForm({ defaultValues: { users: [] } });
+	const { control, handleSubmit } = useForm<{ users: string[] }>({ defaultValues: { users: [] } });
+	const users = useWatch({ control, name: 'users' });
+	const federation = useSetting('Federation_Service_Enabled', false);
+	const encryption = useSetting('Federation_Service_Join_Encrypted_Rooms', false);
+	const matrix = federation && users.some((member) => /^@[^:\s]+:\S+$/.test(member));
+	const hint = () => {
+		if (matrix && users.length > 1) return ` · ${t('Federation_Matrix_Group_dm_hint')}`;
+		if (matrix && encryption) return ` · ${t('Federation_Matrix_New_dm_hint')}`;
+	};
 	const { isSubmitting, isValidating, errors } = useFormState({ control });
 
 	const goToRoom = useGoToRoom();
@@ -74,13 +82,11 @@ const CreateDirectMessage = ({ onClose, onSuccess }: CreateDirectMessageProps) =
 											: undefined,
 								}}
 								control={control}
-								render={({ field: { name, onChange, value, onBlur } }) => (
+								render={({ field }) => (
 									<UserAutoCompleteMultiple
-										name={name}
-										onChange={onChange}
-										value={value}
-										onBlur={onBlur}
-										federated
+										{...field}
+										blurOnSelect
+										federated={federation}
 										xmpp={xmppEnabled}
 										aria-required='true'
 										error={errors.users?.message}
@@ -89,7 +95,10 @@ const CreateDirectMessage = ({ onClose, onSuccess }: CreateDirectMessageProps) =
 							/>
 						</FieldRow>
 						{errors.users && <FieldError>{errors.users.message}</FieldError>}
-						<FieldHint>{t('Direct_message_creation_description_hint')}</FieldHint>
+						<FieldHint aria-live='polite'>
+							{t('Direct_message_creation_description_hint')}
+							{hint()}
+						</FieldHint>
 					</Field>
 				</FieldGroup>
 			</ModalContent>

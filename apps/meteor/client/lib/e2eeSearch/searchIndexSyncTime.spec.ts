@@ -1,4 +1,5 @@
-import { clearLocalStorageKeepingSearchIndexSyncTimes, createSearchIndexSyncTimeStore } from './searchIndexSyncTime';
+import { clearUserStorage } from '../sdk/storage';
+import { createSearchIndexSyncTimeStore } from './searchIndexSyncTime';
 
 beforeEach(() => {
 	window.localStorage.clear();
@@ -8,13 +9,13 @@ afterEach(() => {
 	jest.restoreAllMocks();
 });
 
-describe('clearLocalStorageKeepingSearchIndexSyncTimes', () => {
+describe('clearUserStorage', () => {
 	it('removes the other keys at logout without a clear', () => {
 		window.localStorage.setItem('Meteor.loginToken', 'token');
 		const clear = jest.spyOn(Storage.prototype, 'clear');
 		const removeItem = jest.spyOn(Storage.prototype, 'removeItem');
 
-		clearLocalStorageKeepingSearchIndexSyncTimes();
+		clearUserStorage(window.localStorage);
 
 		expect(clear).not.toHaveBeenCalled();
 		expect(removeItem.mock.calls).toEqual([['Meteor.loginToken']]);
@@ -26,7 +27,7 @@ describe('clearLocalStorageKeepingSearchIndexSyncTimes', () => {
 			throw new Error('blocked');
 		});
 
-		expect(() => clearLocalStorageKeepingSearchIndexSyncTimes()).not.toThrow();
+		expect(() => clearUserStorage(window.localStorage)).not.toThrow();
 	});
 
 	it('clears the local storage when it cannot be read, and does not throw when the clear fails too', () => {
@@ -35,13 +36,13 @@ describe('clearLocalStorageKeepingSearchIndexSyncTimes', () => {
 			throw new Error('blocked');
 		});
 
-		clearLocalStorageKeepingSearchIndexSyncTimes();
+		clearUserStorage(window.localStorage);
 		expect(createSearchIndexSyncTimeStore('https://chat.example/', () => 'u1').read()).toBeUndefined();
 
 		jest.spyOn(Storage.prototype, 'clear').mockImplementation(() => {
 			throw new Error('blocked');
 		});
-		expect(() => clearLocalStorageKeepingSearchIndexSyncTimes()).not.toThrow();
+		expect(() => clearUserStorage(window.localStorage)).not.toThrow();
 	});
 });
 
@@ -52,7 +53,7 @@ describe('createSearchIndexSyncTimeStore', () => {
 		u1.write(1000);
 		window.localStorage.setItem('other', 'x');
 
-		clearLocalStorageKeepingSearchIndexSyncTimes();
+		clearUserStorage(window.localStorage);
 
 		expect(u1.read()).toBe(1000);
 		expect(u2.read()).toBeUndefined();

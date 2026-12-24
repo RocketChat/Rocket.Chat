@@ -8,7 +8,8 @@ import moment from 'moment';
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
-import { sendMessage } from '../../lib/messages/sendMessage';
+import { requireMatrixEnvelope } from '../../lib/messages/matrixEnvelope';
+import { sendMessage, type SendMessageOptions } from '../../lib/messages/sendMessage';
 import { metrics } from '../../lib/metrics';
 import { settings } from '../../settings';
 
@@ -34,6 +35,14 @@ function applyMessageTimestamp(message: AtLeast<IMessage, 'rid'>, extraInfo?: { 
 	}
 }
 
+async function resolveMessageRoom(message: AtLeast<IMessage, 'rid'>) {
+	// Matrix replies must be authorized in the requested room, never redirected to another room or root.
+	if (!message.tmid || message.content?.algorithm === 'm.megolm.v1.aes-sha2') return message.rid;
+	const parentMessage = await Messages.findOneById(message.tmid, { projection: { rid: 1, tmid: 1 } });
+	message.tmid = parentMessage?.tmid || message.tmid;
+	return parentMessage?.rid || message.rid;
+}
+
 /**
  *
  * @param uid
@@ -47,7 +56,9 @@ function applyMessageTimestamp(message: AtLeast<IMessage, 'rid'>, extraInfo?: { 
 export async function executeSendMessage(
 	uid: IUser['_id'] | IUser,
 	message: AtLeast<IMessage, 'rid'>,
-	extraInfo?: { ts?: Date; previewUrls?: string[] },
+	extraInfo: Pick<SendMessageOptions, 'previewUrls' | 'matrixMembership' | 'matrixAudience' | 'matrixDevice' | 'matrixMediaId'> & {
+		ts?: Date;
+	} = {},
 ) {
 	if (message.tshow && !message.tmid) {
 		throw new ClientSafeError('invalid-params', 'tshow provided but missing tmid', {
@@ -74,14 +85,7 @@ export async function executeSendMessage(
 		throw new ClientSafeError('error-invalid-user', 'Invalid user');
 	}
 
-	let { rid } = message;
-
-	// do not allow nested threads
-	if (message.tmid) {
-		const parentMessage = await Messages.findOneById(message.tmid, { projection: { rid: 1, tmid: 1 } });
-		message.tmid = parentMessage?.tmid || message.tmid;
-		rid = parentMessage?.rid || rid;
-	}
+	const rid = await resolveMessageRoom(message);
 
 	if (!rid) {
 		throw new Error("The 'rid' property on the message object is missing.");
@@ -89,6 +93,7 @@ export async function executeSendMessage(
 
 	try {
 		const room = await canSendMessageAsync(rid, user);
+		requireMatrixEnvelope(room, message, Boolean(extraInfo.ts && message.federation?.eventId), extraInfo.previewUrls);
 
 		if (
 			room.encrypted &&
@@ -101,7 +106,15 @@ export async function executeSendMessage(
 			});
 		}
 
-		const result = await sendMessage(user, message, room, { previewUrls: extraInfo?.previewUrls });
+		const result = await sendMessage(user, message, room, {
+			previewUrls: extraInfo.previewUrls,
+			...(extraInfo.matrixMembership && { matrixMembership: extraInfo.matrixMembership }),
+			...(extraInfo.matrixDevice && {
+				matrixDevice: extraInfo.matrixDevice,
+				matrixAudience: extraInfo.matrixAudience,
+				matrixMediaId: extraInfo.matrixMediaId,
+			}),
+		});
 
 		metrics.messagesSent.inc();
 		metrics.messagesSentTotal.inc();

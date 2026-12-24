@@ -124,12 +124,16 @@ export type UploadsAPI = {
 	removeUpload(id: Upload['id']): void;
 	editUploadFileName: (id: Upload['id'], fileName: string) => void;
 	editUploadAltText: (id: Upload['id'], altText: string) => void;
+	stageMatrix(file: File, voice: boolean): void;
 	send(file: File, encrypted?: never): Promise<void>;
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
+export type SubmittedEdit = { mid: string; composer: ComposerAPI; text: string };
+
 export type ChatAPI = {
 	readonly uid: string | undefined;
+	readonly tmid?: IMessage['_id'];
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
@@ -145,7 +149,7 @@ export type ChatAPI = {
 		setMID(mid: IMessage['_id']): void;
 		getMID(): string | undefined;
 		reset(): Promise<boolean>;
-		stop(): Promise<void>;
+		stop(submitted?: SubmittedEdit): Promise<void>;
 		cancel(): Promise<void>;
 	};
 
@@ -163,12 +167,13 @@ export type ChatAPI = {
 	ActionManager: IActionManager;
 
 	readonly flows: {
-		readonly uploadFiles: ({ files, resetFileInput }: { files: readonly File[]; resetFileInput?: () => void }) => Promise<void>;
+		readonly uploadFiles: (options: { files: readonly File[]; resetFileInput?: () => void; voice?: boolean }) => Promise<void>;
 		readonly sendMessage: ({
 			text,
 			tshow,
 		}: {
 			text: string;
+			fromComposer?: boolean;
 			tshow?: boolean;
 			previewUrls?: string[];
 			isSlashCommandAllowed?: boolean;

@@ -1,4 +1,12 @@
-import type { IMessage, MessageTypesValues, IUser, IRoom, AtLeast, MessageUrl } from '@rocket.chat/core-typings';
+import type {
+	IEncryptedContentFederation,
+	IMessage,
+	MessageTypesValues,
+	IUser,
+	IRoom,
+	AtLeast,
+	MessageUrl,
+} from '@rocket.chat/core-typings';
 
 export interface IMessageService {
 	sendMessage({ fromId, rid, msg }: { fromId: string; rid: string; msg: string }): Promise<IMessage>;
@@ -9,35 +17,21 @@ export interface IMessageService {
 		user: Pick<IUser, '_id' | 'username' | 'name'>,
 		extraData?: Partial<T>,
 	): Promise<IMessage>;
-	saveMessageFromFederation({
-		_id,
-		fromId,
-		rid,
-		federation_event_id,
-		msg,
-		e2e_content,
-		file,
-		files,
-		attachments,
-		thread,
-		ts,
-	}: {
+	saveMessageFromFederation(params: {
 		/** Stores the message under this id instead of a random one; a message already stored under it is kept and the new one dropped. */
 		_id?: string;
 		fromId: string;
 		rid: string;
 		federation_event_id: string;
 		msg?: string;
-		e2e_content?: {
-			algorithm: string;
-			ciphertext: string;
-		};
+		encrypted?: { sender: string; content: IEncryptedContentFederation };
 		file?: IMessage['file'];
 		files?: IMessage['files'];
 		attachments?: IMessage['attachments'];
 		thread?: { tmid: string; tshow: boolean };
 		ts: Date;
 	}): Promise<IMessage>;
+	refreshMatrixReplacement(original: IMessage): Promise<void>;
 	saveSystemMessageAndNotifyUser<T = IMessage>(
 		type: MessageTypesValues,
 		rid: string,

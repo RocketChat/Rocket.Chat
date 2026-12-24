@@ -4,6 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, useContext, type ReactNode } from 'react';
 
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
+import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { Rooms, Subscriptions } from '../../../stores';
@@ -84,8 +85,8 @@ describe('useOpenRoom', () => {
 		});
 	});
 
-	it('stores a missing subscription before opening the room', async () => {
-		const dmRid = 'dm-rid-embedded';
+	it.each([true, false])('stores a missing DM subscription before starting the message stream (embedded: %s)', async (embedded) => {
+		const dmRid = 'dm-rid-cold';
 		const subscribedWhenOpened = jest.fn();
 		(LegacyRoomManager.open as jest.Mock).mockImplementationOnce(({ rid }) =>
 			subscribedWhenOpened(!!Subscriptions.state.find((record) => record.rid === rid)),
@@ -100,12 +101,27 @@ describe('useOpenRoom', () => {
 					'/v1/subscriptions.getOne',
 					() => ({ subscription: { _id: 'sub-id', rid: dmRid, t: 'd', name: 'bob', u: { _id: 'john.doe' }, open: true } }) as any,
 				)
-				.wrap((children) => createElement(EmbeddedLayout, null, children))
+				.wrap((children) => (embedded ? createElement(EmbeddedLayout, null, children) : children))
 				.build(),
 		});
 
 		await waitFor(() => expect(result.current.isSuccess).toBe(true));
 		expect(subscribedWhenOpened).toHaveBeenCalledWith(true);
+	});
+
+	it('does not open a direct message with no subscription', async () => {
+		const reference = 'missing-sub';
+		const { result } = renderHook(() => useOpenRoom({ type: 'd', reference }), {
+			wrapper: mockAppRoot()
+				.withJohnDoe()
+				.withMethod('getRoomByTypeAndName', jest.fn().mockReturnValue(createFakeRoom({ _id: reference, t: 'd' })))
+				.withEndpoint('GET', '/v1/subscriptions.getOne', async () => ({ subscription: null, success: true }))
+				.build(),
+		});
+
+		await waitFor(() => expect(result.current.isError).toBe(true));
+		expect(result.current.error).toBeInstanceOf(NotSubscribedToRoomError);
+		expect(LegacyRoomManager.open).not.toHaveBeenCalledWith({ typeName: `d${reference}`, rid: reference });
 	});
 
 	describe('error classification', () => {

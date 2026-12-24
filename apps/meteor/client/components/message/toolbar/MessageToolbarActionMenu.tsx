@@ -1,10 +1,12 @@
 import { isE2EEMessage, type IMessage, type IRoom, type ISubscription } from '@rocket.chat/core-typings';
 import { isTruthy } from '@rocket.chat/tools';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
-import { useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
+import { useLayoutHiddenActions, useSetting } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
+import { matrixThreadRoot } from '../../../lib/e2ee/matrix/MatrixThread';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useCopyAction } from './useCopyAction';
 import { useDeleteMessageAction } from './useDeleteMessageAction';
@@ -75,6 +77,7 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 	];
 
 	const hiddenActions = useLayoutHiddenActions().messageToolbox;
+	const threadsEnabled = useSetting('Threads_enabled', true);
 	const data = menuItems
 		.filter(isTruthy)
 		.filter((button) => button.group === 'menu')
@@ -87,7 +90,15 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 	const id = useId();
 	const { t } = useTranslation();
 
-	if (data.length === 0) {
+	const showThreadRestriction =
+		subscription &&
+		threadsEnabled &&
+		!hiddenActions.includes('reply-in-thread') &&
+		(context === 'message' || context === 'message-mobile' || context === 'federated' || context === 'videoconf') &&
+		(room.federation?.encryption || isMatrixEncryptedMessage(message)) &&
+		!matrixThreadRoot(room, message);
+
+	if (data.length === 0 && !showThreadRestriction) {
 		return null;
 	}
 
@@ -140,6 +151,22 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 				],
 			};
 		});
+
+	if (showThreadRestriction) {
+		groupOptions.push({
+			id: 'matrix-unavailable',
+			title: t('Unavailable'),
+			items: [
+				{
+					id: 'reply-in-thread',
+					icon: 'thread',
+					content: t('Reply_in_thread'),
+					description: t('Federation_Matrix_Thread_unavailable'),
+					disabled: true,
+				},
+			],
+		});
+	}
 
 	return <GenericMenu onOpenChange={onChangeMenuVisibility} detached title={t('More')} sections={groupOptions} placement='bottom-end' />;
 };

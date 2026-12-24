@@ -1,6 +1,7 @@
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import * as Rsa from './crypto/rsa';
+import { Keychain } from './keychain';
 import { e2e } from './rocketchat.e2e';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -21,11 +22,6 @@ jest.mock('../../../lib/i18n', () => ({
 
 jest.mock('../toast', () => ({
 	dispatchToastMessage: jest.fn(),
-}));
-
-jest.mock('../banners', () => ({
-	closeById: jest.fn(),
-	open: jest.fn(),
 }));
 
 jest.mock('../SDKClient', () => ({
@@ -66,17 +62,23 @@ const untilCalled = async (mock: jest.Mock) => {
 
 const loadedKeyOwner = () => (e2e.privateKey as unknown as { owner: string } | undefined)?.owner;
 
+const unlock = async () => {
+	expect(e2e.getState()).toBe('ENTER_PASSWORD');
+	const { onConfirm } = e2e.getEnterPasswordProps(jest.fn(), jest.fn());
+	await onConfirm('password', new AbortController().signal);
+};
+
 describe('E2E client on a user switch with no logout', () => {
 	let loggedInUser: string;
 
-	beforeEach(async () => {
+	beforeEach(() => {
 		jest.spyOn(e2e, 'onE2EEReady').mockResolvedValue(undefined);
 		jest
-			.spyOn(e2e, 'decodePrivateKey')
+			.spyOn(Keychain.prototype, 'decryptKey')
 			.mockImplementation(async (encrypted: string) => privateKeyOf(encrypted.replace('encrypted-private-key-of-', '')));
 		(sdk.rest.get as jest.Mock).mockImplementation(async () => serverKeysOf(loggedInUser));
 
-		await e2e.stopClient();
+		e2e.stopClient();
 		window.localStorage.clear();
 
 		// User A logged in on this browser before, so the client stored A's decrypted keys.
@@ -98,7 +100,8 @@ describe('E2E client on a user switch with no logout', () => {
 		loggedInUser = 'user-b';
 		await e2e.startClient('user-b');
 
-		expect(e2e.decodePrivateKey).toHaveBeenCalledWith(encryptedPrivateKeyOf('user-b'));
+		await unlock();
+		expect(Keychain.prototype.decryptKey).toHaveBeenCalledWith(encryptedPrivateKeyOf('user-b'), 'password');
 		expect(Rsa.importPrivateKey).toHaveBeenLastCalledWith(JSON.parse(privateKeyOf('user-b')));
 		expect(loadedKeyOwner()).toBe('user-b');
 		expect(e2e.publicKey).toBe(publicKeyOf('user-b'));
@@ -116,6 +119,18 @@ describe('E2E client on a user switch with no logout', () => {
 		expect((e2e as unknown as { instancesByRoomId: Record<string, unknown> }).instancesByRoomId).toEqual({});
 	});
 
+	it('does not reuse the keys of a disabled client for a different account', async () => {
+		await e2e.startClient('user-a');
+		e2e.disableClient();
+		loggedInUser = 'user-b';
+		await e2e.startClient('user-b');
+
+		expect(e2e.privateKey).toBeUndefined();
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBeNull();
+		await unlock();
+		expect(loadedKeyOwner()).toBe('user-b');
+	});
+
 	it('does not show the saved E2EE password of the first user to the second user', async () => {
 		await e2e.startClient('user-a');
 		setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, 'password of user a');
@@ -124,6 +139,7 @@ describe('E2E client on a user switch with no logout', () => {
 		await e2e.startClient('user-b');
 
 		expect(getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD)).toBeNull();
+		await unlock();
 		expect(e2e.getState()).toBe('READY');
 	});
 
@@ -135,6 +151,7 @@ describe('E2E client on a user switch with no logout', () => {
 
 		loggedInUser = 'user-b';
 		await e2e.startClient('user-b');
+		await unlock();
 		keysOfUserA.resolve(serverKeysOf('user-a'));
 		await startOfUserA;
 
@@ -151,6 +168,7 @@ describe('E2E client on a user switch with no logout', () => {
 
 		loggedInUser = 'user-b';
 		await e2e.startClient('user-b');
+		await unlock();
 		keysOfUserA.reject(new Error('network error'));
 
 		await expect(startOfUserA).resolves.toBeUndefined();
@@ -158,13 +176,14 @@ describe('E2E client on a user switch with no logout', () => {
 		expect(e2e.getState()).toBe('READY');
 	});
 
-	it('gives the session to the newest start when a second start begins while the first one stops the previous user', async () => {
+	it('gives the session to the newest start during overlapping account switches', async () => {
 		await e2e.startClient('user-a');
 
 		loggedInUser = 'user-c';
 		const startOfUserB = e2e.startClient('user-b');
 		const startOfUserC = e2e.startClient('user-c');
 		await Promise.all([startOfUserB, startOfUserC]);
+		await unlock();
 
 		expect(e2e.getUserId()).toBe('user-c');
 		expect(loadedKeyOwner()).toBe('user-c');
@@ -175,7 +194,7 @@ describe('E2E client on a user switch with no logout', () => {
 		await e2e.startClient('user-a');
 		setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, 'password of user a');
 
-		await e2e.stopClient();
+		e2e.stopClient();
 
 		expect(getStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY)).toBeNull();
 		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBeNull();
@@ -191,6 +210,7 @@ describe('E2E client on a user switch with no logout', () => {
 
 		loggedInUser = 'user-b';
 		await e2e.startClient('user-b');
+		await unlock();
 		importOfUserA.resolve({ owner: 'user-a' });
 		await startOfUserA;
 
@@ -206,7 +226,7 @@ describe('E2E client on a user switch with no logout', () => {
 		const startOfUserA = e2e.startClient('user-a');
 		await untilCalled(Rsa.importPrivateKey as jest.Mock);
 
-		await e2e.stopClient();
+		e2e.stopClient();
 		importOfUserA.resolve({ owner: 'user-a' });
 		await startOfUserA;
 

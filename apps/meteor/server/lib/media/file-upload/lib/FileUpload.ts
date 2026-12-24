@@ -13,7 +13,7 @@ import { hashLoginToken } from '@rocket.chat/accounts';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError } from '@rocket.chat/core-services';
-import { isE2EEUpload, type IUpload } from '@rocket.chat/core-typings';
+import { isE2EEUpload, isRoomNativeFederated, type IRoom, type IUpload, type IUser } from '@rocket.chat/core-typings';
 import { Users, Avatars, UserDataFiles, Uploads, Settings, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 import { streamToBuffer } from '@rocket.chat/tools';
 import type { NextFunction } from 'connect';
@@ -38,6 +38,7 @@ import { roomCoordinator } from '../../../rooms/roomCoordinator';
 import { getURL } from '../../../utils/getURL';
 import { validateAndDecodeJWT, generateJWT } from '../../../utils/lib/JWTHelper';
 import { fileUploadIsValidContentType } from '../../../utils/restrictions';
+import { isMatrixMediaUpload } from './matrixMedia';
 
 // Caps GIF frames decoded per thumbnail; limitInputPixels doesn't bound frame count.
 const MAX_ANIMATED_THUMBNAIL_PAGES = 100;
@@ -106,6 +107,24 @@ async function triggerPreFileUploadEvent(file: IUpload, content?: Buffer | strin
 	}
 }
 
+function validateMatrixUpload(file: IUpload, room: IRoom | null | undefined, user: IUser | undefined, content?: Buffer | string): boolean {
+	if (room?.federation && !isRoomNativeFederated(room)) {
+		throw new ClientSafeError('error-file-upload-disabled', 'Waiting for Matrix room provisioning');
+	}
+	if (!room?.federation?.encryption && file.federation?.encrypted !== true) return false;
+	if (
+		!room?.federation?.mrid ||
+		room.federation.encryption?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		!user ||
+		!Buffer.isBuffer(content) ||
+		content.length !== file.size ||
+		!isMatrixMediaUpload(file, room.federation.mrid)
+	) {
+		throw new ClientSafeError('error-file-upload-disabled', 'Encrypted Matrix rooms require a device media upload');
+	}
+	return true;
+}
+
 export const FileUpload = {
 	handlers,
 
@@ -140,15 +159,16 @@ export const FileUpload = {
 		}
 
 		// livechat users can upload files but they don't have an userId
-		const user = (file.userId && (await Users.findOne(file.userId))) || undefined;
+		const user = file.userId ? ((await Users.findOneById(file.userId)) ?? undefined) : undefined;
 
 		const room = file.rid ? await Rooms.findOneById(file.rid) : undefined;
+		const matrixMedia = validateMatrixUpload(file, room, user, content);
 		if (!isFederationUpload && !room) {
 			return false;
 		}
 		const directMessageAllowed = settings.get('FileUpload_Enabled_Direct');
 		const fileUploadAllowed = settings.get('FileUpload_Enabled');
-		if (!isFederationUpload && room && user?.type !== 'app' && (await canAccessRoomAsync(room, user, file)) !== true) {
+		if ((!isFederationUpload || matrixMedia) && room && user?.type !== 'app' && (await canAccessRoomAsync(room, user, file)) !== true) {
 			return false;
 		}
 		const language = user?.language || 'en';
@@ -171,18 +191,19 @@ export const FileUpload = {
 			throw new ClientSafeError('error-file-too-large', reason);
 		}
 
-		if (!settings.get('E2E_Enable_Encrypt_Files') && isE2EEUpload(file)) {
+		const encrypted = matrixMedia || isE2EEUpload(file);
+		if (!settings.get('E2E_Enable_Encrypt_Files') && encrypted) {
 			const reason = i18n.t('Encrypted_file_not_allowed', { lng: language });
 			throw new ClientSafeError('error-invalid-file-type', reason);
 		}
 
 		// E2EE files should be of type application/octet-stream. no information about them should be disclosed on upload if they are encrypted
-		if (isE2EEUpload(file)) {
+		if (encrypted) {
 			file.type = 'application/octet-stream';
 		}
 
 		// E2EE files are of type application/octet-stream, which is whitelisted for E2EE files
-		if (!fileUploadIsValidContentType(file?.type, isE2EEUpload(file) ? 'application/octet-stream' : undefined)) {
+		if (!fileUploadIsValidContentType(file?.type, encrypted ? 'application/octet-stream' : undefined)) {
 			const reason = i18n.t('File_type_is_not_accepted', { lng: language });
 			throw new ClientSafeError('error-invalid-file-type', reason);
 		}
@@ -228,7 +249,7 @@ export const FileUpload = {
 
 		const tempFilePath = UploadFS.getTempFilePath(file._id);
 
-		const height = settings.get('Accounts_AvatarSize') as number;
+		const height = settings.get<number>('Accounts_AvatarSize');
 		const width = height;
 
 		const s = sharp(tempFilePath);
@@ -297,8 +318,8 @@ export const FileUpload = {
 			return;
 		}
 
-		const width = settings.get('Message_Attachments_Thumbnails_Width') as number;
-		const height = settings.get('Message_Attachments_Thumbnails_Height') as number;
+		const width = settings.get<number>('Message_Attachments_Thumbnails_Width');
+		const height = settings.get<number>('Message_Attachments_Thumbnails_Height');
 
 		if (fileParam.identify?.size && fileParam.identify.size.height < height && fileParam.identify?.size.width < width) {
 			return;
@@ -467,6 +488,7 @@ export const FileUpload = {
 	},
 
 	async requestCanAccessFiles({ headers = {}, url }: http.IncomingMessage, file?: IUpload) {
+		if (file?.federation?.encrypted) return false;
 		if (!url || !settings.get('FileUpload_ProtectFiles')) {
 			return true;
 		}
@@ -793,6 +815,9 @@ export const FileUpload = {
 		for await (const document of cursor) {
 			const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
 			await Promise.all([...fileIds].map((fileId) => FileUpload.getStore('Uploads').deleteById(fileId)));
+		}
+		for await (const { _id } of Uploads.findMatrixMediaByRoomId(rid)) {
+			await FileUpload.getStore('Uploads').deleteById(_id);
 		}
 	},
 };

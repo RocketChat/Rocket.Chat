@@ -1,4 +1,4 @@
-import { isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
+import { hasRoomNativeFederation, isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 
 import { RoomSettingsEnum, RoomMemberActions } from '../../../../definition/IRoomTypeConfig';
 import { getPrivateRoomType } from '../../../../lib/rooms/roomTypes/private';
@@ -35,7 +35,7 @@ roomCoordinator.add(PrivateRoomType, {
 
 	async allowMemberAction(_room, action, _userId) {
 		if (isRoomFederated(_room)) {
-			if (isRoomNativeFederated(_room) && isFederationEnabled()) {
+			if (hasRoomNativeFederation(_room) && isFederationEnabled()) {
 				return true;
 			}
 			return false;

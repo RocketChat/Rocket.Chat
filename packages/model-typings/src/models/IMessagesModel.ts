@@ -9,6 +9,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import type {
 	AggregationCursor,
+	ClientSession,
 	CountDocumentsOptions,
 	FindCursor,
 	FindOptions,
@@ -31,7 +32,33 @@ type PaginatedRequest<S extends string = string> = {
 	/* deprecated */
 	query?: string;
 };
+
+export type MessageSearchCriteria = {
+	from?: string;
+	mention?: string;
+	starredBy?: IUser['_id'];
+	hasUrl?: boolean;
+	pinned?: boolean;
+	hasLocation?: boolean;
+	label?: string;
+	fileDescription?: string;
+	fileTitle?: string;
+	date?: { start?: Date; before?: Date; through?: Date };
+	pattern?: { value: string; flags: string };
+	text?: string;
+};
+
 export interface IMessagesModel extends IBaseModel<IMessage> {
+	findVisibleByRoomIdsAndSearchCriteria<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		roomIds: IRoom['_id'] | IRoom['_id'][],
+		criteria: MessageSearchCriteria,
+		excludeAlgorithm: NonNullable<IMessage['content']>['algorithm'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
 	findPaginatedVisibleByMentionAndRoomId<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -115,9 +142,24 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 
 	findOneByFederationId(federationEventId: string): Promise<IMessage | null>;
 
+	setMatrixReplacement(
+		message: IMessage & { federation: NonNullable<IMessage['federation']> },
+		replacement: NonNullable<IMessage['federation']>['replacement'],
+	): Promise<IMessage | null>;
+
 	findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null>;
 
 	setFederationEventIdById(_id: string, federationEventId: string): Promise<void>;
+
+	countProjectedMatrixReply(tmid: string, rid: string, ts: Date, session: ClientSession): Promise<UpdateResult>;
+
+	setPendingMatrixEnvelope(
+		message: IMessage,
+		federation: NonNullable<IMessage['federation']>,
+		options: { session: ClientSession },
+	): Promise<UpdateResult>;
+
+	removePendingMatrixMessage(message: IMessage, session: ClientSession): Promise<boolean>;
 
 	removeByRoomId(roomId: IRoom['_id']): Promise<DeleteResult>;
 
@@ -277,7 +319,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	cloneAndSaveAsHistoryById(_id: string, user: IMessage['u']): Promise<InsertOneResult<IMessage>>;
 	cloneAndSaveAsHistoryByRecord(record: IMessage, user: IMessage['u']): Promise<InsertOneResult<IMessage>>;
 
-	setAsDeletedByIdAndUser(_id: string, user: IMessage['u']): Promise<UpdateResult>;
+	setAsDeletedByIdAndUser(_id: string, user: IMessage['u'], removeEncryptedContent?: boolean): Promise<UpdateResult>;
 	setAsDeletedByIdsAndUser(_ids: string[], user: IMessage['u']): Promise<Document | UpdateResult>;
 	setHiddenById(_id: string, hidden: boolean): Promise<UpdateResult>;
 	setHiddenByIds(_ids: string[], hidden: boolean): Promise<Document | UpdateResult>;
@@ -339,6 +381,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		users: string[],
 		ignoreThreads: boolean,
 		excludeIds?: string[],
+		includeIds?: string[],
 	): Promise<string[]>;
 	removeByUserId(userId: string): Promise<DeleteResult>;
 	getThreadFollowsByThreadId(tmid: string): Promise<string[] | undefined>;
@@ -346,7 +389,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	getMessageByFileIdAndUsername(fileID: string, userId: string): Promise<IMessage | null>;
 	getMessageByFileId(fileID: string): Promise<IMessage | null>;
 	setThreadMessagesAsRead(rid: string, tmid: string, until: Date): Promise<UpdateResult | Document>;
-	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date): Promise<UpdateResult>;
+	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date | undefined): Promise<UpdateResult>;
 	refreshDiscussionMetadata(room: Pick<IRoom, '_id' | 'msgs' | 'lm'>): Promise<null | WithId<IMessage>>;
 	incDiscussionMetadata(room: Pick<IRoom, '_id' | 'lm'>, dcountInc: number): Promise<null | WithId<IMessage>>;
 	findUnreadThreadMessagesByDate(

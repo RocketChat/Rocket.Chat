@@ -3,6 +3,7 @@ import type { IRoom, IMessage, ISubscription } from '@rocket.chat/core-typings';
 import { usePermission, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
+import { matrixEditTarget, requiresMatrixEdit } from '../../../lib/chats/matrixEdit';
 import type { MessageActionConfig } from '../../../lib/MessageAction';
 import { useChat } from '../../../views/room/contexts/ChatContext';
 
@@ -22,7 +23,9 @@ export const useEditMessageAction = (
 	}
 
 	const condition = (() => {
-		if (isRoomFederated(room)) {
+		if (requiresMatrixEdit(room, message)) {
+			if (!matrixEditTarget(room, message, user?._id)) return false;
+		} else if (isRoomFederated(room)) {
 			return message.u._id === user?._id;
 		}
 

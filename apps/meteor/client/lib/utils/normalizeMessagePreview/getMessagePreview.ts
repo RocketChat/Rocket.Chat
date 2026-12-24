@@ -3,6 +3,7 @@ import { isDirectMessageRoom, isE2EEMessage, isMultipleDirectMessageRoom, isVide
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
 
+import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { getSubscriptionDraft } from '../getSubscriptionDraft';
 import { normalizeMessagePreview } from './normalizeMessagePreview';
 
@@ -18,7 +19,7 @@ export const getMessagePreview = (room: SubscriptionWithRoom, lastMessage: IMess
 	if (isVideoConfMessage(lastMessage)) {
 		return t('Call_started');
 	}
-	if (isE2EEMessage(lastMessage) && lastMessage.e2e !== 'done') {
+	if (isE2EEMessage(lastMessage) && (lastMessage.e2e !== 'done' || isMatrixEncryptedMessage(lastMessage))) {
 		return t('Encrypted_message_preview_unavailable');
 	}
 

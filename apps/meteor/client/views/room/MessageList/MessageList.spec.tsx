@@ -1,9 +1,12 @@
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
+import { useMatrixOutbox } from '../../../lib/chats/matrixOutbox';
+import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
@@ -71,6 +74,10 @@ jest.mock('@rocket.chat/fuselage-hooks', () => ({
 	useDebouncedCallback: (callback: (...args: any[]) => void) => callback,
 }));
 
+jest.mock('../../../lib/RoomHistoryManager', () => ({
+	RoomHistoryManager: { isLoading: jest.fn(), getMore: jest.fn(), getMoreNext: jest.fn() },
+}));
+
 jest.mock('../../../lib/RoomManager', () => ({
 	RoomManager: {
 		getStore: jest.fn(),
@@ -79,6 +86,13 @@ jest.mock('../../../lib/RoomManager', () => ({
 
 jest.mock('./hooks/useMessages', () => ({
 	useMessages: jest.fn(),
+}));
+
+jest.mock('../../../lib/chats/matrixOutbox', () => ({ useMatrixOutbox: jest.fn().mockReturnValue([]) }));
+
+jest.mock('../../../components/message/list/MessageListContext', () => ({
+	useMessageListFormatDate: () => (date: Date) => date.toDateString(),
+	useMessageListFormatTime: () => (date: Date) => date.toTimeString(),
 }));
 
 jest.mock('./hooks/useTryToJumpToMessage', () => jest.fn());
@@ -155,6 +169,94 @@ const defaultProps = {
 	setKeepAtBottom: jest.fn(),
 };
 
+describe('Matrix local echo', () => {
+	const entry = {
+		id: 'first',
+		rid: 'room-id',
+		uid: 'user-id',
+		text: '<a href="https://example.com">first</a>',
+		ts: new Date('2026-04-04T12:00:00Z'),
+		status: 'sending' as const,
+		retry: jest.fn(),
+		dismiss: jest.fn(),
+	};
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		jest.mocked(useMessages).mockReturnValue([]);
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ atBottom: true, update: jest.fn() });
+		jest.mocked(useMatrixOutbox).mockReturnValue([]);
+	});
+
+	afterEach(() => {
+		jest.mocked(useMatrixOutbox).mockReturnValue([]);
+	});
+
+	it('shows rapid sends at the bottom of an empty room before measurement, then replaces only the matching echo', () => {
+		const props = { ...defaultProps, isAtBottom: { current: true } };
+		const { rerender } = render(<MessageList {...props} />, { wrapper: mockAppRoot().withJohnDoe().build() });
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+
+		jest.mocked(useMatrixOutbox).mockReturnValue([entry, { ...entry, id: 'second', text: 'another message' }]);
+		rerender(<MessageList {...props} />);
+		const list = within(screen.getByRole('list'));
+		expect(list.getAllByRole('document').map((body) => body.textContent)).toEqual([entry.text, 'another message']);
+		expect(list.queryByRole('link')).not.toBeInTheDocument();
+		expect(list.queryByRole('button')).not.toBeInTheDocument();
+		expect(list.getAllByRole('document', { busy: true })).toHaveLength(2);
+		expect(list.queryByText('Sending')).not.toBeInTheDocument();
+		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenLastCalledWith(2, { align: 'end' });
+
+		jest.mocked(useMessages).mockReturnValue([createMessage('first')]);
+		rerender(<MessageList {...props} />);
+		expect(list.getByText('message first')).toBeVisible();
+		expect(list.queryByText(entry.text)).not.toBeInTheDocument();
+		expect(list.getByText('another message')).toBeVisible();
+	});
+
+	it('separates reviewing sealed recipients from sending to them', async () => {
+		const review = jest.fn();
+		const failed = { ...entry, status: 'failed' as const, review, error: 'Federation_Matrix_Outbox_sealed_recipients' };
+		jest.mocked(useMatrixOutbox).mockReturnValue([failed]);
+		const { rerender } = render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().withJohnDoe().build() });
+		expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_Outbox_review' }));
+		expect(review).toHaveBeenCalledTimes(1);
+		expect(entry.retry).not.toHaveBeenCalled();
+		const reviewed = { peers: ['@me:rc1', '@new:rc2'], confirm: jest.fn(), cancel: jest.fn() };
+		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...failed, reviewed }]);
+		rerender(<MessageList {...defaultProps} />);
+		for (const peer of reviewed.peers) expect(screen.getByText(peer)).toBeVisible();
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(reviewed.cancel).toHaveBeenCalledTimes(1);
+		expect(reviewed.confirm).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_Outbox_send_new' }));
+		expect(reviewed.confirm).toHaveBeenCalledTimes(1);
+	});
+
+	it('allows cancellation only while waiting, and offers retry and dismissal only on failure', async () => {
+		const cancel = jest.fn();
+		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...entry, cancel }]);
+		const { rerender, container } = render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().withJohnDoe().build() });
+		expect(screen.getByRole('status')).toHaveTextContent('Federation_Matrix_Send_waiting_devices');
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		expect(cancel).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+
+		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...entry, status: 'failed', error: 'Federation_Matrix_Unsigned_device' }]);
+		rerender(<MessageList {...defaultProps} />);
+		expect(screen.getByRole('alert')).toHaveTextContent('Federation_Matrix_Unsigned_device');
+		expect(screen.getByText(entry.text)).toBeVisible();
+		expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		expect(entry.retry).toHaveBeenCalledTimes(1);
+		await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+		expect(entry.dismiss).toHaveBeenCalledTimes(1);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
 describe('MessageList scroll position', () => {
 	let root: ReturnType<typeof mockAppRoot>;
 
@@ -172,6 +274,29 @@ describe('MessageList scroll position', () => {
 		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(undefined);
 		(useRoomSubscription as jest.Mock).mockReturnValue(undefined);
 		root = mockAppRoot().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true);
+	});
+
+	it('keeps both page directions reachable even when all loaded messages collapse to one row', async () => {
+		const gap = (id: string) => ({
+			...createMessage(id, new Date(0)),
+			t: 'e2e',
+			e2e: 'pending',
+			matrixError: 'delayed',
+			content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'encrypted', session_id: 'session' },
+		});
+		(useMessages as jest.Mock).mockReturnValue([gap('a'), gap('b'), gap('c')]);
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ atBottom: true, update: jest.fn() });
+		const list = <MessageList {...defaultProps} hasMorePreviousMessages hasMoreNextMessages />;
+		const { rerender } = render(list, { wrapper: root.build() });
+		expect(screen.getAllByTestId('message-list-item')).toHaveLength(1);
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_History_older' }));
+		expect(RoomHistoryManager.getMore).toHaveBeenCalledWith('room-id');
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_History_newer' }));
+		expect(RoomHistoryManager.getMoreNext).toHaveBeenCalledWith('room-id');
+
+		(useMessages as jest.Mock).mockReturnValue([gap('a'), { ...gap('b'), e2e: 'done', msg: 'Readable now' }, gap('c')]);
+		rerender(<MessageList {...defaultProps} hasMorePreviousMessages hasMoreNextMessages />);
+		expect(screen.getAllByTestId('message-list-item').map((item) => item.textContent)).toEqual(['message a', 'Readable now', 'message c']);
 	});
 
 	it('should restore room scroll position based on store', () => {

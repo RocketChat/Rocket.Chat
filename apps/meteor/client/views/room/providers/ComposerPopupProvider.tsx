@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
 import { hasAtLeastOnePermission } from '../../../lib/authorization';
 import { pipe } from '../../../lib/cachedStores/pipe';
+import { isPrivateMatrixRoom } from '../../../lib/e2ee/matrix/MatrixClient';
 import { emoji } from '../../../lib/emoji';
 import { cannedResponsesQueryKeys } from '../../../lib/queryKeys';
 import { slashCommands } from '../../../lib/slashCommand';
@@ -100,7 +101,8 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 	const { t, i18n } = useTranslation();
 	const e2eEnabled = useSetting('E2E_Enable', false);
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
-	const encrypted = isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed;
+	const encrypted =
+		isPrivateMatrixRoom(room) || !!room.federation?.encryption || (isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed);
 	const queryClient = useQueryClient();
 	const uid = useUserId();
 	const call = useEndpoint('GET', '/v1/commands.preview');
@@ -390,24 +392,25 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					getItemsFromServer: async () => [],
 					getValue: (item) => item.text,
 				}),
-			createMessageBoxPopupConfig({
-				title: previewTitle,
-				matchSelectorRegex: /(?:^)(\/[\w\d\S]+ )[^]*$/,
-				preview: true,
-				getItemsFromLocal: async ({ cmd, params }: { cmd: string; params: string; tmid: string }) => {
-					const { preview } = await call({ command: cmd, params, roomId: rid });
+			!encrypted &&
+				createMessageBoxPopupConfig({
+					title: previewTitle,
+					matchSelectorRegex: /(?:^)(\/[\w\d\S]+ )[^]*$/,
+					preview: true,
+					getItemsFromLocal: async ({ cmd, params }: { cmd: string; params: string; tmid: string }) => {
+						const { preview } = await call({ command: cmd, params, roomId: rid });
 
-					setPreviewTitle(t(preview?.i18nTitle ?? ''));
+						setPreviewTitle(t(preview?.i18nTitle ?? ''));
 
-					return (
-						preview?.items.map((item) => ({
-							_id: item.id,
-							value: item.value,
-							type: item.type,
-						})) ?? []
-					);
-				},
-			}),
+						return (
+							preview?.items.map((item) => ({
+								_id: item.id,
+								value: item.value,
+								type: item.type,
+							})) ?? []
+						);
+					},
+				}),
 		].filter<ComposerPopupOption>(isTruthy);
 	}, [
 		call,

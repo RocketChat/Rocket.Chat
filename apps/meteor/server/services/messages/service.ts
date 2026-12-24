@@ -10,6 +10,7 @@ import { closeUnclosedCodeBlock } from '../../../lib/utils/closeUnclosedCodeBloc
 import { notifyUsersOnSystemMessage } from '../../hooks/messages/notifyUsersOnMessage';
 import { SystemLogger } from '../../lib/logger/system';
 import { deleteMessage } from '../../lib/messages/deleteMessage';
+import { refreshMatrixReplacement } from '../../lib/messages/matrixReplacement';
 import { parseUrlsInMessage } from '../../lib/messages/parseUrlsInMessage';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { updateMessage } from '../../lib/messages/updateMessage';
@@ -98,50 +99,35 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		rid,
 		federation_event_id,
 		msg,
-		e2e_content,
+		encrypted,
 		file,
 		files,
 		attachments,
 		thread,
 		ts,
-	}: {
-		_id?: string;
-		fromId: string;
-		rid: string;
-		federation_event_id: string;
-		msg?: string;
-		e2e_content?: {
-			algorithm: 'm.megolm.v1.aes-sha2';
-			ciphertext: string;
-		};
-		file?: IMessage['file'];
-		files?: IMessage['files'];
-		attachments?: IMessage['attachments'];
-		thread?: { tmid: string; tshow: boolean };
-		ts: Date;
-	}): Promise<IMessage> {
+	}: Parameters<IMessageService['saveMessageFromFederation']>[0]): Promise<IMessage> {
 		// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 		return executeSendMessage(
 			fromId,
 			{
 				...(_id && { _id }),
 				rid,
-				msg,
 				...thread,
 				federation: {
 					eventId: federation_event_id,
 					version: 1,
+					...(encrypted && { sender: encrypted.sender, originServerTs: ts.getTime() }),
 				},
-				...(file && { file }),
-				...(files && { files }),
-				...(attachments && { attachments }),
-				...(e2e_content && {
-					t: 'e2e',
-					content: e2e_content,
-				}),
+				...(encrypted
+					? { t: 'e2e' as const, e2e: 'pending' as const, content: encrypted.content }
+					: { msg, ...(file && { file }), ...(files && { files }), ...(attachments && { attachments }) }),
 			},
 			{ ts },
 		);
+	}
+
+	async refreshMatrixReplacement(original: IMessage): Promise<void> {
+		await refreshMatrixReplacement(original);
 	}
 
 	async sendMessageWithValidation(user: IUser, message: Partial<IMessage>, room: Partial<IRoom>, upsert = false): Promise<IMessage> {

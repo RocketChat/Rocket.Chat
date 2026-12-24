@@ -5,6 +5,7 @@ import type {
 	IRoom,
 	IRoomFederated,
 	IRoomNativeFederated,
+	IMatrixRoomEncryption,
 	ITeam,
 	IUser,
 	RocketChatRecordDeleted,
@@ -605,6 +606,18 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 
 	setAsFederated(roomId: IRoom['_id'], { mrid, origin }: { mrid: string; origin: string }): Promise<UpdateResult> {
 		return this.updateOne({ _id: roomId }, { $set: { 'federated': true, 'federation.mrid': mrid, 'federation.origin': origin } });
+	}
+
+	findOneAndSetMatrixEncryption(mrid: string, encryption: IMatrixRoomEncryption, onlyIfMissing = false): Promise<IRoom | null> {
+		return this.findOneAndUpdate(
+			{
+				'federated': true,
+				'federation.mrid': mrid,
+				'federation.encryption': onlyIfMissing ? { $exists: false } : { $ne: encryption },
+			},
+			{ $set: { 'federation.encryption': encryption } },
+			{ returnDocument: 'after' },
+		);
 	}
 
 	setFnameById(_id: IRoom['_id'], fname: IRoom['fname']): Promise<UpdateResult> {

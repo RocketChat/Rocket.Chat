@@ -1,5 +1,5 @@
 import type { IOmnichannelRoom, IRoom, IRoomWithRetentionPolicy } from '@rocket.chat/core-typings';
-import { DEFAULT_SLA_CONFIG, isRoomNativeFederated, LivechatPriorityWeight } from '@rocket.chat/core-typings';
+import { DEFAULT_SLA_CONFIG, hasRoomNativeFederation, LivechatPriorityWeight } from '@rocket.chat/core-typings';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
@@ -56,7 +56,7 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 			federated: room.federated,
 			xmppFederation: room.xmppFederation,
 			abacAttributes: room.abacAttributes,
-			...(isRoomNativeFederated(room) && {
+			...(hasRoomNativeFederation(room) && {
 				federation: room.federation,
 			}),
 			...(() => {

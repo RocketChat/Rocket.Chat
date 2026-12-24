@@ -13,7 +13,7 @@ import { useCallsRoomAction } from './hooks/roomActions/useCallsRoomAction';
 import { useChannelSettingsRoomAction } from './hooks/roomActions/useChannelSettingsRoomAction';
 import { useCleanHistoryRoomAction } from './hooks/roomActions/useCleanHistoryRoomAction';
 import { useDiscussionsRoomAction } from './hooks/roomActions/useDiscussionsRoomAction';
-import { useE2EERoomAction } from './hooks/roomActions/useE2EERoomAction';
+import { useE2EERoomAction, useEncryptionDetailsRoomAction } from './hooks/roomActions/useE2EERoomAction';
 import { useExportMessagesRoomAction } from './hooks/roomActions/useExportMessagesRoomAction';
 import { useGameCenterRoomAction } from './hooks/roomActions/useGameCenterRoomAction';
 import { useMediaCallRoomAction } from './hooks/roomActions/useMediaCallRoomAction';
@@ -50,6 +50,7 @@ export const roomActionHooks = [
 	useContactProfileRoomAction,
 	useDiscussionsRoomAction,
 	useE2EERoomAction,
+	useEncryptionDetailsRoomAction,
 	useExportMessagesRoomAction,
 	useGameCenterRoomAction,
 	useBannedUsersRoomAction,
@@ -78,4 +79,9 @@ export const quickActionHooks = [
 	useOnHoldChatQuickAction,
 ] satisfies (() => QuickActionsActionConfig | undefined)[];
 
-export const roomActionHooksForE2EESetup = [useChannelSettingsRoomAction, useMembersListRoomAction, useE2EERoomAction];
+export const roomActionHooksForE2EESetup = [
+	useChannelSettingsRoomAction,
+	useMembersListRoomAction,
+	useE2EERoomAction,
+	useEncryptionDetailsRoomAction,
+];

@@ -9,7 +9,7 @@ const mockSubscription = createFakeSubscription({ name: 'room1', t: 'c', disable
 
 jest.mock('../../../../../../../client/lib/LegacyRoomManager', () => ({
 	LegacyRoomManager: {
-		close: jest.fn(),
+		closeByRid: jest.fn(),
 	},
 }));
 

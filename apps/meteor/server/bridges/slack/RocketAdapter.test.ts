@@ -21,13 +21,38 @@ describe('RocketAdapter.convertSlackMsgTxtToRocketTxtFormat', () => {
 		mock.module('../../lib/rooms/createRoom', { exports: { createRoom: sinon.stub() } });
 		mock.module('../../lib/users/setUserAvatar', { exports: { setUserAvatar: sinon.stub() } });
 		mock.module('../../lib/utils/getURL', { exports: { getWorkspaceURL: sinon.stub() } });
-		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		mock.module('../../settings', { exports: { settings: { get: (name: string) => name === 'SlackBridge_Out_All' } } });
 		RocketAdapter = (await import('./RocketAdapter')).default;
 	});
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		mockFindOneByImportId.resetHistory();
+	});
+
+	it('sends native messages to Slack but skips Matrix envelopes, deletes and reactions', async () => {
+		const adapter = new RocketAdapter({ isReactionsEnabled: true, reactionsMap: new Map() });
+		const slack = {
+			getSlackChannel: sinon.stub().returns({ id: 'target' }),
+			postMessage: sinon.spy(),
+			postDeleteMessage: sinon.spy(),
+			getTimeStamp: sinon.stub().returns('ts'),
+			postReactionAdded: sinon.spy(),
+			postReactionRemove: sinon.spy(),
+		};
+		adapter.addSlack(slack);
+		const native = { _id: 'native', rid: 'room', t: 'e2e', content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' } };
+		const matrix = { ...native, _id: 'matrix', content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private', session_id: 's' } };
+		for (const message of [native, matrix]) {
+			expect(await adapter.onMessage(message)).to.equal(message);
+			await adapter.onMessageDelete(message);
+			await adapter.onSetReaction(message, { reaction: ':wave:' });
+			await adapter.onUnSetReaction(message, { reaction: ':wave:' });
+		}
+		sinon.assert.calledOnceWithExactly(slack.postMessage, { id: 'target' }, native);
+		sinon.assert.calledOnceWithExactly(slack.postDeleteMessage, native);
+		sinon.assert.calledOnce(slack.postReactionAdded);
+		sinon.assert.calledOnce(slack.postReactionRemove);
 	});
 
 	it('replaces each mention with the Rocket.Chat username, whether the user is cached or not', async () => {

@@ -1,5 +1,4 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { ISubscription } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Messages, readSecondaryPreferred, Subscriptions, Users } from '@rocket.chat/models';
 
@@ -64,25 +63,18 @@ export const messageSearch = async function (
 		};
 	}
 
-	query.t = {
-		$ne: 'rm', // hide removed messages (useful when searching for user messages)
-	};
-	query._hidden = {
-		$ne: true, // don't return _hidden messages
-	};
-
-	if (rid) {
-		query.rid = rid;
-	} else {
-		query.rid = {
-			$in: user?._id ? (await Subscriptions.findByUserId(user._id).toArray()).map((subscription: ISubscription) => subscription.rid) : [],
-		};
-	}
+	const roomIds =
+		rid ||
+		(user?._id
+			? await Subscriptions.findByUserId(user._id, { projection: { rid: 1 } })
+					.map(({ rid }) => rid)
+					.toArray()
+			: []);
 
 	try {
 		return {
 			message: {
-				docs: await Messages.find(query, {
+				docs: await Messages.findVisibleByRoomIdsAndSearchCriteria(roomIds, query, 'm.megolm.v1.aes-sha2', {
 					readPreference: readSecondaryPreferred(),
 					...options,
 				}).toArray(),

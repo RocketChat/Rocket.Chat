@@ -1,19 +1,19 @@
 import type { LoginServiceConfiguration } from '@rocket.chat/core-typings';
 import { capitalize } from '@rocket.chat/tools';
-import { AuthenticationContext, useSetting } from '@rocket.chat/ui-contexts';
+import { AuthenticationContext, useSessionDispatch, useSetting } from '@rocket.chat/ui-contexts';
 import type { Meteor } from 'meteor/meteor';
 import type { ContextType, ReactNode } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
 
 import { loginServices } from '../../lib/loginServices';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem, removeStoredItem } from '../../lib/sdk/storage';
+import { STORAGE_KEYS, getStoredItem } from '../../lib/sdk/storage';
 import {
 	callLoginMethod,
+	clearLocalSession,
 	getLoginWithMethod,
 	isLoggingIn as getLoggingInSnapshot,
 	loginWithToken,
-	setConnectionUserId,
 	subscribeLoggingIn,
 } from '../../meteor/accounts';
 import { loginWithSamlToken } from '../../meteor/login/saml';
@@ -26,6 +26,7 @@ export type AuthenticationProviderProps = {
 
 const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 	const isLdapEnabled = useSetting('LDAP_Enable', false);
+	const setForceLogout = useSessionDispatch('forceLogout');
 
 	const loginMethod: LoginMethods = isLdapEnabled ? 'loginWithLDAP' : 'loginWithPassword';
 
@@ -95,14 +96,10 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 			loginWithSamlToken,
 			getLoginToken: () => getStoredItem(STORAGE_KEYS.LOGIN_TOKEN),
 			wipeLocalAuth: () => {
-				removeStoredItem(STORAGE_KEYS.USER_ID);
-				removeStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
-				removeStoredItem(STORAGE_KEYS.LOGIN_TOKEN_EXPIRES);
-				try {
-					setConnectionUserId(null);
-				} catch {
-					// ignore
-				}
+				// A replacement in another tab can precede this socket's next login.
+				if (getDdpSdk().account.user?.token !== getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) return;
+				setForceLogout(true);
+				clearLocalSession();
 			},
 			unstoreLoginToken: (callback) => getDdpSdk().account.onLogout(callback),
 			queryLoginServices: {
@@ -110,7 +107,7 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 				subscribe: (onStoreChange: () => void) => loginServices.on('changed', onStoreChange),
 			},
 		}),
-		[isLoggingIn, loginMethod],
+		[isLoggingIn, loginMethod, setForceLogout],
 	);
 
 	return <AuthenticationContext.Provider value={contextValue}>{children}</AuthenticationContext.Provider>;

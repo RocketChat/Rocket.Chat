@@ -2,11 +2,11 @@ import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { createFakeSubscription } from '../../../tests/mocks/data';
+import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { openNotifications } from '../../lib/openNotifications';
 import { sdk } from '../../lib/SDKClient';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { useNotification } from './useNotification';
 import { useNotificationAllowed } from './useNotificationAllowed';
 
@@ -60,7 +60,7 @@ class MockNotification {
 	}
 }
 
-const buildPayload = (tmid?: string, duration?: number): INotificationDesktop => ({
+const buildPayload = (tmid?: string, duration?: number, type: 'c' | 'p' = 'c'): INotificationDesktop => ({
 	title: 'title',
 	text: 'text',
 	...(duration !== undefined && { duration }),
@@ -69,7 +69,7 @@ const buildPayload = (tmid?: string, duration?: number): INotificationDesktop =>
 		rid: 'roomId',
 		...(tmid && { tmid }),
 		sender: { _id: 'senderId', username: 'sender' },
-		type: 'c',
+		type,
 		name: 'roomName',
 		message: { msg: 'text' },
 		audioNotificationValue: 'default',
@@ -92,6 +92,29 @@ describe('useNotification', () => {
 
 	afterAll(() => {
 		(window as any).Notification = originalNotification;
+	});
+
+	it.each(['d', 'p'] as const)('never sends a quick reply in clear when a Matrix %s replaces the original room state', async (type) => {
+		const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+		await result.current(buildPayload());
+		Rooms.state.store(createFakeRoom({ _id: 'roomId', t: type, federated: true }));
+		try {
+			const [reply] = MockNotification.listenersByInstance;
+			reply({ response: 'private' });
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+			await result.current(buildPayload());
+			expect(MockNotification.instances.at(-1)?.options).toMatchObject({ canReply: false });
+		} finally {
+			Rooms.state.delete('roomId');
+		}
+	});
+
+	it('does not send a quick reply when a private channel is not loaded', async () => {
+		const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+		await result.current(buildPayload(undefined, undefined, 'p'));
+		MockNotification.listenersByInstance[0]({ response: 'private' });
+		expect(sdk.rest.post).not.toHaveBeenCalled();
+		expect(MockNotification.instances[0].options).toMatchObject({ canReply: false });
 	});
 
 	describe('auto-close timer', () => {

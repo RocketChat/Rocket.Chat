@@ -197,6 +197,23 @@ describe('triggerHandler', () => {
 	});
 
 	describe('trigger selection', () => {
+		it('keeps Matrix DMs out of outgoing webhooks without disabling native DM delivery', async () => {
+			triggerHandler.addIntegration(integrationOn('global', 'all_direct_messages'));
+			const room = makeRoom({ t: 'd', uids: ['user-1', 'user-2'], usernames: ['sender', 'recipient'] });
+			const native = makeMessage({ _id: 'native', t: 'e2e', msg: '', content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' } });
+			const matrix = makeMessage({
+				_id: 'matrix',
+				t: 'e2e',
+				msg: '',
+				content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private', session_id: 's' },
+			});
+			await triggerHandler.executeTriggers('sendMessage', matrix, room);
+			await triggerHandler.executeTriggers('sendMessage', native, room);
+			await settle();
+			expect(fetchedUrls()).to.deep.equal(['https://hooks.example/global']);
+			sinon.assert.match(fetchOptions().body, { message_id: 'native' });
+		});
+
 		it('selects direct-message integrations by global bucket, participant id and recipient username, excluding the sender', async () => {
 			triggerHandler.addIntegration(integrationOn('global', 'all_direct_messages'));
 			triggerHandler.addIntegration(integrationOn('uid', '@user-2'));

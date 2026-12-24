@@ -1,9 +1,11 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHideRoomAction } from '../../../../../hooks/useHideRoomAction';
 import { useDeleteRoom } from '../../../../hooks/roomActions/useDeleteRoom';
+import { useRoomEncryptionDetails } from '../../../Header/icons/useRoomEncryptionDetails';
 import { useRoomConvertToTeam } from './actions/useRoomConvertToTeam';
 import { useRoomLeave } from './actions/useRoomLeave';
 import { useRoomMoveToTeam } from './actions/useRoomMoveToTeam';
@@ -19,6 +21,9 @@ export const useRoomActions = (room: IRoom, options: UseRoomActionsOptions) => {
 
 	const { t } = useTranslation();
 
+	const { encrypted, open } = useRoomEncryptionDetails(room);
+	const { actions, openTab } = useRoomToolbox();
+	const showMembers = encrypted && !onClickEnterRoom && actions.some(({ id, disabled }) => id === 'members-list' && !disabled);
 	const handleLeave = useRoomLeave(room);
 	const { handleDelete, canDeleteRoom } = useDeleteRoom(room, { reload: resetState });
 	const handleMoveToTeam = useRoomMoveToTeam(room);
@@ -28,6 +33,10 @@ export const useRoomActions = (room: IRoom, options: UseRoomActionsOptions) => {
 	return useMemo(() => {
 		const memoizedActions = {
 			items: [
+				...(showMembers
+					? [{ id: 'members-list', content: t('Members'), icon: 'members' as const, onClick: () => openTab('members-list') }]
+					: []),
+				...(encrypted ? [{ id: 'encryption-details', content: t('E2E_room_details'), icon: 'key' as const, onClick: open }] : []),
 				{
 					id: 'hide',
 					content: t('Hide'),
@@ -100,5 +109,19 @@ export const useRoomActions = (room: IRoom, options: UseRoomActionsOptions) => {
 		};
 
 		return memoizedActions;
-	}, [canDeleteRoom, handleConvertToTeam, handleDelete, handleHide, handleLeave, handleMoveToTeam, onClickEdit, onClickEnterRoom, t]);
+	}, [
+		canDeleteRoom,
+		encrypted,
+		handleConvertToTeam,
+		handleDelete,
+		handleHide,
+		handleLeave,
+		handleMoveToTeam,
+		onClickEdit,
+		onClickEnterRoom,
+		open,
+		openTab,
+		showMembers,
+		t,
+	]);
 };

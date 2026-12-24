@@ -3,6 +3,7 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { getMatrixTransactionsRoutes } from './transactions';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
+	eventIdSchema: { parse: (id: string) => id },
 	ROOM_ID_REGEX: /^!(?:[A-Za-z0-9_=/.+-]+:(.+)|[A-Za-z0-9_-]{43})$/,
 	federationSDK: {
 		verifyRequestSignature: jest.fn(),
@@ -10,7 +11,8 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 		processIncomingTransaction: jest.fn(),
 		getStateIds: jest.fn(),
 		getState: jest.fn(),
-		getEventById: jest.fn(),
+		getEventForFederation: jest.fn(),
+		getConfig: jest.fn(),
 		getBackfillEvents: jest.fn(),
 	},
 	errCodes: {
@@ -133,7 +135,7 @@ describe('Matrix federation transaction routes', () => {
 		const reads: [string, string, keyof typeof sdk, 'room' | 'event', string][] = [
 			['state_ids', `/v1/state_ids/${encodedRoomId}?event_id=${eventId}`, 'getStateIds', 'room', roomId],
 			['state', `/v1/state/${encodedRoomId}?event_id=${eventId}`, 'getState', 'room', roomId],
-			['event', `/v1/event/${eventId}`, 'getEventById', 'event', '$event'],
+			['event', `/v1/event/${eventId}`, 'getEventForFederation', 'event', '$event'],
 			['backfill', `/v1/backfill/${encodedRoomId}?limit=10&v=${eventId}`, 'getBackfillEvents', 'room', roomId],
 		];
 
@@ -216,18 +218,24 @@ describe('Matrix federation transaction routes', () => {
 	});
 
 	describe('GET /v1/event/:eventId', () => {
-		it('should wrap the event as a transaction from its origin', async () => {
-			const event = { type: 'm.room.message', origin_server_ts: 1600000000000 };
-			sdk.getEventById.mockResolvedValue({ event, origin: 'other.example' });
+		it('serves a stored predecessor without an outlier origin as a transaction from this homeserver', async () => {
+			const event = { type: 'm.room.message', origin_server_ts: 1600000000000, sender: '@alice:other.example', content: {} };
+			sdk.getEventForFederation.mockResolvedValue(event);
+			sdk.getConfig.mockReturnValue('local.example');
+			const start = Date.now();
 
-			const response = await request('/v1/event/$event');
+			const response = await request('/v1/event/%24event');
 
 			expect(response.status).toBe(200);
-			expect(await response.json()).toEqual({ origin_server_ts: 1600000000000, origin: 'other.example', pdus: [event] });
+			const body = await response.json();
+			expect(body).toEqual({ origin_server_ts: expect.any(Number), origin: 'local.example', pdus: [event] });
+			expect(body.origin_server_ts).toBeGreaterThanOrEqual(start);
+			expect(body.origin_server_ts).toBeLessThanOrEqual(Date.now());
+			expect(sdk.getEventForFederation).toHaveBeenCalledWith('$event', 'remote.example');
 		});
 
 		it('should answer 404 for an unknown event', async () => {
-			sdk.getEventById.mockResolvedValue(null);
+			sdk.getEventForFederation.mockResolvedValue(null);
 
 			const response = await request('/v1/event/$event');
 

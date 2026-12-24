@@ -1,10 +1,61 @@
-import { Room } from '@rocket.chat/core-services';
-import { federationSDK } from '@rocket.chat/federation-sdk';
+import { Room, api } from '@rocket.chat/core-services';
+import type { IMatrixRoomEncryption, IRoom } from '@rocket.chat/core-typings';
+import { federationSDK, roomIdSchema, type PduForType, type PersistentEventBase } from '@rocket.chat/federation-sdk';
 import { Rooms, Users } from '@rocket.chat/models';
 
 import { getUsernameServername } from '../helpers/getUsernameServername';
 
+export function roomEncryption({ algorithm, rotation_period_ms, rotation_period_msgs }: IMatrixRoomEncryption): IMatrixRoomEncryption {
+	return {
+		algorithm,
+		...(rotation_period_ms !== undefined && { rotation_period_ms }),
+		...(rotation_period_msgs !== undefined && { rotation_period_msgs }),
+	};
+}
+
+type RoomState = ReadonlyMap<string, PersistentEventBase>;
+
+type EncryptionContent = PduForType<'m.room.encryption'>['content'];
+
+export function hasPrivateMegolmMembership(type: IRoom['t'], state: RoomState, userId: string): boolean {
+	const rule = state.get('m.room.join_rules:')?.getJoinRule();
+	const privateRoom = type === 'p' ? rule === 'invite' : type === 'd' && (!rule || rule === 'invite' || rule === 'private');
+	return (
+		privateRoom &&
+		state.has('m.room.create:') &&
+		state.get('m.room.encryption:')?.getContent<EncryptionContent>().algorithm === 'm.megolm.v1.aes-sha2' &&
+		state.get(`m.room.member:${userId}`)?.getMembership() === 'join'
+	);
+}
+
+export async function syncRoomEncryption(
+	roomId: string,
+	source?: { invite: IMatrixRoomEncryption } | { state: RoomState },
+): Promise<IRoom | null> {
+	const stripped = source && 'invite' in source;
+	const encryption = stripped
+		? source.invite
+		: (source?.state ?? (await federationSDK.getLatestRoomState(roomIdSchema.parse(roomId))))
+				.get('m.room.encryption:')
+				?.getContent<EncryptionContent>();
+	if (!encryption) {
+		// Incomplete state must not turn a previously encrypted room into a clear one.
+		return null;
+	}
+
+	// Stripped state can fill an invitation, but cannot supersede resolved room state.
+	const updated = await Rooms.findOneAndSetMatrixEncryption(roomId, roomEncryption(encryption), Boolean(stripped));
+	if (updated) {
+		await api.broadcast('watch.rooms', { clientAction: 'updated', room: updated });
+	}
+	return updated;
+}
+
 export function room() {
+	federationSDK.eventEmitterService.on('homeserver.matrix.encryption', async ({ event }) => {
+		await syncRoomEncryption(event.room_id);
+	});
+
 	federationSDK.eventEmitterService.on('homeserver.matrix.room.name', async ({ event }) => {
 		const {
 			room_id: roomId,

@@ -70,6 +70,20 @@ describe('splitSendMessageFields', () => {
 	});
 
 	describe('the fields chat.sendMessage accepts', () => {
+		it('keeps opaque Matrix upload IDs outside message fields and rejects clear attachment identifiers', async () => {
+			const { isChatSendMessageProps } = await import('@rocket.chat/rest-typings');
+			const message = {
+				rid: 'room',
+				t: 'e2e',
+				content: { algorithm: 'm.megolm.v1.aes-sha2', session_id: 'session', ciphertext: 'encrypted' },
+			};
+			const matrixMediaId = 'c'.repeat(32);
+			expect(isChatSendMessageProps({ message, matrixMediaId })).to.equal(true);
+			expect(isChatSendMessageProps({ message, matrixMediaId: 'private.webm' })).to.equal(false);
+			expect(isChatSendMessageProps({ message, matrixMediaId: `mxc://rc1/${matrixMediaId}` })).to.equal(false);
+			expect(splitSendMessageFields({ ...message, matrixMediaId }).supported).to.deep.equal(message);
+		});
+
 		it('should include every field that real callers send', async () => {
 			const { chatSendMessageFieldNames } = await import('@rocket.chat/rest-typings');
 

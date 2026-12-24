@@ -1,5 +1,5 @@
 import { clearHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
-import type { ChatAPI } from './chats/ChatAPI';
+import type { ChatAPI, SubmittedEdit } from './chats/ChatAPI';
 
 export class CurrentEditingMessage {
 	private lock = false;
@@ -33,24 +33,30 @@ export class CurrentEditingMessage {
 		});
 	};
 
-	public stop = async () => {
+	public stop = async (submitted?: SubmittedEdit) => {
 		await this.runExclusive(async () => {
 			if (!this.mid) {
 				return;
 			}
 
-			if (this.chat.composer) {
+			const { composer } = this.chat;
+			if (submitted) {
+				// A late acknowledgement must not erase a new draft or save a stale revision for the next edit.
+				if (this.mid !== submitted.mid || composer !== submitted.composer || composer.text !== submitted.text) return;
+				composer.clear();
+				await this.chat.data.discardDraft(this.mid);
+			} else if (composer) {
 				const message = await this.chat.data.findMessageByID(this.mid);
-				const draft = this.chat.composer.text;
+				const draft = composer.text;
 
 				if (draft === message?.msg) {
 					await this.chat.data.discardDraft(this.mid);
 				} else {
 					await this.chat.data.saveDraft(this.mid, (await this.chat.data.getDraft(this.mid)) || draft);
 				}
-
-				this.chat.composer.setEditingMode(false);
 			}
+
+			composer?.setEditingMode(false);
 
 			this.mid = undefined;
 			clearHighlightMessage();

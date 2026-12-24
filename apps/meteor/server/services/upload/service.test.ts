@@ -107,6 +107,24 @@ describe('UploadService', () => {
 		service = new UploadService();
 	});
 
+	it('expires unclaimed local Matrix ciphertext but not ordinary uploads', async () => {
+		const details = { name: 'opaque.bin', type: 'application/octet-stream', rid: 'room', userId: 'u1', size: 2 };
+		const upload = { details, userId: details.userId, buffer: Buffer.from([1, 2]) };
+		await service.uploadFile(upload);
+		await service.uploadFile({
+			...upload,
+			federation: {
+				encrypted: true,
+				serverName: 'rc1',
+				mrid: '!room:rc1',
+				mediaId: 'opaque',
+				mxcUri: 'mxc://rc1/opaque',
+			},
+		});
+		expect(uploadsStore.insert.firstCall.args[0]).not.to.have.property('expiresAt');
+		expect(uploadsStore.insert.secondCall.args[0].expiresAt.getTime()).to.be.greaterThan(Date.now());
+	});
+
 	describe('canDeleteFile', () => {
 		const file = { _id: 'f1', userId: 'u2', rid: 'r1', uploadedAt };
 

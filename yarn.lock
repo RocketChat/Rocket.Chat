@@ -5712,6 +5712,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@matrix-org/matrix-sdk-crypto-wasm@npm:18.9.2":
+  version: 18.9.2
+  resolution: "@matrix-org/matrix-sdk-crypto-wasm@npm:18.9.2"
+  checksum: 10/55bb379fa20d69154458235b5f387a37b406fb475f1c83a655ff716770239a2a64b9e1d05424690c11296838b210da4fb63599cb5691d52955f210a265318316
+  languageName: node
+  linkType: hard
+
 "@matrix-org/matrix-sdk-crypto-wasm@npm:^15.3.0":
   version: 15.3.0
   resolution: "@matrix-org/matrix-sdk-crypto-wasm@npm:15.3.0"
@@ -10571,6 +10578,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@rocket.chat/federation-sdk@patch:@rocket.chat/federation-sdk@npm%3A0.10.0#~/.yarn/patches/@rocket.chat-federation-sdk-npm-0.10.0-2c66ea858f.patch":
+  version: 0.10.0
+  resolution: "@rocket.chat/federation-sdk@patch:@rocket.chat/federation-sdk@npm%3A0.10.0#~/.yarn/patches/@rocket.chat-federation-sdk-npm-0.10.0-2c66ea858f.patch::version=0.10.0&hash=9084fe"
+  dependencies:
+    "@datastructures-js/priority-queue": "npm:^6.3.5"
+    "@noble/ed25519": "npm:^3.0.0"
+    "@rocket.chat/emitter": "npm:^0.33.0"
+    mongodb: "npm:^6.16.0"
+    pino: "npm:^10.3.1"
+    reflect-metadata: "npm:^0.2.2"
+    tsyringe: "npm:^4.10.0"
+    tweetnacl: "npm:^1.0.3"
+    yaml: "npm:^2.7.1"
+    zod: "npm:~4.3.6"
+  peerDependencies:
+    typescript: ~5.9.2
+  checksum: 10/9df6873e076c7988391a2095dc3c6200c0c41a0d4ecb72c0db8627fcd806461cbda6c5bddd045ab340dd2c013dc61c285b6f6b3df05e2e8671b917ae118e5a23
+  languageName: node
+  linkType: hard
+
 "@rocket.chat/fuselage-forms@workspace:^, @rocket.chat/fuselage-forms@workspace:packages/fuselage-forms":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/fuselage-forms@workspace:packages/fuselage-forms"
@@ -11247,6 +11274,7 @@ __metadata:
     "@hono/node-server": "npm:2.1.11"
     "@kaciras/deasync": "npm:^1.1.0"
     "@livekit/components-react": "npm:2.9.26"
+    "@matrix-org/matrix-sdk-crypto-wasm": "npm:18.9.2"
     "@mediapipe/tasks-vision": "npm:0.10.14"
     "@nivo/bar": "npm:0.88.0"
     "@nivo/core": "npm:0.88.0"
@@ -11514,6 +11542,7 @@ __metadata:
     jsdom: "npm:^26.1.0"
     jsdom-global: "npm:^3.0.2"
     json-2-csv: "npm:~5.5.12"
+    jsqr: "npm:1.4.0"
     jsrsasign: "npm:^11.1.5"
     juice: "npm:^8.1.0"
     katex: "npm:~0.18.11"
@@ -12117,6 +12146,7 @@ __metadata:
   dependencies:
     "@rocket.chat/apps-engine": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/federation-sdk": "npm:0.10.0"
     "@rocket.chat/message-parser": "workspace:^"
     "@rocket.chat/ui-kit": "workspace:~"
     ajv: "npm:^8.20.0"
@@ -29322,6 +29352,13 @@ __metadata:
     ms: "npm:^2.1.1"
     semver: "npm:^7.5.4"
   checksum: 10/a67a276db41fbfb458ebdc4938d5d7b01d4743e16bda0f25ac01996fe5b5819d66656153f6cfce19b4680b79ae9f9ca185965defc22e77e0abddf443573238d6
+  languageName: node
+  linkType: hard
+
+"jsqr@npm:1.4.0":
+  version: 1.4.0
+  resolution: "jsqr@npm:1.4.0"
+  checksum: 10/a959aed9e6f0af2616e0a9c29431bf4c8a617a316f6fdf3ac922c405f283224a5c77b8c8dfa5deda4e4848aeb87333dc70fe5d9cf9c116e76643c5cccc5c53f2
   languageName: node
   linkType: hard
 
