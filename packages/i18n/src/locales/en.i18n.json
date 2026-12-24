@@ -1487,6 +1487,22 @@
   "Chat_closed_by_agent": "Chat closed by agent",
   "Chat_closed_successfully": "Chat closed successfully",
   "Chat_Duration": "Chat duration",
+  "Chat_duration_days": {
+    "one": "{{count}} day",
+    "other": "{{count}} days"
+  },
+  "Chat_duration_hours": {
+    "one": "{{count}} hour",
+    "other": "{{count}} hours"
+  },
+  "Chat_duration_minutes": {
+    "one": "{{count}} minute",
+    "other": "{{count}} minutes"
+  },
+  "Chat_duration_seconds": {
+    "one": "{{count}} second",
+    "other": "{{count}} seconds"
+  },
   "Chat_History": "Chat history",
   "Chat_in": "Chat in",
   "Chat_in__roomName__": "Chat in <icon></icon>{{roomName}}",

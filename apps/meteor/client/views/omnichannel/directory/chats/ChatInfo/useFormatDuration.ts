@@ -9,21 +9,21 @@ export const useFormatDuration = () => {
 			const days = Math.floor(duration / 86400);
 			const hours = Math.floor((duration % 86400) / 3600);
 			const minutes = Math.floor(((duration % 86400) % 3600) / 60);
-			const seconds = Math.floor(((duration % 86400) % 3600) % 60);
-			let out = '';
+			const seconds = ((duration % 86400) % 3600) % 60;
+			const parts: string[] = [];
 			if (days > 0) {
-				out += `${days} ${t('days')}, `;
+				parts.push(t('Chat_duration_days', { count: days }));
 			}
 			if (hours > 0) {
-				out += `${hours} ${t('hours')}, `;
+				parts.push(t('Chat_duration_hours', { count: hours }));
 			}
 			if (minutes > 0) {
-				out += `${minutes} ${t('minutes')}, `;
+				parts.push(t('Chat_duration_minutes', { count: minutes }));
 			}
 			if (seconds > 0) {
-				out += `${seconds} ${t('seconds')}`;
+				parts.push(t('Chat_duration_seconds', { count: seconds }));
 			}
-			return out;
+			return parts.join(', ');
 		},
 		[t],
 	);
