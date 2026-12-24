@@ -16,7 +16,8 @@ class PermissionDenied extends Error {}
 describe('Matrix device API', () => {
 	const limit = 16 * 1024 * 1024;
 	const encryption = { algorithm: 'm.megolm.v1.aes-sha2' };
-	const room = { _id: 'room', t: 'd', usersCount: 2, federated: true, federation: { mrid: '!dm:rc1', encryption } };
+	const federation = { version: 1, origin: 'rc1', mrid: '!dm:rc1' };
+	const room = { _id: 'room', t: 'd', usersCount: 2, federated: true, federation: { ...federation, encryption } };
 	const event = (content: object) => ({ eventId: '$event', getContent: () => content });
 	const member = event({ membership: 'join' });
 	const state = new Map([
@@ -495,7 +496,7 @@ describe('Matrix device API', () => {
 			canAccessRoomAsync.resolves(false);
 			expect(await check()).to.equal(403);
 			canAccessRoomAsync.resolves(true);
-			findRoom.resolves({ ...room, federation: { mrid: room.federation.mrid } });
+			findRoom.resolves({ ...room, federation });
 			expect(await check()).to.equal(403);
 			findRoom.resolves(room);
 			getLatestRoomState.resolves(new Map(state).set('m.room.member:@me:rc1', event({ membership: 'leave' })));
@@ -740,7 +741,7 @@ describe('Matrix device API', () => {
 				user: account,
 				bodyParams,
 			});
-		const clear = { ...room, federation: { mrid: roomId } };
+		const clear = { ...room, federation };
 		const invite = event({ join_rule: 'invite' });
 		let current: typeof state;
 
@@ -845,7 +846,7 @@ describe('Matrix device API', () => {
 				{ federated: false },
 				{ usersCount: 3 },
 				{ archived: true },
-				{ federation: { mrid: '!different:rc1' } },
+				{ federation: { ...federation, mrid: '!different:rc1' } },
 				{ federation: room.federation },
 			]) {
 				findRoom.resolves({ ...clear, ...change });

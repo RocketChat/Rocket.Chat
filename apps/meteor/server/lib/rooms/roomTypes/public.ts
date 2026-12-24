@@ -1,5 +1,5 @@
 import { Team } from '@rocket.chat/core-services';
-import { isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated, TeamType } from '@rocket.chat/core-typings';
+import { hasRoomNativeFederation, isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated, TeamType } from '@rocket.chat/core-typings';
 
 import { RoomSettingsEnum, RoomMemberActions } from '../../../../definition/IRoomTypeConfig';
 import { getPublicRoomType } from '../../../../lib/rooms/roomTypes/public';
@@ -34,7 +34,7 @@ roomCoordinator.add(PublicRoomType, {
 
 	async allowMemberAction(_room, action, _userId) {
 		if (isRoomFederated(_room)) {
-			if (isRoomNativeFederated(_room) && isFederationEnabled()) {
+			if (hasRoomNativeFederation(_room) && isFederationEnabled()) {
 				return true;
 			}
 			return false;

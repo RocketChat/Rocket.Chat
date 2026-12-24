@@ -2,7 +2,7 @@ import { AbacContractError } from '@rocket.chat/abac';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { Message, Team, Room, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
-import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
+import { isBannedSubscription, hasRoomNativeFederation, type IRoom, type IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
@@ -86,7 +86,7 @@ export const addUserToRoom = async (
 	}
 
 	// for federation rooms we stop here since everything else will be handled by the federation invite flow
-	if (isRoomNativeFederated(room)) {
+	if (hasRoomNativeFederation(room)) {
 		return;
 	}
 

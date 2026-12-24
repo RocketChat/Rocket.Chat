@@ -58,7 +58,11 @@ if (process.env.RUN_MONGO_TESTS === '1')
 			await client.connect();
 			mockModel('Messages', messages);
 			mockModel('Rooms', {
-				findOneById: async () => ({ t: 'p', federated: true, federation: { mrid: roomId, encryption: { algorithm } } }),
+				findOneById: async () => ({
+					t: 'p',
+					federated: true,
+					federation: { version: 1, origin: 'remote', mrid: roomId, encryption: { algorithm } },
+				}),
 			});
 			mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
 			mock.module('@rocket.chat/federation-matrix', {

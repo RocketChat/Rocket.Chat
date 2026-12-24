@@ -246,7 +246,7 @@ describe('executeSendMessage', () => {
 			...room,
 			t: 'd',
 			federated: true,
-			federation: { mrid: '!dm:hs1', encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
+			federation: { version: 1, origin: 'hs1', mrid: '!dm:hs1', encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
 		};
 		const content = { algorithm: 'm.megolm.v1.aes-sha2', session_id: 'session', ciphertext: 'encrypted' };
 		const envelope = { rid: room._id, t: 'e2e', e2e: 'pending', content };

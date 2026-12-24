@@ -21,7 +21,7 @@ prepareCreateRoomCallback.add(({ type, extraData }) => {
 			extraData.federation = {
 				version: 1,
 				encryption: { algorithm: 'm.megolm.v1.aes-sha2' },
-			} as typeof extraData.federation;
+			};
 		}
 		extraData.encrypted = false;
 		return;

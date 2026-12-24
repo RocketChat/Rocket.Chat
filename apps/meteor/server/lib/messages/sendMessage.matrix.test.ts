@@ -10,7 +10,12 @@ import type { sendMessage as sendMessageImpl } from './sendMessage';
 describe('Matrix audience at message storage', () => {
 	const user = { _id: 'user', username: 'alice' };
 	const algorithm = 'm.megolm.v1.aes-sha2';
-	const room = { _id: 'room', t: 'd', federated: true, federation: { mrid: '!dm:rc1', encryption: { algorithm } } };
+	const room = {
+		_id: 'room',
+		t: 'd',
+		federated: true,
+		federation: { version: 1, origin: 'rc1', mrid: '!dm:rc1', encryption: { algorithm } },
+	};
 	const message = { t: 'e2e', content: { algorithm, session_id: 'session', ciphertext: 'encrypted' } };
 	const matrixDevice = { id: 'RC1', revision: '1'.repeat(64) };
 	const matrixAudience = 'a'.repeat(64);
@@ -85,6 +90,17 @@ describe('Matrix audience at message storage', () => {
 		appEvent.reset();
 		beforeSave.reset();
 		beforeSave.callsFake(({ message }) => message);
+	});
+
+	it('refuses clear and encrypted messages before Matrix has provisioned the room', async () => {
+		for (const federation of [{ version: 1 }, { version: 1, encryption: { algorithm } }]) {
+			const pending = { ...room, federation };
+			await expect(sendMessage(user, { msg: 'clear' }, pending)).to.be.rejectedWith(ClientSafeError);
+			await expect(sendMessage(user, { ...message }, pending, { matrixDevice, matrixAudience })).to.be.rejectedWith(ClientSafeError);
+		}
+		sinon.assert.notCalled(appEvent);
+		sinon.assert.notCalled(insertOne);
+		sinon.assert.notCalled(queue);
 	});
 
 	it('passes the stored timestamp to the room preview for an inbound encrypted message without a local ID', async () => {
