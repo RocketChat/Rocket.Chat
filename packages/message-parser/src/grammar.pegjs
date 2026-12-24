@@ -448,10 +448,11 @@ References
   = "[" title:LinkTitle* "](" href:MarkdownLinkRef ")" { return title.length ? link(href, reducePlainTexts(title)) : link(href); }
   / "<" href:LinkRef "|" title:LinkTitle2 ">" { return link(href, [plain(title)]); }
 
-// Fast-path: bulk consume chars that can't start ]( or ] [ and aren't emphasis markers
+// Markdown link labels should preserve literal KaTeX delimiters just like paragraph text.
 LinkTitle
   = (Whitespace / Emphasis)
-  / anyTitle:$[^\]()*_~ \t\r\n]+ { return plain(anyTitle) }
+  / EscapedKatexDelimiter
+  / anyTitle:$[^\]()*_~\\ \t\r\n]+ { return plain(anyTitle) }
   / anyTitle:$(!("](" .) !("] [" [^\]]* "](") .) { return plain(anyTitle) }
 
 LinkTitle2 = $([\x20-\x3B\x3D\x3F-\x60\x61-\x7B\x7D-\xFF] / NonASCII)+
@@ -949,7 +950,12 @@ EndOfLine = "\r\n" / "\n" / "\r"
 
 Space = " " / "\t" / "\u00a0"
 
-Escaped = "\\" t:[*_~`#.] { return plain(t); }
+Escaped
+  = "\\" t:[*_~`#.] { return plain(t); }
+  / EscapedKatexDelimiter
+
+EscapedKatexDelimiter
+  = & { return options.katex?.parenthesisSyntax; } "\\" delimiter:$("\\" [()]) { return plain(delimiter); }
 
 Any = t:[^\r\n] { return plain(t); }
 

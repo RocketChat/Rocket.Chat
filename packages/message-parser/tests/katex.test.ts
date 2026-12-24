@@ -1,7 +1,11 @@
 import { parse } from '../src/index.js';
-import { inlineKatex, katex, paragraph, plain } from './helpers.js';
+import { inlineKatex, katex, link, paragraph, plain } from './helpers.js';
 
 test.each([
+	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\(a\)`)])]],
+	[String.raw`\\(a\)`, [paragraph([plain(String.raw`\(a\)`)])]],
+	[String.raw`show \\(x\\) then \(y\)`, [paragraph([plain(String.raw`show \(x\) then `), inlineKatex('y')])]],
+	[String.raw`\\server\share`, [paragraph([plain(String.raw`\\server\share`)])]],
 	[
 		`\\[
       \\f\\relax{x} = \\int_{-\\infty}^\\infty
@@ -22,6 +26,22 @@ test.each([
 });
 
 test.each([
+	[String.raw`\\(a\\)`, String.raw`\(a\)`],
+	[String.raw`see\\(a\\)text`, String.raw`see\(a\)text`],
+	[String.raw`\* and \\server\share`, String.raw`\* and \\server\share`],
+])('handles escaped delimiters in Markdown link labels: %p', (label, expected) => {
+	const href = 'https://example.com/path_(one)';
+	const input = `[${label}](${href})`;
+	expect(parse(input, { katex: { parenthesisSyntax: true } })).toEqual([paragraph([link(href, [plain(expected)])])]);
+	expect(parse(input)).toEqual([paragraph([link(href, [plain(label)])])]);
+});
+
+test('preserves doubled backslashes when only dollar syntax is enabled', () => {
+	const input = String.raw`\\(a\\)`;
+	expect(parse(input, { katex: { dollarSyntax: true } })).toEqual([paragraph([plain(input)])]);
+});
+
+test.each([
 	['$$E = mc^2$$', [katex('E = mc^2')]],
 	['$E = mc^2$', [paragraph([inlineKatex('E = mc^2')])]],
 	['Easy as $E = mc^2$, right?', [paragraph([plain('Easy as '), inlineKatex('E = mc^2'), plain(', right?')])]],
@@ -34,6 +54,7 @@ test.each([
 });
 
 test.each([
+	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\\(a\\)`)])]],
 	['$$E = mc^2$$', [paragraph([plain('$$E = mc^2$$')])]],
 	['$E = mc^2$', [paragraph([plain('$E = mc^2$')])]],
 	['\\(E = mc^2\\)', [paragraph([plain('\\(E = mc^2\\)')])]],
