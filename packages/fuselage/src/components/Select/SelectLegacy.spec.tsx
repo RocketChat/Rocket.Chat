@@ -94,4 +94,17 @@ describe('[SelectLegacy Component] keyboard', () => {
 		act(() => jest.advanceTimersByTime(20));
 		expect(isOpen()).toBe(true);
 	});
+
+	it('should not throw or call onChange when pressing Enter with no matching options', async () => {
+		const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+		const onChange = jest.fn();
+		render(<SelectFiltered placeholder='Pick one' options={options} onChange={onChange} />);
+
+		const input = screen.getByRole('textbox');
+		await user.click(input);
+		await user.type(input, 'zzz');
+		await user.keyboard('{Enter}');
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
 });
