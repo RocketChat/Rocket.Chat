@@ -42,16 +42,18 @@ export class AppHttpBridge extends HttpBridge {
 			headers.Authorization = `Basic ${base64}`;
 		}
 
+		if (typeof request.query === 'string') {
+			url.search = request.query;
+		}
+
 		let paramsForBody;
 
 		if (content || isGetOrHead(method)) {
-			if (request.params) {
-				Object.keys(request.params).forEach((key) => {
-					if (request.params?.[key]) {
-						url.searchParams.append(key, request.params?.[key]);
-					}
-				});
-			}
+			Object.entries(request.params ?? {}).forEach(([key, value]) => {
+				if (value !== undefined && value !== null) {
+					url.searchParams.append(key, value);
+				}
+			});
 		} else {
 			paramsForBody = request.params;
 		}
