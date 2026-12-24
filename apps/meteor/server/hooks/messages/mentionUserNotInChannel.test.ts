@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { api } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -13,17 +13,19 @@ const findOneById = sinon.stub();
 type AfterSaveMessage = (message: Record<string, unknown>, params: { room: Record<string, unknown> }) => Promise<unknown>;
 let afterSaveMessage: AfterSaveMessage;
 
-before(async () => {
-	mock.module('../../lib/callbacks', { exports: { callbacks } });
-	mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
-	mock.module('../../lib/i18n', { exports: { i18n: { t: sinon.stub().returns('warning') } } });
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub().returns(false) } } });
-
-	await import('./mentionUserNotInChannel');
-	afterSaveMessage = callbacks.add.firstCall.args[1];
-});
-
 describe('mention-user-not-in-channel', () => {
+	before(async () => {
+		mock.module('../../lib/callbacks', { exports: { callbacks } });
+		mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
+		mock.module('../../lib/i18n', { exports: { i18n: { t: sinon.stub().returns('warning') } } });
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub().returns(false) } } });
+
+		await import('./mentionUserNotInChannel');
+		afterSaveMessage = callbacks.add.firstCall.args[1];
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Subscriptions', { findByRoomIdAndUserIds });
 		mockModel('Users', { findOneById });
