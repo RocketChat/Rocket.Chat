@@ -2,7 +2,7 @@
 
 ## TL;DR
 
-- `packages/apps` owns its JSON-RPC types in `src/lib/jsonrpc.ts`. `jsonrpc-lite` is gone.
+- `packages/apps` owns its JSON-RPC types in `protocol/src/framing/jsonrpc.ts`. `jsonrpc-lite` is gone.
 - The factories build plain objects. Only `JsonRpcError` stays a class, because the runtime
   separates a failed handler from a successful one with `instanceof`.
 - Every message goes on the wire as a plain msgpack map of its own properties.
@@ -26,7 +26,7 @@
 
 ## Decision
 
-1. **The types are in-house.** `src/lib/jsonrpc.ts` exports the four envelope types, the
+1. **The types are in-house.** `protocol/src/framing/jsonrpc.ts` exports the four envelope types, the
    factories, and the type guards. The `jsonrpc-lite` runtime dependency is removed.
 2. **The factories build plain objects.** `JsonRpcError` is the single exception. The runtime
    tests it with `instanceof`, and its wire type is `SerializedJsonRpcError`.
@@ -153,9 +153,10 @@ lost the measurement; `ExtensionCodec` is.
 
 ### This decision
 
-- Types, factories, and guards: `packages/apps/src/lib/jsonrpc.ts`
-- Codec: `packages/apps/src/server/runtime/base/codec.ts`; runtime side
-  `packages/apps/base-runtime/src/lib/codec.ts`
+- Types, factories, and guards: `packages/apps/protocol/src/framing/jsonrpc.ts`, moved from
+  `packages/apps/src/lib/jsonrpc.ts` by [ADR 0014](0014-apps-subprocess-protocol.md) decision 4
+- Codec: both `codec.ts` files are deleted. [ADR 0006](0006-ipc-channel-transport.md) replaced
+  msgpack with the IPC channel's structured clone, so the envelope no longer has a codec.
 - Host dispatch: `packages/apps/src/server/runtime/base/BaseRuntimeSubprocessController.ts`;
   transport `.../ProcessMessenger.ts`
 - Runtime dispatch: `packages/apps/base-runtime/src/mainLoop.ts`;

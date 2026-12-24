@@ -5,9 +5,10 @@ import { inspect as utilInspect } from 'node:util';
 
 import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
+import * as jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
+import { _zPONG } from '@rocket.chat/apps/protocol/dist/index';
 import debugFactory from 'debug';
 
-import * as jsonrpc from '../../../lib/jsonrpc';
 import type { AppManager } from '../../AppManager';
 import type { AppBridges } from '../../bridges';
 import { AppResourceBridge } from '../../bridges/AppResourceBridge';
@@ -20,8 +21,6 @@ import { LivenessManager } from './LivenessManager';
 import { ProcessMessenger } from './ProcessMessenger';
 
 const inspect = (value: unknown) => utilInspect(value, { depth: 10, compact: true, breakLength: Infinity });
-
-const COMMAND_PONG = '_zPONG';
 
 export const JSONRPC_METHOD_NOT_FOUND = -32601;
 
@@ -525,7 +524,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 		try {
 			// Process PONG resonse first as it is not JSON RPC
-			if (message === COMMAND_PONG) {
+			if (message === _zPONG) {
 				this.emit('pong');
 				return;
 			}
