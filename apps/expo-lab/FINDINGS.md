@@ -72,6 +72,26 @@ Tracking gaps, decisions, and things to refactor later.
 
 36. **DDP date `{$date: number}` not normalized** — Stream payloads typed as `Date` arrive as `{$date: number}` objects. `new Date({$date: ...})` = Invalid Date. All DDP consumers need `toDate()` normalizer.
 
+## Resolved findings
+
+34. **~~Fuselage `Button` broken on native~~** — FIXED: Added `Button.native.tsx` using `PressTarget` + Tamagui styled frames with same design tokens. All chat screens now use Fuselage Button.
+
+35. *(RN fetch Response polyfill — still active, login uses raw fetch bypass)*
+
+36. **~~DDP date normalization~~** — FIXED: `toDate()`/`safeISO()` normalizers added. `previewOf` also fixed for missing `lastMessage.u`.
+
+## Provider reuse progress
+
+37. **`ServerProvider` for ui-contexts** — Native provider wraps DDPSDK to implement `ServerContextValue`. Enables `useEndpoint`, `useStream`, `useMethod`, `useUpload`, `useAbsoluteUrl` hooks from `@rocket.chat/ui-contexts` in shared components. Only `getStreamAll` is stubbed (no `onAnyStreamEvent` on DDPSDK).
+
+38. **`UserProvider` for ui-contexts** — Provides `userId`, `user` (via `/v1/me`), `logout`, `onLogout`. Query functions (`querySubscription`, `queryRoom`, `queryPreference`, `querySubscriptions`) are stubs — they use mongodb `Filter` types which are web-only. Shared components using `useUserId`/`useUser`/`useLogout` work.
+
+39. **`AvatarUrlContext` provided** — `getUserPathAvatar`, `getRoomPathAvatar` resolve to `serverUrl/avatar/...`. Enables shared Avatar components.
+
+40. **Missing providers for full reuse** — `SettingsContext` (server settings), `AuthorizationContext` (permissions), `TranslationContext` (i18n), `RouterContext` (navigation), `ConnectionStatusContext`, `LayoutContext`. Each needs a native implementation wrapping DDPSDK or REST calls.
+
+41. **`ui-contexts` UserContext imports mongodb** — `Filter`, `FindOptions`, `ObjectId` from `mongodb` package. Metro can resolve the types but runtime mongodb code would crash. Query stubs avoid this. Long-term: extract query types from mongodb dependency.
+
 ## Catalog branch bug
 
 23. **`avatarSamples.ts` missing** — GalleryContent imports it but it was deleted when chat was split out of the catalog branch. Need to restore in parent branch `feat/expo-lab-catalog`.

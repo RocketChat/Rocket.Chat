@@ -26,7 +26,7 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 	const content = (
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint, overflow: 'hidden' }}>
 			{previewUrl && isRemoteImage(previewUrl) && (
-				<Image source={{ uri: previewUrl }} style={{ width: '100%', height: 160 }} resizeMode='cover' />
+				<Image source={{ uri: previewUrl }} style={{ width: '100%', aspectRatio: 1.91, maxHeight: 200 }} resizeMode='cover' />
 			)}
 			<View style={{ flexDirection: 'row', padding: 12, gap: 12 }}>
 				{thumbUrl && isRemoteImage(thumbUrl) && <Image source={{ uri: thumbUrl }} style={{ width: 48, height: 48, borderRadius: 4 }} />}
