@@ -1,6 +1,7 @@
 import { STORAGE_KEYS, getStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import * as Rsa from './crypto/rsa';
+import { Keychain } from './keychain';
 import { e2e } from './rocketchat.e2e';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -41,8 +42,8 @@ Object.defineProperty(globalThis, 'isSecureContext', { value: true, configurable
 
 // The private key of each user, as the server stores it (encrypted with the user's E2EE password) and as the client
 // stores it in localStorage after a decrypt.
-const publicKeyOf = (userId: string) => JSON.stringify({ owner: userId, kind: 'public' });
-const privateKeyOf = (userId: string) => JSON.stringify({ owner: userId, kind: 'private' });
+const publicKeyOf = (userId: string) => JSON.stringify({ owner: userId, n: userId, kind: 'public' });
+const privateKeyOf = (userId: string) => JSON.stringify({ owner: userId, n: userId, kind: 'private' });
 const encryptedPrivateKeyOf = (userId: string) => `encrypted-private-key-of-${userId}`;
 
 const serverKeysOf = (userId: string) => ({ public_key: publicKeyOf(userId), private_key: encryptedPrivateKeyOf(userId) });
@@ -257,5 +258,38 @@ describe('E2E client on a user switch with no logout', () => {
 		await e2e.startClient('user-a');
 
 		expect(e2e.getState()).toBe('READY');
+	});
+
+	it('uses a stored private key of the account when its public key is not stored as the server has it', async () => {
+		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, 'another text');
+
+		await e2e.startClient('user-a');
+
+		expect(e2e.getState()).toBe('READY');
+		expect(loadedKeyOwner()).toBe('user-a');
+		expect(e2e.publicKey).toBe(publicKeyOf('user-a'));
+	});
+
+	it('does not use the keys that another user left in storage', async () => {
+		loggedInUser = 'user-b';
+
+		await e2e.startClient('user-b');
+
+		expect(loadedKeyOwner()).toBe('user-b');
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBe(privateKeyOf('user-b'));
+	});
+
+	it('does not send the keys when the user logs out while they are being encrypted', async () => {
+		await e2e.startClient('user-a');
+		const encryption = deferred<never>();
+		const encryptKey = jest.spyOn(Keychain.prototype, 'encryptKey').mockReturnValueOnce(encryption.promise);
+
+		const change = e2e.changePassword('new password');
+		await untilCalled(encryptKey as unknown as jest.Mock);
+		await e2e.stopClient();
+		encryption.resolve({} as never);
+
+		await expect(change).rejects.toThrow('The session ended');
+		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
 });
