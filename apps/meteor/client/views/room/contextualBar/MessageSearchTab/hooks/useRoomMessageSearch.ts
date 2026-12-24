@@ -6,11 +6,10 @@ import {
 	useE2EESearchSettings,
 	useE2EESearchStatus,
 	useSetting,
-	useUser,
 } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 
-import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../../lib/e2eeSearch/parseLocalSearchQuery';
+import { withoutSearchOrder } from '../../../../../lib/e2eeSearch/parseLocalSearchQuery';
 import { MAX_LOCAL_SEARCH_LIMIT } from '../../../../../lib/e2eeSearch/searchLocalIndex';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { mergeSearchHits, toServerSearchHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
@@ -57,13 +56,12 @@ type ListHitsParams = {
 	localHits: E2EESearchHit[];
 	serverDocs: IMessage[];
 	searchText: string;
-	dateWindow: { from?: number; to?: number } | undefined;
 	canLoadMoreLocal: boolean;
 	canLoadMoreServer: boolean;
 };
 
 /** Merges the hits of the local index and the server messages into the list, newest first. */
-const listHits = ({ localHits, serverDocs, searchText, dateWindow, canLoadMoreLocal, canLoadMoreServer }: ListHitsParams) => {
+const listHits = ({ localHits, serverDocs, searchText, canLoadMoreLocal, canLoadMoreServer }: ListHitsParams) => {
 	// At the most hits that a local search lists, older local hits can still exist: the list stops at the oldest one. The
 	// hits of a placeholder are of the same text, so they count too.
 	const localAtCap = localHits.length >= MAX_LOCAL_SEARCH_LIMIT;
@@ -78,7 +76,7 @@ const listHits = ({ localHits, serverDocs, searchText, dateWindow, canLoadMoreLo
 			oldestTs: localOldestTs,
 		},
 		{
-			hits: serverDocs.flatMap((message) => toServerSearchHit(message, searchText, dateWindow) ?? []),
+			hits: serverDocs.flatMap((message) => toServerSearchHit(message, searchText) ?? []),
 			mayHaveMore: canLoadMoreServer,
 			oldestTs: serverOldestTs,
 		},
@@ -141,7 +139,6 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 	const pageSize = useSetting('PageSize', 10);
 	const [limit, setLimit] = useState(pageSize);
 	const room = useRoom();
-	const utcOffset = useUser()?.utcOffset;
 	const { localSearch, roomChosen, localIndex, indexOpen, indexStatus } = useLocalSearchScope();
 
 	const localQuery = useLocalMessageSearchQuery({ index: localIndex, searchText, limit });
@@ -163,14 +160,11 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		keepOtherSearchResults: !localSearch,
 	});
 	const serverDocs = localSearch && searchText.trim() && isSuccess ? messageSearchData : [];
-	// TODO: drop this filter of the server hits when the server date filter adds `utcOffset` with the right sign (parseMessageSearchQuery.ts)
-	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
 	const canLoadMoreServer = serverDocs.length >= limit && !isServerPlaceholder;
 	const { hits: listedHits, serverHitsCanShow } = listHits({
 		localHits: localQuery.data ?? [],
 		serverDocs,
 		searchText,
-		dateWindow,
 		canLoadMoreLocal,
 		canLoadMoreServer,
 	});

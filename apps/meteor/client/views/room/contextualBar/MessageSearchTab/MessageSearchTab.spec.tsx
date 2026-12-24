@@ -322,11 +322,11 @@ describe('MessageSearchTab local search', () => {
 		expect(screen.getByText('E2E_Local_Search_Server_Hint')).toBeInTheDocument();
 	});
 
-	it('lists only the server messages of the local day window of a date filter', async () => {
+	it('lists the server messages returned for a date filter without client-side re-filtering', async () => {
 		const serverSearch = jest.fn(() => ({
 			message: {
 				docs: [
-					// 14 May at 22:00 for a user at UTC-3.
+					// 14 May at 22:00 for a user at UTC-3 (outside client window, trusted from server).
 					{ _id: 'eve', rid: 'r1', ts: new Date(Date.UTC(2025, 4, 15, 1)), msg: 'eve note', u: { _id: 'u-bob', username: 'bob' } },
 					{ _id: 'noon', rid: 'r1', ts: new Date(Date.UTC(2025, 4, 15, 12)), msg: 'noon note', u: { _id: 'u-bob', username: 'bob' } },
 				] as never[],
@@ -339,7 +339,7 @@ describe('MessageSearchTab local search', () => {
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note on:15-05-2025');
 
 		expect(await screen.findByRole('button', { name: /noon note/ })).toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: /eve note/ })).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /eve note/ })).toBeInTheDocument();
 	});
 
 	it('loads more hits as the list reaches its end, also past the first page of the setting PageSize', async () => {
