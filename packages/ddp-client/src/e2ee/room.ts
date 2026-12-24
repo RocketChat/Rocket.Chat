@@ -8,15 +8,12 @@ import type {
 	EncryptedMessageContent,
 	EncryptedContent,
 } from '@rocket.chat/core-typings';
-import { RoomCipher, encryptFile, type ContentKind, type DecryptedContent, type ExportedOldKey } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
-import { isTruthy } from '@rocket.chat/tools';
 
-import type { E2ERoomState } from './E2ERoomState';
-import type { E2ESession } from './E2ESession';
-import { createLogger } from './logger';
-
-const log = createLogger('E2E:Room');
+import type { ContentKind, DecryptedContent } from './messageContent';
+import { RoomCipher, type ExportedOldKey } from './roomCipher';
+import type { E2ESession } from './session';
+import type { E2ERoomState } from './states';
 
 const PAUSED = Symbol('PAUSED');
 
@@ -60,7 +57,10 @@ const filterMutation = (currentState: E2ERoomState | undefined, nextState: E2ERo
 	return false;
 };
 
-type RoomSession = Pick<E2ESession, 'dependencies' | 'isReady' | 'privateKey' | 'publicKey' | 'requestSubscriptionKeys' | 'startDecrypt'>;
+type RoomSession = Pick<
+	E2ESession,
+	'dependencies' | 'isReady' | 'privateKey' | 'publicKey' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
+>;
 
 export class E2ERoom extends Emitter {
 	state: E2ERoomState | undefined = undefined;
@@ -77,7 +77,7 @@ export class E2ERoom extends Emitter {
 
 	private readonly cipher = new RoomCipher({
 		getPrivateKey: () => this.session.privateKey,
-		onError: (message, error) => log.span('cipher').set('rid', this.roomId).set('error', error).error(message),
+		onError: (message, error) => this.session.roomLog.span('cipher').set('rid', this.roomId).set('error', error).error(message),
 	});
 
 	private oldRoomKeysLoaded: Promise<void> = Promise.resolve();
@@ -123,7 +123,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	setState(requestedState: E2ERoomState) {
-		const span = log.span('setState');
+		const span = this.session.roomLog.span('setState');
 		const currentState = this.state;
 		const nextState = filterMutation(currentState, requestedState);
 
@@ -203,7 +203,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async decryptSubscription() {
-		const span = log.span('decryptSubscription');
+		const span = this.session.roomLog.span('decryptSubscription');
 		const subscription = this.records.getSubscription(this.roomId);
 
 		if (!subscription) {
@@ -251,7 +251,7 @@ export class E2ERoom extends Emitter {
 
 	// Initiates E2E Encryption
 	async handshake() {
-		const span = log.span('handshake');
+		const span = this.session.roomLog.span('handshake');
 		if (!this.session.isReady()) {
 			return;
 		}
@@ -329,7 +329,7 @@ export class E2ERoom extends Emitter {
 		try {
 			return this.isCurrentRoomKey(suggestedKey) && (await this.importGroupKey(suggestedKey));
 		} catch (error) {
-			log.span('importSuggestedKey').set('error', error).error('Malformed suggested key');
+			this.session.roomLog.span('importSuggestedKey').set('error', error).error('Malformed suggested key');
 			return false;
 		}
 	}
@@ -340,7 +340,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async createGroupKey(): Promise<boolean> {
-		const span = log.span('createGroupKey');
+		const span = this.session.roomLog.span('createGroupKey');
 		const keyID = await this.cipher.createKey();
 
 		try {
@@ -370,7 +370,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async resetRoomKey() {
-		const span = log.span('resetRoomKey');
+		const span = this.session.roomLog.span('resetRoomKey');
 
 		if (!this.session.publicKey) {
 			span.error('No public key found');
@@ -394,7 +394,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	onRoomKeyReset(keyID: string) {
-		const span = log.span('onRoomKeyReset').set('key_id', keyID);
+		const span = this.session.roomLog.span('onRoomKeyReset').set('key_id', keyID);
 
 		if (this.keyID === keyID) {
 			span.warn('Key ID matches current key, nothing to do');
@@ -408,7 +408,7 @@ export class E2ERoom extends Emitter {
 	}
 
 	async encryptKeyForOtherParticipants() {
-		const span = log.span('encryptKeyForOtherParticipants');
+		const span = this.session.roomLog.span('encryptKeyForOtherParticipants');
 		// Encrypt generated session key for every user in room and publish to subscription model.
 		try {
 			const mySub = this.records.getSubscription(this.roomId);
@@ -463,7 +463,8 @@ export class E2ERoom extends Emitter {
 		try {
 			return await this.cipher.wrapOldKeysFor(publicKey, oldKeys);
 		} catch (error) {
-			log.span('encryptOldKeysForParticipant').set('error', error).error('failed to encrypt old keys for participant');
+			this.session.roomLog.span('encryptOldKeysForParticipant').set('error', error).error('failed to encrypt old keys for participant');
+			return undefined;
 		}
 	}
 
@@ -471,18 +472,8 @@ export class E2ERoom extends Emitter {
 		try {
 			return await this.cipher.wrapKeyFor(publicKey);
 		} catch (error) {
-			log.span('encryptGroupKeyForParticipant').set('error', error).error('Error encrypting the group key');
-		}
-	}
-
-	async encryptFile(file: File) {
-		const original = await file.arrayBuffer();
-
-		try {
-			const { bytes, name, key, iv, hash } = await encryptFile(original, file.name);
-			return { file: new File([bytes], name), key, iv, type: file.type, hash };
-		} catch (error) {
-			log.span('encryptFile').set('error', error).error('Error encrypting file');
+			this.session.roomLog.span('encryptGroupKeyForParticipant').set('error', error).error('Error encrypting the group key');
+			return undefined;
 		}
 	}
 
@@ -545,6 +536,6 @@ export class E2ERoom extends Emitter {
 			}),
 		);
 
-		return usersWithKeys.filter(isTruthy);
+		return usersWithKeys.filter((user) => user !== undefined);
 	}
 }

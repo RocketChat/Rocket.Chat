@@ -1,11 +1,11 @@
 import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { e2e } from '../../e2ee/rocketchat.e2e';
-import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
 import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';

@@ -1,17 +1,21 @@
-import type { IE2EEPinnedMessage, IMessage, IRoom, IUploadWithUser, IUser } from '@rocket.chat/core-typings';
-import { isEncryptedMessageContent } from '@rocket.chat/core-typings';
-import { Keychain, Rsa, generatePassphrase } from '@rocket.chat/ddp-client/e2ee';
+import type {
+	EncryptedMessageContent,
+	IE2EEMessage,
+	IE2EEPinnedMessage,
+	IMessage,
+	IRoom,
+	IUploadWithUser,
+	IUser,
+} from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { isTruthy } from '@rocket.chat/tools';
-import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
-import sampleSize from 'lodash/sampleSize';
 
-import type { E2EDependencies, E2EStorage, E2EStorageKey } from './E2EDependencies';
-import type { E2EEState } from './E2EEState';
-import { createLogger } from './logger';
-import { E2ERoom } from './rocketchat.e2e.room';
-
-const log = createLogger('E2E');
+import * as Rsa from './crypto/rsa';
+import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
+import { generatePassphrase } from './helper';
+import { Keychain } from './keychain';
+import { createSilentLogger, type E2ELogger } from './logger';
+import { E2ERoom } from './room';
+import type { E2EEState } from './states';
 
 /** Whether both stringified JWKs are of the same RSA pair. The private key alone tells its public one, by the modulus `n`. */
 const isKeyPair = (privateKey: string, publicKey: string): boolean => {
@@ -34,13 +38,34 @@ export type DecryptSource = 'message' | 'lastMessage' | 'history';
 /** Runs when a decryption starts. The function it returns gets the result, unless the session ended meanwhile. */
 export type DecryptObserver = (source: DecryptSource) => (decrypted: IMessage, encrypted: IMessage) => void;
 
+type E2ESessionEvents = Record<E2EEState, void> & {
+	E2E_STATE_CHANGED: { prevState: E2EEState; nextState: E2EEState };
+	/** The keys of the room are loaded: content that failed to decrypt before can be tried again. */
+	E2E_ROOM_READY: IRoom['_id'];
+	MESSAGE_DELETED: IMessage;
+};
+
 const ROOM_KEY_EXCHANGE_SIZE = 10;
 
+const hasEncryptedContent = (file: IUploadWithUser): file is IUploadWithUser & EncryptedMessageContent =>
+	(file.content?.algorithm === 'rc.v1.aes-sha2' || file.content?.algorithm === 'rc.v2.aes-sha2') &&
+	typeof file.content.ciphertext === 'string';
+
+const sampleRooms = (roomIds: string[]): string[] => {
+	const pool = [...roomIds];
+	const size = Math.min(ROOM_KEY_EXCHANGE_SIZE, pool.length);
+	for (let i = 0; i < size; i++) {
+		const j = i + Math.floor(Math.random() * (pool.length - i));
+		[pool[i], pool[j]] = [pool[j], pool[i]];
+	}
+	return pool.slice(0, size);
+};
+
 /** Holds the user's keys and the encrypted rooms of one login. */
-export class E2ESession extends Emitter {
+export class E2ESession extends Emitter<E2ESessionEvents> {
 	private userId: string | false = false;
 
-	private keychain: Keychain;
+	private keychain!: Keychain;
 
 	private instancesByRoomId: Record<IRoom['_id'], E2ERoom> = {};
 
@@ -48,21 +73,29 @@ export class E2ESession extends Emitter {
 
 	private db_private_key: string | null | undefined;
 
-	public privateKey: Rsa.PrivateKey | undefined;
+	public privateKey: Rsa.PrivateKey | undefined = undefined;
 
-	public publicKey: string | undefined;
+	public publicKey: string | undefined = undefined;
 
 	private keyDistributionInterval: ReturnType<typeof setInterval> | null = null;
 
 	/** Moves on each start and stop of the client, so a key load of an ended session writes no key to memory or storage. */
 	private startGeneration = 0;
 
-	private state: E2EEState;
+	private state: E2EEState = 'NOT_STARTED';
 
 	private decryptObservers = new Set<DecryptObserver>();
 
+	private readonly log: E2ELogger;
+
+	readonly roomLog: E2ELogger;
+
 	constructor(readonly dependencies: E2EDependencies) {
 		super();
+
+		const { createLogger = createSilentLogger } = dependencies;
+		this.log = createLogger('E2E');
+		this.roomLog = createLogger('E2E:Room');
 
 		this.on('READY', async () => {
 			await this.onE2EEReady();
@@ -83,8 +116,6 @@ export class E2ESession extends Emitter {
 		this.on('ERROR', () => {
 			this.unsubscribeFromSubscriptions?.();
 		});
-
-		this.setState('NOT_STARTED');
 	}
 
 	getState() {
@@ -101,7 +132,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async onE2EEReady() {
-		const span = log.span('onE2EEReady');
+		const span = this.log.span('onE2EEReady');
 		const generation = this.startGeneration;
 
 		this.initiateHandshake();
@@ -126,8 +157,12 @@ export class E2ESession extends Emitter {
 		this.observeSubscriptions();
 	}
 
-	async onSubscriptionChanged(sub: SubscriptionWithRoom): Promise<void> {
-		const span = log.span('onSubscriptionChanged').set('subscription_id', sub._id).set('room_id', sub.rid).set('encrypted', sub.encrypted);
+	async onSubscriptionChanged(sub: E2ESubscription): Promise<void> {
+		const span = this.log
+			.span('onSubscriptionChanged')
+			.set('subscription_id', sub._id)
+			.set('room_id', sub.rid)
+			.set('encrypted', sub.encrypted);
 		if (!sub.encrypted && !sub.E2EKey) {
 			this.removeInstanceByRoomId(sub.rid);
 			return;
@@ -179,7 +214,7 @@ export class E2ESession extends Emitter {
 	private unsubscribeFromSubscriptions: (() => void) | undefined;
 
 	observeSubscriptions() {
-		const span = log.span('observeSubscriptions');
+		const span = this.log.span('observeSubscriptions');
 		this.unsubscribeFromSubscriptions?.();
 
 		const { records } = this.dependencies;
@@ -187,22 +222,21 @@ export class E2ESession extends Emitter {
 			const subscriptions = records.filterSubscriptions((sub) => Boolean(sub.encrypted || sub.E2EKey));
 
 			const subscribed = new Set(subscriptions.map((sub) => sub.rid));
-			const instatiated = new Set(Object.keys(this.instancesByRoomId));
-			const excess = instatiated.difference(subscribed);
+			const excess = Object.keys(this.instancesByRoomId).filter((rid) => !subscribed.has(rid));
 
-			if (excess.size) {
+			if (excess.length) {
 				span.info('Unsubscribing from excess instances');
 				excess.forEach((rid) => this.removeInstanceByRoomId(rid));
 			}
 
 			for (const sub of subscriptions) {
-				void this.onSubscriptionChanged(sub);
+				this.onSubscriptionChanged(sub).catch((error) => span.set('error', error).error('Error handling a subscription change'));
 			}
 		});
 	}
 
 	setState(nextState: E2EEState) {
-		const span = log.span('setState').set('prevState', this.state).set('nextState', nextState);
+		const span = this.log.span('setState').set('prevState', this.state).set('nextState', nextState);
 		const prevState = this.state;
 
 		this.state = nextState;
@@ -214,7 +248,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async handleAsyncE2EESuggestedKey() {
-		const span = log.span('handleAsyncE2EESuggestedKey');
+		const span = this.log.span('handleAsyncE2EESuggestedKey');
 		const subs = this.dependencies.records.filterSubscriptions((sub) => typeof sub.E2ESuggestedKey !== 'undefined');
 		await this.handleSubscriptions(
 			subs.filter((sub) => sub.E2ESuggestedKey && !sub.E2EKey),
@@ -281,13 +315,13 @@ export class E2ESession extends Emitter {
 	}
 
 	/** Runs `handle` for each subscription. The ones whose room the client does not have yet are not waited for. */
-	private async handleSubscriptions(subscriptions: SubscriptionWithRoom[], handle: (subscription: SubscriptionWithRoom) => Promise<void>) {
+	private async handleSubscriptions(subscriptions: E2ESubscription[], handle: (subscription: E2ESubscription) => Promise<void>) {
 		await Promise.all(
 			subscriptions.map(async (subscription) => {
 				if (this.dependencies.records.getRoom(subscription.rid)) {
 					return handle(subscription);
 				}
-				handle(subscription).catch((error) => log.span('handleSubscriptions').error('Error handling a subscription', error));
+				handle(subscription).catch((error) => this.log.span('handleSubscriptions').error('Error handling a subscription', error));
 			}),
 		);
 	}
@@ -411,7 +445,7 @@ export class E2ESession extends Emitter {
 	}
 
 	initiateHandshake() {
-		Object.keys(this.instancesByRoomId).map((key) => this.instancesByRoomId[key].handshake());
+		Object.values(this.instancesByRoomId).forEach((e2eRoom) => void e2eRoom.handshake());
 	}
 
 	/** The generated password that the user still has to save. */
@@ -432,7 +466,7 @@ export class E2ESession extends Emitter {
 	 * `unlock` continues the start.
 	 */
 	async startClient(userId: string): Promise<void> {
-		const span = log.span('startClient');
+		const span = this.log.span('startClient');
 		// A start that failed, for example with no network, can be tried again.
 		if (this.userId === userId && this.state !== 'ERROR') {
 			return;
@@ -589,13 +623,25 @@ export class E2ESession extends Emitter {
 		return generation !== this.startGeneration;
 	}
 
+	/** The user of the session, from `startClient` until it ends. */
+	get activeUserId(): string | undefined {
+		return this.userId || undefined;
+	}
+
+	/** Ends the session and removes the user's keys from the device, for a logout. */
 	async stopClient(): Promise<void> {
-		const span = log.span('stopClient');
+		// Every E2EE item in storage belongs to this user. The next user on this device must not read any of them.
+		const cleared = this.clearStorage();
+		this.closeClient();
+		await cleared;
+	}
+
+	/** Ends the session and keeps the keys on the device, for a user who stays logged in, such as on a workspace switch. */
+	closeClient(): void {
+		const span = this.log.span('closeClient');
 		span.info(this.state);
 		this.startGeneration++;
 
-		// Every E2EE item in storage belongs to this user. The next user on this device must not read any of them.
-		const cleared = this.clearStorage();
 		this.instancesByRoomId = {};
 		this.privateKey = undefined;
 		this.publicKey = undefined;
@@ -609,7 +655,6 @@ export class E2ESession extends Emitter {
 		this.pendingSubscriptionKeysRequest = undefined;
 		this.pendingUnlock = undefined;
 		this.setState('DISABLED');
-		await cleared;
 	}
 
 	async changePassword(newPassword: string): Promise<void> {
@@ -623,7 +668,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async loadKeysFromDB(generation = this.startGeneration): Promise<void> {
-		const span = log.span('loadKeysFromDB');
+		const span = this.log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
 			const { public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
@@ -654,7 +699,7 @@ export class E2ESession extends Emitter {
 		{ public_key, private_key }: { public_key: string; private_key: string },
 		generation = this.startGeneration,
 	): Promise<void> {
-		const span = log.span('loadKeys');
+		const span = this.log.span('loadKeys');
 		if (this.isStale(generation)) {
 			return;
 		}
@@ -680,7 +725,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async createAndLoadKeys(generation = this.startGeneration): Promise<void> {
-		const span = log.span('createAndLoadKeys');
+		const span = this.log.span('createAndLoadKeys');
 		if (this.isStale(generation)) {
 			return;
 		}
@@ -767,7 +812,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async decryptFileContent(file: IUploadWithUser): Promise<IUploadWithUser> {
-		if (!file.rid || !isEncryptedMessageContent(file)) {
+		if (!file.rid || !hasEncryptedContent(file)) {
 			return file;
 		}
 
@@ -778,6 +823,36 @@ export class E2ESession extends Emitter {
 		}
 
 		return e2eRoom.decryptContent(file);
+	}
+
+	/** `complete` finishes the decrypted message before the observers and the caller get it. */
+	async decryptMessage(
+		message: IMessage | IE2EEMessage,
+		{ source = 'message', complete }: { source?: DecryptSource; complete?: (decrypted: IE2EEMessage) => Promise<IE2EEMessage> } = {},
+	): Promise<IMessage> {
+		// A deleted message arrives as an update that turns it into a system message.
+		if (message.t === 'rm') {
+			this.emit('MESSAGE_DELETED', message);
+			return message;
+		}
+
+		if (message.t !== 'e2e' || message.e2e === 'done') {
+			return message;
+		}
+
+		const finishDecrypt = this.startDecrypt(source);
+		const e2eRoom = await this.getInstanceByRoomId(message.rid);
+
+		if (!e2eRoom) {
+			return message;
+		}
+
+		const decrypted = (await e2eRoom.decryptMessage(message)) as IE2EEMessage;
+		const completed = complete ? await complete(decrypted) : decrypted;
+
+		finishDecrypt(completed, message);
+
+		return completed;
 	}
 
 	/** Calls the observer when the decryption of a message starts. */
@@ -800,7 +875,7 @@ export class E2ESession extends Emitter {
 	}
 
 	async decryptPinnedMessage(message: IE2EEPinnedMessage) {
-		const span = log.span('decryptPinnedMessage');
+		const span = this.log.span('decryptPinnedMessage');
 		const [pinnedMessage] = message.attachments;
 
 		if (!pinnedMessage) {
@@ -824,8 +899,8 @@ export class E2ESession extends Emitter {
 		return message;
 	}
 
-	async decryptSubscription(subscription: SubscriptionWithRoom): Promise<void> {
-		const span = log.span('decryptSubscription');
+	async decryptSubscription(subscription: E2ESubscription): Promise<void> {
+		const span = this.log.span('decryptSubscription');
 		const e2eRoom = await this.getInstanceByRoomId(subscription.rid);
 		span.info(subscription._id);
 
@@ -872,7 +947,7 @@ export class E2ESession extends Emitter {
 						return [room, usersWithKeys] as const;
 					}),
 				)
-			).filter(isTruthy),
+			).filter((entry) => entry !== undefined),
 		);
 	}
 
@@ -881,7 +956,7 @@ export class E2ESession extends Emitter {
 			return [];
 		}
 
-		const randomRoomIds = sampleSize(roomIds, ROOM_KEY_EXCHANGE_SIZE);
+		const randomRoomIds = sampleRooms(roomIds);
 
 		const sampleIds: string[] = [];
 		for (const roomId of randomRoomIds) {
@@ -915,7 +990,7 @@ export class E2ESession extends Emitter {
 		const predicate = (record: IRoom) =>
 			Boolean('usersWaitingForE2EKeys' in record && record.usersWaitingForE2EKeys?.every((user) => user.userId !== this.getUserId()));
 
-		const span = log.span('initiateKeyDistribution');
+		const span = this.log.span('initiateKeyDistribution');
 		const keyDistribution = async () => {
 			const roomIds = this.dependencies.records.filterRooms(predicate).map((room) => room._id);
 

@@ -1,9 +1,9 @@
+import type { E2ESession } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 import { imperativeModal } from '@rocket.chat/ui-client';
 
 import * as banners from '../banners';
 import { dispatchToastMessage } from '../toast';
-import type { E2ESession } from './E2ESession';
 import { createPasswordPrompts } from './passwordPrompts';
 
 jest.mock('@rocket.chat/ui-client', () => ({

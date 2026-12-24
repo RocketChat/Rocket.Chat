@@ -1,3 +1,4 @@
+import type { E2ESession } from '@rocket.chat/ddp-client/e2ee';
 import { imperativeModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../lib/i18n';
@@ -5,7 +6,6 @@ import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
 import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
 import * as banners from '../banners';
 import { dispatchToastMessage } from '../toast';
-import type { E2ESession } from './E2ESession';
 
 const BANNER_ID = 'e2e';
 
@@ -57,8 +57,8 @@ export const createPasswordPrompts = (session: E2ESession) => {
 				randomPassword,
 				onClose: imperativeModal.close,
 				onCancel: dismiss,
-				onConfirm: async () => {
-					await session.confirmPasswordSaved();
+				onConfirm: () => {
+					void session.confirmPasswordSaved();
 					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
 					dismiss();
 				},

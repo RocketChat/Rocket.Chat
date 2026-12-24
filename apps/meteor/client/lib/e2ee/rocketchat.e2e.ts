@@ -1,5 +1,5 @@
 import type { IE2EEMessage, IMessage, Serialized } from '@rocket.chat/core-typings';
-import { isE2EEMessage } from '@rocket.chat/core-typings';
+import { E2ESession, type DecryptSource } from '@rocket.chat/ddp-client/e2ee';
 
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
@@ -11,7 +11,6 @@ import { settings } from '../settings';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { clearDecryptedFilesCache } from './clearDecryptedFilesCache';
 import { clientDependencies } from './clientDependencies';
-import { E2ESession, type DecryptSource } from './E2ESession';
 import { createLogger } from './logger';
 import { createPasswordPrompts } from './passwordPrompts';
 
@@ -31,34 +30,14 @@ class E2E extends E2ESession {
 	}
 
 	/** `quoteDepth` is how many levels of quoted message links the decrypt follows. Each level is a request. */
-	async decryptMessage(
+	override async decryptMessage(
 		message: IMessage | IE2EEMessage,
-		{ quoteDepth = getQuoteChainLimit(), source = 'message' }: { quoteDepth?: number; source?: DecryptSource } = {},
+		{ quoteDepth = getQuoteChainLimit(), source }: { quoteDepth?: number; source?: DecryptSource } = {},
 	): Promise<IMessage> {
-		// A deleted message arrives as an update that turns it into a system message.
-		if (message.t === 'rm') {
-			this.emit('MESSAGE_DELETED', message);
-			return message;
-		}
-
-		if (!isE2EEMessage(message) || message.e2e === 'done') {
-			return message;
-		}
-
-		const finishDecrypt = this.startDecrypt(source);
-		const e2eRoom = await this.getInstanceByRoomId(message.rid);
-
-		if (!e2eRoom) {
-			return message;
-		}
-
-		const decryptedMessage = (await e2eRoom.decryptMessage(message)) as IE2EEMessage;
-
-		const decryptedMessageWithQuote = quoteDepth > 0 ? await this.parseQuoteAttachment(decryptedMessage, quoteDepth) : decryptedMessage;
-
-		finishDecrypt(decryptedMessageWithQuote, message);
-
-		return decryptedMessageWithQuote;
+		return super.decryptMessage(message, {
+			source,
+			complete: async (decrypted) => (quoteDepth > 0 ? this.parseQuoteAttachment(decrypted, quoteDepth) : decrypted),
+		});
 	}
 
 	async parseQuoteAttachment(message: IE2EEMessage, quoteDepth = getQuoteChainLimit()): Promise<IE2EEMessage> {
