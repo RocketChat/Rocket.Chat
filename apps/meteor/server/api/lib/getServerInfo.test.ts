@@ -6,7 +6,6 @@ import sinon from 'sinon';
 
 const hasPermissionAsyncMock = sinon.stub();
 const getCachedSupportedVersionsTokenMock = sinon.stub();
-const wrapPromiseMock = sinon.stub();
 const settingsGetMock = sinon.stub();
 
 const minimumClientVersions = { desktop: '3.0.0', mobile: '3.0.0' };
@@ -41,7 +40,11 @@ describe('#getServerInfo()', () => {
 		mock.module('../../lib/cloud/supportedVersionsToken/supportedVersionsToken', {
 			exports: {
 				getCachedSupportedVersionsToken: getCachedSupportedVersionsTokenMock,
-				wrapPromise: wrapPromiseMock,
+				wrapPromise: (promise: Promise<unknown>) =>
+					promise.then(
+						(result) => ({ success: true, result }),
+						(error) => ({ success: false, error }),
+					),
 			},
 		});
 		mock.module('../../settings', {
@@ -53,8 +56,7 @@ describe('#getServerInfo()', () => {
 	beforeEach(() => {
 		hasPermissionAsyncMock.reset();
 		getCachedSupportedVersionsTokenMock.reset();
-		wrapPromiseMock.reset();
-		wrapPromiseMock.resolves({ success: false, error: new Error('unavailable') });
+		getCachedSupportedVersionsTokenMock.resolves(undefined);
 		settingsGetMock.reset();
 		settingsGetMock.withArgs('Cloud_Workspace_Id').returns(commonInfo.cloudWorkspaceId);
 	});
@@ -78,13 +80,19 @@ describe('#getServerInfo()', () => {
 	});
 
 	it('should include the signed supported versions when the cloud token is available', async () => {
-		wrapPromiseMock.resolves({ success: true, result: 'signedJwt' });
+		getCachedSupportedVersionsTokenMock.resolves('signedJwt');
 
 		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0', supportedVersions: { signed: 'signedJwt' } });
 	});
 
 	it('should leave out the supported versions when the cloud token is empty', async () => {
-		wrapPromiseMock.resolves({ success: true, result: '' });
+		getCachedSupportedVersionsTokenMock.resolves('');
+
+		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0' });
+	});
+
+	it('should still answer, without the supported versions, when fetching the cloud token fails', async () => {
+		getCachedSupportedVersionsTokenMock.rejects(new Error('unavailable'));
 
 		expect(await getServerInfo(undefined)).to.be.eql({ ...commonInfo, version: '3.0' });
 	});
