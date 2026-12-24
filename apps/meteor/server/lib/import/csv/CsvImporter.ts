@@ -131,7 +131,7 @@ export class CsvImporter extends Importer {
 					await this.converter.addUser({
 						type: 'user',
 						importIds: [username],
-						emails: [email],
+						emails: email ? [email] : [],
 						username,
 						name,
 					});
