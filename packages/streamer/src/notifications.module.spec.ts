@@ -590,6 +590,7 @@ describe('NotificationsModule', () => {
 			it('rejects a token that is not a string without querying', async () => {
 				await expect(canWrite({ token: { $ne: null } })).resolves.toBe(false);
 				expect(livechatRoomsModel.findOneByIdAndVisitorToken).not.toHaveBeenCalled();
+				expect(roomsModel.findOneById).not.toHaveBeenCalled();
 			});
 		});
 	});
