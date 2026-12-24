@@ -1162,11 +1162,11 @@ Permission required: \`edit-other-user-active-status\`
 		const lastLoggedIn = new Date();
 		lastLoggedIn.setDate(lastLoggedIn.getDate() - daysIdle);
 
-		const ids = await Users.findActiveNotLoggedInAfterWithRole(lastLoggedIn, role, { projection: { _id: 1 } })
+		const ids = await Users.findActiveNotLoggedInAfterWithRole(lastLoggedIn, role, { projection: { _id: 1 } }, this.userId)
 			.map(({ _id }: { _id: string }) => _id)
 			.toArray();
 
-		const { modifiedCount: count } = await Users.setActiveNotLoggedInAfterWithRole(lastLoggedIn, role, false);
+		const { modifiedCount: count } = await Users.setActiveNotLoggedInAfterWithRole(lastLoggedIn, role, false, this.userId);
 
 		await Promise.all([
 			OAuthAccessTokens.deleteByUserIds(ids),
