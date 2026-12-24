@@ -27,11 +27,11 @@ export const encryptFile = async (bytes: ArrayBuffer, name: string): Promise<Enc
 };
 
 /**
- * The encryption does not detect changed bytes, so pass the `hash` of the original file whenever the message has it.
+ * The encryption does not detect changed bytes, so `hash` is `undefined` only when the message does not have it.
  *
  * @throws when the decrypted bytes don't match the `hash`
  */
-export const decryptFile = async (bytes: ArrayBuffer, { key, iv, hash }: FileKey & { hash?: string }): Promise<ArrayBuffer> => {
+export const decryptFile = async (bytes: ArrayBuffer, { key, iv, hash }: FileKey & { hash: string | undefined }): Promise<ArrayBuffer> => {
 	const { subtle } = getCrypto();
 	const imported = await subtle.importKey('jwk', key, { name: 'AES-CTR' }, false, ['decrypt']);
 	const decrypted = await subtle.decrypt({ name: 'AES-CTR', counter: Base64.decode(iv), length: 64 }, imported, bytes);
