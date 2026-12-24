@@ -2,7 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import type { ReactNode } from 'react';
 import { createRef, Profiler } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import {
 	Item,
@@ -332,6 +334,92 @@ describe('ItemGroup', () => {
 
 	it('has no label without a title', () => {
 		render(<ItemGroup is='ul' data-testid='group' />);
+
+		expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
+	});
+
+	describe('in server-rendered markup', () => {
+		afterEach(() => {
+			document.body.innerHTML = '';
+		});
+
+		it('is labelled by its title', () => {
+			document.body.innerHTML = renderToString(
+				<ItemGroup is='ul'>
+					<ItemGroupHeader is='li' aria-hidden>
+						<ItemGroupTitle>Moderators</ItemGroupTitle>
+					</ItemGroupHeader>
+					<Item is='li'>Gabriel</Item>
+				</ItemGroup>,
+			);
+
+			expect(screen.getByRole('list', { name: 'Moderators' })).toBeInTheDocument();
+		});
+
+		it('is labelled by a title with its own id', () => {
+			document.body.innerHTML = renderToString(
+				<ItemGroup is='ul'>
+					<ItemGroupHeader is='li'>
+						<ItemGroupTitle id='custom-id'>Moderators</ItemGroupTitle>
+					</ItemGroupHeader>
+				</ItemGroup>,
+			);
+
+			expect(screen.getByRole('list', { name: 'Moderators' })).toHaveAttribute('aria-labelledby', 'custom-id');
+		});
+
+		it('is not labelled by the title of a nested group', () => {
+			document.body.innerHTML = renderToString(
+				<ItemGroup data-testid='outer'>
+					<ItemGroup data-testid='inner'>
+						<ItemGroupTitle>Moderators</ItemGroupTitle>
+					</ItemGroup>
+				</ItemGroup>,
+			);
+
+			expect(screen.getByTestId('outer')).not.toHaveAttribute('aria-labelledby');
+			expect(screen.getByTestId('inner')).toHaveAccessibleName('Moderators');
+		});
+	});
+
+	it('gives each of its titles a different id', () => {
+		render(
+			<ItemGroup data-testid='group'>
+				<ItemGroupTitle data-testid='first'>First</ItemGroupTitle>
+				<ItemGroupTitle data-testid='second'>Second</ItemGroupTitle>
+			</ItemGroup>,
+		);
+
+		const first = screen.getByTestId('first').id;
+		const second = screen.getByTestId('second').id;
+		expect(first).not.toBe(second);
+		expect(screen.getByTestId('group')).toHaveAttribute('aria-labelledby', `${first} ${second}`);
+	});
+
+	it('is labelled by a title that another component renders', () => {
+		const Header = () => <ItemGroupTitle>Moderators</ItemGroupTitle>;
+
+		render(
+			<ItemGroup is='ul'>
+				<li>
+					<Header />
+				</li>
+			</ItemGroup>,
+		);
+
+		expect(screen.getByRole('list', { name: 'Moderators' })).toBeInTheDocument();
+	});
+
+	it('is not labelled by a title that its parent does not render', () => {
+		const Collapsed = (_props: { children: ReactNode }) => null;
+
+		render(
+			<ItemGroup data-testid='group'>
+				<Collapsed>
+					<ItemGroupTitle>Hidden</ItemGroupTitle>
+				</Collapsed>
+			</ItemGroup>,
+		);
 
 		expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
 	});
