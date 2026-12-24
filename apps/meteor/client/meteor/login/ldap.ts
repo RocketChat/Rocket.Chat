@@ -14,14 +14,10 @@ declare module 'meteor/meteor' {
 
 const loginWithLDAP = (username: string | { username: string } | { email: string } | { id: string }, ldapPass: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				ldap: true,
-				username,
-				ldapPass,
-				ldapOptions: {},
-			},
-		],
+		ldap: true,
+		username,
+		ldapPass,
+		ldapOptions: {},
 	});
 
 const loginWithLDAPAndTOTP = (
@@ -37,14 +33,10 @@ const loginWithLDAPAndTOTP = (
 	};
 
 	return callLoginMethod({
-		methodArguments: [
-			{
-				totp: {
-					login: loginRequest,
-					code,
-				},
-			},
-		],
+		totp: {
+			login: loginRequest,
+			code,
+		},
 	});
 };
 

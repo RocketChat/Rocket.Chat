@@ -33,7 +33,7 @@ describe('loginWithCas', () => {
 		expect(error).toBeUndefined();
 		expect(openCASLoginPopup).toHaveBeenCalledTimes(1);
 		expect(openCASLoginPopup.mock.calls[0][0]).not.toBe('server-token');
-		expect(callLoginMethod).toHaveBeenCalledWith({ methodArguments: [{ cas: { credentialToken: 'server-token' } }] });
+		expect(callLoginMethod).toHaveBeenCalledWith({ cas: { credentialToken: 'server-token' } });
 	});
 
 	it('should not log in when the popup closes without a token', async () => {

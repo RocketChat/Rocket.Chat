@@ -82,27 +82,19 @@ registerLoginWithMethod('loginWithSaml', (options: { provider: string; credentia
 
 const loginWithSamlTokenOnly = (credentialToken: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				saml: true,
-				credentialToken,
-			},
-		],
+		saml: true,
+		credentialToken,
 	});
 
 const loginWithSamlTokenAndTOTP = (credentialToken: string, code: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				totp: {
-					login: {
-						saml: true,
-						credentialToken,
-					},
-					code,
-				},
+		totp: {
+			login: {
+				saml: true,
+				credentialToken,
 			},
-		],
+			code,
+		},
 	});
 
 export const loginWithSamlToken = handleLogin(loginWithSamlTokenOnly, loginWithSamlTokenAndTOTP);

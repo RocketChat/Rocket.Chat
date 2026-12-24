@@ -2,7 +2,7 @@
 // account itself may not log in. Any other failure (an internal error, a rate limit, a service still starting) says
 // nothing about the token.
 // The server answers every refused login with a 401 so it does not disclose whether the user exists.
-const REFUSED_LOGIN_STATUS = 401;
+export const REFUSED_LOGIN_STATUS = 401;
 
 const refusedReasonPrefixes = ["You've been logged out by the server", 'Your session has expired'];
 
