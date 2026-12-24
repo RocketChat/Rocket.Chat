@@ -215,7 +215,7 @@ export const removeDraftFilter = (input: string): string =>
 const formatFilterValue = (value: string): string => (/[\s,"]/.test(value) ? `"${value.replace(/"/g, '')}"` : value);
 
 export const serializeSearchQuery = ({ text, filters }: SearchQuery): string =>
-	[...filters.map(({ key, value }) => `${key}:${formatFilterValue(value)}`), text].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+	[...filters.map(({ key, value }) => `${key}:${formatFilterValue(value)}`), text.replace(/\s+/g, ' ').trim()].filter(Boolean).join(' ');
 
 export const formatAppliedFilter = ({ key, value, meta }: AppliedFilter): string => `${key}:${formatFilterValue(meta?.label ?? value)}`;
 
