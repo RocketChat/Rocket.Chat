@@ -183,7 +183,7 @@ const getUrlContent = async (urlObj: URL, redirectCount = 5): Promise<OEmbedUrlC
 const parseUrl = async function (url: string): Promise<{ urlPreview: MessageUrl; foundMeta: boolean }> {
 	const parsedUrlObject: MessageUrl = { url, meta: {} };
 	let foundMeta = false;
-	if (!isAbsoluteURL(url)) {
+	if (!isAbsoluteURL(url) || !URL.canParse(url)) {
 		return { urlPreview: parsedUrlObject, foundMeta };
 	}
 
