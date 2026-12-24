@@ -3,7 +3,7 @@ import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-ap
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { E2EESearchContextValue, E2EESearchIndex, E2EESearchSettings } from '@rocket.chat/ui-contexts';
 import { E2EESearchContext } from '@rocket.chat/ui-contexts';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
@@ -13,6 +13,7 @@ import { toRoomCoverage } from '../../../../lib/e2eeSearch/roomCoverage';
 import type { SearchIndexProgress } from '../../../../lib/e2eeSearch/searchIndexScheduler';
 import { searchLocalIndex } from '../../../../lib/e2eeSearch/searchLocalIndex';
 import { toSearchDoc } from '../../../../lib/e2eeSearch/toSearchDoc';
+import { useRoomMessageSearch } from './hooks/useRoomMessageSearch';
 import MessageSearchTab from './MessageSearchTab';
 
 let mockBackend: ISearchIndexBackend | undefined;
@@ -786,5 +787,58 @@ describe('MessageSearchTab in a room whose encryption was turned off', () => {
 
 		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Server_Hint')).not.toBeInTheDocument();
+	});
+});
+
+describe('MessageSearchTab server search', () => {
+	beforeEach(() => {
+		mockRoomEncrypted = false;
+	});
+
+	afterEach(() => {
+		mockRoomEncrypted = true;
+		delete provider.settings.PageSize;
+	});
+
+	it('requests pages of the size the provider sets', async () => {
+		provider.settings.PageSize = 5;
+		const serverSearch = jest.fn((_params: { count?: number }) => ({ messages: [] }));
+		renderHook(() => useRoomMessageSearch({ searchText: 'note', globalSearch: false }), {
+			wrapper: appRoot().withUser(self).withEndpoint('GET', '/v1/chat.search', serverSearch).build(),
+		});
+
+		await waitFor(() => expect(serverSearch).toHaveBeenCalledWith(expect.objectContaining({ count: 5 })));
+	});
+
+	it('keeps the loaded messages when the next page fails, and loads that page on the next try', async () => {
+		const page = (start: number, length: number) => ({
+			messages: Array.from({ length }, (_, i) => ({
+				_id: `m${start + i}`,
+				rid: 'r1',
+				ts: new Date(2025, 4, 1),
+				msg: 'note',
+				u: { _id: 'u-bob', username: 'bob' },
+			})) as never[],
+		});
+		const serverSearch = jest
+			.fn(() => page(10, 3))
+			.mockImplementationOnce(() => page(0, 10))
+			.mockImplementationOnce(() => {
+				throw new Error('offline');
+			});
+		const { result } = renderHook(() => useRoomMessageSearch({ searchText: 'note', globalSearch: false }), {
+			wrapper: appRoot().withUser(self).withEndpoint('GET', '/v1/chat.search', serverSearch).build(),
+		});
+		await waitFor(() => expect(result.current.serverMessages).toHaveLength(10));
+
+		act(() => result.current.loadMore());
+		await waitFor(() => expect(serverSearch).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(result.current.loadingMore).toBe(false));
+
+		expect(result.current.serverMessages).toHaveLength(10);
+		expect(result.current).toMatchObject({ isServerSearchSuccess: true, resultsShown: true });
+
+		act(() => result.current.loadMore());
+		await waitFor(() => expect(result.current.serverMessages).toHaveLength(13));
 	});
 });
