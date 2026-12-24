@@ -2428,6 +2428,8 @@
   "E2E_indecipherable": "This message is end-to-end encrypted and cannot be decrypted due to multiple room key resets",
   "E2E_Invalid_Key": "No E2E encryption key found for this room",
   "E2E_Key_Error": "This message is end-to-end encrypted and cannot be decrypted due to incorrect encryption key",
+  "E2E_key_decode_failed": "Wasn't possible to decode your encryption key to be imported.",
+  "E2E_password_wrong_click_to_retry": "Your encryption password seems wrong. Click here to try again.",
   "E2E_key_reset_email": "E2E key reset notification",
   "E2E_Local_Search_Index_Closed": "Unlock end-to-end encryption on this device to search encrypted messages. Until then, results include only messages that are not encrypted.",
   "E2E_Local_Search_Index_Failed": "The search index on this device could not open, so results include only messages that are not encrypted. Reload the workspace to try again.",
