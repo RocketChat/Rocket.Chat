@@ -95,10 +95,9 @@ export class CloudAnnouncementsModule implements IUiKitCoreApp {
 	protected async handlePayload(
 		payload: UiKitCoreAppBlockActionPayload | UiKitCoreAppViewSubmitPayload | UiKitCoreAppViewClosedPayload,
 	): Promise<UiKit.ServerInteraction | undefined> {
-		const interactant = this.getInteractant(payload);
-		const interaction = this.getInteraction(payload);
-
 		try {
+			const interactant = this.getInteractant(payload);
+			const interaction = this.getInteraction(payload);
 			const serverInteraction = await this.pushUserInteraction(interactant, interaction);
 
 			if (serverInteraction.appId !== this.appId) {
@@ -214,14 +213,15 @@ export class CloudAnnouncementsModule implements IUiKitCoreApp {
 				triggerId,
 			} = payload;
 
-			if (!view?.id || !triggerId) {
+			const viewId = view?.viewId || view?.id;
+			if (!viewId || !triggerId) {
 				throw new InvalidCoreAppInteractionError();
 			}
 
 			return {
 				type: 'viewClosed',
 				payload: {
-					viewId: view.id,
+					viewId,
 					view: view as any,
 					isCleared: Boolean(isCleared),
 				},
