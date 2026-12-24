@@ -40,14 +40,11 @@ export const sendFileLivechatMessage = async ({
 	msgData = {},
 }: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
 	const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
+	const room = visitor && (await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(roomId, visitorToken));
 
-	if (!visitor) {
-		return false;
-	}
-
-	const room = await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(roomId, visitorToken);
-
+	// The file is already stored, so a rejected message must not leave it behind.
 	if (!room) {
+		await FileUpload.getStore('Uploads').deleteById(file._id);
 		return false;
 	}
 
