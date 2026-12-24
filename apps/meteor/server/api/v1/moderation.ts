@@ -736,16 +736,11 @@ API.v1.post(
 		const { user: moderator } = this;
 
 		const batchSize = 100;
+		const deletedMessageIds = new Set<string>();
 		let hasReportedMessages = false;
 
 		while (true) {
-			const { cursor } = ModerationReports.findReportedMessagesByReportedUserId(userId, '', {
-				offset: 0,
-				count: batchSize,
-				sort: { ts: -1 },
-			});
-
-			const reports = await cursor.toArray();
+			const reports = await ModerationReports.findNotHiddenMessageReportsByUserId(userId, batchSize).toArray();
 			if (reports.length === 0) {
 				break;
 			}
@@ -754,9 +749,20 @@ API.v1.post(
 
 			const uniqueMessages = Array.from(new Map(reports.map((report) => [report.message._id, report.message])).values());
 			const messageIds = uniqueMessages.map((message) => message._id);
+			const messagesToDelete = uniqueMessages.filter((message) => !deletedMessageIds.has(message._id));
 
-			await deleteReportedMessages(uniqueMessages, moderator);
+			if (messagesToDelete.length > 0) {
+				await deleteReportedMessages(messagesToDelete, moderator);
+				for (const message of messagesToDelete) {
+					deletedMessageIds.add(message._id);
+				}
+			}
+
 			await ModerationReports.hideMessageReportsByMessageIds(messageIds, this.userId, sanitizedReason, 'DELETE Messages');
+
+			if (reports.length < batchSize) {
+				break;
+			}
 		}
 
 		if (!hasReportedMessages) {

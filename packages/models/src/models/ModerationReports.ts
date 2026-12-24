@@ -258,6 +258,30 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 		return this.findPaginated({ ...query, ...fuzzyQuery }, params);
 	}
 
+	findNotHiddenMessageReportsByUserId(
+		userId: string,
+		limit: number,
+	): FindCursor<Pick<MessageReport, '_id' | 'message' | 'ts' | 'room'>> {
+		return this.find<Pick<MessageReport, '_id' | 'message' | 'ts' | 'room'>>(
+			{
+				'_hidden': {
+					$ne: true,
+				},
+				'message.u._id': userId,
+			},
+			{
+				sort: { ts: -1 },
+				limit,
+				projection: {
+					_id: 1,
+					message: 1,
+					ts: 1,
+					room: 1,
+				},
+			},
+		);
+	}
+
 	findUserReportsByReportedUserId(
 		userId: string,
 		selector: string,
