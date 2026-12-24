@@ -59,6 +59,8 @@ runs:
       if: inputs.install
       shell: bash
       run: |
+        # Use Node's bundled headers so parallel native builds can't overwrite each other's headers.
+        node -p "'npm_config_nodedir=' + require('node:path').resolve(process.execPath, '../..')" >> "$GITHUB_ENV"
         yarn config set supportedArchitectures --json '{"os": ["linux"], "cpu": ["arm64", "x64"], "libc": ["glibc", "musl"]}'
 
     - name: yarn install
