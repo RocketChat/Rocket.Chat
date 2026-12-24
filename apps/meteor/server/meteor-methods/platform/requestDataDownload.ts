@@ -30,35 +30,35 @@ export const requestDataDownload = async ({
 	const userId = currentUserData._id;
 
 	const lastOperation = await ExportOperations.findLastOperationByUser(userId, fullExport);
-	const requestDay = lastOperation ? lastOperation.createdAt : new Date();
+	const yesterday = new Date();
+	yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+	const reusableOperation =
+		lastOperation && lastOperation.createdAt > yesterday && lastOperation.status !== 'skipped' ? lastOperation : null;
+
+	const requestDay = reusableOperation ? reusableOperation.createdAt : new Date();
 	const pendingOperationsBeforeMyRequestCount = await ExportOperations.countAllPendingBeforeMyRequest(requestDay);
 
-	if (lastOperation) {
-		const yesterday = new Date();
-		yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-
-		if (lastOperation.createdAt > yesterday) {
-			if (lastOperation.status === 'completed') {
-				const file = lastOperation.fileId
-					? await UserDataFiles.findOneById(lastOperation.fileId)
-					: await UserDataFiles.findLastFileByUser(userId);
-				if (file) {
-					return {
-						requested: false,
-						exportOperation: lastOperation,
-						url: dataExport.getPath(file._id),
-						pendingOperationsBeforeMyRequest: pendingOperationsBeforeMyRequestCount,
-					};
-				}
+	if (reusableOperation) {
+		if (reusableOperation.status === 'completed') {
+			const file = reusableOperation.fileId
+				? await UserDataFiles.findOneById(reusableOperation.fileId)
+				: await UserDataFiles.findLastFileByUser(userId);
+			if (file) {
+				return {
+					requested: false,
+					exportOperation: reusableOperation,
+					url: dataExport.getPath(file._id),
+					pendingOperationsBeforeMyRequest: pendingOperationsBeforeMyRequestCount,
+				};
 			}
-
-			return {
-				requested: false,
-				exportOperation: lastOperation,
-				url: null,
-				pendingOperationsBeforeMyRequest: pendingOperationsBeforeMyRequestCount,
-			};
 		}
+
+		return {
+			requested: false,
+			exportOperation: reusableOperation,
+			url: null,
+			pendingOperationsBeforeMyRequest: pendingOperationsBeforeMyRequestCount,
+		};
 	}
 
 	const tempFolder = settings.get<string | undefined>('UserData_FileSystemPath')?.trim() || (await mkdtemp(join(tmpdir(), 'userData')));
