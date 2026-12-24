@@ -475,81 +475,44 @@ export const statistics = {
 		statistics.messageAuditLoad = settings.get('Message_Auditing_Panel_Load_Count');
 		statistics.joinJitsiButton = settings.get('Jitsi_Click_To_Join_Count');
 		statistics.slashCommandsJitsi = settings.get('Jitsi_Start_SlashCommands_Count');
-		statsPms.push(
-			Rooms.countByBroadcast({ readPreference }).then((result) => {
-				statistics.totalBroadcastRooms = result;
-			}),
-		);
 		statistics.totalTriggeredEmails = settings.get('Triggered_Emails_Count');
-		statsPms.push(
-			Messages.countRoomsWithStarredMessages({ readPreference }).then((result) => {
-				statistics.totalRoomsWithStarred = result;
-			}),
-		);
-		statsPms.push(
-			Messages.countRoomsWithPinnedMessages({ readPreference }).then((result) => {
-				statistics.totalRoomsWithPinned = result;
-			}),
-		);
-		statsPms.push(
-			Users.countActiveUsersTOTPEnable({ readPreference }).then((result) => {
-				statistics.totalUserTOTP = result;
-			}),
-		);
-		statsPms.push(
-			Users.countActiveUsersEmail2faEnable({ readPreference }).then((result) => {
-				statistics.totalUserEmail2fa = result;
-			}),
-		);
-		statsPms.push(
-			Messages.countPinned({ readPreference }).then((result) => {
-				statistics.totalPinned = result;
-			}),
-		);
-		statsPms.push(
-			Messages.countStarred({ readPreference }).then((result) => {
-				statistics.totalStarred = result;
-			}),
-		);
-		statsPms.push(
-			Invites.estimatedDocumentCount().then((result) => {
-				statistics.totalLinkInvitation = result;
-			}),
-		);
-		statsPms.push(
-			Invites.countUses().then((result) => {
-				statistics.totalLinkInvitationUses = result;
-			}),
-		);
 		statistics.totalEmailInvitation = settings.get('Invitation_Email_Count');
-		statsPms.push(
-			Rooms.countByE2E({ readPreference }).then((result) => {
-				statistics.totalE2ERooms = result;
-			}),
-		);
 		statistics.logoChange = Object.keys(settings.get('Assets_logo') || {}).includes('url');
 		statistics.showHomeButton = settings.get('Layout_Show_Home_Button');
-		statsPms.push(
-			Messages.countByType('e2e', { readPreference }).then((result) => {
-				statistics.totalEncryptedMessages = result;
-			}),
-		);
 		statistics.totalManuallyAddedUsers = settings.get('Manual_Entry_User_Count');
-		statsPms.push(
-			RolesRaw.countByScope('Subscriptions', { readPreference }).then((result) => {
-				statistics.totalSubscriptionRoles = result;
-			}),
-		);
-		statsPms.push(
-			RolesRaw.countByScope('Users', { readPreference }).then((result) => {
-				statistics.totalUserRoles = result;
-			}),
-		);
-		statsPms.push(
-			RolesRaw.countCustomRoles({ readPreference }).then((result) => {
-				statistics.totalCustomRoles = result;
-			}),
-		);
+
+		[
+			statistics.totalBroadcastRooms,
+			statistics.totalRoomsWithStarred,
+			statistics.totalRoomsWithPinned,
+			statistics.totalUserTOTP,
+			statistics.totalUserEmail2fa,
+			statistics.totalPinned,
+			statistics.totalStarred,
+			statistics.totalLinkInvitation,
+			statistics.totalLinkInvitationUses,
+			statistics.totalE2ERooms,
+			statistics.totalEncryptedMessages,
+			statistics.totalSubscriptionRoles,
+			statistics.totalUserRoles,
+			statistics.totalCustomRoles,
+		] = await Promise.all([
+			Rooms.countByBroadcast({ readPreference }),
+			Messages.countRoomsWithStarredMessages({ readPreference }),
+			Messages.countRoomsWithPinnedMessages({ readPreference }),
+			Users.countActiveUsersTOTPEnable({ readPreference }),
+			Users.countActiveUsersEmail2faEnable({ readPreference }),
+			Messages.countPinned({ readPreference }),
+			Messages.countStarred({ readPreference }),
+			Invites.estimatedDocumentCount(),
+			Invites.countUses(),
+			Rooms.countByE2E({ readPreference }),
+			Messages.countByType('e2e', { readPreference }),
+			RolesRaw.countByScope('Subscriptions', { readPreference }),
+			RolesRaw.countByScope('Users', { readPreference }),
+			RolesRaw.countCustomRoles({ readPreference }),
+		]);
+
 		statistics.totalWebRTCCalls = settings.get('WebRTC_Calls_Count');
 		statistics.uncaughtExceptionsCount = settings.get('Uncaught_Exceptions_Count');
 
