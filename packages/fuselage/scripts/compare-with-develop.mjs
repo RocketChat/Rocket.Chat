@@ -77,7 +77,9 @@ const sizes = (dist) => {
 		const buffer = readFileSync(join(dist, name));
 		return { raw: buffer.length, gzip: gzipSync(buffer).length, brotli: brotliCompressSync(buffer).length };
 	};
-	return { 'fuselage.production.js': file('fuselage.production.js'), 'fuselage.css': file('fuselage.css') };
+	// A base from before the single build still names its bundle `fuselage.production.js`
+	const bundle = existsSync(join(dist, 'fuselage.js')) ? 'fuselage.js' : 'fuselage.production.js';
+	return { 'fuselage.js': file(bundle), 'fuselage.css': file('fuselage.css') };
 };
 
 const MIME = {
