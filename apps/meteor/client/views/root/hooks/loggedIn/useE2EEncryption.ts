@@ -1,8 +1,8 @@
-import { isE2EEPinnedMessage, type IRoom, type IMessage } from '@rocket.chat/core-typings';
-import { useUserId, useSetting, useRouter, useLayout, useUser } from '@rocket.chat/ui-contexts';
+import { isE2EEPinnedMessage, type IRoom } from '@rocket.chat/core-typings';
+import { getE2EMentions } from '@rocket.chat/ddp-client/e2ee';
+import { useUserId, useSetting, useRouter, useLayout } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 
-import { MentionsParser } from '../../../../../lib/MentionsParser';
 import { e2e } from '../../../../lib/e2ee';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
@@ -34,9 +34,7 @@ export const useE2EEncryption = () => {
 	const listenersAttachedRef = useRef(false);
 
 	const mentionsEnabled = useSetting('E2E_Enabled_Mentions', true);
-	const me = useUser()?.username || '';
 	const pattern = useSetting('UTF8_User_Names_Validation', '[0-9a-zA-Z-_.]+');
-	const useRealName = useSetting('UI_Use_Real_Name', false);
 
 	useEffect(() => {
 		if (!ready) {
@@ -95,18 +93,7 @@ export const useE2EEncryption = () => {
 			if (!shouldConvertSentMessages) return message;
 
 			if (mentionsEnabled) {
-				const mentions = new MentionsParser({
-					pattern: () => pattern,
-					useRealName: () => useRealName,
-					me: () => me,
-				});
-
-				const e2eMentions: IMessage['e2eMentions'] = {
-					e2eUserMentions: mentions.getUserMentions(message.msg),
-					e2eChannelMentions: mentions.getChannelMentions(message.msg),
-				};
-
-				message.e2eMentions = e2eMentions;
+				message.e2eMentions = getE2EMentions(message.msg, pattern);
 			}
 
 			// Should encrypt this message.
@@ -121,5 +108,5 @@ export const useE2EEncryption = () => {
 			offClientBeforeSendMessage();
 			listenersAttachedRef.current = false;
 		};
-	}, [me, mentionsEnabled, pattern, ready, useRealName]);
+	}, [mentionsEnabled, pattern, ready]);
 };
