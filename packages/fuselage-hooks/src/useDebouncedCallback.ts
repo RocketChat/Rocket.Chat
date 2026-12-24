@@ -27,6 +27,8 @@ export const useDebouncedCallback = <P extends unknown[]>(
 	const debouncedCallback = useCallback(
 		(...args: P) => {
 			timerCallbackRef.current = (): void => {
+				timerCallbackRef.current = undefined;
+				timerRef.current = undefined;
 				effectiveCallback(...args);
 			};
 			clearTimeout(timerRef.current);
@@ -37,11 +39,16 @@ export const useDebouncedCallback = <P extends unknown[]>(
 
 	const flush = useCallback(() => {
 		clearTimeout(timerRef.current);
-		timerCallbackRef.current?.();
+		timerRef.current = undefined;
+		const pendingCallback = timerCallbackRef.current;
+		timerCallbackRef.current = undefined;
+		pendingCallback?.();
 	}, []);
 
 	const cancel = useCallback(() => {
 		clearTimeout(timerRef.current);
+		timerRef.current = undefined;
+		timerCallbackRef.current = undefined;
 	}, []);
 
 	useEffect(
