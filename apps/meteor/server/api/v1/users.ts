@@ -783,6 +783,7 @@ Permissions required:
 				},
 			},
 			authRequired: true,
+			twoFactorRequired: true,
 			body: isUserCreateParamsPOST,
 			response: {
 				200: userObjectResponse,
@@ -2279,6 +2280,7 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 				},
 			},
 			authRequired: true,
+			twoFactorRequired: true,
 			body: ajv.compile<{ userId: string; secret: string }>({
 				type: 'object',
 				properties: {
