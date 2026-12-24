@@ -30,7 +30,8 @@ function Popover({ portalContainer, popoverRef: popoverRefProp, ...props }: Popo
 	);
 
 	return (
-		<Overlay portalContainer={portalContainer ?? ownerDocument?.body}>
+		// Outside the fullscreen element the popover would open behind it, out of sight.
+		<Overlay portalContainer={portalContainer ?? ownerDocument?.fullscreenElement ?? ownerDocument?.body}>
 			{!isNonModal && <div {...underlayProps} />}
 			<div {...popoverProps} ref={popoverRef}>
 				{!isNonModal && <DismissButton onDismiss={state.close} />}
