@@ -8,6 +8,15 @@ import { HomeChannel } from '../page-objects';
 import { OmnichannelLiveChat } from '../page-objects/omnichannel';
 import { test, expect } from '../utils/test';
 
+const getRoomId = (page: Page): string => {
+	const url = page.url();
+	const rid = url.split('/live/')[1]?.split('/')[0]?.split('?')[0];
+	if (!rid) {
+		throw new Error(`Could not get room id from url: ${url}`);
+	}
+	return rid;
+};
+
 test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 	test.skip(!IS_EE, 'Enterprise Only');
 
@@ -60,6 +69,7 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 
 	test('expect chat to be auto transferred to next agent within 5 seconds of no reply from first agent', async ({ api }) => {
 		await agent1.poHomeChannel.navbar.openChat(newVisitor.name);
+		const roomId = getRoomId(agent1.page);
 
 		await agent2.poHomeChannel.navbar.switchOmnichannelStatus('online');
 
@@ -67,10 +77,11 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 		await expect
 			.poll(
 				async () => {
-					const response = await api.get('/livechat/rooms', { roomName: newVisitor.name });
+					const response = await api.get('/livechat/rooms', { roomName: newVisitor.name, open: true, count: 100 });
 					expect(response.status()).toBe(200);
 					const { rooms } = await response.json();
-					return rooms[0]?.servedBy?.username;
+					const room = rooms.find((item: { _id: string; servedBy?: { username?: string } }) => item._id === roomId);
+					return room?.servedBy?.username;
 				},
 				{ timeout: 15_000 },
 			)
