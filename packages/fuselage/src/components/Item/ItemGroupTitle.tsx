@@ -72,8 +72,8 @@ const ItemGroupTitleFrame = styled(Text, {
 const ItemGroupTitle = (props: ItemGroupTitleProps) => {
 	const { is = 'div', children } = props;
 	const generatedId = useId();
-	const id = props.id ?? generatedId;
-	const { registerTitle } = useItemGroupContext();
+	const { claimTitleId, registerTitle } = useItemGroupContext();
+	const id = props.id ?? claimTitleId(generatedId) ?? generatedId;
 	const reportButton = useContext(ItemGroupHeaderContext);
 	const classes = cx('rcx-item-group-title', props.className);
 
