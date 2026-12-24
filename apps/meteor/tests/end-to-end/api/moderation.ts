@@ -775,6 +775,73 @@ describe('[Moderation]', () => {
 					expect(res.body).to.have.property('error').and.to.be.a('string');
 				});
 		});
+
+		it('should delete all reported messages across multiple batches when count exceeds batch size', { timeout: 60000 }, async () => {
+			const totalMessages = 105;
+			const spamUser = await createUser();
+			const spamCredentials = await login(spamUser.username, password);
+			const room = (await createRoom({ type: 'c', name: `mod-bulk-delete-${Date.now()}`, members: [spamUser.username] })).body.channel;
+
+			try {
+				const messageIds: string[] = [];
+				const seedBatchSize = 15;
+				for (let start = 0; start < totalMessages; start += seedBatchSize) {
+					const indices = Array.from({ length: Math.min(seedBatchSize, totalMessages - start) }, (_, idx) => start + idx);
+					const batchIds = await Promise.all(
+						indices.map(async (i) => {
+							const msgRes = await sendSimpleMessage({
+								roomId: room._id,
+								text: `reported-spam-${i}`,
+								userCredentials: spamCredentials,
+							});
+							const messageId = msgRes.body.message._id;
+
+							await request
+								.post(api('chat.reportMessage'))
+								.set(credentials)
+								.send({ messageId, description: `report-${i}` })
+								.expect(200);
+
+							return messageId;
+						}),
+					);
+					messageIds.push(...batchIds);
+				}
+
+				await request
+					.post(api('moderation.user.deleteReportedMessages'))
+					.set(credentials)
+					.send({ userId: spamUser._id, reason: 'bulk spam cleanup' })
+					.expect('Content-Type', 'application/json')
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', true);
+					});
+
+				await request
+					.get(api('moderation.user.reportedMessages'))
+					.set(credentials)
+					.query({ userId: spamUser._id, count: 100 })
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('total', 0);
+					});
+
+				await request
+					.get(api('channels.messages'))
+					.set(credentials)
+					.query({ roomId: room._id, count: 100 })
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body.total).to.be.lessThan(100);
+						const remaining = res.body.messages.filter((msg: IMessage) => messageIds.includes(msg._id));
+						expect(remaining).to.have.lengthOf(0);
+					});
+			} finally {
+				await deleteRoom({ type: 'c', roomId: room._id });
+				await deleteUser(spamUser);
+			}
+		});
 	});
 
 	describe('[/moderation.reportUser]', () => {
