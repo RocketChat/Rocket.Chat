@@ -1,5 +1,5 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
-import { Message } from '@rocket.chat/core-services';
+import { ClientSafeError, Message } from '@rocket.chat/core-services';
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 import { isAbsoluteURL, isRecord } from '@rocket.chat/tools';
@@ -193,6 +193,19 @@ export function prepareMessageObject(
 	}
 }
 
+const DUPLICATE_KEY_ERROR_CODE = 11000;
+
+const isDuplicateKeyError = (err: unknown): boolean =>
+	typeof err === 'object' && err !== null && 'code' in err && err.code === DUPLICATE_KEY_ERROR_CODE;
+
+const resolveExistingMessage = (existing: IMessage, room: { _id: string }, user: { _id: string }): IMessage => {
+	if (existing.rid !== room._id || existing.u?._id !== user._id) {
+		throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'sendMessage' });
+	}
+
+	return existing;
+};
+
 /**
  * Validates and sends the message object. This function does not verify the Message_MaxAllowedSize settings.
  * Caller of the function should verify the Message_MaxAllowedSize if needed.
@@ -254,12 +267,28 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		);
 		message._id = _id;
 	} else {
-		const messageAlreadyExists = message._id && (await Messages.findOneById(message._id, { projection: { _id: 1 } }));
-		if (messageAlreadyExists) {
-			return;
+		if (message._id) {
+			const existingMessage = await Messages.findOneById(message._id);
+			if (existingMessage) {
+				return resolveExistingMessage(existingMessage, room, user);
+			}
 		}
-		const { insertedId } = await Messages.insertOne(message);
-		message._id = insertedId;
+
+		try {
+			const { insertedId } = await Messages.insertOne(message);
+			message._id = insertedId;
+		} catch (err) {
+			if (!message._id || !isDuplicateKeyError(err)) {
+				throw err;
+			}
+
+			const existingMessage = await Messages.findOneById(message._id);
+			if (!existingMessage) {
+				throw err;
+			}
+
+			return resolveExistingMessage(existingMessage, room, user);
+		}
 	}
 
 	if (Apps.self?.isLoaded()) {
