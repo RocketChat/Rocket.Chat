@@ -102,6 +102,18 @@ describe('canDeleteMessageAsync', () => {
 		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.false;
 	});
 
+	[0, 10].forEach((blockDeleteInMinutes) => {
+		it(`should not let the author delete in a read-only room when the deletion time limit is ${blockDeleteInMinutes}`, async () => {
+			setValue('Message_AllowDeleting_BlockDeleteInMinutes', blockDeleteInMinutes);
+			findRoom.resolves({ _id: rid, t: 'c', ro: true });
+			grant(author, 'delete-own-message');
+
+			await expect(canDeleteMessageAsync(author, messageOf(author, minutesAgo(5)))).to.be.rejectedWith(
+				"You can't delete messages because the room is readonly.",
+			);
+		});
+	});
+
 	it('should let a user with bypass-time-limit-edit-and-delete delete a message older than the deletion time limit', async () => {
 		setValue('Message_AllowDeleting_BlockDeleteInMinutes', 10);
 		grant(author, 'delete-own-message');
