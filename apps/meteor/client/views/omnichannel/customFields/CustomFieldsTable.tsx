@@ -1,6 +1,8 @@
 import { IconButton, Pagination, type TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
+import type { OperationResult } from '@rocket.chat/rest-typings';
 import {
+	GenericError,
 	GenericTable,
 	GenericTableHeader,
 	GenericTableHeaderCell,
@@ -8,18 +10,19 @@ import {
 	GenericTableCell,
 	GenericTableBody,
 	GenericTableLoadingTable,
+	usePaginatedQuery,
 	usePagination,
 	useSort,
 	GenericNoResults,
 	links,
 } from '@rocket.chat/ui-client';
-import { useRouter } from '@rocket.chat/ui-contexts';
-import { hashKey } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import FilterByText from '../../../components/FilterByText';
-import { useCustomFieldsQuery } from '../hooks/useCustomFieldsQuery';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { useRemoveCustomField } from './useRemoveCustomField';
 
 const CustomFieldsTable = () => {
@@ -27,7 +30,6 @@ const CustomFieldsTable = () => {
 	const router = useRouter();
 	const [text, setText] = useState('');
 
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
 	const { sortBy, sortDirection, setSort } = useSort<'_id' | 'label' | 'scope' | 'visibility'>('_id');
 
 	const handleAddNew = useStableCallback(() => router.navigate('/omnichannel/customfields/new'));
@@ -35,23 +37,59 @@ const CustomFieldsTable = () => {
 
 	const handleDelete = useRemoveCustomField();
 
-	const query = useDebouncedValue(
-		useMemo(
-			() => ({
-				text,
-				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
-				...(itemsPerPage && { count: itemsPerPage }),
-				...(current && { offset: current }),
-			}),
-			[text, itemsPerPage, current, sortBy, sortDirection],
-		),
-		500,
+	const debouncedText = useDebouncedValue(text, 500);
+	const isSearching = Boolean(debouncedText);
+	const query = useMemo(
+		() => ({
+			...(debouncedText && { text: debouncedText }),
+			sort: JSON.stringify({ [sortBy]: sortDirection === 'asc' ? 1 : -1, ...(sortBy !== '_id' && { _id: 1 }) }),
+		}),
+		[debouncedText, sortBy, sortDirection],
 	);
 
-	const { data, isSuccess, isLoading } = useCustomFieldsQuery();
+	const queryKey = omnichannelQueryKeys.livechat.customFields(query);
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({ resetKey: queryKey });
 
-	const [defaultQuery] = useState(hashKey([query]));
-	const queryHasChanged = defaultQuery !== hashKey([query]);
+	const queryClient = useQueryClient();
+	const getCustomFields = useEndpoint('GET', '/v1/livechat/custom-fields');
+	const { data, isSuccess, isLoading, isFetching, isError, refetch } = usePaginatedQuery({
+		query: {
+			queryKey,
+			queryFn: (page) => getCustomFields({ ...query, ...page }),
+		},
+		itemsKey: 'customFields',
+		offset: current,
+		count: itemsPerPage,
+	});
+
+	const isPastLastPage = isSuccess && current > 0 && current >= data.total;
+	const lastPageOffset = Math.max(0, Math.ceil((data?.total ?? 0) / itemsPerPage) - 1) * itemsPerPage;
+	const currentPageData = queryClient.getQueryData<OperationResult<'GET', '/v1/livechat/custom-fields'>>([
+		...queryKey,
+		{ offset: current, count: itemsPerPage },
+	]);
+	const isCurrentEmpty = isSuccess && !isPastLastPage && currentPageData?.total === 0;
+
+	const [hadItems, setHadItems] = useState(false);
+	if (isSuccess && !isPastLastPage) {
+		if (data.customFields.length > 0 && !hadItems) {
+			setHadItems(true);
+		} else if (!isSearching && currentPageData?.total === 0 && hadItems) {
+			setHadItems(false);
+		}
+	}
+
+	useEffect(() => {
+		if (isPastLastPage) {
+			onSetCurrent(lastPageOffset);
+		}
+	}, [isPastLastPage, lastPageOffset, onSetCurrent]);
 
 	const columns: TableColumnWidth[] = ['auto', 'auto', 'auto', 'auto', 'x60'];
 
@@ -81,19 +119,17 @@ const CustomFieldsTable = () => {
 
 	return (
 		<>
-			{((isSuccess && data?.customFields.length > 0) || queryHasChanged) && (
-				<FilterByText value={text} onChange={(event) => setText(event.target.value)} />
-			)}
-			{isLoading && (
-				<GenericTable columns={columns}>
+			{(hadItems || isSearching) && <FilterByText value={text} onChange={(event) => setText(event.target.value)} />}
+			{!isError && (isLoading || isPastLastPage) && (
+				<GenericTable columns={columns} aria-busy>
 					<GenericTableHeader>{headers}</GenericTableHeader>
 					<GenericTableBody>
 						<GenericTableLoadingTable headerCells={5} />
 					</GenericTableBody>
 				</GenericTable>
 			)}
-			{isSuccess && data.customFields.length === 0 && queryHasChanged && <GenericNoResults />}
-			{isSuccess && data.customFields.length === 0 && !queryHasChanged && (
+			{isCurrentEmpty && isSearching && <GenericNoResults />}
+			{isCurrentEmpty && !isSearching && (
 				<GenericNoResults
 					icon='file-sheets'
 					title={t('No_custom_fields_yet')}
@@ -105,9 +141,9 @@ const CustomFieldsTable = () => {
 				/>
 			)}
 
-			{isSuccess && data.customFields.length > 0 && (
+			{isSuccess && !isPastLastPage && data.customFields.length > 0 && (
 				<>
-					<GenericTable columns={columns} aria-label={t('Custom_Fields')} aria-busy={isLoading} aria-live='polite'>
+					<GenericTable columns={columns} aria-label={t('Custom_Fields')} aria-busy={isFetching} aria-live='polite'>
 						<GenericTableHeader>{headers}</GenericTableHeader>
 						<GenericTableBody>
 							{data.customFields.map(({ label, _id, scope, visibility }) => (
@@ -142,6 +178,7 @@ const CustomFieldsTable = () => {
 					/>
 				</>
 			)}
+			{isError && <GenericError buttonAction={refetch} />}
 		</>
 	);
 };

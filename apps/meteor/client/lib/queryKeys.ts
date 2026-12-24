@@ -73,7 +73,10 @@ export const omnichannelQueryKeys = {
 		!query ? ([...omnichannelQueryKeys.all, 'managers'] as const) : ([...omnichannelQueryKeys.all, 'managers', query] as const),
 	livechat: {
 		appearance: () => [...omnichannelQueryKeys.all, 'livechat', 'appearance'] as const,
-		customFields: () => [...omnichannelQueryKeys.all, 'livechat', 'custom-fields'] as const,
+		customFields: (query?: PaginatedRequest<{ text?: string }>) =>
+			!query
+				? ([...omnichannelQueryKeys.all, 'livechat', 'custom-fields'] as const)
+				: ([...omnichannelQueryKeys.all, 'livechat', 'custom-fields', query] as const),
 		customFieldsMetadata: (scope: 'visitor' | 'room') => [...omnichannelQueryKeys.all, 'livechat', 'custom-fields', scope] as const,
 	},
 	visitorInfo: (uid: string) => [...omnichannelQueryKeys.all, 'visitor-info', uid] as const,
