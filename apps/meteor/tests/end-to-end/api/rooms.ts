@@ -1601,6 +1601,16 @@ describe('[Rooms]', () => {
 				expect(res.body.room).to.have.property('_id', testChannel._id);
 			});
 
+			it('should answer an invalid token as a rejected session, not as an anonymous user', async () => {
+				const res = await request
+					.get(api('rooms.getByTypeAndName'))
+					.set({ 'X-User-Id': user._id, 'X-Auth-Token': 'invalid' })
+					.query({ type: 'c', name: testChannel.name })
+					.expect(401);
+
+				expect(res.body).to.have.property('error', 'You must be logged in to do this.');
+			});
+
 			it('should not return a private group without a session', async () => {
 				const res = await request.get(api('rooms.getByTypeAndName')).query({ type: 'p', name: testGroup.name }).expect(401);
 

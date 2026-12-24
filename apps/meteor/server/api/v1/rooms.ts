@@ -3802,7 +3802,7 @@ Permission required: \`preview-c-room\` (only to read a public channel you have 
 			tags: ['Rooms'],
 			description: `Gets the room that a room URL points to, from the room type and the name in the URL. The web client uses it to open a room.
 
-A direct message is found by the room ID or by the username of the other user. Without a session, only public channels can be read, and only when **Accounts** → **Allow Anonymous Read** is on.
+A direct message is found by the room ID or by the username of the other user. Without a session, only public channels can be read, and only when **Accounts** → **Allow Anonymous Read** is on. An auth token that is no longer valid returns 401, also while anonymous read is on.
 
 A room that does not exist returns \`error-invalid-room\`, and a room the user cannot access returns \`error-no-permission\`. The last message is left out for users without the \`preview-c-room\` permission when **Store Last Message** is on.
 
@@ -3847,6 +3847,7 @@ A room that does not exist returns \`error-invalid-room\`, and a room the user c
 				},
 			},
 			authOrAnonRequired: true,
+			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
 			query: ajvQuery.compile<{ type: RoomType; name: string }>({
 				type: 'object',
 				properties: {
@@ -3875,6 +3876,11 @@ A room that does not exist returns \`error-invalid-room\`, and a room the user c
 			},
 		},
 		async function action() {
+			// The web client ends its session on this answer; as an anonymous user, it would keep a session that is dead.
+			if (!this.user && this.request.headers.get('x-auth-token')) {
+				return API.v1.unauthorized('You must be logged in to do this.');
+			}
+
 			const { type, name } = this.queryParams;
 
 			return API.v1.success({ room: await getRoomByTypeAndName(this.user, type, name) });
