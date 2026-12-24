@@ -220,20 +220,27 @@ export async function createDirectRoom(
 		await upsertMembersDirectSubscriptions(rid, roomMembers, members.length, roomExtraData, options);
 	}
 	// If the room is new, run a callback
-	if (isNewRoom) {
-		const insertedRoom = await Rooms.findOneById(rid);
 
-		await callbacks.run('afterCreateDirectRoom', insertedRoom, {
+	let createdRoom: IRoom | null = room;
+
+	if (isNewRoom) {
+		createdRoom = await Rooms.findOneById(rid);
+
+		if (!createdRoom) {
+			throw new Error(`Failed to retrieve newly created room: ${rid}`);
+		}
+
+		await callbacks.run('afterCreateDirectRoom', createdRoom, {
 			members: roomMembers,
 			creatorId: options?.creator,
 		});
 
-		void Apps.self?.triggerEvent(AppEvents.IPostRoomCreate, insertedRoom);
+		void Apps.self?.triggerEvent(AppEvents.IPostRoomCreate, createdRoom);
 	}
 
 	return {
 		// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
-		...room!,
+		...createdRoom!,
 		_id: String(rid),
 		usernames,
 		t: 'd',
