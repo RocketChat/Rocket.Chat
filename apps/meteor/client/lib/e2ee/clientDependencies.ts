@@ -17,9 +17,9 @@ const storageKeys = {
 export const clientDependencies: E2EDependencies = {
 	rest: sdk.rest,
 	storage: {
-		get: (key) => getStoredItem(storageKeys[key]),
-		set: (key, value) => setStoredItem(storageKeys[key], value),
-		remove: (key) => removeStoredItem(storageKeys[key]),
+		get: async (key) => getStoredItem(storageKeys[key]),
+		set: async (key, value) => setStoredItem(storageKeys[key], value),
+		remove: async (key) => removeStoredItem(storageKeys[key]),
 	},
 	records: {
 		getRoom: (rid) => Rooms.state.get(rid),

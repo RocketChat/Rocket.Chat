@@ -45,12 +45,12 @@ export const createPasswordPrompts = (session: E2ESession) => {
 		});
 	};
 
-	const openSavePasswordModal = () => {
-		const randomPassword = session.getPasswordToSave();
+	const openSavePasswordModal = async () => {
+		const randomPassword = await session.getPasswordToSave();
 		if (!randomPassword) {
 			// The user saved it in another tab.
 			if (session.getState() === 'SAVE_PASSWORD') {
-				session.confirmPasswordSaved();
+				await session.confirmPasswordSaved();
 				closeBanner();
 			}
 			return;
@@ -63,7 +63,7 @@ export const createPasswordPrompts = (session: E2ESession) => {
 				onClose: imperativeModal.close,
 				onCancel: dismiss,
 				onConfirm: () => {
-					session.confirmPasswordSaved();
+					void session.confirmPasswordSaved();
 					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
 					dismiss();
 				},

@@ -28,14 +28,14 @@ const setup = (session: Partial<E2ESession> = {}) => {
 	const fake = Object.assign(new Emitter(), {
 		canUnlock: () => true,
 		unlock: jest.fn().mockResolvedValue(true),
-		getPasswordToSave: () => 'random password',
+		getPasswordToSave: async () => 'random password',
 		confirmPasswordSaved: jest.fn(),
 		...session,
 	});
 	return { session: fake, ...createPasswordPrompts(fake as unknown as E2ESession) };
 };
 
-const nothingToSave = () => null;
+const nothingToSave = async () => null;
 
 const getModalProps = () => (imperativeModal.open as jest.Mock).mock.calls.at(-1)?.[0].props;
 const clickBanner = () => (banners.open as jest.Mock).mock.calls.at(-1)?.[0].action();
@@ -112,13 +112,13 @@ describe('entering the password', () => {
 });
 
 describe('saving the password', () => {
-	it('shows the generated password and confirms it to the session', () => {
+	it('shows the generated password and confirms it to the session', async () => {
 		const { session } = setup();
 
 		session.emit('SAVE_PASSWORD');
-		clickBanner();
+		await clickBanner();
 		expect(getModalProps().randomPassword).toBe('random password');
-		getModalProps().onConfirm();
+		await getModalProps().onConfirm();
 
 		expect(session.confirmPasswordSaved).toHaveBeenCalledTimes(1);
 		expect(banners.closeById).toHaveBeenCalledWith('e2e');

@@ -310,6 +310,55 @@ describe('E2E client on a user switch with no logout', () => {
 		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
 
+	it('stores nothing after a logout when a write of the ended session is still in progress', async () => {
+		const write = deferred<void>();
+		const { storage } = e2e.dependencies;
+		const set = jest.spyOn(storage, 'set');
+		set.mockImplementationOnce(async (_key, value) => {
+			await write.promise;
+			setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, value);
+		});
+
+		const start = e2e.startClient('user-a');
+		await untilCalled(set as unknown as jest.Mock);
+		const stop = e2e.stopClient();
+		write.resolve();
+		await Promise.all([start, stop]);
+
+		expect(set).toHaveBeenCalledTimes(1);
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY)).toBeNull();
+		expect(getStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY)).toBeNull();
+	});
+
+	it('does not start another user when the keys of the previous one cannot be removed', async () => {
+		await e2e.startClient('user-a');
+		jest.spyOn(e2e.dependencies.storage, 'remove').mockRejectedValueOnce(new Error('storage'));
+
+		await expect(e2e.startClient('user-b')).rejects.toThrow('storage');
+
+		expect(e2e.privateKey).toBeUndefined();
+		expect(e2e.getState()).toBe('DISABLED');
+	});
+
+	it('reports an error when the stored keys cannot be read', async () => {
+		jest.spyOn(e2e.dependencies.storage, 'get').mockRejectedValueOnce(new Error('storage'));
+
+		await expect(e2e.startClient('user-a')).rejects.toThrow('storage');
+
+		expect(e2e.getState()).toBe('ERROR');
+	});
+
+	it('does not change the password of the next user when the user switches meanwhile', async () => {
+		await e2e.startClient('user-a');
+
+		mockEncryptKey.mockResolvedValueOnce({});
+		const change = e2e.changePassword('new password');
+		void e2e.stopClient();
+
+		await expect(change).rejects.toThrow('session ended');
+		expect(sdk.rest.post).not.toHaveBeenCalled();
+	});
+
 	it('keeps waiting for the password after a wrong one', async () => {
 		window.localStorage.clear();
 		await e2e.startClient('user-a');

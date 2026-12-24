@@ -7,9 +7,9 @@ export type E2EStorageKey = 'publicKey' | 'privateKey' | 'randomPassword';
 
 /** Keeps the keys of the logged in user on the device. */
 export type E2EStorage = {
-	get(key: E2EStorageKey): string | null;
-	set(key: E2EStorageKey, value: string): void;
-	remove(key: E2EStorageKey): void;
+	get(key: E2EStorageKey): Promise<string | null>;
+	set(key: E2EStorageKey, value: string): Promise<void>;
+	remove(key: E2EStorageKey): Promise<void>;
 };
 
 /** The rooms, subscriptions and messages that the client holds. */
