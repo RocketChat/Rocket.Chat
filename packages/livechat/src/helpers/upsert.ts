@@ -1,21 +1,19 @@
 const getInsertIndex = <T>(array: T[], item: T, ranking: (item: T) => number | string) => {
 	const order = ranking(item);
 	let min = 0;
-	let max = array.length - 1;
+	let max = array.length;
 
-	while (min <= max) {
+	while (min < max) {
 		const guess = Math.floor((min + max) / 2);
 		const guessedOrder = ranking(array[guess]);
-		if (guessedOrder < order) {
+		if (guessedOrder <= order) {
 			min = guess + 1;
-		} else if (guess + 1 <= max && guessedOrder > ranking(array[guess + 1])) {
-			return guess;
 		} else {
-			max = guess - 1;
+			max = guess;
 		}
 	}
 
-	return array.length > 0 ? array.length : 0;
+	return min;
 };
 
 export const upsert = <T>(array: T[] = [], item: T, predicate: (item: T) => boolean, ranking: (item: T) => number | string) => {
