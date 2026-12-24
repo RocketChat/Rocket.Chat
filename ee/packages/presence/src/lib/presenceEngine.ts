@@ -4,7 +4,7 @@ import { UserStatus } from '@rocket.chat/core-typings';
 export type ClaimUpdate =
 	| { type: 'setActive'; newState: Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'> }
 	| { type: 'endActive'; statusId?: string }
-	| { type: 'clearActive' };
+	| { type: 'clearActive'; setOnline?: boolean };
 
 // Priority: internal > manual > external (lower number = higher priority).
 // System states (like auto-away) are not listed here and have the lowest priority.
@@ -54,10 +54,10 @@ function computeStatus(statusConnection: UserStatus, statusDefault: UserStatus):
 	return statusDefault;
 }
 
-function disconnectedStatus(claimType: ClaimUpdate['type'], isServiceUser: boolean, statusDefault: UserStatus): UserStatus {
-	switch (claimType) {
+function disconnectedStatus(claimUpdate: ClaimUpdate, isServiceUser: boolean, statusDefault: UserStatus): UserStatus {
+	switch (claimUpdate.type) {
 		case 'clearActive':
-			return statusDefault;
+			return isServiceUser || claimUpdate.setOnline ? statusDefault : UserStatus.OFFLINE;
 		case 'setActive':
 			return isServiceUser ? statusDefault : UserStatus.OFFLINE;
 		case 'endActive':
@@ -238,7 +238,7 @@ export function processPresence(
 	// no live connection: humans fall back to offline; bots/apps keep their declared status
 	if (!sessions.length) {
 		const isServiceUser = user.type === 'bot' || user.type === 'app' || (user.roles?.includes('bot') ?? false);
-		const status = disconnectedStatus(claimUpdate.type, isServiceUser, statusDefault);
+		const status = disconnectedStatus(claimUpdate, isServiceUser, statusDefault);
 		return { values: { ...set, status, statusConnection: UserStatus.OFFLINE }, clear };
 	}
 
