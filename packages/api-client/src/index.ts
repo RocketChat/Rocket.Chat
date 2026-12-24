@@ -30,7 +30,7 @@ function buildFormData(data?: Record<string, any> | void, formData = new FormDat
 
 	if (typeof data === 'object' && !(data instanceof File)) {
 		Object.keys(data).forEach((key) => {
-			buildFormData(formData, data[key], parentKey ? `${parentKey}[${key}]` : key);
+			buildFormData(data[key], formData, parentKey ? `${parentKey}[${key}]` : key);
 		});
 	} else if (data && parentKey) {
 		formData.append(parentKey, data);
