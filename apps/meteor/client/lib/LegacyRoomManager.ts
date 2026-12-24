@@ -173,6 +173,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 		return;
 	}
 
+	record.stream?.stop();
 	const streams: ReturnType<typeof sdk.stream>[] = [];
 	let stopped = false;
 
@@ -282,16 +283,20 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 
 	const [streamRoomMessages] = streams;
 
-	void streamRoomMessages.ready().then(() => {
-		setPropertyByRid(record.rid, 'streamActive', true);
-	});
-
-	record.stream = {
+	const stream = {
 		stop: () => {
 			stopped = true;
 			streams.forEach((stream) => stream.stop());
 		},
 	};
+	record.stream = stream;
+
+	// An invite can be refused before acceptance. Only the current stream can enable the composer.
+	streamRoomMessages.onChange(({ msg }) => {
+		if (msg === 'ready' && openedRooms[typeName] === record && record.stream === stream) {
+			setPropertyByRid(record, 'streamActive', true);
+		}
+	});
 
 	record.ready = true;
 };
