@@ -2,22 +2,22 @@ import { Rsa } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { waitFor } from '@testing-library/react';
 
+import { e2e } from '.';
 import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
 import { Rooms, Subscriptions } from '../../stores';
-import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
-import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
-import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
-import { sdk } from '../SDKClient';
-import { settings } from '../settings';
 import {
-	e2e,
 	e2eSearchIndexNamespace,
 	e2eSearchIndexRuntime,
 	e2eSearchIndexSession,
 	e2eSearchIndexSettings,
 	e2eSearchIndexWriter,
 	startIndexingSearchRoom,
-} from './rocketchat.e2e';
+} from '../e2eeSearch/e2eSearchIndex';
+import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
+import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
+import { sdk } from '../SDKClient';
+import { settings } from '../settings';
 import { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -245,7 +245,7 @@ describe('E2E client and the local search index', () => {
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
-		await e2e.decryptMessage(old as never, { quoteDepth: 0, depthChecked: true });
+		await e2e.decryptMessage(old as never, { quoteDepth: 0, source: 'history' });
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['old']);
 
@@ -268,7 +268,7 @@ describe('E2E client and the local search index', () => {
 		};
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'invoice sent to the client' };
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, lastMessage: encrypted } as never]);
-		const room = { roomId: 'r1', decryptMessage: jest.fn(async () => decrypted) };
+		const room = { roomId: 'r1', session: e2e, records: e2e.dependencies.records, decryptMessage: jest.fn(async () => decrypted) };
 
 		await becomeReady();
 		await E2ERoom.prototype.decryptSubscription.call(room as never);
@@ -296,7 +296,7 @@ describe('E2E client and the local search index', () => {
 		};
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, lastMessage: encrypted } as never]);
 		const decrypt = deferred<unknown>();
-		const room = { roomId: 'r1', decryptMessage: jest.fn(() => decrypt.promise) };
+		const room = { roomId: 'r1', session: e2e, records: e2e.dependencies.records, decryptMessage: jest.fn(() => decrypt.promise) };
 
 		await becomeReady();
 		const decrypting = E2ERoom.prototype.decryptSubscription.call(room as never);

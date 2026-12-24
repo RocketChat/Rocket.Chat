@@ -4,7 +4,7 @@ The server cannot read an end-to-end encrypted message, so it cannot search one.
 index of the decrypted messages on the user's device. The search of an encrypted room reads that index. The decrypted
 text never leaves the device. The feature is experimental and works only in a desktop app that offers an index.
 
-The code is in `apps/meteor/client/lib/e2eeSearch/`. `apps/meteor/client/lib/e2ee/rocketchat.e2e.ts` connects the parts
+The code is in `apps/meteor/client/lib/e2eeSearch/`. `e2eSearchIndex.ts` connects the parts
 to the E2EE client, the room streams and the subscription store.
 
 ## The parts
