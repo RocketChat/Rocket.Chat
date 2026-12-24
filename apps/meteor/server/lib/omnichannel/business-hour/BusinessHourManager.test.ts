@@ -7,7 +7,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { Db } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
 import sinon from 'sinon';
 
 const formatStub = sinon.stub().returns('00:00');
