@@ -353,6 +353,7 @@ function EditDepartment({ data, id, title, allowedToForwardData }: EditDepartmen
 															id={unitFieldId}
 															error={errors.unit?.message}
 															aria-describedby={`${unitFieldId}-error`}
+															aria-invalid={Boolean(errors.unit)}
 															value={value}
 															onChange={onChange}
 															onLoadItems={(list) => {
