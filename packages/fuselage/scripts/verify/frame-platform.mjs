@@ -13,7 +13,7 @@ const DOM_GLOBAL =
 const DOM_TYPE =
 	/\b(?:\w*HTMLAttributes|HTMLProps|HTML\w*Element|SVGAttributes|SVG\w*Element|DOMAttributes|JSX\.IntrinsicElements|Document|DocumentFragment|Window|Navigator|Storage|CSSStyleDeclaration|(?:Mouse|Keyboard|Focus|Pointer|Touch|Wheel|Drag|Clipboard|Composition|Input|Animation|Transition|UI)Event)\b|\bComponentProps(?:WithRef|WithoutRef)?<\s*['"]/;
 
-const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+export const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 /** The reasons a module breaks the rule; none for a module that is neither a frame nor a contract. */
 export const checkFrame = (source, isContract = false) => {
@@ -27,7 +27,7 @@ export const checkFrame = (source, isContract = false) => {
 	].filter(Boolean);
 };
 
-const sourceFiles = (directory) =>
+export const sourceFiles = (directory) =>
 	readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : sourceFiles(path);
