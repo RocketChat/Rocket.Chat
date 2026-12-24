@@ -7542,6 +7542,7 @@
   "User_must_exist_and_have_permission": "The user must exist and have the {{permission}} permission.",
   "User_muted": "User muted",
   "User_muted_by": "User {{user_muted}} muted by {{user_by}}.",
+  "User_not_added_to_team_default_rooms": "@{{username}} joined the team but could not be added to {{rooms, list}}",
   "User_not_found": "User not found",
   "User_not_found_or_incorrect_password": "User not found or incorrect password",
   "User_or_channel_name": "User or channel name",
