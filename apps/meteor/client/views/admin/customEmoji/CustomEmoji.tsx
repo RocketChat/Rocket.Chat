@@ -28,6 +28,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import FilterByText from '../../../components/FilterByText';
+import { onActivationKey } from '../../../lib/utils/onActivationKey';
 
 export type CustomEmojiProps = {
 	reload: MutableRefObject<() => void>;
@@ -109,7 +110,7 @@ const CustomEmoji = ({ onClick, reload }: CustomEmojiProps) => {
 								data?.emojis.map((emojis) => (
 									<GenericTableRow
 										key={emojis._id}
-										onKeyDown={onClick(emojis._id)}
+										onKeyDown={onActivationKey(onClick(emojis._id))}
 										onClick={onClick(emojis._id)}
 										tabIndex={0}
 										role='link'
