@@ -22,6 +22,7 @@ import type {
 	ITeamStats,
 	AtLeast,
 } from '@rocket.chat/core-typings';
+import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { Team, Rooms, Subscriptions, Users, TeamMember } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
@@ -39,6 +40,8 @@ import { assertAbacRoomStaysPrivate, saveRoomType } from '../../lib/rooms/settin
 import { omitStatusVisibilityConfig } from '../../lib/statusVisibility/redactStatus';
 import { checkUsernameAvailability } from '../../lib/users/checkUsernameAvailability';
 import { settings } from '../../settings';
+
+const logger = new Logger('TeamService');
 
 const isAbacError = (error: unknown): boolean => {
 	if (isClientSafeError(error)) {
@@ -887,14 +890,18 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		await Promise.all(
 			teamIds.map(async (teamId) => {
-				const team = await Team.findOneById(teamId);
-				const user = await Users.findOneById(userId);
+				try {
+					const team = await Team.findOneById(teamId);
+					const user = await Users.findOneById(userId);
 
-				if (!team || !user) {
-					return;
+					if (!team || !user) {
+						return;
+					}
+
+					await addUserToRoom(team.roomId, user, inviter, { skipSystemMessage: false });
+				} catch (err) {
+					logger.error({ msg: 'Could not add the user to a team', teamId, userId, err });
 				}
-
-				await addUserToRoom(team.roomId, user, inviter, { skipSystemMessage: false });
 			}),
 		);
 	}
@@ -902,14 +909,18 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 	async removeMemberFromTeams(userId: string, teamIds: Array<string>): Promise<void> {
 		await Promise.all(
 			teamIds.map(async (teamId) => {
-				const team = await Team.findOneById(teamId);
-				const user = await Users.findOneById(userId);
+				try {
+					const team = await Team.findOneById(teamId);
+					const user = await Users.findOneById(userId);
 
-				if (!team || !user) {
-					return;
+					if (!team || !user) {
+						return;
+					}
+
+					await removeUserFromRoom(team.roomId, user);
+				} catch (err) {
+					logger.error({ msg: 'Could not remove the user from a team', teamId, userId, err });
 				}
-
-				await removeUserFromRoom(team.roomId, user);
 			}),
 		);
 	}

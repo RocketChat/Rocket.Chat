@@ -258,12 +258,16 @@ export class LDAPEEManager extends LDAPManager {
 	}
 
 	public static async advancedSyncForUser(ldap: LDAPConnection, user: IUser, isNewRecord: boolean, dn: string): Promise<void> {
+		await this.runSyncStep('roles', dn, () => this.syncUserRoles(ldap, user, dn));
+		await this.runSyncStep('channels', dn, () => this.syncUserChannels(ldap, user, dn));
+		await this.runSyncStep('teams', dn, () => this.syncUserTeams(ldap, user, dn, isNewRecord));
+	}
+
+	private static async runSyncStep(step: string, dn: string, run: () => Promise<void>): Promise<void> {
 		try {
-			await this.syncUserRoles(ldap, user, dn);
-			await this.syncUserChannels(ldap, user, dn);
-			await this.syncUserTeams(ldap, user, dn, isNewRecord);
+			await run();
 		} catch (err) {
-			logger.error({ msg: 'Advanced Sync failed for user', dn, err });
+			logger.error({ msg: 'Advanced Sync failed for user', step, dn, err });
 		}
 	}
 
@@ -498,17 +502,21 @@ export class LDAPEEManager extends LDAPManager {
 
 			const roomsToRemove = new Set<string>(notMappedRooms);
 			for (const roomName of roomsToRemove) {
-				const name = await getValidRoomName(roomName.trim(), undefined, { allowDuplicates: true });
-				const room = await Rooms.findOneByNonValidatedName(name);
-				if (!room || room.teamMain || channelsToAdd.has(room._id)) {
-					logger.debug({ msg: 'Skipping channel on removal sync', roomName, username });
-					continue;
-				}
+				try {
+					const name = await getValidRoomName(roomName.trim(), undefined, { allowDuplicates: true });
+					const room = await Rooms.findOneByNonValidatedName(name);
+					if (!room || room.teamMain || channelsToAdd.has(room._id)) {
+						logger.debug({ msg: 'Skipping channel on removal sync', roomName, username });
+						continue;
+					}
 
-				const subscription = await SubscriptionsRaw.findOneByRoomIdAndUserId(room._id, user._id);
-				if (subscription) {
-					await removeUserFromRoom(room._id, user);
-					logger.debug({ msg: 'Removed user from channel', username, roomId: room._id });
+					const subscription = await SubscriptionsRaw.findOneByRoomIdAndUserId(room._id, user._id);
+					if (subscription) {
+						await removeUserFromRoom(room._id, user);
+						logger.debug({ msg: 'Removed user from channel', username, roomId: room._id });
+					}
+				} catch (err) {
+					logger.error({ msg: 'Failed to remove user from room', username, roomName, err });
 				}
 			}
 		}
