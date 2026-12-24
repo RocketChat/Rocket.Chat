@@ -20,6 +20,7 @@ export class VideoConferenceBuilder implements IVideoConferenceBuilder {
 			rid: data.rid,
 			createdBy: data.createdBy,
 			providerName: data.providerName,
+			providerData: data.providerData,
 			title: data.title,
 			discussionRid: data.discussionRid,
 		};
