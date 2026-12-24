@@ -10,6 +10,14 @@ import { settings } from '../../settings';
 
 const allowedEditedFields = ['tshow', 'alias', 'attachments', 'avatar', 'emoji', 'msg', 'customFields', 'content', 'e2eMentions'];
 
+function assertMessageSizeAllowed(msg: string | undefined, originalMsg: string | undefined) {
+	if (msg && originalMsg !== msg && msg.length > (settings.get<number>('Message_MaxAllowedSize') ?? 0)) {
+		throw new ClientSafeError('error-message-size-exceeded', 'Message size exceeds Message_MaxAllowedSize', {
+			method: 'updateMessage',
+		});
+	}
+}
+
 export async function executeUpdateMessage(
 	uid: IUser['_id'],
 	message: AtLeast<IMessage, '_id' | 'rid' | 'msg' | 'customFields'> | AtLeast<IMessage, '_id' | 'rid' | 'content'>,
@@ -76,6 +84,8 @@ export async function executeUpdateMessage(
 			});
 		}
 	}
+
+	assertMessageSizeAllowed(message.msg, msgText);
 
 	const user = await Users.findOneById(uid);
 	if (!user) {
