@@ -45,7 +45,14 @@ API.v1.get(
 		summary: 'List Matrix Delivery Destinations',
 		query: ajvQuery.compile<MatrixDeliveryPage>({
 			type: 'object',
-			properties: { destination, after: destination, limit: { type: 'integer', minimum: 1, maximum: 100 } },
+			properties: {
+				destination: { ...destination, description: 'Return only this Matrix server name. Cannot be combined with `after`.' },
+				after: {
+					...destination,
+					description: 'List destinations after this server name, excluding it. Cannot be combined with `destination`.',
+				},
+				limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Maximum number of destinations to return. Defaults to 25.' },
+			},
 			not: { required: ['destination', 'after'] },
 			additionalProperties: false,
 		}),

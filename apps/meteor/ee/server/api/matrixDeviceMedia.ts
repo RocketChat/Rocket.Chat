@@ -6,8 +6,8 @@ export type MatrixMediaScope = { rid: string; deviceId: string };
 export type MatrixMediaDownload = MatrixMediaScope & { url: string; size: number };
 
 const scope = {
-	rid: { type: 'string', minLength: 1 },
-	deviceId: { type: 'string', pattern: '^RC[0-9a-f]{32}$' },
+	rid: { type: 'string', minLength: 1, description: 'The Rocket.Chat room ID for the encrypted file.' },
+	deviceId: { type: 'string', pattern: '^RC[0-9a-f]{32}$', description: 'The Matrix device ID of the requesting Rocket.Chat client.' },
 };
 
 export const isMatrixMediaScope = ajvQuery.compile<MatrixMediaScope>({
