@@ -41,7 +41,18 @@ export function parseRequestOptions(options?: ExtendedFetchOptions): OriginalFet
 		return {};
 	}
 
-	const contentTypeHeader = new Headers(options.headers).get('content-type')?.split(';')[0]?.trim();
+	const contentTypeHeader = new Headers(options.headers).get('content-type');
+	const mediaType = contentTypeHeader?.split(';')[0]?.trim().toLowerCase();
 
-	return getParser(contentTypeHeader?.toLowerCase())(options);
+	if (
+		mediaType === 'application/x-www-form-urlencoded' &&
+		contentTypeHeader?.includes(';') &&
+		options.body !== null &&
+		typeof options.body === 'object' &&
+		(Object.getPrototypeOf(options.body) === Object.prototype || Object.getPrototypeOf(options.body) === null)
+	) {
+		return jsonParser(options);
+	}
+
+	return getParser(mediaType)(options);
 }

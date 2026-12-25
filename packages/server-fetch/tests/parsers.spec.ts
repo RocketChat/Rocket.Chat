@@ -27,6 +27,20 @@ describe('parseRequestOptions', () => {
 });
 
 describe('parseRequestOptions compatibility', () => {
+	it('preserves JSON serialization for objects with parameterized form headers', () => {
+		const result = parseRequestOptions({
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			},
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe('{"name":"test"}');
+		expect(new Headers(result?.headers).get('content-type')).toBe('application/json');
+	});
+
 	it('serializes JSON objects', () => {
 		const result = parseRequestOptions({
 			method: 'POST',
