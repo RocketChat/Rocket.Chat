@@ -255,6 +255,59 @@ describe('[EmojiCustom]', () => {
 			expect(res.body).to.have.property('success', false);
 			expect(res.body.errorType).to.be.equal('error-roomId-param-invalid');
 		});
+		it('should respect the stricter bound when both "updatedSince" and "_updatedAt" are provided', async () => {
+			const beforeCreate = new Date(Date.now() - 1000).toISOString();
+			const emojiName = `list-filter-${Date.now()}`;
+
+			await request.post(api('emoji-custom.create')).set(credentials).attach('emoji', imgURL).field({ name: emojiName }).expect(200);
+
+			const allRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: emojiName }).expect(200);
+			const createdEmoji: IEmojiCustom = allRes.body.emojis[0];
+
+			try {
+				const afterCreate = new Date(new Date(createdEmoji._updatedAt).getTime() + 1000).toISOString();
+
+				const res = await request
+					.get(api('emoji-custom.list'))
+					.query({ updatedSince: beforeCreate, _updatedAt: afterCreate })
+					.set(credentials)
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.emojis.update.some((emoji: IEmojiCustom) => emoji._id === createdEmoji._id)).to.equal(false);
+			} finally {
+				await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: createdEmoji._id }).expect(200);
+			}
+		});
+		it('should filter deleted emojis by "_id" when both "_id" and "updatedSince" are provided', async () => {
+			const beforeDelete = new Date(Date.now() - 1000).toISOString();
+			const deletedName = `list-deleted-${Date.now()}`;
+
+			await request.post(api('emoji-custom.create')).set(credentials).attach('emoji', imgURL).field({ name: deletedName }).expect(200);
+
+			const allRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: deletedName }).expect(200);
+			const deletedEmoji: IEmojiCustom = allRes.body.emojis[0];
+
+			await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: deletedEmoji._id }).expect(200);
+
+			const unrelatedRes = await request
+				.get(api('emoji-custom.list'))
+				.query({ _id: withoutAliases._id, updatedSince: beforeDelete })
+				.set(credentials)
+				.expect(200);
+
+			expect(unrelatedRes.body).to.have.property('success', true);
+			expect(unrelatedRes.body.emojis.remove.some((emoji: IEmojiCustom) => emoji._id === deletedEmoji._id)).to.equal(false);
+
+			const matchingRes = await request
+				.get(api('emoji-custom.list'))
+				.query({ _id: deletedEmoji._id, updatedSince: beforeDelete })
+				.set(credentials)
+				.expect(200);
+
+			expect(matchingRes.body).to.have.property('success', true);
+			expect(matchingRes.body.emojis.remove.some((emoji: IEmojiCustom) => emoji._id === deletedEmoji._id)).to.equal(true);
+		});
 	});
 
 	describe('[/emoji-custom.all]', () => {
