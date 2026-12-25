@@ -178,3 +178,157 @@ describe('serverFetch validated Host header', () => {
 		}
 	});
 });
+
+describe('serverFetch redirect credential protection', () => {
+	it('does not forward credentials across origins', async () => {
+		const target = await listen((req, res) => {
+			res.end(
+				JSON.stringify({
+					authorization: req.headers.authorization ?? null,
+					cookie: req.headers.cookie ?? null,
+				}),
+			);
+		});
+
+		const source = await listen((_req, res) => {
+			res.writeHead(307, { location: target });
+			res.end();
+		});
+
+		const response = await serverFetch(source, {
+			method: 'POST',
+			headers: new Headers({
+				Authorization: 'Bearer test-token',
+				Cookie: 'session=test',
+			}),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		await expect(response.json()).resolves.toEqual({
+			authorization: null,
+			cookie: null,
+		});
+	});
+});
+
+describe('serverFetch same-origin redirects', () => {
+	it('preserves credentials across same-origin redirects', async () => {
+		const url = await listen((req, res) => {
+			if (req.url === '/') {
+				res.writeHead(307, { location: '/target' });
+				res.end();
+				return;
+			}
+
+			res.end(
+				JSON.stringify({
+					authorization: req.headers.authorization,
+					cookie: req.headers.cookie,
+				}),
+			);
+		});
+
+		const response = await serverFetch(url, {
+			method: 'POST',
+			headers: new Headers({
+				Authorization: 'Bearer test-token',
+				Cookie: 'session=test',
+			}),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		await expect(response.json()).resolves.toEqual({
+			authorization: 'Bearer test-token',
+			cookie: 'session=test',
+		});
+	});
+});
+
+describe('serverFetch redirect credential compatibility', () => {
+	it('does not restore credentials after returning to the original origin', async () => {
+		let source = '';
+
+		const intermediate = await listen((_req, res) => {
+			res.writeHead(307, { location: `${source}/final` });
+			res.end();
+		});
+
+		source = await listen((req, res) => {
+			if (req.url === '/') {
+				res.writeHead(307, { location: intermediate });
+				res.end();
+				return;
+			}
+
+			res.end(
+				JSON.stringify({
+					authorization: req.headers.authorization ?? null,
+					cookie: req.headers.cookie ?? null,
+				}),
+			);
+		});
+
+		const response = await serverFetch(source, {
+			method: 'POST',
+			headers: new Headers({
+				Authorization: 'Bearer test-token',
+				Cookie: 'session=test',
+			}),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		await expect(response.json()).resolves.toEqual({
+			authorization: null,
+			cookie: null,
+		});
+	});
+
+	it('removes cross-origin credentials with SSRF validation enabled', async () => {
+		const target = new URL(
+			await listen((req, res) => {
+				res.end(
+					JSON.stringify({
+						authorization: req.headers.authorization ?? null,
+						cookie: req.headers.cookie ?? null,
+					}),
+				);
+			}),
+		);
+
+		target.hostname = 'target.example.test';
+
+		const source = new URL(
+			await listen((_req, res) => {
+				res.writeHead(307, { location: target.toString() });
+				res.end();
+			}),
+		);
+
+		source.hostname = 'source.example.test';
+
+		nslookupMock.mockResolvedValue('127.0.0.1');
+
+		try {
+			const response = await serverFetch(source.toString(), {
+				method: 'POST',
+				headers: new Headers({
+					Authorization: 'Bearer test-token',
+					Cookie: 'session=test',
+				}),
+				body: { name: 'test' },
+				ignoreSsrfValidation: false,
+				allowList: ['source.example.test', 'target.example.test'],
+			});
+
+			await expect(response.json()).resolves.toEqual({
+				authorization: null,
+				cookie: null,
+			});
+		} finally {
+			nslookupMock.mockReset();
+		}
+	});
+});
