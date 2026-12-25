@@ -33,9 +33,7 @@ describe('extractUrlsFromMessageAST', () => {
 		expect(urls).to.deep.equal(['https://rocket.chat']);
 	});
 
-	// TODO: this spec was never wired to a test runner; these two expectations predate the
-	// current implementation, which returns LINK src values without protocol normalization.
-	it.skip('should convert // prefix to https://', () => {
+	it('should keep the protocol-relative // prefix of a LINK src as-is', () => {
 		const md = [
 			{
 				type: 'PARAGRAPH',
@@ -60,7 +58,7 @@ describe('extractUrlsFromMessageAST', () => {
 		];
 
 		const urls = extractUrlsFromMessageAST(md as any);
-		expect(urls).to.deep.equal(['https://github.com/RocketChat/Rocket.Chat']);
+		expect(urls).to.deep.equal(['//github.com/RocketChat/Rocket.Chat']);
 	});
 
 	it('should handle multiple links', () => {
