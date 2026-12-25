@@ -12805,6 +12805,7 @@ __metadata:
     "@tanstack/react-query": "npm:~5.65.1"
     "@testing-library/dom": "npm:~10.4.2"
     "@testing-library/react": "npm:~16.3.3"
+    "@testing-library/user-event": "npm:~14.6.15"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
     dompurify: "npm:~3.5.1"
