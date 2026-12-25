@@ -51,11 +51,19 @@ type PruneScope = {
 	fromUsers: string[];
 };
 
-async function* findSelectedMessages(rid: IRoom['_id'], messageIds: IMessage['_id'][]) {
+async function* findSelectedMessages(rid: IRoom['_id'], messageIds: IMessage['_id'][], excludePinned: boolean) {
 	for (let i = 0; i < messageIds.length; i += FILE_CLEANUP_BATCH_SIZE) {
-		yield* Messages.findByRoomIdAndMessageIds(rid, messageIds.slice(i, i + FILE_CLEANUP_BATCH_SIZE), {
-			projection: { file: 1, files: 1, drid: 1 },
+		const messages = Messages.findByRoomIdAndMessageIds(rid, messageIds.slice(i, i + FILE_CLEANUP_BATCH_SIZE), {
+			projection: { pinned: 1, file: 1, files: 1, drid: 1 },
 		});
+
+		for await (const message of messages) {
+			// A message pinned after the selection is kept, and so are its files and discussion
+			if (excludePinned && message.pinned) {
+				continue;
+			}
+			yield message;
+		}
 	}
 }
 
@@ -67,7 +75,7 @@ async function deleteDiscussionRooms({
 	selectedMessageIds,
 }: Omit<PruneScope, 'ignoreDiscussion'> & { selectedMessageIds?: IMessage['_id'][] }): Promise<void> {
 	const messages = selectedMessageIds
-		? findSelectedMessages(rid, selectedMessageIds)
+		? findSelectedMessages(rid, selectedMessageIds, excludePinned)
 		: Messages.findDiscussionByRoomIdPinnedTimestampAndUsers(rid, excludePinned, ts, fromUsers, { projection: { drid: 1 } });
 
 	for await (const { drid } of messages) {
@@ -233,7 +241,7 @@ export async function cleanRoomHistory({
 			: undefined;
 
 	const messages = selectedMessageIds
-		? findSelectedMessages(rid, selectedMessageIds)
+		? findSelectedMessages(rid, selectedMessageIds, excludePinned)
 		: Messages.findFilesByRoomIdPinnedTimestampAndUsers(
 				rid,
 				excludePinned,
