@@ -35,3 +35,5 @@ export const LinearScaleElementSchema = z
 			});
 		}
 	});
+
+export type LinearScaleElement = z.infer<typeof LinearScaleElementSchema>;
