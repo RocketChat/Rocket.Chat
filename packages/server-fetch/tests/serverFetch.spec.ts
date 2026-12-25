@@ -3,6 +3,8 @@ import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { Readable } from 'node:stream';
 
+import { Headers } from 'node-fetch';
+
 import { serverFetch } from '../src';
 
 const servers: http.Server[] = [];
@@ -73,5 +75,71 @@ describe('serverFetch', () => {
 
 		expect(agentSpy).toHaveBeenCalledWith(expect.not.objectContaining({ servername: expect.anything() }));
 		agentSpy.mockRestore();
+	});
+});
+
+describe('serverFetch request header normalization', () => {
+	it('preserves URL-encoded bodies with uppercase content-type headers', async () => {
+		const url = await listen((req, res) => {
+			let body = '';
+			req.on('data', (chunk) => {
+				body += chunk.toString();
+			});
+			req.on('end', () => {
+				res.end(
+					JSON.stringify({
+						body,
+						contentType: req.headers['content-type'],
+					}),
+				);
+			});
+		});
+
+		const response = await serverFetch(url, {
+			method: 'POST',
+			headers: {
+				'CONTENT-TYPE': 'application/x-www-form-urlencoded',
+			},
+			body: new URLSearchParams({ name: 'test' }),
+			ignoreSsrfValidation: true,
+		});
+
+		await expect(response.json()).resolves.toEqual({
+			body: 'name=test',
+			contentType: 'application/x-www-form-urlencoded',
+		});
+	});
+
+	it('preserves custom headers when sending JSON objects', async () => {
+		const url = await listen((req, res) => {
+			let body = '';
+			req.on('data', (chunk) => {
+				body += chunk.toString();
+			});
+			req.on('end', () => {
+				res.end(
+					JSON.stringify({
+						body,
+						customHeader: req.headers['x-custom-header'],
+						contentType: req.headers['content-type'],
+					}),
+				);
+			});
+		});
+
+		const response = await serverFetch(url, {
+			method: 'POST',
+			headers: new Headers({
+				'X-Custom-Header': 'test',
+			}),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		await expect(response.json()).resolves.toEqual({
+			body: '{"name":"test"}',
+			customHeader: 'test',
+			contentType: 'application/json',
+		});
 	});
 });

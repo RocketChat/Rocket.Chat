@@ -1,0 +1,61 @@
+import { Headers } from 'node-fetch';
+
+import { parseRequestOptions } from '../src/parsers';
+
+describe('parseRequestOptions', () => {
+	it.each([
+		['standard header', { 'Content-Type': 'application/x-www-form-urlencoded' }],
+		['lowercase header', { 'content-type': 'application/x-www-form-urlencoded' }],
+		['uppercase header', { 'CONTENT-TYPE': 'application/x-www-form-urlencoded' }],
+		['Headers instance', new Headers({ 'Content-Type': 'application/x-www-form-urlencoded' })],
+		['header tuples', [['Content-Type', 'application/x-www-form-urlencoded']] as [string, string][]],
+	])('preserves URL-encoded body with %s', (_name, headers) => {
+		const body = new URLSearchParams({ name: 'test' });
+
+		const result = parseRequestOptions({
+			method: 'POST',
+			headers,
+			body,
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe(body);
+	});
+});
+
+describe('parseRequestOptions compatibility', () => {
+	it('serializes JSON objects', () => {
+		const result = parseRequestOptions({
+			method: 'POST',
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe('{"name":"test"}');
+		expect(new Headers(result?.headers).get('content-type')).toBe('application/json');
+	});
+
+	it('preserves binary request bodies', () => {
+		const body = Buffer.from('binary data');
+
+		const result = parseRequestOptions({
+			method: 'POST',
+			body,
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe(body);
+	});
+
+	it('preserves existing custom headers when serializing JSON', () => {
+		const result = parseRequestOptions({
+			method: 'POST',
+			headers: new Headers({ 'X-Custom-Header': 'test' }),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		expect(new Headers(result?.headers).get('x-custom-header')).toBe('test');
+		expect(new Headers(result?.headers).get('content-type')).toBe('application/json');
+	});
+});

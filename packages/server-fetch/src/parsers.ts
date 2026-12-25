@@ -1,3 +1,5 @@
+import { Headers } from 'node-fetch';
+
 import type { ExtendedFetchOptions, FetchOptions, OriginalFetchOptions } from './types';
 
 const jsonParser = (options: ExtendedFetchOptions) => {
@@ -8,10 +10,9 @@ const jsonParser = (options: ExtendedFetchOptions) => {
 	try {
 		if (typeof options.body === 'object' && !Buffer.isBuffer(options.body)) {
 			options.body = JSON.stringify(options.body);
-			options.headers = {
-				...options.headers,
-				'Content-Type': 'application/json', // force content type to be json
-			};
+			const headers = new Headers(options.headers);
+			headers.set('content-type', 'application/json');
+			options.headers = headers;
 		}
 	} catch (e) {
 		// Body is not JSON, do nothing
@@ -40,9 +41,7 @@ export function parseRequestOptions(options?: ExtendedFetchOptions): OriginalFet
 		return {};
 	}
 
-	const headers = (options.headers as { [k: string]: string }) ?? {};
-
-	const contentTypeHeader = headers['Content-Type'] || headers['content-type'];
+	const contentTypeHeader = new Headers(options.headers).get('content-type');
 
 	return getParser(contentTypeHeader?.toLowerCase())(options);
 }
