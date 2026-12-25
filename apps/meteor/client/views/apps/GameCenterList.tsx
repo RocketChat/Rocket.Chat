@@ -1,4 +1,4 @@
-import { Avatar, Icon, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
+import { Avatar, IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
 import {
 	ContextualbarHeader,
 	ContextualbarTitle,
@@ -8,6 +8,7 @@ import {
 	ContextualbarSkeleton,
 } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
+import type { KeyboardEvent } from 'react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,24 +59,45 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 							</TableHead>
 							<TableBody>
 								{games.map((game, key) => (
-									<TableRow key={key} action onKeyDown={() => handleOpenGame(game)} onClick={() => handleOpenGame(game)}>
+									<TableRow
+										key={key}
+										action
+										tabIndex={0}
+										role='button'
+										onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
+											if (e.target !== e.currentTarget) {
+												return;
+											}
+											if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing) {
+												return;
+											}
+											if (e.key === 'Enter' || e.key === ' ') {
+												e.preventDefault();
+												handleOpenGame(game);
+											}
+										}}
+										onClick={() => handleOpenGame(game)}
+									>
 										<TableCell>
 											<Avatar url={game.icon} /> {game.name}
 										</TableCell>
 										<TableCell>{game.description}</TableCell>
 										<TableCell>
-											<Icon
-												onKeyDown={(e) => {
-													e.stopPropagation();
-													handleInvitePlayer(game);
+											<IconButton
+												size='small'
+												icon='plus'
+												title={t('Apps_Game_Center_Invite_Friends')}
+												aria-label={t('Apps_Game_Center_Invite_Friends')}
+												onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.stopPropagation();
+													}
 												}}
 												onClick={(e) => {
 													e.stopPropagation();
 													handleInvitePlayer(game);
 												}}
-												name='plus'
-												title={t('Apps_Game_Center_Invite_Friends')}
-											></Icon>
+											/>
 										</TableCell>
 									</TableRow>
 								))}
