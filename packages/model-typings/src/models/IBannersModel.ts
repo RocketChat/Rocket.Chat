@@ -14,7 +14,7 @@ export interface IBannersModel extends IBaseModel<IBanner> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
-	disable(bannerId: string): Promise<UpdateResult | Document>;
+	disable(bannerId: string): Promise<UpdateResult>;
 
 	createOrUpdate(banner: Optional<IBanner, '_updatedAt'>): Promise<UpdateResult>;
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IBannerService } from '@rocket.chat/core-services';
@@ -6,6 +7,22 @@ import type { BannerPlatform, IBanner, IBannerDismiss, Optional, IUser } from '@
 import { Banners, BannersDismiss, Users } from '@rocket.chat/models';
 
 import { notifyOnUserChange } from '../../lib/notifyListener';
+
+/**
+ * Whether writing `doc` over `stored` would tell clients nothing new: the banner hasn't expired, it hasn't started
+ * since it was last written, and every field of `doc` already has the same value
+ */
+const isAlreadyAnnounced = (stored: IBanner, doc: Optional<IBanner, '_id' | '_updatedAt'>, now: Date): boolean => {
+	const startedSinceLastWrite = stored._updatedAt < stored.startAt && stored.startAt <= now;
+	if (stored.expireAt < now || startedSinceLastWrite) {
+		return false;
+	}
+
+	// the write activates the banner unless `doc` says otherwise
+	return Object.entries({ active: true, ...doc }).every(
+		([key, value]) => key === '_id' || key === '_updatedAt' || isDeepStrictEqual(stored[key as keyof IBanner], value),
+	);
+};
 
 export class BannerService extends ServiceClassInternal implements IBannerService {
 	protected name = 'banner';
@@ -34,6 +51,11 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		doc.view.appId = doc.view.appId ?? 'banner-core';
 		doc.view.viewId = bannerId;
+
+		const stored = doc._id ? await Banners.findOneById(bannerId) : null;
+		if (stored && isAlreadyAnnounced(stored, doc, new Date())) {
+			return stored;
+		}
 
 		await Banners.createOrUpdate({
 			...doc,
@@ -134,13 +156,13 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 	}
 
 	async disable(bannerId: string): Promise<boolean> {
-		const result = await Banners.disable(bannerId);
-
-		if (result) {
-			void api.broadcast('banner.disabled', bannerId);
-			return true;
+		const { modifiedCount } = await Banners.disable(bannerId);
+		if (!modifiedCount) {
+			return false;
 		}
-		return false;
+
+		void api.broadcast('banner.disabled', bannerId);
+		return true;
 	}
 
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {

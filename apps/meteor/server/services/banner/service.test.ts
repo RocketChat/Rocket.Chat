@@ -1,5 +1,6 @@
 import { afterEach, before, describe, it } from 'node:test';
 
+import { api } from '@rocket.chat/core-services';
 import { BannerPlatform } from '@rocket.chat/core-typings';
 import type { IBanner, IBannerDismiss } from '@rocket.chat/core-typings';
 import { BaseRaw } from '@rocket.chat/models';
@@ -18,6 +19,18 @@ class BannerModel extends BaseRaw<any> {
 		_options?: FindOptions<IBanner>,
 	): FindCursor<IBanner> {
 		return {} as unknown as FindCursor<IBanner>;
+	}
+
+	override findOneById(): Promise<any> {
+		return Promise.resolve(null);
+	}
+
+	createOrUpdate(_banner: IBanner): Promise<any> {
+		return Promise.resolve({});
+	}
+
+	disable(): Promise<any> {
+		return Promise.resolve({});
 	}
 }
 
@@ -146,6 +159,147 @@ describe('Banners service', () => {
 			expect(banners).to.have.lengthOf(1);
 			expect(banners[0].view.viewId).to.be.equal(A_SECOND_FAKE_BANNER._id);
 			expect(banners[0].surface).to.be.equal('modal');
+		});
+	});
+
+	describe('create', () => {
+		const HOUR = 60 * 60 * 1000;
+		// one clock reading, so that building the same announcement twice gives the same dates
+		const now = Date.now();
+
+		const buildAnnouncement = (overrides: Partial<IBanner> = {}): IBanner =>
+			({
+				_id: 'announcement-id',
+				platform: [BannerPlatform.Web, BannerPlatform.Mobile],
+				createdAt: new Date(now - 2 * HOUR),
+				startAt: new Date(now - HOUR),
+				expireAt: new Date(now + 48 * HOUR),
+				roles: ['admin'],
+				createdBy: 'cloud',
+				surface: 'banner',
+				view: {
+					appId: 'cloud-announcements-core',
+					viewId: 'announcement-id',
+					blocks: [{ type: 'section', text: { type: 'plain_text', text: 'Mobile notification limit reached' } }],
+				},
+				...overrides,
+			}) as IBanner;
+
+		// The stored banner as the model leaves it after a write: activated, with the fields of the write on top
+		const setUp = (stored: IBanner | null) => {
+			let current = stored && structuredClone(stored);
+			sinon.replace(
+				bannersModel,
+				'findOneById',
+				sinon.fake(async () => current && structuredClone(current)),
+			);
+			const createOrUpdate = sinon.replace(
+				bannersModel,
+				'createOrUpdate',
+				sinon.fake(async (banner: IBanner) => {
+					current = { ...current, active: true, ...structuredClone(banner), _updatedAt: new Date() };
+					return { modifiedCount: 1 };
+				}),
+			);
+			const service = new BannerService();
+			const sendToUsers = sinon.replace(service, 'sendToUsers', sinon.fake.resolves(true));
+			return { service, createOrUpdate, sendToUsers };
+		};
+
+		it('should store and announce a new banner', async () => {
+			const { service, createOrUpdate, sendToUsers } = setUp(null);
+
+			await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(1);
+			expect(sendToUsers.callCount).to.be.equal(1);
+		});
+
+		it('should neither store nor announce a banner that is sent again unchanged', async () => {
+			const { service, createOrUpdate, sendToUsers } = setUp(null);
+			const first = await service.create(buildAnnouncement());
+
+			const second = await service.create(buildAnnouncement());
+			const third = await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(1);
+			expect(sendToUsers.callCount).to.be.equal(1);
+			expect(second).to.deep.equal(first);
+			expect(third).to.deep.equal(first);
+		});
+
+		it('should store and announce a banner whose content changed', async () => {
+			const { service, createOrUpdate, sendToUsers } = setUp(null);
+			await service.create(buildAnnouncement());
+
+			await service.create(buildAnnouncement({ expireAt: new Date(now + 72 * HOUR) }));
+
+			expect(createOrUpdate.callCount).to.be.equal(2);
+			expect(sendToUsers.callCount).to.be.equal(2);
+		});
+
+		it('should store and announce a disabled banner that is sent again', async () => {
+			const stored = { ...buildAnnouncement(), active: false, inactivedAt: new Date(), _updatedAt: new Date() };
+			const { service, createOrUpdate, sendToUsers } = setUp(stored);
+
+			await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(1);
+			expect(sendToUsers.callCount).to.be.equal(1);
+		});
+
+		it('should store and announce a banner that started since it was stored', async () => {
+			const stored = { ...buildAnnouncement(), active: true, _updatedAt: new Date(now - 2 * HOUR) };
+			const { service, createOrUpdate, sendToUsers } = setUp(stored);
+
+			await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(1);
+			expect(sendToUsers.callCount).to.be.equal(1);
+		});
+
+		it('should not announce again a banner that has not started yet', async () => {
+			const scheduled = buildAnnouncement({ startAt: new Date(now + HOUR) });
+			const stored = { ...scheduled, active: true, _updatedAt: new Date(now - HOUR) };
+			const { service, createOrUpdate, sendToUsers } = setUp(stored);
+
+			await service.create(buildAnnouncement({ startAt: scheduled.startAt }));
+
+			expect(createOrUpdate.callCount).to.be.equal(0);
+			expect(sendToUsers.callCount).to.be.equal(0);
+		});
+
+		// An expired banner must still reach the model, which rejects it
+		it('should still try to store an unchanged banner that has expired', async () => {
+			const expired = buildAnnouncement({ startAt: new Date(now - 50 * HOUR), expireAt: new Date(now - HOUR) });
+			const stored = { ...expired, active: true, _updatedAt: new Date(now - 49 * HOUR) };
+			const { service, createOrUpdate } = setUp(stored);
+
+			await service.create(buildAnnouncement({ startAt: expired.startAt, expireAt: expired.expireAt }));
+
+			expect(createOrUpdate.callCount).to.be.equal(1);
+		});
+	});
+
+	describe('disable', () => {
+		it('should announce a banner it disabled', async () => {
+			sinon.replace(bannersModel, 'disable', sinon.fake.resolves({ modifiedCount: 1 }));
+			const broadcast = sinon.replace(api, 'broadcast', sinon.fake.resolves(undefined));
+
+			const result = await new BannerService().disable('announcement-id');
+
+			expect(result).to.be.true;
+			expect(broadcast.calledOnceWith('banner.disabled', 'announcement-id')).to.be.true;
+		});
+
+		it('should not announce a banner that was already disabled', async () => {
+			sinon.replace(bannersModel, 'disable', sinon.fake.resolves({ modifiedCount: 0 }));
+			const broadcast = sinon.replace(api, 'broadcast', sinon.fake.resolves(undefined));
+
+			const result = await new BannerService().disable('announcement-id');
+
+			expect(result).to.be.false;
+			expect(broadcast.callCount).to.be.equal(0);
 		});
 	});
 });
