@@ -38,6 +38,8 @@ it.each([
 	'.first@example.com',
 	'last.@example.com',
 	'user@bad..de',
+	'user@a\u200Cb.ir',
+	'user@a\u200Db.ir',
 	'"first last@example.com',
 	'user@[999.0.0.1]',
 	'user@[192.168.1]',
@@ -63,6 +65,8 @@ it.each([
 	'user@[192.0.2.1]',
 	'user@[IPv6:2001:db8::1]',
 	'user@l·l.cat',
+	'user@क्\u200Dष.example',
+	'user@نامه\u200Cای.ir',
 	'用户@example.com',
 	'☃@example.com',
 ])('requests a confirmation email once for %s', async (email) => {
@@ -80,4 +84,22 @@ it('trims surrounding whitespace before validating and submitting the email', as
 	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();
 	expect(sendConfirmation).toHaveBeenCalledTimes(1);
 	expect(sendConfirmation).toHaveBeenCalledWith({ email: 'test@example.com' });
+});
+
+it('preserves and submits a prefilled email containing a contextual joiner', async () => {
+	const email = 'user@نامه\u200Cای.ir';
+	const sendConfirmation = jest.fn();
+	const user = userEvent.setup();
+
+	render(<EmailConfirmationForm email={email} onBackToLogin={jest.fn()} />, {
+		wrapper: mockAppRoot().withEndpoint('POST', '/v1/users.sendConfirmationEmail', sendConfirmation).build(),
+	});
+
+	expect(screen.getByRole('textbox')).toHaveValue(email);
+
+	await user.click(screen.getByRole('button', { name: 'registration.component.form.sendConfirmationEmail' }));
+
+	expect(await screen.findByText('registration.page.emailVerification.sent')).toBeInTheDocument();
+	expect(sendConfirmation).toHaveBeenCalledTimes(1);
+	expect(sendConfirmation).toHaveBeenCalledWith({ email });
 });

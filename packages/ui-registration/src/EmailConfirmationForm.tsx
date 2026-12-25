@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useLoginSendEmailConfirmation } from './hooks/useLoginSendEmailConfirmation.js';
+
 const emailAtom = /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~\-\u0080-\u{10FFFF}]+$/u;
 const quotedLocalPart = /^"(?:[^"\\\p{Cc}]|\\[^\p{Cc}])*"$/u;
 const domainLabel = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\u00B7-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
@@ -29,6 +30,25 @@ const isAddressLiteral = (domain: string): boolean => {
 	return address.split('.').every((part) => Number(part) <= 255);
 };
 
+const isDomainName = (domain: string): boolean => {
+	if (!/(?:\u200C|\u200D)/u.test(domain)) {
+		return domain.split('.').every((label) => domainLabel.test(label));
+	}
+
+	const withoutJoiners = domain.replace(/(?:\u200C|\u200D)/gu, '');
+
+	if (!withoutJoiners.split('.').every((label) => domainLabel.test(label))) {
+		return false;
+	}
+
+	try {
+		const { hostname } = new URL(`http://${domain}`);
+		return hostname.split('.').every((label) => domainLabel.test(label));
+	} catch {
+		return false;
+	}
+};
+
 const isConfirmationEmail = (value: string): boolean => {
 	const separator = value.lastIndexOf('@');
 
@@ -42,7 +62,7 @@ const isConfirmationEmail = (value: string): boolean => {
 	const validLocal =
 		quotedLocalPart.test(local) || (!/[\p{Cc}\p{Z}]/u.test(local) && local.split('.').every((part) => emailAtom.test(part)));
 
-	const validDomain = isAddressLiteral(domain) || domain.split('.').every((label) => domainLabel.test(label));
+	const validDomain = isAddressLiteral(domain) || isDomainName(domain);
 
 	return validLocal && validDomain;
 };
