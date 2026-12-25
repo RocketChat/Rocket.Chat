@@ -21,7 +21,7 @@ import {
 import { useSetModal, useAbsoluteUrl, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
-import { useCallback, useId, useState, useMemo, useEffect } from 'react';
+import { useCallback, useId, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EmojiPreview from './layout/EmojiPreview';
@@ -53,7 +53,7 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 	const [emojiFile, setEmojiFile] = useState<Blob>();
 	const [emojiPreviewUrl, setEmojiPreviewUrl] = useState<string | null>(null);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (!emojiFile) {
 			setEmojiPreviewUrl(null);
 			return;

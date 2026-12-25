@@ -3,7 +3,7 @@ import { ContextualbarScrollableContent, ContextualbarFooter, useEndpointUploadM
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EmojiPreview from './layout/EmojiPreview';
@@ -22,7 +22,7 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps) => {
 	const [newEmojiPreview, setNewEmojiPreview] = useState('');
 	const [errors, setErrors] = useState({ name: false, emoji: false, aliases: false });
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (!emojiFile) {
 			setNewEmojiPreview('');
 			return;
