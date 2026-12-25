@@ -46,7 +46,10 @@ const usersCsvsToJson = async (): Promise<void> => {
 			.pipe(parse({ delimiter: ',' }))
 			.on('data', (rows) => {
 				rowUserName.push(rows[0]);
-				csvImportedUsernames.push(rows[0]);
+				// billy.billy is deselected in the import below
+				if (rows[0] !== 'billy.billy') {
+					csvImportedUsernames.push(rows[0]);
+				}
 			})
 			.on('end', resolve),
 	);
@@ -125,13 +128,15 @@ test.describe.serial('imports', () => {
 	});
 
 	test('expect all imported users to be actually listed as users', async ({ page }) => {
-		await new AdminUsers(page).goto();
+		const poAdmin = new AdminUsers(page);
+		await poAdmin.goto();
 
 		for await (const user of rowUserName) {
 			if (user === 'billy.billy') {
-				await expect(page.locator(`tbody tr td:first-child >> text="${user}"`)).not.toBeVisible();
+				await poAdmin.inputSearchUsers.fill(user);
+				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
 			} else {
-				expect(page.locator(`tbody tr td:first-child >> text="${user}"`));
+				await poAdmin.searchUser(user);
 			}
 		}
 	});
@@ -143,8 +148,8 @@ test.describe.serial('imports', () => {
 		for await (const room of importedRooms) {
 			await poAdmin.inputSearchRooms.fill(room.name);
 
-			const expectedMembersCount = room.members.split(';').filter((username) => username !== room.ownerUsername).length + 1;
-			expect(page.locator(`tbody tr td:nth-child(2) >> text="${expectedMembersCount}"`));
+			const expectedMembersCount = room.members.split(';').filter((username) => username && username !== room.ownerUsername).length + 1;
+			await expect(poAdmin.getRoomUsersCount(room.name)).toHaveText(String(expectedMembersCount));
 		}
 	});
 
@@ -169,13 +174,12 @@ test.describe.serial('imports', () => {
 
 		for await (const user of csvImportedUsernames) {
 			await poAdmin.inputSearchRooms.fill(user);
-			expect(page.locator(`tbody tr td:first-child >> text="${user}"`));
 
 			const expectedMembersCount = 2;
-			expect(page.locator(`tbody tr td:nth-child(2) >> text="${expectedMembersCount}"`));
+			await expect(poAdmin.getRoomUsersCount(user)).toHaveText(String(expectedMembersCount));
 
 			const expectedMessagesCount = dmMessages.length;
-			expect(page.locator(`tbody tr td:nth-child(3) >> text="${expectedMessagesCount}"`));
+			await expect(poAdmin.getRoomMessagesCount(user)).toHaveText(String(expectedMessagesCount));
 		}
 	});
 });

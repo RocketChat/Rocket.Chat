@@ -36,7 +36,7 @@ export class AdminUsers extends Admin {
 		return this.page.getByRole('button', { name: 'Invite', exact: true });
 	}
 
-	private get inputSearchUsers(): Locator {
+	get inputSearchUsers(): Locator {
 		return this.page.getByRole('textbox', { name: 'Search users' });
 	}
 
