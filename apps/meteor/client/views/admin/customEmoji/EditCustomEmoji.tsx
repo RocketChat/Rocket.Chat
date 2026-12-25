@@ -51,9 +51,25 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 	const [name, setName] = useState(() => data?.name ?? '');
 	const [aliases, setAliases] = useState(() => data?.aliases?.join(', ') ?? '');
 	const [emojiFile, setEmojiFile] = useState<Blob>();
+	const [emojiPreviewUrl, setEmojiPreviewUrl] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!emojiFile) {
+			setEmojiPreviewUrl(null);
+			return;
+		}
+
+		const previewUrl = URL.createObjectURL(emojiFile);
+		setEmojiPreviewUrl(previewUrl);
+
+		return () => {
+			URL.revokeObjectURL(previewUrl);
+		};
+	}, [emojiFile]);
+
 	const newEmojiPreview = useMemo(() => {
-		if (emojiFile) {
-			return URL.createObjectURL(emojiFile);
+		if (emojiPreviewUrl) {
+			return emojiPreviewUrl;
 		}
 
 		if (data) {
@@ -61,7 +77,7 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 		}
 
 		return null;
-	}, [absoluteUrl, data, emojiFile]);
+	}, [absoluteUrl, data, emojiPreviewUrl]);
 
 	useEffect(() => {
 		setName(previousName || '');
