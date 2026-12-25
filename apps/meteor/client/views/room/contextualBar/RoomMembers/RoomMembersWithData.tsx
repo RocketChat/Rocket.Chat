@@ -59,7 +59,7 @@ const RoomMembersWithData = ({ rid }: RoomMembersWithDataProps) => {
 
 	const debouncedText = useDebouncedValue(text, 800);
 
-	const { data, fetchNextPage, isPending, isSuccess, refetch, hasNextPage } = useMembersList(
+	const { data, fetchNextPage, isPending, isSuccess, error, refetch, hasNextPage } = useMembersList(
 		useMemo(() => ({ rid, type, limit: 20, debouncedText, roomType: room?.t as validRoomType }), [rid, type, debouncedText, room?.t]),
 	);
 
@@ -124,6 +124,7 @@ const RoomMembersWithData = ({ rid }: RoomMembersWithDataProps) => {
 			isDirect={isDirect}
 			isPending={isPending}
 			isSuccess={isSuccess}
+			error={error}
 			type={type}
 			text={text}
 			setText={handleTextChange}

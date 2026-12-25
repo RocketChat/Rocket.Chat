@@ -16,7 +16,7 @@ const RoomFilesWithData = () => {
 
 	const debouncedText = useDebouncedValue(text, 400);
 
-	const { isPending, isSuccess, data, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useFilesList({
+	const { isPending, error, isSuccess, data, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useFilesList({
 		rid: room._id,
 		type,
 		text: debouncedText,
@@ -38,6 +38,7 @@ const RoomFilesWithData = () => {
 		<RoomFiles
 			rid={room._id}
 			isPending={isPending}
+			error={error}
 			isSuccess={isSuccess}
 			type={type}
 			text={text}
