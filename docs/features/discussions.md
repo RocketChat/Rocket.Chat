@@ -29,7 +29,8 @@ When the workspace forces encryption on private rooms, an unencrypted `p` discus
 
 Creating a discussion posts a `discussion-created` system message, the **card**, whose `drid` is the new
 discussion. The card shows the discussion's name, its message count (`dcount`) and its last message time (`dlm`);
-messages saved in or deleted from the discussion update those fields (`propagateDiscussionMetadata.ts`).
+messages saved in or deleted from the discussion update those fields, and renaming the discussion renames its card
+(`propagateDiscussionMetadata.ts`).
 
 When the discussion is started from a message, the card carries a quote of that message, and the same quote is
 posted as the first message inside the discussion. In an encrypted parent the quote's text is replaced by
