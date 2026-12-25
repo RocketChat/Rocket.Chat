@@ -220,11 +220,12 @@ test.describe.serial('message-composer', () => {
 			await expect(poHomeChannel.audioRecorder).not.toBeVisible();
 		});
 
-		test('should attach file to the composer when clicking on "Finish recording"', async ({ page }) => {
+		test('should attach file to the composer when clicking on "Finish recording"', async () => {
 			await poHomeChannel.composer.btnAudioMessage.click();
 			await expect(poHomeChannel.audioRecorder).toBeVisible();
 
-			await page.waitForTimeout(1000);
+			const recordingTime = poHomeChannel.audioRecorder.getByText(/^\d{2}:\d{2}$/);
+			await expect(recordingTime).not.toHaveText('00:00');
 			await poHomeChannel.audioRecorder.getByRole('button', { name: 'Finish recording', exact: true }).click();
 			await expect(poHomeChannel.composer.getFileByName('Audio record.mp3')).toBeVisible();
 		});
