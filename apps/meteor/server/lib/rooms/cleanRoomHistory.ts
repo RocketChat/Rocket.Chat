@@ -1,5 +1,5 @@
 import { api } from '@rocket.chat/core-services';
-import type { IRoom, MessageAttachment } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, MessageAttachment } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 
@@ -51,19 +51,26 @@ type PruneScope = {
 	fromUsers: string[];
 };
 
+async function* findSelectedMessages(rid: IRoom['_id'], messageIds: IMessage['_id'][]) {
+	for (let i = 0; i < messageIds.length; i += FILE_CLEANUP_BATCH_SIZE) {
+		yield* Messages.findByRoomIdAndMessageIds(rid, messageIds.slice(i, i + FILE_CLEANUP_BATCH_SIZE), {
+			projection: { file: 1, files: 1, drid: 1 },
+		});
+	}
+}
+
 async function deleteDiscussionRooms({
 	rid,
 	excludePinned,
 	ts,
 	fromUsers,
-	limit,
-}: Omit<PruneScope, 'ignoreDiscussion'> & { limit: number }): Promise<void> {
-	const discussionsCursor = Messages.findDiscussionByRoomIdPinnedTimestampAndUsers(rid, excludePinned, ts, fromUsers, {
-		projection: { drid: 1 },
-		...(limit && { limit }),
-	});
+	selectedMessageIds,
+}: Omit<PruneScope, 'ignoreDiscussion'> & { selectedMessageIds?: IMessage['_id'][] }): Promise<void> {
+	const messages = selectedMessageIds
+		? findSelectedMessages(rid, selectedMessageIds)
+		: Messages.findDiscussionByRoomIdPinnedTimestampAndUsers(rid, excludePinned, ts, fromUsers, { projection: { drid: 1 } });
 
-	for await (const { drid } of discussionsCursor) {
+	for await (const { drid } of messages) {
 		if (!drid) {
 			continue;
 		}
@@ -100,25 +107,31 @@ async function removeMessagesInBatches({
 	ignoreDiscussion,
 	ts,
 	fromUsers,
-	limit,
 	ignoreThreads,
 	discussionOriginIds,
-}: PruneScope & { limit: number; ignoreThreads: boolean; discussionOriginIds: string[] }): Promise<number> {
-	let remaining = limit || Infinity;
+	selectedMessageIds,
+}: PruneScope & {
+	ignoreThreads: boolean;
+	discussionOriginIds: string[];
+	selectedMessageIds?: IMessage['_id'][];
+}): Promise<number> {
+	let processed = 0;
 	let count = 0;
 
 	try {
-		while (remaining > 0) {
-			const batch = await Messages.findByIdPinnedTimestampLimitAndUsers(
-				rid,
-				excludePinned,
-				ignoreDiscussion,
-				ts,
-				Math.min(FILE_CLEANUP_BATCH_SIZE, remaining),
-				fromUsers,
-				ignoreThreads,
-				discussionOriginIds,
-			);
+		while (true) {
+			const batch = selectedMessageIds
+				? selectedMessageIds.slice(processed, processed + FILE_CLEANUP_BATCH_SIZE)
+				: await Messages.findByIdPinnedTimestampLimitAndUsers(
+						rid,
+						excludePinned,
+						ignoreDiscussion,
+						ts,
+						FILE_CLEANUP_BATCH_SIZE,
+						fromUsers,
+						ignoreThreads,
+						discussionOriginIds,
+					);
 			if (!batch.length) {
 				break;
 			}
@@ -145,7 +158,7 @@ async function removeMessagesInBatches({
 			await ReadReceipts.removeByMessageIds(deletedIds);
 			await ReadReceiptsArchive.removeByMessageIds(deletedIds);
 
-			remaining -= batch.length;
+			processed += batch.length;
 			if (batch.length < FILE_CLEANUP_BATCH_SIZE) {
 				break;
 			}
@@ -204,19 +217,36 @@ export async function cleanRoomHistory({
 	const discussionOriginIds = ignoreDiscussion && ignoreDiscussionOrigin ? [...originIds] : [];
 	const prunedOriginIds = new Set<string>();
 
-	const cursor = Messages.findFilesByRoomIdPinnedTimestampAndUsers(
-		rid,
-		excludePinned,
-		ignoreDiscussion,
-		ts,
-		fromUsers,
-		ignoreThreads,
-		discussionOriginIds,
-		{
-			projection: { pinned: 1, file: 1, files: 1 },
-			limit,
-		},
-	);
+	// A limited prune must take files and discussions only from the messages it deletes
+	const selectedMessageIds =
+		limit && !filesOnly
+			? await Messages.findByIdPinnedTimestampLimitAndUsers(
+					rid,
+					excludePinned,
+					ignoreDiscussion,
+					ts,
+					limit,
+					fromUsers,
+					ignoreThreads,
+					discussionOriginIds,
+				)
+			: undefined;
+
+	const messages = selectedMessageIds
+		? findSelectedMessages(rid, selectedMessageIds)
+		: Messages.findFilesByRoomIdPinnedTimestampAndUsers(
+				rid,
+				excludePinned,
+				ignoreDiscussion,
+				ts,
+				fromUsers,
+				ignoreThreads,
+				discussionOriginIds,
+				{
+					projection: { pinned: 1, file: 1, files: 1 },
+					limit,
+				},
+			);
 
 	const targetMessageIdsForAttachmentRemoval = new Set<string>();
 	// Since we remove every file from the messages, we don't need to specify which fileId has been removed.
@@ -241,7 +271,11 @@ export async function cleanRoomHistory({
 		targetMessageIdsForAttachmentRemoval.clear();
 	}
 
-	for await (const document of cursor) {
+	for await (const document of messages) {
+		if (!document.file && !document.files) {
+			continue;
+		}
+
 		const uploadsStore = FileUpload.getStore('Uploads');
 
 		const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
@@ -274,7 +308,7 @@ export async function cleanRoomHistory({
 	}
 
 	if (!ignoreDiscussion) {
-		await deleteDiscussionRooms({ rid, excludePinned, ts, fromUsers, limit });
+		await deleteDiscussionRooms({ rid, excludePinned, ts, fromUsers, selectedMessageIds });
 	}
 
 	if (!ignoreThreads) {
@@ -287,8 +321,8 @@ export async function cleanRoomHistory({
 		ignoreDiscussion,
 		ts,
 		fromUsers,
-		limit,
 		ignoreThreads,
 		discussionOriginIds,
+		selectedMessageIds,
 	});
 }
