@@ -21,7 +21,7 @@ import {
 import { useSetModal, useAbsoluteUrl, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
-import { useCallback, useId, useState, useMemo, useEffect } from 'react';
+import { useCallback, useId, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EmojiPreview from './layout/EmojiPreview';
@@ -51,9 +51,25 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 	const [name, setName] = useState(() => data?.name ?? '');
 	const [aliases, setAliases] = useState(() => data?.aliases?.join(', ') ?? '');
 	const [emojiFile, setEmojiFile] = useState<Blob>();
+	const [emojiPreviewUrl, setEmojiPreviewUrl] = useState<string | null>(null);
+
+	useLayoutEffect(() => {
+		if (!emojiFile) {
+			setEmojiPreviewUrl(null);
+			return;
+		}
+
+		const previewUrl = URL.createObjectURL(emojiFile);
+		setEmojiPreviewUrl(previewUrl);
+
+		return () => {
+			URL.revokeObjectURL(previewUrl);
+		};
+	}, [emojiFile]);
+
 	const newEmojiPreview = useMemo(() => {
-		if (emojiFile) {
-			return URL.createObjectURL(emojiFile);
+		if (emojiPreviewUrl) {
+			return emojiPreviewUrl;
 		}
 
 		if (data) {
@@ -61,7 +77,7 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 		}
 
 		return null;
-	}, [absoluteUrl, data, emojiFile]);
+	}, [absoluteUrl, data, emojiPreviewUrl]);
 
 	useEffect(() => {
 		setName(previousName || '');

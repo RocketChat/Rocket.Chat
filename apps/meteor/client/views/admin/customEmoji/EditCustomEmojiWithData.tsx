@@ -41,7 +41,7 @@ const EditCustomEmojiWithData = ({ _id, onChange, close, ...props }: EditCustomE
 		refetch?.();
 	};
 
-	return <EditCustomEmoji data={data.emojis.update[0]} close={close} onChange={handleChange} {...props} />;
+	return <EditCustomEmoji key={_id} data={data.emojis.update[0]} close={close} onChange={handleChange} {...props} />;
 };
 
 export default EditCustomEmojiWithData;
