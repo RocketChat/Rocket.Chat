@@ -22,7 +22,7 @@ export const useReportUser = (user: Pick<IUser, '_id' | 'username' | 'name'>): U
 		mutationKey: ['reportUser', uid],
 
 		mutationFn: async (description: string) => {
-			reportUser({ description, userId: uid });
+			await reportUser({ description, userId: uid });
 		},
 
 		onSuccess: () => dispatchToastMessage({ type: 'success', message: t('Report_has_been_sent') }),
