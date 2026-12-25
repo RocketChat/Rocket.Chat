@@ -229,6 +229,31 @@ describe('cleanRoomHistory', () => {
 			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
 		});
 
+		it('keeps the files and discussions of messages whose author was renamed after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(
+					messages
+						.filter(({ _id }) => messageIds.includes(_id))
+						.map((message) => ({ ...message, u: { username: message._id === 'pruned-card' ? 'renamed' : 'author' } })),
+				),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false, fromUsers: ['author'] });
+
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.called).to.be.false;
+		});
+
+		it('keeps the files of messages that became a discussion card after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, drid: 'discussion' }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3 });
+
+			expect(deleteUploadMock.called).to.be.false;
+		});
+
 		it('applies the limit to the messages with files when only files are pruned', async () => {
 			await cleanRoomHistory({ rid: 'rid', limit: 3, filesOnly: true });
 

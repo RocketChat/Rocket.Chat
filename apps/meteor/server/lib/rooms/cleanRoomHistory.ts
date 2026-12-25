@@ -54,19 +54,30 @@ type PruneScope = {
 async function* findSelectedMessages(
 	rid: IRoom['_id'],
 	messageIds: IMessage['_id'][],
-	{ excludePinned, ignoreThreads }: { excludePinned: boolean; ignoreThreads: boolean },
+	{
+		excludePinned,
+		ignoreDiscussion,
+		fromUsers,
+		ignoreThreads,
+	}: Pick<PruneScope, 'excludePinned' | 'ignoreDiscussion' | 'fromUsers'> & { ignoreThreads: boolean },
 ) {
 	for (let i = 0; i < messageIds.length; i += FILE_CLEANUP_BATCH_SIZE) {
 		const messages = Messages.findByRoomIdAndMessageIds(rid, messageIds.slice(i, i + FILE_CLEANUP_BATCH_SIZE), {
-			projection: { pinned: 1, tmid: 1, tcount: 1, file: 1, files: 1, drid: 1 },
+			projection: { 'pinned': 1, 'tmid': 1, 'tcount': 1, 'file': 1, 'files': 1, 'drid': 1, 'u.username': 1 },
 		});
 
 		for await (const message of messages) {
-			// A message pinned or replied to in a thread after the selection is kept, and so are its files and discussion
+			// A message that stopped matching the prune after the selection is kept, and so are its files and discussion
 			if (excludePinned && message.pinned) {
 				continue;
 			}
 			if (ignoreThreads && (message.tmid !== undefined || message.tcount !== undefined)) {
+				continue;
+			}
+			if (ignoreDiscussion && message.drid !== undefined) {
+				continue;
+			}
+			if (fromUsers.length && !fromUsers.includes(message.u.username)) {
 				continue;
 			}
 			yield message;
@@ -77,13 +88,14 @@ async function* findSelectedMessages(
 async function deleteDiscussionRooms({
 	rid,
 	excludePinned,
+	ignoreDiscussion,
 	ts,
 	fromUsers,
 	ignoreThreads,
 	selectedMessageIds,
-}: Omit<PruneScope, 'ignoreDiscussion'> & { ignoreThreads: boolean; selectedMessageIds?: IMessage['_id'][] }): Promise<void> {
+}: PruneScope & { ignoreThreads: boolean; selectedMessageIds?: IMessage['_id'][] }): Promise<void> {
 	const messages = selectedMessageIds
-		? findSelectedMessages(rid, selectedMessageIds, { excludePinned, ignoreThreads })
+		? findSelectedMessages(rid, selectedMessageIds, { excludePinned, ignoreDiscussion, fromUsers, ignoreThreads })
 		: Messages.findDiscussionByRoomIdPinnedTimestampAndUsers(rid, excludePinned, ts, fromUsers, { projection: { drid: 1 } });
 
 	for await (const { drid } of messages) {
@@ -249,7 +261,7 @@ export async function cleanRoomHistory({
 			: undefined;
 
 	const messages = selectedMessageIds
-		? findSelectedMessages(rid, selectedMessageIds, { excludePinned, ignoreThreads })
+		? findSelectedMessages(rid, selectedMessageIds, { excludePinned, ignoreDiscussion, fromUsers, ignoreThreads })
 		: Messages.findFilesByRoomIdPinnedTimestampAndUsers(
 				rid,
 				excludePinned,
@@ -324,7 +336,7 @@ export async function cleanRoomHistory({
 	}
 
 	if (!ignoreDiscussion) {
-		await deleteDiscussionRooms({ rid, excludePinned, ts, fromUsers, ignoreThreads, selectedMessageIds });
+		await deleteDiscussionRooms({ rid, excludePinned, ignoreDiscussion, ts, fromUsers, ignoreThreads, selectedMessageIds });
 	}
 
 	if (!ignoreThreads) {
