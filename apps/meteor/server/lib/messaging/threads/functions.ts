@@ -1,6 +1,6 @@
-import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
-import { Messages, Subscriptions, NotificationQueue } from '@rocket.chat/models';
+import { Messages, Rooms, Subscriptions, NotificationQueue } from '@rocket.chat/models';
 
 import { getMentions, getUserIdsFromHighlights } from '../../../hooks/messages/notifyUsersOnMessage';
 import { callbacks } from '../../callbacks';
@@ -77,14 +77,21 @@ export async function unfollow({ tmid, rid, uid }: { tmid: string; rid: string; 
 	await Messages.removeThreadFollowerByThreadId(tmid, uid);
 }
 
+const hasUnreadRoomMessage = async (rid: IRoom['_id'], { ls, ts }: Pick<ISubscription, 'ls' | 'ts'>): Promise<boolean> => {
+	const room = await Rooms.findOneById<Pick<IRoom, '_id' | 'lastMessage'>>(rid, { projection: { lastMessage: 1 } });
+
+	return !!room?.lastMessage && room.lastMessage.ts > (ls || ts);
+};
+
 export const readThread = async ({ user, room, tmid }: { user: IUser; room: IRoom; tmid: string }) => {
-	const sub = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { tunread: 1 } });
+	const sub = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { tunread: 1, ls: 1, ts: 1 } });
 	if (!sub) {
 		return;
 	}
 
-	// if the thread being marked as read is the last one unread also clear the unread subscription flag
-	const clearAlert = sub.tunread && sub.tunread?.length <= 1 && sub.tunread.includes(tmid);
+	const isLastUnreadThread = !!sub.tunread && sub.tunread.length <= 1 && sub.tunread.includes(tmid);
+	// the alert flag is shared by threads and room messages, so it stays while either is unread
+	const clearAlert = isLastUnreadThread && !(await hasUnreadRoomMessage(room._id, sub));
 
 	const removeUnreadThreadResponse = await Subscriptions.removeUnreadThreadByRoomIdAndUserId(room._id, user._id, tmid, clearAlert);
 	if (removeUnreadThreadResponse.modifiedCount) {

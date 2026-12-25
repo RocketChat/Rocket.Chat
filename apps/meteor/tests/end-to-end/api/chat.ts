@@ -5307,6 +5307,68 @@ describe('Threads', () => {
 			const subscription = await getSubscriptionByRoomId(testChannel._id);
 			expect(subscription.tunread ?? []).to.not.include(parentMessage._id);
 		});
+
+		describe('room unread mark', () => {
+			let channel: IRoom;
+			let follower: TestUser<IUser>;
+			let followerCredentials: Credentials;
+			let thread: IMessage;
+
+			before(async () => {
+				follower = await createUser();
+				followerCredentials = await login(follower.username, password);
+				channel = (
+					await createRoom({
+						type: 'c',
+						name: `channel.test.readThread.alert.${Date.now()}`,
+						members: [follower.username, replier.username],
+					})
+				).body.channel;
+			});
+
+			beforeEach(async () => {
+				thread = (await sendSimpleMessage({ roomId: channel._id, userCredentials: followerCredentials })).body.message;
+				await request.post(api('subscriptions.read')).set(followerCredentials).send({ rid: channel._id, readThreads: true }).expect(200);
+			});
+
+			after(() => Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(follower)]));
+
+			const replyToThread = async () => {
+				await sendSimpleMessage({
+					roomId: channel._id,
+					text: 'Thread reply',
+					tmid: thread._id,
+					userCredentials: replierCredentials,
+				}).expect(200);
+
+				await retry('follower has the thread as unread', async () => {
+					const subscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
+					expect(subscription.tunread).to.include(thread._id);
+					expect(subscription.alert).to.be.true;
+				});
+			};
+
+			it('should keep the room unread while a room message is still unread', async () => {
+				await sendSimpleMessage({ roomId: channel._id, text: 'Room message', userCredentials: replierCredentials }).expect(200);
+				await replyToThread();
+
+				await request.post(api('chat.readThread')).set(followerCredentials).send({ tmid: thread._id }).expect(200);
+
+				const subscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
+				expect(subscription.tunread ?? []).to.not.include(thread._id);
+				expect(subscription.alert).to.be.true;
+			});
+
+			it('should mark the room as read when only the thread was unread', async () => {
+				await replyToThread();
+
+				await request.post(api('chat.readThread')).set(followerCredentials).send({ tmid: thread._id }).expect(200);
+
+				const subscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
+				expect(subscription.tunread ?? []).to.not.include(thread._id);
+				expect(subscription.alert).to.be.false;
+			});
+		});
 	});
 
 	describe('a reply also sent to the channel', () => {
