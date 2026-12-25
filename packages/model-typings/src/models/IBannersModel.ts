@@ -19,4 +19,10 @@ export interface IBannersModel extends IBaseModel<IBanner> {
 	createOrUpdate(banner: Optional<IBanner, '_updatedAt'>): Promise<UpdateResult>;
 
 	findByIds(bannerIds: string[]): FindCursor<IBanner>;
+
+	findByCreatorExpiredBefore<T extends Document = IBanner, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		createdBy: Extract<IBanner['createdBy'], string>,
+		date: Date,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 }

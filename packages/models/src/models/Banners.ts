@@ -80,4 +80,12 @@ export class BannersRaw extends BaseRaw<IBanner> implements IBannersModel {
 	findByIds(bannerIds: string[]): FindCursor<IBanner> {
 		return this.find({ _id: { $in: bannerIds } });
 	}
+
+	findByCreatorExpiredBefore<T extends Document = IBanner, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		createdBy: Extract<IBanner['createdBy'], string>,
+		date: Date,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ createdBy, expireAt: { $lt: date } }, options);
+	}
 }

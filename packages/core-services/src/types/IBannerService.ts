@@ -8,4 +8,6 @@ export interface IBannerService {
 	getById(bannerId: string): Promise<null | IBanner>;
 	disable(bannerId: string): Promise<boolean>;
 	enable(bannerId: string, doc?: Partial<Omit<IBanner, '_id'>>): Promise<boolean>;
+	/** Deletes the banners `createdBy` created that expired before `date`, along with their dismissals */
+	removeExpired(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<void>;
 }

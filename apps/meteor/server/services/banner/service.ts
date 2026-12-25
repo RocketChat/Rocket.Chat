@@ -165,6 +165,20 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		return true;
 	}
 
+	async removeExpired(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<void> {
+		const bannerIds = await Banners.findByCreatorExpiredBefore(createdBy, date, { projection: { _id: 1 } })
+			.map(({ _id }) => _id)
+			.toArray();
+
+		if (!bannerIds.length) {
+			return;
+		}
+
+		// dismissals first, so a failure in between never leaves dismissals of a deleted banner behind
+		await BannersDismiss.removeByBannerIds(bannerIds);
+		await Banners.removeByIds(bannerIds);
+	}
+
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {
 		const result = await Banners.findOneById(bannerId);
 

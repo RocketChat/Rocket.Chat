@@ -32,11 +32,19 @@ class BannerModel extends BaseRaw<any> {
 	disable(): Promise<any> {
 		return Promise.resolve({});
 	}
+
+	findByCreatorExpiredBefore(): FindCursor<Pick<IBanner, '_id'>> {
+		return {} as unknown as FindCursor<Pick<IBanner, '_id'>>;
+	}
 }
 
 class BannerDismissModel extends BaseRaw<any> {
 	findByUserIdAndBannerId(): FindCursor<Pick<IBannerDismiss, 'bannerId'>> {
 		return {} as unknown as FindCursor<Pick<IBannerDismiss, 'bannerId'>>;
+	}
+
+	removeByBannerIds(): Promise<any> {
+		return Promise.resolve({});
 	}
 }
 
@@ -49,6 +57,7 @@ class UserModel extends BaseRaw<any> {
 function findCursorFactory<T>(items: T[]): FindCursor<T> {
 	return {
 		toArray: () => Promise.resolve(items),
+		map: <U>(fn: (item: T) => U) => findCursorFactory(items.map(fn)),
 	} as unknown as FindCursor<T>;
 }
 
@@ -300,6 +309,37 @@ describe('Banners service', () => {
 
 			expect(result).to.be.false;
 			expect(broadcast.callCount).to.be.equal(0);
+		});
+	});
+
+	describe('removeExpired', () => {
+		it('should delete the expired banners and their dismissals, dismissals first', async () => {
+			const date = new Date();
+			const findExpired = sinon.replace(
+				bannersModel,
+				'findByCreatorExpiredBefore',
+				sinon.fake.returns(findCursorFactory<Pick<IBanner, '_id'>>([{ _id: 'expired-1' }, { _id: 'expired-2' }])),
+			);
+			const removeDismissals = sinon.replace(bannerDismissModel, 'removeByBannerIds', sinon.fake.resolves({ deletedCount: 3 }));
+			const removeBanners = sinon.replace(bannersModel, 'removeByIds', sinon.fake.resolves({ deletedCount: 2 }));
+
+			await new BannerService().removeExpired('cloud', date);
+
+			expect(findExpired.calledOnceWith('cloud', date)).to.be.true;
+			expect(removeDismissals.calledOnceWith(['expired-1', 'expired-2'])).to.be.true;
+			expect(removeBanners.calledOnceWith(['expired-1', 'expired-2'])).to.be.true;
+			expect(removeDismissals.calledBefore(removeBanners)).to.be.true;
+		});
+
+		it('should delete nothing when no banner expired', async () => {
+			sinon.replace(bannersModel, 'findByCreatorExpiredBefore', sinon.fake.returns(findCursorFactory<Pick<IBanner, '_id'>>([])));
+			const removeDismissals = sinon.replace(bannerDismissModel, 'removeByBannerIds', sinon.fake.resolves({ deletedCount: 0 }));
+			const removeBanners = sinon.replace(bannersModel, 'removeByIds', sinon.fake.resolves({ deletedCount: 0 }));
+
+			await new BannerService().removeExpired('cloud', new Date());
+
+			expect(removeDismissals.callCount).to.be.equal(0);
+			expect(removeBanners.callCount).to.be.equal(0);
 		});
 	});
 });
