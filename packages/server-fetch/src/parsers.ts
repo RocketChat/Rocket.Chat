@@ -41,7 +41,7 @@ export function parseRequestOptions(options?: ExtendedFetchOptions): OriginalFet
 		return {};
 	}
 
-	const contentTypeHeader = new Headers(options.headers).get('content-type');
+	const contentTypeHeader = new Headers(options.headers).get('content-type')?.split(';')[0]?.trim();
 
 	return getParser(contentTypeHeader?.toLowerCase())(options);
 }

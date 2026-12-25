@@ -5,6 +5,9 @@ import { parseRequestOptions } from '../src/parsers';
 describe('parseRequestOptions', () => {
 	it.each([
 		['standard header', { 'Content-Type': 'application/x-www-form-urlencoded' }],
+		['header with charset', { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }],
+		['uppercase media type with charset', { 'Content-Type': 'APPLICATION/X-WWW-FORM-URLENCODED; charset=UTF-8' }],
+		['media type with whitespace', { 'Content-Type': 'application/x-www-form-urlencoded ; charset=UTF-8' }],
 		['lowercase header', { 'content-type': 'application/x-www-form-urlencoded' }],
 		['uppercase header', { 'CONTENT-TYPE': 'application/x-www-form-urlencoded' }],
 		['Headers instance', new Headers({ 'Content-Type': 'application/x-www-form-urlencoded' })],
