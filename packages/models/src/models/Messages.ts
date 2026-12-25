@@ -38,6 +38,10 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		super(db, 'message', trash);
 	}
 
+	/**
+	 * Define message indexes, including room/update-time ordering for streaming sync
+	 * pages without a blocking sort when a timestamp group exceeds the page target.
+	 */
 	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { rid: 1, ts: 1, _updatedAt: 1 } },
