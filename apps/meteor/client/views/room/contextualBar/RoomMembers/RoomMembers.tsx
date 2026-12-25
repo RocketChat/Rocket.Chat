@@ -26,6 +26,7 @@ import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../compon
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
 import ListViewport from '../../../../components/ListViewport';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import { getErrorMessage } from '../../../../lib/errorHandling';
 import type { RoomMember } from '../../../hooks/useMembersList';
 import { MembersListGroupHeader } from './MembersListGroupHeader';
 import RoomMembersListWrapper from './RoomMembersListWrapper';
@@ -43,7 +44,7 @@ export type RoomMembersProps = {
 	setType: (type: 'online' | 'all') => void;
 	members: RoomMember[];
 	total: number;
-	error?: Error;
+	error?: Error | null;
 	onClickClose: () => void;
 	onClickView: (e: MouseEvent<HTMLElement>) => void;
 	onClickAdd?: () => void;
@@ -180,7 +181,7 @@ const RoomMembers = ({
 						icon='circle-exclamation'
 						iconVariation='danger'
 						title={t('Something_went_wrong')}
-						subtitle={error.message}
+						subtitle={getErrorMessage(error, t('Something_went_wrong'))}
 					/>
 				)}
 				{isSuccess && (
