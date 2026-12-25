@@ -67,6 +67,89 @@ describe('[EmojiCustom]', () => {
 			expect(res.body).to.have.property('success', false);
 			expect(res.body.errorType).to.be.equal('invalid-field');
 		});
+		it('should ignore caller-supplied "_id" and create a new emoji without overwriting an existing one', async () => {
+			const ts = Date.now();
+			const existingName = `create-existing-${ts}`;
+			const newName = `create-new-${ts}`;
+
+			await request.post(api('emoji-custom.create')).set(credentials).attach('emoji', imgURL).field({ name: existingName }).expect(200);
+
+			const existingRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: existingName }).expect(200);
+			const existingEmoji: IEmojiCustom = existingRes.body.emojis[0];
+			let createdEmoji: IEmojiCustom | undefined;
+
+			try {
+				await request
+					.post(api('emoji-custom.create'))
+					.set(credentials)
+					.attach('emoji', imgURL)
+					.field({
+						_id: existingEmoji._id,
+						name: newName,
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				const stillExistingRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: existingName }).expect(200);
+				expect(stillExistingRes.body.emojis).to.have.lengthOf(1);
+				expect(stillExistingRes.body.emojis[0]._id).to.be.equal(existingEmoji._id);
+
+				const newRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: newName }).expect(200);
+				expect(newRes.body.emojis).to.have.lengthOf(1);
+				createdEmoji = newRes.body.emojis[0];
+				assert.isDefined(createdEmoji);
+				expect(createdEmoji._id).to.not.be.equal(existingEmoji._id);
+			} finally {
+				await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: existingEmoji._id }).expect(200);
+				if (createdEmoji && createdEmoji._id !== existingEmoji._id) {
+					await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: createdEmoji._id }).expect(200);
+				}
+			}
+		});
+		it('should ignore caller-supplied "previousName", "previousExtension", and nonexistent "_id"', async () => {
+			const ts = Date.now();
+			const targetName = `create-target-${ts}`;
+			const createdName = `create-fresh-${ts}`;
+			const fakeId = `nonexistent-${ts}`;
+
+			await request.post(api('emoji-custom.create')).set(credentials).attach('emoji', imgURL).field({ name: targetName }).expect(200);
+
+			const targetRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: targetName }).expect(200);
+			const targetEmoji: IEmojiCustom = targetRes.body.emojis[0];
+			let createdEmoji: IEmojiCustom | undefined;
+
+			try {
+				const beforeImg = await request.get(`/emoji-custom/${targetName}.${targetEmoji.extension}`).set(credentials).expect(200);
+				expect(beforeImg.headers).to.have.property('content-type', 'image/png');
+
+				await request
+					.post(api('emoji-custom.create'))
+					.set(credentials)
+					.attach('emoji', imgURL)
+					.field({
+						_id: fakeId,
+						name: createdName,
+						previousName: targetName,
+						previousExtension: targetEmoji.extension,
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				const createdRes = await request.get(api('emoji-custom.all')).set(credentials).query({ name: createdName }).expect(200);
+				expect(createdRes.body.emojis).to.have.lengthOf(1);
+				createdEmoji = createdRes.body.emojis[0];
+				assert.isDefined(createdEmoji);
+				expect(createdEmoji._id).to.not.be.equal(fakeId);
+
+				const afterImg = await request.get(`/emoji-custom/${targetName}.${targetEmoji.extension}`).set(credentials).expect(200);
+				expect(afterImg.headers).to.have.property('content-type', 'image/png');
+			} finally {
+				await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: targetEmoji._id }).expect(200);
+				if (createdEmoji) {
+					await request.post(api('emoji-custom.delete')).set(credentials).send({ emojiId: createdEmoji._id }).expect(200);
+				}
+			}
+		});
 	});
 
 	let createdCustomEmoji: IEmojiCustom;
