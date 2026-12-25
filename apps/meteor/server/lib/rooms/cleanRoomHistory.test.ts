@@ -206,6 +206,29 @@ describe('cleanRoomHistory', () => {
 			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
 		});
 
+		it('keeps the files and discussions of messages that got a thread reply after they were selected', async () => {
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, tcount: 1 }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false });
+
+			expect(deleteUploadMock.called).to.be.false;
+			expect(deleteRoomMock.called).to.be.false;
+		});
+
+		it('still prunes messages with thread replies when threads are not ignored', async () => {
+			modelsMock.Messages.findThreadsByRoomIdPinnedTimestampAndUsers.returns(cursorOf([]));
+			modelsMock.Messages.findByRoomIdAndMessageIds.callsFake((_rid: string, messageIds: string[]) =>
+				cursorOf(messages.filter(({ _id }) => messageIds.includes(_id)).map((message) => ({ ...message, tcount: 1 }))),
+			);
+
+			await cleanRoomHistory({ rid: 'rid', limit: 3, ignoreDiscussion: false, ignoreThreads: false });
+
+			expect(deleteUploadMock.args).to.deep.equal([['pruned-upload']]);
+			expect(deleteRoomMock.args).to.deep.equal([['pruned-discussion']]);
+		});
+
 		it('applies the limit to the messages with files when only files are pruned', async () => {
 			await cleanRoomHistory({ rid: 'rid', limit: 3, filesOnly: true });
 
