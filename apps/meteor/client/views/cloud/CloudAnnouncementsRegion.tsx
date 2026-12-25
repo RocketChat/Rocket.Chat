@@ -3,6 +3,7 @@ import { useEndpoint, useStream, useUserId } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import CloudAnnouncementHandler from './CloudAnnouncementHandler';
 
 const CloudAnnouncementsRegion = () => {
@@ -28,21 +29,21 @@ const CloudAnnouncementsRegion = () => {
 			return;
 		}
 
-		const unsubscribeFromBannerChanged = subscribeToNotifyLoggedIn('banner-changed', async () => {
+		// A workspace sync can change hundreds of banners at once, so the whole burst is refetched once
+		const invalidate = withDebouncing({ wait: 1000 })(() => {
 			queryClient.invalidateQueries({
 				queryKey: ['cloud', 'announcements'],
 			});
 		});
 
-		const unsubscribeBanners = subscribeToNotifyUser(`${uid}/banners`, async () => {
-			queryClient.invalidateQueries({
-				queryKey: ['cloud', 'announcements'],
-			});
-		});
+		const unsubscribeFromBannerChanged = subscribeToNotifyLoggedIn('banner-changed', () => invalidate());
+
+		const unsubscribeBanners = subscribeToNotifyUser(`${uid}/banners`, () => invalidate());
 
 		return () => {
 			unsubscribeFromBannerChanged();
 			unsubscribeBanners();
+			invalidate.cancel();
 		};
 	}, [subscribeToNotifyLoggedIn, uid, subscribeToNotifyUser, queryClient]);
 
