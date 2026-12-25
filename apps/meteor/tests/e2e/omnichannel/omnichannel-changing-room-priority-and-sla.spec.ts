@@ -77,7 +77,6 @@ test.describe.serial('omnichannel-changing-room-priority-and-sla', () => {
 			const status = (await api.post(`/livechat/room/${getRoomId(agent.page)}/priority`, { priorityId: priority._id })).status();
 			await expect(status).toBe(200);
 
-			await agent.page.waitForTimeout(1000);
 		});
 
 		await expect(agent.poHomeChannel.content.lastSystemMessageBody).toHaveText(
@@ -92,7 +91,6 @@ test.describe.serial('omnichannel-changing-room-priority-and-sla', () => {
 			const status = (await api.put(`/livechat/inquiry.setSLA`, { sla: sla.name, roomId: getRoomId(agent.page) })).status();
 			expect(status).toBe(200);
 			await agent.page.waitForTimeout(1000);
-		});
 
 		await expect(agent.poHomeChannel.content.lastSystemMessageBody).toHaveText(
 			`SLA policy changed: ${ADMIN_CREDENTIALS.username} changed the SLA policy to ${sla.name}`,

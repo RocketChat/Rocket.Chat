@@ -61,9 +61,8 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 
 		// Exported PDF can be downloaded from rocket.cat room
 		await test.step('Expect to have exported PDF in rocket.cat', async () => {
-			await page.waitForTimeout(3000);
 			await agent.poHomeChannel.navbar.openChat('rocket.cat');
-			await expect(agent.poHomeChannel.content.lastUserMessage.getByText('PDF transcript successfully generated')).toBeVisible();
+			await expect(agent.poHomeChannel.content.lastUserMessage.getByText('PDF transcript successfully generated')).toBeVisible({ timeout: 15_000 });
 			await expect(agent.poHomeChannel.content.lastUserMessage.getByRole('link', { name: 'Transcript' })).toBeVisible();
 		});
 
@@ -72,7 +71,7 @@ test.describe('omnichannel- export chat transcript as PDF', () => {
 			await agent.poHomeChannel.navbar.btnContactCenter.click();
 			await agent.poHomeChannel.transcript.contactCenterChats.click();
 			await agent.poHomeChannel.transcript.contactCenterSearch.type(newVisitor.name);
-			await page.waitForTimeout(3000);
+			await expect(agent.poHomeChannel.transcript.firstRow).toContainText(newVisitor.name);
 			await agent.poHomeChannel.transcript.firstRow.click();
 			await agent.poHomeChannel.transcript.btnOpenChat.click();
 			await agent.poHomeChannel.content.btnSendTranscript.click();
