@@ -56,6 +56,20 @@ describe('AppPersistenceBridge.updateByAssociations', () => {
 		expect(await stored()).to.deep.equal([{ appId: 'app-id', associations: [room, user], data: { v: 2 } }]);
 	});
 
+	[false, true].forEach((upsert) => {
+		it(`updates the record with the same order when the associations are stored in both orders (upsert: ${upsert})`, async () => {
+			await bridge.createWithAssociations({ v: 'old' }, [room, user], 'app-id');
+			await bridge.createWithAssociations({ v: 'current' }, [user, room], 'app-id');
+
+			await bridge.updateByAssociations([user, room], { v: 'new' }, upsert, 'app-id');
+
+			expect(await stored()).to.have.deep.members([
+				{ appId: 'app-id', associations: [room, user], data: { v: 'old' } },
+				{ appId: 'app-id', associations: [user, room], data: { v: 'new' } },
+			]);
+		});
+	});
+
 	[
 		['only some of the associations of the record', [room]],
 		['more associations than the record has', [room, user, { model: 'misc', id: 'misc-id' }]],

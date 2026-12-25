@@ -24,7 +24,18 @@ export class AppsPersistenceModel extends BaseRaw<any> implements IAppsPersisten
 		return this.deleteManyPermanently(query);
 	}
 
-	updateDataByAppIdAndAssociations(appId: string, associations: object[], data: object, options?: UpdateOptions): Promise<UpdateResult> {
+	async updateDataByAppIdAndAssociations(
+		appId: string,
+		associations: object[],
+		data: object,
+		options?: UpdateOptions,
+	): Promise<UpdateResult> {
+		// Apps may have stored the same associations in more than one order, so the record with the given order takes precedence
+		const sameOrder = await this.updateOne({ appId, associations }, { $set: { data } }, { ...options, upsert: false });
+		if (sameOrder.matchedCount) {
+			return sameOrder;
+		}
+
 		const hasAllAndNoOther = {
 			// MongoDB rejects upserts that filter by `$all` with more than one plain value
 			$all: associations.map((association) => ({ $elemMatch: { $eq: association } })),
