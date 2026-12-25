@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { memo, useSyncExternalStore } from 'react';
 
 import SidebarItemsAssembler from '../../../components/Sidebar/SidebarItemsAssembler';
@@ -11,11 +10,7 @@ export type AdminSidebarPagesProps = {
 const AdminSidebarPages = ({ currentPath }: AdminSidebarPagesProps) => {
 	const items = useSyncExternalStore(subscribeToAdminSidebarItems, getAdminSidebarItems);
 
-	return (
-		<Box display='flex' flexDirection='column' flexShrink={0} paddingBlock={8}>
-			<SidebarItemsAssembler items={items} currentPath={currentPath} />
-		</Box>
-	);
+	return <SidebarItemsAssembler items={items} currentPath={currentPath} />;
 };
 
 export default memo(AdminSidebarPages);

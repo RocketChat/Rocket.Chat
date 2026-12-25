@@ -8,9 +8,9 @@ import { Logger } from '@rocket.chat/logger';
 import type { ServerMediaSignal } from '@rocket.chat/media-signaling';
 import { parse } from '@rocket.chat/message-parser';
 
+import type { NotificationsModule } from './notifications.module';
 import { statusVisibilityGate } from './StatusVisibilityGate';
 import { refreshVisibility } from './StreamPresence';
-import type { NotificationsModule } from './notifications.module';
 
 /** Synchronous view of setting values; `undefined` when the host has no value cached. */
 export type SettingsReader = {
@@ -186,6 +186,10 @@ export class ListenersModule {
 
 		service.onEvent('video-conference.updated', ({ callId }) => {
 			notifications.notifyVideoConferenceUpdatedInThisInstance(callId);
+		});
+
+		service.onEvent('video-conference.reaction', ({ callId, ...reaction }) => {
+			notifications.notifyVideoConferenceReactionInThisInstance(callId, reaction);
 		});
 
 		service.onEvent('presence.status', ({ user }) => {

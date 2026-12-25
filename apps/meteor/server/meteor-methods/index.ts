@@ -1,5 +1,4 @@
 import '../../imports/personal-access-tokens/server/api/methods';
-
 import './auth/addOAuthService';
 import './auth/addUserToRole';
 import './auth/checkRegistrationSecretURL';
@@ -67,7 +66,6 @@ import './rooms/unarchiveRoom';
 import './rooms/unmuteUserInRoom';
 import './settings/sendSMTPTestEmail';
 import './users/deleteCustomUserStatus';
-import './users/deleteUser';
 import './users/deleteUserOwnAccount';
 import './users/ignoreUser';
 import './users/insertOrUpdateUserStatus';
@@ -78,5 +76,3 @@ import './users/saveUserPreferences';
 import './users/saveUserProfile';
 import './users/setEmail';
 import './users/setUserActiveStatus';
-import './users/setUserStatus';
-import './users/userPresence';

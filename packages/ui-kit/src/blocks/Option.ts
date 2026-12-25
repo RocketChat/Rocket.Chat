@@ -1,9 +1,13 @@
-import type { TextObject } from './TextObject.js';
-import type { PlainText } from './text/PlainText.js';
+import * as z from 'zod';
 
-export type Option = {
-	text: TextObject;
-	value: string;
-	description?: PlainText;
-	url?: string;
-};
+import { PlainTextSchema } from './text/PlainText.js';
+import { TextObjectSchema } from './TextObject.js';
+
+export const OptionSchema = z.object({
+	text: TextObjectSchema,
+	value: z.string(),
+	description: PlainTextSchema.optional(),
+	url: z.string().optional(),
+});
+
+export type Option = z.infer<typeof OptionSchema>;

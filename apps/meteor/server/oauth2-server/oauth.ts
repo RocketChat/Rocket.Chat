@@ -1,5 +1,5 @@
 import OAuthServer, { OAuthError, UnauthorizedRequestError } from '@node-oauth/oauth2-server';
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { OAuthApps, Users } from '@rocket.chat/models';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
@@ -166,6 +166,10 @@ export class OAuth2Server {
 
 			if (req.body.access_token == null) {
 				return res.status(401).send('No token');
+			}
+
+			if (typeof req.body.access_token !== 'string') {
+				return res.status(401).send('Invalid token');
 			}
 
 			const user = await Users.findOne(

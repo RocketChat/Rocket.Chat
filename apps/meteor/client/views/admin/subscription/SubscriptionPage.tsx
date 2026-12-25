@@ -8,16 +8,13 @@ import {
 	useInvalidateLicense,
 	useLicenseWithCloudAnnouncement,
 	useIsEnterprise,
+	useShortcut,
 } from '@rocket.chat/ui-client';
 import { useSearchParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { t } from 'i18next';
 import { memo, useCallback, useEffect } from 'react';
-import tinykeys from 'tinykeys';
 
-import { SubscriptionCalloutLimits } from './SubscriptionCalloutLimits';
-import SubscriptionPageSkeleton from './SubscriptionPageSkeleton';
-import UpgradeButton from './components/UpgradeButton';
-import UpgradeToGetMore from './components/UpgradeToGetMore';
+import { useRegistrationStatus } from '../../../hooks/useRegistrationStatus';
 import ActiveSessionsCard from './components/cards/ActiveSessionsCard';
 import ActiveSessionsPeakCard from './components/cards/ActiveSessionsPeakCard';
 import AppsUsageCard from './components/cards/AppsUsageCard';
@@ -27,24 +24,24 @@ import FeaturesCard from './components/cards/FeaturesCard';
 import MACCard from './components/cards/MACCard';
 import PlanCard from './components/cards/PlanCard';
 import SeatsCard from './components/cards/SeatsCard';
+import UpgradeButton from './components/UpgradeButton';
+import UpgradeToGetMore from './components/UpgradeToGetMore';
 import { useCancelSubscriptionModal } from './hooks/useCancelSubscriptionModal';
 import { useWorkspaceSync } from './hooks/useWorkspaceSync';
+import { SubscriptionCalloutLimits } from './SubscriptionCalloutLimits';
+import SubscriptionPageSkeleton from './SubscriptionPageSkeleton';
 import UiKitSubscriptionLicense from './surface/UiKitSubscriptionLicense';
-import { useRegistrationStatus } from '../../../hooks/useRegistrationStatus';
 
 function useShowLicense() {
 	const [showLicenseTab, setShowLicenseTab] = useSessionStorage('admin:showLicenseTab', false);
 
-	useEffect(() => {
-		const unsubscribe = tinykeys(window, {
-			'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a': () => {
-				setShowLicenseTab((showLicenseTab) => !showLicenseTab);
-			},
-		});
-		return () => {
-			unsubscribe();
-		};
-	});
+	useShortcut(
+		'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a',
+		() => {
+			setShowLicenseTab((showLicenseTab) => !showLicenseTab);
+		},
+		{ ignoreInputs: false },
+	);
 
 	return showLicenseTab;
 }
@@ -93,7 +90,7 @@ const SubscriptionPage = () => {
 		if (subscriptionSuccess) {
 			router.navigate(
 				{
-					name: router.getRouteName()!,
+					name: 'subscription',
 					params: Object.fromEntries(Object.entries(router.getSearchParameters()).filter(([key]) => key !== 'subscriptionSuccess')),
 				},
 				{

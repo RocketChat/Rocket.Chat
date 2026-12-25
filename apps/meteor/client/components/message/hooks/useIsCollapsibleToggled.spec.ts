@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { useIsCollapsibleToggled } from './useIsCollapsibleToggled';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useIsCollapsibleToggled } from './useIsCollapsibleToggled';
 
 jest.mock('../../../../client/lib/RoomHistoryManager', () => ({
 	RoomHistoryManager: {},

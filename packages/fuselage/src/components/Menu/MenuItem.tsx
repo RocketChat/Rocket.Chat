@@ -6,6 +6,7 @@ import type { TreeState } from 'react-stately';
 
 import { Item, ItemContent, ItemTitle } from '../Item';
 import type { OptionProps } from '../Option';
+import MenuItemDescription from './MenuItemDescription';
 
 type MenuItemProps = {
 	item: Node<{
@@ -19,7 +20,7 @@ type MenuItemProps = {
  * Renders a menu item as an `Item` row, so its content is composed from `Item` parts.
  */
 function MenuItem({ item, state }: MenuItemProps) {
-	const ref = useRef<HTMLLabelElement>(null);
+	const ref = useRef<HTMLDivElement>(null);
 	const { isFocusVisible } = useFocusVisible();
 	const {
 		menuItemProps: { onPointerUp, ...menuItemProps },
@@ -36,12 +37,13 @@ function MenuItem({ item, state }: MenuItemProps) {
 		<Item
 			{...mergeProps(menuItemProps, { onPointerDown: onPointerUp })}
 			ref={ref}
-			is='label'
+			is='div'
 			inset='md'
 			focused={isFocused}
 			focusVisible={isFocused && isFocusVisible}
 			disabled={isDisabled}
 			variant={item.value?.variant === 'danger' ? 'danger' : undefined}
+			wrap={!!description}
 			className={description ? 'rcx-menu-item--with-description' : undefined}
 		>
 			{typeof item.rendered === 'string' ? (
@@ -51,7 +53,7 @@ function MenuItem({ item, state }: MenuItemProps) {
 			) : (
 				item.rendered
 			)}
-			{description && <div className='rcx-menu-item__description'>{description}</div>}
+			{description && <MenuItemDescription>{description}</MenuItemDescription>}
 		</Item>
 	);
 }

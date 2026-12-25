@@ -2,10 +2,10 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
 import { memo } from 'react';
 
-import SidebarItemTemplateWithData from './SidebarItemTemplateWithData';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import { useIsOpenedRoom } from '../../lib/RoomManager';
 import type { RingingCallActions } from '../hooks/useRingingCalls';
+import SidebarItemTemplateWithData from './SidebarItemTemplateWithData';
 
 export type RoomListRowProps = {
 	data: {

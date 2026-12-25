@@ -1,8 +1,13 @@
-import { api, MediaCall, Settings, VideoConf } from '@rocket.chat/core-services';
+import { api, LocalBroker, MediaCall, ServiceClass, Settings, VideoConf } from '@rocket.chat/core-services';
+import type { IAuthorization, UserWithRoles } from '@rocket.chat/core-services';
+import type { IRoom, IUser, VideoConference } from '@rocket.chat/core-typings';
+import type { StreamNames } from '@rocket.chat/ddp-client';
 import { mockModel } from '@rocket.chat/models/testing';
 
 import { NotificationsModule } from './notifications.module';
+import { invalidate } from './publication-user-cache';
 import { Streamer } from './streamer.module';
+import type { IPublication, IStreamer } from './types';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	...jest.requireActual('@rocket.chat/core-services'),
@@ -44,6 +49,58 @@ const usersModel = {
 };
 
 const { countByRoomIdAndUserId, findByRoomIdAndNotUserId } = subscriptionsModel;
+
+const USERS = ['alice', 'bob', 'admin'];
+const ROOMS: Record<string, Partial<IRoom> & { v?: { token: string } }> = {
+	general: { _id: 'general', t: 'p', name: 'general' },
+	town: { _id: 'town', t: 'c', name: 'town' },
+	livechat: { _id: 'livechat', t: 'l', v: { token: 'visitor-token' } },
+};
+const ROOM_ACCESS: Record<string, string[]> = { general: ['alice'], town: ['alice', 'bob'] };
+const ROOM_MEMBERS: Record<string, string[]> = { general: ['alice'], town: ['alice'] };
+const PERMISSIONS: Record<string, string[]> = {
+	admin: ['view-privileged-setting', 'view-l-room', 'view-canned-responses', 'manage-own-outgoing-integrations'],
+};
+const CALLS: Record<string, Pick<VideoConference, '_id' | 'rid' | 'discussionRid'> & { users: { _id: string }[] }> = {
+	call1: { _id: 'call1', rid: 'general', users: [{ _id: 'bob' }] },
+	call2: { _id: 'call2', rid: 'general', discussionRid: 'town', users: [] },
+};
+
+const idOf = (user: string | Pick<IUser, '_id'> | undefined) => (typeof user === 'string' ? user : user?._id);
+const canAccess = (room: Pick<IRoom, '_id'> | undefined, user: Pick<IUser, '_id'> | undefined) =>
+	!!room && !!user && !!ROOM_ACCESS[room._id]?.includes(user._id);
+
+class AuthorizationDouble
+	extends ServiceClass
+	implements Pick<IAuthorization, 'canAccessRoom' | 'canReadRoom' | 'hasPermission' | 'hasAtLeastOnePermission' | 'canAccessConference'>
+{
+	protected name = 'authorization';
+
+	async canAccessRoom(room?: Pick<IRoom, '_id'>, user?: Pick<IUser, '_id'>): Promise<boolean> {
+		return canAccess(room, user);
+	}
+
+	async canReadRoom(room?: Pick<IRoom, '_id'>, user?: Pick<IUser, '_id'>): Promise<boolean> {
+		return canAccess(room, user);
+	}
+
+	async hasPermission(user: string | UserWithRoles, permission: string): Promise<boolean> {
+		return !!PERMISSIONS[idOf(user) ?? '']?.includes(permission);
+	}
+
+	async hasAtLeastOnePermission(user: string | UserWithRoles, permissions: string[]): Promise<boolean> {
+		return permissions.some((permission) => PERMISSIONS[idOf(user) ?? '']?.includes(permission));
+	}
+
+	async canAccessConference(call: Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>, uid?: string): Promise<boolean> {
+		const user = uid ? { _id: uid } : undefined;
+		return (
+			call.users.some(({ _id }) => _id === uid) ||
+			canAccess({ _id: call.rid }, user) ||
+			(!!call.discussionRid && canAccess({ _id: call.discussionRid }, user))
+		);
+	}
+}
 
 describe('NotificationsModule', () => {
 	beforeAll(() => {
@@ -243,6 +300,221 @@ describe('NotificationsModule', () => {
 			});
 
 			expect(emitToOne).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('stream read rules', () => {
+		const authorization = new AuthorizationDouble();
+
+		const publicationOf = (userId?: string) => ({ userId }) as IPublication;
+
+		const canRead = <N extends StreamNames>(stream: IStreamer<N>, userId: string | undefined, eventName: string, ...args: unknown[]) =>
+			(stream as unknown as Streamer<N>).isReadAllowed(publicationOf(userId), eventName, args);
+
+		beforeAll(() => {
+			api.setBroker(new LocalBroker());
+			api.registerService(authorization);
+			mockModel('Rooms', { findOneById: async (rid: string) => ROOMS[rid] ?? null });
+			mockModel('VideoConference', {
+				findOneById: async (callId: string, { projection }: { projection: Record<string, 1> }) => {
+					const call = CALLS[callId];
+					return call ? Object.fromEntries(Object.keys(projection).map((key) => [key, call[key as keyof typeof call]])) : null;
+				},
+			});
+		});
+
+		afterAll(async () => {
+			await api.destroyService(authorization);
+		});
+
+		beforeEach(() => {
+			usersModel.findOneById.mockImplementation(async (uid: string) => (USERS.includes(uid) ? { _id: uid, roles: ['user'] } : null));
+			countByRoomIdAndUserId.mockImplementation(async (rid: string, uid: string) => (ROOM_MEMBERS[rid]?.includes(uid) ? 1 : 0));
+		});
+
+		afterEach(() => USERS.forEach(invalidate));
+
+		describe('room-messages', () => {
+			it('lets a user who can read the room receive its messages', async () => {
+				expect(await canRead(notifications.streamRoomMessage, 'alice', 'general')).toBe(true);
+			});
+
+			it('refuses a user who cannot read the room', async () => {
+				expect(await canRead(notifications.streamRoomMessage, 'bob', 'general')).toBe(false);
+			});
+		});
+
+		describe('room-messages __my_messages__', () => {
+			const deliver = (userId: string | undefined, rid: string) =>
+				(notifications.streamRoomMessage as unknown as Streamer<'room-messages'>).isEmitAllowed(publicationOf(userId), '__my_messages__', {
+					rid,
+				});
+
+			it('lets any client subscribe', async () => {
+				expect(await canRead(notifications.streamRoomMessage, undefined, '__my_messages__')).toBe(true);
+			});
+
+			it('delivers a message of a room the user is in, marked as a participant room', async () => {
+				expect(await deliver('alice', 'general')).toEqual({ roomParticipant: true, roomType: 'p', roomName: 'general' });
+			});
+
+			it('delivers a message of a room the user can access but is not in, marked as not a participant room', async () => {
+				expect(await deliver('bob', 'town')).toEqual({ roomParticipant: false, roomType: 'c', roomName: 'town' });
+			});
+
+			it('does not deliver a message of a room the user cannot access', async () => {
+				expect(await deliver('bob', 'general')).toBe(false);
+			});
+
+			it('does not deliver to a client that is not logged in', async () => {
+				expect(await deliver(undefined, 'town')).toBe(false);
+			});
+		});
+
+		describe('notify-user', () => {
+			it('lets a user subscribe to their own stream', async () => {
+				expect(await canRead(notifications.streamUser, 'alice', 'alice/notification')).toBe(true);
+			});
+
+			it("refuses a user subscribing to another user's stream", async () => {
+				expect(await canRead(notifications.streamUser, 'bob', 'alice/notification')).toBe(false);
+			});
+		});
+
+		describe('notify-logged', () => {
+			it('lets any logged-in user subscribe', async () => {
+				expect(await canRead(notifications.streamLogged, 'bob', 'roles-change')).toBe(true);
+			});
+
+			it('refuses a client that is not logged in', async () => {
+				expect(await canRead(notifications.streamLogged, undefined, 'roles-change')).toBe(false);
+			});
+
+			it('lets a user with a settings permission receive private setting changes', async () => {
+				expect(await canRead(notifications.streamLogged, 'admin', 'private-settings-changed')).toBe(true);
+			});
+
+			it('refuses private setting changes to a user without a settings permission', async () => {
+				expect(await canRead(notifications.streamLogged, 'bob', 'private-settings-changed')).toBe(false);
+			});
+		});
+
+		describe('notify-room', () => {
+			it('lets a user who can access the room subscribe', async () => {
+				expect(await canRead(notifications.streamRoom, 'alice', 'general/user-activity')).toBe(true);
+			});
+
+			it('refuses a user who cannot access the room', async () => {
+				expect(await canRead(notifications.streamRoom, 'bob', 'general/user-activity')).toBe(false);
+			});
+
+			it('lets a livechat visitor subscribe with the token of the room', async () => {
+				expect(await canRead(notifications.streamRoom, undefined, 'livechat/user-activity', { token: 'visitor-token' })).toBe(true);
+			});
+
+			it('refuses a livechat visitor with another token', async () => {
+				expect(await canRead(notifications.streamRoom, undefined, 'livechat/user-activity', { token: 'other-token' })).toBe(false);
+			});
+		});
+
+		describe('room-data', () => {
+			it('lets a user who can access the room subscribe', async () => {
+				expect(await canRead(notifications.streamRoomData, 'alice', 'general')).toBe(true);
+			});
+
+			it('refuses a user who cannot access the room', async () => {
+				expect(await canRead(notifications.streamRoomData, 'bob', 'general')).toBe(false);
+			});
+		});
+
+		describe('livechat-room', () => {
+			it('lets the visitor of the room subscribe with its token', async () => {
+				expect(await canRead(notifications.streamLivechatRoom, undefined, 'livechat', { visitorToken: 'visitor-token' })).toBe(true);
+			});
+
+			it('refuses a visitor with another token', async () => {
+				expect(await canRead(notifications.streamLivechatRoom, undefined, 'livechat', { visitorToken: 'other-token' })).toBe(false);
+			});
+		});
+
+		describe('livechat-inquiry-queue-observer', () => {
+			it('lets a user with view-l-room subscribe', async () => {
+				expect(await canRead(notifications.streamLivechatQueueData, 'admin', 'public')).toBe(true);
+			});
+
+			it('refuses a user without view-l-room', async () => {
+				expect(await canRead(notifications.streamLivechatQueueData, 'bob', 'public')).toBe(false);
+			});
+		});
+
+		describe('integrationHistory', () => {
+			it('lets a user who can manage outgoing integrations subscribe', async () => {
+				expect(await canRead(notifications.streamIntegrationHistory, 'admin', 'integration1')).toBe(true);
+			});
+
+			it('refuses a user who cannot manage outgoing integrations', async () => {
+				expect(await canRead(notifications.streamIntegrationHistory, 'bob', 'integration1')).toBe(false);
+			});
+		});
+
+		describe('canned-responses', () => {
+			it('lets a user with view-canned-responses subscribe while canned responses are on', async () => {
+				jest.mocked(Settings.get).mockResolvedValue(true);
+
+				expect(await canRead(notifications.streamCannedResponses, 'admin', 'canned-responses')).toBe(true);
+			});
+
+			it('refuses a user without view-canned-responses', async () => {
+				jest.mocked(Settings.get).mockResolvedValue(true);
+
+				expect(await canRead(notifications.streamCannedResponses, 'bob', 'canned-responses')).toBe(false);
+			});
+
+			it('refuses everyone while canned responses are off', async () => {
+				jest.mocked(Settings.get).mockResolvedValue(false);
+
+				expect(await canRead(notifications.streamCannedResponses, 'admin', 'canned-responses')).toBe(false);
+			});
+		});
+
+		describe('video-conference', () => {
+			it('lets a member of the call subscribe', async () => {
+				expect(await canRead(notifications.streamVideoConference, 'bob', 'call1/updated')).toBe(true);
+			});
+
+			it('lets a user who can access the call discussion subscribe', async () => {
+				expect(await canRead(notifications.streamVideoConference, 'bob', 'call2/updated')).toBe(true);
+			});
+
+			it('refuses a user who is not in the call and cannot access its room', async () => {
+				expect(await canRead(notifications.streamVideoConference, 'admin', 'call1/updated')).toBe(false);
+			});
+
+			it('refuses a call that does not exist', async () => {
+				expect(await canRead(notifications.streamVideoConference, 'bob', 'missing/updated')).toBe(false);
+			});
+
+			it('delivers each event only to a subscriber who can still follow the call', async () => {
+				const deliver = (userId: string, eventName: string) =>
+					(notifications.streamVideoConference as unknown as Streamer<'video-conference'>).isEmitAllowed(publicationOf(userId), eventName, {
+						uid: 'carol',
+						emoji: '🎉',
+						reactionId: 'r1',
+					});
+
+				expect(await deliver('bob', 'call1/reaction')).toBe(true);
+				expect(await deliver('admin', 'call1/reaction')).toBe(false);
+			});
+		});
+
+		describe('user-presence', () => {
+			it('lets any logged-in user subscribe', async () => {
+				expect(await canRead(notifications.streamPresence, 'bob', 'alice')).toBe(true);
+			});
+
+			it('refuses a client that is not logged in', async () => {
+				expect(await canRead(notifications.streamPresence, undefined, 'alice')).toBe(false);
+			});
 		});
 	});
 });

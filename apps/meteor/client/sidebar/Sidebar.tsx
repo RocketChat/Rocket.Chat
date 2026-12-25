@@ -4,11 +4,15 @@ import { useLayout, useUserPreference } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Inbox from './Inbox';
-import SidebarRoomList from './RoomList';
+import DraftsPanel from './DraftsPanel';
 import SidebarFooter from './footer';
+import { useSidebarRailSection } from './hooks/useSidebarRailSection';
+import Inbox from './Inbox';
+import OmnichannelPanel from './OmnichannelPanel';
+import SidebarRoomList from './RoomList';
 import BannerSection from './sections/BannerSection';
 import NowPlayingSection from './sections/NowPlayingSection';
+import TeamsPanel from './TeamsPanel';
 
 const Sidebar = () => {
 	const { t } = useTranslation();
@@ -18,6 +22,7 @@ const Sidebar = () => {
 		isEmbedded,
 		sidebar: { shouldToggle },
 	} = useLayout();
+	const { section } = useSidebarRailSection();
 
 	return (
 		<FuselageSidebar
@@ -34,7 +39,10 @@ const Sidebar = () => {
 			<BannerSection />
 			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
 				<FeaturePreviewOn>
-					<Inbox />
+					{section === 'teams' && <TeamsPanel />}
+					{section === 'omnichannel' && <OmnichannelPanel />}
+					{section === 'drafts' && <DraftsPanel />}
+					{section === 'inbox' && <Inbox />}
 				</FeaturePreviewOn>
 				<FeaturePreviewOff>
 					<SidebarRoomList />

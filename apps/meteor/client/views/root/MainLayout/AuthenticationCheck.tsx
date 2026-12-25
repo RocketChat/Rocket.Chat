@@ -3,11 +3,11 @@ import RegistrationRoute from '@rocket.chat/ui-registration';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useStoredItem } from '../../../hooks/useStoredItem';
+import { STORAGE_KEYS } from '../../../lib/sdk/storage';
 import LoggedInArea from './LoggedInArea';
 import LoginPage from './LoginPage';
 import UsernameCheck from './UsernameCheck';
-import { useStoredItem } from '../../../hooks/useStoredItem';
-import { STORAGE_KEYS } from '../../../lib/sdk/storage';
 
 /*
  * Anonymous and guest are similar in some way

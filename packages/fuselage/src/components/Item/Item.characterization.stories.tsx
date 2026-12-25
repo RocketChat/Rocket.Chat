@@ -3,6 +3,8 @@ import { createRef } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder, skipA11yRules } from '../../testing/g0';
+import { IconButton } from '../Button';
 import Item from './Item';
 import ItemActions from './ItemActions';
 import ItemContent from './ItemContent';
@@ -20,8 +22,6 @@ import ItemMeta from './ItemMeta';
 import ItemRow from './ItemRow';
 import ItemSkeleton from './ItemSkeleton';
 import ItemTitle from './ItemTitle';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
-import { IconButton } from '../Button';
 
 // G0 characterization of the Item family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -70,6 +70,8 @@ const attributes = (name: string) => ({
 });
 
 export const ItemForwarding: Story = {
+	// the story forwards aria-selected to a list item that has no option role
+	parameters: skipA11yRules('aria-allowed-attr'),
 	render: () => (
 		<>
 			<Item {...attributes('div')} ref={refs.div} {...itemHandlers} {...pointerHandlers} role='group' tabIndex={0} />
@@ -166,6 +168,8 @@ const partRefs = Object.fromEntries(
 );
 
 export const PartsForwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<ItemGroup is='ul' {...attributes('group')} ref={partRefs.group} {...partHandlers}>
 			<ItemGroupHeader is='li' aria-hidden {...attributes('header')} ref={partRefs.header} {...partHandlers}>
@@ -281,22 +285,26 @@ export const ItemLinkElements: Story = {
 export const Naming: Story = {
 	render: () => (
 		<>
-			<Item id='menu-item' role='menuitem'>
-				<ItemIcon label='Private channel' id='status-icon' />
-				<ItemContent>
-					<ItemTitle id='menu-title'>Settings</ItemTitle>
-				</ItemContent>
-			</Item>
-			<Item id='menu-labelled' role='menuitem' aria-labelledby='custom' aria-describedby='extra'>
-				<ItemContent>
-					<ItemTitle>Other</ItemTitle>
-				</ItemContent>
-			</Item>
-			<Item id='plain-row' role='option'>
-				<ItemContent>
-					<ItemTitle>Plain</ItemTitle>
-				</ItemContent>
-			</Item>
+			<div role='menu' aria-label='Menu'>
+				<Item id='menu-item' role='menuitem'>
+					<ItemIcon label='Private channel' id='status-icon' />
+					<ItemContent>
+						<ItemTitle id='menu-title'>Settings</ItemTitle>
+					</ItemContent>
+				</Item>
+				<Item id='menu-labelled' role='menuitem' aria-labelledby='custom' aria-describedby='extra'>
+					<ItemContent>
+						<ItemTitle>Other</ItemTitle>
+					</ItemContent>
+				</Item>
+			</div>
+			<div role='listbox' aria-label='Options'>
+				<Item id='plain-row' role='option'>
+					<ItemContent>
+						<ItemTitle>Plain</ItemTitle>
+					</ItemContent>
+				</Item>
+			</div>
 			<Item id='linked-row'>
 				<ItemIcon label='Away' id='away-icon' />
 				<ItemTitle>
@@ -350,10 +358,14 @@ export const GroupTitleElements: Story = {
 	render: () => (
 		<>
 			<ItemGroupHeader>
-				<ItemGroupTitle is='button' id='title-button' />
+				<ItemGroupTitle is='button' id='title-button'>
+					Button
+				</ItemGroupTitle>
 			</ItemGroupHeader>
 			<ItemGroupHeader>
-				<ItemGroupTitle is='button' id='title-submit' type='submit' />
+				<ItemGroupTitle is='button' id='title-submit' type='submit'>
+					Submit
+				</ItemGroupTitle>
 			</ItemGroupHeader>
 			<ItemGroupHeader>
 				<ItemGroupTitle is='h3' id='title-heading'>

@@ -1,7 +1,16 @@
-import { Presence } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence } from '@rocket.chat/core-services';
+import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 
 import type { Server } from '../Server';
+
+declare module '@rocket.chat/ddp-client' {
+	interface ServerMethods {
+		'UserPresence:online'(): boolean | undefined;
+		'UserPresence:away'(): boolean | undefined;
+		'setUserStatus'(statusType: IUser['status'], statusText: IUser['statusText']): void;
+	}
+}
 
 export function registerPresenceMethods(server: Server): void {
 	server.methods({
@@ -22,9 +31,9 @@ export function registerPresenceMethods(server: Server): void {
 		'setUserStatus'(status, statusText) {
 			const { userId } = this;
 			if (!userId) {
-				return;
+				throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'setUserStatus' });
 			}
-			return Presence.setStatus(userId, status, statusText);
+			return Presence.setOwnStatus(userId, status, statusText);
 		},
 	});
 }

@@ -222,15 +222,15 @@ test.describe('OC - Livechat API', () => {
 		// Needs Departments to test this, so needs an EE license for multiple deps
 		test.skip(!IS_EE, 'Enterprise Only');
 		// Tests that requires interaction from an agent or more
-		let poAuxContext: { page: Page; poHomeOmnichannel: HomeOmnichannel };
+		let poAgent: HomeOmnichannel;
 		let poLiveChat: OmnichannelLiveChatEmbedded;
 		let page: Page;
 		let agent: Awaited<ReturnType<typeof createAgent>>;
 		let agent2: Awaited<ReturnType<typeof createAgent>>;
 		let departments: Awaited<ReturnType<typeof createDepartment>>[];
-		let pageContext: Page;
+		let pageContext: Page | undefined;
 
-		test.beforeAll(async ({ api }) => {
+		test.beforeAll(async ({ api, browser }) => {
 			agent = await createAgent(api, 'user1');
 			agent2 = await createAgent(api, 'user2');
 
@@ -241,31 +241,28 @@ test.describe('OC - Livechat API', () => {
 			await addAgentToDepartment(api, { department: departmentB, agentId: agent2.data._id });
 			expect((await api.post('/settings/Livechat_offline_email', { value: 'test@testing.com' })).status()).toBe(200);
 			await api.post('/settings/Livechat_enabled_when_agent_idle', { value: false });
+
+			// Keep one agent online while each visitor gets a fresh, isolated widget.
+			const { page: agentPage } = await createAuxContext(browser, Users.user1);
+			poAgent = new HomeOmnichannel(agentPage);
+			await poAgent.navbar.changeUserStatus('online');
 		});
 
-		test.beforeEach(async ({ browser }, testInfo) => {
+		test.beforeEach(async ({ browser }) => {
 			page = await browser.newPage();
-
 			poLiveChat = new OmnichannelLiveChatEmbedded(page);
-
-			const { page: pageCtx } = await createAuxContext(browser, Users.user1);
-			poAuxContext = { page: pageCtx, poHomeOmnichannel: new HomeOmnichannel(pageCtx) };
-
-			// This is needed since the livechat will not react to online/offline status changes if already loaded in a page
-			if (testInfo.title === 'Expect onOfflineFormSubmit to trigger callback') {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('offline');
-			} else {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('online');
-			}
-
 			await poLiveChat.goto();
 		});
 
 		test.afterEach(async () => {
-			await Promise.all([poAuxContext.page.close(), page.close(), pageContext?.close()]);
+			await Promise.all([page.close(), pageContext?.close()]);
+			pageContext = undefined;
+			await poAgent.navbar.btnHome.click();
+			await poAgent.waitForReady();
 		});
 
 		test.afterAll(async ({ api }) => {
+			await poAgent?.page.close();
 			await agent.delete();
 			await agent2.delete();
 
@@ -366,8 +363,9 @@ test.describe('OC - Livechat API', () => {
 			});
 
 			await test.step('Expect the department agent not to get the chat', async () => {
-				await poAuxContext.poHomeOmnichannel.navbar.typeSearch(visitor.name);
-				await expect(poAuxContext.poHomeOmnichannel.navbar.getSearchRoomByName(visitor.name)).not.toBeVisible();
+				await poAgent.navbar.typeSearch(visitor.name);
+				await expect(poAgent.navbar.getSearchRoomByName(visitor.name)).not.toBeVisible();
+				await poAgent.navbar.searchInput.press('Escape');
 			});
 		});
 
@@ -481,8 +479,8 @@ test.describe('OC - Livechat API', () => {
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await test.step('Expect registered guest to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 
 				const depId = departmentB._id;
@@ -496,8 +494,8 @@ test.describe('OC - Livechat API', () => {
 				});
 
 				await test.step('Expect registered guest to still be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 			});
 
@@ -527,8 +525,9 @@ test.describe('OC - Livechat API', () => {
 				});
 
 				await test.step('Expect registered guest not to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.typeSearch(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.navbar.getSearchRoomByName(registerGuestVisitor.name)).not.toBeVisible();
+					await poAgent.navbar.typeSearch(registerGuestVisitor.name);
+					await expect(poAgent.navbar.getSearchRoomByName(registerGuestVisitor.name)).not.toBeVisible();
+					await poAgent.navbar.searchInput.press('Escape');
 				});
 			});
 		});
@@ -566,8 +565,8 @@ test.describe('OC - Livechat API', () => {
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await test.step('Expect registered guest to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 
 				const depId = departmentB._id;
@@ -601,17 +600,15 @@ test.describe('OC - Livechat API', () => {
 			});
 
 			await test.step('Expect registered guest to have valid info', async () => {
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+				await poAgent.navbar.openChat(registerGuestVisitor.name);
 
-				await poAuxContext.poHomeOmnichannel.roomToolbar.openContactInfo();
+				await poAgent.roomToolbar.openContactInfo();
 				// For some reason the guest info email information is being set to lowercase
-				await expect(poAuxContext.poHomeOmnichannel.contacts.contactInfo.infoContactEmail).toHaveText(
-					registerGuestVisitor.email.toLowerCase(),
-				);
+				await expect(poAgent.contacts.contactInfo.infoContactEmail).toHaveText(registerGuestVisitor.email.toLowerCase());
 			});
 
 			await test.step('Expect registerGuest to log in an existing guest and load chat history', async () => {
-				({ page: pageContext } = await createAuxContext(browser, Users.user1));
+				pageContext = await browser.newPage({ storageState: Users.user1.state });
 
 				await new OmnichannelLiveChatEmbedded(pageContext).goto();
 
@@ -649,8 +646,8 @@ test.describe('OC - Livechat API', () => {
 
 				await expect(poLiveChat.txtChatMessage('this_a_test_message_from_visitor_1')).toBeVisible();
 
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor1.name);
-				await poAuxContext.poHomeOmnichannel.content.sendMessage('this_is_a_test_message_from_agent');
+				await poAgent.navbar.openChat(registerGuestVisitor1.name);
+				await poAgent.content.sendMessage('this_is_a_test_message_from_agent');
 				await expect(poLiveChat.txtChatMessage('this_is_a_test_message_from_agent')).toBeVisible();
 			});
 
@@ -745,12 +742,10 @@ test.describe('OC - Livechat API', () => {
 			});
 
 			await test.step('Expect the agent to see the new email in the contact info', async () => {
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+				await poAgent.navbar.openChat(registerGuestVisitor.name);
 
-				await poAuxContext.poHomeOmnichannel.roomToolbar.openContactInfo();
-				await expect(poAuxContext.poHomeOmnichannel.contacts.contactInfo.textContactEmails).toContainText(
-					`changed${registerGuestVisitor.email}`.toLowerCase(),
-				);
+				await poAgent.roomToolbar.openContactInfo();
+				await expect(poAgent.contacts.contactInfo.textContactEmails).toContainText(`changed${registerGuestVisitor.email}`.toLowerCase());
 			});
 		});
 
@@ -770,7 +765,7 @@ test.describe('OC - Livechat API', () => {
 			await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 			await poLiveChat.btnSendMessageToOnlineAgent.click();
 
-			await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+			await poAgent.navbar.openChat(registerGuestVisitor.name);
 
 			await test.step('Expect setGuestEmail to change a guest email', async () => {
 				await poLiveChat.page.evaluate(
@@ -780,7 +775,7 @@ test.describe('OC - Livechat API', () => {
 			});
 
 			await test.step('Expect registered guest to have valid info', async () => {
-				await expect(poAuxContext.poHomeOmnichannel.content.infoHeaderName).toContainText(`changed${registerGuestVisitor.name}`);
+				await expect(poAgent.content.infoHeaderName).toContainText(`changed${registerGuestVisitor.name}`);
 			});
 		});
 
@@ -801,7 +796,7 @@ test.describe('OC - Livechat API', () => {
 			await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 			await test.step('Expect setGuestToken to log in an existing guest and load chat history', async () => {
-				({ page: pageContext } = await createAuxContext(browser, Users.user1));
+				pageContext = await browser.newPage({ storageState: Users.user1.state });
 
 				await new OmnichannelLiveChatEmbedded(pageContext).goto();
 

@@ -1,10 +1,9 @@
-import { useStableCallback, useResizeObserver, useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { useState, useRef, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
+import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
+import { useState, useRef, useId, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
 
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
 import { Option } from '../Option';
@@ -12,14 +11,17 @@ import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
+import SelectField from '../Select/SelectField';
 import SelectFocus from '../Select/SelectFocus';
+import SelectValues from '../Select/SelectValues';
 
 export type PaginatedMultiSelectOption = {
 	value: string | number;
 	label: string;
 };
 
-export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onChange'> & {
+export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onChange' | 'style'> & {
 	error?: boolean;
 	name?: string;
 	disabled?: boolean;
@@ -31,14 +33,16 @@ export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onCh
 	value?: PaginatedMultiSelectOption[];
 	onChange: (values: PaginatedMultiSelectOption[]) => void;
 	renderOptions?: ComponentType<{
-		width?: CSSProperties['width'];
-		multiple?: boolean;
-		filter?: string;
-		role?: string;
-		options: PaginatedMultiSelectOption[];
-		cursor: number;
-		endReached?: (start?: number, end?: number) => void;
-		renderItem?: ComponentType<{
+		'width'?: CSSProperties['width'];
+		'multiple'?: boolean;
+		'filter'?: string;
+		'role'?: string;
+		'aria-label'?: string;
+		'aria-labelledby'?: string;
+		'options': PaginatedMultiSelectOption[];
+		'cursor': number;
+		'endReached'?: (start?: number, end?: number) => void;
+		'renderItem'?: ComponentType<{
 			role?: string;
 			label?: ReactNode;
 			title?: string;
@@ -48,8 +52,8 @@ export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onCh
 			value?: string | number;
 			onMouseDown?: (e: MouseEvent<HTMLElement>) => void;
 		}>;
-		onSelect: (option: [unknown, string]) => void;
-		onMouseDown?: (e: MouseEvent<HTMLElement>) => void;
+		'onSelect': (option: [unknown, string]) => void;
+		'onMouseDown'?: (e: MouseEvent<HTMLElement>) => void;
 	}>;
 	renderItem?: ComponentType<{
 		role?: string;
@@ -79,6 +83,7 @@ const PaginatedMultiSelect = ({
 	renderItem = Option,
 	endReached,
 	id,
+	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
@@ -93,7 +98,9 @@ const PaginatedMultiSelect = ({
 	const [visible, hide, show] = useVisible();
 
 	const ref = useRef<HTMLInputElement>(null);
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
+	const generatedId = useId();
+	const anchorId = id ?? generatedId;
 	const containerMergedRef = useMergedRefs(outerRef, containerRef);
 
 	const handleClick = useStableCallback(() => {
@@ -134,23 +141,15 @@ const PaginatedMultiSelect = ({
 	};
 
 	return (
-		<Box
-			is='div'
-			rcx-select
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
-			onClick={handleClick}
-			disabled={disabled}
-			{...props}
-			ref={containerMergedRef}
-		>
-			<Box is='div' rcx-select__field>
-				<Box is='div' rcx-select__values rcx-select__values--spacious role='listbox'>
+		<SelectBox is='div' layout='regular' invalid={!!error} disabled={disabled} onClick={handleClick} {...props} ref={containerMergedRef}>
+			<SelectField>
+				<SelectValues spacious role='listbox' aria-labelledby={anchorId}>
 					<Anchor
 						disabled={disabled}
 						ref={ref}
 						aria-haspopup='listbox'
-						id={id}
+						id={anchorId}
+						aria-label={ariaLabel}
 						aria-labelledby={ariaLabelledBy}
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
@@ -166,6 +165,7 @@ const PaginatedMultiSelect = ({
 						<Chip
 							key={value ?? index}
 							className='rcx-select__chip'
+							capped
 							title={withTitle ? label : undefined}
 							tabIndex={-1}
 							role='option'
@@ -177,18 +177,18 @@ const PaginatedMultiSelect = ({
 							{label}
 						</Chip>
 					))}
-				</Box>
-			</Box>
+				</SelectValues>
+			</SelectField>
 			<SelectAddon>
 				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'cross' : 'chevron-down'} size='x20' />
 			</SelectAddon>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<OptionsComponent
-					width={borderBoxSize.inlineSize}
 					onMouseDown={prevent}
 					multiple
 					filter={filter}
 					role='listbox'
+					aria-labelledby={anchorId}
 					options={options}
 					cursor={-1}
 					endReached={endReached}
@@ -198,7 +198,7 @@ const PaginatedMultiSelect = ({
 					}}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 };
 

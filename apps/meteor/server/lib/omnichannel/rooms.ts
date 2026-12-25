@@ -1,5 +1,5 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
-import { Omnichannel, ClientSafeError } from '@rocket.chat/core-services';
+import { Omnichannel, ClientSafeError, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IMessage,
@@ -23,14 +23,6 @@ import {
 	ReadReceiptsArchive,
 } from '@rocket.chat/models';
 
-import { normalizeTransferredByData } from './Helper';
-import { QueueManager } from './QueueManager';
-import { RoutingManager } from './RoutingManager';
-import { Visitors } from './Visitors';
-import { getRequiredDepartment } from './departmentsLib';
-import { checkDefaultAgentOnNewRoom } from './hooks';
-import { livechatLogger } from './logger';
-import { saveTransferHistory } from './transfer';
 import { i18n } from '../../../lib/i18n';
 import { trim } from '../../../lib/utils/stringUtils';
 import { settings } from '../../settings';
@@ -44,6 +36,14 @@ import {
 	notifyOnSubscriptionChanged,
 	notifyOnRoomChanged,
 } from '../notifyListener';
+import { getRequiredDepartment } from './departmentsLib';
+import { normalizeTransferredByData } from './Helper';
+import { checkDefaultAgentOnNewRoom } from './hooks';
+import { livechatLogger } from './logger';
+import { QueueManager } from './QueueManager';
+import { RoutingManager } from './RoutingManager';
+import { saveTransferHistory } from './transfer';
+import { Visitors } from './Visitors';
 
 export async function getRoom(
 	guest: ILivechatVisitor,
@@ -162,7 +162,11 @@ export async function saveRoomInfo(
 	const { livechatData = {} } = roomData;
 	const customFields: Record<string, string> = {};
 
-	if ((!userId || (await hasPermissionAsync(userId, 'edit-livechat-room-customfields'))) && Object.keys(livechatData).length) {
+	const canEditCustomFields = !userId || (await hasPermissionAsync(userId, 'edit-livechat-room-customfields'));
+
+	if (!canEditCustomFields) {
+		delete roomData.livechatData;
+	} else if (Object.keys(livechatData).length) {
 		const fields = LivechatCustomField.findByScope('room');
 		for await (const field of fields) {
 			if (!Object.hasOwn(livechatData, field._id)) {
@@ -285,7 +289,7 @@ export async function removeOmnichannelRoom(rid: string) {
 	const result = await Promise.allSettled([
 		Messages.removeByRoomId(rid),
 		ReadReceipts.removeByRoomId(rid),
-		Subscriptions.removeByRoomId(rid, {
+		Room.removeRoomSubscriptions(rid, {
 			async onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},

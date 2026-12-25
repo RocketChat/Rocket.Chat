@@ -1,8 +1,8 @@
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { domainOfJid, toBareJid } from './jid';
-import { createOrUpdateXMPPUser } from './xmppUser';
 import { InvalidJidError } from '../../errors';
+import { domainOfJid, toBareJid } from './jid';
+import { createOrUpdateRemoteAuthor, createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './xmppUser';
 
 const upsertXMPPUser = jest.fn();
 
@@ -47,6 +47,12 @@ describe('createOrUpdateXMPPUser (addressing R9, R10)', () => {
 		expect(upsertXMPPUser).toHaveBeenCalledWith('alice@remote.tld', 'remote.tld', undefined);
 	});
 
+	it('keys the record by the localpart in lowercase, however the peer or the user spells it (addressing R3)', async () => {
+		await createOrUpdateXMPPUser({ jid: 'Alice@remote.tld/phone' });
+
+		expect(upsertXMPPUser).toHaveBeenCalledWith('alice@remote.tld', 'remote.tld', undefined);
+	});
+
 	it('hands no name over when no nick is known', async () => {
 		await createOrUpdateXMPPUser({ jid: 'alice@remote.tld' });
 
@@ -58,5 +64,41 @@ describe('createOrUpdateXMPPUser (addressing R9, R10)', () => {
 			await expect(createOrUpdateXMPPUser({ jid })).rejects.toThrow(InvalidJidError);
 		}
 		expect(upsertXMPPUser).not.toHaveBeenCalled();
+	});
+});
+
+describe('createOrUpdateRoomOccupant (addressing R9)', () => {
+	beforeAll(() => {
+		mockModel('Users', { upsertXMPPUser: (...args: unknown[]) => upsertXMPPUser(...args) });
+	});
+
+	beforeEach(() => {
+		upsertXMPPUser.mockReset().mockResolvedValue({ _id: 'u1' });
+	});
+
+	it('keeps the nick as the room spells it, so nicks that differ only in case are different occupants', async () => {
+		await createOrUpdateRoomOccupant('Bob', 'Dev@Conference.Remote.TLD');
+		await createOrUpdateRoomOccupant('bob', 'dev@conference.remote.tld');
+
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(1, 'Bob#dev@conference.remote.tld', 'conference.remote.tld', 'Bob');
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(2, 'bob#dev@conference.remote.tld', 'conference.remote.tld', 'bob');
+	});
+});
+
+describe('createOrUpdateRemoteAuthor (remote-muc R6)', () => {
+	beforeAll(() => {
+		mockModel('Users', { upsertXMPPUser: (...args: unknown[]) => upsertXMPPUser(...args) });
+	});
+
+	beforeEach(() => {
+		upsertXMPPUser.mockReset().mockResolvedValue({ _id: 'u1' });
+	});
+
+	it('keeps the record of the disclosed real JID, or of the nick in that room, under the nick as name', async () => {
+		await createOrUpdateRemoteAuthor({ roomJid: 'dev@conference.remote.tld', nick: 'Bob', fromJid: 'bob@remote.tld/phone' });
+		await createOrUpdateRemoteAuthor({ roomJid: 'dev@conference.remote.tld', nick: 'Bob' });
+
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(1, 'bob@remote.tld', 'remote.tld', 'Bob');
+		expect(upsertXMPPUser).toHaveBeenNthCalledWith(2, 'Bob#dev@conference.remote.tld', 'conference.remote.tld', 'Bob');
 	});
 });

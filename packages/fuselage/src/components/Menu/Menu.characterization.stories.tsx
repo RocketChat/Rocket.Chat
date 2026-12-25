@@ -5,7 +5,7 @@ import { Item as AriaItem, useTreeState } from 'react-stately';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Menu, MenuItem, MenuItemContent, MenuItemDescription, MenuItemIcon, MenuItemInput, MenuSection, MenuSubmenuTrigger } from '.';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectForwards, skipA11yRules } from '../../testing/g0';
 
 // G0 characterization of Menu on its develop implementation: the trigger, the react-aria popup, items, sections, submenus
 // and the keyboard model. A rewrite passes these unedited, in jest and in the compiled zero-runtime Storybook; see
@@ -88,7 +88,7 @@ export const ItemsAndSelection: Story = {
 		await body().findByRole('menu');
 		const [plain, disabled] = items();
 		await expect(items()).toHaveLength(3);
-		await expect(plain.tagName).toBe('LABEL');
+		await expect(plain.tagName).toBe('DIV');
 		await expect(plain).toHaveClass('rcx-item', 'rcx-item--inset-md');
 		await expect(disabled).toHaveAttribute('aria-disabled', 'true');
 		await expect(disabled).toHaveClass('rcx-item--disabled');
@@ -104,6 +104,8 @@ export const ItemsAndSelection: Story = {
 };
 
 export const RichItems: Story = {
+	// react-aria hides the page outside the open menu, trigger included
+	parameters: skipA11yRules('aria-hidden-focus'),
 	render: () => (
 		<Menu title='Rich'>
 			<MenuSection title='Status'>
@@ -138,6 +140,8 @@ export const RichItems: Story = {
 };
 
 export const Description: Story = {
+	// react-aria hides the page outside the open menu, trigger included
+	parameters: skipA11yRules('aria-hidden-focus'),
 	render: () => (
 		<Menu title='Described'>
 			<MenuItem key='a' textValue='With description'>
@@ -154,6 +158,35 @@ export const Description: Story = {
 		const described = popupItems('With description');
 		await expect(described.querySelector('.rcx-option__description-block')).toHaveTextContent('Some detail');
 		await expect(popupItems('Plain').querySelector('.rcx-option__description-block')).toBeNull();
+	},
+};
+
+const describedItems = [
+	{ id: 'described', name: 'With description', description: 'Some detail' },
+	{ id: 'plain', name: 'Plain' },
+];
+
+/** An item whose value carries a description lays it out on a line of its own. */
+export const DescriptionFromItemValue: Story = {
+	// react-aria hides the page outside the open menu, trigger included
+	parameters: skipA11yRules('aria-hidden-focus'),
+	render: () => (
+		<Menu title='Described values'>
+			<MenuSection items={describedItems}>{(item) => <MenuItem key={item.id}>{item.name}</MenuItem>}</MenuSection>
+		</Menu>
+	),
+	play: async ({ canvasElement }) => {
+		stubResizeObserver();
+		await userEvent.click(trigger(canvasElement));
+		await body().findByRole('menu');
+		const described = popupItems('With description');
+		await expect(described).toHaveClass('rcx-menu-item--with-description');
+		await expect(described.querySelector('.rcx-menu-item__description')).toHaveTextContent('Some detail');
+		await expect(popupItems('Plain')).not.toHaveClass('rcx-menu-item--with-description');
+		// jsdom loads no stylesheet
+		if (navigator.userAgent.includes('jsdom')) return;
+		await expect(getComputedStyle(described).flexWrap).toBe('wrap');
+		await expect(getComputedStyle(popupItems('Plain')).flexWrap).toBe('nowrap');
 	},
 };
 
@@ -318,6 +351,8 @@ const ReferenceMenu = () => {
 const domAttribute = (name: string) => (name === 'tabIndex' ? 'tabindex' : name);
 
 export const MenuItemForwardsEveryReactAriaProp: Story = {
+	// react-aria hides the page outside the open menu, trigger included
+	parameters: skipA11yRules('aria-hidden-focus'),
 	render: () => (
 		<>
 			<ReferenceMenu />
@@ -346,15 +381,15 @@ export const MenuItemForwardsEveryReactAriaProp: Story = {
 const EXPECTED_CLASSES = [
 	'root > div[0] > div[0]: rcx-item-group-header rcx-item-group-header--inset-md',
 	'root > div[0] > div[0] > div: rcx-item-group-title',
-	'root > div[0] > div[1] > label: rcx-item rcx-item--clickable rcx-item--focus-managed rcx-item--inset-md',
-	'root > div[0] > div[1] > label > div[0]: rcx-item__icon rcx-option__column',
-	'root > div[0] > div[1] > label > div[0] > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-user rcx-option__icon',
-	'root > div[0] > div[1] > label > div[1]: rcx-item__content rcx-option__content',
-	'root > div[0] > div[1] > label > div[1] > div: rcx-item__title',
+	'root > div[0] > div[1] > div: rcx-item rcx-item--clickable rcx-item--focus-managed rcx-item--inset-md',
+	'root > div[0] > div[1] > div > div[0]: rcx-item__icon rcx-option__column',
+	'root > div[0] > div[1] > div > div[0] > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-user rcx-option__icon',
+	'root > div[0] > div[1] > div > div[1]: rcx-item__content rcx-option__content',
+	'root > div[0] > div[1] > div > div[1] > div: rcx-item__title',
 	'root > div[1]: rcx-item-divider',
-	'root > div[2] > div > label: rcx-item rcx-item--clickable rcx-item--focus-managed rcx-item--inset-md',
-	'root > div[2] > div > label > div: rcx-item__content',
-	'root > div[2] > div > label > div > div: rcx-item__title',
+	'root > div[2] > div > div: rcx-item rcx-item--clickable rcx-item--focus-managed rcx-item--inset-md',
+	'root > div[2] > div > div > div: rcx-item__content',
+	'root > div[2] > div > div > div > div: rcx-item__title',
 ].join('\n');
 
 const EXPECTED_ARIA = [
@@ -369,6 +404,8 @@ const EXPECTED_ARIA = [
 ].join('\n');
 
 export const ClassAndAccessibilityContract: Story = {
+	// react-aria hides the page outside the open menu, trigger included
+	parameters: skipA11yRules('aria-hidden-focus'),
 	render: () => (
 		<Menu title='Contract'>
 			<MenuSection title='Group'>

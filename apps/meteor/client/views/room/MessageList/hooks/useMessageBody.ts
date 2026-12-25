@@ -2,10 +2,10 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import type { Options, Root } from '@rocket.chat/message-parser';
 import { useMemo } from 'react';
 
-import { useAutoLinkDomains } from './useAutoLinkDomains';
 import { useMessageListAutoTranslate } from '../../../../components/message/list/MessageListContext';
 import { parseMessageTextToAstMarkdown } from '../../../../lib/parseMessageTextToAstMarkdown';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
+import { useAutoLinkDomains } from './useAutoLinkDomains';
 
 export const useMessageBody = (message: IMessage | undefined): string | Root => {
 	const autoTranslateOptions = useMessageListAutoTranslate();

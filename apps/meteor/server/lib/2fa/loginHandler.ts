@@ -1,7 +1,8 @@
+import { getLoginOptions } from '@rocket.chat/accounts';
 import { Accounts } from 'meteor/accounts-base';
 
-import { checkCodeForUser } from './code';
 import { callbacks } from '../callbacks';
+import { checkCodeForUser } from './code';
 
 Accounts.registerLoginHandler('totp', function (options) {
 	if (!options.totp?.code) {
@@ -26,8 +27,8 @@ callbacks.add(
 			return login;
 		}
 
-		const [loginArgs] = login.methodArguments;
-		const { totp } = loginArgs;
+		const options = getLoginOptions(login);
+		const totp = options && 'totp' in options ? options.totp : undefined;
 
 		await checkCodeForUser({
 			user: login.user,

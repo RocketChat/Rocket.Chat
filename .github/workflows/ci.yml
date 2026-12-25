@@ -27,6 +27,7 @@ env:
 permissions:
   contents: read
   actions: read
+  id-token: write
 
 jobs:
   cancel-stale-merge-group:
@@ -688,6 +689,17 @@ jobs:
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  seed-unit-cache:
+    name: Seed unit-test cache on develop
+    needs: [packages-build, release-versions, test-guard]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.test-guard.outputs.skip-tests == 'true'
+    concurrency: develop-unit-cache
+    uses: ./.github/workflows/ci-test-unit.yml
+    with:
+      node-version: ${{ needs.release-versions.outputs.node-version }}
+      enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
+      cache-only: true
 
   test-api:
     name: 🔨 Test API (CE)

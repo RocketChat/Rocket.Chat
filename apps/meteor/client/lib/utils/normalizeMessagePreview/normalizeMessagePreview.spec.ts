@@ -1,8 +1,9 @@
+import { parse } from '@rocket.chat/message-parser';
 import type { TFunction } from 'i18next';
 
-import { normalizeMessagePreview } from './normalizeMessagePreview';
 import { createFakeMessage, createFakeMessageWithAttachment } from '../../../../tests/mocks/data';
 import { emoji } from '../../emoji/lib';
+import { normalizeMessagePreview } from './normalizeMessagePreview';
 
 describe('normalizeMessagePreview', () => {
 	const mockT = jest.fn((key: string) => key) as unknown as TFunction;
@@ -30,11 +31,11 @@ describe('normalizeMessagePreview', () => {
 			expect(result).toBe('bold text');
 		});
 
-		it('should escape HTML in message', () => {
+		it('should not escape HTML in message since React handles escaping', () => {
 			const message = createFakeMessage({ msg: '<script>alert("xss")</script>' });
 			const result = normalizeMessagePreview(message, mockT);
 
-			expect(result).toBe('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+			expect(result).toBe('<script>alert("xss")</script>');
 		});
 
 		it('should convert emoji shortnames to unicode', () => {
@@ -78,11 +79,61 @@ describe('normalizeMessagePreview', () => {
 			expect(result).toBe('Hello :bride_with_veil:');
 		});
 
+		it('should return an empty string when the message has no printable text', () => {
+			const msg = '---';
+			const message = createFakeMessage({ msg, md: parse(msg) });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('');
+		});
+
 		it('should return undefined when message is empty', () => {
 			const message = createFakeMessage({ msg: '' });
 			const result = normalizeMessagePreview(message, mockT);
 
 			expect(result).toBeUndefined();
+		});
+	});
+
+	describe('when message has a quote attachment', () => {
+		const link = 'https://chat.example.com/channel/general?msg=original';
+		const forward = `[ ](${link})\n`;
+		const quote = { message_link: link, author_name: 'Alice', author_icon: '', text: 'Hello ||secret||' };
+
+		it('should label a forward instead of previewing the quoted text', () => {
+			const message = createFakeMessage({ msg: forward, attachments: [quote] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('Forwarded_message');
+		});
+
+		it('should label a forward that the server parsed', () => {
+			const message = createFakeMessage({ msg: forward, md: parse(forward), attachments: [quote] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('Forwarded_message');
+		});
+
+		it('should label a forward of a forward', () => {
+			const message = createFakeMessage({ msg: forward, attachments: [{ ...quote, text: forward, attachments: [quote] }] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('Forwarded_message');
+		});
+
+		it('should prefer the reply text over the label', () => {
+			const msg = `${forward}My reply`;
+			const message = createFakeMessage({ msg, md: parse(msg), attachments: [quote] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('My reply');
+		});
+
+		it('should prefer the title of a file sent with the quote over the label', () => {
+			const message = createFakeMessage({ msg: forward, attachments: [quote, { type: 'file', title: 'report.pdf' }] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('report.pdf');
+		});
+
+		it('should keep the attachment label when the quoting message has no text at all', () => {
+			const message = createFakeMessage({ msg: '', attachments: [quote] });
+
+			expect(normalizeMessagePreview(message, mockT)).toBe('Sent_an_attachment');
 		});
 	});
 
@@ -171,7 +222,7 @@ describe('normalizeMessagePreview', () => {
 			expect(result).toBe('Second attachment description');
 		});
 
-		it('should escape HTML in attachment description', () => {
+		it('should not escape HTML in attachment description since React handles escaping', () => {
 			const message = createFakeMessageWithAttachment({
 				msg: '',
 				attachments: [
@@ -182,10 +233,10 @@ describe('normalizeMessagePreview', () => {
 			});
 			const result = normalizeMessagePreview(message, mockT);
 
-			expect(result).toBe('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+			expect(result).toBe('<script>alert("xss")</script>');
 		});
 
-		it('should escape HTML in attachment title', () => {
+		it('should not escape HTML in attachment title since React handles escaping', () => {
 			const message = createFakeMessageWithAttachment({
 				msg: '',
 				attachments: [
@@ -196,7 +247,7 @@ describe('normalizeMessagePreview', () => {
 			});
 			const result = normalizeMessagePreview(message, mockT);
 
-			expect(result).toBe('&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;');
+			expect(result).toBe('<img src="x" onerror="alert(1)">');
 		});
 	});
 

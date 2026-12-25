@@ -22,7 +22,6 @@ const AddUsersCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
 					{t('Add_users')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

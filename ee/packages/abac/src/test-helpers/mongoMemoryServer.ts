@@ -1,7 +1,7 @@
 import { registerModel, UsersRaw, RoomsRaw, AbacAttributesRaw, ServerEventsRaw, SubscriptionsRaw } from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
 
 export const SHARED_ABAC_TEST_DB = 'abac_test';
 
@@ -14,6 +14,7 @@ type SharedState = {
 let sharedState: SharedState | null = null;
 let initialization: Promise<SharedState> | null = null;
 
+// Concurrent callers must share one MongoDB instance even during startup.
 const ensureState = async (): Promise<SharedState> => {
 	if (sharedState) {
 		return sharedState;

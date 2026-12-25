@@ -1,4 +1,6 @@
-import type { ILoginAttempt } from './ILoginAttempt';
+import { getLoginUsername } from '@rocket.chat/accounts';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
 
@@ -8,8 +10,9 @@ export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
 	}
 
 	let user = 'unknown';
-	if (login.methodArguments[0]?.user?.username && settings.get('Login_Logs_Username')) {
-		user = login.methodArguments[0]?.user?.username;
+	const username = getLoginUsername(login);
+	if (username && settings.get('Login_Logs_Username')) {
+		user = username;
 	}
 	const { connection } = login;
 	let { clientAddress } = connection;

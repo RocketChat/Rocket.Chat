@@ -3,11 +3,12 @@ import type { Db } from 'mongodb';
 
 import { UsersRaw } from './Users';
 
+const find = jest.fn();
 const findOne = jest.fn();
 const findOneAndUpdate = jest.fn();
 
 const users = new UsersRaw({
-	collection: () => ({ findOne, findOneAndUpdate, createIndexes: jest.fn().mockResolvedValue(undefined) }),
+	collection: () => ({ find, findOne, findOneAndUpdate, createIndexes: jest.fn().mockResolvedValue(undefined) }),
 } as unknown as Db);
 
 describe('UsersRaw', () => {
@@ -34,5 +35,20 @@ describe('UsersRaw', () => {
 		await users.findOneById('alice');
 
 		expect(findOne.mock.calls[0][1].projection).toEqual({ __rooms: 0, roomRolePriorities: 0 });
+	});
+
+	it('should look a user of this server up without case through the username_insensitive index', async () => {
+		await users.findOneLocalByUsernameIgnoringCase('alice@corp.example', { projection: { _id: 1 }, collation: { locale: 'fr' } });
+
+		expect(findOne.mock.lastCall?.[0]).toEqual({ username: 'alice@corp.example', federated: { $ne: true } });
+		expect(findOne.mock.lastCall?.[1]).toMatchObject({ projection: { _id: 1 }, collation: { locale: 'en', strength: 2 } });
+	});
+
+	it('should look usernames up without case through the username_insensitive index', () => {
+		// oxlint-disable-next-line testing-library/await-async-queries, testing-library/prefer-explicit-assert -- a model method returning a cursor, not a DOM query
+		users.findByUsernamesIgnoringCase(['Alice@Corp.Example', ''], { projection: { username: 1 }, collation: { locale: 'fr' } });
+
+		expect(find.mock.calls[0][0]).toEqual({ username: { $in: ['Alice@Corp.Example'] } });
+		expect(find.mock.calls[0][1]).toMatchObject({ projection: { username: 1 }, collation: { locale: 'en', strength: 2 } });
 	});
 });

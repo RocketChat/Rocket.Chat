@@ -35,15 +35,6 @@ let checkCodeForUser: any;
 let getFingerprintFromConnection: any;
 let rememberAuthorizationByToken: any;
 
-before(async () => {
-	mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _getLoginToken: getLoginToken } } });
-	mock.module('./TOTPCheck', { exports: { TOTPCheck: buildCheck('totp', totp) } });
-	mock.module('./EmailCheck', { exports: { EmailCheck: buildCheck('email', email) } });
-	mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback: buildCheck('password', password) } });
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	({ checkCodeForUser, getFingerprintFromConnection, rememberAuthorizationByToken } = await import('./index'));
-});
-
 const user = {
 	_id: 'user-id',
 	createdAt: new Date('2020-01-01T00:00:00.000Z'),
@@ -53,6 +44,17 @@ const user = {
 const connectionWith = (httpHeaders: Record<string, string> = {}) => ({ id: 'connection-id', clientAddress: '127.0.0.1', httpHeaders });
 
 describe('checkCodeForUser - code verification', () => {
+	before(async () => {
+		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _getLoginToken: getLoginToken } } });
+		mock.module('./TOTPCheck', { exports: { TOTPCheck: buildCheck('totp', totp) } });
+		mock.module('./EmailCheck', { exports: { EmailCheck: buildCheck('email', email) } });
+		mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback: buildCheck('password', password) } });
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		({ checkCodeForUser, getFingerprintFromConnection, rememberAuthorizationByToken } = await import('./index'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let originalTestMode: string | undefined;
 
 	before(() => {

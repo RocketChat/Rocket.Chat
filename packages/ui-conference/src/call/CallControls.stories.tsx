@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import CallControls from './CallControls.js';
 import { remoteParticipants, withCall } from '../fixtures/callFixtures.js';
 import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import CallControls from './CallControls.js';
 
 /** The controls of a call running in the conference window, in the states a caller sees them change through. */
 const meta = {
 	component: CallControls,
 	parameters: { layout: 'centered' },
-	args: { layout: 'grid', onLayoutChange: () => undefined, onOpenDiagnostics: () => undefined },
+	args: { layout: 'grid', onLayoutChange: () => undefined, onOpenDiagnostics: () => undefined, onOpenBackgrounds: () => undefined },
 	decorators: [
 		(Story) => (
 			<CallSurface>
@@ -48,4 +48,9 @@ export const CameraOnAndSharing: Story = {
 
 export const HandRaised: Story = {
 	decorators: [withCall({ state: { self: { handRaised: true }, remoteParticipants } })],
+};
+
+/** The camera while its background effect starts. */
+export const CameraStarting: Story = {
+	decorators: [withCall({ state: { remoteParticipants, self: { cameraStarting: true } } })],
 };

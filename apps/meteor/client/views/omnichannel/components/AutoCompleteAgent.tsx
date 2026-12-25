@@ -1,4 +1,4 @@
-import { Box, PaginatedSelectFiltered } from '@rocket.chat/fuselage';
+import { PaginatedSelectFiltered } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import type { ComponentProps } from 'react';
 import { memo, useState } from 'react';
@@ -41,17 +41,15 @@ const AutoCompleteAgent = ({
 	});
 
 	return (
-		<Box display='flex' flexGrow={1} flexShrink={0}>
-			<PaginatedSelectFiltered
-				{...props}
-				value={value}
-				filter={agentsFilter}
-				setFilter={setAgentsFilter as (value: string | number | undefined) => void}
-				options={agentsItems}
-				onChange={onChange}
-				endReached={() => fetchNextPage()}
-			/>
-		</Box>
+		<PaginatedSelectFiltered
+			{...props}
+			value={value}
+			filter={agentsFilter}
+			setFilter={setAgentsFilter as (value: string | number | undefined) => void}
+			options={agentsItems}
+			onChange={onChange}
+			endReached={() => fetchNextPage()}
+		/>
 	);
 };
 

@@ -1,21 +1,19 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
 
 const debugMock = sinon.stub();
 const errorMock = sinon.stub();
-const meteorDebugMock = sinon.stub();
+const reportExceptionMock = sinon.stub();
 const settingsGetMock = sinon.stub();
 
 describe('logMethodCallError', () => {
 	let logMethodCallError: (method: string, err: unknown) => void;
 
 	before(async () => {
-		mock.module(require.resolve('meteor/meteor'), {
-			exports: {
-				Meteor: { _debug: meteorDebugMock },
-			},
+		mock.module('../../lib/error-handler/reportException', {
+			exports: { reportException: reportExceptionMock },
 		});
 		mock.module('../../lib/logger/system', {
 			exports: {
@@ -30,10 +28,12 @@ describe('logMethodCallError', () => {
 		({ logMethodCallError } = await import('./logMethodCallError'));
 	});
 
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		debugMock.reset();
 		errorMock.reset();
-		meteorDebugMock.reset();
+		reportExceptionMock.reset();
 		settingsGetMock.reset();
 		settingsGetMock.withArgs('Log_Level').returns('2');
 	});
@@ -43,7 +43,7 @@ describe('logMethodCallError', () => {
 
 		logMethodCallError('loadHistory', err);
 
-		expect(meteorDebugMock.called).to.be.false;
+		expect(reportExceptionMock.called).to.be.false;
 		expect(errorMock.called).to.be.false;
 		expect(debugMock.calledOnce).to.be.true;
 		expect(debugMock.calledWithExactly({ msg: 'Expected error while invoking method', err, method: 'loadHistory' })).to.be.true;
@@ -54,7 +54,7 @@ describe('logMethodCallError', () => {
 
 		logMethodCallError('login', err);
 
-		expect(meteorDebugMock.called).to.be.false;
+		expect(reportExceptionMock.called).to.be.false;
 		expect(errorMock.called).to.be.false;
 		expect(debugMock.calledOnce).to.be.true;
 		expect(debugMock.calledWithExactly({ msg: 'Expected error while invoking method', err, method: 'login' })).to.be.true;
@@ -68,8 +68,8 @@ describe('logMethodCallError', () => {
 		expect(debugMock.called).to.be.false;
 		expect(errorMock.calledOnce).to.be.true;
 		expect(errorMock.calledWithExactly({ msg: 'Exception while invoking method', err, method: 'loadHistory' })).to.be.true;
-		expect(meteorDebugMock.calledOnce).to.be.true;
-		expect(meteorDebugMock.calledWithExactly('Exception while invoking method loadHistory', err)).to.be.true;
+		expect(reportExceptionMock.calledOnce).to.be.true;
+		expect(reportExceptionMock.calledWithExactly('Exception while invoking method loadHistory', err)).to.be.true;
 	});
 
 	it('should report unexpected errors without notifying the exceptions channel when Log_Level is not 2', () => {
@@ -82,6 +82,6 @@ describe('logMethodCallError', () => {
 		expect(debugMock.called).to.be.false;
 		expect(errorMock.calledOnce).to.be.true;
 		expect(errorMock.calledWithExactly({ msg: 'Exception while invoking method', err, method: 'loadHistory' })).to.be.true;
-		expect(meteorDebugMock.called).to.be.false;
+		expect(reportExceptionMock.called).to.be.false;
 	});
 });

@@ -1,16 +1,20 @@
 import { Box } from '@rocket.chat/fuselage';
+import { useState } from 'react';
 
+import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
+import type { InkPen } from '../lib/ink.js';
+import type { ScreenShare } from '../lib/screenShares.js';
+import type { SpotlightOrientation, StageTile } from '../lib/stageTiles.js';
+import ScreenAudioToggle from '../ScreenAudioToggle.js';
+import ScreenPin from '../ScreenPin.js';
+import InkMenu from './InkMenu.js';
 import ScreenActions from './ScreenActions.js';
 import ScreenShareThumb from './ScreenShareThumb.js';
 import ScreenViewer from './ScreenViewer.js';
-import StopShareButton from './StopShareButton.js';
-import ThumbSlot from './ThumbSlot.js';
-import ThumbnailTile from './ThumbnailTile.js';
 import { spotlightClasses } from './stageStyles.js';
-import ScreenPin from '../ScreenPin.js';
-import { useScreenShareLabel } from '../hooks/useScreenShareLabel.js';
-import type { ScreenShare } from '../lib/screenShares.js';
-import type { SpotlightOrientation, StageTile } from '../lib/stageTiles.js';
+import StopShareButton from './StopShareButton.js';
+import ThumbnailTile from './ThumbnailTile.js';
+import ThumbSlot from './ThumbSlot.js';
 
 export type ScreenShareLayoutProps = {
 	featured: ScreenShare;
@@ -24,14 +28,19 @@ export type ScreenShareLayoutProps = {
 const ScreenShareLayout = ({ featured, others, tiles, orientation, onStopLocalScreenShare }: ScreenShareLayoutProps) => {
 	const classes = spotlightClasses(orientation);
 	const label = useScreenShareLabel(featured);
+	const [pen, setPen] = useState<InkPen>({ tool: null, color: 'red' });
 
 	return (
 		<Box className={classes.container}>
-			<ScreenViewer stream={featured.stream} label={label}>
-				<ScreenActions>
-					<ScreenPin share={featured} />
-					{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
-				</ScreenActions>
+			<ScreenViewer share={featured} pen={featured.isLocal ? pen : undefined} label={label}>
+				{({ fullscreen, zoomed }) => (
+					<ScreenActions>
+						{!fullscreen && !zoomed && featured.isLocal && <InkMenu pen={pen} onPenChange={setPen} />}
+						{!fullscreen && <ScreenPin share={featured} />}
+						{featured.isLocal && <ScreenAudioToggle />}
+						{featured.isLocal && onStopLocalScreenShare && <StopShareButton onStop={onStopLocalScreenShare} />}
+					</ScreenActions>
+				)}
 			</ScreenViewer>
 			<Box className={classes.thumbs}>
 				{others.map((share) => (

@@ -1,14 +1,15 @@
 import type { AtLeast, INotificationDesktop, ISubscription, IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useNotificationSounds, useRouter, useStream, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
+import { openNotifications } from '../../../../lib/openNotifications';
+import { RoomManager } from '../../../../lib/RoomManager';
+import { fireGlobalEvent } from '../../../../lib/utils/fireGlobalEvent';
 import { useDesktopNotification } from './useDesktopNotification';
 import { useNewMessageNotification } from './useNewMessageNotification';
-import { RoomManager } from '../../../../lib/RoomManager';
-import { openNotifications } from '../../../../lib/openNotifications';
-import { fireGlobalEvent } from '../../../../lib/utils/fireGlobalEvent';
 
 export const useNotifyUser = (user: IUser) => {
 	const router = useRouter();
@@ -20,7 +21,7 @@ export const useNotifyUser = (user: IUser) => {
 	const showDesktopNotification = useDesktopNotification();
 
 	const notifyNewRoom = useStableCallback(async (sub: AtLeast<ISubscription, 'rid'>): Promise<void> => {
-		if (user.status === 'busy') {
+		if (user.status === UserStatus.BUSY) {
 			return;
 		}
 

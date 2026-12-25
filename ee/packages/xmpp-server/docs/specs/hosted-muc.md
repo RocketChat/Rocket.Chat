@@ -7,6 +7,8 @@ code:
     src/muc/MucService.ts,
     src/muc/MucRoom.ts,
     src/muc/stanzas.ts,
+    src/jid/normalize.ts,
+    src/xml/errors.ts,
     src/iq/disco.ts,
     src/XMPPServer.ts,
     src/service/XMPPServerService.ts,
@@ -19,8 +21,12 @@ tests:
     src/muc/MucRoom.spec.ts,
     src/muc/MucService.spec.ts,
     src/muc/stanzas.spec.ts,
+    src/xml/errors.spec.ts,
+    src/jid/normalize.spec.ts,
+    src/XMPPServer.spec.ts,
     tests/integration/muc.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 
@@ -54,11 +60,22 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   enforcement never locks it, so it can be created, joined and written to while enforcement
   is on. The creation modal turns ABAC-managed off while XMPP Federated is on.
 - **R2** The room is registered with the protocol core when it is created and again on every
-  service start, with its topic as subject and each Rocket.Chat member as a virtual occupant
-  (role `moderator` for the owner, `participant` otherwise). It is registered again whenever
-  its Rocket.Chat settings change, so a switch between public channel and private group
-  changes R3's listing and features at once, and a new topic is the subject the next
-  newcomer receives.
+  service start, with its topic as subject and each Rocket.Chat member not banned from it as
+  a virtual occupant (role `moderator` for the owner, `participant` otherwise). It is
+  registered again whenever its Rocket.Chat settings change, so a switch between public
+  channel and private group changes R3's listing and features at once, and a new topic is
+  the subject the next newcomer receives.
+- **R19** A topic change in Rocket.Chat is sent to every remote occupant as a `groupchat`
+  message carrying the new `<subject/>` (XEP-0045 §8.1). It comes from the bare room JID,
+  since the change has no occupant behind it. Registering the room again with an unchanged
+  topic sends nothing.
+- **R21** Deleting the room in Rocket.Chat closes it (XEP-0045 §10.9): every remote occupant
+  receives, under their own nick, an `unavailable` presence with affiliation and role `none`
+  carrying `<destroy/>`, and the room is unregistered from the core, so it is no longer
+  listed and `disco#info` answers `item-not-found` ([service-discovery R4, R6](service-discovery.md)).
+  The room closes before its messages and members are deleted, so nothing an occupant sends
+  meanwhile is stored. A join still being admitted when the room closes is refused with
+  `forbidden`.
 - **R3** Public channels are listed by `disco#items` on the MUC domain and describe themselves
   as `muc_public`/`muc_open`; private groups are unlisted and `muc_hidden`/`muc_membersonly`
   ([service-discovery R4, R5](service-discovery.md)).
@@ -68,7 +85,9 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
 - **R4** A join presence to `<room>@<MUC domain>/<nick>` is admitted when the room exists and
   either the room is a public channel or the occupant's bare JID already holds a
   subscription (was invited). Otherwise it is refused: `registration-required` for a private
-  group, `forbidden` when the room does not exist or the occupant is banned.
+  group, `forbidden` when the room does not exist, the occupant is banned, or a user other
+  than a remote XMPP user holds the occupant's bare JID as username, since no record can be
+  kept for them ([addressing R11](addressing.md)).
 - **R5** A nick already used by a different JID is refused with `conflict`.
 - **R6** On admission the newcomer receives the presence of every other occupant, every
   other remote occupant receives the newcomer's presence, the newcomer receives their own
@@ -78,33 +97,70 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   and a subscription created, unless one exists.
 - **R8** An `unavailable` presence from an occupant removes them from the room, is broadcast
   to the remaining remote occupants, and removes their Rocket.Chat subscription without
-  running the room-leave callbacks.
-- **R9** Removing a remote member on the Rocket.Chat side kicks them: the remaining remote
-  occupants receive their `unavailable` presence with status code 307.
+  running the room-leave callbacks, unless the subscription is banned (R20).
+- **R9** Removing a remote member on the Rocket.Chat side kicks them (XEP-0045 §8.2) from
+  every nick they occupy the room under, whatever letter case their server sent their JID in:
+  they first receive their own `unavailable` presence with status codes 307 and 110, and then
+  the remaining remote occupants receive it with status code 307.
+- **R20** Banning a member on the Rocket.Chat side removes them if they are an occupant, from
+  every nick as in R9 (XEP-0045 §9.1): a remote member receives their own `unavailable`
+  presence with status codes 301 and 110 and affiliation `outcast`, and the remaining remote
+  occupants receive it with 301, for a local member as for a remote one. A message or
+  correction the room accepts from a remote member after the ban, before their removal
+  reaches it, is neither stored nor applied, and their banned subscription outlives their
+  leaving, so R4 keeps refusing them with `forbidden`, a join of theirs still being admitted
+  when the ban arrives included.
 - **R10** Removing or a leave by a local member broadcasts their `unavailable` presence to
   remote occupants.
 - **R16** A local member added to the room by a local user, or joining it in Rocket.Chat,
   after the room is registered MUST be published as an occupant: every remote occupant
   receives their presence from `<room>@<MUC domain>/<username>`, with role `moderator` for
   the owner and `participant` otherwise (XEP-0045 §7.2.2).
+- **R22** A remote occupant MUST be removed from every hosted room they occupy under a real JID
+  (XEP-0045 §18.1.2), whatever letter case their server sent its localpart and domain in but
+  with its resource as sent, when any error `presence` comes from that JID; when an error
+  `message` from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
+  `recipient-unavailable`, `redirect`, `remote-server-not-found`, `remote-server-timeout` or
+  `service-unavailable`; or when a stanza the room sends to it is dropped because its server
+  cannot be connected to. Every error presence, and the conditions `internal-server-error`,
+  `jid-malformed` and `service-unavailable`, go beyond §18.1.2's list, as Prosody and ejabberd
+  do: a server whose user's resource is gone answers a groupchat message with
+  `service-unavailable` (RFC 6121 §8.5.3.2.1). The remaining remote occupants receive the
+  removed occupant's `unavailable` presence with status code 333 and no 307 (XEP-0045 §11.1).
+  The removed occupant's Rocket.Chat subscription stays, so they can join again as R4 admits an
+  invited member. A closed S2S connection removes nobody: peers close idle streams (RFC 6120
+  §4.6.3), and a removal waits for one of the triggers above. Neither does a stanza this server
+  abandons because it is stopping.
+- **R23** A Rocket.Chat member published as an occupant (R2, R16) under a nick a remote
+  occupant holds MUST take the nick. The remote occupant MUST be removed first: they receive
+  their own `unavailable` presence with status codes 110 and 307, and the other remote
+  occupants receive it with 307 (XEP-0045 §8.2). Their Rocket.Chat subscription stays, so
+  they can join again under another nick; the taken one is refused as R5 says.
 
 **Invitations**
 
 - **R11** A remote JID added as a member, at creation or later by a local user, receives a
   mediated invitation (XEP-0045 §7.8.2) from the room on behalf of the inviter and holds a
   subscription from that moment, which is what admits them under R4.
-- **R12** A JID cannot be added to a room that is not an XMPP hosted room; the API answers
+- **R12** A JID cannot be added to a room that is not an XMPP hosted room, whether listed
+  when the room is created or added later; the API answers
   `error-xmpp-users-in-non-xmpp-rooms`.
 
 **Messages**
 
 - **R13** A `groupchat` message with a body from a current occupant (identified by their
   real JID) is reflected to every remote occupant, the sender included (XEP-0045 §7.4),
-  under the occupant's nick with the original id, and stored in the Rocket.Chat room with the occupant's user as author,
-  renamed to their nick.
+  under the occupant's nick with the original id and the chat state the occupant put on it,
+  if any, and stored in the Rocket.Chat room with the occupant's user as author, renamed to
+  their nick. A `groupchat` without a body that carries a chat state is reflected the same
+  way but not stored; one that carries none is dropped ([chat-states R4, R9,
+  R11](chat-states.md)). While chat states are off ([chat-states R12](chat-states.md)), a
+  message with a body is still reflected, without its chat state, and a chat state alone is
+  reflected to no one.
 - **R14** A message saved by a local member is sent to every remote occupant as a `groupchat`
-  from `<room>/<username>` with the message `_id` as id. Edits are sent as corrections
-  ([message-corrections](message-corrections.md)).
+  from `<room>/<username>` with the message `_id` as id, carrying `<active/>` unless chat
+  states are off ([chat-states R11, R12](chat-states.md)). Edits are sent as corrections
+  ([message-corrections](message-corrections.md)), carrying `<active/>` the same way.
 - **R15** Local members receive remote messages through Rocket.Chat only; no stanza is ever
   sent to a virtual occupant.
 - **R17** Every message and presence addressed to the MUC domain stays with the rooms; none
@@ -120,7 +176,9 @@ MUC domain. `MucRoom` is the state machine: occupants keyed by nick with an `isL
 join authorization through the `authorizeMucJoin` delegate, presence fan-out to remote
 occupants only, groupchat reflection. The service implements the delegate against the
 rooms and subscriptions collections, handles `muc.occupantJoined`, `muc.occupantLeft` (left
-only, a kick is the echo of a removal) and `muc.messageReceived`, and exposes
+only: a kick or a ban is the echo of a removal, and an unreachable or displaced occupant keeps
+their membership)
+and `muc.messageReceived`, and exposes
 `registerHostedRoom`, `addHostedRoomMember`, `removeHostedRoomMember` and
 `inviteToHostedRoom` to the Meteor hooks. Flows are drawn in
 [architecture.md](../architecture.md#message-flow-end-to-end).
@@ -130,9 +188,12 @@ only, a kick is the echo of a removal) and `muc.messageReceived`, and exposes
 Parts of XEP-0045 not implemented:
 
 - Room configuration forms (§10), owner and admin IQ, affiliations beyond what disco reports.
-- Moderation other than kick: ban, voice, role changes initiated from the XMPP side.
+- Moderation initiated from the XMPP side: kick, ban, voice, role changes.
+- Pinging idle occupants to find ghosts (XEP-0045 §18.1.2 MAY, XEP-0199): R22 acts only on
+  failures that traffic to the occupant reveals.
 - Discussion history on join (§7.2.13, §7.2.14): the newcomer receives no backlog.
-- Room passwords, nick changes (status 303), room destruction (§10.9).
+- Room passwords, nick changes (status 303), and an owner destroying the room over XMPP
+  (§10.9): only a deletion in Rocket.Chat closes it (R21).
 - Private messages between occupants (§7.5), subject changes from occupants (§8.1):
   `muc.subjectChanged` is declared but never emitted.
 - Invitation declines (§7.8.2 decline) and direct invitations from a hosted room: rooms
@@ -142,78 +203,7 @@ Parts of XEP-0045 not implemented:
 
 ## Known defects
 
-### D1 Kicked XMPP users are not told they were removed
-
-When Rocket.Chat removes an XMPP user from a room it hosts, the other occupants get the
-`unavailable` presence with status 307 but the removed user does not. Their client keeps
-showing them in the room. Where: `MucRoom.kick` deletes the occupant before building the
-recipients list. Test: `hosted-muc.spec.ts`, "tells the kicked XMPP user they were removed".
-
-### D2 Occupants are never removed when their server's connection drops
-
-Hosted-room occupants are keyed by JID and only leave on an `unavailable` presence or a
-kick. When the S2S connection to their server is lost nothing removes them, so later
-messages keep being sent to them and the room roster is stale until their server
-reconnects. Where: nothing acts on `connection.lost` on behalf of the rooms. Test:
-`tests/integration/muc.spec.ts`, "drops the occupants of a server whose connection is
-lost"; the end-to-end harness cannot sever the link to ejabberd, so this one is an
-integration test.
-
-### D3 A new topic does not reach occupants already in the room
-
-XEP-0045 §8.1 has the room send every occupant a message carrying the new `<subject/>` when
-it changes. A topic changed in Rocket.Chat becomes the subject only for whoever joins next
-(R2); occupants already in the room keep the old one. Where: `MucRoom.setSubject` stores the
-subject without broadcasting it. Test: `hosted-muc.spec.ts`, "tells occupants already in
-the room about a new topic".
-
-### D4 A deleted room keeps running until the service restarts
-
-Deleting a hosted room in Rocket.Chat leaves it registered with the protocol core. Remote
-occupants still in it keep exchanging messages through our server, a public one stays
-listed by `disco#items` ([service-discovery R4](service-discovery.md)) and `disco#info`
-still describes it instead of answering `item-not-found` ([service-discovery R6](service-discovery.md)).
-New joins are refused, since no Rocket.Chat room hosts the JID. Where: nothing calls
-`mucDestroyRoom` when a room is deleted, and `MucService.destroyRoom` only drops the room
-from the registry: the fix must also send each occupant the unavailable presence carrying
-`<destroy/>` (XEP-0045 §10.9), or their clients keep a dead room. Test: `hosted-muc.spec.ts`,
-"closes the room when it is deleted in Rocket.Chat".
-
-### D5 A Rocket.Chat member takes the nick of an XMPP occupant
-
-Rocket.Chat members occupy the room under their username (R2). When a Rocket.Chat user is
-added to a room where an XMPP occupant already holds that name as nick, the member replaces
-the occupant in the roster without a word: the XMPP user stops receiving the room's messages
-and presence, their own messages are dropped as coming from a non-occupant, and their client
-takes the newcomer's messages for reflections of its own. R5's conflict check only guards
-XMPP joins. Where: `MucRoom.addLocalOccupant`. How to settle the clash is Q3. Test:
-`hosted-muc.spec.ts`, "never leaves an XMPP occupant unaware that a Rocket.Chat member took
-their nick".
-
-### D6 An XMPP user listed when a room is created joins any room
-
-R12 holds for members added to an existing room, not for the member list a room is created
-with: an XMPP user Rocket.Chat already knows becomes a member of a room that is not XMPP
-federated, where nothing reaches them. A JID Rocket.Chat has not seen names no user and is
-silently left out. Where: room creation subscribes its members through
-`createUsersSubscriptions` in `apps/meteor/server/lib/rooms/createRoom.ts`, whose hooks do
-not include the XMPP check, which runs only in `beforeAddUsersToRoom`. Test:
-`hosted-muc.spec.ts`, "refuses JIDs listed when creating a group that is not
-XMPP-federated".
-
-### D7 Banning an XMPP occupant neither removes them nor keeps them out
-
-A ban in Rocket.Chat keeps the subscription with status `BANNED`, which R4 refuses on the
-next join. An XMPP user who is an occupant when banned stays in the room: their messages
-are still stored and relayed, and they keep receiving the room's messages. When they later
-leave, the leave removes their membership as R8 asks, which deletes the banned subscription
-with it, so their next join is judged as a non-member's: a public channel admits it and a
-private group refuses it with `registration-required` rather than `forbidden`. Where: the
-XMPP hooks in `apps/meteor/ee/server/hooks/xmpp/index.ts` act on removals but not on
-`afterBanFromRoomCallback`, and `XMPPServerService.onHostedOccupantLeft` removes any
-subscription. A fix removes the occupant on a ban, with status 301 (XEP-0045 §9.1), and
-leaves a banned subscription in place when they leave. Test: `hosted-muc.spec.ts`, "removes
-a banned XMPP occupant and keeps them out after they leave".
+None.
 
 ## Open questions
 
@@ -221,10 +211,8 @@ a banned XMPP occupant and keeps them out after they leave".
   ignores it.
 - **Q2** Should the room send history on join from Rocket.Chat's message history, or is that
   a job for MAM (pending triage)?
-- **Q3** How is a nick clash between an XMPP occupant and a Rocket.Chat member settled
-  (D5)? Either an XMPP join is refused with `conflict` under any Rocket.Chat username, which
-  costs a user lookup per join, or the occupant is removed with status 307 when the member
-  arrives.
+- ~~**Q3** How is a nick clash between an XMPP occupant and a Rocket.Chat member settled
+  (D5)?~~ Answered by R23: the occupant is removed with status 307 when the member arrives.
 
 ## References
 

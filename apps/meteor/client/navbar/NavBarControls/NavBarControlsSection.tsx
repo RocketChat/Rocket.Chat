@@ -1,8 +1,8 @@
 import { useUser } from '@rocket.chat/ui-contexts';
 import { useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
 
-import NavBarControls from './NavBarControls';
 import OngoingCallsProvider from '../../views/conference/providers/OngoingCallsProvider';
+import NavBarControls from './NavBarControls';
 
 const NavBarControlsSection = () => {
 	const user = useUser();

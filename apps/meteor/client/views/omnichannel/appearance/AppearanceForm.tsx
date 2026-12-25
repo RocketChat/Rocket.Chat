@@ -18,8 +18,8 @@ import { useId, type ChangeEvent } from 'react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AppearanceFieldLabel from './AppearanceFieldLabel';
 import MarkdownText from '../../../components/MarkdownText';
+import AppearanceFieldLabel from './AppearanceFieldLabel';
 
 const AppearanceForm = () => {
 	const { t } = useTranslation();

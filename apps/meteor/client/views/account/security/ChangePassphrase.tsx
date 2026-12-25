@@ -1,5 +1,4 @@
 import {
-	Box,
 	Button,
 	ButtonGroup,
 	Field,
@@ -8,6 +7,7 @@ import {
 	FieldHint,
 	FieldLabel,
 	FieldRow,
+	LinkButton,
 	PasswordInput,
 	Stack,
 	Text,
@@ -19,9 +19,9 @@ import { useEffect, useId } from 'react';
 import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import SecuritySection from './layout/SecuritySection';
 import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 import { useE2EEState } from '../../room/hooks/useE2EEState';
+import SecuritySection from './layout/SecuritySection';
 
 const PASSPHRASE_POLICY = Object.freeze({
 	enabled: true,
@@ -151,16 +151,7 @@ export const ChangePassphrase = () => {
 							<FieldHint id={passphraseHintId}>
 								<Trans i18nKey='Enter_current_E2EE_password_to_set_new'>
 									To set a new password, first
-									<Box
-										is='a'
-										href='#'
-										onClick={async (e) => {
-											e.preventDefault();
-											await e2e.decodePrivateKeyFlow();
-										}}
-									>
-										enter your current E2EE password.
-									</Box>
+									<LinkButton onClick={() => e2e.decodePrivateKeyFlow()}>enter your current E2EE password.</LinkButton>
 								</Trans>
 							</FieldHint>
 						)}

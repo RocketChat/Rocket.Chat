@@ -24,8 +24,8 @@ import { SystemLogger } from '../../lib/logger/system';
 import { deleteCustomSound } from '../../lib/media/custom-sounds/lib/deleteCustomSound';
 import { insertOrUpdateSound } from '../../lib/media/custom-sounds/lib/insertOrUpdateSound';
 import { uploadCustomSound } from '../../lib/media/custom-sounds/lib/uploadCustomSound';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUploadFormData } from '../lib/getUploadFormData';
 
@@ -79,6 +79,43 @@ const customSoundsEndpoints = API.v1
 	.get(
 		'custom-sounds.list',
 		{
+			summary: 'List Custom Sounds',
+			tags: ['Custom Sounds'],
+			description: `List all custom sounds. 
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|9.0.0   | Removed the \`query\` parameter.       |
+| 2.4.0            | Added       |
+| 2.4.0            | Added \`name\` query parameter for filtering.      |`,
+			examples: {
+				query: {
+					offset: 50,
+					count: 50,
+					name: 'drill',
+				},
+				response: {
+					200: {
+						Success: {
+							value: {
+								sounds: [
+									{
+										_id: '65462caea2f73c7460e18f83',
+										name: 'doremi',
+										extension: 'mp3',
+										_updatedAt: '2023-11-04T11:36:14.171Z',
+									},
+								],
+								count: 1,
+								offset: 0,
+								total: 1,
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
@@ -137,6 +174,72 @@ const customSoundsEndpoints = API.v1
 	.get(
 		'custom-sounds.getOne',
 		{
+			summary: 'Get Custom Sound',
+			tags: ['Custom Sounds'],
+			description: `- Returns one custom sound record for the workspace. You must pass the sound’s \`_id\` as a query parameter.
+
+- Authentication is required. The response includes the sound’s metadata (\`name\`, \`extension\`, \`_updatedAt\`), not the binary file.
+
+### Changelog
+
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+| 8.3.0   | Added       |`,
+			examples: {
+				query: {
+					_id: '65462caea2f73c7460e18f83',
+				},
+				response: {
+					200: {
+						'Request succeeded; returns the sound metadata.': {
+							value: {
+								success: true,
+								sound: {
+									_id: '65462caea2f73c7460e18f83',
+									name: 'doremi',
+									extension: 'mp3',
+									_updatedAt: '2023-11-04T11:36:14.171Z',
+								},
+							},
+						},
+					},
+					400: {
+						'Invalid or missing _id': {
+							value: {
+								success: false,
+								error: '[The required "_id" query param is missing.]',
+								errorType: 'The required "_id" query param is missing.',
+							},
+						},
+					},
+					401: {
+						'Unauthorized login attempt': {
+							value: {
+								success: false,
+								error: 'You must be logged in to do this.',
+							},
+						},
+					},
+					403: {
+						'No permission': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+					404: {
+						'Sound not found': {
+							value: {
+								success: false,
+								error: 'Custom Sound not found.',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: ajv.compile<{ sound: ICustomSound; success: boolean }>({
 					additionalProperties: false,
@@ -175,11 +278,97 @@ const customSoundsEndpoints = API.v1
 	.post(
 		'custom-sounds.create',
 		{
+			summary: 'Create Custom Sound',
+			tags: ['Custom Sounds'],
+			description: `Upload a new custom sound to the workspace.
+
+- The request must be sent as \`multipart/form-data\` and contain the audio file in the \`sound\` field and the display name in the \`name\` field.
+
+- The file size must not exceed \`5 MB\` (5242880 bytes), and the file MIME type must be one of \`audio/mpeg\`, \`audio/mp3\`, \`audio/wav\`, or \`audio/x-wav\`.
+
+This endpoint replaces the DDP methods \`insertOrUpdateSound\` and \`uploadCustomSound\`, which were removed in 9.0.0.
+
+Permission required: \`manage-sounds\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+| 8.5.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							name: 'doremi',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								sound: {
+									_id: '65462caea2f73c7460e18f83',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'MIME type not allowed': {
+							value: {
+								success: false,
+								error: 'MIME type not allowed',
+							},
+						},
+						'File too large': {
+							value: {
+								success: false,
+								error: '[error-file-too-large]',
+							},
+						},
+						'Name already in use': {
+							value: {
+								success: false,
+								error: 'The custom sound name is already in use [Custom_Sound_Error_Name_Already_In_Use]',
+							},
+						},
+						'Invalid name': {
+							value: {
+								success: false,
+								error: '<script> is not a valid name',
+							},
+						},
+						'Missing required field': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: createCustomSoundsResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
+			},
+			bodyContentType: 'multipart/form-data',
+			bodySchema: {
+				type: 'object',
+				properties: { sound: { type: 'string', contentMediaType: 'application/octet-stream' }, name: { type: 'string' } },
+				required: ['sound', 'name'],
 			},
 			authRequired: true,
 			permissionsRequired: ['manage-sounds'],
@@ -221,11 +410,98 @@ const customSoundsEndpoints = API.v1
 	.post(
 		'custom-sounds.update',
 		{
+			summary: 'Update Custom Sound',
+			tags: ['Custom Sounds'],
+			description: `Update an existing custom sound.
+
+- The request must be sent as \`multipart/form-data\`. The \`_id\` and \`name\` fields are required; the \`sound\` file field is optional and only required when replacing the audio file.
+
+- When a new file is provided, the file size must not exceed \`5 MB\` (5242880 bytes), and the file MIME type must be one of \`audio/mpeg\`, \`audio/mp3\`, \`audio/wav\`, or \`audio/x-wav\`.
+
+This endpoint replaces the DDP methods \`insertOrUpdateSound\` and \`uploadCustomSound\`, which were removed in 9.0.0.
+
+Permission required: \`manage-sounds\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+| 8.5.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							_id: '65462caea2f73c7460e18f83',
+							name: 'doremi-v2',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Sound not found': {
+							value: {
+								success: false,
+								error: 'Custom Sound not found.',
+							},
+						},
+						'MIME type not allowed': {
+							value: {
+								success: false,
+								error: 'MIME type not allowed',
+							},
+						},
+						'File too large': {
+							value: {
+								success: false,
+								error: '[error-file-too-large]',
+							},
+						},
+						'Name already in use': {
+							value: {
+								success: false,
+								error: 'The custom sound name is already in use [Custom_Sound_Error_Name_Already_In_Use]',
+							},
+						},
+						'Invalid name': {
+							value: {
+								success: false,
+								error: '<script> is not a valid name',
+							},
+						},
+						'Missing required field': {
+							value: {
+								success: false,
+								error: "must have required property '_id' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: updateCustomSoundsResponse,
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
+			},
+			bodyContentType: 'multipart/form-data',
+			bodySchema: {
+				type: 'object',
+				properties: {
+					sound: { type: 'string', contentMediaType: 'application/octet-stream' },
+					_id: { type: 'string' },
+					name: { type: 'string' },
+				},
+				required: ['_id', 'name'],
 			},
 			authRequired: true,
 			permissionsRequired: ['manage-sounds'],
@@ -289,6 +565,52 @@ const customSoundsEndpoints = API.v1
 	.post(
 		'custom-sounds.delete',
 		{
+			summary: 'Delete Custom Sound',
+			tags: ['Custom Sounds'],
+			description: `Delete a custom sound from the workspace by its \`_id\`. This also removes the associated audio file from storage. This endpoint replaces the DDP method \`deleteCustomSound\`, which was removed in 9.0.0.
+
+Permission required: \`manage-sounds\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+|9.0.0   | The \`403\` response returns \`errorType: error-forbidden\`.       |
+| 8.6.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							_id: '65462caea2f73c7460e18f83',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid sound': {
+							value: {
+								success: false,
+								error: 'Custom_Sound_Error_Invalid_Sound',
+							},
+						},
+						'Missing required field': {
+							value: {
+								success: false,
+								error: "must have required property '_id' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			response: {
 				200: deleteCustomSoundsResponse,
 				400: validateBadRequestErrorResponse,

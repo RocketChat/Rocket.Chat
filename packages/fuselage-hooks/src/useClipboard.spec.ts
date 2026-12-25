@@ -1,6 +1,6 @@
+import { withClipboardMock } from '../mocks/withClipboardMock.js';
 import { renderHook, act } from './testing.js';
 import { useClipboard } from './useClipboard.js';
-import { withClipboardMock } from '../mocks/withClipboardMock.js';
 
 let container: Element | undefined;
 

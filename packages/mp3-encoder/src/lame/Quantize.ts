@@ -1,20 +1,20 @@
+import { copyArray, fillArray, sortArray } from './arrays.js';
+import { assert, assertDefined } from './assert.js';
 import type { BitStream } from './BitStream.js';
 import { CalcNoiseData } from './CalcNoiseData.js';
 import { CalcNoiseResult } from './CalcNoiseResult.js';
+import { PSFB12, PSFB21, SBMAX_l, SBMAX_s, SBPSY_l, SBPSY_s, SFBMAX, SHORT_TYPE } from './constants.js';
 import { GrInfo } from './GrInfo.js';
 import type { IIISideInfo } from './IIISideInfo.js';
 import type { LameGlobalFlags } from './LameGlobalFlags.js';
 import type { LameInternalFlags } from './LameInternalFlags.js';
+import { isCloseToEachOther } from './math.js';
 import { PsyModel } from './PsyModel.js';
 import { QuantizePVT } from './QuantizePVT.js';
 import { Reservoir } from './Reservoir.js';
 import { StartLine } from './StartLine.js';
 import { Takehiro } from './Takehiro.js';
 import { VbrMode } from './VbrMode.js';
-import { copyArray, fillArray, sortArray } from './arrays.js';
-import { assert, assertDefined } from './assert.js';
-import { PSFB12, PSFB21, SBMAX_l, SBMAX_s, SBPSY_l, SBPSY_s, SFBMAX, SHORT_TYPE } from './constants.js';
-import { isCloseToEachOther } from './math.js';
 
 export class Quantize {
 	readonly rv: Reservoir;

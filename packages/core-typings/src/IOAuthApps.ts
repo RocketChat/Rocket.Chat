@@ -1,19 +1,27 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface IOAuthApps extends IRocketChatRecord {
-	name: string;
-	active: boolean;
-	clientId: string;
-	clientSecret?: string;
-	redirectUri: string;
-	_createdAt: Date;
-	_createdBy: {
-		_id: string;
-		username: string;
-	};
-	_updatedBy?: {
-		_id: string;
-		username?: string;
-	} | null;
-	appId?: string;
-}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { TimestampSchema } from './utils';
+
+export const IOAuthAppsSchema = IRocketChatRecordSchema.extend({
+	name: z.string(),
+	active: z.boolean(),
+	clientId: z.string(),
+	clientSecret: z.string().optional(),
+	redirectUri: z.string(),
+	_createdAt: TimestampSchema,
+	_createdBy: z.object({
+		_id: z.string(),
+		username: z.string(),
+	}),
+	_updatedBy: z
+		.object({
+			_id: z.string(),
+			username: z.string().optional(),
+		})
+		.nullable()
+		.optional(),
+	appId: z.string().optional(),
+});
+
+export type IOAuthApps = z.infer<typeof IOAuthAppsSchema>;

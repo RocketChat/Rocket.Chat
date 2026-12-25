@@ -1,10 +1,9 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
-
-import type { ILoginAttempt } from './ILoginAttempt';
 
 const sandbox = sinon.createSandbox();
 
@@ -25,19 +24,25 @@ const Users = { findOneById: sandbox.stub() };
 let isValidLoginAttemptByIp: typeof import('./restrictLoginAttempts').isValidLoginAttemptByIp;
 let isValidAttemptByUser: typeof import('./restrictLoginAttempts').isValidAttemptByUser;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../messages/sendMessage', { exports: { sendMessage } });
-	({ isValidLoginAttemptByIp, isValidAttemptByUser } = await import('./restrictLoginAttempts'));
-});
-
 const lastFailedAt = new Date('2026-11-04T10:00:00.000Z');
 const rocketCat = { _id: 'rocket.cat', username: 'rocket.cat' };
 const alertRoom = { _id: 'security-room', name: 'security' };
 
-const loginAs = (username?: string) => ({ methodArguments: [{ user: username ? { username } : undefined }] }) as ILoginAttempt;
+const loginAs = (username?: string) =>
+	({
+		methodName: 'login',
+		methodArguments: [username ? { user: { username }, password: 'secret' } : { resume: 'token' }],
+	}) as ILoginAttempt;
 
 describe('restrictLoginAttempts', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../messages/sendMessage', { exports: { sendMessage } });
+		({ isValidLoginAttemptByIp, isValidAttemptByUser } = await import('./restrictLoginAttempts'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('ServerEvents', ServerEvents);
 		mockModel('Rooms', Rooms);
@@ -73,6 +78,28 @@ describe('restrictLoginAttempts', () => {
 
 		it('should never block a whitelisted address, whatever its failed attempts', async () => {
 			expect(await isValidLoginAttemptByIp('10.0.0.2')).to.be.true;
+		});
+
+		it('should block a user that logs in by email once the user reached the limit', async () => {
+			const login = {
+				methodName: 'login',
+				methodArguments: [{ user: { email: 'alice@example.com' }, password: 'secret' }],
+				user: { username: 'alice' },
+			} as ILoginAttempt;
+
+			expect(await isValidAttemptByUser(login)).to.be.false;
+			expect(ServerEvents.countFailedAttemptsByUsernameSince.firstCall.args[0]).to.equal('alice');
+		});
+
+		it('should block a user whose password login is wrapped in a TOTP login once the user reached the limit', async () => {
+			const login = {
+				methodName: 'login',
+				methodArguments: [{ totp: { code: '123456', login: { user: { username: 'alice' }, password: 'secret' } } }],
+				user: { username: 'alice' },
+			} as ILoginAttempt;
+
+			expect(await isValidAttemptByUser(login)).to.be.false;
+			expect(ServerEvents.countFailedAttemptsByUsernameSince.firstCall.args[0]).to.equal('alice');
 		});
 
 		it('should not block anyone while the attempt limit is unset', async () => {

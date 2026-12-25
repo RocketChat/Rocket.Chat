@@ -2,7 +2,7 @@ import type { Serialized } from '@rocket.chat/core-typings';
 import { isInVideoConference } from '@rocket.chat/core-typings';
 import type { OperationResult } from '@rocket.chat/rest-typings';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference';
+import type { CallPreferences, ConferenceChatAccess } from '@rocket.chat/ui-conference/window';
 import {
 	useConnectionStatus,
 	useEndpoint,
@@ -16,7 +16,6 @@ import { useVideoConfWindowEnabled, useVideoConferenceInfo } from '@rocket.chat/
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { departureFor } from './useLeaveConferenceOnClose';
 import { conferenceNameFor } from '../../../../lib/videoConference/conferenceName';
 import type { PersistentChatMode } from '../../../../lib/videoConference/constants';
 import { isUnaskedConferenceMember } from '../../../../lib/videoConference/memberStatus';
@@ -24,6 +23,7 @@ import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
 import { mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
 import { NEW_CONFERENCE_ID } from '../lib/callWindow';
+import { departureFor } from './useLeaveConferenceOnClose';
 
 /**
  * Adds the viewer's display name to the provider's URL, so they arrive named rather than anonymous.
@@ -51,14 +51,16 @@ const withDisplayName = (callUrl: string, displayName?: string): string => {
 /**
  * Whether the call's chat lives in a thread off the call message, rather than in the room itself.
  *
- * Has to give the same answer as `VideoConfService.chatLivesInAThread`, which asks the same two settings:
- * disagree and the panel is titled "Thread in …" over a thread nobody is subscribed to. The call window is
- * required here on top of those two, which the server does not ask — it cannot change the answer, since this
- * only runs inside that window. See [the feature
+ * Has to give the same answer as `VideoConfService.chatLivesInAThread`: disagree and the panel is titled "Thread in …"
+ * over a thread nobody is subscribed to. See [the feature
  * doc](../../../../../../docs/features/video-conference-persistent-chat/README.md#the-setting).
  */
-const chatLivesInAThread = (isPersistentChatEnabled: boolean, isCallWindowEnabled: boolean, chatMode: PersistentChatMode): boolean =>
-	isPersistentChatEnabled && isCallWindowEnabled && chatMode === 'thread';
+const chatLivesInAThread = (
+	isFederated: boolean,
+	isPersistentChatEnabled: boolean,
+	isCallWindowEnabled: boolean,
+	chatMode: PersistentChatMode,
+): boolean => !isFederated && isPersistentChatEnabled && isCallWindowEnabled && chatMode === 'thread';
 
 const describeCall = (
 	info: Serialized<OperationResult<'GET', '/v1/video-conference.info'>> | undefined,
@@ -83,6 +85,7 @@ const describeCall = (
 		 * named after the other person, per viewer.
 		 */
 		canRename: info?.type === 'videoconference' && info.createdBy._id === uid,
+		canAddPeople: !info?.federation,
 		/** Which devices the provider can actually be told about, which is all the preflight offers. */
 		capabilities: info?.capabilities ?? {},
 		/**
@@ -212,7 +215,7 @@ export const useConferenceEmbedded = (callId: string) => {
 		return { ...info.chatAccess, members: members.filter(({ _id }) => missing.has(_id)) };
 	}, [info, members]);
 
-	const isThreadedChat = chatLivesInAThread(isPersistentChatEnabled, isCallWindowEnabled, chatMode);
+	const isThreadedChat = chatLivesInAThread(Boolean(info?.federation), isPersistentChatEnabled, isCallWindowEnabled, chatMode);
 
 	// Joining is the user's decision, made on the preflight screen, because it is what turns their mic and camera
 	// choices into the provider's URL — and what marks them as present. So nothing here asks for it.

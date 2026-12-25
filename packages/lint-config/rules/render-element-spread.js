@@ -39,7 +39,7 @@ export default {
 		messages: {
 			frameSpread: 'A frame takes only its variants, `className` and `children`: pass each one by name, never `{...props}`.',
 			renderSpread:
-				'Only a safe call (`ariaAndDataAttributes`, a `pick…Handlers` helper) may be spread on a render element: anything else may carry a `className`, which the compiled frame drops.',
+				'Only a safe call (`ariaAndDataAttributes`, `openStyle`, a `pick…` helper) may be spread on a render element: anything else may carry a `className`, which the compiled frame drops.',
 		},
 	},
 	create(context) {

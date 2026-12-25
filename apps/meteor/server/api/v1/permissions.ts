@@ -12,8 +12,8 @@ import {
 import { addPermissionToRoleMethod, removeRoleFromPermissionMethod } from '../../lib/authorization/permissionRole';
 import { permissionsGetMethod } from '../../lib/authorization/streamer/permissions';
 import { notifyOnPermissionChangedById } from '../../lib/notifyListener';
-import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { API } from '../api';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 
 type PermissionsListAllProps = {
 	updatedSince?: string;
@@ -29,6 +29,9 @@ const permissionListAllSchema = {
 		updatedSince: {
 			type: 'string',
 			nullable: true,
+			description: `Date as ISO string. If you include this parameter, the \`update\` and
+\`remove\` fields in the response will contain only those permissions
+updated and removed since this date and time.`,
 		},
 	},
 	required: [],
@@ -86,6 +89,41 @@ const permissionsEndpoints = API.v1
 	.get(
 		'permissions.listAll',
 		{
+			summary: 'List All Permissions',
+			tags: ['Permissions'],
+			description: `Returns the list of <a href='https://docs.rocket.chat/docs/permissions' target='_blank'>permissions</a> from the workspace.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.73.0            | Added       |`,
+			examples: {
+				query: {
+					updatedSince: '2017-11-25T15:08:17.248Z',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								update: [
+									{
+										_id: 'access-permissions',
+										_updatedAt: '2018-11-28T11:55:49.106Z',
+										roles: ['admin'],
+									},
+									{
+										_id: 'add-oauth-service',
+										_updatedAt: '2018-11-28T12:59:51.974Z',
+										roles: ['admin', 'user'],
+									},
+								],
+								remove: [],
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			query: isPermissionsListAll,
 			response: {
@@ -145,6 +183,59 @@ const permissionsEndpoints = API.v1
 	.post(
 		'permissions.update',
 		{
+			summary: 'Update Permissions',
+			tags: ['Permissions'],
+			description: `Update the <a href='https://docs.rocket.chat/docs/permissions' target='_blank'>permissions</a> on the workspace.
+Permission required: \`access-permissions\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.66.0            | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							permissions: [
+								{
+									_id: 'access-permissions',
+									roles: ['admin'],
+								},
+							],
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								permissions: [
+									{
+										_id: 'access-permissions',
+										roles: ['admin'],
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: 'Invalid body params',
+								errorType: 'error-invalid-body-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: 'Editing permissions is not allowed',
+								errorType: 'error-edit-permissions-not-allowed',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['access-permissions'],
 			body: isBodyParamsValidPermissionUpdate,
@@ -209,6 +300,71 @@ const permissionsEndpoints = API.v1
 	.post(
 		'permissions.addRole',
 		{
+			summary: 'Add Permission to a Role',
+			tags: ['Permissions'],
+			description: `Grant a <a href='https://docs.rocket.chat/docs/permissions' target='_blank'>permission</a> to a role. 
+
+Permission required: \`access-permissions\`. 
+
+To modify a setting-level permission, the \`access-setting-permissions\` permission is also required.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0            | The \`403\` response returns \`errorType: error-forbidden\`.       |
+|8.7.0            | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							permissionId: 'create-team-channel',
+							role: 'user',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Parameters': {
+							value: {
+								success: false,
+								error: "must have required property 'role'",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Permission does not exist': {
+							value: {
+								success: false,
+								error: 'Permission does not exist [error-invalid-permission]',
+								errorType: 'error-invalid-permission',
+								details: {
+									method: 'authorization:addPermissionToRole',
+									action: 'Adding_permission',
+								},
+							},
+						},
+						'Invalid Role': {
+							value: {
+								success: false,
+								error: 'Role does not exist [error-invalid-role]',
+								errorType: 'error-invalid-role',
+								details: {
+									method: 'authorization:addPermissionToRole',
+									action: 'Adding_permission',
+								},
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['access-permissions'],
 			body: isPermissionRolePayload,
@@ -228,6 +384,59 @@ const permissionsEndpoints = API.v1
 	.post(
 		'permissions.removeRole',
 		{
+			summary: 'Remove Role from Permission',
+			tags: ['Permissions'],
+			description: `Revoke a <a href='https://docs.rocket.chat/docs/permissions' target='_blank'>permission</a> from a role. 
+
+Permission required: \`access-permissions\`. 
+
+To modify a setting-level permission, the \`access-setting-permissions\` permission is also required.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0            | The \`403\` response returns \`errorType: error-forbidden\`.       |
+|8.7.0            | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							permissionId: 'create-team-channel',
+							role: 'user',
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Parameters': {
+							value: {
+								success: false,
+								error: "must have required property 'role'",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Permission not found': {
+							value: {
+								success: false,
+								error: 'Permission not found [error-permission-not-found]',
+								errorType: 'error-permission-not-found',
+								details: {
+									method: 'authorization:removeRoleFromPermission',
+								},
+							},
+						},
+					},
+					403: {
+						'Permission Error': {
+							value: {
+								success: false,
+								error: 'User does not have the permissions required for this action',
+								errorType: 'error-forbidden',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['access-permissions'],
 			body: isPermissionRolePayload,

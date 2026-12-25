@@ -2,13 +2,14 @@ import type { OAuthConfiguration } from '@rocket.chat/core-typings';
 import passport from 'passport';
 import type { DoneCallback, Profile } from 'passport';
 
-import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
-import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
-import { removeOAuthRoutes } from './removeOAuthRoutes';
-import { verifyFunction } from './verifyFunction';
 import { oAuthRouter } from '../../configuration/configurePassport';
 import { settings } from '../../settings';
 import { CustomOAuthStrategy } from '../auth-providers/custom-oauth/customOAuth';
+import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
+import { ensureServiceIdIndex } from './ensureServiceIdIndex';
+import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
+import { removeOAuthRoutes } from './removeOAuthRoutes';
+import { verifyFunction } from './verifyFunction';
 
 export const addPassportCustomOAuth = (
 	serviceName: string,
@@ -21,6 +22,8 @@ export const addPassportCustomOAuth = (
 	if (!config.clientId || !config.clientSecret || !config.serverURL) {
 		return;
 	}
+
+	void ensureServiceIdIndex(serviceName);
 
 	passport.use(
 		serviceName,

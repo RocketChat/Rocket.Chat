@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import ForwardMessageAction from './ForwardMessageAction';
 import FakeRoomProvider from '../../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
+import ForwardMessageAction from './ForwardMessageAction';
 
 // Mock the getPermaLink function
 jest.mock('../../../../../lib/getPermaLink', () => ({

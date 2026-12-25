@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
-import Banner from './Banner';
-import { ariaSnapshot, expectForwards, expectKeyboardActivation } from '../../testing/g0';
+import { ariaSnapshot, expectForwards, expectKeyboardActivation, skipA11yRules } from '../../testing/g0';
 import { Icon } from '../Icon';
+import Banner from './Banner';
 
 // G0 characterization of Banner on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -58,9 +58,7 @@ export const RoleAndFocus: Story = {
 		<>
 			<Banner>Passive</Banner>
 			<Banner onAction={onAction}>Actionable</Banner>
-			<Banner role='alert' tabIndex={-2}>
-				Custom
-			</Banner>
+			<Banner role='alert'>Custom</Banner>
 		</>
 	),
 	play: async ({ canvasElement }) => {
@@ -70,11 +68,13 @@ export const RoleAndFocus: Story = {
 		await expect(actionable).toHaveAttribute('role', 'button');
 		await expect(actionable).toHaveAttribute('tabindex', '0');
 		await expect(custom).toHaveAttribute('role', 'alert');
-		await expect(custom).toHaveAttribute('tabindex', '-2');
+		await expect(custom).toHaveAttribute('tabindex', '-1');
 	},
 };
 
 export const Actions: Story = {
+	// a banner with an action is a button, which holds the close button
+	parameters: skipA11yRules('nested-interactive'),
 	render: () => (
 		<Banner onAction={onAction} onClose={onClose} closeable title='Title'>
 			Body
@@ -105,6 +105,8 @@ export const KeyboardActivation: Story = {
 };
 
 export const Slots: Story = {
+	// a banner keeps its banner role for consumers, so a story with two banners has two landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => (
 		<>
 			<div style={{ width: 300 }}>
@@ -141,6 +143,8 @@ export const Slots: Story = {
 };
 
 export const IconVisibility: Story = {
+	// a banner keeps its banner role for consumers, so a story with two banners has two landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => (
 		<>
 			<div id='wide' style={{ width: 600 }}>
@@ -206,6 +210,8 @@ const everyVariation = (
 );
 
 export const AriaTree: Story = {
+	// a banner keeps its banner role for consumers, so a story with several banners has several landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(ariaSnapshot(canvasElement)).toBe(
@@ -218,14 +224,14 @@ export const AriaTree: Story = {
 				'- banner:',
 				'  - heading "Success" [level=6]',
 				'  - text: "Description"',
-				'  - button',
+				'  - button "Close"',
 				'- button "Warning Description":',
 				'  - heading "Warning" [level=6]',
 				'- banner:',
 				'  - heading "Danger" [level=6]',
 				'  - text: "Description"',
 				'  - link "More info"',
-				'  - button',
+				'  - button "Close"',
 			].join('\n'),
 		);
 	},

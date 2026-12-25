@@ -1,0 +1,62 @@
+{
+	"name": "@rocket.chat/expo-lab",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Sandbox Expo app to try Tamagui and the Rocket.Chat SDK packages in React Native",
+	"main": "index.ts",
+	"scripts": {
+		"start": "expo start --dev-client",
+		"sweep": "node scripts/sweep.mjs",
+		"ios": "expo run:ios",
+		"android": "expo run:android",
+		"typecheck": "tsc --noEmit",
+		"test": "node --import ./test/register.mjs --test \"src/**/*.test.ts\""
+	},
+	"dependencies": {
+		"@rocket.chat/api-client": "workspace:^",
+		"@rocket.chat/core-typings": "workspace:^",
+		"@rocket.chat/ddp-client": "workspace:^",
+		"@rocket.chat/emitter": "workspace:^",
+		"@rocket.chat/fuselage": "workspace:^",
+		"@rocket.chat/fuselage-hooks": "workspace:^",
+		"@rocket.chat/fuselage-tokens": "workspace:^",
+		"@rocket.chat/fuselage-ui-kit": "workspace:^",
+		"@rocket.chat/icons": "workspace:~",
+		"@rocket.chat/message-parser": "workspace:^",
+		"@rocket.chat/rest-typings": "workspace:^",
+		"@rocket.chat/ui-contexts": "workspace:^",
+		"@rocket.chat/ui-kit": "workspace:^",
+		"@tamagui/config": "3.0.18",
+		"@tamagui/core": "3.0.18",
+		"@tamagui/web": "3.0.18",
+		"expo": "~58.0.26",
+		"expo-audio": "~58.0.12",
+		"expo-clipboard": "~58.0.4",
+		"expo-dev-client": "~58.0.23",
+		"expo-font": "~58.0.12",
+		"expo-image-picker": "~58.0.10",
+		"expo-secure-store": "~58.0.4",
+		"expo-status-bar": "~58.0.6",
+		"expo-video": "~58.0.14",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"react-native": "0.88.2",
+		"react-native-reanimated": "4.7.1",
+		"react-native-safe-area-context": "~5.11.1",
+		"react-native-svg": "15.16.2",
+		"react-native-worklets": "0.13.2",
+		"tamagui": "3.0.18"
+	},
+	"expo": {
+		"install": {
+			"exclude": [
+				"typescript"
+			]
+		}
+	},
+	"devDependencies": {
+		"@babel/core": "^7.26.0",
+		"@types/react": "^19.1.1",
+		"typescript": "~7.0.2"
+	}
+}

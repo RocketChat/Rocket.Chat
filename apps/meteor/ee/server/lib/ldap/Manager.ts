@@ -1,4 +1,4 @@
-import { hashPassword } from '@rocket.chat/account-utils';
+import { hashPassword } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILDAPEntry, LDAPLoginResult, ILDAPUniqueIdentifierField, IUser, LoginUsername, IImportUser } from '@rocket.chat/core-typings';
 import { Users as UsersRaw } from '@rocket.chat/models';
@@ -9,18 +9,18 @@ import limax from 'limax';
 import { Accounts } from 'meteor/accounts-base';
 import _ from 'underscore';
 
-import { LDAPConnection } from './Connection';
-import { logger, authLogger, connLogger } from './Logger';
-import { LDAPUserConverter } from './UserConverter';
-import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
-import { getLdapDynamicValue } from './getLdapDynamicValue';
-import { getLdapString } from './getLdapString';
-import { ldapKeyExists } from './ldapKeyExists';
 import { omit } from '../../../../lib/utils/omit';
 import { callbacks } from '../../../../server/lib/callbacks';
 import type { UserConverterOptions } from '../../../../server/lib/import/classes/converters/UserConverter';
 import { setUserAvatar } from '../../../../server/lib/users/setUserAvatar';
 import { settings } from '../../../../server/settings';
+import { LDAPConnection } from './Connection';
+import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
+import { getLdapDynamicValue } from './getLdapDynamicValue';
+import { getLdapString } from './getLdapString';
+import { ldapKeyExists } from './ldapKeyExists';
+import { logger, authLogger, connLogger } from './Logger';
+import { LDAPUserConverter } from './UserConverter';
 
 export class LDAPManager {
 	public static async login(username: string, password: string): Promise<LDAPLoginResult> {
@@ -151,7 +151,7 @@ export class LDAPManager {
 			return;
 		}
 
-		const hash = SHA256(avatar.toString());
+		const hash = SHA256(String(avatar));
 		if (user.avatarETag === hash) {
 			return;
 		}
@@ -424,9 +424,10 @@ export class LDAPManager {
 
 		const key = uniqueIdentifierField.find((field) => !_.isEmpty(ldapUser._raw[field]));
 		if (key) {
+			const rawValue: unknown = ldapUser._raw[key];
 			return {
 				attribute: key,
-				value: ldapUser._raw[key].toString('hex'),
+				value: Buffer.isBuffer(rawValue) ? rawValue.toString('hex') : String(rawValue),
 			};
 		}
 
@@ -462,11 +463,12 @@ export class LDAPManager {
 			}
 		}
 
-		if (settings.get('LDAP_Default_Domain') !== '' && username) {
-			return [`${username}@${settings.get('LDAP_Default_Domain')}`];
+		const defaultDomain = settings.get<string>('LDAP_Default_Domain');
+		if (defaultDomain !== '' && username) {
+			return [`${username}@${defaultDomain}`];
 		}
 
-		if (ldapUser.mail?.includes('@')) {
+		if (typeof ldapUser.mail === 'string' && ldapUser.mail.includes('@')) {
 			return [ldapUser.mail];
 		}
 

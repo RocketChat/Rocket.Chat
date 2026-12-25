@@ -1,16 +1,15 @@
 import { useStableCallback, useDebouncedState } from '@rocket.chat/fuselage-hooks';
-import type { ComponentType, ElementType, MouseEvent, ReactNode, RefAttributes } from 'react';
+import type { ComponentType, ElementType, MouseEvent, ReactNode, Ref, RefAttributes } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 
 import { prevent } from '../../helpers/prevent';
-import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { CheckOption, Option } from '../Option';
+import OptionsRoot, { type OptionsRootProps } from '../Options/OptionsRoot';
 import { PopoverSurface } from '../PopoverSurface';
 import { Empty } from './Empty';
 
-export type OptionsPaginatedProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onSelect'> &
+export type OptionsPaginatedProps = Omit<OptionsRootProps, 'ref' | 'onSelect'> &
 	RefAttributes<Element> & {
 		multiple?: boolean;
 		options: { value: string | number; label: string; selected?: boolean }[];
@@ -70,7 +69,7 @@ export function OptionsPaginated({
 	};
 
 	return (
-		<Box rcx-options {...props} ref={ref}>
+		<OptionsRoot {...props} ref={ref as Ref<HTMLElement>}>
 			<PopoverSurface>
 				{!options.length ? (
 					<EmptyComponent />
@@ -86,7 +85,7 @@ export function OptionsPaginated({
 					/>
 				)}
 			</PopoverSurface>
-		</Box>
+		</OptionsRoot>
 	);
 }
 

@@ -4,7 +4,8 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import supertest from 'supertest';
 import type { Response } from 'supertest';
 
-import { api, assertSuccess, credentials, methodCall, request } from './api-data';
+import { api, assertSuccess, credentials, request } from './api-data';
+import { withDatabase } from './database.helper';
 import { password } from './user';
 
 export type TestUser<TUser extends IUser> = TUser & { username: string; emails: string[] };
@@ -200,36 +201,6 @@ export const setUserStatus = (overrideCredentials = credentials, status = UserSt
 	});
 };
 
-export const setUserAway = (overrideCredentials = credentials, config?: IRequestConfig) => {
-	const requestInstance = config?.request || request;
-	return requestInstance
-		.post(methodCall('UserPresence:away'))
-		.set(overrideCredentials)
-		.send({
-			message: JSON.stringify({
-				method: 'UserPresence:away',
-				params: [],
-				id: 'id',
-				msg: 'method',
-			}),
-		});
-};
-
-export const setUserOnline = (overrideCredentials = credentials, config?: IRequestConfig) => {
-	const requestInstance = config?.request || request;
-	return requestInstance
-		.post(methodCall('UserPresence:online'))
-		.set(overrideCredentials)
-		.send({
-			message: JSON.stringify({
-				method: 'UserPresence:online',
-				params: [],
-				id: 'id',
-				msg: 'method',
-			}),
-		});
-};
-
 export const removeRoleFromUser = (username: string, roleId: string, overrideCredentials = credentials, config?: IRequestConfig) =>
 	getUserByUsername(username, config).then((user) => {
 		const requestInstance = config?.request || request;
@@ -242,3 +213,6 @@ export const removeRoleFromUser = (username: string, roleId: string, overrideCre
 			})
 			.expect(200);
 	});
+
+export const updateUserInDb = (userId: IUser['_id'], userData: Partial<IUser>) =>
+	withDatabase((db) => db.collection<IUser>('users').updateOne({ _id: userId }, { $set: userData }));

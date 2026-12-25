@@ -2,11 +2,11 @@ import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useTranslateAction } from './useTranslateAction';
-import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
 import { AutoTranslate } from '../../../lib/autotranslate';
 import { Messages } from '../../../stores';
+import { useTranslateAction } from './useTranslateAction';
+import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { isLivechatRoom: (type: string) => type === 'l' },

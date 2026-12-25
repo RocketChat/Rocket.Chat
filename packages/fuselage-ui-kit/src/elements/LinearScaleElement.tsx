@@ -32,12 +32,13 @@ const LinearScaleElement = ({ className, block, context, surfaceRenderer }: Line
 						<Button
 							key={i}
 							disabled={loading}
-							variant={(error && 'danger') || (point === String(value) && 'primary') || undefined}
+							variant={(point === String(value) && 'primary') || (error && 'danger') || undefined}
 							aria-pressed={point === String(value)}
 							compact
 							size='small'
 							value={point}
-							onClick={action}
+							// `event.target` can be the label inside the button, which has no `value`.
+							onClick={(event) => action({ target: event.currentTarget })}
 						>
 							{surfaceRenderer.renderTextObject(
 								{

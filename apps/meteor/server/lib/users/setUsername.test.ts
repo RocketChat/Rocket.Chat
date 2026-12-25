@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -51,7 +51,6 @@ describe('setUsername', () => {
 	let _setUsername: any;
 
 	before(async () => {
-		mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
 		mock.module('@rocket.chat/core-services', { exports: { api: stubs.api, ClientSafeError } });
 		mock.module('../auth/accountEmails', { exports: stubs.accountEmails });
 		mock.module('underscore', { exports: { default: stubs.underscore } });
@@ -72,6 +71,8 @@ describe('setUsername', () => {
 		mockModel('Invites', stubs.Invites);
 		mockModel('Subscriptions', stubs.Subscriptions);
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		stubs.Subscriptions.findUserFederatedRoomIds.returns({

@@ -1,25 +1,29 @@
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
-import { createTargetChannel, createTargetChannelAndReturnFullRoom, deleteChannel, markRoomAsRead, sendMessage } from './utils';
+import { createTargetChannelAndReturnFullRoom, deleteChannel, markRoomAsRead, sendMessage } from './utils';
 import { sendFillerMessages } from './utils/sendMessage';
 import { expect, test } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 test.describe.serial('Threads', () => {
 	let poHomeChannel: HomeChannel;
-	let targetChannel: string;
+	let targetChannel: { name: string; _id: string };
 
 	test.beforeAll(async ({ api }) => {
-		targetChannel = await createTargetChannel(api);
+		const { channel } = await createTargetChannelAndReturnFullRoom(api);
+		if (!channel.name) {
+			throw new Error('Threads require a named channel');
+		}
+		targetChannel = { name: channel.name, _id: channel._id };
 	});
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
-	test.afterAll(async ({ api }) => deleteChannel(api, targetChannel));
+	test.afterAll(async ({ api }) => deleteChannel(api, targetChannel.name));
 
 	test('expect no unread banner when replying to a thread in a fresh channel', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		await poHomeChannel.content.sendMessage('parent for unread-banner test');
 		await poHomeChannel.content.openReplyInThread();
 		await poHomeChannel.content.sendMessageInThread('first thread reply');
@@ -28,7 +32,20 @@ test.describe.serial('Threads', () => {
 		await expect(page.getByTitle('Mark as read')).not.toBeVisible();
 	});
 
+	test('should edit the last thread reply with the Up Arrow key after a page load', async ({ page, api }) => {
+		const parentId = await sendMessage(api, targetChannel._id, 'parent for edit after load');
+		await sendMessage(api, targetChannel._id, 'thread reply to edit after load', parentId);
+		await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
+		await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('thread reply to edit after load');
+
+		await poHomeChannel.threadComposer.inputMessage.click();
+		await page.keyboard.press('ArrowUp');
+
+		await expect(poHomeChannel.threadComposer.inputMessage).toHaveValue('thread reply to edit after load');
+	});
+
 	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		await poHomeChannel.content.sendMessage('this is a message for reply');
 		await poHomeChannel.content.openReplyInThread();
 
@@ -51,7 +68,8 @@ test.describe.serial('Threads', () => {
 				(await api.post('/users.setPreferences', { userId: 'rocketchat.internal.admin.test', data: { hideFlexTab: false } })).status(),
 			).toBe(200);
 		});
-		test('should close thread contextual bar on clicking outside of it', async ({ page }) => {
+		test('keep the thread open for message actions and close it on an outside click', async ({ page }) => {
+			await poHomeChannel.gotoChannel(targetChannel.name);
 			await test.step('open threads contextual bar when clicked on thread preview', async () => {
 				await poHomeChannel.content.lastThreadMessagePreviewText.click();
 				await expect(page).toHaveURL(/.*thread/);
@@ -61,24 +79,18 @@ test.describe.serial('Threads', () => {
 			});
 			await expect(page).not.toHaveURL(/[?&]msg=/);
 
-			await poHomeChannel.content.lastUserMessage.click();
-			await expect(page).not.toHaveURL(/.*thread/);
-		});
-		test('expect not to close thread contextual bar when performing some action', async ({ page }) => {
-			await poHomeChannel.content.lastThreadMessagePreviewText.click();
-			await expect(page).toHaveURL(/.*thread/);
-			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('This is a thread message also sent in channel', {
-				timeout: 15_000,
-			});
-
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy text"]').click();
 
 			await expect(page).toHaveURL(/.*thread/);
 			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('This is a thread message also sent in channel');
+
+			await poHomeChannel.content.lastUserMessage.click();
+			await expect(page).not.toHaveURL(/.*thread/);
 		});
 	});
 	test('should send a file with name updated in thread', async ({ page }) => {
+		await poHomeChannel.gotoChannel(targetChannel.name);
 		const updatedFileName = 'any_file1.txt';
 		await poHomeChannel.content.lastThreadMessagePreviewText.click();
 
@@ -96,11 +108,9 @@ test.describe.serial('Threads', () => {
 	});
 
 	test.describe('thread message actions', () => {
-		test.beforeEach(async ({ page }) => {
-			poHomeChannel = new HomeChannel(page);
-			await poHomeChannel.gotoChannel(targetChannel);
-			await poHomeChannel.content.sendMessage('this is a message for reply');
-			await poHomeChannel.content.openReplyInThread();
+		test.beforeEach(async ({ api }) => {
+			const parentId = await sendMessage(api, targetChannel._id, 'this is a message for reply');
+			await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
 		});
 
 		test('expect delete the thread message and close thread if has only one message', async ({ page }) => {
@@ -113,8 +123,8 @@ test.describe.serial('Threads', () => {
 			await expect(page).not.toHaveURL(/.*thread/);
 		});
 		test('expect delete the thread message and keep thread open if has more than one message', async ({ page }) => {
-			await poHomeChannel.threadComposer.inputMessage.type('another reply message');
-			await page.keyboard.press('Enter');
+			await poHomeChannel.content.sendMessageInThread('another reply message');
+			await expect(poHomeChannel.content.lastUserThreadMessage).toContainText('another reply message');
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await expect(page).toHaveURL(/.*thread/);
 
@@ -164,28 +174,24 @@ test.describe.serial('Threads', () => {
 		test('expect star the thread message', async () => {
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await poHomeChannel.content.btnOptionStarMessage.click();
+			await poHomeChannel.toastMessage.dismissToast();
 			await poHomeChannel.content.btnToolbarOptions.click();
 			await poHomeChannel.content.starredMessagesMenuOption.click();
 
 			await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this is a message for reply');
 		});
 
-		test('expect copy the thread message content to clipboard', async ({ page, context }) => {
+		test('copy thread text and link to the clipboard', async ({ page, context }) => {
 			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy text"]').click();
 
-			const clipboardText = await page.evaluate('navigator.clipboard.readText()');
-			expect(clipboardText).toBe('this is a message for reply');
-		});
+			await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('this is a message for reply');
 
-		test('expect copy the thread message link to clipboard', async ({ page, context }) => {
-			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy link"]').click();
 
-			const clipboardText = await page.evaluate('navigator.clipboard.readText()');
-			expect(clipboardText).toContain('http');
+			await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('http');
 		});
 
 		test('expect close thread if has only one message and user press escape', async ({ page }) => {

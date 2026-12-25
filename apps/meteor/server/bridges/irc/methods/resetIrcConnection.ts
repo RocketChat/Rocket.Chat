@@ -4,6 +4,7 @@ import { Settings } from '@rocket.chat/models';
 import { Meteor } from 'meteor/meteor';
 
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
+import { methodDeprecationLogger } from '../../../lib/deprecationWarningLogger';
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { settings } from '../../../settings';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
@@ -17,6 +18,7 @@ declare module '@rocket.chat/ddp-client' {
 
 Meteor.methods<ServerMethods>({
 	async resetIrcConnection() {
+		methodDeprecationLogger.method('resetIrcConnection', '10.0.0', '/v1/ircConnection.reset');
 		const ircEnabled = Boolean(settings.get('IRC_Enabled'));
 		const uid = Meteor.userId();
 

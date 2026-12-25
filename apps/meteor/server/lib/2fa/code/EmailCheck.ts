@@ -1,13 +1,13 @@
-import { BCRYPT_ROUNDS } from '@rocket.chat/account-utils';
+import { BCRYPT_ROUNDS } from '@rocket.chat/accounts';
 import { isOAuthUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import bcrypt from 'bcrypt';
 
-import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 import { settings } from '../../../settings';
 import { i18n } from '../../i18n';
 import * as Mailer from '../../notifications/email/api';
+import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 
 export class EmailCheck implements ICodeCheck {
 	public readonly name: string = 'email';

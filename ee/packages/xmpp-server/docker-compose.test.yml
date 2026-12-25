@@ -9,6 +9,12 @@ x-service-env: &service-env
   MONGO_URL: mongodb://mongo:27017/rocketchat?replicaSet=rs0
   TRANSPORTER: nats://nats:4222
 
+x-service-healthcheck: &service-healthcheck
+  test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+  interval: 2s
+  timeout: 2s
+  retries: 150
+
 services:
   certs:
     image: alpine/openssl:3.5.8
@@ -56,10 +62,14 @@ services:
       OVERWRITE_SETTING_Cloud_Workspace_Client_Secret: temp_secret
       OVERWRITE_SETTING_XMPP_Server_Enabled: 'true'
       OVERWRITE_SETTING_XMPP_Server_Domain: rc.test
+      # above the proxy's 90s idle timeout, so the proxy closes keep-alive connections before Rocket.Chat does
+      HTTP_SOCKET_TIMEOUT_MS: 120000
     volumes:
       - ./docker-compose/certs/generated:/certs:ro
-    ports:
-      - ${XMPP_STACK_RC_PORT:-3000}:3000
+    labels:
+      traefik.enable: true
+      traefik.http.services.rocketchat.loadbalancer.server.port: 3000
+      traefik.http.routers.rocketchat.rule: PathPrefix(`/`)
     depends_on:
       certs:
         condition: service_completed_successfully
@@ -67,6 +77,18 @@ services:
         condition: service_started
       nats:
         condition: service_started
+
+  # Sends the web client's websocket to ddp-streamer and everything else to Rocket.Chat, as a microservices deployment's
+  # proxy does: a user is online only while they hold a ddp-streamer session
+  proxy:
+    image: traefik:v3.6.6
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+    ports:
+      - ${XMPP_STACK_RC_PORT:-3000}:80
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   authorization-service:
     build:
@@ -77,6 +99,7 @@ services:
     image: ${XMPP_STACK_REGISTRY:-rc-xmpp-stack}/authorization-service:${XMPP_STACK_TAG:-local}
     environment: *service-env
     depends_on: [mongo, nats]
+    healthcheck: *service-healthcheck
 
   presence-service:
     build:
@@ -87,6 +110,45 @@ services:
     image: ${XMPP_STACK_REGISTRY:-rc-xmpp-stack}/presence-service:${XMPP_STACK_TAG:-local}
     environment: *service-env
     depends_on: [mongo, nats]
+    healthcheck: *service-healthcheck
+
+  account-service:
+    build:
+      <<: *service-build
+      context: ${XMPP_STACK_BUILD_DIR:-/tmp/rc-xmpp-stack-build}/account-service
+      args:
+        SERVICE: account-service
+    image: ${XMPP_STACK_REGISTRY:-rc-xmpp-stack}/account-service:${XMPP_STACK_TAG:-local}
+    environment: *service-env
+    depends_on: [mongo, nats]
+    healthcheck: *service-healthcheck
+
+  ddp-streamer:
+    build:
+      <<: *service-build
+      context: ${XMPP_STACK_BUILD_DIR:-/tmp/rc-xmpp-stack-build}/ddp-streamer
+      args:
+        SERVICE: ddp-streamer
+    image: ${XMPP_STACK_REGISTRY:-rc-xmpp-stack}/ddp-streamer-service:${XMPP_STACK_TAG:-local}
+    environment: *service-env
+    ports:
+      - ${XMPP_STACK_DDP_PORT:-4000}:3000
+    labels:
+      traefik.enable: true
+      traefik.http.services.ddp-streamer.loadbalancer.server.port: 3000
+      traefik.http.routers.ddp-streamer.rule: PathPrefix(`/websocket`) || PathPrefix(`/sockjs`)
+    # the stack script waits on this service alone, so it starts once the services behind DDP login are up
+    depends_on:
+      mongo:
+        condition: service_started
+      nats:
+        condition: service_started
+      account-service:
+        condition: service_healthy
+      authorization-service:
+        condition: service_healthy
+      presence-service:
+        condition: service_healthy
 
   xmpp-server-service:
     build:

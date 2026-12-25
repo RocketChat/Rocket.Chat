@@ -4,11 +4,12 @@ import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 import type { Filter } from 'mongodb';
 
-import { RoomManager } from './RoomManager';
 import { Messages, Subscriptions } from '../stores';
+import { roomMessageDeletes } from './e2eeSearch/roomMessageDeletes';
 import { upsertMessage, RoomHistoryManager } from './RoomHistoryManager';
-import { sdk } from './SDKClient';
+import { RoomManager } from './RoomManager';
 import { roomCoordinator } from './rooms/roomCoordinator';
+import { sdk } from './SDKClient';
 import { fireGlobalEvent } from './utils/fireGlobalEvent';
 import { getConfig } from './utils/getConfig';
 import { modifyMessageOnFilesDelete } from './utils/modifyMessageOnFilesDelete';
@@ -219,14 +220,20 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 					(record) => record.tmid === msg._id,
 					({ tmid: _, ...record }) => record,
 				);
+
+				roomMessageDeletes.emit('deleteMessage', { _id: msg._id, rid: record.rid });
 			}),
 			sdk.stream('notify-room', [`${record.rid}/deleteMessageBulk`], async (params) => {
 				const query = createDeleteQuery(params);
 				const predicate = createPredicateFromFilter(query);
 
 				if (params.filesOnly) {
-					return Messages.state.update(predicate, (record) => modifyMessageOnFilesDelete(record, params.replaceFileAttachmentsWith));
+					Messages.state.update(predicate, (record) => modifyMessageOnFilesDelete(record, params.replaceFileAttachmentsWith));
+					roomMessageDeletes.emit('deleteMessageBulk', params);
+					return;
 				}
+
+				roomMessageDeletes.emit('deleteMessageBulk', params);
 
 				if (params.showDeletedStatus) {
 					return Messages.state.update(predicate, (record) => ({

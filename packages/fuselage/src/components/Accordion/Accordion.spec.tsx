@@ -3,10 +3,10 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import Accordion from './Accordion';
 import * as stories from './Accordion.stories';
 import AccordionItem from './AccordionItem';
-import { render } from '../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -18,14 +18,14 @@ test.each(testCases)('%s should have no a11y violations', async (_storyname, Sto
 });
 
 it('forwards aria and data attributes to the root', () => {
-	const { container } = render(
+	render(
 		<Accordion aria-label='Settings' data-qa='accordion'>
 			<AccordionItem title='Title'>Content</AccordionItem>
 		</Accordion>,
 	);
 
-	expect(container.querySelector('.rcx-accordion')).toHaveAttribute('aria-label', 'Settings');
-	expect(container.querySelector('.rcx-accordion')).toHaveAttribute('data-qa', 'accordion');
+	expect(screen.getByLabelText('Settings')).toHaveClass('rcx-accordion');
+	expect(screen.getByLabelText('Settings')).toHaveAttribute('data-qa', 'accordion');
 });
 
 describe('[AccordionItem expanded]', () => {

@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { sdk } from '../lib/SDKClient';
 import { onLoggedIn } from '../lib/loggedIn';
+import { sdk } from '../lib/SDKClient';
 import { getUserId } from '../lib/user';
 import { upsertThreadMessageInCache } from '../lib/utils/threadMessageUtils';
 import { Messages } from '../stores';

@@ -1,5 +1,11 @@
 # @rocket.chat/desktop-api
 
+## 1.6.0
+
+### Minor Changes
+
+- ([#44591](https://github.com/RocketChat/Rocket.Chat/pull/44591) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes desktop app users who stayed away while active after a reconnection, by letting the desktop app report their current idle state instead of repeating the last one
+
 ## 1.5.0
 
 ### Minor Changes

@@ -264,6 +264,28 @@ describe('[OAuth Server]', () => {
 		});
 	});
 
+	describe('[passport in front of the OAuth2 server]', () => {
+		const passportBodyLimit = 100 * 1024;
+
+		it("should reject a form body above passport's limit before the OAuth2 server answers it", async () => {
+			await request
+				.post(`/oauth/token`)
+				.type('form')
+				.send({
+					grant_type: 'authorization_code',
+					code: 'unknown-code',
+					client_id: clientId,
+					client_secret: clientSecret,
+					redirect_uri: redirectUri,
+					padding: 'a'.repeat(passportBodyLimit),
+				})
+				.expect((res: Response) => {
+					expect(res.status).to.be.oneOf([413, 500]);
+					expect(res.body).to.not.have.property('error_description');
+				});
+		});
+	});
+
 	describe('[user deactivation revokes OAuth tokens]', () => {
 		let testUser: Awaited<ReturnType<typeof createUser>>;
 		let testUserCredentials: { 'X-Auth-Token': string; 'X-User-Id': string };
@@ -422,6 +444,50 @@ describe('[OAuth Server]', () => {
 					expect(res.body).to.have.property('error');
 					expect(res.body).to.not.have.property('access_token');
 				});
+		});
+	});
+
+	describe('[/oauth/authorize without a valid login token]', () => {
+		it('should answer "No token" when the token is missing', async () => {
+			await request
+				.post('/oauth/authorize')
+				.type('form')
+				.send({ allow: 'yes' })
+				.expect(401)
+				.expect((res: Response) => {
+					expect(res.text).to.equal('No token');
+				});
+		});
+
+		it('should answer "Invalid token" for an unknown token', async () => {
+			await request
+				.post('/oauth/authorize')
+				.type('form')
+				.send({ allow: 'yes', token: 'unknown-token' })
+				.expect(401)
+				.expect((res: Response) => {
+					expect(res.text).to.equal('Invalid token');
+				});
+		});
+
+		const nonStringTokenPayloads = [
+			{ type: 'form', body: 'allow=yes&token[a]=1', description: 'an object token' },
+			{ type: 'form', body: 'allow=yes&access_token[$ne]=null', description: 'an object access_token' },
+			{ type: 'form', body: 'allow=yes&token=a&token=b', description: 'a repeated token' },
+			{ type: 'json', body: { allow: 'yes', token: 123 }, description: 'a numeric token' },
+		];
+
+		nonStringTokenPayloads.forEach(({ type, body, description }) => {
+			it(`should answer "Invalid token" for ${description}`, async () => {
+				await request
+					.post('/oauth/authorize')
+					.type(type)
+					.send(body)
+					.expect(401)
+					.expect((res: Response) => {
+						expect(res.text).to.equal('Invalid token');
+					});
+			});
 		});
 	});
 });

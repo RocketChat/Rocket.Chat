@@ -4,9 +4,9 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ButtonElement from './ButtonElement';
 import { UiKitContext } from '../contexts/UiKitContext';
 import { messageParser } from '../surfaces';
+import ButtonElement from './ButtonElement';
 
 const confirm: UiKit.ButtonElement['confirm'] = {
 	title: { type: 'plain_text', text: 'Are you sure?' },
@@ -73,7 +73,7 @@ it('does not dispatch the action when the user presses Escape', async () => {
 	const { action } = renderButton(true);
 
 	await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
-	await screen.findByText('Are you sure?');
+	expect(await screen.findByText('Are you sure?')).toBeInTheDocument();
 	await userEvent.keyboard('{Escape}');
 
 	await waitFor(() => expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument());

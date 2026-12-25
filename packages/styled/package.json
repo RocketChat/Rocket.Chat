@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/styled",
-	"version": "0.35.0-rc.0",
+	"version": "0.35.0",
 	"description": "A simple styled API for React components",
 	"keywords": [
 		"react",
@@ -36,7 +36,9 @@
 		"/dist"
 	],
 	"scripts": {
-		"build": "rm -rf dist && rollup -c",
+		"build": "rm -rf dist && rolldown -c && tsc -p tsconfig.build.json --emitDeclarationOnly",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
@@ -49,20 +51,15 @@
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:~",
-		"@rollup/plugin-commonjs": "~29.0.3",
-		"@rollup/plugin-json": "~6.1.0",
-		"@rollup/plugin-node-resolve": "~16.0.3",
-		"@rollup/plugin-terser": "~1.0.0",
-		"@rollup/plugin-typescript": "~12.3.0",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"rollup": "~4.62.5",
-		"typescript": "~5.9.3"
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"rolldown": "~1.2.18",
+		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
 		"react": "*"

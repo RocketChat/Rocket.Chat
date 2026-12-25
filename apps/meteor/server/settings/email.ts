@@ -395,17 +395,21 @@ export const createEmailSettings = () =>
 				type: 'string',
 				placeholder: 'email@domain',
 			});
-			return this.add('SMTP_Test_Button', 'sendSMTPTestEmail', {
-				type: 'action',
-				actionText: 'Send_a_test_mail_to_my_user',
-				enableQuery: {
-					_id: 'SMTP_Host',
-					value: {
-						$exists: true,
-						$ne: '',
+			return this.add(
+				'SMTP_Test_Button',
+				{ method: 'POST', path: '/v1/smtp.test' },
+				{
+					type: 'action',
+					actionText: 'Send_a_test_mail_to_my_user',
+					enableQuery: {
+						_id: 'SMTP_Host',
+						value: {
+							$exists: true,
+							$ne: '',
+						},
 					},
 				},
-			});
+			);
 		});
 
 		await this.section('Registration', async function () {

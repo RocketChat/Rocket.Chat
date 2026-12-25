@@ -20,7 +20,7 @@ const EditTriggerWithData = ({ triggerId, onClose }: { triggerId: ILivechatTrigg
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError) {
+	if (isError || !data.trigger) {
 		return <Callout>{t('Error')}</Callout>;
 	}
 

@@ -13,8 +13,6 @@ import {
 } from '@rocket.chat/ui-contexts';
 import { useCallback, useState, useEffect } from 'react';
 
-import { usePutChatOnHoldMutation } from './usePutChatOnHoldMutation';
-import { useReturnChatToQueueMutation } from './useReturnChatToQueueMutation';
 import { useLivechatInquiryStore } from '../../../../../../hooks/useLivechatInquiryStore';
 import { LegacyRoomManager } from '../../../../../../lib/LegacyRoomManager';
 import { quickActionHooks } from '../../../../../../ui';
@@ -31,10 +29,12 @@ import TranscriptModal from '../../../../../omnichannel/modals/TranscriptModal';
 import { useOmnichannelRoom } from '../../../../contexts/RoomContext';
 import type { QuickActionsActionConfig } from '../../../../lib/quickActions';
 import { QuickActionsEnum } from '../../../../lib/quickActions';
+import { usePutChatOnHoldMutation } from './usePutChatOnHoldMutation';
+import { useReturnChatToQueueMutation } from './useReturnChatToQueueMutation';
 
 export const useQuickActions = (): {
 	quickActions: QuickActionsActionConfig[];
-	actionDefault: (actionId: string) => void;
+	actionDefault: (actionId: QuickActionsEnum) => void;
 } => {
 	'use no memo';
 
@@ -188,7 +188,7 @@ export const useQuickActions = (): {
 		},
 	});
 
-	const handleAction = useStableCallback(async (id: string) => {
+	const handleAction = useStableCallback(async (id: QuickActionsEnum) => {
 		switch (id) {
 			case QuickActionsEnum.MoveQueue:
 				setModal(
@@ -277,7 +277,7 @@ export const useQuickActions = (): {
 	const canPlaceChatOnHold = Boolean(manualOnHoldAllowed && canRoomBePlacedOnHold && (!restrictedOnHold || canAgentPlaceOnHold));
 	const isRoomOverMacLimit = useIsRoomOverMacLimit(room);
 
-	const hasPermissionButtons = (id: string): boolean => {
+	const hasPermissionButtons = (id: QuickActionsEnum): boolean => {
 		switch (id) {
 			case QuickActionsEnum.MoveQueue:
 				return !isRoomOverMacLimit && !!roomOpen && canMoveQueue;
@@ -312,7 +312,7 @@ export const useQuickActions = (): {
 		})
 		.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-	const actionDefault = useStableCallback((actionId: string) => {
+	const actionDefault = useStableCallback((actionId: QuickActionsEnum) => {
 		handleAction(actionId);
 	});
 

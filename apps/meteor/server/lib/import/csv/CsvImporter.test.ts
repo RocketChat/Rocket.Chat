@@ -72,13 +72,6 @@ class MockImporter {
 
 let CsvImporter: any;
 
-before(async () => {
-	mock.module('../csvParser', { exports: { parse } });
-	mock.module('..', { exports: { Importer: MockImporter, ProgressStep, ImporterWebsocket: { progressUpdated } } });
-	mock.module('../../notifyListener', { exports: { notifyOnSettingChanged } });
-	({ CsvImporter } = await import('./CsvImporter'));
-});
-
 const allStubs = [
 	...Object.values(converter),
 	...Object.values(logger),
@@ -94,6 +87,15 @@ const allStubs = [
 type ZipEntry = { name: string; content?: string };
 
 describe('CsvImporter', () => {
+	before(async () => {
+		mock.module('../csvParser', { exports: { parse } });
+		mock.module('..', { exports: { Importer: MockImporter, ProgressStep, ImporterWebsocket: { progressUpdated } } });
+		mock.module('../../notifyListener', { exports: { notifyOnSettingChanged } });
+		({ CsvImporter } = await import('./CsvImporter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let tmpDir: string;
 	let zipCount = 0;
 

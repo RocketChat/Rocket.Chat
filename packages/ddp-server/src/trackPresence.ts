@@ -1,11 +1,14 @@
 import { Presence } from '@rocket.chat/core-services';
 
-import type { Session } from './Session';
 import type { ConnectionLifecycle } from './lifecycle';
+import type { Session } from './Session';
 
 /**
  * Keeps Presence in step with the logged-in sessions of node `nodeId`: a session's connection is added on login,
  * refreshed on activity, and removed on logout or disconnection.
+ *
+ * If Presence no longer has the connection of an active session, the websocket is closed so that the client
+ * reconnects and logs in again.
  */
 export const trackPresence = (lifecycle: ConnectionLifecycle, nodeId: string): void => {
 	const removeConnection = ({ userId, connection }: Session): void => {
@@ -26,13 +29,18 @@ export const trackPresence = (lifecycle: ConnectionLifecycle, nodeId: string): v
 		});
 	});
 
-	lifecycle.on('activity', ({ userId, connection }) => {
+	lifecycle.on('activity', async ({ userId, connection, ws }) => {
 		if (!userId) {
 			return;
 		}
-		void Presence.updateConnection(userId, connection.id).catch((err) => {
+		try {
+			const updated = await Presence.updateConnection(userId, connection.id);
+			if (!updated) {
+				ws.close();
+			}
+		} catch (err) {
 			console.error('Error updating connection presence:', err);
-		});
+		}
 	});
 
 	lifecycle.on('loggedOut', removeConnection);

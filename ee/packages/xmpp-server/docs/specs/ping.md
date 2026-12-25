@@ -2,8 +2,8 @@
 status: implemented
 standards: [XEP-0199]
 adrs: []
-code: [src/iq/ping.ts, src/router/StanzaRouter.ts]
-tests: [src/router/StanzaRouter.spec.ts, tests/end-to-end/connectivity.spec.ts]
+code: [src/iq/ping.ts, src/router/StanzaRouter.ts, src/xml/caps.ts]
+tests: [src/router/StanzaRouter.spec.ts, tests/integration/chat-states.spec.ts, tests/end-to-end/connectivity.spec.ts]
 ---
 
 # Spec: Ping
@@ -25,6 +25,9 @@ of every test suite and the first thing an administrator tries.
   same id, from the JID it was sent to.
 - **R2** `urn:xmpp:ping` is advertised in the server's `disco#info`
   ([service-discovery R1](service-discovery.md)).
+- **R3** `urn:xmpp:ping` is advertised in the `disco#info` the server answers on a local
+  user's behalf ([chat-states R6](chat-states.md)), since R1 answers a ping to their JID
+  (XEP-0199 §5).
 
 ## Design
 

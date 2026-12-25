@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -10,22 +10,30 @@ const usersModelMock = {
 };
 
 const departmentsMock = { findOneById: sinon.stub() };
+const queueMonitorMock = { stop: sinon.stub(), scheduleInquiry: sinon.stub() };
+const inquiriesMock = { findOneByRoomId: sinon.stub(), getCurrentSortedQueueAsync: sinon.stub(), getQueuedInquiries: sinon.stub() };
+const roomsMock = { getMostRecentAverageChatDurationTime: sinon.stub() };
 
 let isAgentWithinChatLimits: any;
+let getLivechatQueueInfo: any;
+let updateQueueInactivityTimeout: any;
 
-before(async () => {
-	mock.module('./QueueInactivityMonitor', { exports: { stop: sinon.stub() } });
+const loadHelper = async () => {
+	mock.module('./QueueInactivityMonitor', { exports: { OmnichannelQueueInactivityMonitor: queueMonitorMock } });
 	mock.module('../../../../server/lib/omnichannel/settings', { exports: { getInquirySortMechanismSetting: sinon.stub() } });
 	mock.module('../../../../lib/livechat/inquiries', { exports: { getOmniChatSortQuery: sinon.stub() } });
 	mock.module('../../../../server/settings', { exports: { settings: { get: settingGetMock } } });
-	({ isAgentWithinChatLimits } = await import('./Helper'));
-});
+	({ isAgentWithinChatLimits, getLivechatQueueInfo, updateQueueInactivityTimeout } = await import('./Helper'));
+	mockModel('Users', usersModelMock);
+	mockModel('LivechatDepartment', departmentsMock);
+	mockModel('LivechatInquiry', inquiriesMock);
+	mockModel('Rooms', roomsMock);
+};
 
 describe('isAgentWithinChatLimits', () => {
-	before(() => {
-		mockModel('Users', usersModelMock);
-		mockModel('LivechatDepartment', departmentsMock);
-	});
+	before(loadHelper);
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		usersModelMock.getAgentInfo.reset();
@@ -112,5 +120,86 @@ describe('isAgentWithinChatLimits', () => {
 		departmentsMock.findOneById.resolves({ maxNumberSimultaneousChat: 'invalid' });
 		const res = await isAgentWithinChatLimits({ agentId: 'kevs', totalChats: 11, departmentId: 'dept1', departmentChats: 11 });
 		expect(res).to.be.true;
+	});
+});
+
+describe('getLivechatQueueInfo', () => {
+	before(loadHelper);
+
+	after(() => mock.restoreAll());
+
+	const queuedRoom = { _id: 'rid', departmentId: undefined };
+
+	beforeEach(() => {
+		settingGetMock.reset();
+		settingGetMock.withArgs('Livechat_waiting_queue').returns(true);
+		settingGetMock.withArgs('Omnichannel_calculate_dispatch_service_queue_statistics').returns(true);
+		settingGetMock.withArgs('Livechat_number_most_recent_chats_estimate_wait_time').returns(100);
+		settingGetMock.withArgs('Livechat_waiting_queue_message').returns('Please wait');
+		inquiriesMock.findOneByRoomId.resolves({ _id: 'inquiry', status: 'queued' });
+		inquiriesMock.getCurrentSortedQueueAsync.resolves([{ position: 2 }]);
+	});
+
+	it('should estimate the wait by dividing the spot by the number of recent chats and scaling the average chat duration', async () => {
+		roomsMock.getMostRecentAverageChatDurationTime.resolves({ avgChatDuration: 600 });
+
+		const queueInfo = await getLivechatQueueInfo(queuedRoom);
+
+		expect(queueInfo).to.deep.equal({
+			spot: 3,
+			estimatedWaitTimeSeconds: 612,
+			message: { text: 'Please wait', user: { _id: 'rocket.cat', username: 'rocket.cat' } },
+		});
+	});
+
+	it('should give the spot without an estimate when no closed chat has a duration', async () => {
+		roomsMock.getMostRecentAverageChatDurationTime.resolves(undefined);
+
+		const queueInfo = await getLivechatQueueInfo(queuedRoom);
+
+		expect(queueInfo).to.include({ spot: 3, estimatedWaitTimeSeconds: undefined });
+	});
+
+	it('should give no queue info when the waiting queue is off', async () => {
+		settingGetMock.withArgs('Livechat_waiting_queue').returns(false);
+
+		expect(await getLivechatQueueInfo(queuedRoom)).to.be.null;
+	});
+
+	it('should give no queue info when the inquiry is no longer queued', async () => {
+		inquiriesMock.findOneByRoomId.resolves({ _id: 'inquiry', status: 'taken' });
+
+		expect(await getLivechatQueueInfo(queuedRoom)).to.be.null;
+	});
+});
+
+describe('updateQueueInactivityTimeout', () => {
+	before(loadHelper);
+
+	after(() => mock.restoreAll());
+
+	beforeEach(() => {
+		settingGetMock.reset();
+		queueMonitorMock.stop.reset();
+		queueMonitorMock.scheduleInquiry.reset();
+		inquiriesMock.getQueuedInquiries.returns([{ _id: 'inquiry', _updatedAt: new Date('2026-01-01T10:00:00Z') }]);
+	});
+
+	it('should schedule each queued inquiry to close the maximum wait time after its last update', async () => {
+		settingGetMock.withArgs('Livechat_max_queue_wait_time').returns(5);
+
+		await updateQueueInactivityTimeout();
+
+		expect(queueMonitorMock.scheduleInquiry.args).to.deep.equal([['inquiry', new Date('2026-01-01T10:05:00Z')]]);
+		expect(queueMonitorMock.stop.called).to.be.false;
+	});
+
+	it('should stop the queue timeout and schedule nothing when the maximum wait time is not set', async () => {
+		settingGetMock.withArgs('Livechat_max_queue_wait_time').returns(0);
+
+		await updateQueueInactivityTimeout();
+
+		expect(queueMonitorMock.stop.calledOnce).to.be.true;
+		expect(queueMonitorMock.scheduleInquiry.called).to.be.false;
 	});
 });

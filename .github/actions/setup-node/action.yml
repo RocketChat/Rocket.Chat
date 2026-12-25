@@ -49,20 +49,6 @@ runs:
         node-version: ${{ env.NODE_VERSION }}
         cache: ${{ inputs.cache-modules && 'yarn' || '' }}
 
-    - name: Cache mongodb-memory-server binary
-      if: inputs.cache-modules
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-      with:
-        path: ${{ runner.temp }}/mongodb-memory-server
-        key: mongoms-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
-
-    - name: Configure mongodb-memory-server cache
-      shell: bash
-      run: |
-        CACHE_DIR="${{ runner.temp }}/mongodb-memory-server"
-        echo "MONGOMS_DOWNLOAD_DIR=$CACHE_DIR" >> $GITHUB_ENV
-        echo "MONGOMS_PREFER_GLOBAL_PATH=false" >> $GITHUB_ENV
-
     - name: yarn login
       shell: bash
       if: inputs.NPM_TOKEN
@@ -73,6 +59,8 @@ runs:
       if: inputs.install
       shell: bash
       run: |
+        # Use Node's bundled headers so parallel native builds can't overwrite each other's headers.
+        node -p "'npm_config_nodedir=' + require('node:path').resolve(process.execPath, '../..')" >> "$GITHUB_ENV"
         yarn config set supportedArchitectures --json '{"os": ["linux"], "cpu": ["arm64", "x64"], "libc": ["glibc", "musl"]}'
 
     - name: yarn install

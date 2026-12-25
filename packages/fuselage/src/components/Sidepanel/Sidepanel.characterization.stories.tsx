@@ -3,6 +3,9 @@ import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses, skipA11yRules } from '../../testing/g0';
+import { IconButton } from '../Button';
+import { SidebarItem, SidebarItemCol, SidebarItemContent, SidebarItemRow, SidebarItemTitle } from '../Sidebar';
 import Sidepanel from './Sidepanel';
 import SidepanelDivider from './SidepanelDivider';
 import SidepanelHeader from './SidepanelHeader';
@@ -11,9 +14,6 @@ import SidepanelList from './SidepanelList';
 import SidepanelListItem from './SidepanelListItem';
 import SidepanelSection from './SidepanelSection';
 import SidepanelSectionAction from './SidepanelSectionAction';
-import { ariaSnapshot, expectForwards, expectTabOrder, shellClasses } from '../../testing/g0';
-import { IconButton } from '../Button';
-import { SidebarItem, SidebarItemCol, SidebarItemContent, SidebarItemRow, SidebarItemTitle } from '../Sidebar';
 
 // G0 characterization of the Sidepanel family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The first story covers the props a virtualizer (react-virtuoso) gives
@@ -74,6 +74,8 @@ const listRef = createRef<HTMLDivElement>();
 const itemRef = createRef<HTMLDivElement>();
 
 export const PartsForwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Sidepanel {...attributes('panel')} {...partHandlers.panel}>
 			<SidepanelHeader {...attributes('header')} {...partHandlers.header}>
@@ -238,5 +240,30 @@ export const AccessibilityTree: Story = {
 				'      - link "random Last message"',
 			].join('\n'),
 		);
+	},
+};
+
+// The list pads its first and last rows; the divider draws its line in the stroke the header's divider uses
+export const ListAndDividerStyles: Story = {
+	render: () => (
+		<Sidepanel>
+			<SidepanelHeader>
+				<SidepanelHeaderTitle>Title</SidepanelHeaderTitle>
+			</SidepanelHeader>
+			<SidepanelList id='list'>
+				<SidepanelListItem />
+			</SidepanelList>
+			<SidepanelDivider />
+		</Sidepanel>
+	),
+	play: async ({ canvasElement }) => {
+		if (isJsdom()) return;
+		const list = canvasElement.querySelector('#list') as HTMLElement;
+		await expect(computed(list, 'padding-top')).toBe('8px');
+		await expect(computed(list, 'padding-bottom')).toBe('8px');
+		const [header, divider] = [...canvasElement.querySelectorAll('.rcx-sidepanel--divider')] as HTMLElement[];
+		const line = getComputedStyle(divider, '::before').borderTopColor;
+		await expect(line).toBe(computed(header, 'border-top-color'));
+		await expect(line).not.toBe('rgba(0, 0, 0, 0)');
 	},
 };

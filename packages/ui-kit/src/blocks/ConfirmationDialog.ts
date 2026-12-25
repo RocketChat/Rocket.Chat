@@ -1,10 +1,14 @@
-import type { TextObject } from './TextObject.js';
-import type { PlainText } from './text/PlainText.js';
+import * as z from 'zod';
 
-export type ConfirmationDialog = {
-	title: PlainText;
-	text: TextObject;
-	confirm: PlainText;
-	deny: PlainText;
-	style: 'primary' | 'danger';
-};
+import { PlainTextSchema } from './text/PlainText.js';
+import { TextObjectSchema } from './TextObject.js';
+
+export const ConfirmationDialogSchema = z.object({
+	title: PlainTextSchema,
+	text: TextObjectSchema,
+	confirm: PlainTextSchema,
+	deny: PlainTextSchema,
+	style: z.enum(['primary', 'danger']),
+});
+
+export type ConfirmationDialog = z.infer<typeof ConfirmationDialogSchema>;

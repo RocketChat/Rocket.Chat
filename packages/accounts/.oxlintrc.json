@@ -1,0 +1,23 @@
+{
+	"$schema": "../../node_modules/oxlint/configuration_schema.json",
+	"extends": ["../../.oxlintrc.json"],
+	"settings": {
+		"react": {
+			"version": "19.2"
+		}
+	},
+	"overrides": [
+		{
+			"files": ["src/**/*.ts"],
+			"rules": {
+				"new-cap": ["error", { "capIsNewExceptions": ["SHA256"] }]
+			}
+		},
+		{
+			"files": ["**/*.{test,spec}.ts"],
+			"rules": {
+				"no-unused-expressions": "off"
+			}
+		}
+	]
+}

@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import OptionContainer from './OptionContainer';
-import type { OptionType } from './OptionType';
-import Options from './Options';
-import { useCursor } from './useCursor';
 import { expectForwards } from '../../testing/g0';
 import { Option } from '../Option';
+import OptionContainer from './OptionContainer';
+import Options from './Options';
+import type { OptionType } from './OptionType';
+import { useCursor } from './useCursor';
 
 // G0 characterization of Options and the legacy `useCursor` keyboard model on their develop implementation. A rewrite
 // passes these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The option ids are
@@ -52,20 +52,22 @@ export const Forwarding: Story = {
 			'title': 'options title',
 			'data-qa': 'options-qa',
 			'data-anything': 'anything',
-			'aria-label': 'options label',
 		});
 		await expect(root).not.toHaveAttribute('id');
+		// A root that is not a listbox cannot carry a name, so the name goes to the list
+		await expect(root).not.toHaveAttribute('aria-label');
 
 		const list = canvasElement.querySelector('ol') as HTMLElement;
 		await expect(list).toHaveAttribute('id', 'list-id');
 		await expect(list).toHaveAttribute('role', 'listbox');
+		await expect(list).toHaveAttribute('aria-label', 'options label');
 		await expect(list).toHaveClass('rcx-options__list');
 		await expect(list).toHaveAttribute('aria-multiselectable', 'false');
 	},
 };
 
 export const SelectionAndStates: Story = {
-	render: () => <Options options={options} cursor={3} onSelect={onSelect} />,
+	render: () => <Options aria-label='Options' options={options} cursor={3} onSelect={onSelect} />,
 	play: async ({ canvasElement }) => {
 		onSelect.mockClear();
 		const rows = [...canvasElement.querySelectorAll<HTMLElement>('li.rcx-option')];
@@ -94,7 +96,7 @@ export const KeepsFocusOnPress: Story = {
 	render: () => (
 		<>
 			<input aria-label='combobox' id='owner' />
-			<Options options={options} cursor={0} onSelect={onSelect} />
+			<Options aria-label='Options' options={options} cursor={0} onSelect={onSelect} />
 		</>
 	),
 	play: async ({ canvasElement }) => {
@@ -108,6 +110,7 @@ export const KeepsFocusOnPress: Story = {
 export const Grouped: Story = {
 	render: () => (
 		<Options<string | number>
+			aria-label='Options'
 			multiple
 			cursor={1}
 			onSelect={onSelect}
@@ -135,8 +138,8 @@ export const Grouped: Story = {
 export const Empty: Story = {
 	render: () => (
 		<>
-			<Options options={[]} cursor={0} onSelect={onSelect} />
-			<Options options={[]} cursor={0} onSelect={onSelect} customEmpty='Nothing here' />
+			<Options aria-label='Options' options={[]} cursor={0} onSelect={onSelect} />
+			<Options aria-label='Custom empty' options={[]} cursor={0} onSelect={onSelect} customEmpty='Nothing here' />
 		</>
 	),
 	play: async ({ canvasElement }) => {
@@ -151,6 +154,7 @@ export const Empty: Story = {
 export const CustomRenderers: Story = {
 	render: () => (
 		<Options
+			aria-label='Options'
 			options={options}
 			cursor={0}
 			onSelect={onSelect}
@@ -180,8 +184,8 @@ export const CustomRenderers: Story = {
 
 export const OptionContainerBehavior: Story = {
 	render: () => (
-		<OptionContainer id='container' className='consumer-class' data-qa='container-qa' role='listbox'>
-			<Option label='In container' />
+		<OptionContainer id='container' className='consumer-class' data-qa='container-qa' role='listbox' aria-label='Container'>
+			<Option role='option' label='In container' />
 		</OptionContainer>
 	),
 	play: async ({ canvasElement }) => {
@@ -204,7 +208,7 @@ const LegacyCombobox = ({ onPick }: { onPick: (option: OptionType) => void }) =>
 		<>
 			<input aria-label='legacy combobox' id='legacy-input' onKeyDown={handleKeyDown} onKeyUp={handleKeyUp} onBlur={reset} />
 			<output id='picked'>{picked}</output>
-			<Options options={options} cursor={cursor} onSelect={onSelect} />
+			<Options aria-label='Options' options={options} cursor={cursor} onSelect={onSelect} />
 		</>
 	);
 };

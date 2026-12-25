@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { ariaSnapshot, classContract, computed, expectForwards, forcePseudo, isJsdom, skipA11yRules } from '../../testing/g0';
 import Table from './Table';
 import TableBody from './TableBody';
 import TableCell from './TableCell';
@@ -9,7 +10,6 @@ import TableFoot from './TableFoot';
 import TableHead from './TableHead';
 import TableRow from './TableRow';
 import { TableSelection, TableSelectionButton, TableSelectionButtonGroup } from './TableSelection';
-import { ariaSnapshot, classContract, computed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
 
 // G0 characterization of the Table family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -84,6 +84,8 @@ export const Forwarding: Story = {
 };
 
 export const CellAttributes: Story = {
+	// the story forwards scope and headers to a body cell that no header cell matches
+	parameters: skipA11yRules('scope-attr-valid', 'td-headers-attr'),
 	render: () => (
 		<Table>
 			<TableBody>
@@ -144,6 +146,8 @@ export const CellTags: Story = {
 };
 
 export const Placeholder: Story = {
+	// the story keeps the header cell empty to check that it gets no placeholder
+	parameters: skipA11yRules('empty-table-header'),
 	render: () => (
 		<Table>
 			<TableHead>
@@ -491,7 +495,8 @@ export const HeaderUnderline: Story = {
 };
 
 const manyRows = (props: Record<string, unknown>) => (
-	<div id='scroller' style={{ height: 150, overflow: 'auto' }}>
+	// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the scroller must be keyboard focusable
+	<div id='scroller' style={{ height: 150, overflow: 'auto' }} tabIndex={0}>
 		<Table {...props}>
 			<TableHead>
 				<TableRow>
