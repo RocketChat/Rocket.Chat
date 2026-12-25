@@ -154,6 +154,12 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 
 			if (originalHostname && resolvedIp) {
 				if (!checkDirectIp(originalHostname)) {
+					for (const key of Object.keys(headers)) {
+						if (key.toLowerCase() === 'host') {
+							delete headers[key];
+						}
+					}
+
 					try {
 						const originalUrl = new URL(currentUrl);
 						headers.Host = originalUrl.port ? `${originalHostname}:${originalUrl.port}` : originalHostname;

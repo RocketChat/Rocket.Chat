@@ -6,6 +6,14 @@ import type { Readable } from 'node:stream';
 import { Headers } from 'node-fetch';
 
 import { serverFetch } from '../src';
+import { nslookup } from '../src/helpers';
+
+jest.mock('../src/helpers', () => ({
+	...jest.requireActual('../src/helpers'),
+	nslookup: jest.fn(),
+}));
+
+const nslookupMock = jest.mocked(nslookup);
 
 const servers: http.Server[] = [];
 
@@ -141,5 +149,32 @@ describe('serverFetch request header normalization', () => {
 			customHeader: 'test',
 			contentType: 'application/json',
 		});
+	});
+});
+
+describe('serverFetch validated Host header', () => {
+	it('preserves the validated destination hostname for JSON requests', async () => {
+		const localUrl = await listen((req, res) => {
+			res.end(req.headers.host);
+		});
+
+		const target = new URL(localUrl);
+		target.hostname = 'example.test';
+
+		nslookupMock.mockResolvedValue('127.0.0.1');
+
+		try {
+			const response = await serverFetch(target.toString(), {
+				method: 'POST',
+				headers: { Host: 'custom.test' },
+				body: { name: 'test' },
+				ignoreSsrfValidation: false,
+				allowList: ['example.test'],
+			});
+
+			await expect(response.text()).resolves.toBe(target.host);
+		} finally {
+			nslookupMock.mockReset();
+		}
 	});
 });
