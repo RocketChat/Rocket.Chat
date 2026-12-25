@@ -110,3 +110,59 @@ it('should not call the callback when the user clicked inside of some given elem
 	await userEvent.click(child);
 	expect(cb).not.toHaveBeenCalled();
 });
+
+it('should call the callback when clicking outside mounted elements with a null ref', async () => {
+	const ref: RefObject<HTMLElement> = {
+		current: document.createElement('div'),
+	};
+	const ref2: RefObject<HTMLElement | null> = {
+		current: null,
+	};
+	const cb = jest.fn();
+
+	renderHook(() => useOutsideClick([ref, ref2], cb));
+
+	const sibling = document.createElement('div');
+
+	document.body.appendChild(ref.current);
+	document.body.appendChild(sibling);
+
+	await userEvent.click(sibling);
+
+	expect(cb).toHaveBeenCalledTimes(1);
+});
+it('should not call the callback when clicking inside a mounted element with a null ref', async () => {
+	const element = document.createElement('div');
+	const ref: RefObject<HTMLElement> = { current: element };
+	const nullRef: RefObject<HTMLElement | null> = { current: null };
+	const cb = jest.fn();
+
+	renderHook(() => useOutsideClick([ref, nullRef], cb));
+
+	document.body.appendChild(element);
+
+	await userEvent.click(element);
+
+	expect(cb).not.toHaveBeenCalled();
+});
+
+it('should not call the callback when all refs are null', async () => {
+	const ref: RefObject<HTMLElement | null> = { current: null };
+	const cb = jest.fn();
+
+	renderHook(() => useOutsideClick([ref], cb));
+
+	await userEvent.click(document.body);
+
+	expect(cb).not.toHaveBeenCalled();
+});
+
+it('should preserve callback behavior when no refs are provided', async () => {
+	const cb = jest.fn();
+
+	renderHook(() => useOutsideClick([], cb));
+
+	await userEvent.click(document.body);
+
+	expect(cb).toHaveBeenCalledTimes(1);
+});

@@ -9,11 +9,18 @@ import { useStableCallback } from './useStableCallback.js';
  * @param cb - the callback to call when the user clicked outside
  * @public
  */
-
 export function useOutsideClick<T extends Element>(elements: RefObject<T | null>[], cb: (e: MouseEvent) => void): void {
 	const handleClickOutside = useStableCallback(function handleClickOutside(event: MouseEvent): void {
-		if (elements.every((ref) => event && ref.current && !ref.current.contains(event.target as Node))) return cb(event);
+		const mountedElements = elements.map((ref) => ref.current).filter((element): element is T => element !== null);
+
+		if (
+			(elements.length === 0 || mountedElements.length > 0) &&
+			mountedElements.every((element) => !element.contains(event.target as Node))
+		) {
+			return cb(event);
+		}
 	});
+
 	useEffect(() => {
 		document.addEventListener('mousedown', handleClickOutside);
 		return (): void => {
