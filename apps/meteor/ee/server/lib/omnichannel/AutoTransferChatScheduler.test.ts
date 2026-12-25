@@ -13,6 +13,7 @@ const mockAgendaStart = sinon.stub();
 const mockAgendaScheduler = sinon.stub();
 const mockAgendaCancel = sinon.stub();
 const mockAgendaDefine = sinon.stub();
+const mockAgendaJobs = sinon.stub().returns([]);
 const returnRoomAsInquiryMock = sinon.stub();
 const mockLivechatRooms = {
 	findOneById: sinon.stub(),
@@ -43,6 +44,10 @@ class MockAgendaClass {
 
 	async define(...args: any) {
 		return mockAgendaDefine(...args);
+	}
+
+	async jobs(...args: any) {
+		return mockAgendaJobs(...args);
 	}
 }
 
@@ -101,7 +106,7 @@ describe('AutoTransferChats', () => {
 			await scheduler.scheduleRoom('roomId', 10);
 
 			expect(scheduler.unscheduleRoom.calledWith('roomId')).to.be.true;
-			expect(mockAgendaDefine.getCall(0).firstArg).to.be.equal('omnichannel_scheduler-roomId');
+			expect(mockAgendaScheduler.getCall(0).args[1]).to.be.equal('omnichannel_scheduler');
 			const funcScheduleTime = mockAgendaScheduler.getCall(0).firstArg;
 
 			expect(funcScheduleTime).to.be.closeToTime(myScheduleTime, 5);
@@ -117,7 +122,7 @@ describe('AutoTransferChats', () => {
 			await scheduler.unscheduleRoom('roomId');
 
 			expect(mockLivechatRooms.unsetAutoTransferOngoingById.getCall(0).firstArg).to.be.equal('roomId');
-			expect(mockAgendaCancel.getCall(0).firstArg).to.be.deep.equal({ name: 'omnichannel_scheduler-roomId' });
+			expect(mockAgendaCancel.getCall(0).firstArg).to.be.deep.equal({ 'data.roomId': 'roomId' });
 		});
 	});
 
@@ -127,17 +132,31 @@ describe('AutoTransferChats', () => {
 			await scheduler.init();
 
 			scheduler.transferRoom = sinon.stub();
+			settingsGet.returns(5);
 
 			await scheduler.executeJob({ attrs: { data: { roomId: 'roomId' } } });
 
 			expect(scheduler.transferRoom.getCall(0).firstArg).to.be.equal('roomId');
 			expect(mockLivechatRooms.setAutoTransferredAtById.getCall(0).firstArg).to.be.equal('roomId');
 		});
+		it('should drop the job when auto-transfer is disabled', async () => {
+			const scheduler = new AutoTransferChatSchedulerClass();
+			await scheduler.init();
+			scheduler.transferRoom = sinon.stub();
+			scheduler.unscheduleRoom = sinon.stub();
+			settingsGet.returns(0);
+
+			await scheduler.executeJob({ attrs: { data: { roomId: 'roomId' } } });
+
+			expect(scheduler.transferRoom.called).to.be.false;
+			expect(scheduler.unscheduleRoom.calledWith('roomId')).to.be.true;
+		});
 		it('shouldnt fail even if job fails', async () => {
 			const scheduler = new AutoTransferChatSchedulerClass();
 			await scheduler.init();
 
 			scheduler.transferRoom = sinon.stub().throws('dummy error');
+			settingsGet.returns(5);
 
 			const r = await scheduler.executeJob({ attrs: { data: { roomId: 'roomId' } } });
 
