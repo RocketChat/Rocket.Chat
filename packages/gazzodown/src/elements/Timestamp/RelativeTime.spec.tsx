@@ -20,6 +20,23 @@ const makeTimestampNode = (epochSeconds: number) =>
 		},
 	}) satisfies Parameters<typeof TimestampWrapper>[0]['children'];
 
+it.each([
+	[30, 1000],
+	[120, 30000],
+	[7200, 300000],
+	[172800, 3600000],
+])('refreshes a timestamp from %i seconds ago after %i ms', (age, delay) => {
+	const now = new Date('2026-05-12T12:00:00.000Z');
+	jest.setSystemTime(now);
+
+	render(<TimestampWrapper>{makeTimestampNode(now.getTime() / 1000 - age)}</TimestampWrapper>);
+
+	act(() => {
+		jest.advanceTimersToNextTimer();
+	});
+	expect(Date.now() - now.getTime()).toBe(delay);
+});
+
 it('should update displayed text immediately when the value prop changes', () => {
 	const now = new Date('2026-05-12T12:00:00.000Z');
 	jest.setSystemTime(now);
