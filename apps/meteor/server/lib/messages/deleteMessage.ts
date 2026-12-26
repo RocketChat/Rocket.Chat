@@ -55,6 +55,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		? new Set([deletedMsg.file, ...(deletedMsg.files ?? [])].flatMap((file) => file?._id ?? []))
 		: new Set<string>();
 
+	let failedUploadIds: string[] = [];
+
 	if (keepHistory) {
 		if (showDeletedStatus) {
 			// TODO is there a better way to tell TS "IUser[username]" is not undefined?
@@ -63,9 +65,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 			await Messages.setHiddenById(message._id, true);
 		}
 
-		for (const fileId of fileIds) {
-			await Uploads.updateOne({ _id: fileId }, { $set: { _hidden: true } });
-		}
+		failedUploadIds = await processMessageUploads(fileIds, message._id, 'hide');
 	} else {
 		if (!showDeletedStatus) {
 			await Messages.removeById(message._id);
@@ -73,13 +73,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await ReadReceipts.removeByMessageId(message._id);
 		await ReadReceiptsArchive.removeByMessageId(message._id);
 
-		for (const fileId of fileIds) {
-			try {
-				await FileUpload.getStore('Uploads').deleteById(fileId);
-			} catch (err) {
-				SystemLogger.error({ msg: 'Failed to delete upload while deleting message', fileId, messageId: message._id, err });
-			}
-		}
+		failedUploadIds = await processMessageUploads(fileIds, message._id, 'delete');
 	}
 	if (showDeletedStatus) {
 		// TODO is there a better way to tell TS "IUser[username]" is not undefined?
@@ -92,7 +86,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
 		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, -1);
-	} else {
+	} else if (deletedMsg) {
 		// decrease message count
 		await Rooms.decreaseMessageCountById(message.rid, 1);
 	}
@@ -110,6 +104,34 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	if (deletedMsg) {
 		void Apps.self?.triggerEvent(AppEvents.IPostMessageDeleted, deletedMsg, user);
 	}
+
+	if (failedUploadIds.length > 0) {
+		throw new Error(`Failed to process uploads during message deletion: ${failedUploadIds.join(', ')}`);
+	}
+}
+
+async function processMessageUploads(fileIds: Set<string>, messageId: IMessage['_id'], action: 'hide' | 'delete'): Promise<string[]> {
+	if (fileIds.size === 0) {
+		return [];
+	}
+
+	const failedFileIds: string[] = [];
+	const store = action === 'delete' ? FileUpload.getStore('Uploads') : undefined;
+
+	for (const fileId of fileIds) {
+		try {
+			if (store) {
+				await store.deleteById(fileId);
+			} else {
+				await Uploads.updateOne({ _id: fileId }, { $set: { _hidden: true } });
+			}
+		} catch (err) {
+			SystemLogger.error({ msg: `Failed to ${action} upload while deleting message`, fileId, messageId, err });
+			failedFileIds.push(fileId);
+		}
+	}
+
+	return failedFileIds;
 }
 
 async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: IRoom | null): Promise<void> {

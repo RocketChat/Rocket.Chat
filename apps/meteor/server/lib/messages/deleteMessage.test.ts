@@ -119,6 +119,7 @@ describe('deleteMessage', () => {
 		].forEach((stub) => stub.reset());
 
 		modelsMock.Rooms.findOneById.resolves({ _id: 'room-1' });
+		modelsMock.Uploads.updateOne.resolves();
 		beforeDeleteMock.resolves();
 		callbacksRunMock.resolves();
 		deleteUploadMock.resolves();
@@ -180,7 +181,7 @@ describe('deleteMessage', () => {
 		]);
 	});
 
-	it('should continue deleting remaining uploads and finish cleanup when deleting an upload fails', async () => {
+	it('should continue deleting remaining uploads, finish cleanup, and throw when deleting an upload fails', async () => {
 		const message = baseMessage({
 			file: { _id: 'orig-file', name: 'image.png', type: 'image/png' },
 			files: [{ _id: 'thumb-file', name: 'thumb-image.png', type: 'image/png' }],
@@ -189,11 +190,45 @@ describe('deleteMessage', () => {
 		const storageError = new Error('storage unavailable');
 		deleteUploadMock.withArgs('orig-file').rejects(storageError);
 
-		await deleteMessage(message, baseUser);
+		let caughtError: unknown;
+		try {
+			await deleteMessage(message, baseUser);
+		} catch (err) {
+			caughtError = err;
+		}
 
+		expect(caughtError).to.be.an('error').with.property('message').that.includes('orig-file');
+		expect(caughtError).to.have.property('message').that.not.includes('thumb-file');
 		expect(deleteUploadMock.getCalls().map((call) => call.args[0])).to.deep.equal(['orig-file', 'thumb-file']);
 		expect(systemLoggerErrorMock.calledOnce).to.be.true;
 		expect(broadcastMock.calledOnceWithExactly('notify.deleteMessage', 'room-1', { _id: 'msg-1' })).to.be.true;
+		expect(modelsMock.Rooms.decreaseMessageCountById.calledOnceWithExactly('room-1', 1)).to.be.true;
+		expect(callbacksRunMock.calledOnce).to.be.true;
+	});
+
+	it('should continue hiding remaining uploads, finish cleanup, and throw when hiding an upload fails', async () => {
+		settingsMap.set('Message_KeepHistory', true);
+		const message = baseMessage({
+			file: { _id: 'orig-file', name: 'image.png', type: 'image/png' },
+			files: [{ _id: 'thumb-file', name: 'thumb-image.png', type: 'image/png' }],
+		});
+		modelsMock.Messages.findOneById.resolves(message);
+		modelsMock.Uploads.updateOne.withArgs({ _id: 'orig-file' }).rejects(new Error('db write failed'));
+
+		let caughtError: unknown;
+		try {
+			await deleteMessage(message, baseUser);
+		} catch (err) {
+			caughtError = err;
+		}
+
+		expect(caughtError).to.be.an('error').with.property('message').that.includes('orig-file');
+		expect(caughtError).to.have.property('message').that.not.includes('thumb-file');
+		expect(modelsMock.Uploads.updateOne.getCalls().map((call) => call.args)).to.deep.equal([
+			[{ _id: 'orig-file' }, { $set: { _hidden: true } }],
+			[{ _id: 'thumb-file' }, { $set: { _hidden: true } }],
+		]);
+		expect(systemLoggerErrorMock.calledOnce).to.be.true;
 		expect(modelsMock.Rooms.decreaseMessageCountById.calledOnceWithExactly('room-1', 1)).to.be.true;
 		expect(callbacksRunMock.calledOnce).to.be.true;
 	});
@@ -214,7 +249,7 @@ describe('deleteMessage', () => {
 		expect(deleteUploadMock.getCalls().map((call) => call.args[0])).to.deep.equal(['real-file', 'real-thumb']);
 	});
 
-	it('should skip upload deletion when the persisted message is not found', async () => {
+	it('should skip upload deletion and room count decrement when the persisted message is not found', async () => {
 		const callerMessage = baseMessage({
 			file: { _id: 'spoofed-file', name: 'other.png', type: 'image/png' },
 			files: [],
@@ -224,5 +259,6 @@ describe('deleteMessage', () => {
 		await deleteMessage(callerMessage, baseUser);
 
 		expect(deleteUploadMock.called).to.be.false;
+		expect(modelsMock.Rooms.decreaseMessageCountById.called).to.be.false;
 	});
 });
