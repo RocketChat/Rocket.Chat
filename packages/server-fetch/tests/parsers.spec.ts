@@ -41,6 +41,32 @@ describe('parseRequestOptions compatibility', () => {
 		expect(new Headers(result?.headers).get('content-type')).toBe('application/json');
 	});
 
+	it('serializes an object as JSON with a bare form content type in Headers', () => {
+		const result = parseRequestOptions({
+			method: 'POST',
+			headers: new Headers({ 'Content-Type': 'application/x-www-form-urlencoded', 'X-Custom-Header': 'test' }),
+			body: { name: 'test' },
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe('{"name":"test"}');
+		const headers = new Headers(result?.headers);
+		expect(headers.get('content-type')).toBe('application/json');
+		expect(headers.get('x-custom-header')).toBe('test');
+	});
+
+	it('serializes an array as JSON with a parameterized form content type', () => {
+		const result = parseRequestOptions({
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: [{ name: 'test' }],
+			ignoreSsrfValidation: true,
+		});
+
+		expect(result?.body).toBe('[{"name":"test"}]');
+		expect(new Headers(result?.headers).get('content-type')).toBe('application/json');
+	});
+
 	it('serializes JSON objects', () => {
 		const result = parseRequestOptions({
 			method: 'POST',

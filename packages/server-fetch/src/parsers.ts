@@ -46,10 +46,11 @@ export function parseRequestOptions(options?: ExtendedFetchOptions): OriginalFet
 
 	if (
 		mediaType === 'application/x-www-form-urlencoded' &&
-		contentTypeHeader?.includes(';') &&
 		options.body !== null &&
 		typeof options.body === 'object' &&
-		(Object.getPrototypeOf(options.body) === Object.prototype || Object.getPrototypeOf(options.body) === null)
+		(Array.isArray(options.body) ||
+			Object.getPrototypeOf(options.body) === Object.prototype ||
+			Object.getPrototypeOf(options.body) === null)
 	) {
 		return jsonParser(options);
 	}
