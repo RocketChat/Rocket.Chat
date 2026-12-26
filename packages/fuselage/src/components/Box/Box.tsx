@@ -2,7 +2,6 @@ import type { cssFn } from '@rocket.chat/css-in-js';
 import type { AllHTMLAttributes, ElementType, RefAttributes, SVGAttributes } from 'react';
 import { createElement, memo } from 'react';
 
-import { resolveHost } from '../../helpers/resolveHost';
 import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
 import { useBoxOnlyProps } from '../../hooks/useBoxOnlyProps';
 import type { Falsy } from '../../types/Falsy';
@@ -36,7 +35,7 @@ function Box({ is = 'div', ...props }: BoxProps) {
 	const propsWithoutStylingProps = useStylingProps(propsWithStringClassName);
 	const propsWithoutBoxOnlyProps = useBoxOnlyProps(propsWithoutStylingProps);
 
-	const element = createElement(resolveHost(is), propsWithoutBoxOnlyProps);
+	const element = createElement(is, propsWithoutBoxOnlyProps);
 
 	if (transformFn) {
 		return <BoxTransforms.Provider value={null}>{element}</BoxTransforms.Provider>;
