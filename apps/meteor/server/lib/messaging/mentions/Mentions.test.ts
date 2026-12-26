@@ -180,6 +180,62 @@ describe('Mention Server', () => {
 			});
 		});
 
+		describe('for a mention followed by a period', () => {
+			const all = { _id: 'all', username: 'all' };
+			const here = { _id: 'here', username: 'here' };
+			const jon = { _id: '2', type: 'user' as const, username: 'jon' };
+			const jonWithPeriod = { _id: '4', type: 'user' as const, username: 'jon.' };
+			const bridge = { _id: '3', type: 'user' as const, username: '@bridge.bot:matrix.org' };
+			const team = { _id: '5', type: 'team' as const, name: 'support' };
+
+			const getMentions = (msg: string) => mention.getUsersByMentions(createFakeMessage({ msg }));
+
+			it('should return the user when the period ends the sentence', async () => {
+				expect(await getMentions('thanks @jon. see you')).to.deep.equal([jon]);
+				expect(await getMentions('waiting for @jon...')).to.deep.equal([jon]);
+				expect(await getMentions('hi @bridge.bot:matrix.org.')).to.deep.equal([bridge]);
+			});
+
+			it('should return the user once when mentioned with and without the period', async () => {
+				expect(await getMentions('@jon thanks @jon.')).to.deep.equal([jon]);
+			});
+
+			it('should return only the user whose username ends with the period when there is one', async () => {
+				mention.getUsers = async (usernames) => [jon, jonWithPeriod].filter(({ username }) => usernames.includes(username));
+
+				expect(await getMentions('thanks @jon.')).to.deep.equal([jonWithPeriod]);
+				expect(await getMentions('thanks @jon')).to.deep.equal([jon]);
+			});
+
+			it('should return the team', async () => {
+				mention.getUsers = async (names) => [team].filter(({ name }) => names.includes(name));
+
+				expect(await getMentions('ask @support.')).to.deep.equal([team]);
+			});
+
+			it('should return the group mentions', async () => {
+				expect(await getMentions('hello @all.')).to.deep.equal([all]);
+				expect(await getMentions('hello @here.')).to.deep.equal([here]);
+			});
+
+			it('should apply the limit of members to the group mentions', async () => {
+				mention.getTotalChannelMembers = async () => 5;
+
+				expect(await getMentions('hello @all.')).to.deep.equal([]);
+			});
+
+			it('should return nothing for only periods or an unknown name', async () => {
+				expect(await getMentions('@... @unknow.')).to.deep.equal([]);
+			});
+
+			it('should return the user from the parsed message', async () => {
+				const msg = 'thanks *@jon.*';
+				const { mentions } = await mention.execute(createFakeMessage({ msg, md: parse(msg) }));
+
+				expect(mentions).to.deep.equal([jon]);
+			});
+		});
+
 		describe('for an unknow user', () => {
 			it('should return "nothing"', async () => {
 				const message = createFakeMessage({

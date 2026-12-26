@@ -2183,6 +2183,21 @@ describe('[Chat]', () => {
 				expect(mentionedSubscription).to.include({ unread: 1, userMentions: 1, groupMentions: 0 });
 				expect(memberSubscription).to.include({ unread: 1, userMentions: 0, groupMentions: 1 });
 			});
+
+			it('should count the mention of a user followed by the period that ends the sentence', async () => {
+				const {
+					body: { message },
+				} = await sendMessage({
+					message: { rid: channel._id, msg: `thanks @${member.username}.` },
+					requestCredentials: senderCredentials,
+				}).expect(200);
+
+				expect(message.mentions).to.have.lengthOf(1);
+				expect(message.mentions[0]).to.include({ _id: member._id, username: member.username });
+
+				const memberSubscription = await getSubscriptionByRoomId(channel._id, memberCredentials);
+				expect(memberSubscription).to.include({ userMentions: 1, groupMentions: 1 });
+			});
 		});
 	});
 
