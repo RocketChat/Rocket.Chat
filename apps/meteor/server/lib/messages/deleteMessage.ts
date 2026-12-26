@@ -50,7 +50,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await deleteThreadMessage(deletedMsg, user, room);
 	}
 
-	const files = (message.files || [message.file]).filter(Boolean); // Keep compatibility with old messages
+	const fileIds = new Set([message.file, ...(message.files ?? [])].flatMap((file) => file?._id ?? []));
 
 	if (keepHistory) {
 		if (showDeletedStatus) {
@@ -60,10 +60,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 			await Messages.setHiddenById(message._id, true);
 		}
 
-		for (const file of files) {
-			if (file?._id) {
-				await Uploads.updateOne({ _id: file._id }, { $set: { _hidden: true } });
-			}
+		for (const fileId of fileIds) {
+			await Uploads.updateOne({ _id: fileId }, { $set: { _hidden: true } });
 		}
 	} else {
 		if (!showDeletedStatus) {
@@ -72,10 +70,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await ReadReceipts.removeByMessageId(message._id);
 		await ReadReceiptsArchive.removeByMessageId(message._id);
 
-		for (const file of files) {
-			if (file?._id) {
-				await FileUpload.getStore('Uploads').deleteById(file._id);
-			}
+		for (const fileId of fileIds) {
+			await FileUpload.getStore('Uploads').deleteById(fileId);
 		}
 	}
 	if (showDeletedStatus) {
