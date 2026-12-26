@@ -126,6 +126,37 @@ describe('[OC] BusinessHourManager', () => {
 			expect(cronAddStub.called).to.be.true;
 		});
 
+		it('should run the DST verifier every hour', async () => {
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'setupCallbacks');
+			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier');
+			cronAddStub.resetHistory();
+			await manager.startManager();
+			expect(cronAddStub.calledWith('livechat-business-hour-daylight-saving-time-verifier', '0 * * * *')).to.be.true;
+		});
+
+		it('should verify DST before opening the business hours when the manager starts', async () => {
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'setupCallbacks');
+			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
+			const verifier = sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves();
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			await manager.startManager();
+			expect(verifier.calledBefore(onStart)).to.be.true;
+		});
+
+		it('should still open the business hours when the DST verifier fails on start', async () => {
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'setupCallbacks');
+			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').rejects(new Error('fail'));
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			await manager.startManager();
+			expect(onStart.called).to.be.true;
+			expect(loggerStub.called).to.be.true;
+		});
+
 		it('should remove the cron job for the DST verifier when the manager stops', async () => {
 			sinon.stub(manager, 'removeCronJobs');
 			sinon.stub(manager, 'clearCronJobsCache');
