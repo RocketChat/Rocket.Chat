@@ -1,6 +1,7 @@
 import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../../lib/constants';
 import { t } from '../../../../lib/i18n';
 import { e2e } from '../../e2ee';
+import { encryptUpload } from '../../e2ee/encryptUpload';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getImageDimensions } from '../../utils/getImageDimensions';
@@ -47,7 +48,7 @@ export const uploadFiles = async (
 
 		// Measured while the bytes are at hand: a file restored in the composer later has none.
 		const [encryptedFile, imageDimensions] = await Promise.all([
-			e2eRoom.encryptFile(file),
+			encryptUpload(file),
 			file.type.startsWith('image/') ? getImageDimensions(file).catch(() => undefined) : undefined,
 		]);
 

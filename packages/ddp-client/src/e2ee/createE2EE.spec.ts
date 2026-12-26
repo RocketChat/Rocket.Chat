@@ -1,0 +1,227 @@
+import type { IRoom } from '@rocket.chat/core-typings';
+
+import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until } from '../../__vectors__/fakeServer';
+import { createE2EE } from './createE2EE';
+import type { E2ESubscription } from './dependencies';
+import { E2EMemoryRecords } from './memoryRecords';
+import type { E2ERoom } from './room';
+import type { E2ESession } from './session';
+
+describe('createE2EE', () => {
+	const sessions: { stopClient(): Promise<void> }[] = [];
+	const start = (server: FakeServer, userId: string) => {
+		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId);
+		sessions.push(device.e2ee);
+		return device;
+	};
+
+	beforeEach(() => {
+		// Only the interval that hands out the keys: the crypto and the server need the real timers.
+		jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'nextTick', 'queueMicrotask', 'Date', 'performance'] });
+	});
+
+	afterEach(async () => {
+		await Promise.all(sessions.splice(0).map((session) => session.stopClient()));
+		jest.useRealTimers();
+	});
+
+	it('lets two new accounts read each other, one of them joining later', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const alice = start(server, 'alice');
+		await alice.e2ee.startClient('alice');
+		expect(alice.e2ee.getState()).toBe('SAVE_PASSWORD');
+
+		const aliceRoom = await roomReady(alice.e2ee);
+		const first = asReceived(await aliceRoom.encryptMessage(messageFrom('alice', 'hello')));
+		expect(JSON.stringify(first)).not.toContain('"hello"');
+
+		server.addMember('bob');
+		const bob = start(server, 'bob');
+		await bob.e2ee.startClient('bob');
+		server.push();
+		await until(() => {
+			jest.advanceTimersByTime(10_000);
+			return bob.records.getSubscription('room')?.E2EKey;
+		});
+
+		const bobRoom = await roomReady(bob.e2ee);
+		await expect(bob.e2ee.decryptMessage(first)).resolves.toMatchObject({ msg: 'hello', e2e: 'done' });
+
+		const reply = asReceived(await bobRoom.encryptMessage(messageFrom('bob', 'hi')));
+		await expect(alice.e2ee.decryptMessage(reply)).resolves.toMatchObject({ msg: 'hi', e2e: 'done' });
+	});
+
+	it('reads the old messages on a new device with the password of the account', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const phone = start(server, 'alice');
+		await phone.e2ee.startClient('alice');
+		const message = asReceived(await (await roomReady(phone.e2ee)).encryptMessage(messageFrom('alice', 'hello')));
+		const password = await phone.e2ee.getPasswordToSave();
+
+		const laptop = start(server, 'alice');
+		await laptop.e2ee.startClient('alice');
+		expect(laptop.e2ee.getState()).toBe('ENTER_PASSWORD');
+		await expect(laptop.e2ee.unlock('wrong')).rejects.toBeDefined();
+		await expect(laptop.e2ee.unlock(String(password))).resolves.toBe(true);
+
+		await roomReady(laptop.e2ee);
+		await expect(laptop.e2ee.decryptMessage(message)).resolves.toMatchObject({ msg: 'hello', e2e: 'done' });
+	});
+
+	it('describes a message that it has no key for', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee } = start(server, 'alice');
+		await e2ee.startClient('alice');
+		const room = await roomReady(e2ee);
+		expect(room.isReady()).toBe(true);
+
+		const otherServer = new FakeServer();
+		otherServer.addMember('mallory');
+		const other = start(otherServer, 'mallory');
+		await other.e2ee.startClient('mallory');
+		const unreadable = asReceived(await (await roomReady(other.e2ee)).encryptMessage(messageFrom('mallory', 'hello')));
+
+		await expect(e2ee.decryptMessage(unreadable)).resolves.toMatchObject({ msg: expect.stringMatching(/^failed: /), decryptFailed: true });
+	});
+
+	it('stops when another account logs in, and not when its own account does', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee, setUid, stored } = start(server, 'alice');
+		stored.set('publicKey', 'kept until the session starts');
+		setUid('alice');
+		expect(stored.size).toBe(1);
+		await e2ee.startClient('alice');
+
+		setUid('alice');
+		expect(e2ee.getState()).toBe('SAVE_PASSWORD');
+
+		setUid('bob');
+		await until(() => !stored.size);
+		expect(e2ee.privateKey).toBeUndefined();
+	});
+
+	it('keeps the keys on the device when the session closes', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee, stored } = start(server, 'alice');
+		await e2ee.startClient('alice');
+
+		e2ee.closeClient();
+		expect(e2ee.privateKey).toBeUndefined();
+		expect(stored.size).toBe(3);
+
+		await e2ee.startClient('alice');
+		expect(e2ee.getState()).toBe('SAVE_PASSWORD');
+	});
+
+	it('does not give the keys left by one account to another with no keys', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		server.addMember('bob');
+		const alice = start(server, 'alice');
+		await alice.e2ee.startClient('alice');
+		const bob = start(server, 'bob');
+		alice.stored.forEach((value, key) => bob.stored.set(key, value));
+
+		await bob.e2ee.startClient('bob');
+
+		expect(server.users.bob.public_key).toBeTruthy();
+		expect(server.users.bob.public_key).not.toBe(server.users.alice.public_key);
+	});
+
+	it('can start again when the new keys could not be sent', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee } = start(server, 'alice');
+		server.failNext('setUserPublicAndPrivateKeys');
+
+		await expect(e2ee.startClient('alice')).rejects.toThrow('network');
+		expect(e2ee.getState()).toBe('ERROR');
+
+		await e2ee.startClient('alice');
+		expect(e2ee.getState()).toBe('SAVE_PASSWORD');
+		await roomReady(e2ee);
+	});
+
+	it('follows the other rooms when the room of a subscription has not arrived', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee, records } = start(server, 'alice');
+		records.setSubscriptions({ _id: 'sub-late', rid: 'late', t: 'p', encrypted: true } as unknown as E2ESubscription);
+
+		await e2ee.startClient('alice');
+		await roomReady(e2ee);
+		const late = e2ee.getInstanceByRoomId('late');
+		const never = e2ee.getInstanceByRoomId('never');
+		records.setRooms({ _id: 'late', t: 'p', encrypted: true } as unknown as IRoom);
+		await expect(late).resolves.toMatchObject({ roomId: 'late' });
+
+		await e2ee.stopClient();
+		await expect(never).resolves.toBeNull();
+	});
+
+	it('keeps the room key when another one is suggested', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee, records } = start(server, 'alice');
+		await e2ee.startClient('alice');
+		const room = await roomReady(e2ee);
+		await until(() => records.getSubscription('room')?.E2EKey);
+		const importSuggestedKey = jest.spyOn(room as unknown as E2ERoom, 'importSuggestedKey');
+
+		const subscription = records.getSubscription('room') as E2ESubscription;
+		await (e2ee as E2ESession).onSubscriptionChanged({ ...subscription, E2ESuggestedKey: 'another key' });
+		expect(importSuggestedKey).not.toHaveBeenCalled();
+
+		await (e2ee as E2ESession).onSubscriptionChanged({ ...subscription, E2EKey: undefined, E2ESuggestedKey: 'another key' });
+		expect(importSuggestedKey).toHaveBeenCalledTimes(1);
+	});
+
+	it('removes the keys from the device when the account logs out', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const { e2ee, logout, stored } = start(server, 'alice');
+		await e2ee.startClient('alice');
+		expect(stored.size).toBe(3);
+
+		logout();
+		await until(() => !stored.size);
+
+		expect(e2ee.getState()).toBe('DISABLED');
+		expect(e2ee.privateKey).toBeUndefined();
+	});
+});
+
+describe('E2EMemoryRecords', () => {
+	it('replaces the last message and tells who follows the subscriptions', () => {
+		const records = new E2EMemoryRecords();
+		const lastMessage = messageFrom('alice', 'encrypted');
+		records.setSubscriptions({ rid: 'room', lastMessage } as E2ESubscription);
+		const onChange = jest.fn();
+		records.onSubscriptionsChange(onChange);
+
+		records.updateLastMessage('room', (current) => current);
+		expect(onChange).not.toHaveBeenCalled();
+
+		records.updateLastMessage('room', (current) => ({ ...current, msg: 'decrypted' }));
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(records.getSubscription('room')?.lastMessage?.msg).toBe('decrypted');
+	});
+
+	it('forgets a room and everything', () => {
+		const records = new E2EMemoryRecords();
+		records.setRooms({ _id: 'a' } as IRoom, { _id: 'b' } as IRoom);
+		records.setSubscriptions({ rid: 'a' } as E2ESubscription);
+
+		records.remove('a');
+		expect(records.filterRooms(() => true)).toEqual([{ _id: 'b' }]);
+		expect(records.getSubscription('a')).toBeUndefined();
+
+		records.clear();
+		expect(records.filterRooms(() => true)).toEqual([]);
+	});
+});

@@ -404,6 +404,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/core-typings',
 	'@rocket.chat/css-in-js',
 	'@rocket.chat/ddp-client',
+	'@rocket.chat/ddp-client/e2ee',
 	'@rocket.chat/emitter',
 	'@rocket.chat/favicon',
 	'@rocket.chat/fuselage',

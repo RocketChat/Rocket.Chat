@@ -1,14 +1,12 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
-import * as Aes from './crypto/aes';
 import { e2e } from './rocketchat.e2e';
-import { E2ERoom } from './rocketchat.e2e.room';
 
-jest.mock('./crypto/aes');
 jest.mock('../../../client/lib/SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(), get: jest.fn() } },
 }));
@@ -37,13 +35,16 @@ class FakeResponse {
 }
 (global as any).Response = FakeResponse;
 
-const makeRoom = () => new E2ERoom('user-1', { _id: 'room-1', t: 'p', encrypted: true } as any);
+const shareKey = (from: E2ERoom, to: E2ERoom) => {
+	to['cipher'].key = from['cipher'].key;
+	to['cipher'].keyID = from.keyID;
+};
+
+const makeRoom = () => new E2ERoom('user-1', { _id: 'room-1', t: 'p', encrypted: true } as any, e2e);
 
 describe('E2ERoom.createGroupKey', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		(Aes.generate as jest.Mock).mockResolvedValue('group-key');
-		(Aes.exportJwk as jest.Mock).mockResolvedValue({ k: 'jwk' });
 	});
 
 	afterEach(() => {
@@ -59,7 +60,7 @@ describe('E2ERoom.createGroupKey', () => {
 		const result = await e2eRoom.createGroupKey();
 
 		expect(result).toBe(false);
-		expect(e2eRoom.groupSessionKey).toBeNull();
+		expect(e2eRoom.hasSessionKey()).toBe(false);
 		expect(e2eRoom.keyID).toBeUndefined();
 		expect(sdk.rest.post).toHaveBeenCalledTimes(1); // only setRoomKeyID was called
 		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.setRoomKeyID', { rid: e2eRoom.roomId, keyID: expect.any(String) });
@@ -75,7 +76,7 @@ describe('E2ERoom.createGroupKey', () => {
 		const result = await e2eRoom.createGroupKey();
 
 		expect(result).toBe(true);
-		expect(e2eRoom.groupSessionKey).not.toBeNull();
+		expect(e2eRoom.hasSessionKey()).toBe(true);
 
 		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.setRoomKeyID', {
 			rid: e2eRoom.roomId,
@@ -137,11 +138,12 @@ describe('E2ERoom.decryptMessage and the search index', () => {
 
 	it('indexes the same message once its room key arrives', async () => {
 		const e2eRoom = makeRoom();
-		const message = encryptedMessage();
+		const sender = makeRoom();
+		await sender['cipher'].createKey();
+		const message = encryptedMessage({ content: await sender.encryptMessageContent({ msg: 'hello after the key' }) });
 		expect(toSearchDoc((await e2eRoom.decryptMessage(message)) as any)).toBeUndefined();
 
-		e2eRoom.groupSessionKey = { algorithm: { name: 'AES-CTR' }, extractable: false, type: 'secret', usages: ['decrypt'] } as any;
-		(Aes.decrypt as jest.Mock).mockResolvedValueOnce(JSON.stringify({ msg: 'hello after the key' }));
+		shareKey(sender, e2eRoom);
 
 		const decrypted = await e2eRoom.decryptMessage(message);
 
@@ -150,10 +152,10 @@ describe('E2ERoom.decryptMessage and the search index', () => {
 
 	it('indexes a message whose decrypted payload has a field named like the marker of a failed decrypt', async () => {
 		const e2eRoom = makeRoom();
-		e2eRoom.groupSessionKey = { algorithm: { name: 'AES-CTR' }, extractable: false, type: 'secret', usages: ['decrypt'] } as any;
-		(Aes.decrypt as jest.Mock).mockResolvedValueOnce(JSON.stringify({ msg: 'hello with a field', decryptFailed: true }));
+		await e2eRoom['cipher'].createKey();
+		const content = await e2eRoom.encryptMessageContent({ msg: 'hello with a field', decryptFailed: true } as any);
 
-		const decrypted = await e2eRoom.decryptMessage(encryptedMessage());
+		const decrypted = await e2eRoom.decryptMessage(encryptedMessage({ content }));
 
 		expect(decrypted).not.toHaveProperty('decryptFailed');
 		expect(toSearchDoc(decrypted as any)).toMatchObject({ id: 'm1', body: 'hello with a field', kind: 'text' });
@@ -163,7 +165,7 @@ describe('E2ERoom.decryptMessage and the search index', () => {
 describe('E2ERoom.decryptSubscription', () => {
 	it('should store the decrypted last message so the room list shows it', async () => {
 		const e2eRoom = makeRoom();
-		jest.spyOn(e2eRoom, 'decrypt').mockResolvedValue({ msg: 'hello' });
+		jest.spyOn(e2eRoom['cipher'], 'decrypt').mockResolvedValue({ content: { msg: 'hello' } });
 		const lastMessage = createFakeMessage({
 			rid: 'room-1',
 			t: 'e2e',
@@ -181,8 +183,8 @@ describe('E2ERoom.decryptSubscription', () => {
 
 	it('keeps what a store update changed in the subscription while the last message was being decrypted', async () => {
 		const e2eRoom = makeRoom();
-		let finishDecrypt: (content: { msg: string }) => void = () => undefined;
-		jest.spyOn(e2eRoom, 'decrypt').mockReturnValue(
+		let finishDecrypt: (result: { content: { msg: string } }) => void = () => undefined;
+		jest.spyOn(e2eRoom['cipher'], 'decrypt').mockReturnValue(
 			new Promise((resolve) => {
 				finishDecrypt = resolve;
 			}),
@@ -200,7 +202,7 @@ describe('E2ERoom.decryptSubscription', () => {
 			(record) => record.rid === 'room-1',
 			(record) => ({ ...record, draft: 'restored draft' }),
 		);
-		finishDecrypt({ msg: 'hello' });
+		finishDecrypt({ content: { msg: 'hello' } });
 		await decrypting;
 
 		expect(Subscriptions.state.get('subscription-1')).toMatchObject({ draft: 'restored draft', lastMessage: { msg: 'hello' } });
@@ -211,8 +213,8 @@ describe('E2ERoom.decryptSubscription', () => {
 		original: Partial<IMessage> = { content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' } },
 	) => {
 		const e2eRoom = makeRoom();
-		let finishDecrypt: (content: { msg: string }) => void = () => undefined;
-		jest.spyOn(e2eRoom, 'decrypt').mockImplementation(
+		let finishDecrypt: (result: { content: { msg: string } }) => void = () => undefined;
+		jest.spyOn(e2eRoom['cipher'], 'decrypt').mockImplementation(
 			() =>
 				new Promise((resolve) => {
 					finishDecrypt = resolve;
@@ -229,7 +231,7 @@ describe('E2ERoom.decryptSubscription', () => {
 
 		const decrypting = e2eRoom.decryptSubscription();
 		change();
-		finishDecrypt({ msg: 'hello' });
+		finishDecrypt({ content: { msg: 'hello' } });
 		await decrypting;
 	};
 
@@ -288,85 +290,169 @@ describe('E2ERoom.decryptSubscription', () => {
 });
 
 describe('E2ERoom.decrypt', () => {
-	const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'AAAAAAAAAAAAAAAAAAAAAA==', ciphertext: 'AAAA' } as const;
+	it.each([
+		['too short to hold a key id', 'short'],
+		['missing its fields', { algorithm: 'rc.v2.aes-sha2', kid: '', iv: '', ciphertext: '' } as const],
+		['misplacing the base64 padding', `${'k'.repeat(12)}====`],
+	])('reports content %s as undecryptable instead of throwing', async (_, content) => {
+		await expect(makeRoom().decrypt(content)).resolves.toEqual({ msg: 'E2E_indecipherable', decryptFailed: true });
+	});
 
-	const roomDecrypting = (payload: unknown) => {
-		(Aes.decrypt as jest.Mock).mockResolvedValue(JSON.stringify(payload));
+	it('reports content of another key as a key error', async () => {
+		const [sender, receiver] = [makeRoom(), makeRoom()];
+		await sender['cipher'].createKey();
+		await receiver['cipher'].createKey();
+
+		const content = await sender.encryptMessageContent({ msg: 'hi' });
+
+		await expect(receiver.decrypt(content)).resolves.toEqual({ msg: 'E2E_Key_Error', decryptFailed: true });
+	});
+
+	it('adds the upload content to an upload record and keeps the identity the server gave it', async () => {
 		const room = makeRoom();
-		room.groupSessionKey = { algorithm: { name: 'AES-GCM' }, extractable: false, type: 'secret', usages: [] } as unknown as Aes.Key;
+		await room['cipher'].createKey();
+		const content = await room.encryptMessageContent({ type: 'image/png', name: 'cat.png', _id: 'forged', path: '/evil' } as any);
+		const record = { _id: 'f1', rid: 'room-1', path: '/real', content };
+
+		expect(await room.decryptContent(record as any)).toEqual({ ...record, type: 'image/png', name: 'cat.png' });
+	});
+});
+
+describe('E2ERoom.importSuggestedKey', () => {
+	it('refuses a malformed key instead of throwing', async () => {
+		await expect(makeRoom().importSuggestedKey('malformed')).resolves.toBe(false);
+	});
+});
+
+describe('E2ERoom key distribution', () => {
+	const makeRoomSharingWithAllBut = (invalidKey: string) => {
+		const room = makeRoom();
+		jest.spyOn(room, 'isReady').mockReturnValue(true);
+		jest.spyOn(room, 'encryptGroupKeyForParticipant').mockImplementation(async (key) => (key === invalidKey ? undefined : `for-${key}`));
 		return room;
 	};
 
-	const forged = { _id: 'forged-id', rid: 'other-room', u: { _id: 'victim', username: 'victim' }, ts: { $date: 1 }, t: 'uj', tmid: 'x' };
-
 	beforeEach(() => jest.clearAllMocks());
 
-	it('drops server-controlled fields from the decrypted payload', async () => {
-		const room = roomDecrypting({ msg: 'hi', ...forged });
+	it('leaves out only the waiting users whose public key is invalid', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
 
-		expect(await room.decrypt(encrypted)).toEqual({ msg: 'hi' });
+		const keys = await room.encryptGroupKeyForParticipantsWaitingForTheKeys([
+			{ _id: 'u1', public_key: 'invalid' },
+			{ _id: 'u2', public_key: 'valid' },
+		]);
+
+		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);
 	});
 
-	it('keeps msg, attachments, files and file', async () => {
-		const content = { msg: 'hi', attachments: [{ title: 'a' }], files: [{ _id: 'f', name: 'n' }], file: { _id: 'f', name: 'n' } };
-		const room = roomDecrypting({ ...content, ...forged });
+	it('shares a new room key with the other members when one has an invalid public key', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
+		(sdk.rest.get as jest.Mock).mockResolvedValue({
+			users: [
+				{ _id: 'u1', e2e: { public_key: 'invalid' } },
+				{ _id: 'u2', e2e: { public_key: 'valid' } },
+			],
+		});
 
-		expect(await room.decrypt(encrypted)).toEqual(content);
+		await room.encryptKeyForOtherParticipants();
+
+		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.provideUsersSuggestedGroupKeys', {
+			usersSuggestedGroupKeys: { 'room-1': [{ _id: 'u2', key: 'for-valid', oldKeys: undefined }] },
+		});
+	});
+});
+
+describe('E2ERoom.handshake', () => {
+	beforeEach(() => {
+		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
+		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(undefined);
+		jest.spyOn(Rooms.state, 'get').mockReturnValue({ _id: 'room-1', t: 'p', e2eKeyId: 'kid' } as any);
 	});
 
-	it('maps the old text field to msg', async () => {
-		const room = roomDecrypting({ text: 'old', ...forged });
+	afterEach(() => jest.restoreAllMocks());
 
-		expect(await room.decrypt(encrypted)).toEqual({ msg: 'old' });
+	it('does not become ready with a malformed room key', async () => {
+		jest.spyOn(Subscriptions.state, 'find').mockReturnValue(createFakeSubscription({ rid: 'room-1', E2EKey: 'malformed' }));
+		const room = makeRoom();
+
+		await room.handshake();
+
+		expect(room.getState()).toBe('ERROR');
 	});
 
-	it('leaves the envelope intact when decrypting message content', async () => {
-		const room = roomDecrypting({ msg: 'hi', ...forged });
-		const envelope = { _id: 'm1', rid: 'room-1', u: { _id: 'u1', username: 'alice' }, ts: new Date(0), t: 'e2e', content: encrypted };
+	it('asks the server for the key of a room whose key the user does not have', async () => {
+		const request = jest.spyOn(e2e, 'requestSubscriptionKeys').mockResolvedValue(undefined);
+		const room = makeRoom();
 
-		const result = await room.decryptMessage({ ...envelope, e2e: 'pending' } as any);
+		await room.handshake();
 
-		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: envelope.u, ts: envelope.ts, t: 'e2e', msg: 'hi', e2e: 'done' });
+		expect(request).toHaveBeenCalled();
+		expect(room.getState()).toBe('WAITING_KEYS');
 	});
 
-	it('keeps the upload content and drops forged identity fields of an upload record', async () => {
-		const upload = {
-			type: 'image/png',
-			typeGroup: 'image',
-			name: 'cat.png',
-			encryption: { key: { k: 'key' }, iv: 'iv' },
-			hashes: { sha256: 'hash' },
-		};
-		const room = roomDecrypting({ ...upload, ...forged, path: '/evil', url: '/evil' });
-		const record = { _id: 'f1', rid: 'room-1', path: '/real', content: encrypted };
+	it('keeps waiting for the key when the request fails', async () => {
+		jest.spyOn(e2e, 'requestSubscriptionKeys').mockRejectedValue(new Error('network'));
+		const room = makeRoom();
 
-		expect(await room.decryptContent(record as any)).toEqual({ _id: 'f1', rid: 'room-1', path: '/real', content: encrypted, ...upload });
+		await room.handshake();
+
+		expect(room.getState()).toBe('WAITING_KEYS');
+	});
+});
+
+describe('E2ERoom after a room key reset', () => {
+	const wrappedKey = (kid: string) => `${kid}${'A'.repeat(342)}==`;
+	const previousKey = wrappedKey('00000000-0000-0000-0000-0000000000aa');
+	const currentKeyId = '00000000-0000-0000-0000-0000000000bb';
+
+	const setRoomKeyId = (e2eKeyId: string) => Rooms.state.store({ _id: 'room-1', t: 'p', encrypted: true, e2eKeyId } as any);
+
+	beforeEach(() => setRoomKeyId(currentKeyId));
+
+	afterEach(() => {
+		Rooms.state.delete('room-1');
+		Subscriptions.state.delete('subscription-1');
+		jest.restoreAllMocks();
 	});
 
-	it('drops message fields with an unexpected shape', async () => {
-		const room = roomDecrypting({ msg: { match: 1 }, attachments: 'x', files: {}, file: [] });
+	it('refuses a suggestion of the previous key and takes one of the current key', async () => {
+		const room = makeRoom();
+		const importGroupKey = jest.spyOn(room, 'importGroupKey').mockResolvedValue(true);
 
-		expect(await room.decrypt(encrypted)).toEqual({});
+		await expect(room.importSuggestedKey(previousKey)).resolves.toBe(false);
+		expect(importGroupKey).not.toHaveBeenCalled();
+
+		await expect(room.importSuggestedKey(wrappedKey(currentKeyId))).resolves.toBe(true);
 	});
 
-	it('drops upload fields with an unexpected shape', async () => {
-		const room = roomDecrypting({ type: 1, typeGroup: {}, name: [], encryption: 'k', hashes: [] });
+	it('takes a key whose old-format ID was written by another client', async () => {
+		setRoomKeyId('eyJhbGciOiJB');
+		const room = makeRoom();
+		jest.spyOn(room, 'importGroupKey').mockResolvedValue(true);
 
-		expect(await room.decrypt(encrypted, 'upload')).toEqual({});
+		await expect(room.importSuggestedKey(wrappedKey('eyJrdHkiOiJv'))).resolves.toBe(true);
 	});
 
-	it('does not apply message fields to an upload', async () => {
-		const room = roomDecrypting({ msg: 'hi', name: 'a' });
+	it('takes a key with an old-format ID in a room with a newer ID, until the room key is reset', async () => {
+		const room = Object.assign(makeRoom(), { roomKeyId: currentKeyId });
+		expect(room.isCurrentRoomKey(wrappedKey('eyJrdHkiOiJv'))).toBe(true);
 
-		expect(await room.decrypt(encrypted, 'upload')).toEqual({ name: 'a' });
+		setRoomKeyId('00000000-0000-0000-0000-0000000000cc');
+
+		expect(room.isCurrentRoomKey(wrappedKey('eyJrdHkiOiJv'))).toBe(false);
 	});
 
-	it('keeps the envelope and applies msg in the old-format payload', async () => {
-		const room = roomDecrypting({ msg: 'hi', ...forged });
-		const message = { _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: `kidkidkidkid${'A'.repeat(24)}` };
+	it('asks for the current key while the subscription still has the previous one', async () => {
+		jest.spyOn(e2e, 'isReady').mockReturnValue(true);
+		const request = jest.spyOn(e2e, 'requestSubscriptionKeys').mockResolvedValue(undefined);
+		Subscriptions.state.store({ ...createFakeSubscription({ _id: 'subscription-1', rid: 'room-1' }), E2EKey: previousKey } as any);
+		const room = makeRoom();
+		const importGroupKey = jest.spyOn(room, 'importGroupKey');
 
-		const result = await room.decryptMessage(message as any);
+		await room.handshake();
 
-		expect(result).toMatchObject({ _id: 'm1', rid: 'room-1', u: { _id: 'u1' }, t: 'e2e', msg: 'hi' });
+		expect(importGroupKey).not.toHaveBeenCalled();
+		expect(room.isWaitingKeys()).toBe(true);
+		expect(request).toHaveBeenCalledTimes(1);
 	});
 });

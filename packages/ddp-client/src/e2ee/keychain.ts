@@ -1,5 +1,4 @@
-import { Base64 } from '@rocket.chat/base64';
-
+import { Base64 } from './base64';
 import { Binary } from './binary';
 import type { ICodec } from './codec';
 import * as Pbkdf2 from './crypto/pbkdf2';

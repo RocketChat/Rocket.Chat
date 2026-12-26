@@ -1,13 +1,12 @@
+import type { IRoom } from '@rocket.chat/core-typings';
+import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
-import { imperativeModal } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { createFakeSubscription } from '../../../tests/mocks/data';
-import * as banners from '../banners';
+import { Rooms, Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
-import { dispatchToastMessage } from '../toast';
 import { e2e } from './rocketchat.e2e';
-import type { E2ERoom } from './rocketchat.e2e.room';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
@@ -37,47 +36,6 @@ jest.mock('../banners', () => ({
 	closeById: jest.fn(),
 	open: jest.fn(),
 }));
-
-describe('E2E password modal', () => {
-	const getModalProps = () => (imperativeModal.open as jest.Mock).mock.calls.at(-1)?.[0].props;
-
-	afterEach(() => {
-		jest.restoreAllMocks();
-		jest.clearAllMocks();
-	});
-
-	it('keeps the E2EE alert open when the modal header close button is used', () => {
-		e2e.openEnterE2EEPasswordModal(jest.fn());
-
-		getModalProps().onClose();
-
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).not.toHaveBeenCalled();
-	});
-
-	it('dismisses the E2EE alert when the user explicitly cancels entering the password', () => {
-		e2e.openEnterE2EEPasswordModal(jest.fn());
-
-		getModalProps().onCancel();
-
-		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'info', message: 'End_To_End_Encryption_Not_Enabled' });
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).toHaveBeenCalledWith('e2e');
-	});
-
-	it('dismisses the E2EE alert after the password is entered successfully', async () => {
-		const onEnterE2EEPassword = jest.fn().mockResolvedValue(undefined);
-
-		e2e.openEnterE2EEPasswordModal(onEnterE2EEPassword);
-
-		await getModalProps().onConfirm('password');
-
-		expect(onEnterE2EEPassword).toHaveBeenCalledWith('password');
-		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'success', message: 'E2E_encryption_enabled' });
-		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
-		expect(banners.closeById).toHaveBeenCalledWith('e2e');
-	});
-});
 
 describe('E2E requestSubscriptionKeys', () => {
 	afterEach(() => {
@@ -178,5 +136,100 @@ describe('E2E.startClient', () => {
 		Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
 
 		await expect(e2e.startClient('user-1')).rejects.toThrow('secure contexts');
+	});
+});
+
+describe('E2E onE2EEReady', () => {
+	afterEach(async () => {
+		await e2e.stopClient();
+		jest.restoreAllMocks();
+	});
+
+	it('follows the subscriptions and keeps distributing keys when the first requests fail', async () => {
+		jest.useFakeTimers();
+		jest.spyOn(e2e, 'getUserId').mockReturnValue('me');
+		jest.spyOn(e2e, 'handleAsyncE2EESuggestedKey').mockRejectedValue(new Error('network'));
+		jest.spyOn(e2e, 'getSample').mockResolvedValue(['room-1']);
+		jest.spyOn(Rooms.state, 'filter').mockReturnValue([{ _id: 'room-1' }] as IRoom[]);
+		const observe = jest.spyOn(e2e, 'observeSubscriptions').mockImplementation();
+		(sdk.rest as any).get = jest.fn().mockRejectedValue(new Error('network'));
+
+		await e2e.onE2EEReady();
+		expect(observe).toHaveBeenCalledTimes(1);
+		expect(sdk.rest.get).toHaveBeenCalledTimes(1);
+
+		await jest.advanceTimersByTimeAsync(10000);
+		expect(sdk.rest.get).toHaveBeenCalledTimes(2);
+		jest.useRealTimers();
+	});
+
+	it('stays stopped when the client stops while a request is failing', async () => {
+		jest.spyOn(e2e, 'handleAsyncE2EESuggestedKey').mockImplementation(async () => {
+			await e2e.stopClient();
+			throw new Error('unauthorized');
+		});
+		const distribute = jest.spyOn(e2e, 'initiateKeyDistribution');
+		const observe = jest.spyOn(e2e, 'observeSubscriptions').mockImplementation();
+
+		await e2e.onE2EEReady();
+
+		expect(distribute).not.toHaveBeenCalled();
+		expect(observe).not.toHaveBeenCalled();
+	});
+});
+
+describe('E2E.onSubscriptionChanged', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('imports a suggested key only when the user has no room key', async () => {
+		const e2eRoom = {
+			importSuggestedKey: jest.fn().mockResolvedValue(true),
+			keyReceived: jest.fn(),
+			resume: jest.fn(),
+			isSupportedRoomType: () => true,
+			isWaitingKeys: () => false,
+			isReady: () => false,
+		};
+		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue(e2eRoom as unknown as E2ERoom);
+		jest.spyOn(e2e, 'acceptSuggestedKey').mockResolvedValue(undefined);
+		const subscription = {
+			...createFakeSubscription({ rid: 'room-1' }),
+			encrypted: true,
+			E2ESuggestedKey: 'suggested',
+		} as SubscriptionWithRoom;
+
+		await e2e.onSubscriptionChanged({ ...subscription, E2EKey: 'room key' });
+		expect(e2eRoom.importSuggestedKey).not.toHaveBeenCalled();
+
+		await e2e.onSubscriptionChanged({ ...subscription, E2EKey: undefined });
+		expect(e2eRoom.importSuggestedKey).toHaveBeenCalledWith('suggested');
+	});
+});
+
+describe('E2E with a subscription whose room has not loaded', () => {
+	const missing = createFakeSubscription({ rid: 'missing-room' }) as SubscriptionWithRoom;
+
+	beforeEach(() => {
+		(e2e as unknown as { userId: string }).userId = 'user-1';
+		jest.spyOn(Subscriptions.state, 'filter').mockReturnValue([{ ...missing, encrypted: true }]);
+	});
+
+	afterEach(async () => {
+		await e2e.stopClient();
+		jest.restoreAllMocks();
+	});
+
+	it('does not wait for the room to decrypt the last messages', async () => {
+		await expect(e2e.decryptSubscriptions()).resolves.toBeUndefined();
+	});
+
+	it('stops waiting for the room when the client stops', async () => {
+		const instance = e2e.getInstanceByRoomId('missing-room');
+
+		await e2e.stopClient();
+
+		await expect(instance).resolves.toBeNull();
 	});
 });

@@ -1,8 +1,6 @@
-import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { e2e } from '../../../lib/e2ee';
-import { getStoredItem, STORAGE_KEYS } from '../../../lib/sdk/storage';
+import { e2ePasswordPrompts } from '../../../lib/e2ee';
 import RoomBody from '../body/RoomBody';
 import { useRoom } from '../contexts/RoomContext';
 import { useE2EERoomState } from '../hooks/useE2EERoomState';
@@ -16,17 +14,6 @@ const RoomE2EESetup = () => {
 	const e2eRoomState = useE2EERoomState(room._id);
 
 	const { t } = useTranslation();
-	const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
-
-	const onSavePassword = useCallback(() => {
-		if (!randomPassword) {
-			return;
-		}
-
-		e2e.openSaveE2EEPasswordModal(randomPassword);
-	}, [randomPassword]);
-
-	const onEnterE2EEPassword = useCallback(() => e2e.decodePrivateKeyFlow(), []);
 
 	if (e2eeState === 'SAVE_PASSWORD') {
 		return (
@@ -34,7 +21,7 @@ const RoomE2EESetup = () => {
 				title={t('__roomName__is_encrypted', { roomName: room.name })}
 				subTitle={t('Save_your_encryption_password_to_access')}
 				icon='key'
-				action={onSavePassword}
+				action={e2ePasswordPrompts.openSavePasswordModal}
 				btnText={t('Save_E2EE_password')}
 			/>
 		);
@@ -46,7 +33,7 @@ const RoomE2EESetup = () => {
 				title={t('__roomName__is_encrypted', { roomName: room.name })}
 				subTitle={t('Enter_your_E2E_password_to_access')}
 				icon='key'
-				action={onEnterE2EEPassword}
+				action={e2ePasswordPrompts.openEnterPasswordModal}
 				btnText={t('Enter_your_E2E_password')}
 			/>
 		);

@@ -1,5 +1,4 @@
-import { Base64 } from '@rocket.chat/base64';
-
+import { Base64 } from './base64';
 import type { ICodec } from './codec';
 
 // A 256-byte array always encodes to 344 characters in Base64.

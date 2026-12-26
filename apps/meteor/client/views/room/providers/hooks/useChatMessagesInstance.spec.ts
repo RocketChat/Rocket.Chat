@@ -1,4 +1,5 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
+import type { E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { useEmojiPicker } from '@rocket.chat/ui-emoji-picker';
@@ -6,7 +7,6 @@ import { renderHook } from '@testing-library/react';
 
 import { useUiKitActionManager } from '../../../../hooks/uikit/useUiKitActionManager';
 import { ChatMessages } from '../../../../lib/ChatMessages';
-import type { E2ERoomState } from '../../../../lib/e2ee/E2ERoomState';
 import { useRoomSubscription } from '../../contexts/RoomContext';
 import { useE2EERoomState } from '../../hooks/useE2EERoomState';
 import { useChatMessagesInstance } from './useChatMessagesInstance';
