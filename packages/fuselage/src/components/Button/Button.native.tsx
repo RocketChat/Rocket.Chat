@@ -1,10 +1,6 @@
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
-import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
-
-import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import Spinner from '../../helpers/Spinner.native';
+import { Pressable, styled, Text, View } from '../../primitives';
+import { iconCharacter } from '../../primitives/Icon/iconGlyph';
 import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
 import type { ButtonContract } from './Button.contract';
 
@@ -16,132 +12,140 @@ export type ButtonProps = ButtonContract &
 		testID?: string;
 	};
 
-type ThemeKey = 'light' | 'dark';
-type Variant = NonNullable<ButtonProps['variant']>;
-type ButtonTokens = (typeof buttonTokens)['light'];
+const fontPaints = {
+	'primary': { color: 'rcx-button-font-on-primary' },
+	'primary-disabled': { color: 'rcx-button-font-on-primary-disabled' },
+	'secondary': { color: 'rcx-button-font-on-secondary' },
+	'secondary-disabled': { color: 'rcx-button-font-on-secondary-disabled' },
+	'danger': { color: 'rcx-button-font-on-danger' },
+	'danger-disabled': { color: 'rcx-button-font-on-danger-disabled' },
+	'warning': { color: 'rcx-button-font-on-warning' },
+	'warning-disabled': { color: 'rcx-button-font-on-warning-disabled' },
+	'success': { color: 'rcx-button-font-on-success' },
+	'success-disabled': { color: 'rcx-button-font-on-success-disabled' },
+	'secondary-danger': { color: 'rcx-button-font-on-secondary-danger' },
+	'secondary-danger-disabled': { color: 'rcx-button-font-on-secondary-danger-disabled' },
+	'secondary-warning': { color: 'rcx-button-font-on-secondary-warning' },
+	'secondary-warning-disabled': { color: 'rcx-button-font-on-secondary-warning-disabled' },
+	'secondary-success': { color: 'rcx-button-font-on-secondary-success' },
+	'secondary-success-disabled': { color: 'rcx-button-font-on-secondary-success-disabled' },
+} as const;
 
-const paintTokens: Record<
-	Variant,
-	{ bg: keyof ButtonTokens; bgDisabled: keyof ButtonTokens; font: keyof ButtonTokens; fontDisabled: keyof ButtonTokens }
-> = {
-	'primary': {
-		bg: 'backgroundPrimaryDefault',
-		bgDisabled: 'backgroundPrimaryDisabled',
-		font: 'fontOnPrimary',
-		fontDisabled: 'fontOnPrimaryDisabled',
+const ButtonFrame = styled(View, {
+	flexDirection: 'row',
+	alignItems: 'center',
+	justifyContent: 'center',
+	gap: 4,
+	borderWidth: 1,
+	borderRadius: 'medium',
+	variants: {
+		paint: {
+			'primary': { borderColor: 'rcx-button-background-primary-default', backgroundColor: 'rcx-button-background-primary-default' },
+			'primary-disabled': {
+				borderColor: 'rcx-button-background-primary-disabled',
+				backgroundColor: 'rcx-button-background-primary-disabled',
+			},
+			'secondary': { borderColor: 'rcx-button-background-secondary-default', backgroundColor: 'rcx-button-background-secondary-default' },
+			'secondary-disabled': {
+				borderColor: 'rcx-button-background-secondary-disabled',
+				backgroundColor: 'rcx-button-background-secondary-disabled',
+			},
+			'danger': { borderColor: 'rcx-button-background-danger-default', backgroundColor: 'rcx-button-background-danger-default' },
+			'danger-disabled': { borderColor: 'rcx-button-background-danger-disabled', backgroundColor: 'rcx-button-background-danger-disabled' },
+			'warning': { borderColor: 'rcx-button-background-warning-default', backgroundColor: 'rcx-button-background-warning-default' },
+			'warning-disabled': {
+				borderColor: 'rcx-button-background-warning-disabled',
+				backgroundColor: 'rcx-button-background-warning-disabled',
+			},
+			'success': { borderColor: 'rcx-button-background-success-default', backgroundColor: 'rcx-button-background-success-default' },
+			'success-disabled': {
+				borderColor: 'rcx-button-background-success-disabled',
+				backgroundColor: 'rcx-button-background-success-disabled',
+			},
+			'secondary-danger': {
+				borderColor: 'rcx-button-background-secondary-danger-default',
+				backgroundColor: 'rcx-button-background-secondary-danger-default',
+			},
+			'secondary-danger-disabled': {
+				borderColor: 'rcx-button-background-secondary-danger-disabled',
+				backgroundColor: 'rcx-button-background-secondary-danger-disabled',
+			},
+			'secondary-warning': {
+				borderColor: 'rcx-button-background-secondary-warning-default',
+				backgroundColor: 'rcx-button-background-secondary-warning-default',
+			},
+			'secondary-warning-disabled': {
+				borderColor: 'rcx-button-background-secondary-warning-disabled',
+				backgroundColor: 'rcx-button-background-secondary-warning-disabled',
+			},
+			'secondary-success': {
+				borderColor: 'rcx-button-background-secondary-success-default',
+				backgroundColor: 'rcx-button-background-secondary-success-default',
+			},
+			'secondary-success-disabled': {
+				borderColor: 'rcx-button-background-secondary-success-disabled',
+				backgroundColor: 'rcx-button-background-secondary-success-disabled',
+			},
+		},
+		box: {
+			'default': { minWidth: 80, height: 40, paddingHorizontal: 14 },
+			'small': { minWidth: 56, height: 28, paddingHorizontal: 6 },
+			'medium': { minWidth: 64, height: 32, paddingHorizontal: 10 },
+			'large': { minWidth: 96, height: 48, paddingHorizontal: 22 },
+			'square': { width: 40, height: 40 },
+			'mini-square': { width: 20, height: 20 },
+			'tiny-square': { width: 24, height: 24 },
+			'small-square': { width: 28, height: 28 },
+			'medium-square': { width: 32, height: 32 },
+			'large-square': { width: 40, height: 40 },
+		},
+		// About four characters wide, so a label of one or two characters fits
+		compact: { true: { minWidth: 32 } },
 	},
-	'secondary': {
-		bg: 'backgroundSecondaryDefault',
-		bgDisabled: 'backgroundSecondaryDisabled',
-		font: 'fontOnSecondary',
-		fontDisabled: 'fontOnSecondaryDisabled',
-	},
-	'danger': {
-		bg: 'backgroundDangerDefault',
-		bgDisabled: 'backgroundDangerDisabled',
-		font: 'fontOnDanger',
-		fontDisabled: 'fontOnDangerDisabled',
-	},
-	'warning': {
-		bg: 'backgroundWarningDefault',
-		bgDisabled: 'backgroundWarningDisabled',
-		font: 'fontOnWarning',
-		fontDisabled: 'fontOnWarningDisabled',
-	},
-	'success': {
-		bg: 'backgroundSuccessDefault',
-		bgDisabled: 'backgroundSuccessDisabled',
-		font: 'fontOnSuccess',
-		fontDisabled: 'fontOnSuccessDisabled',
-	},
-	'secondary-danger': {
-		bg: 'backgroundSecondaryDangerDefault',
-		bgDisabled: 'backgroundSecondaryDangerDisabled',
-		font: 'fontOnSecondaryDanger',
-		fontDisabled: 'onSecondaryDangerDisabled',
-	},
-	'secondary-warning': {
-		bg: 'backgroundSecondaryWarningDefault',
-		bgDisabled: 'backgroundSecondaryWarningDisabled',
-		font: 'fontOnSecondaryWarning',
-		fontDisabled: 'fontOnSecondaryWarningDisabled',
-	},
-	'secondary-success': {
-		bg: 'backgroundSecondarySuccessDefault',
-		bgDisabled: 'backgroundSecondarySuccessDisabled',
-		font: 'fontOnSecondarySuccess',
-		fontDisabled: 'fontOnSecondarySuccessDisabled',
-	},
-};
+});
 
-const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
-	const tokens = buttonTokens[theme];
-	const names = paintTokens[variant];
-	return { bg: tokens[disabled ? names.bgDisabled : names.bg], font: tokens[disabled ? names.fontDisabled : names.font] };
-};
+const ButtonLabel = styled(Text, {
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '500',
+	textAlign: 'center',
+	variants: { paint: fontPaints },
+});
 
-type Box = { width?: number; minWidth: number; height: number; paddingHorizontal: number };
+const ButtonGlyph = styled(Text, {
+	fontFamily: 'RocketChat',
+	lineHeight: 1,
+	variants: {
+		paint: fontPaints,
+		size: { small: { fontSize: 12 }, regular: { fontSize: 16 } },
+	},
+});
 
-const rectangles: Record<'default' | 'small' | 'medium' | 'large', Box> = {
-	default: { minWidth: 80, height: 40, paddingHorizontal: 14 },
-	small: { minWidth: 56, height: 28, paddingHorizontal: 6 },
-	medium: { minWidth: 64, height: 32, paddingHorizontal: 10 },
-	large: { minWidth: 96, height: 48, paddingHorizontal: 22 },
-};
+const ButtonSpinner = styled(Text, { render: <Spinner />, variants: { paint: fontPaints } });
 
-const squareSides: Record<NonNullable<ButtonProps['size']>, number> = { mini: 20, tiny: 24, small: 28, medium: 32, large: 40 };
-
-// About four characters wide, so a label of one or two characters fits
-const COMPACT_MIN_WIDTH = 32;
-
-// Mini and tiny take the default box unless square, and compact only matters to a rectangular one
-const boxFor = (size: ButtonProps['size'], square: boolean | undefined, compact: boolean | undefined): Box => {
+// Mini and tiny take the default box unless square
+const boxOf = (size: ButtonProps['size'], square: boolean | undefined) => {
 	if (square) {
-		const side = size ? squareSides[size] : 40;
-		return { width: side, minWidth: side, height: side, paddingHorizontal: 0 };
+		return size ? (`${size}-square` as const) : 'square';
 	}
-	const box = size === 'small' || size === 'medium' || size === 'large' ? rectangles[size] : rectangles.default;
-	return compact ? { ...box, minWidth: COMPACT_MIN_WIDTH } : box;
+	return size === 'small' || size === 'medium' || size === 'large' ? size : 'default';
 };
 
-function Button({ variant, size, square, compact, disabled, loading, icon, children, ...press }: ButtonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
+function Button({ variant = 'secondary', size, square, compact, disabled, loading, icon, children, onPress, ...press }: ButtonProps) {
 	const unavailable = disabled || loading;
-	const v: Variant = variant ?? 'secondary';
-	const { bg, font } = paints(theme, v, !!unavailable);
-	const { radius } = borderTokens;
-	const iconSize = size === 'small' ? 12 : 16;
-	const box = boxFor(size, square, compact);
+	const paint = unavailable ? (`${variant}-disabled` as const) : variant;
 
 	return (
-		<Pressable
-			accessibilityRole='button'
-			{...mapAccessibilityAttributes({ ...press, disabled: unavailable })}
-			{...mapPressHandlers(press)}
-			disabled={unavailable}
-			style={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				justifyContent: 'center',
-				...box,
-				borderWidth: 1,
-				borderColor: bg,
-				borderRadius: radius.medium,
-				backgroundColor: bg,
-				gap: 4,
-			}}
-		>
-			{loading && <ActivityIndicator size='small' color={font} />}
-			{icon && !loading && (
-				<Text aria-hidden style={{ fontFamily: 'RocketChat', fontSize: iconSize, lineHeight: iconSize, color: font }}>
-					{nameToCharacterMapping[icon]}
-				</Text>
-			)}
-			{children != null && (
-				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>{children}</Text>
-			)}
+		<Pressable press={{ ...press, role: press.role ?? 'button', onPress: () => onPress?.(), disabled: unavailable }} frame>
+			<ButtonFrame paint={paint} box={boxOf(size, square)} compact={compact && !square}>
+				{loading && <ButtonSpinner paint={paint} />}
+				{icon && !loading && (
+					<ButtonGlyph aria-hidden paint={paint} size={size === 'small' ? 'small' : 'regular'}>
+						{iconCharacter(icon)}
+					</ButtonGlyph>
+				)}
+				{children != null && <ButtonLabel paint={paint}>{children}</ButtonLabel>}
+			</ButtonFrame>
 		</Pressable>
 	);
 }

@@ -1,11 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebButtonRef, WebLinkRef, WebSpanLinkOrButtonProps } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
-import { PressTarget } from '../PressTarget';
 import type { TagContract } from './Tag.contract';
 
 /**
@@ -308,7 +306,7 @@ const Tag = (props: TagProps) => {
 
 	if (element === 'a') {
 		return (
-			<PressTarget press={press}>
+			<Pressable press={press}>
 				<TagFrame
 					paint={paint}
 					shape={shape}
@@ -331,13 +329,13 @@ const Tag = (props: TagProps) => {
 				>
 					{content}
 				</TagFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	if (element === 'button') {
 		return (
-			<PressTarget press={press}>
+			<Pressable press={press}>
 				<TagFrame
 					paint={paint}
 					shape={shape}
@@ -359,12 +357,12 @@ const Tag = (props: TagProps) => {
 				>
 					{content}
 				</TagFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={press}>
+		<Pressable press={press}>
 			<TagFrame
 				paint={paint}
 				shape={shape}
@@ -384,7 +382,7 @@ const Tag = (props: TagProps) => {
 			>
 				{content}
 			</TagFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

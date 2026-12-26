@@ -1,6 +1,4 @@
-import { styled, View } from '@tamagui/core';
-
-import { Icon, type IconProps } from '../Icon';
+import { Icon, type IconProps, styled, View } from '../../primitives';
 
 export type LabelInfoProps = {
 	title: string;

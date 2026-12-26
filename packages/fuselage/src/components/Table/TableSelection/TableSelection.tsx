@@ -1,10 +1,8 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../../helpers/prependClassName';
+import { Pressable, styled, Text, View } from '../../../primitives';
 import type { WebDivPressAlias, WebDivProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
 import type { TableSelectionContract } from '../Table.contract';
 
 export type TableSelectionProps = WebDivProps<TableSelectionContract> & WebDivPressAlias;
@@ -77,7 +75,7 @@ const TableSelectionText = styled(Text, tableSelectionTextFrame);
 const TableSelectionActions = styled(Text, tableSelectionActionsFrame);
 
 const TableSelection = (props: TableSelectionProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<TableSelectionFrame
 			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__selection')}
 			render={
@@ -97,7 +95,7 @@ const TableSelection = (props: TableSelectionProps) => (
 				<TableSelectionActions className='rcx-box rcx-box--full rcx-table__selection-actions'>{props.children}</TableSelectionActions>
 			)}
 		</TableSelectionFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default TableSelection;

@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { WebUListAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';

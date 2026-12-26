@@ -1,12 +1,9 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { Icon, Pressable, styled, View } from '../../../primitives';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { Icon } from '../../Icon';
-import { PressTarget } from '../../PressTarget';
 import type { MessageReactionActionContract } from './MessageReactions.contract';
 
 export type MessageReactionActionProps = WebPressableDivProps<MessageReactionActionContract> & { title?: string };
@@ -39,10 +36,6 @@ const messageReactionActionFrame = {
 	boxShadow: {
 		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 	opacity: {
 		'default': 0,
 		'group-hover/item': 1,
@@ -68,7 +61,7 @@ const MessageReactionAction = (props: MessageReactionActionProps) => {
 	const { role = 'button', tabIndex = 0 } = props;
 
 	return (
-		<PressTarget press={{ ...props, role }}>
+		<Pressable press={{ ...props, role }}>
 			<ActionFrame
 				className={cx('rcx-message-reactions__reaction rcx-message-reactions__reaction--action', props.className)}
 				render={
@@ -86,7 +79,7 @@ const MessageReactionAction = (props: MessageReactionActionProps) => {
 			>
 				<Icon name='emoji-plus' size='x16' />
 			</ActionFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

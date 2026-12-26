@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, styled } from '../../../primitives';
 
 export type MessageGenericPreviewImageProps = {
 	url: string;
@@ -7,8 +7,10 @@ export type MessageGenericPreviewImageProps = {
 	height?: number;
 };
 
+const ImageFrame = styled(Image, { objectFit: 'contain' });
+
 const MessageGenericPreviewImage = ({ url, className: _className, width, height }: MessageGenericPreviewImageProps) => (
-	<Image source={{ uri: url }} style={{ width: width ?? '100%', height: height ?? 200 }} resizeMode='contain' accessibilityRole='image' />
+	<ImageFrame src={url} width={width ?? '100%'} height={height ?? 200} role='img' />
 );
 
 export default MessageGenericPreviewImage;

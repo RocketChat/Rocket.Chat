@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
 import { Button, IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
-import { Icon } from '../Icon';
 import { InputBox } from '../InputBox';
 import {
 	Contextualbar,

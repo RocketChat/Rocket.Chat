@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/core';
 import { useCallback, useState } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, View } from '../../primitives';
 import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
 import type { ItemGroupHeaderContract } from './Item.contract';
 import { ItemGroupHeaderContext, ItemRowContext } from './ItemContext';
@@ -35,10 +35,6 @@ const itemGroupHeaderFrame = {
 	color: 'rcx-font-secondary-info',
 	borderRadius: 'small',
 	gap: 'x4',
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '700',
-	letterSpacing: 0,
 } as const;
 
 const itemGroupHeaderInsets = {

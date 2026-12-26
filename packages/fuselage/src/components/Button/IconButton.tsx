@@ -1,4 +1,3 @@
-import { styled, Text, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { isValidElement, useContext } from 'react';
 
@@ -6,10 +5,9 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
-import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { IconButtonContract } from './IconButton.contract';
 import { SegmentContext } from './SegmentContext';
 
@@ -38,10 +36,6 @@ const iconButtonFrame = {
 	flexShrink: 0,
 	flexGrow: 0,
 	flexBasis: 'auto',
-	fontSize: '0.875rem',
-	lineHeight: '0',
-	fontWeight: '500',
-	letterSpacing: 0,
 } as const;
 
 const iconButtonPaints = {
@@ -609,6 +603,10 @@ const iconButtonContent = {
 	minWidth: 0,
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	fontSize: '0.875rem',
+	lineHeight: '0',
+	fontWeight: '500',
+	letterSpacing: 0,
 	transform: {
 		'default': 'none',
 		'group-press/button': 'translateY(1px)',
@@ -631,6 +629,10 @@ const iconButtonBadge = {
 	display: 'flex',
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	fontSize: '0.875rem',
+	lineHeight: '0',
+	fontWeight: '500',
+	letterSpacing: 0,
 	transform: {
 		'default': 'none',
 		'group-press/button': 'translateY(1px)',
@@ -737,7 +739,7 @@ function IconButton(props: IconButtonProps) {
 
 	if (props.is === 'a') {
 		return (
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<IconButtonFrame
 					box={size}
 					layer={layerOf(Boolean(badge), Boolean(segment))}
@@ -763,12 +765,12 @@ function IconButton(props: IconButtonProps) {
 				>
 					{content}
 				</IconButtonFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<IconButtonFrame
 				box={size}
 				layer={layerOf(Boolean(badge), Boolean(segment))}
@@ -797,7 +799,7 @@ function IconButton(props: IconButtonProps) {
 			>
 				{content}
 			</IconButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

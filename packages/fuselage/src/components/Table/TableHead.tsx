@@ -1,10 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import { TableStickyContext } from './TableContext';
 import type { WebTableSectionProps } from './TableWebProps';
 
@@ -34,7 +33,7 @@ const TableHead = (props: TableHeadProps) => {
 
 	return (
 		<TableHeadContext.Provider value={sticky ? 'sticky' : 'static'}>
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<TableHeadFrame
 					className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__head')}
 					render={
@@ -51,7 +50,7 @@ const TableHead = (props: TableHeadProps) => {
 				>
 					{props.children}
 				</TableHeadFrame>
-			</PressTarget>
+			</Pressable>
 		</TableHeadContext.Provider>
 	);
 };

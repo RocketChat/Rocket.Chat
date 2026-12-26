@@ -1,5 +1,5 @@
 import { cx } from '../../helpers/composeClassNames';
-import { Icon, type IconProps } from '../Icon';
+import { Icon, type IconProps } from '../../primitives';
 import { ItemIcon } from '../Item';
 
 export type OptionIconProps = IconProps;

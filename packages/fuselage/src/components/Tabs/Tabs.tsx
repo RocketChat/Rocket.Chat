@@ -1,10 +1,8 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebDivPressAlias, WebDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { TabsContract } from './Tabs.contract';
 import { TabsContext, tabsValue } from './TabsContext';
 
@@ -89,7 +87,7 @@ function Tabs(props: TabsProps) {
 	const { children, divider = true, stretch = false } = props;
 	return (
 		<TabsContext.Provider value={tabsValue(divider, stretch)}>
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<TabsFrame
 					divider={divider ? 'with' : 'without'}
 					layout={stretch ? 'stretch' : 'row'}
@@ -107,7 +105,7 @@ function Tabs(props: TabsProps) {
 						</TabsWrapper>
 					</TabsScrollBox>
 				</TabsFrame>
-			</PressTarget>
+			</Pressable>
 		</TabsContext.Provider>
 	);
 }

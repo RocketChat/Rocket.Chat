@@ -1,4 +1,3 @@
-import { styled, View } from '@tamagui/core';
 import type { RefObject } from 'react';
 import { useRef } from 'react';
 import { mergeProps, useFocusRing, useSliderThumb, VisuallyHidden } from 'react-aria';
@@ -6,6 +5,7 @@ import type { SliderState } from 'react-stately';
 
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { WebDivElement, WebInputElement } from '../../types/WebElementProps';
 
 type SliderThumbProps = {

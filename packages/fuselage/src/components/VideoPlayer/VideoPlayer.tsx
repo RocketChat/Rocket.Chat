@@ -1,14 +1,13 @@
 import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { styled, Text, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { Icon, styled, Text, View } from '../../primitives';
 import type { WebTrackAttributes } from '../../types/WebBoundProps';
 import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
 import { Button } from '../Button';
-import { Icon } from '../Icon';
 import { Throbber } from '../Throbber';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerControls from './VideoPlayerControls';

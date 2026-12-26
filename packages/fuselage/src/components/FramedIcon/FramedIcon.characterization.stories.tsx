@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { Icon } from '../../primitives';
 import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Icon } from '../Icon';
 import FramedIcon from './FramedIcon';
 
 // G0 characterization of FramedIcon on its develop implementation. A rewrite passes these unedited, in jest and in the compiled

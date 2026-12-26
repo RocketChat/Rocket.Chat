@@ -1,9 +1,8 @@
-import { styled, Text } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
-import { Scrollable } from '../Scrollable';
-import ModalContentScroller from './ModalContentScroller';
+import { ScrollArea, styled, Text } from '../../primitives';
+import { BoxTransforms } from '../Box/BoxTransforms';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
 import type { ModalContentProps } from './ModalWebProps';
 
 export type { ModalContentProps } from './ModalWebProps';
@@ -41,21 +40,26 @@ const ContentWrapperFrame = styled(Text, {
 	},
 });
 
-const ModalContent = ({ children, onScrollContent, fill, className, ...props }: ModalContentProps) => (
-	<Scrollable vertical onScrollContent={onScrollContent}>
-		<ModalContentScroller>
-			<ContentWrapperFrame
-				fill={!!fill}
-				className={prependClassName(
-					className,
-					`rcx-box rcx-box--full${fill ? ' rcx-modal__content-wrapper--fill' : ''} rcx-modal__content-wrapper`,
-				)}
-				render={<div {...pickWebAttributes(props)} />}
-			>
-				{children}
-			</ContentWrapperFrame>
-		</ModalContentScroller>
-	</Scrollable>
-);
+const ModalContent = ({ children, onScrollContent, fill, className, ...props }: ModalContentProps) => {
+	// What a wrapper above the content hands the Box it used to be lands on the element that scrolls
+	const scroll = useFrameBoxTransform({ className: 'rcx-box rcx-box--full rcx-modal__content' });
+
+	return (
+		<ScrollArea className={scroll.className} onEdgesChange={onScrollContent} onScroll={scroll.onScroll}>
+			<BoxTransforms.Provider value={null}>
+				<ContentWrapperFrame
+					fill={!!fill}
+					className={prependClassName(
+						className,
+						`rcx-box rcx-box--full${fill ? ' rcx-modal__content-wrapper--fill' : ''} rcx-modal__content-wrapper`,
+					)}
+					render={<div {...pickWebAttributes(props)} />}
+				>
+					{children}
+				</ContentWrapperFrame>
+			</BoxTransforms.Provider>
+		</ScrollArea>
+	);
+};
 
 export default ModalContent;

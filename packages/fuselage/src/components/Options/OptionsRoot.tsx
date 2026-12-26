@@ -1,9 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';

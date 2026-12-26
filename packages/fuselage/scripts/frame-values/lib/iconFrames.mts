@@ -1,4 +1,4 @@
-import { iconSizes } from '../../../src/components/Icon/Icon.contract.ts';
+import { iconSizes } from '../../../src/primitives/Icon/Icon.contract.ts';
 import { tokens } from '../../../src/tamagui.tokens.ts';
 import { statusColors, textIconColors } from '../../../src/Theme.ts';
 import { literal } from './literal.mts';

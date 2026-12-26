@@ -1,8 +1,8 @@
-import { styled, View } from '@tamagui/core';
 import type { AnimationEventHandler, ReactNode, Ref } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
+import { styled, View } from '../../primitives';
 import type { WebDivRef } from '../../types/WebBoundProps';
 
 export type SelectPopupProps = {

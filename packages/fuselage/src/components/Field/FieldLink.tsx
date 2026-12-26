@@ -1,10 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import WithErrorWrapper from '../../helpers/WithErrorWrapper';
+import { styled, Text } from '../../primitives';
 import type { WebAnchorProps } from '../../types/WebElementAttributes';
 import { FieldContext } from './Field';
 import type { FieldLinkContract } from './Field.contract';

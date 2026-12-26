@@ -1,9 +1,8 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../../helpers/prependClassName';
+import { styled, Text, View } from '../../../primitives';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
 import { IconButton } from '../../Button';
 import type { SidebarBannerContract } from '../Sidebar.contract';

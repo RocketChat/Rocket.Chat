@@ -1,5 +1,6 @@
-import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
+
+import { styled, Text } from '../../primitives';
 
 export type AutoCompleteAddonProps = {
 	children?: ReactNode;

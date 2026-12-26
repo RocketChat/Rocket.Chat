@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { Icon } from '../../../primitives';
 import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../../testing/g0';
-import { Icon } from '../../Icon';
 import MessageStatusIndicator from './MessageStatusIndicator';
 import MessageStatusIndicatorItem from './MessageStatusIndicatorItem';
 import MessageStatusPrivateIndicator from './MessageStatusPrivateIndicator';

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { Icon } from '../../primitives';
 import { Button } from '../Button';
 import type { CardProps } from '../Card';
 import { Card, CardBody, CardControls, CardHeader, CardTitle } from '../Card';
-import { Icon } from '../Icon';
 import CardGrid from './CardGrid';
 import CardGridItem from './CardGridItem';
 

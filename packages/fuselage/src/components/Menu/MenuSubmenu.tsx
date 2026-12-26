@@ -5,7 +5,7 @@ import { mergeProps, useFocusVisible, useMenuItem, useSubmenuTrigger } from 'rea
 import type { RootMenuTriggerState, TreeState } from 'react-stately';
 import { useSubmenuTriggerState } from 'react-stately';
 
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import { Item, ItemIcon } from '../Item';
 import type { OptionProps } from '../Option';
 import MenuDropDown from './MenuDropdown';

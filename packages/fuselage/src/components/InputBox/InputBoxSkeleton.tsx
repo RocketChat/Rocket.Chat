@@ -1,6 +1,5 @@
-import { styled, Text } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, Text } from '../../primitives';
 import type { WebDivAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';

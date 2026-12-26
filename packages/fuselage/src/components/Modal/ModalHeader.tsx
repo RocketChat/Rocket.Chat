@@ -1,7 +1,6 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import type { ModalHeaderProps } from './ModalWebProps';
 
 export type { ModalHeaderProps } from './ModalWebProps';

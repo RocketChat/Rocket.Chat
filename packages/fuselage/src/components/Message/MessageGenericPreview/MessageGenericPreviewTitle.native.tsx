@@ -1,26 +1,38 @@
-import type { AnchorHTMLAttributes, HTMLAttributes } from 'react';
-import { Linking, Pressable } from 'react-native';
+import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 
-import { Box } from '../../Box';
+import { Pressable, styled, Text } from '../../../primitives';
 
 export type MessageGenericPreviewTitleProps = {
 	externalUrl?: string;
-} & HTMLAttributes<HTMLSpanElement> &
-	AnchorHTMLAttributes<HTMLAnchorElement>;
+	onClick?: () => void;
+	children?: ReactNode;
+};
 
-const MessageGenericPreviewTitle = ({ externalUrl, children, className: _className, ...props }: MessageGenericPreviewTitleProps) => {
-	const content = (
-		<Box {...props} fontScale='p2' color={externalUrl ? 'info' : 'default'} numberOfLines={1} mbe='x4'>
-			{children}
-		</Box>
+const MessageGenericPreviewTitleFrame = styled(Text, {
+	marginBottom: 4,
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '400',
+	variants: {
+		link: {
+			text: { color: 'rcx-font-default' },
+			link: { color: 'rcx-font-info' },
+		},
+	},
+});
+
+const MessageGenericPreviewTitle = ({ externalUrl, onClick, children }: MessageGenericPreviewTitleProps) => {
+	// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
+	const openUrl = externalUrl ? () => Linking.openURL(externalUrl) : undefined;
+
+	return (
+		<Pressable press={{ onPress: onClick ?? openUrl }}>
+			<MessageGenericPreviewTitleFrame link={externalUrl ? 'link' : 'text'} numberOfLines={1}>
+				{children}
+			</MessageGenericPreviewTitleFrame>
+		</Pressable>
 	);
-
-	if (externalUrl) {
-		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
-		return <Pressable onPress={() => Linking.openURL(externalUrl)}>{content}</Pressable>;
-	}
-
-	return content;
 };
 
 export default MessageGenericPreviewTitle;

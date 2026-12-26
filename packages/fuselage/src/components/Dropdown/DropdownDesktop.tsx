@@ -1,7 +1,7 @@
-import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import type { PositionStyle } from '../../helpers/pickPositionStyle';
+import { styled, Text } from '../../primitives';
 import type { WebDropdownSurfaceAttributes } from '../../types/WebBoundProps';
 import { PopoverSurface, type PopoverSurfaceProps } from '../PopoverSurface';
 

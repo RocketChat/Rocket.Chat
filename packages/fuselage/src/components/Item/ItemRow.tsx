@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, View } from '../../primitives';
 import type { WebDivRef } from '../../types/WebElementAttributes';
 import { joinClasses } from './classes';
 import type { ItemRowContract } from './Item.contract';

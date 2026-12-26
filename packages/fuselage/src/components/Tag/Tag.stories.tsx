@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
 import { ButtonGroup } from '../ButtonGroup';
-import { Icon } from '../Icon';
 import Tag from './Tag';
 
 export default {

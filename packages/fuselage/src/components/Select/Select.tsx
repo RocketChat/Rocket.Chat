@@ -3,8 +3,8 @@ import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, Ref
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useOverlayTriggerState } from 'react-stately';
 
+import { Icon } from '../../primitives';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Icon } from '../Icon';
 import { Listbox, ListboxOption } from '../Listbox';
 import { OptionContainer } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';

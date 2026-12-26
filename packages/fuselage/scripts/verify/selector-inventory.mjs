@@ -13,7 +13,7 @@ const { values: opts, positionals } = parseArgs({
 });
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const components = join(root, 'packages/fuselage/src/components');
+const sources = ['packages/fuselage/src/components', 'packages/fuselage/src/primitives'];
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 // A component nested in another's folder (Sidebar/SidebarItem) belongs to that top-level folder
 const componentFolders = (dir, family) =>
@@ -21,7 +21,8 @@ const componentFolders = (dir, family) =>
 		.filter((d) => d.isDirectory() && /^[A-Z]/.test(d.name))
 		.flatMap((d) => [[d.name, family ?? d.name], ...componentFolders(join(dir, d.name), family ?? d.name)]);
 const folderOf = new Map(
-	componentFolders(components)
+	sources
+		.flatMap((source) => componentFolders(join(root, source)))
 		// The root class is the folder name kebab-cased (rcx-button-group) or just lowercased (rcx-navbar)
 		.flatMap(([name, family]) => [`rcx-${kebab(name)}`, `rcx-${name.toLowerCase()}`].map((cls) => [cls, family])),
 );
@@ -63,7 +64,7 @@ for (const row of grepRows().split('\n').filter(Boolean)) {
 		const selectors = text.split(/[,{]/).filter((selector) => targets.test(selector));
 		if (!selectors.length) continue;
 		const own = folderOf.get(target);
-		if (own && file.startsWith(`packages/fuselage/src/components/${own}/`)) continue;
+		if (own && sources.some((source) => file.startsWith(`${source}/${own}/`))) continue;
 		hits.push({
 			target,
 			file,

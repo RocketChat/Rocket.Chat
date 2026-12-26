@@ -1,9 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
-import type { IconProps } from '../Icon';
-import { iconCharacter, iconClassName } from '../Icon/iconGlyph';
+import { type IconProps, styled, Text } from '../../primitives';
+import { iconCharacter, iconClassName } from '../../primitives/Icon/iconGlyph';
 import type { StatesIconContract } from './States.contract';
 
 export type StatesIconProps = IconProps & Pick<StatesIconContract, 'variation'>;

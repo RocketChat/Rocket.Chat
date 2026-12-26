@@ -6,10 +6,10 @@ import { useButton, useMenuTrigger } from 'react-aria';
 import type { MenuTriggerProps } from 'react-stately';
 import { useMenuTriggerState } from 'react-stately';
 
+import { Overlay } from '../../primitives';
 import { IconButton } from '../Button';
 import type { IconButtonProps } from '../Button/IconButton';
 import { ItemActionsContext } from '../Item/ItemContext';
-import { Overlay } from '../Overlay';
 import { getPlacement } from './helpers/helpers';
 import MenuDropDown from './MenuDropdown';
 import MenuPopover from './MenuPopover';

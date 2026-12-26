@@ -27,7 +27,6 @@ const pill = webDefaults({
 	...border('stroke-light'),
 	outlineWidth: { 'focus-visible': 0 },
 	boxShadow: { 'focus-visible': `0 0 0 2px ${themed('stroke-extra-light-highlight')}` },
-	...fontScale('c1'),
 });
 
 // Hover wins over a reaction of the user's own for the background
@@ -55,7 +54,7 @@ const generateAction = () =>
 	constant('messageReactionActionFrame', { ...pill, opacity: shown(0, 1), pointerEvents: shown('none', 'auto') });
 
 const generateCounter = () => {
-	const frame = webDefaults({ render: 'div', marginInline: offScale(2) });
+	const frame = webDefaults({ render: 'div', marginInline: offScale(2), ...fontScale('c1') });
 	return constant('messageReactionCounterFrame', { ...textFrameDefaults(frame), ...frame });
 };
 

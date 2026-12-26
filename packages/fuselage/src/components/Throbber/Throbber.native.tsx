@@ -1,11 +1,27 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import { useEffect, useRef } from 'react';
-import { Animated, View, useColorScheme } from 'react-native';
+import { Animated } from 'react-native';
 
+import { styled, View } from '../../primitives';
 import type { CommonAttributes } from '../../types/Attributes.contract';
 import type { ThrobberContract } from './Throbber.contract';
 
 export type ThrobberProps = CommonAttributes & ThrobberContract;
+
+const ThrobberFrame = styled(View, {
+	flexDirection: 'row',
+	justifyContent: 'center',
+	gap: 2,
+});
+
+const ThrobberDot = styled(View, {
+	borderRadius: 'full',
+	variants: {
+		tone: {
+			primary: { backgroundColor: 'rcx-button-background-primary-default' },
+			muted: { backgroundColor: 'rcx-button-background-secondary-default' },
+		},
+	},
+});
 
 const sizeMap: Record<string, number> = {
 	x4: 4,
@@ -19,34 +35,35 @@ const sizeMap: Record<string, number> = {
 };
 
 function Throbber({ disabled, size = 'x16', circleCount = 3, testID }: ThrobberProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const button = buttonTokens[themeKey];
 	const count = circleCount || 3;
 	const diameter = sizeMap[size] ?? 16;
-	const activeColor = disabled ? button.backgroundSecondaryDefault : button.backgroundPrimaryDefault;
-	const color = activeColor;
 
 	return (
-		<View testID={testID} style={{ flexDirection: 'row', justifyContent: 'center', gap: 2 }}>
+		<ThrobberFrame testID={testID}>
 			{Array.from({ length: count }, (_, i) => (
-				<PulsingDot key={i} diameter={diameter} color={color} delay={i * 160} maxDelay={(count - 1) * 160} duration={count * 466} />
+				<PulsingDot
+					key={i}
+					diameter={diameter}
+					tone={disabled ? 'muted' : 'primary'}
+					delay={i * 160}
+					maxDelay={(count - 1) * 160}
+					duration={count * 466}
+				/>
 			))}
-		</View>
+		</ThrobberFrame>
 	);
 }
 
 // oxlint-disable-next-line react/no-multi-comp -- internal helper
 function PulsingDot({
 	diameter,
-	color,
+	tone,
 	delay,
 	duration,
 	maxDelay,
 }: {
 	diameter: number;
-	color?: string;
+	tone: 'primary' | 'muted';
 	delay: number;
 	duration: number;
 	maxDelay: number;
@@ -83,17 +100,7 @@ function PulsingDot({
 		return () => animation.stop();
 	}, [opacity, delay, duration, maxDelay]);
 
-	return (
-		<Animated.View
-			style={{
-				width: diameter,
-				height: diameter,
-				borderRadius: diameter / 2,
-				opacity,
-				...(color ? { backgroundColor: color } : {}),
-			}}
-		/>
-	);
+	return <ThrobberDot tone={tone} width={diameter} height={diameter} render={<Animated.View style={{ opacity }} />} />;
 }
 
 export default Throbber;

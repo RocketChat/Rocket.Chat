@@ -136,10 +136,8 @@ const generateHeroImage = () =>
 	[
 		// The image bleeds over the gutter of the surface on each side
 		constant('heroWrapperFrame', webDefaults({ render: 'figure', margin: 0, marginBottom: gutter, marginInline: offScale(-24) })),
-		constant('heroImageFrame', webDefaults({ render: 'img', display: 'block', width: percent(100), height: 'auto', objectFit: 'contain' })),
+		constant('heroImageFrame', webDefaults({ display: 'block', width: percent(100), height: 'auto', objectFit: 'contain' })),
 	].join('\n\n');
-
-const generateContentScroller = () => constant('contentFrame', webDefaults({ render: 'div' }));
 
 const generateContent = () =>
 	[
@@ -176,7 +174,6 @@ export default [
 	{ file: component('ModalTagline.tsx'), generate: generateTagline },
 	{ file: component('ModalIcon.tsx'), generate: generateIcon },
 	{ file: component('ModalHeroImage.tsx'), generate: generateHeroImage },
-	{ file: component('ModalContentScroller.tsx'), generate: generateContentScroller },
 	{ file: component('ModalContent.tsx'), generate: generateContent },
 	{ file: component('ModalFooter.tsx'), generate: generateFooter },
 	{ file: component('ModalFooterAnnotation.tsx'), generate: generateFooterAnnotation },

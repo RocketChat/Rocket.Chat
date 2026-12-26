@@ -1,8 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebSectionProps } from '../../types/WebBoundProps';
 import type { WebHeadingRef } from '../../types/WebElementAttributes';
 import { LabelInfo } from '../Label/LabelInfo';

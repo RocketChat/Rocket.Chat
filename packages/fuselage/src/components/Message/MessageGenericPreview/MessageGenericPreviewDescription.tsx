@@ -1,7 +1,7 @@
-import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
+import { styled, Text } from '../../../primitives';
 import type { WebEveryDivAttribute } from '../../../types/WebBoundProps';
 
 export type MessageGenericPreviewDescriptionProps = {

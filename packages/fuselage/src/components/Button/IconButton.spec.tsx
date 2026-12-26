@@ -1,9 +1,9 @@
 import { composeStories } from '@storybook/react';
 import { isInaccessible, screen } from '@testing-library/react';
 
+import { Icon } from '../../primitives';
 import { render } from '../../testing';
 import { Badge } from '../Badge';
-import { Icon } from '../Icon';
 import IconButton from './IconButton';
 import * as stories from './IconButton.stories';
 

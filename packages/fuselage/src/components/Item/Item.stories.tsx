@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 
+import { Icon, type IconProps } from '../../primitives';
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
 import { Box } from '../Box';
 import { IconButton } from '../Button';
 import { Chevron } from '../Chevron';
-import { Icon, type IconProps } from '../Icon';
 import { Menu, MenuItem } from '../Menu';
 import { leterAvatarUrls } from '../Sidebar/helpers';
 import { StatusBullet, type StatusBulletProps } from '../StatusBullet';

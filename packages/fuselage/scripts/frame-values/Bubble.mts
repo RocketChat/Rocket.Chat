@@ -91,10 +91,7 @@ const generate = () => {
 	// The content of a pressed button sits 1px lower
 	const nudge = { transform: { 'default': 'none', 'group-press/bubble': 'translateY(1px)' } };
 
-	const sizes = constant('bubbleSizes', {
-		regular: { height: size('x28'), ...fontScale('c2') },
-		small: { height: size('x20'), ...fontScale('micro') },
-	});
+	const sizes = constant('bubbleSizes', { regular: { height: size('x28') }, small: { height: size('x20') } });
 	// A leading icon asks for more room at the end, unless the dismiss button sits there
 	const trails = constant('bubbleTrails', { regular: { paddingInlineEnd: space('x8') }, wide: { paddingInlineEnd: space('x12') } });
 	const cornerSet = constant('bubbleCorners', { alone: corners(true, true), first: corners(true, false), last: corners(false, true) });
@@ -111,6 +108,7 @@ const generate = () => {
 				constant('bubbleGlyphPlaces', { button: nudge, item: { marginInlineEnd: space('x8') } }),
 				constant('bubbleLabel', label),
 				constant('bubbleLabelPlaces', { button: nudge, item: {} }),
+				constant('bubbleLabelSizes', { regular: fontScale('c2'), small: fontScale('micro') }),
 			].join('\n\n'),
 	};
 };

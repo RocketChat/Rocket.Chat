@@ -1,4 +1,4 @@
-// The generator end to end: its output for the fixture, compiled by the zero-runtime build the apps use, leaves no
+// The generator end to end: its output for the fixture, a frame made of the primitives, compiled by the zero-runtime build the apps use, leaves no
 // token for the unresolved-token gate to find.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
 import { build } from 'vite';
 
+import { resolvePrimitives } from '../../../resolve-primitives.mjs';
 import { unresolvedTokens } from '../../../verify/zero-stylesheet.mjs';
 import { generateFrameValues, loadModules } from '../generate.mts';
 import { size } from '../tokens.mts';
@@ -25,9 +26,10 @@ const zeroStylesheet = async () => {
 			configFile: false,
 			logLevel: 'error',
 			plugins: [
+				resolvePrimitives(),
 				tamaguiPlugin({
 					config: join(fuselageRoot, 'src/tamagui.config.ts'),
-					components: [],
+					components: [join(fuselageRoot, 'src/primitives/bases.ts')],
 					outputCSS: './.tamagui/zero/tamagui-zero.css',
 					experimental: { zeroRuntime: true },
 				}),
@@ -44,6 +46,39 @@ test('the fixture section is what its module generates', async () => {
 	const { problems, targets } = await loadModules(import.meta.dirname);
 
 	assert.deepEqual([...problems, ...(await generateFrameValues(targets, true))], []);
+});
+
+const splitPrimitives = (code) => resolvePrimitives().transform.handler(code, frame)?.code;
+
+test("the zero build takes Tamagui's primitives from Tamagui, and the others from their own module", () => {
+	assert.equal(
+		splitPrimitives("import { Pressable, styled, type Frame, View as Box } from '../../../../src/primitives';"),
+		"import { styled, type Frame, View as Box } from '@tamagui/core'; import { Pressable } from '../../../../src/primitives/Pressable';",
+	);
+	assert.equal(
+		splitPrimitives("import { Pressable as Press } from '../../../../src/primitives/index';"),
+		"import { Pressable as Press } from '../../../../src/primitives/Pressable';",
+	);
+	assert.equal(splitPrimitives("import { View } from '../../../../src/primitives/View';"), "import { View } from '@tamagui/core';");
+	assert.equal(
+		splitPrimitives("import { Image, View } from '../../../../src/primitives';"),
+		"import { View } from '@tamagui/core'; import { Image } from '../../../../src/primitives/Image';",
+	);
+	assert.equal(splitPrimitives("import { Image } from '../../../../src/primitives/Image';"), undefined);
+	assert.equal(splitPrimitives("import type { Frame } from '../../../../src/primitives';"), undefined);
+	assert.equal(splitPrimitives("import { View } from '../primitives';"), undefined);
+});
+
+test("a primitive of Fuselage's own can be a frame made of Tamagui's", () => {
+	const icon = join(import.meta.dirname, '../../../../src/primitives/Icon/Icon.tsx');
+	assert.equal(
+		resolvePrimitives().transform.handler("import { styled } from '../styled';", icon)?.code,
+		"import { styled } from '@tamagui/core';",
+	);
+});
+
+test('the zero build rejects an import of the primitives it cannot split', () => {
+	assert.throws(() => splitPrimitives("import * as primitives from '../../../../src/primitives';"), /import the primitives by name/);
 });
 
 test('a $ reference is a problem, and the section is not written', async () => {
@@ -110,6 +145,10 @@ test('the zero build resolves every reference of the fixture', async () => {
 		':where(:focus-visible){z-index:var(--t-zIndex-raised)}',
 		'--t-zIndex-dropIndicator:10000',
 		'{transform:rotate(90deg)}',
+		'{object-fit:cover}',
+		/\{aspect-ratio:2\}/,
+		/::placeholder ?\{color:var\(--rcx-font-hint\)/,
+		'{text-align:center}',
 	]) {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);

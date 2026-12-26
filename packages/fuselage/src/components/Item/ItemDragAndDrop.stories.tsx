@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import type { ReactNode } from 'react';
 
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
-import { Icon } from '../Icon';
 import Item, { type ItemProps } from './Item';
 import ItemActions from './ItemActions';
 import ItemContent from './ItemContent';

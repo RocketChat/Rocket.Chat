@@ -1,11 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { MessageHighlightContract } from './Message.contract';
 
 export type MessageHighlightProps = WebInteractiveSpanProps<MessageHighlightContract>;
@@ -71,7 +69,7 @@ function MessageHighlight(props: MessageHighlightProps) {
 	const { variant = 'other', clickable } = props;
 
 	return (
-		<PressTarget press={props} text>
+		<Pressable press={props} text>
 			<HighlightFrame
 				tone={variant}
 				pressable={!!clickable}
@@ -91,7 +89,7 @@ function MessageHighlight(props: MessageHighlightProps) {
 			>
 				{props.children}
 			</HighlightFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

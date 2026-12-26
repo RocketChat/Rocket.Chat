@@ -1,7 +1,7 @@
-import { styled, Text, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
+import { styled, Text, View } from '../../../primitives';
 
 export type MessageGenericPreviewContentProps = {
 	children?: ReactNode;

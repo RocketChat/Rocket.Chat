@@ -2,10 +2,10 @@ import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useState, useRef, useId, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
 
 import { prevent } from '../../helpers/prevent';
+import { Icon } from '../../primitives';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
 import { Chip } from '../Chip';
-import { Icon } from '../Icon';
 import { Option } from '../Option';
 import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';

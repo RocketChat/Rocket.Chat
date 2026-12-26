@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
+import { Icon } from '../../primitives';
 import { ariaSnapshot, expectForwards, expectKeyboardActivation, skipA11yRules } from '../../testing/g0';
-import { Icon } from '../Icon';
 import Banner from './Banner';
 
 // G0 characterization of Banner on its develop implementation. A rewrite passes these unedited, in jest and in the compiled

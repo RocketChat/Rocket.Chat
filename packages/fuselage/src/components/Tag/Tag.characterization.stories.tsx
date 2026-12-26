@@ -3,8 +3,8 @@ import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { Icon } from '../../primitives';
 import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import { Icon } from '../Icon';
 import Tag from './Tag';
 
 // G0 characterization of Tag on its develop implementation. A rewrite passes these unedited, in jest and in the compiled

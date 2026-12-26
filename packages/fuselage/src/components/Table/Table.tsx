@@ -1,9 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import type { TableColumnWidth } from './Table.contract';
 import { TableStickyContext } from './TableContext';
 import type { WebTableProps } from './TableWebProps';
@@ -161,7 +159,7 @@ const Table = (props: TableProps) => {
 	return (
 		<TableStickyContext.Provider value={!!sticky}>
 			<TableWrapper className='rcx-box rcx-box--full rcx-table__wrapper'>
-				<PressTarget press={props}>
+				<Pressable press={props}>
 					<TableFrame
 						layout={fixed ? 'fixed' : 'auto'}
 						className={prependClassName(
@@ -194,7 +192,7 @@ const Table = (props: TableProps) => {
 						)}
 						{children}
 					</TableFrame>
-				</PressTarget>
+				</Pressable>
 			</TableWrapper>
 		</TableStickyContext.Provider>
 	);

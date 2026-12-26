@@ -35,8 +35,8 @@ The component contract is platform-neutral, and the web is one renderer of it.
 | Layer | Content | Shared |
 | --- | --- | --- |
 | L0 Tokens | Colour, space, size, radius, font scale, z-layer, motion; the light, dark and high-contrast themes | All |
-| L1 Primitives | `View`, `Text`, `Stack`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
-| L2 Components | `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
+| L1 Primitives | `View`, `Text`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
+| L2 Components | `Stack`, `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
 | L3 Behaviour | Headless hooks: press, selection, disclosure, list navigation, focus management; `measure(ref)` | Interface shared; react-aria on web, React Native accessibility and gestures on native |
 | L4 Containers | `Page`, `Contextualbar`, `FilterBar`, sheets, in `ui-client` or the app | Per platform, same names where the role exists on both |
 
@@ -86,6 +86,10 @@ of L1 and L3, and in the few L2 components that differ structurally.
     `PaletteStyleTag` stays the only run-time palette writer and emits both variable families on the scope selectors
     it uses today: the theme keys a frame reads, `--rcx-<key>`, and the palette variables the stylesheets read,
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.
+12. **Tamagui is an implementation detail.** Nothing outside L1 names it: not component code, the public types, or
+    what a consumer installs or configures. Only L1 and the build tooling may import `@tamagui/*`. Components take
+    `View`, `Text`, `Image`, `TextField`, `styled`, `Pressable`, `Icon`, `Overlay` and `ScrollArea` from
+    `packages/fuselage/src/primitives`.
 
 ### Requirements from the spikes
 
@@ -164,6 +168,8 @@ Tamagui stays, isolated behind L1, so leaving it later touches one layer.
 
 ## Open
 
+- Decision 7 makes `@tamagui/core` a peer dependency that a React Native app installs itself, which decision 12 rules
+  out. How the native build keeps one runtime without naming Tamagui to its consumer is to be defined.
 - The release that carries the Custom CSS release note and starts the `onClick` deprecation with its codemod: to be
   defined.
 - Shorten theme keys below Tamagui's 41-character limit so the patch that keeps full variable names can be dropped.

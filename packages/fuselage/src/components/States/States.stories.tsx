@@ -13,8 +13,8 @@ import {
 	StatesAction,
 	StatesLink,
 } from '.';
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
-import { Icon } from '../Icon';
 
 export default {
 	title: 'Feedback/States',

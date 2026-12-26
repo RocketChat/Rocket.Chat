@@ -4,6 +4,8 @@ import type {
 	DOMAttributes,
 	HTMLAttributes,
 	InputHTMLAttributes,
+	KeyboardEvent,
+	MouseEvent,
 	MouseEventHandler,
 	Ref,
 } from 'react';
@@ -125,6 +127,14 @@ export type WebSpanLinkOrButtonProps<TContract> = WebProps<TContract, HTMLSpanEl
 /** A contract as a web renderer that is always a `span` and only shows something takes it. */
 export type WebSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> & {
 	title?: string;
+};
+
+/** A contract as a web renderer that is always an `i` glyph takes it: its title, and what a trigger or a tooltip hands it. */
+export type WebGlyphProps<TContract> = WebProps<TContract, HTMLElement> & {
+	title?: string;
+	onClick?: (event: MouseEvent<HTMLElement>) => void;
+	onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+	onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
 };
 
 /**

@@ -13,8 +13,8 @@ import {
 	StatesSuggestionText,
 	StatesTitle,
 } from '.';
+import { Icon } from '../../primitives';
 import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Icon } from '../Icon';
 
 // G0 characterization of the States family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. StatesAction and StatesActions are a Button and a ButtonGroup,
@@ -258,8 +258,10 @@ export const Layout: Story = {
 		await expect(style('suggestion', 'margin')).toBe('0px 0px 24px');
 		await expect(style('list', 'margin')).toBe('0px');
 		await expect(style('subtitle', 'font-size')).toBe('16px');
-		await expect(style('suggestion', 'font-size')).toBe('14px');
-		await expect(style('suggestion', 'font-weight')).toBe('500');
+		for (const testId of ['text', 'item']) {
+			await expect(style(testId, 'font-size')).toBe('14px');
+			await expect(style(testId, 'font-weight')).toBe('500');
+		}
 		await expect(style('list', 'list-style-type')).toBe('disc');
 		await expect(style('list', 'list-style-position')).toBe('outside');
 

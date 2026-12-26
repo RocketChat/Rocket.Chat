@@ -1,5 +1,4 @@
-import { styled, View } from '@tamagui/core';
-
+import { styled, View } from '../../primitives';
 import type { WebSpanRef } from '../../types/WebElementAttributes';
 
 export type MenuPortalMountProps = {

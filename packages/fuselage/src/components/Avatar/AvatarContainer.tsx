@@ -1,12 +1,11 @@
-import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebFigureProps } from '../../types/WebTriggerProps';
-import { PressTarget } from '../PressTarget';
 import type { AvatarContainerContract } from './AvatarContainer.contract';
 import { AvatarStackContext } from './AvatarStackContext';
 
@@ -109,7 +108,7 @@ const AvatarContainer = (props: AvatarContainerProps) => {
 	const stacked = useContext(AvatarStackContext);
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<AvatarContainerFrame
 				sizing={size}
 				stacked={stacked}
@@ -129,7 +128,7 @@ const AvatarContainer = (props: AvatarContainerProps) => {
 			>
 				{children}
 			</AvatarContainerFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

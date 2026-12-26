@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Image, Text } from 'react-native';
+
+import { Image, styled, Text } from '../../primitives';
 
 export type MessageEmojiBaseProps = {
 	name: string;
@@ -8,6 +9,8 @@ export type MessageEmojiBaseProps = {
 	children?: ReactNode;
 	[key: string]: unknown;
 };
+
+const EmojiFrame = styled(Image, { width: 20, height: 20, objectFit: 'contain' });
 
 // The web API passes custom emoji as a CSS `url(...)` string
 const extractUrl = (image: string) => {
@@ -19,7 +22,7 @@ const MessageEmojiBase = ({ name: _name, image, className: _className, children,
 	const url = image ? extractUrl(image) : undefined;
 
 	if (url) {
-		return <Image source={{ uri: url }} style={{ width: 20, height: 20 }} resizeMode='contain' />;
+		return <EmojiFrame src={url} />;
 	}
 
 	return <Text {...props}>{children}</Text>;

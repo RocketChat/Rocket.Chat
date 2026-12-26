@@ -1,14 +1,9 @@
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
 
 import BottomSheet from '../../helpers/BottomSheet.native';
+import { Icon, Pressable } from '../../primitives';
 import type { SelectOption } from './SelectLegacy';
+import { SelectOptionFrame, SelectOptionText, SelectTriggerFrame, SelectTriggerText } from './SelectSheet.frames';
 
 export type SelectProps = {
 	'options': SelectOption[];
@@ -21,9 +16,6 @@ export type SelectProps = {
 	'aria-label'?: string;
 };
 
-const { p2 } = typographyTokens.fontScale;
-const { radius } = borderTokens;
-
 function Select({
 	options,
 	value,
@@ -34,12 +26,6 @@ function Select({
 	error,
 	'aria-label': ariaLabel,
 }: SelectProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
 	const [open, setOpen] = useState(false);
 	const [uncontrolled, setUncontrolled] = useState<string | undefined>(defaultSelectedKey);
 	const selectedKey = value === undefined ? uncontrolled : value;
@@ -48,78 +34,33 @@ function Select({
 	return (
 		<>
 			<Pressable
-				role='combobox'
-				aria-label={ariaLabel}
-				aria-expanded={open}
-				aria-invalid={Boolean(error)}
-				disabled={disabled}
-				onPress={() => setOpen(true)}
-				style={{
-					flexDirection: 'row',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					paddingHorizontal: 12,
-					paddingVertical: 10,
-					borderWidth: 1,
-					borderRadius: radius.medium,
-					borderColor: error ? font.danger : stroke.light,
-					backgroundColor: disabled ? surface.disabled : surface.light,
-				}}
+				press={{ 'role': 'combobox', 'aria-label': ariaLabel, 'aria-expanded': open, disabled, 'onPress': () => setOpen(true) }}
+				frame
 			>
-				<Text
-					style={{
-						flex: 1,
-						fontSize: p2.fontSize,
-						lineHeight: p2.lineHeight,
-						color: selected ? font.titlesLabels : font.annotation,
-					}}
-				>
-					{selected ? selected[1] : placeholder}
-				</Text>
-				<Text style={{ fontFamily: 'RocketChat', fontSize: 16, color: font.hint }}>{nameToCharacterMapping['chevron-down']}</Text>
+				<SelectTriggerFrame border={error ? 'error' : 'default'} look={disabled ? 'disabled' : 'enabled'}>
+					<SelectTriggerText tone={selected ? 'value' : 'placeholder'}>{selected ? selected[1] : placeholder}</SelectTriggerText>
+					<Icon name='chevron-down' size='x16' color='hint' />
+				</SelectTriggerFrame>
 			</Pressable>
 			<BottomSheet open={open} onClose={() => setOpen(false)}>
 				{options.map(([key, label]) => (
 					<Pressable
 						key={key}
-						role='option'
-						accessibilityState={{ selected: key === selectedKey }}
-						onPress={() => {
-							setUncontrolled(key);
-							onChange?.(key);
-							setOpen(false);
+						press={{
+							'role': 'option',
+							'aria-selected': key === selectedKey,
+							'onPress': () => {
+								setUncontrolled(key);
+								onChange?.(key);
+								setOpen(false);
+							},
 						}}
-						style={{
-							flexDirection: 'row',
-							alignItems: 'center',
-							paddingHorizontal: 16,
-							paddingVertical: 14,
-							borderBottomWidth: 1,
-							borderBottomColor: stroke.extraLight,
-							backgroundColor: key === selectedKey ? surface.selected : surface.light,
-						}}
+						frame
 					>
-						<Text
-							style={{
-								flex: 1,
-								fontSize: p2.fontSize,
-								lineHeight: p2.lineHeight,
-								color: font.titlesLabels,
-							}}
-						>
-							{label}
-						</Text>
-						{key === selectedKey && (
-							<Text
-								style={{
-									fontFamily: 'RocketChat',
-									fontSize: 16,
-									color: font.info,
-								}}
-							>
-								{nameToCharacterMapping.check}
-							</Text>
-						)}
+						<SelectOptionFrame backgroundColor={key === selectedKey ? 'rcx-surface-selected' : 'rcx-surface-light'}>
+							<SelectOptionText>{label}</SelectOptionText>
+							{key === selectedKey && <Icon name='check' size='x16' color='info' />}
+						</SelectOptionFrame>
 					</Pressable>
 				))}
 			</BottomSheet>

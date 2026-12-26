@@ -1,7 +1,6 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import { Skeleton } from '../Skeleton';
 import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
 

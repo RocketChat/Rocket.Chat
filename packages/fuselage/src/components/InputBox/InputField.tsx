@@ -1,6 +1,5 @@
-import { styled, Text } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, Text, TextField } from '../../primitives';
 import type { WebFieldAttributes, WebFieldElement, WebInputRef, WebSelectRef, WebTextAreaRef } from '../../types/WebBoundProps';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
 import type { InputValidity } from './useInputValidity';
@@ -218,8 +217,21 @@ const inputLast = {
 
 // end of generated
 
-const InputFrame = styled(Text, {
+const InputFrame = styled(TextField, {
 	...inputFrame,
+	variants: {
+		box: inputBoxes,
+		paint: inputPaints,
+		tone: inputTones,
+		control: inputControls,
+		invisible: inputInvisible,
+		last: inputLast,
+	},
+});
+
+const SelectFrame = styled(Text, {
+	...inputFrame,
+	render: 'select',
 	variants: {
 		box: inputBoxes,
 		paint: inputPaints,
@@ -322,7 +334,7 @@ function InputField<T extends FieldElement>({
 
 	if (is === 'select') {
 		return (
-			<InputFrame
+			<SelectFrame
 				className={transformed.className}
 				box={box}
 				paint={paint}
@@ -333,7 +345,7 @@ function InputField<T extends FieldElement>({
 				render={<select {...pickWebAttributes(attributes)} ref={ref as WebSelectRef} size={htmlSize} onScroll={transformed.onScroll} />}
 			>
 				{attributes.children}
-			</InputFrame>
+			</SelectFrame>
 		);
 	}
 

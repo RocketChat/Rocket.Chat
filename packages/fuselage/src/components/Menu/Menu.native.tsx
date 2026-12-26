@@ -1,11 +1,7 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
 
 import BottomSheet from '../../helpers/BottomSheet.native';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 
 export type MenuOption = {
 	label: string;
@@ -19,60 +15,61 @@ export type MenuProps = {
 	title?: string;
 };
 
-const { p2 } = typographyTokens.fontScale;
+const MenuTriggerFrame = styled(View, {
+	width: 32,
+	height: 32,
+	alignItems: 'center',
+	justifyContent: 'center',
+});
+
+const MenuOptionFrame = styled(View, {
+	paddingHorizontal: 16,
+	paddingVertical: 14,
+	borderBottomWidth: 1,
+	borderBottomColor: 'rcx-stroke-extra-light',
+	variants: {
+		look: { enabled: { opacity: 1 }, disabled: { opacity: 0.5 } },
+	},
+});
+
+const MenuOptionLabel = styled(Text, {
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	variants: {
+		tone: { default: { color: 'rcx-font-titles-labels' }, danger: { color: 'rcx-font-danger' } },
+	},
+});
 
 function Menu({ options, title = 'Options' }: MenuProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
 	const [open, setOpen] = useState(false);
 
 	return (
 		<>
 			<Pressable
-				role='button'
-				aria-label={title}
-				aria-haspopup='menu'
-				aria-expanded={open}
-				onPress={() => setOpen(true)}
-				style={{
-					width: 32,
-					height: 32,
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}
+				press={{ 'role': 'button', 'aria-label': title, 'aria-haspopup': 'menu', 'aria-expanded': open, 'onPress': () => setOpen(true) }}
+				frame
 			>
-				<Text style={{ fontFamily: 'RocketChat', fontSize: 20, color: font.hint }}>{nameToCharacterMapping.kebab}</Text>
+				<MenuTriggerFrame>
+					<Icon name='kebab' size='x20' color='hint' />
+				</MenuTriggerFrame>
 			</Pressable>
 			<BottomSheet open={open} onClose={() => setOpen(false)}>
 				{options.map(({ label, action, danger = false, disabled = false }) => (
 					<Pressable
 						key={label}
-						role='menuitem'
-						disabled={disabled}
-						onPress={() => {
-							setOpen(false);
-							action();
+						press={{
+							role: 'menuitem',
+							disabled,
+							onPress: () => {
+								setOpen(false);
+								action();
+							},
 						}}
-						style={{
-							paddingHorizontal: 16,
-							paddingVertical: 14,
-							borderBottomWidth: 1,
-							borderBottomColor: stroke.extraLight,
-							opacity: disabled ? 0.5 : 1,
-						}}
+						frame
 					>
-						<Text
-							style={{
-								fontSize: p2.fontSize,
-								lineHeight: p2.lineHeight,
-								color: danger ? font.danger : font.titlesLabels,
-							}}
-						>
-							{label}
-						</Text>
+						<MenuOptionFrame look={disabled ? 'disabled' : 'enabled'}>
+							<MenuOptionLabel tone={danger ? 'danger' : 'default'}>{label}</MenuOptionLabel>
+						</MenuOptionFrame>
 					</Pressable>
 				))}
 			</BottomSheet>

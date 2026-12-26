@@ -1,5 +1,5 @@
 import { cx } from '../../../helpers/composeClassNames';
-import { Icon, type IconProps } from '../../Icon';
+import { Icon, type IconProps } from '../../../primitives';
 
 export type MessageStatusIndicatorItemProps = Omit<IconProps, 'size'>;
 

@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, styled } from '../../../primitives';
 
 export type MessageGenericPreviewCoverImageProps = {
 	url: string;
@@ -7,14 +7,10 @@ export type MessageGenericPreviewCoverImageProps = {
 	className?: string;
 };
 
+const ImageFrame = styled(Image, { width: '100%', objectFit: 'cover' });
+
 const MessageGenericPreviewCoverImage = ({ url, width, height, className: _className }: MessageGenericPreviewCoverImageProps) => (
-	<Image
-		source={{ uri: url }}
-		style={{ width: '100%', aspectRatio: width / height }}
-		resizeMode='cover'
-		accessibilityRole='image'
-		testID='preview-image'
-	/>
+	<ImageFrame src={url} aspectRatio={width / height} role='img' testID='preview-image' />
 );
 
 export default MessageGenericPreviewCoverImage;

@@ -1,10 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { appendClassName } from '../../helpers/appendClassName';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { patchChildren } from '../../helpers/patchChildren';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';

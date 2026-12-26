@@ -1,10 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { Icon, styled, View } from '../../primitives';
 import type { WebFullSpanProps } from '../../types/WebBoundProps';
-import { Icon } from '../Icon';
 import type { ChevronContract } from './Chevron.contract';
 
 export type ChevronProps = WebFullSpanProps<ChevronContract>;

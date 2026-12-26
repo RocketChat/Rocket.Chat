@@ -13,6 +13,7 @@ const root = resolve(import.meta.dirname, '..');
 const { values: options, positionals } = parseArgs({ options: { max: { type: 'string' } }, allowPositionals: true });
 const out = positionals[0] ?? 'style-props-findings.json';
 const fuselageSrc = join(root, 'packages/fuselage/src');
+const COMPONENT_DIRS = [join(fuselageSrc, 'components'), join(fuselageSrc, 'primitives')];
 const DIRS = ['apps', 'packages', 'ee'];
 
 // `Box` and the layout primitives built on it are where styling props belong; `Margins` and `Scrollable` are reported
@@ -67,7 +68,7 @@ const category = (prop) => {
 
 // Each component's own source, to tell a prop it declares (`Icon`'s `size`) from a `Box` styling prop it forwards
 const componentSources = new Map();
-for (const file of walk(join(fuselageSrc, 'components'))) {
+for (const file of COMPONENT_DIRS.flatMap((dir) => walk(dir))) {
 	componentSources.set(basename(file).replace(/\.[jt]sx$/, ''), readFileSync(file, 'utf8').replace(/\/\/.*$/gm, ''));
 }
 // A component built on a contract declares its props in `<Name>.contract.ts` and its tag in the web types it takes
@@ -79,7 +80,7 @@ const contractFiles = (dir, files = []) => {
 	}
 	return files;
 };
-for (const file of contractFiles(join(fuselageSrc, 'components'))) {
+for (const file of COMPONENT_DIRS.flatMap((dir) => contractFiles(dir))) {
 	const name = basename(file).replace(/\.contract\.ts$/, '');
 	const contract = readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '');
 	if (componentSources.has(name)) componentSources.set(name, `${componentSources.get(name)}\n${contract}`);

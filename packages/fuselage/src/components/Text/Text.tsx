@@ -1,8 +1,7 @@
-import { styled, Text as TamaguiText } from '@tamagui/core';
-
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, Text as TamaguiText } from '../../primitives';
 import type { WebTagRef, WebTextProps } from '../../types/WebElementProps';
 import type { TextColor, TextContract, TextFontScale } from './Text.contract';
 

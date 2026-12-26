@@ -1,7 +1,7 @@
-import { styled, Text } from '@tamagui/core';
 import { use } from 'react';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, Text } from '../../primitives';
 import type { WebButtonRef, WebSelectControlAttributes } from '../../types/WebBoundProps';
 import { SelectWrapperContext } from './SelectWrapperContext';
 

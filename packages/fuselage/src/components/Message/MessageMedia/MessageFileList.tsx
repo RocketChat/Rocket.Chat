@@ -1,9 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { isValidElement } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
+import { styled, View } from '../../../primitives';
 import type { WebDivProps } from '../../../types/WebBoundProps';
 import { flattenFragments } from './flattenFragments';
 import type { MessageFileListContract } from './MessageMedia.contract';

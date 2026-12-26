@@ -1,5 +1,5 @@
+import type { IconProps } from '../../primitives';
 import type { WebProps } from '../../types/WebAttributes';
-import type { IconProps } from '../Icon';
 import type { FramedIconContract } from './FramedIcon.contract';
 
 export type { FramedIconContract } from './FramedIcon.contract';

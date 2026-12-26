@@ -1,11 +1,9 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesProps = WebInteractiveDivProps<StatesPartContract>;
@@ -31,7 +29,7 @@ const StatesFrame = styled(View, { render: 'div', ...statesFrame });
 
 /** An empty or error state: what happened, and what the user can do next. */
 const States = (props: StatesProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<StatesFrame
 			className={prependClassName(props.className, 'rcx-states')}
 			render={
@@ -49,7 +47,7 @@ const States = (props: StatesProps) => (
 		>
 			{props.children}
 		</StatesFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default States;

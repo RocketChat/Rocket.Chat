@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Image, styled, View } from '../../primitives';
 import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 
 export type { ModalHeroImageProps } from './ModalWebProps';
@@ -29,7 +28,6 @@ const heroImageFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	render: 'img',
 	width: '100%',
 	height: 'auto',
 	objectFit: 'contain',
@@ -39,7 +37,7 @@ const heroImageFrame = {
 
 const HeroWrapperFrame = styled(View, heroWrapperFrame);
 
-const HeroImageFrame = styled(View, heroImageFrame);
+const HeroImageFrame = styled(Image, heroImageFrame);
 
 const ModalHeroImage = ({ width, height, className, ...props }: ModalHeroImageProps) => (
 	<HeroWrapperFrame className='rcx-modal__hero-image-wrapper'>

@@ -1,9 +1,8 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveListItemProps } from '../../types/WebAttributes';
 import type { StatesPartContract } from './States.contract';
 
@@ -14,32 +13,47 @@ export type StatesSuggestionListItemProps = WebInteractiveListItemProps<StatesPa
 const statesSuggestionListItemFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	display: 'list-item',
+	fontSize: '0.875rem',
+	lineHeight: '1.25rem',
+	fontWeight: '500',
+	letterSpacing: 0,
+} as const;
+
+const statesSuggestionListItemTextFrame = {
+	whiteSpace: 'inherit',
+	wordWrap: 'inherit',
 	display: 'inline',
 	marginInlineStart: -4,
 } as const;
 
 // end of generated
 
-const StatesSuggestionListItemFrame = styled(Text, { render: 'span', ...statesSuggestionListItemFrame });
+const StatesSuggestionListItemFrame = styled(Text, { render: 'li', ...statesSuggestionListItemFrame });
 
-/**
- * One suggestion. The item stays a plain list item, so it keeps its bullet, which no frame can draw; its text is a frame
- * that sits closer to the bullet.
- */
+const StatesSuggestionListItemTextFrame = styled(Text, { render: 'span', ...statesSuggestionListItemTextFrame });
+
+/** One suggestion, with a bullet its text sits closer to. */
 const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
-	<li
-		{...ariaAndDataAttributes(props)}
-		{...pickWebInteractionHandlers(props)}
-		{...pickWebPressHandlers(props)}
-		ref={props.ref}
-		id={props.id}
-		title={props.title}
-		role={props.role}
-		tabIndex={props.tabIndex}
-		className={prependClassName(props.className, 'rcx-states__list-item')}
-	>
-		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemFrame>
-	</li>
+	<Pressable press={props} text>
+		<StatesSuggestionListItemFrame
+			className={prependClassName(props.className, 'rcx-states__list-item')}
+			render={
+				<li
+					{...ariaAndDataAttributes(props)}
+					{...pickWebInteractionHandlers(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			<StatesSuggestionListItemTextFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemTextFrame>
+		</StatesSuggestionListItemFrame>
+	</Pressable>
 );
 
 export default StatesSuggestionListItem;

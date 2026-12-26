@@ -1,7 +1,7 @@
-import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { use } from 'react';
 
+import { styled, Text } from '../../primitives';
 import { SelectWrapperContext } from './SelectWrapperContext';
 
 export type SelectAddonProps = {

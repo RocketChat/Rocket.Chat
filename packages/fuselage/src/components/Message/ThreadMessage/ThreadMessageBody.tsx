@@ -1,8 +1,7 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
+import { styled, Text } from '../../../primitives';
 import type { WebDivProps } from '../../../types/WebBoundProps';
 import type { ThreadMessageBodyContract } from './ThreadMessage.contract';
 
@@ -24,6 +23,10 @@ const threadBodyFrame = {
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
 	color: 'rcx-font-default',
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	fontWeight: '400',
+	letterSpacing: 0,
 } as const;
 
 // end of generated

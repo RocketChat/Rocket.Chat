@@ -1,11 +1,22 @@
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import { useEffect, useRef } from 'react';
-import { Animated, useColorScheme } from 'react-native';
+import { Animated } from 'react-native';
 
+import { styled, View } from '../../primitives';
 import type { CommonAttributes } from '../../types/Attributes.contract';
 import type { SkeletonContract } from './Skeleton.contract';
 
 export type SkeletonProps = CommonAttributes & SkeletonContract;
+
+const SkeletonFrame = styled(View, {
+	backgroundColor: 'rcx-stroke-extra-dark',
+	variants: {
+		shape: {
+			text: { borderRadius: 'medium', scaleY: 0.6 },
+			rect: { borderRadius: 'medium' },
+			circle: { borderRadius: 'full' },
+		},
+	},
+});
 
 const parseDimension = (value: number | string | undefined): number | string | undefined => {
 	if (value === undefined) return undefined;
@@ -17,10 +28,6 @@ const parseDimension = (value: number | string | undefined): number | string | u
 };
 
 function Skeleton({ variant = 'text', width, height, testID }: SkeletonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const stroke = strokeTokens[themeKey];
 	// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 	const opacity = useRef(new Animated.Value(0.1)).current;
 
@@ -56,16 +63,12 @@ function Skeleton({ variant = 'text', width, height, testID }: SkeletonProps) {
 	const fallbackHeight = isCircle ? w : undefined;
 
 	return (
-		<Animated.View
+		<SkeletonFrame
 			testID={testID}
-			style={{
-				backgroundColor: stroke.extraDark,
-				borderRadius: isCircle ? 9999 : 4,
-				opacity,
-				width: w ?? (isText ? '100%' : undefined),
-				height: h ?? (isText ? 16 : fallbackHeight),
-				...(isText ? { transform: [{ scaleY: 0.6 }] } : {}),
-			}}
+			shape={variant}
+			width={w ?? (isText ? '100%' : undefined)}
+			height={h ?? (isText ? 16 : fallbackHeight)}
+			render={<Animated.View style={{ opacity }} />}
 		/>
 	);
 }

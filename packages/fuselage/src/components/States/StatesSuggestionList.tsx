@@ -1,11 +1,9 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebInteractiveListProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionListProps = WebInteractiveListProps<StatesPartContract>;
@@ -26,10 +24,6 @@ const statesSuggestionListFrame = {
 	margin: 0,
 	padding: 0,
 	textAlign: 'center',
-	fontSize: '0.875rem',
-	lineHeight: '1.25rem',
-	fontWeight: '500',
-	letterSpacing: 0,
 } as const;
 
 // end of generated
@@ -38,7 +32,7 @@ const StatesSuggestionListFrame = styled(View, { render: 'ul', ...statesSuggesti
 
 /** The suggestions, one item each. */
 const StatesSuggestionList = (props: StatesSuggestionListProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<StatesSuggestionListFrame
 			className={prependClassName(props.className, 'rcx-states__list')}
 			render={
@@ -56,7 +50,7 @@ const StatesSuggestionList = (props: StatesSuggestionListProps) => (
 		>
 			{props.children}
 		</StatesSuggestionListFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default StatesSuggestionList;

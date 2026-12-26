@@ -1,7 +1,6 @@
-import { styled, View } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
 import { prependClassName } from '../../../helpers/prependClassName';
+import { Image, styled } from '../../../primitives';
 import type { WebEveryImageAttribute } from '../../../types/WebBoundProps';
 
 export type MessageGenericPreviewImageProps = {
@@ -17,7 +16,6 @@ const messageGenericPreviewImageFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	render: 'img',
 	display: 'inline',
 	width: 'fit-content',
 	maxWidth: 'inherit',
@@ -27,7 +25,7 @@ const messageGenericPreviewImageFrame = {
 
 // end of generated
 
-const MessageGenericPreviewImageFrame = styled(View, messageGenericPreviewImageFrame);
+const MessageGenericPreviewImageFrame = styled(Image, messageGenericPreviewImageFrame);
 
 /** An image of the preview at its own size, which the consumer opens when it is clicked. */
 const MessageGenericPreviewImage = ({ url, className, ...props }: MessageGenericPreviewImageProps) => (
