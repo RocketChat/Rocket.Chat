@@ -11,7 +11,8 @@ import { businessHourLogger } from '../logger';
 import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
 import { closeBusinessHour } from './closeBusinessHour';
 
-const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
+// Clocks change at night in local time, hours after midnight on the server.
+const CRON_EVERY_HOUR_EXPRESSION = '0 * * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
 
 export class BusinessHourManager {
@@ -33,8 +34,13 @@ export class BusinessHourManager {
 		await this.createCronJobsForWorkHours();
 		this.setupCallbacks();
 		await this.cleanupDisabledDepartmentReferences();
+		// Opening must use the hours of the current offset, or a restart on the day of a change opens at the old time.
+		try {
+			await this.startDaylightSavingTimeVerifier();
+		} catch (err) {
+			businessHourLogger.error({ msg: 'Error while verifying daylight saving time on start', err });
+		}
 		await this.behavior.onStartBusinessHours();
-		void this.startDaylightSavingTimeVerifier();
 		void this.registerDaylightSavingTimeCronJob();
 	}
 
@@ -266,7 +272,7 @@ export class BusinessHourManager {
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {
-		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_MIDNIGHT_EXPRESSION, this.startDaylightSavingTimeVerifier.bind(this));
+		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_HOUR_EXPRESSION, this.startDaylightSavingTimeVerifier.bind(this));
 	}
 
 	async startDaylightSavingTimeVerifier(): Promise<void> {
