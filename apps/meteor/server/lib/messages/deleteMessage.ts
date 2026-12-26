@@ -6,6 +6,7 @@ import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Sub
 import { settings } from '../../settings';
 import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';
+import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnRoomChangedById, notifyOnMessageChange, notifyOnSubscriptionChangedByRoomIdAndUserIds } from '../notifyListener';
 
@@ -50,7 +51,9 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await deleteThreadMessage(deletedMsg, user, room);
 	}
 
-	const fileIds = new Set([message.file, ...(message.files ?? [])].flatMap((file) => file?._id ?? []));
+	const fileIds = deletedMsg
+		? new Set([deletedMsg.file, ...(deletedMsg.files ?? [])].flatMap((file) => file?._id ?? []))
+		: new Set<string>();
 
 	if (keepHistory) {
 		if (showDeletedStatus) {
@@ -71,7 +74,11 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await ReadReceiptsArchive.removeByMessageId(message._id);
 
 		for (const fileId of fileIds) {
-			await FileUpload.getStore('Uploads').deleteById(fileId);
+			try {
+				await FileUpload.getStore('Uploads').deleteById(fileId);
+			} catch (err) {
+				SystemLogger.error({ msg: 'Failed to delete upload while deleting message', fileId, messageId: message._id, err });
+			}
 		}
 	}
 	if (showDeletedStatus) {
