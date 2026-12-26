@@ -216,6 +216,16 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		showThreadMessages?: boolean,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	findOneVisibleByRoomIdAfterTimestampOutsideThread<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		roomId: IRoom['_id'],
+		timestamp: Date,
+		tmid: IMessage['_id'],
+		excludedUserIds: IUser['_id'][],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 	findVisibleByRoomIdBeforeTimestampNotContainingTypes<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

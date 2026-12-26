@@ -1,6 +1,6 @@
 import type { IMessage, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
-import { Messages, Rooms, Subscriptions, NotificationQueue } from '@rocket.chat/models';
+import { Messages, Subscriptions, NotificationQueue } from '@rocket.chat/models';
 
 import { getMentions, getUserIdsFromHighlights } from '../../../hooks/messages/notifyUsersOnMessage';
 import { callbacks } from '../../callbacks';
@@ -77,21 +77,24 @@ export async function unfollow({ tmid, rid, uid }: { tmid: string; rid: string; 
 	await Messages.removeThreadFollowerByThreadId(tmid, uid);
 }
 
-const hasUnreadRoomMessage = async (rid: IRoom['_id'], { ls, ts }: Pick<ISubscription, 'ls' | 'ts'>): Promise<boolean> => {
-	const room = await Rooms.findOneById<Pick<IRoom, '_id' | 'lastMessage'>>(rid, { projection: { lastMessage: 1 } });
-
-	return !!room?.lastMessage && room.lastMessage.ts > (ls || ts);
-};
+const hasUnreadRoomMessage = async (
+	{ rid, ls, ts, ignored = [] }: Pick<ISubscription, 'rid' | 'ls' | 'ts' | 'ignored'>,
+	uid: IUser['_id'],
+	tmid: IMessage['_id'],
+): Promise<boolean> =>
+	!!(await Messages.findOneVisibleByRoomIdAfterTimestampOutsideThread(rid, ls || ts, tmid, [uid, ...ignored], { projection: { _id: 1 } }));
 
 export const readThread = async ({ user, room, tmid }: { user: IUser; room: IRoom; tmid: string }) => {
-	const sub = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { tunread: 1, ls: 1, ts: 1 } });
+	const sub = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, {
+		projection: { rid: 1, tunread: 1, ls: 1, ts: 1, ignored: 1 },
+	});
 	if (!sub) {
 		return;
 	}
 
 	const isLastUnreadThread = !!sub.tunread && sub.tunread.length <= 1 && sub.tunread.includes(tmid);
 	// the alert flag is shared by threads and room messages, so it stays while either is unread
-	const clearAlert = isLastUnreadThread && !(await hasUnreadRoomMessage(room._id, sub));
+	const clearAlert = isLastUnreadThread && !(await hasUnreadRoomMessage(sub, user._id, tmid));
 
 	const removeUnreadThreadResponse = await Subscriptions.removeUnreadThreadByRoomIdAndUserId(room._id, user._id, tmid, clearAlert);
 	if (removeUnreadThreadResponse.modifiedCount) {

@@ -5333,13 +5333,12 @@ describe('Threads', () => {
 
 			after(() => Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(follower)]));
 
-			const replyToThread = async () => {
-				await sendSimpleMessage({
-					roomId: channel._id,
-					text: 'Thread reply',
-					tmid: thread._id,
-					userCredentials: replierCredentials,
-				}).expect(200);
+			const replyToThread = async ({ tshow = false } = {}) => {
+				await request
+					.post(api('chat.sendMessage'))
+					.set(replierCredentials)
+					.send({ message: { rid: channel._id, msg: 'Thread reply', tmid: thread._id, tshow } })
+					.expect(200);
 
 				await retry('follower has the thread as unread', async () => {
 					const subscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
@@ -5361,6 +5360,16 @@ describe('Threads', () => {
 
 			it('should mark the room as read when only the thread was unread', async () => {
 				await replyToThread();
+
+				await request.post(api('chat.readThread')).set(followerCredentials).send({ tmid: thread._id }).expect(200);
+
+				const subscription = await getSubscriptionByRoomId(channel._id, followerCredentials);
+				expect(subscription.tunread ?? []).to.not.include(thread._id);
+				expect(subscription.alert).to.be.false;
+			});
+
+			it('should mark the room as read when the unread reply was also sent to the room', async () => {
+				await replyToThread({ tshow: true });
 
 				await request.post(api('chat.readThread')).set(followerCredentials).send({ tmid: thread._id }).expect(200);
 
