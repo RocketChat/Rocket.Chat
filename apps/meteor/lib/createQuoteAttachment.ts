@@ -13,7 +13,7 @@ export function createQuoteAttachment(
 		...(isTranslatedMessage(message) && { translations: message?.translations }),
 		message_link: messageLink,
 		author_name: message.alias || getUserDisplayName(message.u.name, message.u.username, useRealName),
-		author_icon: userAvatarUrl,
+		author_icon: message.avatar || userAvatarUrl,
 		attachments: message.attachments || [],
 		ts: message.ts,
 	};

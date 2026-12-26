@@ -733,4 +733,35 @@ describe('Create attachments for message URLs', () => {
 			message_link: 'https://open.rocket.chat/linked?msg=msg2',
 		});
 	});
+
+	it('should keep the custom name and avatar of the quoted message', async () => {
+		const jumpToMessage = new BeforeSaveJumpToMessage({
+			getMessages: async () => [
+				createMessage('from an integration', { _id: 'custom', alias: 'Status Update', avatar: 'https://example.com/check.png' }),
+				createMessage('from the user', { _id: 'regular', avatar: '' }),
+			],
+			getRooms: async () => [createRoom()],
+			canAccessRoom: async () => true,
+			getUserAvatarURL: (username) => `/avatar/${username}`,
+		});
+
+		const { attachments } = await jumpToMessage.createAttachmentForMessageURLs({
+			message: createMessage('hey', {
+				urls: [
+					{ url: 'https://open.rocket.chat/linked?msg=custom', meta: {} },
+					{ url: 'https://open.rocket.chat/linked?msg=regular', meta: {} },
+				],
+			}),
+			user: createUser(),
+			config: {
+				chainLimit: 1,
+				siteUrl: 'https://open.rocket.chat',
+				useRealName: false,
+			},
+		});
+
+		expect(attachments).to.have.lengthOf(2);
+		expect(attachments?.[0]).to.include({ author_name: 'Status Update', author_icon: 'https://example.com/check.png' });
+		expect(attachments?.[1]).to.include({ author_name: 'username', author_icon: '/avatar/username' });
+	});
 });
