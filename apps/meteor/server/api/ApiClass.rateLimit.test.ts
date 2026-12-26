@@ -15,8 +15,10 @@ const mockSettingsStore = new Map<string, unknown>([
 	['API_Enable_Rate_Limiter_Limit_Calls_Default', 10],
 	['API_Enable_Rate_Limiter_Limit_Time_Default', 60000],
 ]);
+const settingWatchers = new Map<string, ((value: any) => void)[]>();
 
 let api: APIClass<'/api/v1'>;
+let apiV1: APIClass<'/v1'>;
 let app: ReturnType<typeof createNodeServer>;
 let defaultRateLimiterOptions: { numRequestsAllowed: number; intervalTimeInMS: number };
 let savedTestMode: string | undefined;
@@ -44,7 +46,11 @@ describe('APIClass rate limiter reload', () => {
 			exports: {
 				settings: {
 					get: (id: string) => mockSettingsStore.get(id),
-					watch: sinon.stub(),
+					watch: (id: string, cb: (value: any) => void) => {
+						const list = settingWatchers.get(id) ?? [];
+						list.push(cb);
+						settingWatchers.set(id, list);
+					},
 					watchMultiple: sinon.stub(),
 					watchByRegex: sinon.stub(),
 					getByRegexp: sinon.stub().returns([]),
@@ -54,9 +60,23 @@ describe('APIClass rate limiter reload', () => {
 		mock.module('../lib/notifyListener', { exports: { notifyOnUserChangeAsync: sinon.stub() } });
 		mock.module('./lib/getUserInfo', { exports: { getUserInfo: (u: unknown) => u } });
 
-		await import('./api');
+		const apiModule = await import('./api');
 		const apiClassModule = await import('./ApiClass');
 		defaultRateLimiterOptions = apiClassModule.defaultRateLimiterOptions;
+		apiV1 = apiModule.API.v1;
+
+		apiV1.router.use(async (c, next) => {
+			c.set('remoteAddress', '127.0.0.1');
+			return next();
+		});
+		apiV1.get(
+			'rate-limit.watcher',
+			{
+				authRequired: false,
+				response: { 200: okResponse },
+			},
+			async () => apiV1.success(),
+		);
 
 		api = new apiClassModule.APIClass({ apiPath: 'api/', version: 'v1', useDefaultAuth: false, prettyJson: false });
 		api.router.use(async (c, next) => {
@@ -85,6 +105,7 @@ describe('APIClass rate limiter reload', () => {
 
 		const root = createRootApp();
 		mountRouter(root, api.router);
+		mountRouter(root, apiV1.router);
 		app = createNodeServer(root);
 	});
 
@@ -121,5 +142,18 @@ describe('APIClass rate limiter reload', () => {
 
 		await request(app).post('/api/v1/rate-limit.custom').send({}).expect(200);
 		await request(app).post('/api/v1/rate-limit.custom').send({}).expect(429);
+	});
+
+	it('enforces updated default limits triggered through the api.ts settings watcher', async () => {
+		const watchers = settingWatchers.get('API_Enable_Rate_Limiter_Limit_Calls_Default') ?? [];
+		expect(watchers.length).to.be.greaterThan(0);
+
+		watchers.forEach((cb) => cb(1));
+
+		expect(hasRouteRateLimiter('/v1/rate-limit.watcherget')).to.be.true;
+		expect(hasRouteRateLimiter('/v1/rate-limit.watcheraction')).to.be.false;
+
+		await request(app).get('/v1/rate-limit.watcher').expect(200);
+		await request(app).get('/v1/rate-limit.watcher').expect(429);
 	});
 });

@@ -6,9 +6,9 @@ import { Logger } from '@rocket.chat/logger';
 import { httpApp } from '../lib/http/httpServer';
 import { metrics } from '../lib/metrics';
 import { settings } from '../settings';
-import { APIClass } from './ApiClass';
-import type { RateLimiterOptions } from './definition';
-import { type APIActionHandler, RocketChatAPIRouter } from './router';
+import { APIClass, defaultRateLimiterOptions } from './ApiClass';
+import type { APIActionHandler } from './router';
+import { RocketChatAPIRouter } from './router';
 import { cors } from './v1/middlewares/cors';
 import { experimentalWarningMiddleware } from './v1/middlewares/experimental';
 import { loggerMiddleware } from './v1/middlewares/logger';
@@ -24,10 +24,7 @@ export type Prettify<T> = {
 
 export type { RateLimiterOptions } from './definition';
 
-export const defaultRateLimiterOptions: RateLimiterOptions = {
-	numRequestsAllowed: settings.get<number>('API_Enable_Rate_Limiter_Limit_Calls_Default'),
-	intervalTimeInMS: settings.get<number>('API_Enable_Rate_Limiter_Limit_Time_Default'),
-};
+export { defaultRateLimiterOptions };
 
 const createApi = function _createApi(options: { version?: string; useDefaultAuth?: true } = {}): APIClass {
 	return new APIClass({
