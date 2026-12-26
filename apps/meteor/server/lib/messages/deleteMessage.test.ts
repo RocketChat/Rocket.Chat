@@ -298,4 +298,27 @@ describe('deleteMessage', () => {
 		expect(modelsMock.Rooms.decreaseMessageCountById.calledOnceWithExactly('room-1', 1)).to.be.true;
 		expect(callbacksRunMock.calledOnce).to.be.true;
 	});
+
+	it('should not decrement room count when retrying deletion of an already hidden message', async () => {
+		settingsMap.set('Message_KeepHistory', true);
+		const hiddenMessage = baseMessage({
+			_hidden: true,
+			file: { _id: 'orig-file', name: 'image.png', type: 'image/png' },
+			files: [{ _id: 'thumb-file', name: 'thumb-image.png', type: 'image/png' }],
+		});
+		modelsMock.Messages.findOneById.resolves(hiddenMessage);
+
+		await deleteMessage(hiddenMessage, baseUser);
+
+		expect(modelsMock.Uploads.updateOne.getCalls().map((call) => call.args)).to.deep.equal([
+			[{ _id: 'orig-file' }, { $set: { _hidden: true } }],
+			[{ _id: 'thumb-file' }, { $set: { _hidden: true } }],
+		]);
+		expect(modelsMock.Rooms.decreaseMessageCountById.called).to.be.false;
+
+		settingsMap.set('Store_Last_Message', true);
+		await deleteMessage(hiddenMessage, baseUser);
+
+		expect(modelsMock.Rooms.resetLastMessageById.calledOnceWithExactly('room-1', null, 0)).to.be.true;
+	});
 });

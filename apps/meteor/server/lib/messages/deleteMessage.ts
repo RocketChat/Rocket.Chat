@@ -30,6 +30,7 @@ export const deleteMessageValidatingPermission = async (message: AtLeast<IMessag
 
 export async function deleteMessage(message: IMessage, user: IUser): Promise<void> {
 	const deletedMsg: IMessage | null = await Messages.findOneById(message._id);
+	const shouldDecrementMessageCount = Boolean(deletedMsg && !deletedMsg._hidden);
 	const isThread = (deletedMsg?.tcount || 0) > 0;
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
 	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
@@ -85,8 +86,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
-		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, deletedMsg ? -1 : 0);
-	} else if (deletedMsg) {
+		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, shouldDecrementMessageCount ? -1 : 0);
+	} else if (shouldDecrementMessageCount) {
 		// decrease message count
 		await Rooms.decreaseMessageCountById(message.rid, 1);
 	}
