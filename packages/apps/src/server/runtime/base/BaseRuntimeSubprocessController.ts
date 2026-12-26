@@ -240,6 +240,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		this.debug('Stopping app subprocess');
 
 		this.state = 'stopped';
+		this.livenessManager.stop();
 
 		await this.killProcess();
 	}

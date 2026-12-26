@@ -5,7 +5,7 @@ import { describe, it, beforeEach, afterEach, mock, type Mock } from 'node:test'
 
 import debugFactory from 'debug';
 
-import type { BaseRuntimeSubprocessController } from '../../../../src/server/runtime/base/BaseRuntimeSubprocessController';
+import { BaseRuntimeSubprocessController } from '../../../../src/server/runtime/base/BaseRuntimeSubprocessController';
 import { COMMAND_PING, LivenessManager } from '../../../../src/server/runtime/base/LivenessManager';
 import { ProcessMessenger } from '../../../../src/server/runtime/base/ProcessMessenger';
 
@@ -267,5 +267,76 @@ describe('LivenessManager ping mechanism', () => {
 		assert.deepStrictEqual(restartSpy.mock.calls[0].arguments, ['Too many pings timed out']);
 
 		restartSpy.mock.restore();
+	});
+
+	it('should stop the watchdog and not restart when the subprocess exits in stopped state', async () => {
+		const restartAppSpy = mock.method(mockController, 'restartApp', () => Promise.resolve());
+		mockController.getProcessState = () => 'stopped';
+
+		controllerEventEmitter.emit('constructed');
+		mockMessenger.clearReceiver();
+		subprocessEventEmitter.emit('exit', null, 'SIGKILL');
+
+		mock.timers.tick(PING_INTERVAL_MS);
+		for (let i = 0; i < CONSECUTIVE_TIMEOUT_LIMIT; i++) {
+			mock.timers.tick(PING_TIMEOUT_MS);
+			await livenessManager.getPendingPing();
+			mock.timers.tick(PING_INTERVAL_MS - PING_TIMEOUT_MS);
+		}
+
+		assert.strictEqual(sendMock.mock.calls.length, 0);
+		assert.strictEqual(restartAppSpy.mock.calls.length, 0);
+		restartAppSpy.mock.restore();
+	});
+
+	it('should stop the watchdog and not restart when the subprocess exits cleanly with code 0', async () => {
+		const restartAppSpy = mock.method(mockController, 'restartApp', () => Promise.resolve());
+
+		controllerEventEmitter.emit('constructed');
+		subprocessEventEmitter.emit('exit', 0, null);
+
+		mock.timers.tick(PING_INTERVAL_MS);
+		for (let i = 0; i < CONSECUTIVE_TIMEOUT_LIMIT; i++) {
+			mock.timers.tick(PING_TIMEOUT_MS);
+			await livenessManager.getPendingPing();
+			mock.timers.tick(PING_INTERVAL_MS - PING_TIMEOUT_MS);
+		}
+
+		assert.strictEqual(sendMock.mock.calls.length, 0);
+		assert.strictEqual(restartAppSpy.mock.calls.length, 0);
+		restartAppSpy.mock.restore();
+	});
+
+	it('should not resurrect a stopped app from a scheduled restart retry', async () => {
+		let state: 'ready' | 'stopped' = 'ready';
+		mockController.getProcessState = () => state;
+		const restartAppSpy = mock.method(mockController, 'restartApp', async () => Promise.reject(new Error('boot failed')));
+
+		await (livenessManager as any).restartProcess('Initial crash');
+		assert.strictEqual(restartAppSpy.mock.calls.length, 1);
+
+		state = 'stopped';
+		mock.timers.tick(RESTART_ATTEMPT_DELAY_MS);
+		await Promise.resolve();
+
+		assert.strictEqual(restartAppSpy.mock.calls.length, 1);
+		restartAppSpy.mock.restore();
+	});
+
+	it('should stop livenessManager when BaseRuntimeSubprocessController.stopApp is called', async () => {
+		const stopSpy = mock.fn();
+		const killProcessSpy = mock.fn(async () => true);
+		const fakeController = {
+			debug: () => undefined,
+			state: 'ready',
+			livenessManager: { stop: stopSpy },
+			killProcess: killProcessSpy,
+		};
+
+		await BaseRuntimeSubprocessController.prototype.stopApp.call(fakeController);
+
+		assert.strictEqual(fakeController.state, 'stopped');
+		assert.strictEqual(stopSpy.mock.calls.length, 1);
+		assert.strictEqual(killProcessSpy.mock.calls.length, 1);
 	});
 });
