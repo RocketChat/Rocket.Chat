@@ -854,6 +854,28 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.find<T, O>(query, options);
 	}
 
+	findOneVisibleByRoomIdAfterTimestampOutsideThread<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		roomId: IRoom['_id'],
+		timestamp: Date,
+		tmid: IMessage['_id'],
+		excludedUserIds: IUser['_id'][],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		const query: Filter<IMessage> = {
+			'rid': roomId,
+			'ts': { $gt: timestamp },
+			'_hidden': { $ne: true },
+			't': { $ne: 'rm' },
+			'u._id': { $nin: excludedUserIds },
+			'$or': [{ tmid: { $exists: false } }, { tmid: { $ne: tmid }, tshow: true }],
+		};
+
+		return this.findOne<T, O>(query, options);
+	}
+
 	findForUpdates<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: IMessage['rid'],
 		{ updatedAt, minTs }: { updatedAt: { $lt: Date } | { $gt: Date }; minTs?: Date },
