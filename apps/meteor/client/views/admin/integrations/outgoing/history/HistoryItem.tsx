@@ -2,7 +2,7 @@ import type { IIntegrationHistory, Serialized } from '@rocket.chat/core-typings'
 import { Button, Icon, AccordionItem, Field, FieldGroup, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
-import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,7 @@ export type HistoryItemProps = { data: Serialized<IIntegrationHistory> };
 
 const HistoryItem = ({ data }: HistoryItemProps) => {
 	const { t } = useTranslation();
+	const dispatchToastMessage = useToastMessageDispatch();
 
 	const replayOutgoingIntegration = useEndpoint('POST', '/v1/integrations.replayOutgoing');
 
@@ -38,9 +39,13 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 	const createdAt = typeof _createdAt === 'string' ? _createdAt : (_createdAt as Date).toISOString();
 	const updatedAt = typeof _updatedAt === 'string' ? _updatedAt : (_updatedAt as Date).toISOString();
 
-	const handleClickReplay = useStableCallback((e: MouseEvent) => {
+	const handleClickReplay = useStableCallback(async (e: MouseEvent) => {
 		e.stopPropagation();
-		replayOutgoingIntegration({ integrationId, historyId: _id });
+		try {
+			await replayOutgoingIntegration({ integrationId, historyId: _id });
+		} catch (error) {
+			dispatchToastMessage({ type: 'error', message: error });
+		}
 	});
 
 	const formatDateAndTime = useFormatDateAndTime();
