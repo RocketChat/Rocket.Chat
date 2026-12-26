@@ -339,4 +339,79 @@ describe('LivenessManager ping mechanism', () => {
 		assert.strictEqual(stopSpy.mock.calls.length, 1);
 		assert.strictEqual(killProcessSpy.mock.calls.length, 1);
 	});
+
+	it('should abort an in-flight restartApp when stopApp is called during killProcess', async () => {
+		let resolveKill!: (killed: boolean) => void;
+		const stopSpy = mock.fn();
+		const setupAppSpy = mock.fn(async () => undefined);
+		const killProcessSpy = mock.fn(
+			() =>
+				new Promise<boolean>((resolve) => {
+					resolveKill = resolve;
+				}),
+		);
+		const fakeController = Object.assign(Object.create(BaseRuntimeSubprocessController.prototype), {
+			debug: () => undefined,
+			state: 'ready',
+			stopRequested: false,
+			process: { pid: 123 },
+			livenessManager: {
+				stop: stopSpy,
+				getRuntimeData: () => ({}),
+			},
+			killProcess: killProcessSpy,
+			setupApp: setupAppSpy,
+			getAppId: () => 'test-app',
+			logStorage: { storeEntries: async () => undefined },
+		});
+
+		const restartPromise = fakeController.restartApp();
+		// stopApp arrives while restartApp is awaiting killProcess
+		fakeController.killProcess = mock.fn(async () => false);
+		await fakeController.stopApp();
+		resolveKill(true);
+		await restartPromise;
+
+		assert.strictEqual(fakeController.state, 'stopped');
+		assert.strictEqual(setupAppSpy.mock.calls.length, 0);
+	});
+
+	it('should stop and kill the replacement process if stopApp is called during setupApp', async () => {
+		let resolveSetup!: () => void;
+		const stopSpy = mock.fn();
+		const killProcessSpy = mock.fn(async () => true);
+		const sendRequestSpy = mock.fn(async () => undefined);
+		const fakeController = Object.assign(Object.create(BaseRuntimeSubprocessController.prototype), {
+			debug: () => undefined,
+			state: 'ready',
+			stopRequested: false,
+			process: { pid: 123 },
+			storageItem: { status: 'manually_enabled' },
+			livenessManager: {
+				stop: stopSpy,
+				getRuntimeData: () => ({}),
+			},
+			killProcess: killProcessSpy,
+			setupApp: async () => {
+				await new Promise<void>((resolve) => {
+					resolveSetup = resolve;
+				});
+				fakeController.state = 'ready';
+			},
+			sendRequest: sendRequestSpy,
+			getAppId: () => 'test-app',
+			logStorage: { storeEntries: async () => undefined },
+		});
+
+		const restartPromise = fakeController.restartApp();
+		await Promise.resolve();
+		await fakeController.stopApp();
+		resolveSetup();
+		await restartPromise;
+
+		assert.strictEqual(fakeController.state, 'stopped');
+		assert.strictEqual(sendRequestSpy.mock.calls.length, 0);
+		assert.ok(stopSpy.mock.calls.length >= 2);
+		assert.ok(killProcessSpy.mock.calls.length >= 3);
+	});
 });

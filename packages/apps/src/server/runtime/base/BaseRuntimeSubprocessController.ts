@@ -75,6 +75,8 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 	private state: 'uninitialized' | 'ready' | 'invalid' | 'restarting' | 'unknown' | 'stopped';
 
+	private stopRequested = false;
+
 	/**
 	 * Incremental id that keeps track of how many times we've spawned a process for this app
 	 */
@@ -239,13 +241,29 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 	public async stopApp() {
 		this.debug('Stopping app subprocess');
 
+		this.stopRequested = true;
 		this.state = 'stopped';
 		this.livenessManager.stop();
 
 		await this.killProcess();
 	}
 
+	private async abortRestartIfStopped(): Promise<boolean> {
+		if (!this.stopRequested && this.state !== 'stopped') {
+			return false;
+		}
+
+		this.state = 'stopped';
+		this.livenessManager.stop();
+		await this.killProcess();
+		return true;
+	}
+
 	public async restartApp() {
+		if (this.stopRequested || this.state === 'stopped') {
+			return;
+		}
+
 		this.debug('Restarting app subprocess');
 		const logger = new AppConsole('runtime:restart');
 
@@ -264,23 +282,45 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 				logger.warn({ msg: 'Could not terminate process. Maybe it was already dead?', pid });
 			}
 
+			if (await this.abortRestartIfStopped()) {
+				return;
+			}
+
 			await this.setupApp();
+
+			if (await this.abortRestartIfStopped()) {
+				return;
+			}
+
 			logger.info({ msg: 'New subprocess successfully spawned', pid: this.process.pid });
 
 			// setupApp() changes the state to 'ready' - we'll need to workaround that for now
 			this.state = 'restarting';
 
 			await this.sendRequest({ method: 'app:initialize' });
+			if (await this.abortRestartIfStopped()) {
+				return;
+			}
+
 			await this.sendRequest({ method: 'app:setStatus', params: [this.storageItem.status] });
+			if (await this.abortRestartIfStopped()) {
+				return;
+			}
 
 			if (AppStatusUtils.isEnabled(this.storageItem.status)) {
 				await this.sendRequest({ method: 'app:onEnable' });
+				if (await this.abortRestartIfStopped()) {
+					return;
+				}
 			}
 
 			this.state = 'ready';
 
 			logger.info('Successfully restarted app subprocess');
 		} catch (e) {
+			if (await this.abortRestartIfStopped()) {
+				return;
+			}
 			logger.error({ msg: "Failed to restart app's subprocess", err: e });
 			throw e;
 		} finally {
