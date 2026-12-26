@@ -36,6 +36,7 @@ const beforeDeleteMock = sinon.stub();
 const broadcastMock = sinon.stub();
 const callbacksRunMock = sinon.stub();
 const systemLoggerErrorMock = sinon.stub();
+let uploadsStoreMock: { deleteById: typeof deleteUploadMock } | undefined;
 
 let deleteMessage: typeof import('./deleteMessage').deleteMessage;
 
@@ -81,7 +82,7 @@ describe('deleteMessage', () => {
 			exports: { SystemLogger: { error: systemLoggerErrorMock } },
 		});
 		mock.module('../media/file-upload', {
-			exports: { FileUpload: { getStore: () => ({ deleteById: deleteUploadMock }) } },
+			exports: { FileUpload: { getStore: () => uploadsStoreMock } },
 		});
 		mock.module('../notifyListener', {
 			exports: {
@@ -118,11 +119,13 @@ describe('deleteMessage', () => {
 			systemLoggerErrorMock,
 		].forEach((stub) => stub.reset());
 
+		modelsMock.Messages.getLastVisibleUserMessageSentByRoomId.resolves(null);
 		modelsMock.Rooms.findOneById.resolves({ _id: 'room-1' });
 		modelsMock.Uploads.updateOne.resolves();
 		beforeDeleteMock.resolves();
 		callbacksRunMock.resolves();
 		deleteUploadMock.resolves();
+		uploadsStoreMock = { deleteById: deleteUploadMock };
 	});
 
 	it('should delete message.file._id when message.files is empty', async () => {
@@ -260,5 +263,39 @@ describe('deleteMessage', () => {
 
 		expect(deleteUploadMock.called).to.be.false;
 		expect(modelsMock.Rooms.decreaseMessageCountById.called).to.be.false;
+	});
+
+	it('should pass a zero count delta to resetLastMessageById when the persisted message is missing', async () => {
+		settingsMap.set('Store_Last_Message', true);
+		const callerMessage = baseMessage({});
+		modelsMock.Messages.findOneById.resolves(null);
+
+		await deleteMessage(callerMessage, baseUser);
+
+		expect(modelsMock.Rooms.resetLastMessageById.calledOnceWithExactly('room-1', null, 0)).to.be.true;
+	});
+
+	it('should not fall back to hiding uploads when the Uploads store is missing on delete', async () => {
+		uploadsStoreMock = undefined;
+		const message = baseMessage({
+			file: { _id: 'orig-file', name: 'image.png', type: 'image/png' },
+			files: [{ _id: 'thumb-file', name: 'thumb-image.png', type: 'image/png' }],
+		});
+		modelsMock.Messages.findOneById.resolves(message);
+
+		let caughtError: unknown;
+		try {
+			await deleteMessage(message, baseUser);
+		} catch (err) {
+			caughtError = err;
+		}
+
+		expect(caughtError).to.be.an('error').with.property('message').that.includes('orig-file');
+		expect(caughtError).to.have.property('message').that.includes('thumb-file');
+		expect(modelsMock.Uploads.updateOne.called).to.be.false;
+		expect(systemLoggerErrorMock.callCount).to.equal(2);
+		expect(broadcastMock.calledOnceWithExactly('notify.deleteMessage', 'room-1', { _id: 'msg-1' })).to.be.true;
+		expect(modelsMock.Rooms.decreaseMessageCountById.calledOnceWithExactly('room-1', 1)).to.be.true;
+		expect(callbacksRunMock.calledOnce).to.be.true;
 	});
 });

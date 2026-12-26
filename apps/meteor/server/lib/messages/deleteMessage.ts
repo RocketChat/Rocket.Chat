@@ -85,7 +85,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
-		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, -1);
+		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, deletedMsg ? -1 : 0);
 	} else if (deletedMsg) {
 		// decrease message count
 		await Rooms.decreaseMessageCountById(message.rid, 1);
@@ -120,7 +120,10 @@ async function processMessageUploads(fileIds: Set<string>, messageId: IMessage['
 
 	for (const fileId of fileIds) {
 		try {
-			if (store) {
+			if (action === 'delete') {
+				if (!store) {
+					throw new Error('Uploads store is not registered');
+				}
 				await store.deleteById(fileId);
 			} else {
 				await Uploads.updateOne({ _id: fileId }, { $set: { _hidden: true } });
