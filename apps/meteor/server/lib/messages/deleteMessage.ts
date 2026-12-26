@@ -6,6 +6,7 @@ import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Sub
 import { settings } from '../../settings';
 import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';
+import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnRoomChangedById, notifyOnMessageChange, notifyOnSubscriptionChangedByRoomIdAndUserIds } from '../notifyListener';
 
@@ -29,6 +30,7 @@ export const deleteMessageValidatingPermission = async (message: AtLeast<IMessag
 
 export async function deleteMessage(message: IMessage, user: IUser): Promise<void> {
 	const deletedMsg: IMessage | null = await Messages.findOneById(message._id);
+	const shouldDecrementMessageCount = Boolean(deletedMsg && !deletedMsg._hidden);
 	const isThread = (deletedMsg?.tcount || 0) > 0;
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
 	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
@@ -50,7 +52,11 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await deleteThreadMessage(deletedMsg, user, room);
 	}
 
-	const files = (message.files || [message.file]).filter(Boolean); // Keep compatibility with old messages
+	const fileIds = deletedMsg
+		? new Set([deletedMsg.file, ...(deletedMsg.files ?? [])].flatMap((file) => file?._id ?? []))
+		: new Set<string>();
+
+	let failedUploadIds: string[] = [];
 
 	if (keepHistory) {
 		if (showDeletedStatus) {
@@ -60,11 +66,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 			await Messages.setHiddenById(message._id, true);
 		}
 
-		for (const file of files) {
-			if (file?._id) {
-				await Uploads.updateOne({ _id: file._id }, { $set: { _hidden: true } });
-			}
-		}
+		failedUploadIds = await processMessageUploads(fileIds, message._id, 'hide');
 	} else {
 		if (!showDeletedStatus) {
 			await Messages.removeById(message._id);
@@ -72,11 +74,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		await ReadReceipts.removeByMessageId(message._id);
 		await ReadReceiptsArchive.removeByMessageId(message._id);
 
-		for (const file of files) {
-			if (file?._id) {
-				await FileUpload.getStore('Uploads').deleteById(file._id);
-			}
-		}
+		failedUploadIds = await processMessageUploads(fileIds, message._id, 'delete');
 	}
 	if (showDeletedStatus) {
 		// TODO is there a better way to tell TS "IUser[username]" is not undefined?
@@ -88,8 +86,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
-		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, -1);
-	} else {
+		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, shouldDecrementMessageCount ? -1 : 0);
+	} else if (shouldDecrementMessageCount) {
 		// decrease message count
 		await Rooms.decreaseMessageCountById(message.rid, 1);
 	}
@@ -107,6 +105,37 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	if (deletedMsg) {
 		void Apps.self?.triggerEvent(AppEvents.IPostMessageDeleted, deletedMsg, user);
 	}
+
+	if (failedUploadIds.length > 0) {
+		throw new Error(`Failed to process uploads during message deletion: ${failedUploadIds.join(', ')}`);
+	}
+}
+
+async function processMessageUploads(fileIds: Set<string>, messageId: IMessage['_id'], action: 'hide' | 'delete'): Promise<string[]> {
+	if (fileIds.size === 0) {
+		return [];
+	}
+
+	const failedFileIds: string[] = [];
+	const store = action === 'delete' ? FileUpload.getStore('Uploads') : undefined;
+
+	for (const fileId of fileIds) {
+		try {
+			if (action === 'delete') {
+				if (!store) {
+					throw new Error('Uploads store is not registered');
+				}
+				await store.deleteById(fileId);
+			} else {
+				await Uploads.updateOne({ _id: fileId }, { $set: { _hidden: true } });
+			}
+		} catch (err) {
+			SystemLogger.error({ msg: `Failed to ${action} upload while deleting message`, fileId, messageId, err });
+			failedFileIds.push(fileId);
+		}
+	}
+
+	return failedFileIds;
 }
 
 async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: IRoom | null): Promise<void> {
