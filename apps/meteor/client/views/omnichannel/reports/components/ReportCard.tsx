@@ -1,6 +1,7 @@
 import { Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactNode } from 'react';
 import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
@@ -27,6 +28,8 @@ export const ReportCard = forwardRef<HTMLElement, ReportCardProps>(function Repo
 	{ id, title, children, periodSelectorProps, downloadProps, isPending, isDataFound, subtitle, emptyStateSubtitle, isError, onRetry },
 	ref,
 ) {
+	const { t } = useTranslation();
+
 	return (
 		<ReportCardFrame
 			ref={ref}
@@ -37,7 +40,7 @@ export const ReportCard = forwardRef<HTMLElement, ReportCardProps>(function Repo
 			actions={
 				<>
 					<PeriodSelector name='periodSelector' {...periodSelectorProps} />
-					<DownloadDataButton {...downloadProps} title='Download CSV' size='medium' icon={<Icon name='download' size='x20' />} />
+					<DownloadDataButton {...downloadProps} title={t('Download_CSV')} size='medium' icon={<Icon name='download' size='x20' />} />
 				</>
 			}
 		>
