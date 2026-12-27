@@ -298,8 +298,20 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 		$or: [{ 'userHighlights.0': { $exists: 1 } }, ...(usersInThread.length > 0 ? [{ 'u._id': { $in: usersInThread } }] : [])],
 	} as const;
 
+	const notificationFieldByKind = {
+		desktop: 'desktopNotifications',
+		mobile: 'mobilePushNotifications',
+		email: 'emailNotifications',
+	} as const;
+
+	const serverPreferenceByKind = {
+		desktop: 'Accounts_Default_User_Preferences_desktopNotifications',
+		mobile: 'Accounts_Default_User_Preferences_pushNotifications',
+		email: 'Accounts_Default_User_Preferences_emailNotificationMode',
+	} as const;
+
 	(['desktop', 'mobile', 'email'] as const).forEach((kind) => {
-		const notificationField = kind === 'mobile' ? 'mobilePush' : `${kind}Notifications`;
+		const notificationField = notificationFieldByKind[kind];
 
 		query.$or.push({
 			[notificationField]: 'all',
@@ -310,7 +322,9 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 			return;
 		}
 
-		if (room.t === 'd') {
+		const hasGroupMention = kind === 'desktop' ? hasMentionToAll || hasMentionToHere : hasMentionToAll;
+
+		if (room.t === 'd' || hasGroupMention) {
 			query.$or.push({
 				[notificationField]: 'mentions',
 			});
@@ -321,14 +335,13 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 			});
 		}
 
-		const serverField = kind === 'email' ? 'emailNotificationMode' : `${kind}Notifications`;
-		const serverPreference = settings.get(`Accounts_Default_User_Preferences_${serverField}`);
+		const serverPreference = settings.get(serverPreferenceByKind[kind]);
 
-		if (serverPreference === 'all' || hasMentionToAll || hasMentionToHere || room.t === 'd') {
+		if (serverPreference === 'all' || (serverPreference !== 'nothing' && (hasGroupMention || room.t === 'd'))) {
 			query.$or.push({
 				[notificationField]: { $exists: false },
 			});
-		} else if (serverPreference === 'mentions' && mentionIdsWithoutGroups.length > 0) {
+		} else if (serverPreference !== 'nothing' && mentionIdsWithoutGroups.length > 0) {
 			query.$or.push({
 				[notificationField]: { $exists: false },
 				'u._id': { $in: mentionIdsWithoutGroups },

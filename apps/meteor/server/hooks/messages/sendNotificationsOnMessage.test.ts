@@ -1,6 +1,7 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
+import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -16,10 +17,16 @@ const getEmailData = sinon.stub();
 const messageContainsHighlight = sinon.stub();
 const scheduleItem = sinon.stub();
 const shortnameToUnicode = sinon.stub();
+const getMentions = sinon.stub();
+const callbacksRun = sinon.stub();
+const getMsgSender = sinon.stub();
 
 const usersFindOneById = sinon.stub();
+const usersCountRoomMembers = sinon.stub();
+const findNotificationRecipients = sinon.stub();
 
 let sendNotification: any;
+let sendMessageNotifications: any;
 
 const sender = { _id: 'sender-id', name: 'Sender', username: 'sender' };
 const room = { _id: 'room-id', t: 'c', uids: ['sender-id', 'receiver-id'] };
@@ -37,10 +44,10 @@ const receiver = {
 
 describe('sendNotification', () => {
 	before(async () => {
-		mock.module('./notifyUsersOnMessage', { exports: { getMentions: sinon.stub() } });
+		mock.module('./notifyUsersOnMessage', { exports: { getMentions } });
 		mock.module('../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode } });
 		mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
-		mock.module('../../lib/callbacks', { exports: { callbacks: {} } });
+		mock.module('../../lib/callbacks', { exports: { callbacks: { run: callbacksRun } } });
 		mock.module('../../lib/notifications/message', {
 			exports: { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames: sinon.stub() },
 		});
@@ -49,9 +56,11 @@ describe('sendNotification', () => {
 		mock.module('../../lib/notifications/message/messageContainsHighlight', { exports: { messageContainsHighlight } });
 		mock.module('../../lib/notifications/message/mobile', { exports: { getPushData, shouldNotifyMobile } });
 		mock.module('../../lib/notifications/queue/NotificationQueue', { exports: { Notification: { scheduleItem } } });
-		mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator: {} } });
+		mock.module('../../lib/rooms/roomCoordinator', {
+			exports: { roomCoordinator: { getRoomDirectives: () => ({ getMsgSender }) } },
+		});
 		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key], watch: sinon.stub() } } });
-		({ sendNotification } = await import('./sendNotificationsOnMessage'));
+		({ sendNotification, sendMessageNotifications } = await import('./sendNotificationsOnMessage'));
 	});
 
 	after(() => mock.restoreAll());
@@ -61,7 +70,8 @@ describe('sendNotification', () => {
 	let params: any;
 
 	before(() => {
-		mockModel('Users', { findOneById: usersFindOneById });
+		mockModel('Users', { findOneById: usersFindOneById, countRoomMembers: usersCountRoomMembers });
+		mockModel('Subscriptions', { findNotificationRecipients });
 	});
 
 	beforeEach(() => {
@@ -423,5 +433,139 @@ describe('sendNotification', () => {
 			{ type: 'push', data: { push: true } },
 			{ type: 'email', data: { email: true } },
 		]);
+	});
+
+	describe('sendMessageNotifications recipient query', () => {
+		beforeEach(() => {
+			settingsValues.Notifications_Max_Room_Members = 0;
+			settingsValues.UI_Use_Real_Name = false;
+			settingsValues.Accounts_Default_User_Preferences_desktopNotifications = 'mentions';
+			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'mentions';
+			settingsValues.Accounts_Default_User_Preferences_emailNotificationMode = 'mentions';
+			getMsgSender.reset();
+			getMsgSender.resolves(sender);
+			getMentions.reset();
+			getMentions.resolves({ toAll: false, toHere: false, mentionIds: [] });
+			callbacksRun.reset();
+			callbacksRun.callsFake((_name: string, text: string) => text);
+			usersCountRoomMembers.reset();
+			usersCountRoomMembers.resolves(10);
+			findNotificationRecipients.reset();
+			findNotificationRecipients.resolves([]);
+		});
+
+		const captureQuery = async (overrides: { toAll?: boolean; toHere?: boolean; mentionIds?: string[]; roomType?: string } = {}) => {
+			getMentions.resolves({
+				toAll: overrides.toAll ?? false,
+				toHere: overrides.toHere ?? false,
+				mentionIds: overrides.mentionIds ? [...overrides.mentionIds] : [],
+			});
+			await sendMessageNotifications(message, { ...room, t: overrides.roomType ?? 'c' });
+			expect(findNotificationRecipients.calledOnce).to.equal(true);
+			return findNotificationRecipients.firstCall.args[0];
+		};
+
+		it('should select subscribers with mobilePushNotifications enabled when desktop and email are set to nothing', async () => {
+			const query = await captureQuery();
+			const matches = createPredicateFromFilter(query);
+
+			expect(
+				matches({
+					rid: 'room-id',
+					u: { _id: 'receiver-id' },
+					desktopNotifications: 'nothing',
+					mobilePushNotifications: 'all',
+					emailNotifications: 'nothing',
+				}),
+			).to.equal(true);
+		});
+
+		it('should select subscribers using the workspace pushNotifications default when mobilePushNotifications is unset', async () => {
+			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'all';
+			const query = await captureQuery();
+			const matches = createPredicateFromFilter(query);
+
+			expect(
+				matches({
+					rid: 'room-id',
+					u: { _id: 'receiver-id' },
+					desktopNotifications: 'nothing',
+					emailNotifications: 'nothing',
+				}),
+			).to.equal(true);
+		});
+
+		it('should select mobile-only mentions subscribers on direct mentions and @all, while excluding muted subscribers', async () => {
+			const directQuery = await captureQuery({ mentionIds: ['receiver-id'] });
+			const matchesDirect = createPredicateFromFilter(directQuery);
+			const mobileMentionsSub = {
+				rid: 'room-id',
+				u: { _id: 'receiver-id' },
+				desktopNotifications: 'nothing',
+				mobilePushNotifications: 'mentions',
+				emailNotifications: 'nothing',
+			};
+			const mutedSub = {
+				rid: 'room-id',
+				u: { _id: 'muted-id' },
+				desktopNotifications: 'nothing',
+				mobilePushNotifications: 'nothing',
+				emailNotifications: 'nothing',
+			};
+
+			expect(matchesDirect(mobileMentionsSub)).to.equal(true);
+			expect(matchesDirect(mutedSub)).to.equal(false);
+
+			findNotificationRecipients.resetHistory();
+			const allQuery = await captureQuery({ toAll: true });
+			const matchesAll = createPredicateFromFilter(allQuery);
+
+			expect(matchesAll(mobileMentionsSub)).to.equal(true);
+			expect(matchesAll(mutedSub)).to.equal(false);
+		});
+
+		it('should select desktop mentions on @here without over-fetching mobile-only mentions or muted subscribers', async () => {
+			const hereQuery = await captureQuery({ toHere: true });
+			const matchesHere = createPredicateFromFilter(hereQuery);
+
+			expect(
+				matchesHere({
+					rid: 'room-id',
+					u: { _id: 'desktop-user' },
+					desktopNotifications: 'mentions',
+					mobilePushNotifications: 'nothing',
+					emailNotifications: 'nothing',
+				}),
+			).to.equal(true);
+			expect(
+				matchesHere({
+					rid: 'room-id',
+					u: { _id: 'mobile-user' },
+					desktopNotifications: 'nothing',
+					mobilePushNotifications: 'mentions',
+					emailNotifications: 'nothing',
+				}),
+			).to.equal(false);
+			expect(
+				matchesHere({
+					rid: 'room-id',
+					u: { _id: 'muted-user' },
+					desktopNotifications: 'nothing',
+					mobilePushNotifications: 'nothing',
+					emailNotifications: 'nothing',
+				}),
+			).to.equal(false);
+		});
+
+		it('should not match unset preferences on @all when all workspace defaults are set to nothing', async () => {
+			settingsValues.Accounts_Default_User_Preferences_desktopNotifications = 'nothing';
+			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'nothing';
+			settingsValues.Accounts_Default_User_Preferences_emailNotificationMode = 'nothing';
+
+			const query = await captureQuery({ toAll: true });
+			const matches = createPredicateFromFilter(query);
+
+			expect(matches({ rid: 'room-id', u: { _id: 'default-user' } })).to.equal(false);
+		});
 	});
 });
