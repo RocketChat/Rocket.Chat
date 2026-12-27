@@ -32,7 +32,7 @@ const IntegrationsTable = ({ type }: IntegrationsTableProps) => {
 	const query = useDebouncedValue(
 		useMemo(
 			() => ({
-				name: escapeRegExp(text),
+				name: text,
 				type,
 				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
 			}),
