@@ -38,6 +38,39 @@ function sortUsersAlphabetically(u1: GroupDMMember, u2: GroupDMMember): number {
 	return (u1.name! || u1.username!).localeCompare(u2.name! || u2.username!);
 }
 
+async function updateRoomSubscriptionNames(
+	rooms: { _id: string; uids?: string[] }[],
+	users: Map<string, GroupDMMember>,
+	session?: ClientSession,
+): Promise<void> {
+	const getMembers = (uids: string[]) => uids.map((uid) => users.get(uid)).filter(isNotUndefined);
+
+	// loop rooms to update the subscriptions from them all
+	for (const room of rooms) {
+		if (!room.uids) {
+			continue;
+		}
+
+		const members = getMembers(room.uids);
+		if (members.length <= 2) {
+			continue;
+		}
+
+		const sortedMembers = members.sort(sortUsersAlphabetically);
+
+		const subs = Subscriptions.findByRoomId(room._id, { projection: { '_id': 1, 'u._id': 1 }, session });
+		for await (const sub of subs) {
+			const otherMembers = sortedMembers.filter(({ _id }) => _id !== sub.u._id);
+			const updateNameRespose = await Subscriptions.updateNameAndFnameById(sub._id, getName(otherMembers), getFname(otherMembers), {
+				session,
+			});
+			if (updateNameRespose.modifiedCount) {
+				void notifyOnSubscriptionChangedByRoomId(room._id);
+			}
+		}
+	}
+}
+
 export const updateGroupDMsName = async (
 	userThatChangedName: GroupDMMember,
 	options?: {
@@ -57,28 +90,36 @@ export const updateGroupDMsName = async (
 
 	const { session } = options || {};
 
-	const rooms = Rooms.findGroupDMsByUids([userThatChangedName._id], { projection: { uids: 1 }, session });
+	const rooms = await Rooms.findGroupDMsByUids([userThatChangedName._id], { projection: { uids: 1 }, session }).toArray();
+	await updateRoomSubscriptionNames(rooms, users, session);
+};
 
-	const getMembers = (uids: string[]) => uids.map((uid) => users.get(uid)).filter(isNotUndefined);
-
-	// loop rooms to update the subscriptions from them all
-	for await (const room of rooms) {
-		if (!room.uids) {
-			return;
-		}
-
-		const members = getMembers(room.uids);
-		const sortedMembers = members.sort(sortUsersAlphabetically);
-
-		const subs = Subscriptions.findByRoomId(room._id, { projection: { '_id': 1, 'u._id': 1 }, session });
-		for await (const sub of subs) {
-			const otherMembers = sortedMembers.filter(({ _id }) => _id !== sub.u._id);
-			const updateNameRespose = await Subscriptions.updateNameAndFnameById(sub._id, getName(otherMembers), getFname(otherMembers), {
-				session,
-			});
-			if (updateNameRespose.modifiedCount) {
-				void notifyOnSubscriptionChangedByRoomId(room._id);
-			}
-		}
+export const updateGroupDMsNameByRoomIds = async (
+	roomIds: string[],
+	options?: {
+		session?: ClientSession;
+	},
+): Promise<void> => {
+	if (roomIds.length === 0) {
+		return;
 	}
+
+	const { session } = options || {};
+
+	const rooms = await Rooms.findByIds(roomIds, { projection: { uids: 1 }, session }).toArray();
+	const userIds = new Set<string>();
+	for (const room of rooms) {
+		room.uids?.forEach((uid) => userIds.add(uid));
+	}
+
+	if (userIds.size === 0) {
+		return;
+	}
+
+	const users = new Map<string, GroupDMMember>();
+	(await Users.findByIds([...userIds], { projection: { username: 1, name: 1 }, session }).toArray()).forEach((user) =>
+		users.set(user._id, user),
+	);
+
+	await updateRoomSubscriptionNames(rooms, users, session);
 };

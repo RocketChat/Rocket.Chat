@@ -30,7 +30,7 @@ import {
 } from '../notifyListener';
 import { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } from '../rooms/getRoomsWithSingleOwner';
 import { relinquishRoomOwnerships } from '../rooms/relinquishRoomOwnerships';
-import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
+import { updateGroupDMsNameByRoomIds } from '../rooms/updateGroupDMsName';
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 
 async function deleteUserMessagesAndFiles(userId: string, deletedBy?: IUser['_id']): Promise<void> {
@@ -90,6 +90,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 	}
 
 	let deletedRooms: string[] = [];
+	let groupDMIds: string[] = [];
 	// Users without username can't do anything, so there is nothing to remove
 	if (user.username != null) {
 		let userToReplaceWhenUnlinking: IUser | null = null;
@@ -111,6 +112,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 				break;
 		}
 
+		groupDMIds = (await Rooms.findGroupDMsByUids([userId], { projection: { _id: 1 } }).toArray()).map(({ _id }) => _id);
 		await Rooms.updateGroupDMsRemovingUsernamesByUsername(user.username, userId); // Remove direct rooms with the user
 		await Rooms.removeDirectRoomContainingUsername(user.username); // Remove direct rooms with the user
 
@@ -185,7 +187,9 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 	}
 
 	// update name and fname of group direct messages
-	await updateGroupDMsName(user);
+	if (groupDMIds.length > 0) {
+		await updateGroupDMsNameByRoomIds(groupDMIds);
+	}
 
 	void notifyOnUserChange({ clientAction: 'removed', id: user._id });
 
