@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { getLoginOptions, getLoginUsername, isLoginAttempt } from './ILoginAttempt';
-import type { ILoginAttempt } from './ILoginAttempt';
+import { getLoginOptions, getLoginUsername, isLoginAttempt } from './ILoginAttempt.js';
+import type { ILoginAttempt } from './ILoginAttempt.js';
 
 const password = { digest: 'abc123', algorithm: 'sha-256' };
 

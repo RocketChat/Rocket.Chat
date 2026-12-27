@@ -1,6 +1,6 @@
+import { getLoginOptions } from '@rocket.chat/accounts';
 import { Accounts } from 'meteor/accounts-base';
 
-import { getLoginOptions } from '../auth/ILoginAttempt';
 import { callbacks } from '../callbacks';
 import { checkCodeForUser } from './code';
 

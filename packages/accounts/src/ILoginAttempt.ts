@@ -1,6 +1,6 @@
 import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
-import Ajv from 'ajv';
+import { Ajv } from 'ajv';
 
 type LoginPassword = string | { digest: string; algorithm: 'sha-256' };
 

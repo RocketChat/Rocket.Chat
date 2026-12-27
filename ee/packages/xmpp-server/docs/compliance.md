@@ -13,8 +13,8 @@ requirements open), `not-planned` (reason in Notes).
 
 | Standard | Title | Status | Owner | Notes |
 | --- | --- | --- | --- | --- |
-| [RFC 6120](https://datatracker.ietf.org/doc/html/rfc6120) | XMPP Core | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | S2S only; no C2S |
-| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md) | chat messages, availability, subscription stanzas; probes answered, `unsubscribed` to anyone but a DM partner; no roster |
+| [RFC 6120](https://datatracker.ietf.org/doc/html/rfc6120) | XMPP Core | implemented | [s2s-connectivity](specs/s2s-connectivity.md), [federation-authorization](specs/federation-authorization.md) | S2S only; no C2S; federation-authorization (not implemented) holds refused domains to leaving nothing behind |
+| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md), [federation-authorization](specs/federation-authorization.md) | chat messages, availability, subscription stanzas; probes answered, `unsubscribed` to anyone but a DM partner; no roster; federation-authorization (not implemented) answers a user without the federation permission as an account that does not exist |
 | [RFC 6122](https://datatracker.ietf.org/doc/html/rfc6122) | XMPP Address Format | implemented | [addressing](specs/addressing.md) | IDNA domains; no PRECIS |
 | [RFC 2782](https://datatracker.ietf.org/doc/html/rfc2782) | DNS SRV | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | |
 | [RFC 7622](https://datatracker.ietf.org/doc/html/rfc7622) | XMPP Address Format | intent | [accreditation-readiness](intents/accreditation-readiness.md) | structural JID validation with `jid-malformed`; obsoletes RFC 6122 |
@@ -26,7 +26,7 @@ requirements open), `not-planned` (reason in Notes).
 | Standard | Title | Status | Owner | Notes |
 | --- | --- | --- | --- | --- |
 | [XEP-0030](https://xmpp.org/extensions/xep-0030.html) | Service Discovery | implemented | [service-discovery](specs/service-discovery.md), [chat-states](specs/chat-states.md) | chat-states answers disco#info on a user's bare JID for their DM partner |
-| [XEP-0045](https://xmpp.org/extensions/xep-0045.html) | Multi-User Chat | partial | [hosted-muc](specs/hosted-muc.md), [remote-muc](specs/remote-muc.md), [chat-states](specs/chat-states.md) | no configuration, admin IQ, history on join, passwords, nick changes; chat-states relays chat states in rooms |
+| [XEP-0045](https://xmpp.org/extensions/xep-0045.html) | Multi-User Chat | partial | [hosted-muc](specs/hosted-muc.md), [remote-muc](specs/remote-muc.md), [chat-states](specs/chat-states.md), [federation-authorization](specs/federation-authorization.md) | no configuration, admin IQ, history on join, passwords, nick changes; chat-states relays chat states in rooms; federation-authorization (not implemented) keeps users without the federation permission out of rooms' occupants |
 | [XEP-0106](https://xmpp.org/extensions/xep-0106.html) | JID Escaping | implemented | [addressing](specs/addressing.md) | |
 | [XEP-0185](https://xmpp.org/extensions/xep-0185.html) | Dialback Key Generation and Validation | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | |
 | [XEP-0199](https://xmpp.org/extensions/xep-0199.html) | XMPP Ping | implemented | [ping](specs/ping.md) | answers only; never sends |

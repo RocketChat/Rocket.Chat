@@ -1,10 +1,9 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
-
-import type { ILoginAttempt } from './ILoginAttempt';
 
 const sandbox = sinon.createSandbox();
 

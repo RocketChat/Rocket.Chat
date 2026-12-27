@@ -2,7 +2,7 @@ import type { IControl } from '@rocket.chat/core-typings';
 import { MigrationsRaw } from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
 
 const BUILD_DATE = new Date('2026-10-01T00:00:00Z');
 

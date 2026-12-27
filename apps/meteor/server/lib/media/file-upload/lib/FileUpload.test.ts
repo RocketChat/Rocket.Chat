@@ -44,7 +44,7 @@ describe('FileUpload', () => {
 		});
 		mock.module('../../../utils/restrictions', { exports: {} });
 		mock.module('../../../../api/lib/MultipartUploadHandler', { exports: {} });
-		mock.module('@rocket.chat/account-utils', {
+		mock.module('@rocket.chat/accounts', {
 			exports: { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
 		});
 		({ FileUpload, FileUploadClass } = await import('./FileUpload'));

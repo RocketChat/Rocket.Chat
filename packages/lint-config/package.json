@@ -37,7 +37,7 @@
 	},
 	"devDependencies": {
 		"storybook": "~10.6.10",
-		"typescript": "~5.9.3"
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

@@ -708,11 +708,12 @@ Permission required: \`view-l-room\``,
 			summary: 'Update Omnichannel Room',
 			tags: ['Omnichannel Rooms'],
 			description: `Edit an Omnichannel room. Update the topic, tags, and other details.
-Permission required: \`view-l-room\`
+Permission required: \`view-l-room\`. Changing \`roomData.livechatData\` also requires \`edit-livechat-room-customfields\`.
 
 ### Changelog
 | Version      | Description |
 | ---------------- | ------------|
+|9.2.0            | \`roomData.livechatData\` is ignored when the caller does not have the \`edit-livechat-room-customfields\` permission. |
 |5.3.0            | Added       |`,
 			examples: {
 				body: {
@@ -777,7 +778,7 @@ Permission required: \`view-l-room\`
 			}
 
 			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
-			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
+			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData, undefined, this.userId)]);
 
 			const firstError = result.find((item) => item.status === 'rejected');
 			if (firstError) {

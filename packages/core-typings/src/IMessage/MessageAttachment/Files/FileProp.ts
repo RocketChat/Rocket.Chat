@@ -4,8 +4,8 @@ export const FilePropSchema = z.object({
 	_id: z.string(),
 	name: z.string(),
 	type: z.string(),
-	format: z.string(),
-	size: z.number(),
+	format: z.string().optional(),
+	size: z.number().optional(),
 	// used to filter out thumbnails in email notifications
 	// may not exist in old messages
 	typeGroup: z.string().optional(),
