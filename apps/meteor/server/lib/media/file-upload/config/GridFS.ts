@@ -1,10 +1,10 @@
 import type * as http from 'node:http';
-import type { TransformCallback, TransformOptions } from 'node:stream';
 import stream from 'node:stream';
 import zlib from 'node:zlib';
 
 import type { IUpload } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
+import compression from 'compression';
 
 import { UploadFS } from '../../../../ufs';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
@@ -13,48 +13,26 @@ import { getContentDisposition } from './helper';
 
 const logger = new Logger('FileUpload');
 
-class ExtractRange extends stream.Transform {
-	private start: number;
-
-	private stop: number;
-
-	private bytes_read: number;
-
-	constructor(options: TransformOptions & { start: number; stop: number }) {
-		super(options);
-
-		this.start = options.start;
-		this.stop = options.stop;
-		this.bytes_read = 0;
+const isCompressible = (file: IUpload, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
+	if (req.headers['x-no-compression']) {
+		return false;
 	}
 
-	override _transform(chunk: Buffer, _enc: BufferEncoding, cb: TransformCallback) {
-		if (this.bytes_read > this.stop) {
-			// done reading
-			this.end();
-		} else if (this.bytes_read + chunk.length < this.start) {
-			// this chunk is still before the start byte
-		} else {
-			let start;
-			let stop;
-
-			if (this.start <= this.bytes_read) {
-				start = 0;
-			} else {
-				start = this.start - this.bytes_read;
-			}
-			if (this.stop - this.bytes_read + 1 < chunk.length) {
-				stop = this.stop - this.bytes_read + 1;
-			} else {
-				stop = chunk.length;
-			}
-			const newchunk = chunk.slice(start, stop);
-			this.push(newchunk);
-		}
-		this.bytes_read += chunk.length;
-		cb();
+	const headerType = res.getHeader?.('Content-Type');
+	const rawType = file.type || (Array.isArray(headerType) ? (headerType[0] ?? '') : String(headerType ?? ''));
+	const type = rawType.split(';')[0].trim().toLowerCase();
+	// mime-db marks application/octet-stream as compressible, which would re-compress encrypted uploads
+	if (!type || type === 'application/octet-stream') {
+		return false;
 	}
-}
+
+	return compression.filter(
+		req as unknown as Parameters<typeof compression.filter>[0],
+		{
+			getHeader: (name: string) => (name.toLowerCase() === 'content-type' ? type : res.getHeader?.(name)),
+		} as unknown as Parameters<typeof compression.filter>[1],
+	);
+};
 
 // code from: https://github.com/jalik/jalik-ufs/blob/master/ufs-server.js#L310
 const readFromGridFS = async function (
@@ -67,13 +45,23 @@ const readFromGridFS = async function (
 	if (!storeName) {
 		return;
 	}
+
+	res.setHeader('Accept-Ranges', 'bytes');
+
+	const range = getFileRange(file, req);
+	if (range) {
+		setRangeHeaders(range, file, res);
+
+		if (range.outOfRange) {
+			return;
+		}
+	}
+
 	const store = UploadFS.getStore(storeName);
-	const rs = await store.getReadStream(fileId, file);
+	const rs = await store.getReadStream(fileId, file, range ? { start: range.start, end: range.stop } : undefined);
 	const ws = new stream.PassThrough();
 
 	stream.finished(res, () => rs.destroy());
-
-	res.setHeader('Accept-Ranges', 'bytes');
 
 	[rs, ws].forEach((stream) =>
 		stream.on('error', (err) => {
@@ -90,38 +78,31 @@ const readFromGridFS = async function (
 	// Transform stream
 	store.transformRead(rs, ws, fileId, file, req);
 
-	const range = getFileRange(file, req);
 	if (range) {
-		setRangeHeaders(range, file, res);
-
-		if (range.outOfRange) {
-			return;
-		}
-
 		logger.debug('File upload extracting range');
-		ws.pipe(new ExtractRange({ start: range.start, stop: range.stop })).pipe(res);
+		ws.pipe(res);
 		return;
 	}
 
 	const accept: string =
 		(Array.isArray(req.headers['accept-encoding']) ? req.headers['accept-encoding'][0] : req.headers['accept-encoding']) || '';
 
-	// Compress data using gzip
-	if (accept.match(/\bgzip\b/)) {
-		res.setHeader('Content-Encoding', 'gzip');
-		res.removeHeader('Content-Length');
-		res.writeHead(200);
-		ws.pipe(zlib.createGzip()).pipe(res);
-		return;
-	}
+	if (isCompressible(file, req, res)) {
+		if (accept.match(/\bgzip\b/)) {
+			res.setHeader('Content-Encoding', 'gzip');
+			res.removeHeader('Content-Length');
+			res.writeHead(200);
+			ws.pipe(zlib.createGzip()).pipe(res);
+			return;
+		}
 
-	// Compress data using deflate
-	if (accept.match(/\bdeflate\b/)) {
-		res.setHeader('Content-Encoding', 'deflate');
-		res.removeHeader('Content-Length');
-		res.writeHead(200);
-		ws.pipe(zlib.createDeflate()).pipe(res);
-		return;
+		if (accept.match(/\bdeflate\b/)) {
+			res.setHeader('Content-Encoding', 'deflate');
+			res.removeHeader('Content-Length');
+			res.writeHead(200);
+			ws.pipe(zlib.createDeflate()).pipe(res);
+			return;
+		}
 	}
 
 	res.writeHead(200);
