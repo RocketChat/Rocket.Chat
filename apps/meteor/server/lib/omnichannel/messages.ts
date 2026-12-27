@@ -11,6 +11,7 @@ import { getRoom } from './rooms';
 import { showConnecting } from './utils';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
+import { withGuestHistoryWriteLease } from './guestHistoryWriteLease';
 import { deleteMessage as deleteMessageFunc } from '../messages/deleteMessage';
 import { sendMessage as sendMessageFunc } from '../messages/sendMessage';
 import { updateMessage as updateMessageFunc } from '../messages/updateMessage';
@@ -138,16 +139,22 @@ export async function sendMessage({
 	message,
 	roomInfo,
 	agent,
+	guestHistoryWriteLeaseHeld = false,
 }: {
 	guest: ILivechatVisitor;
 	message: ILivechatMessage;
 	roomInfo: IOmnichannelRoomInfo;
 	agent?: SelectedAgent;
+	guestHistoryWriteLeaseHeld?: boolean;
 }) {
-	const { room, newRoom } = await getRoom(guest, message, roomInfo, agent);
-	return {
-		...(await sendMessageFunc(guest, { ...message, token: guest.token, ...(guest.name && { alias: guest.name }) }, room)),
-		newRoom,
-		showConnecting: showConnecting(),
+	const send = async () => {
+		const { room, newRoom } = await getRoom(guest, message, roomInfo, agent);
+		return {
+			...(await sendMessageFunc(guest, { ...message, token: guest.token, ...(guest.name && { alias: guest.name }) }, room)),
+			newRoom,
+			showConnecting: showConnecting(),
+		};
 	};
+
+	return guestHistoryWriteLeaseHeld ? send() : withGuestHistoryWriteLease(guest.token, send);
 }

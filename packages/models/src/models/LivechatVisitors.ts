@@ -475,12 +475,94 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		);
 	}
 
+	async acquireGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ token, 'disabled': { $ne: true }, '__guestHistoryCleanup.active': { $ne: true } },
+			{ $push: { '__guestHistoryCleanup.leases': { id: leaseId, expiresAt } } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async renewGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ token, '__guestHistoryCleanup.leases.id': leaseId },
+			{ $set: { '__guestHistoryCleanup.leases.$.expiresAt': expiresAt } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async releaseGuestHistoryWriteLeaseByToken(token: string, leaseId: string): Promise<void> {
+		await this.updateOne({ token }, { $pull: { '__guestHistoryCleanup.leases': { id: leaseId } } });
+	}
+
+	async beginGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date, now: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{
+				_id,
+				disabled: { $ne: true },
+				$or: [
+					{ '__guestHistoryCleanup.active': { $ne: true } },
+					{ '__guestHistoryCleanup.owner': { $exists: false } },
+					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now } },
+				],
+			},
+			{
+				$set: {
+					'__guestHistoryCleanup.active': true,
+					'__guestHistoryCleanup.owner': { id: ownerId, expiresAt },
+				},
+			},
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async renewGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.active': true, '__guestHistoryCleanup.owner.id': ownerId },
+			{ $set: { '__guestHistoryCleanup.owner.expiresAt': expiresAt } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async releaseGuestHistoryCleanupOwnerById(_id: string, ownerId: string): Promise<void> {
+		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { '__guestHistoryCleanup.owner': 1 } });
+	}
+
+	async removeExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<void> {
+		await this.updateOne(
+			{ _id, '__guestHistoryCleanup.active': true },
+			{ $pull: { '__guestHistoryCleanup.leases': { expiresAt: { $lte: now } } } },
+		);
+	}
+
+	async hasGuestHistoryWriteLeasesById(_id: string): Promise<boolean> {
+		return Boolean(
+			await this.findOne(
+				{
+					_id,
+					'__guestHistoryCleanup.active': true,
+					'__guestHistoryCleanup.leases.0': { $exists: true },
+				},
+				{ projection: { _id: 1 } },
+			),
+		);
+	}
+
+	async finishGuestHistoryCleanupById(_id: string, ownerId: string): Promise<void> {
+		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { __guestHistoryCleanup: 1 } });
+	}
+
 	disableById(_id: string): Promise<UpdateResult> {
 		return this.updateOne(
 			{ _id },
 			{
 				$set: { disabled: true },
 				$unset: {
+					__guestHistoryCleanup: 1,
 					department: 1,
 					contactManager: 1,
 					token: 1,

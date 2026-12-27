@@ -23,6 +23,7 @@ import { hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged, notifyOnLivechatInquiryChanged, notifyOnLivechatInquiryChangedByToken } from '../notifyListener';
+import { waitForGuestHistoryWritesToFinish, withGuestHistoryCleanupLease } from './guestHistoryWriteLease';
 
 export async function saveGuest(
 	guestData: Pick<ILivechatVisitor, '_id' | 'name' | 'livechatData'> & { email?: string; phone?: string },
@@ -77,8 +78,11 @@ export async function saveGuest(
 }
 
 export async function removeGuest({ _id }: { _id: string }) {
-	await cleanGuestHistory(_id);
-	return LivechatVisitors.disableById(_id);
+	return withGuestHistoryCleanupLease(_id, async () => {
+		await waitForGuestHistoryWritesToFinish(_id);
+		await cleanGuestHistory(_id);
+		return LivechatVisitors.disableById(_id);
+	});
 }
 
 export async function removeContactsByVisitorId({ _id }: { _id: string }) {
@@ -126,10 +130,10 @@ async function cleanGuestHistory(_id: string) {
 		throwCleanupErrors(cleanupErrors, 'error-cleaning-guest-history');
 	}
 
-	await LivechatRooms.removeByVisitorId(_id);
 	if (roomIds.length) {
 		await removeRemainingRoomUploads(roomIds);
 	}
+	await LivechatRooms.removeByVisitorId(_id);
 
 	const livechatInquiries = await LivechatInquiry.findByVisitorIds([_id]).toArray();
 	await LivechatInquiry.removeByIds(livechatInquiries.map(({ _id }) => _id));

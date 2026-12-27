@@ -372,7 +372,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	removeRoomByUserId(userId: string, rid: string): Promise<UpdateResult>;
 	addRoomByUserId(userId: string, rid: string): Promise<UpdateResult>;
 	addRoomByUserIds(uids: string[], rid: string): Promise<UpdateResult | Document>;
-	removeRoomByRoomIds(rids: string[]): Promise<UpdateResult | Document>;
+	removeRoomByRoomIds(rids: string[], options?: UpdateOptions): Promise<UpdateResult | Document>;
 	addRoomRolePriorityByUserId(userId: string, rid: string, rolePriority: number): Promise<UpdateResult>;
 	assignRoomRolePrioritiesByUserIdPriorityMap(rolePrioritiesMap: Record<string, number>, rid: string): Promise<number>;
 	getLoginTokensByUserId(userId: string): FindCursor<ILoginToken>;

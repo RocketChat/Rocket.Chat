@@ -7,8 +7,6 @@ import { expect } from 'chai';
 import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
-import { createFakeMessageWithAttachment } from '../../../../../tests/mocks/data';
-
 const fakeStorageModel = { findOneById: sinon.stub(), deleteFile: sinon.stub() };
 const settingsStub = { watch: sinon.stub(), get: sinon.stub() };
 const settingsGetMap = new Map();
@@ -28,12 +26,30 @@ const systemLoggerStub = {
 const roomCoordinatorStub = {
 	getRoomDirectives: sinon.stub(),
 };
+const withGuestHistoryWriteLeaseStub = sinon.stub();
+
+const createFakeMessageWithAttachment = (overrides: Record<string, unknown> = {}) => ({
+	_id: 'message-id',
+	rid: 'room-id',
+	files: [{ _id: 'file-id', name: 'file', size: 100, type: 'text/plain' }],
+	attachments: [],
+	...overrides,
+});
 
 const { FileUpload, FileUploadClass } = proxyquire.noCallThru().load('./FileUpload', {
+	'@rocket.chat/core-typings': { isE2EEUpload: sinon.stub().returns(false) },
+	'@rocket.chat/core-services': { ClientSafeError: class ClientSafeError extends Error {} },
+	'@rocket.chat/apps': { Apps: {}, AppEvents: {} },
+	'@rocket.chat/apps-engine/definition/exceptions': { AppsEngineException: class AppsEngineException extends Error {} },
 	'@rocket.chat/models': {
 		Messages: messagesModelStub,
 		Users: usersModelStub,
 		Subscriptions: subscriptionsModelStub,
+		Uploads: {},
+		Avatars: {},
+		UserDataFiles: {},
+		Settings: {},
+		Rooms: {},
 	},
 	'meteor/check': sinon.stub(),
 	'meteor/meteor': sinon.stub(),
@@ -53,6 +69,7 @@ const { FileUpload, FileUploadClass } = proxyquire.noCallThru().load('./FileUplo
 		generateJWT: sinon.stub(),
 	},
 	'../../../utils/restrictions': sinon.stub(),
+	'../../../omnichannel/guestHistoryWriteLease': { withGuestHistoryWriteLease: withGuestHistoryWriteLeaseStub },
 	'../../../../api/lib/MultipartUploadHandler': sinon.stub(),
 	'@rocket.chat/account-utils': { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
 });
@@ -73,6 +90,8 @@ describe('FileUpload', () => {
 		validateAndDecodeJWTStub.reset();
 		systemLoggerStub.error.reset();
 		roomCoordinatorStub.getRoomDirectives.reset();
+		withGuestHistoryWriteLeaseStub.reset();
+		withGuestHistoryWriteLeaseStub.callsFake(async (_token, operation) => operation());
 		settingsGetMap.clear();
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 	});
@@ -82,6 +101,34 @@ describe('FileUpload', () => {
 
 		expect(messagesModelStub.find.called).to.be.false;
 		expect(fakeStorageModel.findOneById.called).to.be.false;
+	});
+
+	it('holds a visitor write lease through upload storage insertion', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		const validateFile = sinon.stub().callsFake(async (_details, contents) => contents);
+		const doInsert = sinon.stub().resolves({ _id: 'guest-upload', visitorToken: 'visitor-token' });
+		Object.assign(fileStore, { _validateFile: validateFile, _doInsert: doInsert });
+
+		const inserted = await fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'));
+
+		expect(inserted._id).to.equal('guest-upload');
+		expect(withGuestHistoryWriteLeaseStub.calledOnce).to.be.true;
+		expect(withGuestHistoryWriteLeaseStub.firstCall.args[0]).to.equal('visitor-token');
+		expect(validateFile.calledOnce).to.be.true;
+		expect(doInsert.calledOnce).to.be.true;
+	});
+
+	it('rejects a visitor upload before storage if guest cleanup already closed the gate', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		const validateFile = sinon.stub();
+		const doInsert = sinon.stub();
+		Object.assign(fileStore, { _validateFile: validateFile, _doInsert: doInsert });
+		withGuestHistoryWriteLeaseStub.rejects(new Error('invalid-token'));
+
+		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith('invalid-token');
+
+		expect(validateFile.notCalled).to.be.true;
+		expect(doInsert.notCalled).to.be.true;
 	});
 
 	it('should not remove any file if an empty room id is provided', async () => {

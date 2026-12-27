@@ -21,6 +21,7 @@ import { callbacks } from '../../../lib/callbacks';
 import { closeRoom } from '../../../lib/omnichannel/closeRoom';
 import { setCustomFields } from '../../../lib/omnichannel/custom-fields';
 import { getRoomMessages } from '../../../lib/omnichannel/getRoomMessages';
+import { withGuestHistoryWriteLease } from '../../../lib/omnichannel/guestHistoryWriteLease';
 import type { ILivechatMessage } from '../../../lib/omnichannel/localTypes';
 import { updateMessage, sendMessage } from '../../../lib/omnichannel/messages';
 import { resolveVisitor } from '../../../lib/omnichannel/resolveVisitor';
@@ -116,24 +117,26 @@ export class AppLivechatBridge extends LivechatBridge {
 			agentRoom = { agentId: user._id, username: user.username };
 		}
 
-		const room = await createRoom({
-			visitor: this.orch.getConverters()?.get('visitors').convertAppVisitor(visitor),
-			roomInfo: {
-				source: {
-					type: OmnichannelSourceType.APP,
-					id: appId,
-					alias: this.orch.getManager()?.getOneById(appId)?.getName(),
-					...(source?.type === 'app' && {
-						sidebarIcon: source.sidebarIcon,
-						defaultIcon: source.defaultIcon,
-						label: source.label,
-						destination: source.destination,
-					}),
+		const room = await withGuestHistoryWriteLease(visitor.token, async () =>
+			createRoom({
+				visitor: this.orch.getConverters()?.get('visitors').convertAppVisitor(visitor),
+				roomInfo: {
+					source: {
+						type: OmnichannelSourceType.APP,
+						id: appId,
+						alias: this.orch.getManager()?.getOneById(appId)?.getName(),
+						...(source?.type === 'app' && {
+							sidebarIcon: source.sidebarIcon,
+							defaultIcon: source.defaultIcon,
+							label: source.label,
+							destination: source.destination,
+						}),
+					},
 				},
-			},
-			agent: agentRoom,
-			extraData: customFields && { customFields },
-		});
+				agent: agentRoom,
+				extraData: customFields && { customFields },
+			}),
+		);
 
 		// #TODO: #AppsEngineTypes - Remove explicit types and typecasts once the apps-engine definition/implementation mismatch is fixed.
 		return this.orch.getConverters()?.get('rooms').convertRoom(room) as Promise<ILivechatRoom>;

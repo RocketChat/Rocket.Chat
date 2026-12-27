@@ -35,6 +35,7 @@ import type { Store, StoreOptions } from '../../../../ufs/ufs-store';
 import { canAccessRoomAsync, canAccessRoomIdAsync } from '../../../authorization/canAccessRoom';
 import { i18n } from '../../../i18n';
 import { SystemLogger } from '../../../logger/system';
+import { withGuestHistoryWriteLease } from '../../../omnichannel/guestHistoryWriteLease';
 import { roomCoordinator } from '../../../rooms/roomCoordinator';
 import { getURL } from '../../../utils/getURL';
 import { validateAndDecodeJWT, generateJWT } from '../../../utils/lib/JWTHelper';
@@ -960,11 +961,15 @@ export class FileUploadClass {
 	}
 
 	async insert(
-		fileData: Omit<OptionalId<IUpload>, '_updatedAt'>,
+		fileData: Omit<OptionalId<IUpload>, '_updatedAt'> & { visitorToken?: string },
 		streamOrBuffer: stream.Readable | Buffer | string,
 		options?: { session?: ClientSession },
 	): Promise<IUpload> {
-		streamOrBuffer = await this._validateFile(fileData, streamOrBuffer);
-		return this._doInsert(fileData, streamOrBuffer, options);
+		const insert = async () => {
+			streamOrBuffer = await this._validateFile(fileData, streamOrBuffer);
+			return this._doInsert(fileData, streamOrBuffer, options);
+		};
+
+		return fileData.visitorToken ? withGuestHistoryWriteLease(fileData.visitorToken, insert) : insert();
 	}
 }

@@ -26,6 +26,8 @@ import type {
 import { Rooms, Users } from '../index';
 import { BaseRaw } from './BaseRaw';
 
+const REMOVE_BY_ROOM_IDS_CONCURRENCY = 5;
+
 export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscriptionsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ISubscription>>) {
 		super(db, 'subscription', trash);
@@ -1842,12 +1844,58 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.findOneAndDelete(query);
 	}
 
-	async removeByRoomIds(rids: string[], options?: { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult> {
-		const result = await this.deleteMany({ rid: { $in: rids } }, options);
+	async removeByRoomIds(rids: string[], options?: DeleteOptions & { onTrash?: (doc: ISubscription) => void }): Promise<DeleteResult> {
+		const roomIds = [...new Set(rids)];
+		if (!roomIds.length) {
+			return { acknowledged: true, deletedCount: 0 };
+		}
 
-		await Users.removeRoomByRoomIds(rids);
+		const completedRoomIds = new Set<string>();
+		const results: DeleteResult[] = [];
+		const errors: unknown[] = [];
+		let nextRoomIndex = 0;
+		const workerCount = options?.session ? 1 : Math.min(roomIds.length, REMOVE_BY_ROOM_IDS_CONCURRENCY);
 
-		return result;
+		await Promise.all(
+			Array.from({ length: workerCount }, async () => {
+				while (nextRoomIndex < roomIds.length) {
+					const roomId = roomIds[nextRoomIndex++];
+					try {
+						const result = await this.deleteMany({ rid: roomId }, options);
+						results.push(result);
+						completedRoomIds.add(roomId);
+						if (result.deletedCount) {
+							await Rooms.incUsersCountByIds([roomId], -result.deletedCount, { session: options?.session });
+						}
+					} catch (error) {
+						errors.push(error);
+						if (options?.session) {
+							return;
+						}
+					}
+				}
+			}),
+		);
+
+		if (completedRoomIds.size) {
+			try {
+				await Users.removeRoomByRoomIds([...completedRoomIds], { session: options?.session });
+			} catch (error) {
+				errors.push(error);
+			}
+		}
+
+		if (errors.length === 1) {
+			throw errors[0];
+		}
+		if (errors.length > 1) {
+			throw new AggregateError(errors, 'Failed to remove subscriptions from one or more rooms');
+		}
+
+		return {
+			acknowledged: results.every(({ acknowledged }) => acknowledged),
+			deletedCount: results.reduce((count, { deletedCount }) => count + deletedCount, 0),
+		};
 	}
 
 	// //////////////////////////////////////////////////////////////////

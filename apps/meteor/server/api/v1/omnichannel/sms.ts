@@ -18,6 +18,7 @@ import { API } from '../..';
 import { setCustomField } from './lib/customFields';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { FileUpload } from '../../../lib/media/file-upload';
+import { withGuestHistoryWriteLease } from '../../../lib/omnichannel/guestHistoryWriteLease';
 import type { ILivechatMessage } from '../../../lib/omnichannel/localTypes';
 import { sendMessage } from '../../../lib/omnichannel/messages';
 import { createRoom } from '../../../lib/omnichannel/rooms';
@@ -135,12 +136,15 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 		};
 
 		const { token } = visitor;
-		const room =
-			(await LivechatRooms.findOneOpenByVisitorTokenAndDepartmentIdAndSource(token, targetDepartment, OmnichannelSourceType.SMS)) ??
-			(await createRoom({
-				visitor,
-				roomInfo,
-			}));
+		const room = await withGuestHistoryWriteLease(
+			token,
+			async () =>
+				(await LivechatRooms.findOneOpenByVisitorTokenAndDepartmentIdAndSource(token, targetDepartment, OmnichannelSourceType.SMS)) ??
+				createRoom({
+					visitor,
+					roomInfo,
+				}),
+		);
 		const location = normalizeLocationSharing(sms);
 		const rid = room?._id;
 

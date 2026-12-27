@@ -9,6 +9,7 @@ const getStore = sinon.stub().returns({ deleteById: removeUpload });
 const getVisitorByToken = sinon.stub();
 const findOneOpenByRoomIdAndVisitorToken = sinon.stub();
 const sendMessageLivechat = sinon.stub();
+const withGuestHistoryWriteLease = sinon.stub();
 
 const { sendFileLivechatMessage } = proxyquire.noCallThru().load('./sendFileLivechatMessage.ts', {
 	'@rocket.chat/models': {
@@ -18,6 +19,7 @@ const { sendFileLivechatMessage } = proxyquire.noCallThru().load('./sendFileLive
 	'@rocket.chat/random': { Random: { id: sinon.stub().returns('message-one') } },
 	'meteor/check': { Match: { Optional: (value: unknown) => value }, check: sinon.stub() },
 	'./sendMessageLivechat': { sendMessageLivechat },
+	'../../lib/omnichannel/guestHistoryWriteLease': { withGuestHistoryWriteLease },
 	'../../lib/media/file-upload': {
 		FileUpload: {
 			getStore,
@@ -37,6 +39,8 @@ describe('sendFileLivechatMessage', () => {
 		getVisitorByToken.reset();
 		findOneOpenByRoomIdAndVisitorToken.reset();
 		sendMessageLivechat.reset();
+		withGuestHistoryWriteLease.reset();
+		withGuestHistoryWriteLease.callsFake(async (_token, operation) => operation());
 		getVisitorByToken.resolves({ _id: 'visitor-one', token: 'visitor-token' });
 		findOneOpenByRoomIdAndVisitorToken.resolves({ _id: 'room-one' });
 		sendMessageLivechat.resolves(true);
@@ -47,6 +51,7 @@ describe('sendFileLivechatMessage', () => {
 
 		expect(findOneOpenByRoomIdAndVisitorToken.calledOnceWithExactly('room-one', 'visitor-token')).to.be.true;
 		expect(sendMessageLivechat.calledOnce).to.be.true;
+		expect(sendMessageLivechat.firstCall.args[0].guestHistoryWriteLeaseHeld).to.be.true;
 		expect(sendMessageLivechat.firstCall.args[0].message.file._id).to.equal('upload-one');
 		expect(removeUpload.notCalled).to.be.true;
 	});
@@ -57,6 +62,16 @@ describe('sendFileLivechatMessage', () => {
 		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.false;
 
 		expect(removeUpload.calledOnceWithExactly('upload-one')).to.be.true;
+		expect(sendMessageLivechat.notCalled).to.be.true;
+	});
+
+	it('deletes an upload stored before cleanup rejected its message lease', async () => {
+		withGuestHistoryWriteLease.rejects(new Error('invalid-token'));
+
+		await expect(sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.rejectedWith('invalid-token');
+
+		expect(removeUpload.calledOnceWithExactly('upload-one')).to.be.true;
+		expect(getVisitorByToken.notCalled).to.be.true;
 		expect(sendMessageLivechat.notCalled).to.be.true;
 	});
 

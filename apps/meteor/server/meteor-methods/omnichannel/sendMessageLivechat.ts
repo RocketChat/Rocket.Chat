@@ -15,11 +15,13 @@ interface ILivechatMessageAgent {
 interface ISendMessageLivechat {
 	message: ILivechatMessage;
 	agent?: ILivechatMessageAgent;
+	guestHistoryWriteLeaseHeld?: boolean;
 }
 
 export const sendMessageLivechat = async ({
 	message: { token, _id, rid, msg, file, files, attachments },
 	agent,
+	guestHistoryWriteLeaseHeld = false,
 }: ISendMessageLivechat): Promise<boolean> => {
 	check(token, String);
 	check(rid, String);
@@ -52,5 +54,6 @@ export const sendMessageLivechat = async ({
 				type: OmnichannelSourceType.API,
 			},
 		},
+		guestHistoryWriteLeaseHeld,
 	});
 };

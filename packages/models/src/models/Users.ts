@@ -1881,7 +1881,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
-	removeRoomByRoomIds(rids: IRoom['_id'][]) {
+	removeRoomByRoomIds(rids: IRoom['_id'][], options?: UpdateOptions) {
 		return this.updateMany(
 			{
 				__rooms: { $in: rids },
@@ -1896,6 +1896,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 					{} as Record<string, ''>,
 				),
 			},
+			options,
 		);
 	}
 

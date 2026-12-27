@@ -350,7 +350,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	removeByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null>;
 	removeInvitedByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null>;
 
-	removeByRoomIds(rids: string[], options?: { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult>;
+	removeByRoomIds(rids: string[], options?: DeleteOptions & { onTrash?: (doc: ISubscription) => void }): Promise<DeleteResult>;
 
 	addUnreadThreadByRoomIdAndUserIds(
 		rid: string,
