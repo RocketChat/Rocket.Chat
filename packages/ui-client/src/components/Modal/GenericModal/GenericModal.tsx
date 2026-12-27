@@ -119,6 +119,11 @@ const GenericModal = ({
 		void onCancel?.();
 	});
 
+	const handleSubmit = useStableCallback((...args: Parameters<NonNullable<GenericModalProps['onSubmit']>>) => {
+		dismissedRef.current = false;
+		return onSubmit?.(...args);
+	});
+
 	const handleCloseButtonClick = useStableCallback(() => {
 		dismissedRef.current = true;
 		void onClose?.();
@@ -140,7 +145,7 @@ const GenericModal = ({
 	}, [handleDismiss]);
 
 	return (
-		<Modal aria-labelledby={`${genericModalId}-title`} onSubmit={onSubmit} {...props}>
+		<Modal aria-labelledby={`${genericModalId}-title`} onSubmit={onSubmit && handleSubmit} {...props}>
 			<ModalHeader>
 				{renderIcon(icon, variant)}
 				<ModalHeaderText>

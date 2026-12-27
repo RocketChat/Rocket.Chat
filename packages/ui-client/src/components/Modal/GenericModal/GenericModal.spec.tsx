@@ -88,6 +88,27 @@ describe('callbacks', () => {
 		expect(handleClose).not.toHaveBeenCalled();
 	});
 
+	it('should NOT call onClose callback when submitted', async () => {
+		const handleSubmit = jest.fn((event: { preventDefault: () => void }) => event.preventDefault());
+		const handleClose = jest.fn();
+
+		const { setModal } = renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onClose={handleClose} />);
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(handleSubmit).toHaveBeenCalled();
+
+		act(() => {
+			setModal(null);
+		});
+
+		expect(screen.queryByRole('heading', { name: 'Modal' })).not.toBeInTheDocument();
+
+		expect(handleClose).not.toHaveBeenCalled();
+	});
+
 	it('should NOT call onClose callback when cancelled', async () => {
 		const handleCancel = jest.fn();
 		const handleClose = jest.fn();
