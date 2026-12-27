@@ -15,9 +15,7 @@ import { AgentOverviewData } from './AgentData';
 import { ChartData } from './ChartData';
 import { serviceLogger } from './logger';
 import { OverviewData } from './OverviewData';
-import { dayIterator } from './utils';
-
-const HOURS_IN_DAY = 24;
+import { dayIterator, getDayRange } from './utils';
 
 // TODO: move EE analytics to this service & remove callback usage
 export class OmnichannelAnalyticsService extends ServiceClassInternal implements IOmnichannelAnalyticsService {
@@ -78,14 +76,8 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 		}
 
 		const timezone = getTimezone({ utcOffset });
-		const from = moment
-			.tz(fDate || '', 'YYYY-MM-DD', timezone)
-			.startOf('day')
-			.utc();
-		const to = moment
-			.tz(tDate || '', 'YYYY-MM-DD', timezone)
-			.endOf('day')
-			.utc();
+		const from = moment.tz(fDate || '', 'YYYY-MM-DD', timezone).startOf('day');
+		const to = moment.tz(tDate || '', 'YYYY-MM-DD', timezone).endOf('day');
 		const isSameDay = from.diff(to, 'days') === 0;
 
 		if (!moment(from).isValid() || !moment(to).isValid()) {
@@ -106,29 +98,26 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 		const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: executedBy });
 		if (isSameDay) {
 			// data for single day
-			const m = moment(from);
-			for (const currentHour of Array.from({ length: HOURS_IN_DAY }, (_, i) => i)) {
-				const hour = parseInt(m.add(currentHour ? 1 : 0, 'hour').format('H'));
-				const label = {
-					from: moment.utc().set({ hour }).tz(timezone).format('hA'),
-					to: moment.utc().set({ hour }).endOf('hour').tz(timezone).format('hA'),
-				};
-				data.dataLabels.push(`${label.from}-${label.to}`);
+			const { start, end } = getDayRange(from, timezone);
+			for (const hour = start.clone(); hour.isBefore(end); hour.add(1, 'hour')) {
+				const nextHour = hour.clone().add(1, 'hour');
+				data.dataLabels.push(`${hour.format('hA')}-${nextHour.format('hA')}`);
 
 				const date = {
-					gte: m.toDate(),
-					lte: moment(m).endOf('hour').toDate(),
+					gte: hour.toDate(),
+					lte: moment.min(nextHour.subtract(1, 'millisecond'), end).toDate(),
 				};
 
 				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
 			}
 		} else {
-			for await (const m of dayIterator(from, to)) {
-				data.dataLabels.push(m.format('M/D'));
+			for await (const day of dayIterator(moment.utc(from.format('YYYY-MM-DD')), moment.utc(to.format('YYYY-MM-DD')))) {
+				data.dataLabels.push(day.format('M/D'));
 
+				const { start, end } = getDayRange(day, timezone);
 				const date = {
-					gte: m.toDate(),
-					lte: moment(m).endOf('day').toDate(),
+					gte: start.toDate(),
+					lte: end.toDate(),
 				};
 
 				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
