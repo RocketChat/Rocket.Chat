@@ -89,7 +89,7 @@ const AccountProfilePage = () => {
 				dispatchToastMessage({ type: 'success', message: t('User_has_been_deleted') });
 				setModal(null);
 			} catch (error: any) {
-				if (error.error === 'user-last-owner') {
+				if (error.errorType === 'user-last-owner') {
 					const { shouldChangeOwner, shouldBeRemoved } = error.details;
 					return handleConfirmOwnerChange(passwordOrUsername, shouldChangeOwner, shouldBeRemoved);
 				}
