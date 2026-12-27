@@ -78,11 +78,13 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 			mutateQueryData((items) => {
 				const index = items.findIndex((i) => i._id === message._id);
 				if (index !== -1) {
+					const previous = items[index];
 					items[index] = message as T;
+					if (doCompare(previous, items[index]) === 0) return;
 				} else {
 					items.push(message as T);
-					items.sort(doCompare);
 				}
+				items.sort(doCompare);
 			});
 		});
 
