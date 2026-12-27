@@ -76,7 +76,7 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 		try {
 			await handleSave({ users });
 		} catch (error: any) {
-			if (error.error === 'error-user-is-banned') {
+			if (error.errorType === 'error-user-is-banned') {
 				const { bannedUsers } = await getBannedUsers({ roomId: rid });
 				const bannedSet = new Set(bannedUsers.map((u) => u.username));
 				const usersToUnban = users.filter((username) => bannedSet.has(username));
