@@ -33,4 +33,16 @@ describe('findChannelsWithNumberOfMessages', () => {
 		expect({ start, end }).to.deep.equal({ start: 20261023, end: 20261029 });
 		expect({ startOfLastWeek, endOfLastWeek }).to.deep.equal({ startOfLastWeek: 20261016, endOfLastWeek: 20261022 });
 	});
+
+	it('counts calendar days when the period starts later in the day than it ends', async () => {
+		await findChannelsWithNumberOfMessages({
+			start: new Date(2026, 9, 23, 12, 0, 0, 0),
+			end: new Date(2026, 9, 29, 0, 0, 0, 0),
+			options: {},
+		});
+
+		const { startOfLastWeek, endOfLastWeek } = findRoomsByTypesWithNumberOfMessagesBetweenDateMock.firstCall.args[0];
+
+		expect({ startOfLastWeek, endOfLastWeek }).to.deep.equal({ startOfLastWeek: 20261016, endOfLastWeek: 20261022 });
+	});
 });
