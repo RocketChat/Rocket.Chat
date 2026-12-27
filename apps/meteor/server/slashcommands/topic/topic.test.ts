@@ -27,6 +27,16 @@ describe('/topic', () => {
 		});
 	});
 
+	[
+		{ params: ' New topic ', expected: 'New topic' },
+		{ params: ' ', expected: '' },
+	].forEach(({ params, expected }) => {
+		it(`saves ${JSON.stringify(params)} as ${JSON.stringify(expected)}`, async () => {
+			await slashCommand.runCommand('topic', { params });
+			sinon.assert.calledOnceWithExactly(saveRoomSettings, 'actor', 'current-room', 'roomTopic', expected);
+		});
+	});
+
 	it('does not save when the actor lacks edit-room permission', async () => {
 		hasPermission.resolves(false);
 		await slashCommand.runCommand('topic', { params: 'Forbidden' });
