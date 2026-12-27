@@ -157,6 +157,20 @@ describe('[OC] BusinessHourManager', () => {
 			expect(loggerStub.called).to.be.true;
 		});
 
+		it('should re-evaluate the open business hours when a scheduled run corrects the hours', async () => {
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(onStart.called).to.be.true;
+		});
+
+		it('should NOT re-evaluate the open business hours when a scheduled run changes nothing', async () => {
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(false);
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(onStart.called).to.be.false;
+		});
+
 		it('should remove the cron job for the DST verifier when the manager stops', async () => {
 			sinon.stub(manager, 'removeCronJobs');
 			sinon.stub(manager, 'clearCronJobsCache');
@@ -182,7 +196,7 @@ describe('[OC] BusinessHourManager', () => {
 		it('should NOT save business hours when there is no active business hours', async () => {
 			sinon.stub(manager, 'getBusinessHourType').returns({ saveBusinessHour: saveBusinessHourStub });
 			findActiveBusinessHoursStub.resolves([]);
-			await manager.startDaylightSavingTimeVerifier();
+			expect(await manager.startDaylightSavingTimeVerifier()).to.be.false;
 			expect(saveBusinessHourStub.called).to.be.false;
 		});
 
@@ -201,7 +215,7 @@ describe('[OC] BusinessHourManager', () => {
 			findActiveBusinessHoursStub.resolves([
 				{ timezone: { name: 'timezoneName' }, workHours: [{ start: { time: 'startTime' }, finish: { time: 'finishTime' } }] },
 			]);
-			await manager.startDaylightSavingTimeVerifier();
+			expect(await manager.startDaylightSavingTimeVerifier()).to.be.true;
 			expect(
 				saveBusinessHourStub.calledWith({
 					timezone: { name: 'timezoneName' },

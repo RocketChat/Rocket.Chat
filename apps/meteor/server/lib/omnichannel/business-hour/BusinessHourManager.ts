@@ -272,16 +272,23 @@ export class BusinessHourManager {
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {
-		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_HOUR_EXPRESSION, this.startDaylightSavingTimeVerifier.bind(this));
+		await this.cronJobs.add(CRON_DAYLIGHT_JOB_NAME, CRON_EVERY_HOUR_EXPRESSION, this.verifyDaylightSavingTimeOnSchedule.bind(this));
 	}
 
-	async startDaylightSavingTimeVerifier(): Promise<void> {
+	async verifyDaylightSavingTimeOnSchedule(): Promise<void> {
+		// A corrected opening or closing can fall at a time that has already passed today.
+		if (await this.startDaylightSavingTimeVerifier()) {
+			await this.behavior.onStartBusinessHours();
+		}
+	}
+
+	async startDaylightSavingTimeVerifier(): Promise<boolean> {
 		const activeBusinessHours = await LivechatBusinessHours.findActiveBusinessHours();
 		const timezonesNeedingAdjustment = activeBusinessHours.filter(
 			({ timezone }) => timezone && this.hasDaylightSavingTimeChanged(timezone),
 		);
 		if (timezonesNeedingAdjustment.length === 0) {
-			return;
+			return false;
 		}
 		const result = await Promise.allSettled(
 			timezonesNeedingAdjustment.flatMap((businessHour) => {
@@ -310,5 +317,6 @@ export class BusinessHourManager {
 		}
 
 		await this.createCronJobsForWorkHours();
+		return true;
 	}
 }
