@@ -277,8 +277,18 @@ export class BusinessHourManager {
 
 	async verifyDaylightSavingTimeOnSchedule(): Promise<void> {
 		// A corrected opening or closing can fall at a time that has already passed today.
-		if (await this.startDaylightSavingTimeVerifier()) {
-			await this.behavior.onStartBusinessHours();
+		if (!(await this.startDaylightSavingTimeVerifier())) {
+			return;
+		}
+		await this.behavior.onStartBusinessHours();
+
+		// The recreated close job for this minute first runs next week, and the window is open through its finish minute.
+		const now = moment();
+		const day = now.format('dddd');
+		const hour = now.format('HH:mm');
+		const [workHours] = await this.behavior.findHoursToCreateJobs();
+		if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
+			await this.closeWorkHoursCallback(day, hour);
 		}
 	}
 

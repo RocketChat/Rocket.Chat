@@ -9,7 +9,7 @@ const formatStub = sinon.stub().returns('00:00');
 const isSameStub = sinon.stub().returns(true);
 const isDSTStub = sinon.stub().returns(true);
 
-const momentStub = sinon.stub().returns({
+const defaultMoment = {
 	utc: () => ({
 		tz: () => ({
 			format: formatStub,
@@ -17,7 +17,10 @@ const momentStub = sinon.stub().returns({
 			isDST: isDSTStub,
 		}),
 	}),
-});
+};
+const momentStub = sinon.stub().returns(defaultMoment);
+// Makes moment() report the given server-local day and time.
+const atLocalTime = (day: string, hour: string) => momentStub.returns({ format: (pattern: string) => (pattern === 'dddd' ? day : hour) });
 
 const findActiveBusinessHoursStub = sinon.stub().returns([]);
 const LivechatBusinessHoursStub = {
@@ -100,6 +103,8 @@ describe('[OC] BusinessHourManager', () => {
 			manager.registerBusinessHourBehavior({
 				onStartBusinessHours: () => {},
 				onDisableBusinessHours: () => {},
+				findHoursToCreateJobs: () => {},
+				closeBusinessHoursByDayAndHour: () => {},
 			});
 		});
 
@@ -107,6 +112,7 @@ describe('[OC] BusinessHourManager', () => {
 			sinon.restore();
 			loggerStub.resetHistory();
 			saveBusinessHourStub.reset();
+			momentStub.returns(defaultMoment);
 		});
 
 		it('should call the verifier when the manager starts', async () => {
@@ -169,10 +175,43 @@ describe('[OC] BusinessHourManager', () => {
 		});
 
 		it('should re-evaluate the open business hours when a scheduled run corrects the hours', async () => {
+			atLocalTime('Sunday', '07:00');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
 			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([]);
 			await manager.verifyDaylightSavingTimeOnSchedule();
 			expect(onStart.called).to.be.true;
+		});
+
+		it('should close the business hours whose corrected close falls in the current minute', async () => {
+			atLocalTime('Sunday', '07:00');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon
+				.stub(manager.behavior, 'findHoursToCreateJobs')
+				.resolves([{ start: [], finish: [{ day: 'Sunday', times: ['03:00', '07:00'] }] }]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour').resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(close.calledOnceWithExactly('Sunday', '07:00')).to.be.true;
+			expect(onStart.calledBefore(close)).to.be.true;
+		});
+
+		it('should NOT close any business hours when no corrected close falls in the current minute', async () => {
+			atLocalTime('Sunday', '07:00');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
+			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([
+				{
+					start: [],
+					finish: [
+						{ day: 'Sunday', times: ['08:00'] },
+						{ day: 'Monday', times: ['07:00'] },
+					],
+				},
+			]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour').resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(close.called).to.be.false;
 		});
 
 		it('should NOT re-evaluate the open business hours when a scheduled run changes nothing', async () => {
