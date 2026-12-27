@@ -556,6 +556,12 @@ describe('NotificationsModule', () => {
 				await expect(canRead({ token: 'other-token' })).resolves.toBe(false);
 			});
 
+			it('denies access when a Livechat room has no visitor data', async () => {
+				roomsModel.findOneById.mockResolvedValue({ _id: 'room1', t: 'l' });
+
+				await expect(canRead({ token: 'visitor-token' })).resolves.toBe(false);
+			});
+
 			it('denies a visitor token on a room that is not a Livechat room', async () => {
 				roomsModel.findOneById.mockResolvedValue({ _id: 'room1', t: 'c', v: { token: 'visitor-token' } });
 

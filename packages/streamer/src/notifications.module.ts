@@ -209,7 +209,7 @@ export class NotificationsModule {
 
 			// typing from livechat widget
 			if (extraData?.token) {
-				return room.t === 'l' && room.v.token === extraData.token;
+				return room.t === 'l' && room.v?.token === extraData.token;
 			}
 
 			const user = await getCachedUserForPublication(this);
