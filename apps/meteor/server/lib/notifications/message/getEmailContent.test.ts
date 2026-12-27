@@ -3,9 +3,9 @@ import { describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-const loadEmail = (settingsValue: boolean) => {
+const loadEmail = (settingsValue: boolean, renderMessage: (message: any) => any = () => undefined) => {
 	mock.module('@rocket.chat/tools', { exports: { escapeHTML: (str: string) => str } });
-	mock.module('../../callbacks', { exports: { callbacks: { run: () => {} } } });
+	mock.module('../../callbacks', { exports: { callbacks: { run: (_name: string, msg: any) => renderMessage(msg) } } });
 	mock.module('../../i18n', { exports: { i18n: { t: (trans: string) => trans } } });
 	mock.module('../../rooms/roomCoordinator', {
 		exports: {
@@ -62,5 +62,27 @@ describe('getEmailContent', () => {
 			room,
 		});
 		expect(result).to.be.equal('User_sent_a_message_on_channel');
+	});
+
+	describe('tokens containing $ replacement patterns', () => {
+		const renderWithToken = (text: string) => (msg: any) => ({ ...msg, tokens: [{ token: '=!=TOKEN=!=', text }] });
+
+		[
+			['$$ in a code block', 'echo $$'],
+			['$& at the start of a token', '$&x'],
+			['KaTeX display math', '$$x^2$$'],
+		].forEach(([label, tokenText]) => {
+			it(`keeps ${label} as written`, async () => {
+				const { getEmailContent } = loadEmail(true, renderWithToken(tokenText));
+
+				const result = await getEmailContent({
+					message: { ...message, msg: 'before =!=TOKEN=!= after' },
+					user: undefined,
+					room,
+				});
+
+				expect(result).to.include(`before ${tokenText} after`);
+			});
+		});
 	});
 });
