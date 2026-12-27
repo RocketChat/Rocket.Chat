@@ -51,7 +51,10 @@ export const findWeeklyUsersRegisteredData = async ({
 }> => {
 	const daysBetweenDates = diffBetweenDaysInclusive(end, start);
 	const endOfLastWeek = moment(start).clone().subtract(1, 'days').toDate();
-	const startOfLastWeek = moment(endOfLastWeek).clone().subtract(daysBetweenDates, 'days').toDate();
+	const startOfLastWeek = moment(endOfLastWeek)
+		.clone()
+		.subtract(daysBetweenDates - 1, 'days')
+		.toDate();
 	const today = convertDateToInt(end);
 	const yesterday = convertDateToInt(moment(end).clone().subtract(1, 'days').toDate());
 	const currentPeriodUsers = await Analytics.getTotalOfRegisteredUsersByDate({

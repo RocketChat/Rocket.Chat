@@ -74,7 +74,10 @@ export const findWeeklyMessagesSentData = async ({
 }> => {
 	const daysBetweenDates = diffBetweenDaysInclusive(end, start);
 	const endOfLastWeek = moment(start).clone().subtract(1, 'days').toDate();
-	const startOfLastWeek = moment(endOfLastWeek).clone().subtract(daysBetweenDates, 'days').toDate();
+	const startOfLastWeek = moment(endOfLastWeek)
+		.clone()
+		.subtract(daysBetweenDates - 1, 'days')
+		.toDate();
 	const today = convertDateToInt(end);
 	const yesterday = convertDateToInt(moment(end).clone().subtract(1, 'days').toDate());
 	const currentPeriodMessages = await Analytics.getMessagesSentTotalByDate({
