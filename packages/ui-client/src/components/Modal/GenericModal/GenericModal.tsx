@@ -119,9 +119,9 @@ const GenericModal = ({
 		void onCancel?.();
 	});
 
-	const handleSubmit = useStableCallback((...args: Parameters<NonNullable<GenericModalProps['onSubmit']>>) => {
+	const handleSubmit = useStableCallback(() => {
 		dismissedRef.current = false;
-		return onSubmit?.(...args);
+		onSubmit?.();
 	});
 
 	const handleCloseButtonClick = useStableCallback(() => {

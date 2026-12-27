@@ -89,7 +89,7 @@ describe('callbacks', () => {
 	});
 
 	it('should NOT call onClose callback when submitted', async () => {
-		const handleSubmit = jest.fn((event: { preventDefault: () => void }) => event.preventDefault());
+		const handleSubmit = jest.fn();
 		const handleClose = jest.fn();
 
 		const { setModal } = renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onClose={handleClose} />);
