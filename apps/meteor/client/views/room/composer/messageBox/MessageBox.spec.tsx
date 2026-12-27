@@ -216,6 +216,22 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('late draft');
 	});
 
+	it('should keep text typed on a previous visit while the draft was loading', async () => {
+		const user = userEvent.setup();
+		const { unmount } = renderPending();
+		await user.type(screen.getByRole('textbox', { name: 'Message #general' }), 'newer text');
+		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('newer text'));
+		unmount();
+
+		const view = renderPending();
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		expect(composer).toHaveValue('newer text');
+
+		arrive(view);
+
+		expect(composer).toHaveValue('newer text');
+	});
+
 	it('should not replace what the user typed', async () => {
 		const user = userEvent.setup();
 		const view = renderPending();

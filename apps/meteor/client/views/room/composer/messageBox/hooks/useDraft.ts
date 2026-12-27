@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { composerDraftStorage } from '../../../../../lib/composerDraftStorage';
 
-// While `draftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
+// While the room draft is loading, defer saves and only offer the arriving draft if there is no newer local text.
 export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threadExists = true, draftPending = false) => {
 	const storageKey = `messagebox_${rid}${tmid ? `-${tmid}` : ''}`;
 	const saveDraft = useEndpoint('POST', '/v1/rooms.saveDraft');
@@ -48,7 +48,7 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 		}
 
 		serverValueRef.current = serverDraft;
-		setLateDraft(serverDraft);
+		setLateDraft(draftRef.current ? undefined : serverDraft);
 	}, [draftPending, serverDraft]);
 
 	const persistLocal = useCallback(
