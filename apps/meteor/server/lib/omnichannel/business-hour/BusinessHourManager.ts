@@ -315,6 +315,10 @@ export class BusinessHourManager {
 				businessHourLogger.error({ msg: 'Failed to update business hours with new timezone', err: error });
 			});
 		}
+		// Nothing was corrected, so the caller must not re-evaluate open hours.
+		if (!result.some((r) => r.status === 'fulfilled')) {
+			return false;
+		}
 
 		await this.createCronJobsForWorkHours();
 		return true;

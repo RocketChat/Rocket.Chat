@@ -106,6 +106,7 @@ describe('[OC] BusinessHourManager', () => {
 		afterEach(() => {
 			sinon.restore();
 			loggerStub.resetHistory();
+			saveBusinessHourStub.reset();
 		});
 
 		it('should call the verifier when the manager starts', async () => {
@@ -140,10 +141,20 @@ describe('[OC] BusinessHourManager', () => {
 			sinon.stub(manager, 'createCronJobsForWorkHours');
 			sinon.stub(manager, 'setupCallbacks');
 			sinon.stub(manager, 'cleanupDisabledDepartmentReferences');
-			const verifier = sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves();
+			let finishVerifier!: (changed: boolean) => void;
+			const verifier = sinon.stub(manager, 'startDaylightSavingTimeVerifier').returns(
+				new Promise<boolean>((resolve) => {
+					finishVerifier = resolve;
+				}),
+			);
 			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
-			await manager.startManager();
-			expect(verifier.calledBefore(onStart)).to.be.true;
+			const started = manager.startManager();
+			await new Promise((resolve) => setImmediate(resolve));
+			expect(verifier.called).to.be.true;
+			expect(onStart.called).to.be.false;
+			finishVerifier(true);
+			await started;
+			expect(onStart.calledOnce).to.be.true;
 		});
 
 		it('should still open the business hours when the DST verifier fails on start', async () => {
@@ -236,9 +247,22 @@ describe('[OC] BusinessHourManager', () => {
 			]);
 			const error = new Error('update error');
 			saveBusinessHourStub.onSecondCall().rejects(error);
-			await manager.startDaylightSavingTimeVerifier();
+			expect(await manager.startDaylightSavingTimeVerifier()).to.be.true;
 			expect(loggerStub.calledWith(sinon.match({ msg: 'Failed to update business hours with new timezone' }))).to.be.true;
 			expect(manager.createCronJobsForWorkHours.called).to.be.true;
+		});
+
+		it('should return false and keep the cron jobs when every update fails', async () => {
+			sinon.stub(manager, 'getBusinessHourType').returns({ saveBusinessHour: saveBusinessHourStub });
+			sinon.stub(manager, 'createCronJobsForWorkHours');
+			sinon.stub(manager, 'hasDaylightSavingTimeChanged').returns(true);
+			findActiveBusinessHoursStub.resolves([
+				{ timezone: { name: 'timezoneName' }, workHours: [{ start: { time: 'startTime' }, finish: { time: 'finishTime' } }] },
+			]);
+			saveBusinessHourStub.rejects(new Error('update error'));
+			expect(await manager.startDaylightSavingTimeVerifier()).to.be.false;
+			expect(loggerStub.calledWith(sinon.match({ msg: 'Failed to update business hours with new timezone' }))).to.be.true;
+			expect(manager.createCronJobsForWorkHours.called).to.be.false;
 		});
 
 		it('should NOT throw any error even if the business hour has an invalid type', async () => {
