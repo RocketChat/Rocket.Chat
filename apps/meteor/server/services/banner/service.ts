@@ -174,9 +174,10 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 			return;
 		}
 
-		// dismissals first, so a failure in between never leaves dismissals of a deleted banner behind
+		// dismissals first, so a failure in between never leaves dismissals of a deleted banner behind; the banners
+		// are deleted by the condition that selected them, so one renewed in the meantime is kept
 		await BannersDismiss.removeByBannerIds(bannerIds);
-		await Banners.removeByIds(bannerIds);
+		await Banners.removeByCreatorExpiredBefore(createdBy, date);
 	}
 
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {

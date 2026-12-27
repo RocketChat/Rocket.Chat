@@ -1,7 +1,7 @@
 import type { IBanner, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import { BannerPlatform } from '@rocket.chat/core-typings';
 import type { IBannersModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { Collection, FindCursor, Db, IndexDescription, InsertOneResult, UpdateResult, Document } from 'mongodb';
+import type { Collection, FindCursor, Db, IndexDescription, InsertOneResult, UpdateResult, Document, DeleteResult } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -87,5 +87,9 @@ export class BannersRaw extends BaseRaw<IBanner> implements IBannersModel {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
 		return this.find<T, O>({ createdBy, expireAt: { $lt: date } }, options);
+	}
+
+	removeByCreatorExpiredBefore(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<DeleteResult> {
+		return this.deleteMany({ createdBy, expireAt: { $lt: date } });
 	}
 }

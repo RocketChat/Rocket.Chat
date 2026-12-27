@@ -1,5 +1,5 @@
 import type { BannerPlatform, IBanner, Optional } from '@rocket.chat/core-typings';
-import type { Document, FindCursor, UpdateResult, InsertOneResult } from 'mongodb';
+import type { DeleteResult, Document, FindCursor, UpdateResult, InsertOneResult } from 'mongodb';
 
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { IBaseModel } from './IBaseModel';
@@ -25,4 +25,6 @@ export interface IBannersModel extends IBaseModel<IBanner> {
 		date: Date,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+
+	removeByCreatorExpiredBefore(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<DeleteResult>;
 }
