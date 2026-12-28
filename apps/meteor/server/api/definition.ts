@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 
-import type { IUser, LicenseModule, RequiredField } from '@rocket.chat/core-typings';
+import type { IMethodConnection, IUser, LicenseModule, RequiredField } from '@rocket.chat/core-typings';
 import type { OpenAPIDocumentation } from '@rocket.chat/http-router';
 import type { Logger } from '@rocket.chat/logger';
 import type { Method, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
@@ -281,13 +281,7 @@ export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> 
 	requestIp?: string;
 	route: string;
 	response: Response;
-	readonly connection: {
-		token: string;
-		id: string;
-		close: () => void;
-		clientAddress: string;
-		httpHeaders: Record<string, string>;
-	};
+	readonly connection: IMethodConnection & { token: string };
 	readonly twoFactorChecked: boolean;
 } & (TOptions['authRequired'] extends true
 	? {

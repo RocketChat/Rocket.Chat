@@ -548,6 +548,84 @@ describe('[Login pipeline]', () => {
 			expect(response.status).to.equal(400);
 			expect(JSON.parse(response.body.message).error).to.have.property('error', 403);
 		});
+
+		it('sets the password and logs in over users.resetPassword with a valid reset token', async () => {
+			const user = await createCaseUser();
+			const resetToken = await seedResetToken(user, 'reset', new Date());
+			const newPassword = `${password}-new`;
+
+			const response = await request.post(api('users.resetPassword')).send({ token: resetToken, password: newPassword });
+
+			expect(response.status).to.equal(200);
+			expect(response.body).to.have.property('userId', user._id);
+			expect(await loginTokensOf(user._id)).to.deep.equal([hashToken(response.body.authToken)]);
+			await request.post(api('login')).send({ user: user.username, password: newPassword }).expect(200);
+			await request.post(api('users.resetPassword')).send({ token: resetToken, password }).expect(403);
+		});
+
+		it('logs in over users.resetPassword with a valid enroll token', async () => {
+			const user = await createCaseUser();
+			const enrollToken = await seedResetToken(user, 'enroll', new Date());
+
+			const response = await request.post(api('users.resetPassword')).send({ token: enrollToken, password: `${password}-new` });
+
+			expect(response.status).to.equal(200);
+			expect(response.body).to.have.property('userId', user._id);
+		});
+
+		it('refuses an unknown token over users.resetPassword and records a failed login', async () => {
+			const rowsBefore = await countFailedLoginRows();
+
+			const response = await request.post(api('users.resetPassword')).send({ token: randomBytes(16).toString('hex'), password });
+
+			expect(response.status).to.equal(403);
+			expect(response.body).to.have.property('error', 'Token expired');
+			expect((await countFailedLoginRows()) - rowsBefore).to.equal(1);
+		});
+
+		it('refuses an expired token over users.resetPassword and keeps the password', async () => {
+			const user = await createCaseUser();
+			const resetToken = await seedResetToken(user, 'reset', new Date(0));
+
+			await request
+				.post(api('users.resetPassword'))
+				.send({ token: resetToken, password: `${password}-new` })
+				.expect(403);
+			await releaseLockout(user.username);
+			await request.post(api('login')).send({ user: user.username, password: user.password }).expect(200);
+		});
+
+		it('refuses to log a deactivated user in over users.resetPassword', async () => {
+			const user = await createCaseUser({ active: false });
+			const resetToken = await seedResetToken(user, 'reset', new Date());
+
+			const response = await request.post(api('users.resetPassword')).send({ token: resetToken, password: `${password}-new` });
+
+			expect(response.status).to.equal(400);
+			expect(response.body).to.have.property('errorType', 'error-user-is-not-activated');
+			expect(await loginTokensOf(user._id)).to.be.empty;
+		});
+
+		it('rejects a password that does not meet the policy over users.resetPassword and keeps the token', async () => {
+			const user = await createCaseUser();
+			const resetToken = await seedResetToken(user, 'reset', new Date());
+			const policyEnabled = await getSettingValueById('Accounts_Password_Policy_Enabled');
+			await updateSetting('Accounts_Password_Policy_Enabled', true);
+
+			try {
+				await request.post(api('users.resetPassword')).send({ token: resetToken, password: 'short' }).expect(400);
+			} finally {
+				await updateSetting('Accounts_Password_Policy_Enabled', policyEnabled);
+			}
+			expect((await findUserInDb(user._id))?.services?.password).to.have.nested.property('reset.token', resetToken);
+		});
+
+		it('rejects a users.resetPassword call without a password', async () => {
+			const response = await request.post(api('users.resetPassword')).send({ token: randomBytes(16).toString('hex') });
+
+			expect(response.status).to.equal(400);
+			expect(response.body).to.have.property('errorType', 'error-invalid-params');
+		});
 	});
 
 	describe('verifyEmail', () => {
