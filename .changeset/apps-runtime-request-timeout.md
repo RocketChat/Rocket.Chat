@@ -3,4 +3,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Fixes app calls hanging forever when Rocket.Chat never answers a request the app made: the request now fails after the configured apps runtime timeout (`APPS_ENGINE_RUNTIME_TIMEOUT`, 30 seconds by default), and pending requests no longer pile up in the app's process
+Fixes app requests hanging indefinitely when the host does not respond. App-to-host requests use `APPS_ENGINE_RUNTIME_TIMEOUT` (30 seconds by default) unless `APPS_ENGINE_BRIDGE_TIMEOUT` is set to a positive integer in milliseconds within the Node.js timer range. Timing out stops the app from waiting but does not cancel work already running on the host.
