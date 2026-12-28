@@ -7,7 +7,7 @@ dropping the packages (step 7) remain.
 
 The server owns its HTTP server and serves DDP with `@rocket.chat/ddp-server`
 ([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` no longer receives requests: the root
-app answers the ones it does not route itself. Meteor's DDP code still runs the methods behind the DDP server
+app answers the ones it does not route itself. Of Meteor's DDP code, only `Meteor.onConnection` is still used
 ([features/http-server.md](../features/http-server.md), [features/ddp-sessions.md](../features/ddp-sessions.md)).
 The goal is a server where nothing reaches Meteor, so `webapp`, Meteor's `ddp-server` and the packages around them
 can be dropped.
@@ -37,14 +37,10 @@ manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 - **Readers of `Meteor.server.sessions`**, which is now always empty:
   - `server/startup/rateLimiter.js` sets `broadcastAuth` from it, so it is always false;
   - `MeteorService` closes Meteor sessions on `user.forceLogout`; `RealtimeService` already does it for the real ones.
-- **The method registry:** methods still registered with `Meteor.methods` run through the DDP server's fallback.
-  Move each to the DDP server or to REST, with its rate-limit rule.
+- **The method registry:** done. Methods run on the app's own registry (`server/lib/methods/invokeMethod.ts`).
 - **Accounts:** logins, logouts and the account methods run in `@rocket.chat/accounts`
-  ([features/login-pipeline.md](../features/login-pipeline.md)), but sessions are still announced to `Meteor.onConnection`,
-  and most account methods are still reached through Meteor's registry. Move the `Meteor.onConnection` consumers to the
-  session lifecycle and the methods to the DDP server, then drop the accounts packages.
-- **`server/lib/debug.js`** wraps `Meteor.methods` and `Meteor.publish` for logging and tracing; move that to the DDP
-  server's method dispatch.
+  ([features/login-pipeline.md](../features/login-pipeline.md)), and the accounts packages are gone. Sessions are still
+  announced to `Meteor.onConnection`: move its consumers to the session lifecycle.
 
 ### 5. Close the DDP differences
 

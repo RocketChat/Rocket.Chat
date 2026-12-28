@@ -24,7 +24,7 @@ created over REST.
 | Caller | Enters through |
 | --- | --- |
 | `POST /api/v1/login`, and `login`/`logout` on the DDP server | `loginMethod` and `logoutMethod`, directly |
-| `method.call`, `method.callAnon`, ddp-streamer's forwarded methods, and the other account methods on the DDP server | the Meteor method of that name, which `login/methods.ts` replaces with the package's |
+| `method.call`, `method.callAnon`, ddp-streamer's forwarded methods, and the other account methods on the DDP server | the method of that name, which `login/methods.ts` registers with `registerUntracedMethod`: its arguments carry credentials, so calls are not traced, timed or logged |
 
 account-service logs ddp-streamer sessions in on its own and is not part of this pipeline.
 

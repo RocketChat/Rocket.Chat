@@ -46,28 +46,30 @@ type MethodHandlers<TServerMethods extends ServerMethods> = {
 
 type MethodHandler = (this: MethodThis, ...args: any[]) => unknown;
 
+type UntracedMethodHandler = (context: MethodContext, params: unknown[]) => Promise<unknown>;
+
 const handlers = new Map<string, MethodHandler>();
+const untracedHandlers = new Map<string, UntracedMethodHandler>();
+
+const assertNotRegistered = (name: string): void => {
+	if (handlers.has(name) || untracedHandlers.has(name)) {
+		throw new Error(`A method named '${name}' is already defined`);
+	}
+};
 
 export const registerMethods = <TServerMethods extends ServerMethods>(methods: MethodHandlers<TServerMethods>): void => {
 	Object.entries(methods).forEach(([name, handler]) => {
-		if (handlers.has(name)) {
-			throw new Error(`A method named '${name}' is already defined`);
-		}
+		assertNotRegistered(name);
 		if (handler) {
 			handlers.set(name, handler as MethodHandler);
 		}
 	});
 };
 
-type UnregisteredMethodCall = (context: MethodContext, name: string, params: unknown[]) => Promise<unknown>;
-
-let callUnregisteredMethod: UnregisteredMethodCall = async (_context, name) => {
-	throw new ClientSafeError(404, `Method '${name}' not found`);
-};
-
-/** Sets who runs the methods nobody registered here: Meteor's, while its accounts packages remain. */
-export const setUnregisteredMethodCall = (call: UnregisteredMethodCall): void => {
-	callUnregisteredMethod = call;
+/** Registers a method whose arguments carry credentials, so its calls are neither traced, timed nor logged. */
+export const registerUntracedMethod = (name: string, handler: UntracedMethodHandler): void => {
+	assertNotRegistered(name);
+	untracedHandlers.set(name, handler);
 };
 
 const traceConnection = (name: string, { connection, userId }: MethodContext) => {
@@ -89,13 +91,18 @@ const traceConnection = (name: string, { connection, userId }: MethodContext) =>
 };
 
 /**
- * Runs a method as the caller in `context`, traced, timed and logged. Every method call, from a socket, REST or another
- * service, goes through here.
+ * Runs a method as the caller in `context`, traced, timed and logged unless it was registered as untraced. Every method
+ * call, from a socket, REST or another service, goes through here.
  */
-export const invokeMethod = (context: MethodContext, name: string, params: unknown[]): Promise<unknown> => {
+export const invokeMethod = async (context: MethodContext, name: string, params: unknown[]): Promise<unknown> => {
+	const untracedHandler = untracedHandlers.get(name);
+	if (untracedHandler) {
+		return untracedHandler(context, params);
+	}
+
 	const handler = handlers.get(name);
 	if (!handler) {
-		return callUnregisteredMethod(context, name, params);
+		throw new ClientSafeError(404, `Method '${name}' not found`);
 	}
 
 	const { userId, connection } = context;

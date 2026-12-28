@@ -12,36 +12,34 @@ import {
 	startTokenExpiry,
 	verifyEmailMethod,
 } from '@rocket.chat/accounts';
-import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
 
+import { registerUntracedMethod } from '../../methods/invokeMethod';
+import { connectionTokens } from '../../realtime/sessions';
 import { sendResetPasswordEmail } from '../accountEmails';
 import { expireLoginTokens } from '../expireLoginTokens';
 import { getLoginContext, onError } from './loginContext';
 
-type AccountMethod = (invocation: LoginInvocation, args: unknown[], context: LoginContext) => unknown;
+type AccountMethod = (invocation: LoginInvocation, args: unknown[], context: LoginContext) => Promise<unknown>;
 
-const installAccountMethod = (name: string, method: AccountMethod): void => {
-	if (!Meteor.server.method_handlers[name]) {
-		throw new Error(`There is no Meteor method named ${name} to replace`);
-	}
-	Meteor.server.method_handlers[name] = function (this: Meteor.MethodThisType, ...args: unknown[]) {
-		return method(this as LoginInvocation, args, getLoginContext());
-	};
-};
+const registerAccountMethod = (name: string, method: AccountMethod): void =>
+	registerUntracedMethod(name, async ({ userId, token, connection }, params) => {
+		if (connection) {
+			connectionTokens.seed(connection, token);
+		}
+		return method({ connection, userId: userId ?? null } as LoginInvocation, params, getLoginContext());
+	});
 
-installAccountMethod('login', (invocation, [options], context) => loginMethod(invocation, options, context));
-installAccountMethod('logout', (invocation, _args, context) => logoutMethod(invocation, context));
-installAccountMethod('resetPassword', resetPasswordMethod);
-installAccountMethod('verifyEmail', verifyEmailMethod);
-installAccountMethod('createUser', createUserMethod);
-installAccountMethod('changePassword', (invocation, [oldPassword, newPassword], context) =>
+registerAccountMethod('login', (invocation, [options], context) => loginMethod(invocation, options, context));
+registerAccountMethod('logout', (invocation, _args, context) => logoutMethod(invocation, context));
+registerAccountMethod('resetPassword', resetPasswordMethod);
+registerAccountMethod('verifyEmail', verifyEmailMethod);
+registerAccountMethod('createUser', createUserMethod);
+registerAccountMethod('changePassword', (invocation, [oldPassword, newPassword], context) =>
 	changePasswordMethod(invocation, oldPassword, newPassword, context),
 );
-installAccountMethod('forgotPassword', (_invocation, [options]) => forgotPasswordMethod(options, sendResetPasswordEmail));
-installAccountMethod('getNewToken', (invocation, _args, context) => getNewTokenMethod(invocation, context));
-installAccountMethod('removeOtherTokens', (invocation, _args, context) => removeOtherTokensMethod(invocation, context));
-installAccountMethod('logoutAllClients', (invocation, _args, context) => logoutAllClientsMethod(invocation, context));
+registerAccountMethod('forgotPassword', (_invocation, [options]) => forgotPasswordMethod(options, sendResetPasswordEmail));
+registerAccountMethod('getNewToken', (invocation, _args, context) => getNewTokenMethod(invocation, context));
+registerAccountMethod('removeOtherTokens', (invocation, _args, context) => removeOtherTokensMethod(invocation, context));
+registerAccountMethod('logoutAllClients', (invocation, _args, context) => logoutAllClientsMethod(invocation, context));
 
-clearInterval(Accounts.expireTokenInterval);
 startTokenExpiry(expireLoginTokens, onError);

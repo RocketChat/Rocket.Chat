@@ -33,7 +33,6 @@ import './lib/integrations/triggers';
 import './bridges/irc';
 import '../lib/MessageTypes';
 import './lib/bugsnag';
-import './lib/methods/meteorFallback';
 import './hooks/messages/mentionUserNotInChannel';
 import './hooks/afterUserActions';
 import './hooks/messages/notifyUsersOnMessage';

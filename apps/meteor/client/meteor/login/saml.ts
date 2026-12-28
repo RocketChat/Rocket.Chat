@@ -1,22 +1,10 @@
 import { Random } from '@rocket.chat/random';
-import type { Meteor } from 'meteor/meteor';
 
 import { handleLogin } from '../../lib/2fa/overrideLoginMethod';
 import { absoluteUrl } from '../../lib/absoluteUrl';
 import { STORAGE_KEYS, removeStoredItem } from '../../lib/sdk/storage';
 import { settings } from '../../lib/settings';
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
-
-declare module 'meteor/accounts-base' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Accounts {
-		/**
-		 * There is one case where the onlogout event is triggered with no user:
-		 * during the deletion, the user is logged out, and the framework try to get the user from the database.
-		 */
-		function onLogout(func: (options: { user?: Meteor.User; connection: Meteor.Connection }) => void): void;
-	}
-}
 
 declare module 'meteor/service-configuration' {
 	interface Configuration {

@@ -28,8 +28,8 @@ The server (`apps/meteor/server/lib/realtime/ddpServer.ts`) answers these itself
 - the streams (`stream-*` subscriptions and methods), from `NotificationsModule`;
 - the `meteor.loginServiceConfiguration` and `meteor_autoupdate_clientVersions` publications.
 
-Every other method runs through Meteor's method registry, inside a Meteor invocation that carries the session's user
-and connection, so `Meteor.methods` code sees `this.userId` and `this.connection` as before. A subscription to any
+Every other method runs through the app's method registry (`apps/meteor/server/lib/methods/invokeMethod.ts`), which hands
+it the session's user and connection as `this.userId` and `this.connection`. A subscription to any
 other name is answered with a 404 error: no Meteor publication is served.
 
 Every method call, and every subscription to a publication the server serves, counts against the DDP rate-limit rules

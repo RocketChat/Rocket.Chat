@@ -1,7 +1,8 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
-import { expect } from 'chai';
 import sinon from 'sinon';
+
+import type { MethodContext } from '../../methods/invokeMethod';
 
 const sandbox = sinon.createSandbox();
 const accountMethods = {
@@ -19,24 +20,19 @@ const accountMethods = {
 const sendResetPasswordEmail = sandbox.stub();
 const startTokenExpiry = sandbox.stub();
 const expireLoginTokens = sandbox.stub();
-const methodHandlers: Record<string, (this: unknown, ...args: unknown[]) => unknown> = {};
+const connectionTokens = { seed: sandbox.stub() };
+const methods = new Map<string, (context: MethodContext, params: unknown[]) => unknown>();
 
 describe('account methods', () => {
-	const load = () => {
-		delete require.cache[require.resolve('./methods')];
-		// oxlint-disable-next-line @typescript-eslint/no-require-imports -- each test installs the methods again on a fresh method_handlers
-		require('./methods');
-	};
-
 	let context: ReturnType<typeof import('./loginContext').getLoginContext>;
-	let meteorExpiry: NodeJS.Timeout;
 
 	before(async () => {
 		const accounts = await import('@rocket.chat/accounts');
 		mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods, startTokenExpiry } });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { server: { method_handlers: methodHandlers } } } });
-		meteorExpiry = setInterval(() => undefined, 60_000);
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { expireTokenInterval: meteorExpiry } } });
+		mock.module('../../methods/invokeMethod', {
+			exports: { registerUntracedMethod: (name: string, handler: Parameters<typeof methods.set>[1]) => methods.set(name, handler) },
+		});
+		mock.module('../../realtime/sessions', { exports: { connectionTokens } });
 		mock.module('../expireLoginTokens', { exports: { expireLoginTokens } });
 		mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
@@ -44,31 +40,30 @@ describe('account methods', () => {
 			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
 		});
 		context = (await import('./loginContext')).getLoginContext();
+		await import('./methods');
 	});
 
 	after(() => mock.restoreAll());
 
-	beforeEach(() => {
-		sandbox.reset();
-		for (const name of Object.keys(accountMethods)) {
-			methodHandlers[name.replace(/Method$/, '')] = sinon.stub();
-		}
+	it('starts the token expiry', () => {
+		sinon.assert.calledOnceWithExactly(startTokenExpiry, expireLoginTokens, context.onError);
 	});
 
-	it("replaces Meteor's account methods with those of @rocket.chat/accounts", async () => {
-		load();
-		const invocation = { connection: { id: 'connection-id' }, userId: null, setUserId: sinon.stub() };
+	it('runs the methods of @rocket.chat/accounts as the caller', async () => {
+		const connection = { id: 'connection-id', close: () => undefined, clientAddress: '127.0.0.1', httpHeaders: {} };
+		const call = (name: string, ...params: unknown[]) => methods.get(name)?.({ userId: 'john-id', token: 'hashed', connection }, params);
+		const invocation = { connection, userId: 'john-id' };
 
-		await methodHandlers.login.call(invocation, { resume: 'token' });
-		await methodHandlers.logout.call(invocation);
-		await methodHandlers.resetPassword.call(invocation, 'token', 'password');
-		await methodHandlers.verifyEmail.call(invocation, 'token');
-		await methodHandlers.createUser.call(invocation, { username: 'john' });
-		await methodHandlers.changePassword.call(invocation, 'old', 'new');
-		await methodHandlers.forgotPassword.call(invocation, { email: 'john@example.com' });
-		await methodHandlers.getNewToken.call(invocation);
-		await methodHandlers.removeOtherTokens.call(invocation);
-		await methodHandlers.logoutAllClients.call(invocation);
+		await call('login', { resume: 'token' });
+		await call('logout');
+		await call('resetPassword', 'token', 'password');
+		await call('verifyEmail', 'token');
+		await call('createUser', { username: 'john' });
+		await call('changePassword', 'old', 'new');
+		await call('forgotPassword', { email: 'john@example.com' });
+		await call('getNewToken');
+		await call('removeOtherTokens');
+		await call('logoutAllClients');
 
 		sinon.assert.calledOnceWithExactly(accountMethods.loginMethod, invocation, { resume: 'token' }, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.logoutMethod, invocation, context);
@@ -80,18 +75,13 @@ describe('account methods', () => {
 		sinon.assert.calledOnceWithExactly(accountMethods.getNewTokenMethod, invocation, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.removeOtherTokensMethod, invocation, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.logoutAllClientsMethod, invocation, context);
+		sinon.assert.alwaysCalledWithExactly(connectionTokens.seed, connection, 'hashed');
+		sinon.assert.callOrder(connectionTokens.seed, accountMethods.loginMethod);
 	});
 
-	it("runs the token expiry in place of Meteor's", () => {
-		load();
-
-		expect((meteorExpiry as NodeJS.Timeout & { _destroyed: boolean })._destroyed).to.be.true;
-		sinon.assert.calledOnceWithExactly(startTokenExpiry, expireLoginTokens, context.onError);
-	});
-
-	it('refuses to install a method Meteor does not have', async () => {
-		delete methodHandlers.logout;
-
-		expect(load).to.throw(Error, 'There is no Meteor method named logout to replace');
+	it('has no connection token to keep for a call without a connection', async () => {
+		connectionTokens.seed.resetHistory();
+		await methods.get('forgotPassword')?.({ connection: null }, [{ email: 'john@example.com' }]);
+		sinon.assert.notCalled(connectionTokens.seed);
 	});
 });
