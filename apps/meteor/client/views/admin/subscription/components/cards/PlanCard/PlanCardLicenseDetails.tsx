@@ -5,8 +5,8 @@ import { usePermission, useSetModal, useSetting } from '@rocket.chat/ui-contexts
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ManageLicenseModal from './ManageLicenseModal';
 import { useServerInfo } from '../../../../../../hooks/useWorkspaceInfo';
+import ManageLicenseModal from './ManageLicenseModal';
 
 const PlanCardLicenseDetails = () => {
 	const { t } = useTranslation();

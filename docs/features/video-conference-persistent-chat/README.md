@@ -45,7 +45,9 @@ call we run ourselves. The provider's `persistentChat` capability decides only t
 (see [Provider Requirements](#provider-requirements)), which is what it decided before the window existed.
 
 `VideoConfService.chatLivesInAThread` is where the server applies exactly that, and `autoFollowCallThread` and
-the thread's title both ask it; `useConferenceEmbedded` mirrors it from the two public settings.
+the thread's title both ask it; `useConferenceEmbedded` mirrors it from the two public settings. A call in a
+federated room never threads: its message stays on this server, so a thread off it would never reach the members
+of the other servers, and its chat is the room itself.
 
 ## The flows at a glance
 
@@ -321,6 +323,16 @@ The call iframe is named with `aria-label` rather than `title`: a `title` on a f
 Video conference message blocks inside the panel have their join/call-back actions disabled (`videoConfJoinDisabled`, set when the current route is `conference`) — joining another conference from inside a conference would replace the call the user is in.
 
 When the preflight opens for a conference that has already ended (`endedAt` is set on the info response), a "Call ended" state page is shown instead of the preflight — with a Close button that tears down the window. The real-time `updated` subscription also catches a call ending while the user is still on the preflight.
+
+### New message previews
+
+While the chat panel is closed, each new message someone else sends to the call's chat is previewed over the call, next to the button that opens the chat. A preview names the sender and shows the message as plain text, on one line at every window size. It leaves on its own after a short while or when dismissed, and opening it opens the chat at that message. Only the latest few are shown, and opening the chat clears them.
+
+Nothing leaves or is replaced while the pointer is over the previews or the keyboard's focus is inside them, so a preview can be read and reached before it goes. Each one is announced to screen readers as it arrives.
+
+On a window too small to dock a panel beside the call, such as a phone, one preview is shown at a time, and it can be swiped away. Previews stop while any panel covers the call there.
+
+The application decides what is new from the room's message stream: messages from other people, sent after the reader joined the call, in the call's chat — the room's own messages in main room mode, the thread's in thread mode. Messages from people the reader ignores are left out, as are messages with no text to show. An encrypted message is decrypted when this session can do so within 5 seconds, and otherwise previewed as unavailable. The stream sends a message again on every change to it (a reaction, an edit, a reply in its thread), so each message is previewed once, and one sent before the reader joined never is.
 
 ### Thread Auto-Follow
 

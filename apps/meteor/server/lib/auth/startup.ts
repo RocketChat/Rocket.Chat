@@ -1,19 +1,19 @@
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+import { isLoginAttempt, loginHooks } from '@rocket.chat/accounts';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { User, ClientSafeError } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { getLoginExpirationInDays } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 
-import type { ILoginAttempt } from './ILoginAttempt';
-import { isLoginAttempt } from './ILoginAttempt';
-import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
-import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { getClientAddress } from '../getClientAddress';
 import { getMaxLoginTokens } from '../getMaxLoginTokens';
+import { SystemLogger } from '../logger/system';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
+import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
+import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 
 Accounts.config({
 	forbidClientAccountCreation: true,
@@ -41,6 +41,7 @@ settings.watch('Accounts_LoginExpiration', (value) => {
 
 const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean> {
 	if (!isLoginAttempt(raw)) {
+		SystemLogger.warn({ msg: 'Rejected malformed login attempt', errors: isLoginAttempt.errors });
 		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
 			function: 'Accounts.validateLoginAttempt',
 		});
@@ -119,12 +120,9 @@ const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean
 	return true;
 };
 
-Accounts.validateLoginAttempt(function (this: unknown, ...args: [unknown]) {
-	// Depends on meteor support for Async
-	return validateLoginAttemptAsync.call(this, ...args);
-});
+loginHooks.validateLoginAttempt(validateLoginAttemptAsync);
 
-Accounts.onLogin(async ({ user }: { user: IUser }) => {
+loginHooks.onLogin(async ({ user }) => {
 	if (!user?.services?.resume?.loginTokens || !user._id) {
 		return;
 	}

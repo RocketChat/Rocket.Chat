@@ -6,10 +6,10 @@ import zlib from 'node:zlib';
 import type { IUpload } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 
-import { getContentDisposition } from './helper';
 import { UploadFS } from '../../../../ufs';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
 import { getFileRange, setRangeHeaders } from '../lib/ranges';
+import { getContentDisposition } from './helper';
 
 const logger = new Logger('FileUpload');
 
@@ -70,6 +70,8 @@ const readFromGridFS = async function (
 	const store = UploadFS.getStore(storeName);
 	const rs = await store.getReadStream(fileId, file);
 	const ws = new stream.PassThrough();
+
+	stream.finished(res, () => rs.destroy());
 
 	res.setHeader('Accept-Ranges', 'bytes');
 

@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import { cx } from '../../../helpers/composeClassNames';
 
@@ -15,7 +15,7 @@ const messageReactionCounterFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

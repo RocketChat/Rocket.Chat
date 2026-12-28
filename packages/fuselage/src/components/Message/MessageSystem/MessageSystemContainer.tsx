@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
@@ -15,7 +15,7 @@ export type MessageSystemContainerProps = ItemContentProps;
 const messageSystemContainerFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',

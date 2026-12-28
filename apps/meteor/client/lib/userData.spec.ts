@@ -1,6 +1,8 @@
+import { absoluteUrl } from './absoluteUrl';
+import { createSearchIndexSyncTimeStore } from './e2eeSearch/searchIndexSyncTime';
 import { clearStoredCredentials } from './sdk/ddpSdk';
 import { STORAGE_KEYS } from './sdk/storage';
-import { synchronizeUserData } from './userData';
+import { removeLocalUserData, synchronizeUserData } from './userData';
 
 type StreamHandler = (data: { type: string; id: string }) => void;
 
@@ -47,5 +49,24 @@ describe('synchronizeUserData', () => {
 		mockStreamHandler?.({ type: 'removed', id: 'uid-1' });
 
 		expect(clearStoredCredentials).not.toHaveBeenCalled();
+	});
+});
+
+describe('removeLocalUserData', () => {
+	beforeEach(() => {
+		localStorage.clear();
+	});
+
+	it('clears the local data of the session but keeps the local search catch-up time of each user on this device', () => {
+		localStorage.setItem(STORAGE_KEYS.USER_ID, 'uid-1');
+		localStorage.setItem('private_key', 'secret');
+		createSearchIndexSyncTimeStore(absoluteUrl(''), () => 'uid-1').write(1000);
+
+		removeLocalUserData();
+
+		expect(localStorage.getItem(STORAGE_KEYS.USER_ID)).toBeNull();
+		expect(localStorage.getItem('private_key')).toBeNull();
+		// The sealed index stays on the device after a logout, so its catch-up time stays with it.
+		expect(createSearchIndexSyncTimeStore(absoluteUrl(''), () => 'uid-1').read()).toBe(1000);
 	});
 });

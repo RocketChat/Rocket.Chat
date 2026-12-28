@@ -1,5 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { FormSkeleton, GenericNoResults } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
@@ -34,11 +33,7 @@ const EditOauthAppWithData = ({ _id, ...props }: EditOauthAppWithDataProps) => {
 	}
 
 	if (error || !data || !_id) {
-		return (
-			<Box fontScale='h2' paddingBlock={20}>
-				{t('error-application-not-found')}
-			</Box>
-		);
+		return <GenericNoResults icon='warning' title={t('error-application-not-found')} />;
 	}
 
 	return <EditOauthApp data={data.oauthApp} onChange={onChange} {...props} />;

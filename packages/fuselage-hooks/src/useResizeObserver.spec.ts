@@ -1,6 +1,6 @@
+import { withResizeObserverMock } from '../mocks/withResizeObserverMock.js';
 import { renderHook, act } from './testing.js';
 import { useResizeObserver } from './useResizeObserver.js';
-import { withResizeObserverMock } from '../mocks/withResizeObserverMock.js';
 
 withResizeObserverMock();
 

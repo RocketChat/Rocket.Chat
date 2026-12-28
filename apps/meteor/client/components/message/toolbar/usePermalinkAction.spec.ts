@@ -3,9 +3,9 @@ import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { usePermalinkAction } from './usePermalinkAction';
 import { createFakeUser } from '../../../../tests/mocks/data';
 import type { MessageActionConfig } from '../../../lib/MessageAction';
+import { usePermalinkAction } from './usePermalinkAction';
 
 // Mock the getPermaLink function
 jest.mock('../../../lib/getPermaLink', () => ({

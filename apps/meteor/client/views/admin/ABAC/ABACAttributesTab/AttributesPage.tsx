@@ -1,4 +1,4 @@
-import { Box, Button, Pagination, type TableColumnWidth } from '@rocket.chat/fuselage';
+import { Button, Pagination, type TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	GenericTable,
@@ -15,10 +15,10 @@ import { useEndpoint, useRouter, useSearchParameter } from '@rocket.chat/ui-cont
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AttributeMenu from './AttributeMenu';
 import FilterByText from '../../../../components/FilterByText';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import { useIsABACAvailable } from '../hooks/useIsABACAvailable';
+import AttributeMenu from './AttributeMenu';
 
 const AttributesPage = () => {
 	const { t } = useTranslation();
@@ -71,9 +71,7 @@ const AttributesPage = () => {
 				</Button>
 			</FilterByText>
 			{(!data || data.attributes?.length === 0) && !isLoading ? (
-				<Box display='flex' justifyContent='center' height='full'>
-					<GenericNoResults icon='list-alt' title={t('ABAC_No_attributes')} description={t('ABAC_No_attributes_description')} />
-				</Box>
+				<GenericNoResults icon='list-alt' title={t('ABAC_No_attributes')} description={t('ABAC_No_attributes_description')} />
 			) : (
 				<>
 					<GenericTable columns={columns}>

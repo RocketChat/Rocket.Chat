@@ -2,8 +2,8 @@ import { createContext, render } from 'preact';
 import { useContext } from 'preact/hooks';
 import { act } from 'preact/test-utils';
 
-import { ScreenContext, ScreenProvider } from './ScreenProvider';
 import { StoreContext } from '../../store';
+import { ScreenContext, ScreenProvider } from './ScreenProvider';
 
 jest.mock('../../store', () => ({ StoreContext: createContext({}) }));
 jest.mock('../../helpers/isActiveSession', () => ({ isActiveSession: jest.fn() }));

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { constant } from './lib/messageFrames.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, radius, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, radius, rem, space, themed } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Message/MessageReactions', file);
@@ -59,6 +59,27 @@ const generateCounter = () => {
 	return constant('messageReactionCounterFrame', { ...textFrameDefaults(frame), ...frame });
 };
 
+// A 14px square that a native glyph or a sprite fills; a glyph wider than the box stays centered over it
+const generateEmoji = () => {
+	const frame = {
+		render: 'span',
+		display: 'inline-flex',
+		flexDirection: 'row',
+		flexShrink: 1,
+		minWidth: 'auto',
+		minHeight: 'auto',
+		justifyContent: 'center',
+		overflow: 'visible',
+		marginInline: offScale(2),
+		verticalAlign: 'top',
+		width: rem(14),
+		height: rem(14),
+		fontSize: rem(14),
+		lineHeight: rem(14),
+	};
+	return constant('messageReactionEmojiFrame', { ...textFrameDefaults(frame), ...frame });
+};
+
 export default [
 	{ file: component('MessageReactions.tsx'), generate: generateReactions },
 	{
@@ -67,4 +88,5 @@ export default [
 	},
 	{ file: component('MessageReactionAction.tsx'), generate: generateAction },
 	{ file: component('MessageReactionCounter.tsx'), generate: generateCounter },
+	{ file: component('MessageReactionEmoji.tsx'), generate: generateEmoji },
 ] satisfies Target[];

@@ -4,12 +4,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import type { MessageListProps } from './MessageList';
-import { MessageList } from './MessageList';
-import { useMessages } from './hooks/useMessages';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
+import { useMessages } from './hooks/useMessages';
+import type { MessageListProps } from './MessageList';
+import { MessageList } from './MessageList';
 
 const mockVirtualizerHandle: {
 	scrollToIndex: jest.Mock;

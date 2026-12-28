@@ -3,10 +3,10 @@ import { resolve, join, relative } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 
-import { RoomComposer, ThreadComposer } from './composer';
-import { RoomHeader } from './room-header';
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
 import { expect } from '../../utils/test';
+import { RoomComposer, ThreadComposer } from './composer';
+import { RoomHeader } from './room-header';
 
 const FIXTURES_PATH = relative(process.cwd(), resolve(__dirname, '../../fixtures/files'));
 
@@ -604,6 +604,10 @@ export class HomeContent {
 		}).toPass({ timeout: 30000, intervals: [100] });
 
 		return messageLocator;
+	}
+
+	get btnJumpToRecentMessages(): Locator {
+		return this.page.getByRole('button', { name: 'Jump to recent messages', exact: true });
 	}
 
 	get btnJoinChannel(): Locator {

@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
 import { ConfirmDeleteRoomModal, ConfirmRemoveModal } from '../modals';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
 
 class AddExistingChannelModal extends Modal {
 	constructor(page: Page) {

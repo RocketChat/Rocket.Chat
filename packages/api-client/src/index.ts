@@ -10,8 +10,8 @@ import type {
 import queryString from 'query-string';
 
 import type { Credentials } from './Credentials';
-import type { Middleware, RestClientInterface } from './RestClientInterface';
 import { hasRequiredTwoFactorMethod, isTotpInvalidError, isTotpRequiredError } from './errors';
+import type { Middleware, RestClientInterface } from './RestClientInterface';
 
 const { stringify } = queryString;
 

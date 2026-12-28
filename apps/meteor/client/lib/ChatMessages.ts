@@ -3,8 +3,7 @@ import { isVideoConfMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
-import { CurrentEditingMessage } from './CurrentEditingMessage';
-import { UserAction } from './UserAction';
+import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
 import type { ChatAPI, ComposerAPI, DataAPI } from './chats/ChatAPI';
 import { createDataAPI } from './chats/data';
 import { processMessageEditing } from './chats/flows/processMessageEditing';
@@ -17,7 +16,8 @@ import { requestMessageDeletion } from './chats/flows/requestMessageDeletion';
 import { sendMessage } from './chats/flows/sendMessage';
 import { uploadFiles } from './chats/flows/uploadFiles';
 import { ReadStateManager } from './chats/readStateManager';
-import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
+import { CurrentEditingMessage } from './CurrentEditingMessage';
+import { UserAction } from './UserAction';
 
 export class ChatMessages implements ChatAPI {
 	public uid: string | undefined;

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../../helpers/composeClassNames';
@@ -20,7 +20,7 @@ const messageMetricsAvatarRowFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

@@ -80,6 +80,9 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_rooms_nameExists',
 	// search
 	'get_spotlight',
+	// intelligent search
+	'get_ai_search',
+	'post_ai_search_answer',
 	// subscriptions — reading
 	'get_subscriptions_get',
 	'get_subscriptions_getOne',
@@ -223,7 +226,9 @@ const rawSchemaForRoute = (path: string, method: McpMethod): unknown => {
 	if (!route) {
 		return undefined;
 	}
-	return method === 'post' || method === 'put' ? route.requestBody?.content?.['application/json']?.schema : route.parameters?.[0]?.schema;
+	return method === 'post' || method === 'put'
+		? route.requestBody?.content?.['application/json']?.schema
+		: API.api.querySchemas?.[path]?.[method];
 };
 
 const VARIANT_KEYS = ['oneOf', 'anyOf'] as const;

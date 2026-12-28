@@ -3,8 +3,8 @@ import { Random } from '@rocket.chat/random';
 import { escapeHTML } from '@rocket.chat/tools';
 
 import { t } from '../../../../lib/i18n';
-import { sdk } from '../../SDKClient';
 import { hasAtLeastOnePermission } from '../../authorization';
+import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { slashCommands } from '../../slashCommand';
 import type { ChatAPI } from '../ChatAPI';

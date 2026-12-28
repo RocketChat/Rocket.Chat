@@ -1,59 +1,70 @@
-import type { IContact } from './IContact';
-import type { IMessage } from './IMessage/IMessage';
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRoom } from './IRoom';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export type CallHistoryItemState =
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { TimestampSchema } from './utils';
+
+export const CallHistoryItemStateSchema = z.enum([
 	/** One of the users ended the call */
-	| 'ended'
+	'ended',
 	/** Call was not answered */
-	| 'not-answered'
+	'not-answered',
 	/** The call could not be established */
-	| 'failed'
+	'failed',
 	/** The call was established, but it ended due to an error */
-	| 'error'
+	'error',
 	/** The call ended due to a transfer */
-	| 'transferred'
+	'transferred',
 	/** An app refused the call before anyone's device rang */
-	| 'prevented';
+	'prevented',
+]);
 
-interface ICallHistoryItem extends IRocketChatRecord {
-	uid: IUser['_id'];
-	ts: Date;
+export type CallHistoryItemState = z.infer<typeof CallHistoryItemStateSchema>;
 
-	callId: string;
+const ICallHistoryItemSchema = IRocketChatRecordSchema.extend({
+	uid: z.string(),
+	ts: TimestampSchema,
 
-	direction: 'inbound' | 'outbound';
-	state: CallHistoryItemState;
-}
+	callId: z.string(),
 
-interface IMediaCallHistoryItem extends ICallHistoryItem {
-	type: 'media-call';
-	external: boolean;
+	direction: z.enum(['inbound', 'outbound']),
+	state: CallHistoryItemStateSchema,
+});
+
+const IMediaCallHistoryItemSchema = ICallHistoryItemSchema.extend({
+	type: z.literal('media-call'),
+	external: z.boolean(),
 
 	/* The call's duration, in seconds */
-	duration: number;
-	endedAt: Date;
-}
+	duration: z.number(),
+	endedAt: TimestampSchema,
+});
 
-export interface IInternalMediaCallHistoryItem extends IMediaCallHistoryItem {
-	external: false;
-	contactId: IUser['_id'];
-	contactName?: IUser['name'];
-	contactUsername?: IUser['username'];
+export const IInternalMediaCallHistoryItemSchema = IMediaCallHistoryItemSchema.extend({
+	external: z.literal(false),
+	contactId: z.string(),
+	contactName: z.string().optional(),
+	contactUsername: z.string().optional(),
 
-	rid?: IRoom['_id'];
-	messageId?: IMessage['_id']; // Id of the message that was sent after the call ended
-}
+	rid: z.string().optional(),
+	messageId: z.string().optional(), // Id of the message that was sent after the call ended
+});
 
-export interface IExternalMediaCallHistoryItem extends IMediaCallHistoryItem {
-	external: true;
+export type IInternalMediaCallHistoryItem = z.infer<typeof IInternalMediaCallHistoryItemSchema>;
 
-	contactExtension: string;
+export const IExternalMediaCallHistoryItemSchema = IMediaCallHistoryItemSchema.extend({
+	external: z.literal(true),
 
-	externalContactId?: IContact['_id'];
-	externalContactName?: IContact['displayName'];
-}
+	contactExtension: z.string(),
+
+	externalContactId: z.string().optional(),
+	externalContactName: z.string().optional(),
+});
+
+export type IExternalMediaCallHistoryItem = z.infer<typeof IExternalMediaCallHistoryItemSchema>;
+
+export const CallHistoryItemSchema = z.discriminatedUnion('external', [
+	IInternalMediaCallHistoryItemSchema,
+	IExternalMediaCallHistoryItemSchema,
+]);
 
 export type CallHistoryItem = IInternalMediaCallHistoryItem | IExternalMediaCallHistoryItem;

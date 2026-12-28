@@ -12,8 +12,8 @@ import type { ComponentProps, ChangeEvent } from 'react';
 import { memo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import InsertPlaceholderMenu from './InsertPlaceholderMenu';
 import { emoji } from '../../../../../lib/emoji';
+import InsertPlaceholderMenu from './InsertPlaceholderMenu';
 
 export type CannedResponsesComposerProps = Omit<ComponentProps<typeof MessageComposerInput>, 'onChange'> & {
 	onChange: (value: string) => void;

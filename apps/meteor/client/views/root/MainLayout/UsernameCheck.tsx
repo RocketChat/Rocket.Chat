@@ -2,9 +2,9 @@ import { useUserId, useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { useUserInfoQuery } from '../../../hooks/useUserInfoQuery';
 import PasswordChangeCheck from './PasswordChangeCheck';
 import RegisterUsername from './RegisterUsername';
-import { useUserInfoQuery } from '../../../hooks/useUserInfoQuery';
 
 export type UsernameCheckProps = {
 	children: ReactNode;

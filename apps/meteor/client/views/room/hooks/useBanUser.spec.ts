@@ -4,9 +4,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor, act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { useBanUser } from './useBanUser';
 import { createFakeRoom } from '../../../../tests/mocks/data';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import { useBanUser } from './useBanUser';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

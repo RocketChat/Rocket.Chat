@@ -12,6 +12,11 @@ const emojiText = (node: Emoji): string => {
 	return '';
 };
 
+// A fixed mask so a preview reveals neither the spoiler nor its length
+const SPOILER_MASK = '||…||';
+
+const hexByte = (value: number): string => value.toString(16).padStart(2, '0');
+
 const inlines = (nodes: readonly Node[], sep = ''): string => nodes.map(nodeToText).filter(Boolean).join(sep);
 
 const listItems = (items: readonly (ListItem | Task)[]): string =>
@@ -44,15 +49,17 @@ function nodeToText(node: Node): string {
 		case 'BOLD':
 		case 'ITALIC':
 		case 'STRIKE':
-		case 'SPOILER':
 			return inlines(node.value);
+		case 'SPOILER':
+			return SPOILER_MASK;
 		case 'PARAGRAPH':
 			return inlines(node.value);
 		case 'HEADING':
 			return inlines(node.value);
 		case 'QUOTE':
-		case 'SPOILER_BLOCK':
 			return node.value.map((p) => inlines(p.value)).join('\n');
+		case 'SPOILER_BLOCK':
+			return SPOILER_MASK;
 		case 'INLINE_CODE':
 			return node.value.value;
 		case 'MENTION_USER':
@@ -69,8 +76,10 @@ function nodeToText(node: Node): string {
 			return emojiText(node);
 		case 'BIG_EMOJI':
 			return node.value.map(emojiText).join('');
-		case 'COLOR':
-			return '';
+		case 'COLOR': {
+			const { r, g, b, a } = node.value;
+			return `color:#${hexByte(r)}${hexByte(g)}${hexByte(b)}${a === 255 ? '' : hexByte(a)}`;
+		}
 		case 'KATEX':
 		case 'INLINE_KATEX':
 			return node.value;

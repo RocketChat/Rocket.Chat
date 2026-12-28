@@ -9,6 +9,10 @@ on:
       enterprise-license:
         required: false
         type: string
+      cache-only:
+        description: Populate Turbo's unit-test cache after the merge queue has passed
+        type: boolean
+        default: false
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -45,17 +49,43 @@ jobs:
 
       - uses: ./.github/actions/restore-packages
 
+      - name: Resolve MongoDB test binary
+        id: mongodb
+        working-directory: apps/meteor
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { DryMongoBinary } from 'mongodb-memory-server-core';
+          const { version, downloadDir } = await DryMongoBinary.generateOptions();
+          console.log(`version=${version}`);
+          console.log(`directory=${downloadDir}`);
+          NODE
+
+      - name: Cache MongoDB test binary
+        id: mongodb-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.mongodb.outputs.directory }}
+          key: mongoms-${{ runner.os }}-${{ runner.arch }}-${{ steps.mongodb.outputs.version }}
+
+      - name: Download MongoDB before parallel tests start
+        if: steps.mongodb-cache.outputs.cache-hit != 'true'
+        working-directory: apps/meteor
+        env:
+          npm_config_strict_ssl: 'true'
+        run: node -e "require('mongodb-memory-server-core').MongoBinary.getPath().then(console.log)"
+
       - name: Unit Test
         run: yarn testunit --concurrency=1
 
       - name: Fuselage frame platform check
+        if: ${{ !inputs.cache-only }}
         run: yarn workspace @rocket.chat/fuselage test:verify
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+        if: ${{ !inputs.cache-only }}
         with:
           flags: unit
           verbose: true
           token: ${{ secrets.CODECOV_TOKEN }}
-          # tests don't re-run on the develop push, so the merge queue run (same SHA
-          # that lands on develop) provides the develop coverage baseline
+          # The merge queue provides the coverage baseline for the SHA that lands on develop.
           override_branch: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/develop' && 'develop' || '' }}

@@ -26,8 +26,8 @@ import {
 	SidebarItemTimestamp,
 	Tag,
 } from '../..';
-import { SidebarItemAvatarWrapper } from '../Sidebar/SidebarItem/SidebarItemAvatarWrapper';
 import { MenuTemplate, leterAvatarUrls, names } from '../Sidebar/helpers';
+import { SidebarItemAvatarWrapper } from '../Sidebar/SidebarItem/SidebarItemAvatarWrapper';
 
 export default {
 	title: 'Navigation/Sidepanel',

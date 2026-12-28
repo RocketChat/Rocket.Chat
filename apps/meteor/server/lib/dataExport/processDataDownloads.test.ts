@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IExportOperation } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -114,136 +114,140 @@ let requestDataDownload: (args: { userData: { _id: string }; fullExport?: boolea
 }>;
 let processDataDownloads: (typeof import('./processDataDownloads'))['processDataDownloads'];
 
-before(async () => {
-	mock.module('../../settings', {
-		exports: {
-			settings: {
-				get: (_key: string) => {
-					return undefined;
+describe('processDataDownloads', () => {
+	before(async () => {
+		mock.module('../../settings', {
+			exports: {
+				settings: {
+					get: (_key: string) => {
+						return undefined;
+					},
 				},
 			},
-		},
-	});
-	mock.module('../i18n', {
-		exports: {
-			i18n: {
-				t: (key: string) => key,
-			},
-		},
-	});
-	mock.module('./index', {
-		exports: {
-			getPath: (fileId: string) => `/data-download/${fileId}`,
-		},
-	});
-	mock.module('../media/file-upload', {
-		exports: {
-			FileUpload: {
-				copy: async (fileId: string, _options: any) => {
-					return `copied-${fileId}`;
+		});
+		mock.module('../i18n', {
+			exports: {
+				i18n: {
+					t: (key: string) => key,
 				},
 			},
-		},
-	});
-	mock.module('../utils/getURL', {
-		exports: {
-			getURL: (path: string) => `https://example.com${path}`,
-		},
-	});
-	mock.module('./copyFileUpload', {
-		exports: {
-			copyFileUpload: (_attachmentData: { _id: string; name: string }, _assetsPath: string) => {
-				return Promise.resolve();
+		});
+		mock.module('./index', {
+			exports: {
+				getPath: (fileId: string) => `/data-download/${fileId}`,
 			},
-		},
+		});
+		mock.module('../media/file-upload', {
+			exports: {
+				FileUpload: {
+					copy: async (fileId: string, _options: any) => {
+						return `copied-${fileId}`;
+					},
+				},
+			},
+		});
+		mock.module('../utils/getURL', {
+			exports: {
+				getURL: (path: string) => `https://example.com${path}`,
+			},
+		});
+		mock.module('./copyFileUpload', {
+			exports: {
+				copyFileUpload: (_attachmentData: { _id: string; name: string }, _assetsPath: string) => {
+					return Promise.resolve();
+				},
+			},
+		});
+		mock.module('./getRoomData', {
+			exports: {
+				getRoomData: Sinon.stub().resolves({
+					roomId: 'GENERAL',
+					roomName: 'general',
+					type: 'c',
+					exportedCount: 0,
+					status: 'pending',
+					userId: 'user1',
+					targetFile: 'general.json',
+				}),
+			},
+		});
+		mock.module('./sendEmail', {
+			exports: {
+				sendEmail: Sinon.stub().resolves(),
+			},
+		});
+		mock.module('./uploadZipFile', {
+			exports: {
+				uploadZipFile: Sinon.stub().resolves({ _id: 'file1' }),
+			},
+		});
+		({ requestDataDownload } = (await import('../../meteor-methods/platform/requestDataDownload')) as unknown as {
+			requestDataDownload: typeof requestDataDownload;
+		});
+		({ processDataDownloads } = await import('./processDataDownloads'));
 	});
-	mock.module('./getRoomData', {
-		exports: {
-			getRoomData: Sinon.stub().resolves({
-				roomId: 'GENERAL',
-				roomName: 'general',
-				type: 'c',
-				exportedCount: 0,
-				status: 'pending',
-				userId: 'user1',
-				targetFile: 'general.json',
-			}),
-		},
-	});
-	mock.module('./sendEmail', {
-		exports: {
-			sendEmail: Sinon.stub().resolves(),
-		},
-	});
-	mock.module('./uploadZipFile', {
-		exports: {
-			uploadZipFile: Sinon.stub().resolves({ _id: 'file1' }),
-		},
-	});
-	({ requestDataDownload } = (await import('../../meteor-methods/platform/requestDataDownload')) as unknown as {
-		requestDataDownload: typeof requestDataDownload;
-	});
-	({ processDataDownloads } = await import('./processDataDownloads'));
-});
 
-const userData = { _id: 'user1', username: 'userone' };
+	after(() => mock.restoreAll());
 
-const registerModels = () => {
-	mockModel('ExportOperations', modelsMock.ExportOperations);
-	mockModel('UserDataFiles', modelsMock.UserDataFiles);
-	mockModel('Avatars', modelsMock.Avatars);
-	mockModel('Subscriptions', modelsMock.Subscriptions);
-	mockModel('Messages', modelsMock.Messages);
-};
+	const userData = { _id: 'user1', username: 'userone' };
 
-describe('requestDataDownload', () => {
-	before(registerModels);
+	const registerModels = () => {
+		mockModel('ExportOperations', modelsMock.ExportOperations);
+		mockModel('UserDataFiles', modelsMock.UserDataFiles);
+		mockModel('Avatars', modelsMock.Avatars);
+		mockModel('Subscriptions', modelsMock.Subscriptions);
+		mockModel('Messages', modelsMock.Messages);
+	};
 
-	beforeEach(() => {
-		exportOperation = null;
+	describe('requestDataDownload', () => {
+		before(registerModels);
+
+		beforeEach(() => {
+			exportOperation = null;
+		});
+
+		it('should create a new export operation if none exists', async () => {
+			const result = await requestDataDownload({ userData, fullExport: false });
+
+			expect(result.requested).to.be.true;
+			expect(result.exportOperation).to.exist;
+			expect(result.exportOperation.userId).to.equal('user1');
+			expect(result.exportOperation.fullExport).to.be.false;
+			expect(result.url).to.be.null;
+			expect(result.pendingOperationsBeforeMyRequest).to.equal(0);
+			expect(result.exportOperation.status).to.equal('pending');
+		});
 	});
 
-	it('should create a new export operation if none exists', async () => {
-		const result = await requestDataDownload({ userData, fullExport: false });
+	describe('export user data', async () => {
+		before(registerModels);
 
-		expect(result.requested).to.be.true;
-		expect(result.exportOperation).to.exist;
-		expect(result.exportOperation.userId).to.equal('user1');
-		expect(result.exportOperation.fullExport).to.be.false;
-		expect(result.url).to.be.null;
-		expect(result.pendingOperationsBeforeMyRequest).to.equal(0);
-		expect(result.exportOperation.status).to.equal('pending');
-	});
-});
+		beforeEach(() => {
+			exportOperation = null;
+		});
+		it('should process data download for pending export operations', async () => {
+			await requestDataDownload({ userData, fullExport: true });
 
-describe('export user data', async () => {
-	before(registerModels);
+			expect(exportOperation).to.not.be.null;
+			expect(exportOperation?.userId).to.equal('user1');
+			expect(exportOperation?.fullExport).to.be.true;
+			expect(exportOperation?.status).to.equal('pending');
 
-	beforeEach(() => {
-		exportOperation = null;
-	});
-	it('should process data download for pending export operations', async () => {
-		await requestDataDownload({ userData, fullExport: true });
+			await processDataDownloads();
 
-		expect(exportOperation).to.not.be.null;
-		expect(exportOperation?.userId).to.equal('user1');
-		expect(exportOperation?.fullExport).to.be.true;
-		expect(exportOperation?.status).to.equal('pending');
+			expect(exportOperation?.status).to.equal('completed');
+			expect(exportOperation?.fileId).to.equal('file1');
+			expect(exportOperation?.generatedUserFile).to.be.true;
+			expect(exportOperation?.roomList).to.have.lengthOf(1);
+			expect(exportOperation?.roomList?.[0].roomId).to.equal('GENERAL');
+			expect(exportOperation?.roomList?.[0].exportedCount).to.equal(2);
+			expect(exportOperation?.exportPath).to.be.string;
 
-		await processDataDownloads();
-
-		expect(exportOperation?.status).to.equal('completed');
-		expect(exportOperation?.fileId).to.equal('file1');
-		expect(exportOperation?.generatedUserFile).to.be.true;
-		expect(exportOperation?.roomList).to.have.lengthOf(1);
-		expect(exportOperation?.roomList?.[0].roomId).to.equal('GENERAL');
-		expect(exportOperation?.roomList?.[0].exportedCount).to.equal(2);
-		expect(exportOperation?.exportPath).to.be.string;
-
-		expect(fs.readFileSync(`${exportOperation?.exportPath}/${exportOperation?.roomList?.[0].targetFile}`, 'utf-8')).to.contain(
-			'Hello World',
-		);
-		expect(exportOperation?.generatedFile).to.be.string;
-		expect(fs.existsSync(exportOperation?.generatedFile as string)).to.be.true;
+			expect(fs.readFileSync(`${exportOperation?.exportPath}/${exportOperation?.roomList?.[0].targetFile}`, 'utf-8')).to.contain(
+				'Hello World',
+			);
+			expect(exportOperation?.generatedFile).to.be.string;
+			expect(fs.existsSync(exportOperation?.generatedFile as string)).to.be.true;
+		});
 	});
 });

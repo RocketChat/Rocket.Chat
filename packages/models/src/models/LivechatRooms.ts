@@ -29,9 +29,9 @@ import type {
 	UpdateOptions,
 } from 'mongodb';
 
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
 export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILivechatRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IOmnichannelRoom>>) {
@@ -53,6 +53,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 			{ key: { 'v._id': 1 }, sparse: true },
 			{ key: { 'servedBy._id': 1, 'departmentId': 1, 't': 1, 'open': 1, 'ts': -1 } },
 			{ key: { t: 1, departmentId: 1, closedAt: 1 }, partialFilterExpression: { closedAt: { $exists: true } } },
+			{ key: { t: 1, open: 1, onHold: 1, closedAt: 1 } },
 			{ key: { source: 1 }, sparse: true },
 			{ key: { departmentAncestors: 1 }, sparse: true },
 			{

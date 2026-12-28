@@ -1,7 +1,7 @@
-import { useMediaCallInstance } from './MediaCallInstanceContext';
-import type { PeerInfo } from './definitions';
-import { useInstanceSnapshot } from './useInstanceSnapshot';
 import { derivePeerInfoFromInstanceState } from '../utils/derivePeerInfoFromInstanceState';
+import type { PeerInfo } from './definitions';
+import { useMediaCallInstance } from './MediaCallInstanceContext';
+import { useInstanceSnapshot } from './useInstanceSnapshot';
 
 const areEqual = (a: PeerInfo | undefined, b: PeerInfo | undefined) => {
 	if (!a || !b) {

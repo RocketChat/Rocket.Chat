@@ -2,13 +2,14 @@ import { Users } from '@rocket.chat/models';
 import passport from 'passport';
 import type { Profile, DoneCallback } from 'passport';
 
-import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
-import type { OAuthServiceConfig } from './createOAuthServiceConfig';
-import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
-import { removeOAuthRoutes } from './removeOAuthRoutes';
 import { oAuthRouter } from '../../configuration/configurePassport';
 import type { ICachedSettings } from '../../settings/CachedSettings';
 import { updateOrCreateUserFromExternalService } from '../auth/updateOrCreateUserFromExternalService';
+import { allowPassportOAuthMiddleware } from './allowPassportOAuthMiddleware';
+import type { OAuthServiceConfig } from './createOAuthServiceConfig';
+import { ensureServiceIdIndex } from './ensureServiceIdIndex';
+import { passportOAuthCallback, passportOAuthErrorCallback } from './passportOAuthCallback';
+import { removeOAuthRoutes } from './removeOAuthRoutes';
 
 export const configureOAuthServices = (oauthServiceConfig: OAuthServiceConfig[], settings: ICachedSettings) => {
 	oauthServiceConfig.forEach((config) => {
@@ -17,6 +18,8 @@ export const configureOAuthServices = (oauthServiceConfig: OAuthServiceConfig[],
 
 		passport.unuse(config.provider);
 		removeOAuthRoutes(config.provider);
+
+		void ensureServiceIdIndex(config.provider);
 
 		passport.use(
 			config.provider,

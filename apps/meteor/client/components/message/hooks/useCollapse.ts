@@ -2,8 +2,8 @@ import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { useAttachmentIsCollapsedByDefault } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import { useIsCollapsibleToggled } from './useIsCollapsibleToggled';
 import { RoomManager, useOpenedRoom } from '../../../lib/RoomManager';
+import { useIsCollapsibleToggled } from './useIsCollapsibleToggled';
 
 // `key` identifies this collapsible within the opened room's store, so its toggled state survives
 // the row unmounting and remounting (e.g. virtua recycling it on scroll). Without a key, or when

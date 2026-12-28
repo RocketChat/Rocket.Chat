@@ -1,14 +1,14 @@
+import type { ILoginAttempt, LoginHandler } from '@rocket.chat/accounts';
+import { registerLoginHandler } from '@rocket.chat/accounts';
 import { LDAP } from '@rocket.chat/core-services';
 import { License } from '@rocket.chat/license';
-import { Accounts } from 'meteor/accounts-base';
 
-import type { ILoginAttempt } from '../../../server/lib/auth/ILoginAttempt';
 import { callbacks } from '../../../server/lib/callbacks';
 import { settings } from '../../../server/settings';
 
 // Register ldap login handler
-Accounts.registerLoginHandler('ldap', async (loginRequest: Record<string, any>) => {
-	if (!loginRequest.ldap || !loginRequest.ldapOptions) {
+export const ldapLoginHandler: LoginHandler = async (options) => {
+	if (!options.ldap || !options.ldapOptions) {
 		return undefined;
 	}
 
@@ -18,8 +18,10 @@ Accounts.registerLoginHandler('ldap', async (loginRequest: Record<string, any>) 
 		return undefined;
 	}
 
-	return LDAP.loginRequest(loginRequest.username, loginRequest.ldapPass);
-});
+	return LDAP.loginRequest(options.username, options.ldapPass);
+};
+
+registerLoginHandler('ldap', ldapLoginHandler);
 
 // Prevent password logins by LDAP users when LDAP is enabled
 let ldapEnabled: boolean;

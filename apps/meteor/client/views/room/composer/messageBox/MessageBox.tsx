@@ -9,14 +9,6 @@ import type { MouseEvent, ClipboardEvent, ChangeEvent } from 'react';
 import { memo, useRef, useReducer, useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MessageBoxBase from './MessageBoxBase';
-import MessageComposerFiles from './MessageComposerFiles';
-import { createComposerAPI } from './createComposerAPI';
-import { useDraft } from './hooks/useDraft';
-import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
-import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
-import { emptySubscribe, getEmptyFalse, getEmptyArray, handleFormattingShortcut } from './messageBoxHelpers';
-import { handleSelectionWrapping } from './wrapSelection';
 import { getImageExtensionFromMime } from '../../../../../lib/getImageExtensionFromMime';
 import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
 import { emoji } from '../../../../lib/emoji';
@@ -28,9 +20,18 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
-import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
+import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
+import { createComposerAPI } from './createComposerAPI';
+import { useApplyLateDraft } from './hooks/useApplyLateDraft';
+import { useDraft } from './hooks/useDraft';
+import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
+import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
+import MessageBoxBase from './MessageBoxBase';
+import { emptySubscribe, getEmptyFalse, getEmptyArray, handleFormattingShortcut } from './messageBoxHelpers';
+import MessageComposerFiles from './MessageComposerFiles';
+import { handleSelectionWrapping } from './wrapSelection';
 
 const reducer = (_: unknown, event: ChangeEvent<HTMLInputElement>): boolean => {
 	const { target } = event;
@@ -92,12 +93,14 @@ const MessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
-	const { initialValue, persistLocal, flushDraft, discardDraft } = useDraft(
+	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
+		subscription?.hadDraft === true,
 	);
+	useApplyLateDraft(chat, initialValue, lateDraft);
 
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {

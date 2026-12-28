@@ -1,9 +1,10 @@
 import type { IAuditLog, IRoom } from '@rocket.chat/core-typings';
-import { Box, Field, FieldLabel, FieldRow, FieldError, TextInput, Button, ButtonGroup, Stack } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, FieldError, TextInput, Button, ButtonGroup, Stack } from '@rocket.chat/fuselage';
 import type { Dispatch, SetStateAction } from 'react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import FieldPair from '../../../components/FieldPair';
 import type { AuditFields } from '../hooks/useAuditForm';
 import { useAuditForm } from '../hooks/useAuditForm';
 import { useSendTelemetryMutation } from '../hooks/useSendTelemetryMutation';
@@ -49,34 +50,32 @@ const AuditForm = ({ type, onSubmit, setSelectedRoom }: AuditFormProps) => {
 	);
 
 	return (
-		<Box is='form' onSubmit={handleSubmit(submit)} display='flex' flexDirection='column' gap={4}>
-			<Stack direction='row' gap={8}>
-				<Box width='full'>
+		<Stack is='form' onSubmit={handleSubmit(submit)} gap='x4'>
+			<FieldPair
+				start={
 					<Field>
 						<FieldLabel>{t('Message')}</FieldLabel>
 						<FieldRow>
 							<TextInput placeholder={t('Search')} {...register('msg')} />
 						</FieldRow>
 					</Field>
-				</Box>
-				<Box width='full'>
+				}
+				end={
 					<Field>
 						<FieldLabel>{t('Date')}</FieldLabel>
 						<FieldRow>
-							<DateRangePicker value={dateRangeField.value} onChange={dateRangeField.onChange} flexGrow={1} />
+							<DateRangePicker value={dateRangeField.value} onChange={dateRangeField.onChange} />
 							{dateRangeFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Date') })}</FieldError>}
 							{dateRangeFieldState.error?.type === 'validate' && <FieldError>{dateRangeFieldState.error.message}</FieldError>}
 						</FieldRow>
 					</Field>
-				</Box>
-			</Stack>
-			<Stack direction='row' gap={8}>
-				{type === '' && <RoomsTab form={form} setSelectedRoom={setSelectedRoom} actions={actions} />}
-				{type === 'u' && <UsersTab form={form} actions={actions} />}
-				{type === 'd' && <DirectTab form={form} actions={actions} />}
-				{type === 'l' && <OmnichannelTab form={form} actions={actions} />}
-			</Stack>
-		</Box>
+				}
+			/>
+			{type === '' && <RoomsTab form={form} setSelectedRoom={setSelectedRoom} actions={actions} />}
+			{type === 'u' && <UsersTab form={form} actions={actions} />}
+			{type === 'd' && <DirectTab form={form} actions={actions} />}
+			{type === 'l' && <OmnichannelTab form={form} actions={actions} />}
+		</Stack>
 	);
 };
 

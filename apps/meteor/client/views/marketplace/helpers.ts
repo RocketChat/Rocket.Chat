@@ -3,8 +3,8 @@ import type { App } from '@rocket.chat/core-typings';
 import { AppSubscriptionStatus } from '@rocket.chat/core-typings';
 import semver from 'semver';
 
-import { appErroredStatuses } from './helpers/appErroredStatuses';
 import { t } from '../../../lib/i18n';
+import { appErroredStatuses } from './helpers/appErroredStatuses';
 
 export const appEnabledStatuses = [AppStatus.AUTO_ENABLED, AppStatus.MANUALLY_ENABLED];
 

@@ -5,12 +5,12 @@ import { GenericMenu } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useBlockChannel } from './useBlockChannel';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
 import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import { useOutboundMessageModal } from '../../../components/outboundMessage/modals/OutboundMessageModal';
 import { useVisitorInfo } from '../../../directory/hooks/useVisitorInfo';
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
+import { useBlockChannel } from './useBlockChannel';
 
 export type ContactInfoChannelsItemProps = Serialized<ILivechatContactChannel> & {
 	contact?: Pick<ILivechatContact, '_id' | 'unknown'>;

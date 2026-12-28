@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ChatsTableFilter from './ChatsTableFilter';
 import type { ChatsContextValue } from '../../contexts/ChatsContext';
+import ChatsTableFilter from './ChatsTableFilter';
 
 jest.mock('../../contexts/ChatsContext', () => ({
 	useChatsContext: (): ChatsContextValue => ({

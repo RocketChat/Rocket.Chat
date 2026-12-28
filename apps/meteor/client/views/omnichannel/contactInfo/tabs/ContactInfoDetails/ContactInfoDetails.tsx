@@ -2,12 +2,12 @@ import type { ILivechatContact } from '@rocket.chat/core-typings';
 import { ContextualbarScrollableContent, InfoPanelField, InfoPanelLabel, InfoPanel } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import ContactInfoDetailsEntry from './ContactInfoDetailsEntry';
-import ContactInfoPhoneEntry from './ContactInfoPhoneEntry';
-import ContactManagerInfo from './ContactManagerInfo';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import CustomField from '../../../components/CustomField';
 import Info from '../../../components/Info';
+import ContactInfoDetailsEntry from './ContactInfoDetailsEntry';
+import ContactInfoPhoneEntry from './ContactInfoPhoneEntry';
+import ContactManagerInfo from './ContactManagerInfo';
 
 export type ContactInfoDetailsProps = {
 	contact: Pick<ILivechatContact, '_id' | 'unknown'>;

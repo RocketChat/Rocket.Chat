@@ -18,12 +18,12 @@ import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import RoomFileItemWrapper from './RoomFileItemWrapper';
-import RoomFilesListWrapper from './RoomFilesListWrapper';
-import FileItem from './components/FileItem';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import ListViewport from '../../../../components/ListViewport';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import FileItem from './components/FileItem';
+import RoomFileItemWrapper from './RoomFileItemWrapper';
+import RoomFilesListWrapper from './RoomFilesListWrapper';
 
 export type RoomFilesProps = {
 	rid: IRoom['_id'];

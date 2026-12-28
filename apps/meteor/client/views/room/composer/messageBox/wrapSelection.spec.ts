@@ -1,5 +1,5 @@
-import { handleSelectionWrapping } from './wrapSelection';
 import type { ChatAPI, ComposerAPI } from '../../../../lib/chats/ChatAPI';
+import { handleSelectionWrapping } from './wrapSelection';
 
 const createTextarea = (value: string, selectionStart: number, selectionEnd: number): HTMLTextAreaElement => {
 	const textarea = document.createElement('textarea');

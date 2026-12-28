@@ -18,9 +18,9 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRemoveCustomField } from './useRemoveCustomField';
 import FilterByText from '../../../components/FilterByText';
 import { useCustomFieldsQuery } from '../hooks/useCustomFieldsQuery';
+import { useRemoveCustomField } from './useRemoveCustomField';
 
 const CustomFieldsTable = () => {
 	const { t } = useTranslation();

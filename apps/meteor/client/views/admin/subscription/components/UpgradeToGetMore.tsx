@@ -60,7 +60,7 @@ const UpgradeToGetMore = ({ activeModules, children }: UpgradeToGetMoreProps) =>
 				}
 			>
 				{upgradeModules.map((card, index) => {
-					return <GenericCard key={index} icon='check' type='success' height='full' {...card} />;
+					return <GenericCard key={index} icon='check' type='success' {...card} />;
 				})}
 			</UpgradeModules>
 			<ButtonGroup large vertical>

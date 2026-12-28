@@ -9,15 +9,17 @@ import type {
 	ReactNode,
 	RefAttributes,
 } from 'react';
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo, useState, useId } from 'react';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
-import { Input } from '../InputBox';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
+import SelectBox from '../Select/SelectBox';
+import AutoCompleteAddon from './AutoCompleteAddon';
+import AutoCompleteGroup from './AutoCompleteGroup';
+import AutoCompleteInput from './AutoCompleteInput';
 
 export type AutoCompleteOption<TLabel> = {
 	value: string;
@@ -46,7 +48,7 @@ const isSelectedValid =
 /**
  * @deprecated Use `SelectFilteredProps` or `MultiSelectFilteredProps` instead.
  */
-export type AutoCompleteProps<TLabel = ReactNode> = Omit<AllHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'is'> & {
+export type AutoCompleteProps<TLabel = ReactNode> = Omit<AllHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'is' | 'style'> & {
 	filter: string;
 	setFilter?: (filter: string) => void;
 	options?: AutoCompleteOption<TLabel>[];
@@ -150,18 +152,22 @@ function AutoComplete<TLabel = ReactNode>({
 
 	useEffect(reset, [filter, reset]);
 
+	const generatedId = useId();
+	const inputId = props.id ?? generatedId;
+
 	return (
-		<Box
+		<SelectBox
+			is='div'
+			layout='regular'
+			family='rcx-autocomplete'
 			animated
-			rcx-autocomplete
+			invalid={!!error}
+			disabled={disabled}
 			ref={containerRef}
 			onClick={useStableCallback(() => innerRef.current?.focus())}
-			flexGrow={1}
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
 		>
-			<Box display='flex' flexGrow={1} alignItems='center' flexWrap='wrap' gap={4} role='group'>
-				<Input
+			<AutoCompleteGroup>
+				<AutoCompleteInput
 					ref={mergedRefs}
 					onChange={useStableCallback((e: ChangeEvent<HTMLInputElement>) => setFilter?.(e.currentTarget.value))}
 					onBlur={handleOnBlur}
@@ -171,7 +177,7 @@ function AutoComplete<TLabel = ReactNode>({
 					value={filter}
 					disabled={disabled}
 					{...props}
-					className={['rcx-input-box--undecorated', 'rcx-autocomplete__input', props.className].filter(Boolean).join(' ')}
+					id={inputId}
 				/>
 				{selected.map((itemSelected) =>
 					RenderSelected ? (
@@ -182,14 +188,21 @@ function AutoComplete<TLabel = ReactNode>({
 						</Chip>
 					),
 				)}
-			</Box>
-			<Box rcx-autocomplete__addon color='titles-labels'>
+			</AutoCompleteGroup>
+			<AutoCompleteAddon>
 				<Icon name={optionsAreVisible === AnimatedVisibility.VISIBLE ? 'cross' : 'magnifier'} size='x20' />
-			</Box>
+			</AutoCompleteAddon>
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
-				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
+				<Options
+					aria-labelledby={inputId}
+					onSelect={handleSelect}
+					renderItem={renderItem}
+					renderEmpty={renderEmpty}
+					cursor={cursor}
+					options={memoizedOptions}
+				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

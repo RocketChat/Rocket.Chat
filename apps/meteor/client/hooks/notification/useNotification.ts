@@ -4,13 +4,13 @@ import { Random } from '@rocket.chat/random';
 import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
 
-import { useNotificationAllowed } from './useNotificationAllowed';
 import { stripTags } from '../../../lib/utils/stringUtils';
-import { sdk } from '../../lib/SDKClient';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { isSeenLater, openNotifications } from '../../lib/openNotifications';
+import { sdk } from '../../lib/SDKClient';
 import { Subscriptions } from '../../stores';
+import { useNotificationAllowed } from './useNotificationAllowed';
 
 export const useNotification = () => {
 	const requireInteractionPreference = useUserPreference('desktopNotificationRequireInteraction');
@@ -26,7 +26,7 @@ export const useNotification = () => {
 			return;
 		}
 
-		const { rid, tmid, name: roomName, _id: msgId, conferenceId } = notification.payload;
+		const { rid, tmid, name: roomName, _id: msgId, conferenceId, sender } = notification.payload;
 		if (!rid) {
 			return;
 		}
@@ -56,10 +56,13 @@ export const useNotification = () => {
 			return;
 		}
 
+		// Reactions from different users to one message each get their own notification, with their own avatar.
+		const tag = msgId && sender && !conferenceId ? `${msgId}-${sender._id}` : msgId;
+
 		const n = new Notification(notification.title, {
-			icon: notification.icon || getUserAvatarURL(notification.payload.sender?.username),
+			icon: notification.icon || getUserAvatarURL(sender?.username),
 			body: stripTags(message?.msg),
-			tag: msgId,
+			tag,
 			canReply: true,
 			silent: true,
 			requireInteraction,

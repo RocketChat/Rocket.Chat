@@ -33,5 +33,5 @@ yarn test:e2e   # against a running Rocket.Chat, xmpp-server-service and XMPP se
 
 Unit tests are colocated (`src/**/*.spec.ts`). Integration tests under `tests/integration/`
 spin up two `XMPPServer` instances on loopback. The end-to-end suite under `tests/end-to-end/`
-drives real XMPP users on a real server such as ejabberd; its setup is in
+drives real XMPP users on a real XMPP server, Openfire in the Docker stack; its setup is in
 [docs/operations.md](docs/operations.md#running-the-end-to-end-suite).

@@ -4,11 +4,11 @@ import { expect } from 'chai';
 
 let isVerifiedChannelInSource: any;
 
-before(async () => {
-	({ isVerifiedChannelInSource } = await import('./isVerifiedChannelInSource'));
-});
-
 describe('isVerifiedChannelInSource', () => {
+	before(async () => {
+		({ isVerifiedChannelInSource } = await import('./isVerifiedChannelInSource'));
+	});
+
 	it('should return false if channel is not verified', () => {
 		const channel = {
 			verified: false,

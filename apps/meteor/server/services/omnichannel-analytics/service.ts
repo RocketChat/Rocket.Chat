@@ -8,14 +8,14 @@ import type {
 import { LivechatRooms } from '@rocket.chat/models';
 import moment from 'moment-timezone';
 
-import { AgentOverviewData } from './AgentData';
-import { ChartData } from './ChartData';
-import { OverviewData } from './OverviewData';
-import { serviceLogger } from './logger';
-import { dayIterator } from './utils';
 import { callbacks } from '../../lib/callbacks';
 import { i18n } from '../../lib/i18n';
 import { getTimezone } from '../../lib/utils/lib/getTimezone';
+import { AgentOverviewData } from './AgentData';
+import { ChartData } from './ChartData';
+import { serviceLogger } from './logger';
+import { OverviewData } from './OverviewData';
+import { dayIterator } from './utils';
 
 const HOURS_IN_DAY = 24;
 

@@ -5,8 +5,8 @@ import { memo } from 'react';
 import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import NotificationPreferences from './NotificationPreferences';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import NotificationPreferences from './NotificationPreferences';
 
 const NotificationPreferencesWithData = () => {
 	const { t } = useTranslation();

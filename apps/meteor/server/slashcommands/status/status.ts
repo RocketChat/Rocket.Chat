@@ -1,10 +1,9 @@
-import { api } from '@rocket.chat/core-services';
-import type { SlashCommandCallbackParams, IUser } from '@rocket.chat/core-typings';
+import { api, Presence } from '@rocket.chat/core-services';
+import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
 import { i18n } from '../../lib/i18n';
 import { slashCommands } from '../../lib/utils/slashCommand';
-import { setUserStatusMethod } from '../../meteor-methods/users/setUserStatus';
 import { settings } from '../../settings';
 
 slashCommands.add({
@@ -14,18 +13,14 @@ slashCommands.add({
 			return;
 		}
 
-		const user = await Users.findOneById<
-			Pick<IUser, '_id' | 'username' | 'name' | 'status' | 'statusDefault' | 'roles' | 'statusText' | 'language'>
-		>(userId, {
-			projection: { language: 1, username: 1, name: 1, status: 1, statusDefault: 1, roles: 1, statusText: 1 },
-		});
+		const user = await Users.findOneById(userId, { projection: { language: 1 } });
 		const lng = user?.language || settings.get('Language') || 'en';
 
 		if (!user) {
 			return;
 		}
 		try {
-			await setUserStatusMethod(user, undefined, params);
+			await Presence.setOwnStatus(userId, undefined, params);
 
 			void api.broadcast('notify.ephemeralMessage', userId, message.rid, {
 				msg: i18n.t('StatusMessage_Changed_Successfully', { lng }),

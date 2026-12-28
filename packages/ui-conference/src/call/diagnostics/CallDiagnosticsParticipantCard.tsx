@@ -1,9 +1,9 @@
 import { Box } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
+import type { ParticipantTrackStats } from '../context.js';
 import CallDiagnosticsStatRow from './CallDiagnosticsStatRow.js';
 import { fmt, fmtKbps } from './format.js';
-import type { ParticipantTrackStats } from '../context.js';
 
 const CallDiagnosticsParticipantCard = ({ participant }: { participant: ParticipantTrackStats }) => {
 	const { t } = useTranslation();

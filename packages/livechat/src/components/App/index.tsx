@@ -4,10 +4,10 @@ import { useEffect } from 'preact/hooks';
 import queryString from 'query-string';
 import { I18nextProvider } from 'react-i18next';
 
-import App from './App';
 import SDKProvider from '../../providers/SDKProvider';
 import ServerProvider from '../../providers/ServerProvider';
 import { Provider as StoreProvider, Consumer as StoreConsumer } from '../../store';
+import App from './App';
 
 const { parse } = queryString;
 

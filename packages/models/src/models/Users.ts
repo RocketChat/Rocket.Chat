@@ -40,9 +40,8 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { Rooms, Subscriptions } from '../proxies';
-import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 
@@ -121,6 +120,19 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				key: { active: 1, lastLogin: 1 },
 				partialFilterExpression: { active: true, lastLogin: { $exists: true } },
 			},
+			// Same keys and options as the indexes Meteor's accounts packages create, so a database they ran on already has them.
+			{ key: { username: 1 }, unique: true, sparse: true },
+			{ key: { 'emails.address': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.hashedToken': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.haveLoginTokensToDelete': 1 }, sparse: true },
+			{ key: { 'services.resume.loginTokens.when': 1 }, sparse: true },
+			{ key: { 'services.password.reset.when': 1 }, sparse: true },
+			{ key: { 'services.password.enroll.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.reset.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.enroll.token': 1 }, unique: true, sparse: true },
 		];
 	}
 
@@ -429,6 +441,40 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		const query = { username };
 
 		return this.findOne<T, O>(query, options);
+	}
+
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null> {
+		return this.findOne<IUser, O>({ 'profile.irc.nick': nick }, options);
+	}
+
+	setLocalIrcProfile(_id: IUser['_id'], nick: string) {
+		return this.findOneAndUpdate(
+			{ _id },
+			{
+				$set: {
+					'profile.irc.fromIRC': false,
+					'profile.irc.username': nick,
+					'profile.irc.nick': nick,
+					'profile.irc.hostname': 'rocket.chat',
+				},
+			},
+			{ returnDocument: 'after' },
+		);
+	}
+
+	loginIrcUser({ username, nick, host }: { username: string; nick: string; host: string }) {
+		return this.findOneAndUpdate(
+			{ 'profile.irc.username': username },
+			{ $set: { 'status': UserStatus.ONLINE, 'profile.irc.nick': nick, 'profile.irc.hostname': host } },
+			{ projection: { _id: 1 } },
+		);
+	}
+
+	setIrcNick(_id: IUser['_id'], nick: string) {
+		return this.updateOne({ _id }, { $set: { 'name': nick, 'profile.irc.nick': nick } });
 	}
 
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -1714,6 +1760,42 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
+	unsetOneLoginTokenHashedOrPlain(_id: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: token }, { token }] } } },
+		);
+	}
+
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ 'services.resume.loginTokens.hashedToken': hashedToken },
+			{ projection: { 'services.resume.loginTokens.$': 1 } },
+		);
+	}
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ $or: [{ 'services.resume.loginTokens.hashedToken': hashedToken }, { 'services.resume.loginTokens.token': token }] },
+			{ projection: { 'services.resume.loginTokens': 1 } },
+		);
+	}
+
+	addHashedResumeToken(userId: IUser['_id'], token: string, loginToken: { hashedToken: string; when: Date | number }) {
+		return this.updateOneWithoutTimestamp(
+			{ '_id': userId, 'services.resume.loginTokens.token': token },
+			{ $addToSet: { 'services.resume.loginTokens': loginToken } },
+		);
+	}
+
+	removePlainResumeToken(userId: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $pull: { 'services.resume.loginTokens': { token } } });
+	}
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $set: { 'services.password.bcrypt': hash } });
+	}
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken) {
 		return this.updateOneWithoutTimestamp(
 			{ _id: userId },
@@ -2879,20 +2961,6 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
-	async findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByRoomId(rid).toArray()).map((item) => item.u._id);
-		const query = {
-			_id: {
-				$in: data,
-			},
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -3115,6 +3183,14 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		const fields = Object.fromEntries(Object.entries(serviceData).map(([key, value]) => [`services.${serviceName}.${key}`, value]));
 
 		return this.updateOne({ _id }, { $set: fields });
+	}
+
+	createServiceIdIndex(serviceName: string) {
+		return this.createIndex({ [`services.${serviceName}.id`]: 1 }, { unique: true, sparse: true });
+	}
+
+	dropServiceIdIndex(serviceName: string) {
+		return this.dropIndex(`services.${serviceName}.id_1`);
 	}
 
 	setUsername(_id: IUser['_id'], username: string, options?: UpdateOptions) {
@@ -3677,12 +3753,8 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.countDocuments({ active: true, __rooms: rid });
 	}
 
-	async countActiveUsersInDMRoom(rid: string) {
-		const room = await Rooms.findOneById(rid, { projection: { uids: 1 } });
-		if (!room?.uids?.length) {
-			return 0;
-		}
-		return this.countDocuments({ _id: { $in: room.uids }, active: true });
+	countActiveUsersByIds(ids: IUser['_id'][]) {
+		return this.countDocuments({ _id: { $in: ids }, active: true });
 	}
 
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord) {

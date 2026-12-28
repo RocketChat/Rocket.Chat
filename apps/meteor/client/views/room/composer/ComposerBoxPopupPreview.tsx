@@ -6,9 +6,9 @@ import type { ForwardedRef, ReactNode } from 'react';
 import { forwardRef, useId, useImperativeHandle } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ComposerBoxPopupProps } from './ComposerBoxPopup';
 import { getActiveDescendantOptionProps } from '../../../hooks/getActiveDescendantOptionProps';
 import { useChat } from '../contexts/ChatContext';
+import type { ComposerBoxPopupProps } from './ComposerBoxPopup';
 
 type ComposerBoxPopupPreviewItem = { _id: string; type: 'image' | 'video' | 'audio' | 'text' | 'other'; value: string; sort?: number };
 

@@ -3,12 +3,12 @@ import { useUserId } from '@rocket.chat/ui-contexts';
 import { useEmojiPicker } from '@rocket.chat/ui-emoji-picker';
 import { useEffect } from 'react';
 
-import { useInstance } from './useInstance';
 import { useUiKitActionManager } from '../../../../hooks/uikit/useUiKitActionManager';
 import { ChatMessages } from '../../../../lib/ChatMessages';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { useRoomSubscription } from '../../contexts/RoomContext';
 import { useE2EERoomState } from '../../hooks/useE2EERoomState';
+import { useInstance } from './useInstance';
 
 export function useChatMessagesInstance({
 	rid,

@@ -6,10 +6,10 @@ import { test } from 'node:test';
 
 import { checkFrame, checkFrames } from './frame-platform.mjs';
 
-const frame = (body) => `import { styled, View } from '@tamagui/web';\n${body}\nexport const Frame = styled(View, { name: 'Frame' });\n`;
+const frame = (body) => `import { styled, View } from '@tamagui/core';\n${body}\nexport const Frame = styled(View, { name: 'Frame' });\n`;
 
 test('a frame without DOM imports or types passes', () => {
-	assert.deepEqual(checkFrame(frame("import type { ViewProps } from '@tamagui/web';")), []);
+	assert.deepEqual(checkFrame(frame("import type { ViewProps } from '@tamagui/core';")), []);
 });
 
 test('a frame that imports react-dom fails', () => {
@@ -59,6 +59,12 @@ test('a property or key named like a browser global does not count', () => {
 
 test('a comment that mentions a DOM type does not count', () => {
 	assert.deepEqual(checkFrame(frame('// not an HTMLDivElement')), []);
+});
+
+test('a comment marker inside a string does not hide the code after it', () => {
+	assert.deepEqual(checkFrame(frame("const separator = '//'; const node = document.createElement('div');")), [
+		'reads the browser global document',
+	]);
 });
 
 test('a frame is found by its styled() call, whichever module styled comes from', () => {

@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import RoomMessage from './RoomMessage';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
+import RoomMessage from './RoomMessage';
 
 const message: IMessage = {
 	ts: new Date('2021-10-27T00:00:00.000Z'),

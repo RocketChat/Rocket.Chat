@@ -17,11 +17,11 @@ import { useId } from 'react';
 import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useAddMatrixUsers } from './AddMatrixUsers/useAddMatrixUsers';
-import BannedUsersUnbanModal from './BannedUsersUnbanModal';
 import UserAutoCompleteMultiple from '../../../../../components/UserAutoCompleteMultiple';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { useRoom } from '../../../contexts/RoomContext';
+import { useAddMatrixUsers } from './AddMatrixUsers/useAddMatrixUsers';
+import BannedUsersUnbanModal from './BannedUsersUnbanModal';
 
 const hasExternalUsers = (users: string[]): boolean => users.some((user) => user.startsWith('@'));
 

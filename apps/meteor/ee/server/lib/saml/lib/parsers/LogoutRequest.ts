@@ -1,10 +1,10 @@
 import xmldom from '@xmldom/xmldom';
 
+import type { ILogoutRequestValidateCallback } from '../../definition/callbacks';
 import type { IServiceProviderOptions } from '../../definition/IServiceProviderOptions';
 import type { SAMLRedirectEnvelope } from '../../definition/SAMLEnvelope';
-import type { ILogoutRequestValidateCallback } from '../../definition/callbacks';
-import { SAMLUtils } from '../Utils';
 import { validateRedirectSignature } from '../signature/validateRedirectSignature';
+import { SAMLUtils } from '../Utils';
 
 export class LogoutRequestParser {
 	serviceProviderOptions: IServiceProviderOptions;

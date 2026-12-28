@@ -1,8 +1,8 @@
 import { CUSTOM_CATEGORY, getEmojisBySearchTerm, isLoadMore } from '@rocket.chat/ui-emoji-picker';
 
+import { getEmojiConfig } from '../../../lib/emoji-native/getEmojiConfig';
 import { createEmojiList, updateRecent, replaceEmojiInRecent } from './helpers';
 import { emoji } from './lib';
-import { getEmojiConfig } from '../../../lib/emoji-native/getEmojiConfig';
 
 const registerNativeEmojis = () => {
 	const config = getEmojiConfig(emoji);

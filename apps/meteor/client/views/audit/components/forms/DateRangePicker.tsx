@@ -1,4 +1,4 @@
-import { Box, InputBox } from '@rocket.chat/fuselage';
+import { InputBox, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { endOfDay } from 'date-fns/endOfDay';
@@ -11,7 +11,7 @@ import { startOfWeek } from 'date-fns/startOfWeek';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
 import { subWeeks } from 'date-fns/subWeeks';
-import type { ComponentProps, SetStateAction, ChangeEvent } from 'react';
+import type { SetStateAction, ChangeEvent } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -127,14 +127,14 @@ const dateRangeReducer = (state: DateRange, action: DateRangeAction): DateRange 
 	}
 };
 
-export type DateRangePickerProps = Omit<ComponentProps<typeof Box>, 'value' | 'onChange'> & {
+export type DateRangePickerProps = {
 	value?: DateRange;
 	onChange?: (dateRange: DateRange) => void;
 };
 
 const minDate = (a: Date, b: Date) => (a.getTime() < b.getTime() ? a : b);
 
-const DateRangePicker = ({ value, onChange, ...props }: DateRangePickerProps) => {
+const DateRangePicker = ({ value, onChange }: DateRangePickerProps) => {
 	const dispatch = useStableCallback((action: DateRangeAction): void => {
 		const newRange = dateRangeReducer(value ?? { start: undefined, end: undefined }, action);
 		onChange?.(newRange);
@@ -201,11 +201,11 @@ const DateRangePicker = ({ value, onChange, ...props }: DateRangePickerProps) =>
 	);
 
 	return (
-		<Box display='flex' gap={8} alignItems='center' {...props}>
+		<Stack direction='row' align='center' gap='x8' grow>
 			<InputBox type='date' value={startDate} max={maxStartDate} onChange={handleChangeStart} />
 			<InputBox type='date' min={minEndDate} value={endDate} max={maxEndDate} onChange={handleChangeEnd} />
 			<GenericMenu title={t('Date_range_presets')} items={presets} size='small' />
-		</Box>
+		</Stack>
 	);
 };
 

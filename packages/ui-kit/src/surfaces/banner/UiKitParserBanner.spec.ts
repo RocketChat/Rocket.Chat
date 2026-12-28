@@ -1,7 +1,7 @@
-import { UiKitParserBanner } from './UiKitParserBanner.js';
-import { uiKitBanner } from './uiKitBanner.js';
 import type { PlainText } from '../../blocks/text/PlainText.js';
 import { BlockContext } from '../../rendering/BlockContext.js';
+import { uiKitBanner } from './uiKitBanner.js';
+import { UiKitParserBanner } from './UiKitParserBanner.js';
 
 class TestParser extends UiKitParserBanner<unknown> {
 	plain_text = (element: any, context: any, index: any): any => ({

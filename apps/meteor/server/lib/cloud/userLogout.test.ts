@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,17 +13,19 @@ const settingsGetStub = sinon.stub();
 
 let userLogout: typeof import('./userLogout').userLogout;
 
-before(async () => {
-	mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
-	mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
-	mock.module('./retrieveRegistrationStatus', { exports: { retrieveRegistrationStatus: retrieveRegistrationStatusStub } });
-	mock.module('./userLoggedOut', { exports: { userLoggedOut: userLoggedOutStub } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGetStub } } });
-	mock.module('../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	({ userLogout } = await import('./userLogout'));
-});
-
 describe('userLogout', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: hasOfflineLicenseStub } } });
+		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch: fetchStub } });
+		mock.module('./retrieveRegistrationStatus', { exports: { retrieveRegistrationStatus: retrieveRegistrationStatusStub } });
+		mock.module('./userLoggedOut', { exports: { userLoggedOut: userLoggedOutStub } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGetStub } } });
+		mock.module('../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		({ userLogout } = await import('./userLogout'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById: findOneByIdStub });
 	});

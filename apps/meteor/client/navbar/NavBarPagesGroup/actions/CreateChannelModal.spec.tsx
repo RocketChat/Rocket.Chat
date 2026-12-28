@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import CreateChannelModal from './CreateChannelModal';
-import CreateChannelModalWithData from './CreateChannelModalWithData';
 import { mockAbacRoomCreationRoot as abacRoot } from '../../../../tests/mocks/client/mockAbacRoomCreationRoot';
 import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
+import CreateChannelModal from './CreateChannelModal';
+import CreateChannelModalWithData from './CreateChannelModalWithData';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({}));
 

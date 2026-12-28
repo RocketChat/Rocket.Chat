@@ -3,8 +3,8 @@ import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';
 
-import { useConfirmAction } from './useConfirmAction';
 import ModalProviderWithRegion from '../providers/ModalProvider/ModalProviderWithRegion';
+import { useConfirmAction } from './useConfirmAction';
 
 const renderConfirmAction = (action: (id: string) => Promise<unknown>) => {
 	const dispatch = jest.fn();

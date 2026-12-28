@@ -6,7 +6,6 @@ import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
 import { useMemo } from 'react';
 
-import { filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
 import { useSortQueryOptions } from '../../hooks/useSortQueryOptions';
 import { useOpenedRoom } from '../../lib/RoomManager';
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
@@ -15,6 +14,7 @@ import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import type { GroupUnreadInfo } from '../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../lib/unreadRooms';
+import { filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
 
 const query = { open: { $ne: false } };
 
@@ -47,9 +47,11 @@ const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 export const useRoomList = ({
 	collapsedGroups,
 	filterText = '',
+	categories,
 }: {
 	collapsedGroups?: string[];
 	filterText?: string;
+	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
 
@@ -62,7 +64,11 @@ export const useRoomList = ({
 
 	const inquiries = useQueuedInquiries();
 
-	const categoryList = useCategoryList(showOmnichannel, inquiries.enabled);
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
 
 	const incomingCalls = useVideoConfIncomingCalls();
 
