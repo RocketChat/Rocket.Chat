@@ -2,6 +2,8 @@ const path = require('path');
 
 const { getDefaultConfig } = require('expo/metro-config');
 
+process.env.TAMAGUI_TARGET = 'native';
+
 const config = getDefaultConfig(__dirname);
 
 const inWorktree = __dirname.includes('.claude/worktrees/');

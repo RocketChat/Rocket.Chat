@@ -19,8 +19,8 @@ export type ItemProps = Omit<WebItemProps, 'onClick' | 'onPointerDown' | 'onPoin
 
 export { paintOf, toneOf } from './Item.frames';
 
-const inlineInsets = { none: 4, sm: 8, md: 12, lg: 24 } as const;
-const blockInsets = { none: 8, sm: 12, md: 16, lg: 20 } as const;
+const inlineInsets = { none: 0, sm: 8, md: 12, lg: 24 } as const;
+const blockInsets = { none: 0, sm: 12, md: 16, lg: 20 } as const;
 
 const skipRegistration = () => () => undefined;
 
