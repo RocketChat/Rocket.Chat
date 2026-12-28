@@ -374,7 +374,7 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					triggerAnywhere: true,
 					renderItem: ({ item }) => <ComposerBoxPopupCannedResponse {...item} />,
 					getItemsFromLocal: async (filter: string) => {
-						const exp = new RegExp(filter, 'i');
+						const exp = new RegExp(escapeRegExp(filter), 'i');
 						// TODO: this is bad, but can only be fixed by refactoring the whole thing
 						const cannedResponses = queryClient.getQueryData<CannedResponse[]>(cannedResponsesQueryKeys.all) ?? [];
 						return cannedResponses
