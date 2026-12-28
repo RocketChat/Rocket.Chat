@@ -15,9 +15,14 @@ const SystemMessageBody = ({ message }: SystemMessageBodyProps) => {
 		return null;
 	}
 
+	const text = messageType.text(t, message);
 	return (
 		<MessageSystemBody role='document' aria-roledescription={t('system_message_body')}>
-			{messageType.text(t, message)}
+			{message.t === 'livechat_transfer_history' ? (
+				<span style={{ display: 'block', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{text}</span>
+			) : (
+				text
+			)}
 		</MessageSystemBody>
 	);
 };
