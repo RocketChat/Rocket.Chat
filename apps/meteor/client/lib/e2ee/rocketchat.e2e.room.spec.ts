@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
 import { createFakeMessage, createFakeSubscription } from '../../../tests/mocks/data';
-import { Subscriptions } from '../../stores';
+import { Messages, Subscriptions } from '../../stores';
 import { toSearchDoc } from '../e2eeSearch/toSearchDoc';
 import { sdk } from '../SDKClient';
 import * as Aes from './crypto/aes';
@@ -232,6 +232,59 @@ describe('E2ERoom old room keys', () => {
 		loads[1]();
 		await seen[1];
 		expect(waited).toHaveBeenCalled();
+	});
+
+	it('has all its keys only when the old ones are loaded too, also after a reset', async () => {
+		const { e2eRoom, loaded, finishDecrypt } = startSlowLoad();
+		e2eRoom.groupSessionKey = 'current' as never;
+		expect(e2eRoom.hasAllRoomKeys()).toBe(false);
+
+		finishDecrypt();
+		await loaded;
+		expect(e2eRoom.hasAllRoomKeys()).toBe(true);
+
+		e2eRoom.onRoomKeyReset('new-key');
+		e2eRoom.groupSessionKey = 'new' as never;
+		expect(e2eRoom.hasAllRoomKeys()).toBe(false);
+	});
+
+	it('keeps the messages that failed because of a room key reset pending, and decrypts them with the next keys', async () => {
+		jest.spyOn(E2ERoom.prototype, 'handshake').mockResolvedValue(undefined);
+		jest.spyOn(E2ERoom.prototype, 'decryptSubscription').mockResolvedValue(undefined);
+		jest.spyOn(E2ERoom.prototype, 'decryptOldRoomKeys').mockResolvedValue(undefined);
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+		const e2eRoom = makeRoom();
+		let finishFirst: () => void = () => undefined;
+		const first = new Promise<void>((resolve) => {
+			finishFirst = resolve;
+		});
+		jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => {
+			const hasKey = e2eRoom.hasSessionKey();
+			await first;
+			return { ...message, e2e: 'done', ...(hasKey ? { msg: 'plain' } : { msg: 'failed', decryptFailed: true }) } as never;
+		});
+		const ids = ['pending-1', 'pending-2'];
+		ids.forEach((_id) => Messages.state.store(createFakeMessage({ _id, rid: 'room-1', t: 'e2e', e2e: 'pending', msg: 'ciphertext' })));
+		const becomeReady = () => {
+			e2eRoom.groupSessionKey = 'key' as never;
+			e2eRoom.setState('KEYS_RECEIVED');
+			e2eRoom.setState('READY');
+		};
+
+		becomeReady();
+		await settle();
+		e2eRoom.onRoomKeyReset('new-key');
+		finishFirst();
+		await settle();
+		expect(ids.map((id) => Messages.state.get(id))).toMatchObject([
+			{ e2e: 'done', msg: 'plain' },
+			{ e2e: 'pending', msg: 'ciphertext' },
+		]);
+
+		becomeReady();
+		await settle();
+		expect(ids.map((id) => Messages.state.get(id)?.msg)).toEqual(['plain', 'plain']);
+		ids.forEach((id) => Messages.state.delete(id));
 	});
 
 	it.each([
