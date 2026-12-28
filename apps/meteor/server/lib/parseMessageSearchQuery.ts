@@ -165,13 +165,17 @@ class MessageSearchQueryParser {
 		});
 	}
 
+	private startOfDay(day: string, month: string, year: string, addDays = 0): Date {
+		const utcOffsetMs = (this.user?.utcOffset ?? 0) * 60 * 60 * 1000;
+		return new Date(Date.UTC(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10) + addDays) - utcOffsetMs);
+	}
+
 	/**
 	 * Filter on messages that have been sent before a date.
 	 */
 	private consumeBefore(text: string) {
 		return text.replace(/before:(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g, (_: string, day: string, month: string, year: string) => {
-			const beforeDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
-			beforeDate.setUTCHours(beforeDate.getUTCHours() + beforeDate.getTimezoneOffset() / 60 + (this.user?.utcOffset ?? 0));
+			const beforeDate = this.startOfDay(day, month, year);
 
 			this.query.ts = {
 				...this.query.ts,
@@ -187,8 +191,7 @@ class MessageSearchQueryParser {
 	 */
 	private consumeAfter(text: string) {
 		return text.replace(/after:(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g, (_: string, day: string, month: string, year: string) => {
-			const afterDate = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10) + 1);
-			afterDate.setUTCHours(afterDate.getUTCHours() + afterDate.getTimezoneOffset() / 60 + (this.user?.utcOffset ?? 0));
+			const afterDate = this.startOfDay(day, month, year, 1);
 
 			this.query.ts = {
 				...this.query.ts,
@@ -204,10 +207,8 @@ class MessageSearchQueryParser {
 	 */
 	private consumeOn(text: string) {
 		return text.replace(/on:(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g, (_: string, day: string, month: string, year: string) => {
-			const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
-			date.setUTCHours(date.getUTCHours() + date.getTimezoneOffset() / 60 + (this.user?.utcOffset ?? 0));
-			const dayAfter = new Date(date);
-			dayAfter.setDate(dayAfter.getDate() + 1);
+			const date = this.startOfDay(day, month, year);
+			const dayAfter = this.startOfDay(day, month, year, 1);
 
 			this.query.ts = {
 				$gte: date,

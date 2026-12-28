@@ -10,8 +10,6 @@ describe('parseMessageSearchQuery', () => {
 		user: createFakeUser(),
 	};
 
-	const utcOffset = new Date().getTimezoneOffset() / 60;
-
 	[
 		{
 			text: 'from:rodrigo mention:gabriel chat',
@@ -177,17 +175,17 @@ describe('parseMessageSearchQuery', () => {
 		},
 		{
 			text: 'before:01-01-2023',
-			query: { ts: { $lte: new Date(2023, 0, 1, utcOffset) } },
+			query: { ts: { $lte: new Date(Date.UTC(2023, 0, 1)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'after:01-01-2023',
-			query: { ts: { $gte: new Date(2023, 0, 2, utcOffset) } },
+			query: { ts: { $gte: new Date(Date.UTC(2023, 0, 2)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'on:01-01-2023',
-			query: { ts: { $gte: new Date(2023, 0, 1, utcOffset), $lt: new Date(2023, 0, 2, utcOffset) } },
+			query: { ts: { $gte: new Date(Date.UTC(2023, 0, 1)), $lt: new Date(Date.UTC(2023, 0, 2)) } },
 			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
 		},
 		{
@@ -205,6 +203,26 @@ describe('parseMessageSearchQuery', () => {
 			const { query, options } = parseMessageSearchQuery(text, params);
 			expect(query).to.deep.equal(expectedQuery);
 			expect(options).to.deep.equal(expectedOptions);
+		});
+	});
+
+	it('should apply user utcOffset with the right sign (including fractional offsets)', () => {
+		const userEast = createFakeUser({ utcOffset: 5.5 });
+		const { query: eastQuery } = parseMessageSearchQuery('on:01-01-2023', { user: userEast });
+		expect(eastQuery).to.deep.equal({
+			ts: {
+				$gte: new Date(Date.UTC(2022, 11, 31, 18, 30)),
+				$lt: new Date(Date.UTC(2023, 0, 1, 18, 30)),
+			},
+		});
+
+		const userWest = createFakeUser({ utcOffset: -3 });
+		const { query: westQuery } = parseMessageSearchQuery('before:01-01-2023 after:31-12-2022', { user: userWest });
+		expect(westQuery).to.deep.equal({
+			ts: {
+				$lte: new Date(Date.UTC(2023, 0, 1, 3, 0)),
+				$gte: new Date(Date.UTC(2023, 0, 1, 3, 0)),
+			},
 		});
 	});
 });
