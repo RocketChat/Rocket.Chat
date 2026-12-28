@@ -1,0 +1,53 @@
+ee/packages/xmpp-server/docs/intents/interop-certification.md
+  s_76dc67ae163812::t_53ce7898b30dbe 71
+  s_76dc67ae163812::t_3ae80f6ddb6822 53-55
+  s_76dc67ae163812::t_b333b59a661427 73-75
+  s_76dc67ae163812::t_18072cd8544b9f 20-22
+  s_76dc67ae163812::t_51296fe1dd4865 66-67
+  s_76dc67ae163812::t_3676025887f149 76-77
+  s_76dc67ae163812::t_e115cb9f260362 27
+  s_76dc67ae163812::t_ce96262da68cfc 72
+ee/packages/xmpp-server/docs/specs/interop-certification.md
+  s_76dc67ae163812::t_45030c596fdda6 42-44,48-49
+  s_76dc67ae163812::t_3ae80f6ddb6822 88,93,97,104,112,114,117,119,123,133,135,140
+  s_8830124ab51ac4::t_c2cb422d5601e6 1-12,15,18-33,51-52,55-56,71-84,89-92,94-96,113,120-122,130-132,134,136-137,146-152,159-165,169-171,174,183-190,192-200
+  s_76dc67ae163812::t_4f3a65d46c5415 57
+  s_76dc67ae163812::t_2cb8a40147f01c 153,158
+  s_76dc67ae163812::t_8ebbada557447c 53-54
+  s_76dc67ae163812::t_cde2c791e910ee 181-182
+  s_76dc67ae163812::t_88706c7153bb15 34-37,41
+  s_76dc67ae163812::t_dfe64c64752b72 13-14
+  s_76dc67ae163812::t_77c46abc74e78c 138-139,141-142
+  s_76dc67ae163812::t_78b3f3ce1f9dfd 47
+  s_76dc67ae163812::t_87567ca46abe84 16-17
+  s_76dc67ae163812::t_48a2912fd8a93a 172-173
+  s_76dc67ae163812::t_4a89d5a91c6863 60,62-70
+  s_76dc67ae163812::t_cbe6b7806a5050 58-59
+  s_76dc67ae163812::t_b3d288416286ba 85
+  s_76dc67ae163812::t_8e45993c647bf5 38-40,45-46,50,61,86-87,98-103,105-111,115-116,118,124-129,143-145,155-157,166-168,175-180,191
+  s_76dc67ae163812::t_20a15a7dafaf34 154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5acdc1f986cbdf293f10fa582bb97597ec42892",
+  "prompts": {},
+  "sessions": {
+    "s_76dc67ae163812": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f02d58e9-c914-40d0-9ecb-899221d64d2e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_8830124ab51ac4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9209bff-1e96-4e9a-a031-baae9a6e80b1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
