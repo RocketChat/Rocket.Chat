@@ -1,9 +1,8 @@
 import { Settings } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { throttledCounter } from '../../../lib/utils/throttledCounter';
 import { settings } from '../../settings';
-import { errorHandler, reportException } from './reportException';
+import { errorHandler } from './reportException';
 
 const incException = throttledCounter((counter) => {
 	Settings.incrementValueById('Uncaught_Exceptions_Count', counter, { returnDocument: 'after' })
@@ -14,13 +13,6 @@ const incException = throttledCounter((counter) => {
 		})
 		.catch(console.error);
 }, 10000);
-
-const originalMeteorDebug = Meteor._debug;
-
-Meteor._debug = function (message, stack, ...args) {
-	reportException(message, stack);
-	return originalMeteorDebug.apply(this, [message, stack, ...args]);
-};
 
 /**
  * If some promise is rejected and doesn't have a catch (unhandledRejection) it may cause this finally

@@ -6,6 +6,8 @@ import { Meteor } from 'meteor/meteor';
 import moment from 'moment';
 
 import { callbacks } from '../../callbacks';
+import { reportException } from '../../error-handler/reportException';
+import { SystemLogger } from '../../logger/system';
 
 const formatDate = (dateTime = new Date()): { date: number } => ({
 	date: parseInt(moment(dateTime).format('YYYYMMDD')),
@@ -51,7 +53,12 @@ export class LivechatAgentActivityMonitor {
 		await this._startMonitoring();
 
 		// TODO use service event socket.connected instead
-		Meteor.onConnection((connection: unknown) => this._handleMeteorConnection(connection as ISocketConnection));
+		Meteor.onConnection((connection: unknown) =>
+			this._handleMeteorConnection(connection as ISocketConnection).catch((err) => {
+				SystemLogger.error({ msg: 'Exception in onConnection callback', err });
+				reportException('Exception in onConnection callback', err);
+			}),
+		);
 		callbacks.add('livechat.agentStatusChanged', this._handleAgentStatusChanged);
 		callbacks.add('livechat.setUserStatusLivechat', (...args) => {
 			return this._handleUserStatusLivechatChanged(...args);
