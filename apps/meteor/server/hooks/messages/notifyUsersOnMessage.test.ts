@@ -242,6 +242,30 @@ describe('notifyUsersOnMessage', () => {
 		expect(updates.find((sub) => sub.u._id === 'memberId')).to.include({ unread: 1, userMentions: 0, groupMentions: 1 });
 	});
 
+	it('should keep the live unread count unchanged for a user mention when only group mentions count', async () => {
+		settingsValues.set('Unread_Count', 'group_mentions_only');
+		modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+			cursor([{ u: { _id: 'mentionedId' }, unread: 2, userMentions: 0 }]),
+		);
+
+		await send({ mentions: [{ _id: 'mentionedId', username: 'mentioned', type: 'user' }] });
+
+		expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args[3]).to.equal(0);
+		expect(notifyOnSubscriptionChangedMock.firstCall.args[0]).to.include({ unread: 2, userMentions: 1, alert: true });
+	});
+
+	it('should keep the live unread count unchanged for a group mention when only user mentions count', async () => {
+		settingsValues.set('Unread_Count', 'user_mentions_only');
+		modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(
+			cursor([{ u: { _id: 'memberId' }, unread: 2, groupMentions: 0 }]),
+		);
+
+		await send({ mentions: [{ _id: 'here', username: 'here' }] });
+
+		expect(modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.firstCall.args[4]).to.equal(0);
+		expect(notifyOnSubscriptionChangedMock.firstCall.args[0]).to.include({ unread: 2, groupMentions: 1, alert: true });
+	});
+
 	it('should count a group mention as unread for a mentioned user when only group mentions count as unread', async () => {
 		settingsValues.set('Unread_Count', 'group_mentions_only');
 
