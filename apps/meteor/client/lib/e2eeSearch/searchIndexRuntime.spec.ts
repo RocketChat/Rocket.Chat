@@ -1382,12 +1382,14 @@ describe('searchIndexTuningFromPreferences', () => {
 });
 
 describe('backfillMonthsToMaxAgeMs', () => {
-	it('turns months into milliseconds, and 0, negative or invalid values into 0 (no backfill)', () => {
+	it('turns months into milliseconds, and 0, negative or invalid values into 1 month', () => {
+		const oneMonth = backfillMonthsToMaxAgeMs(1);
 		expect(backfillMonthsToMaxAgeMs(12)).toBe(YEAR + 6 * 60 * 60 * 1000);
-		expect(backfillMonthsToMaxAgeMs(0)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(-3)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(Number.NaN)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(undefined)).toBe(0);
+		expect(oneMonth).toBe(backfillMonthsToMaxAgeMs(12) / 12);
+		expect(backfillMonthsToMaxAgeMs(0)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(-3)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(Number.NaN)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(undefined)).toBe(oneMonth);
 	});
 });
 

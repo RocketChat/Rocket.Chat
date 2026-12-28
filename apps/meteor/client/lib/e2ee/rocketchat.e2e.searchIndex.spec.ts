@@ -220,7 +220,7 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.upsert).toHaveBeenCalledTimes(1);
 	});
 
-	it('with a backfill depth of 0, does not index an old message that the user scrolls back to, but indexes it for the crawler', async () => {
+	it('with a backfill depth of 0, does not index a message of more than 1 month that the user scrolls back to, but indexes it for the crawler', async () => {
 		userSettings.u1 = { ...settingsOf(['r1']), backfillMonths: 0 };
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
@@ -232,8 +232,8 @@ describe('E2E client and the local search index', () => {
 			e2e: 'pending',
 			msg: '',
 			u: { _id: 'u2', username: 'bob' },
-			ts: new Date(Date.now() - 24 * 60 * 60 * 1000),
-			_updatedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+			ts: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
+			_updatedAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
 		};
 		jest
 			.spyOn(e2e, 'getInstanceByRoomId')
@@ -242,12 +242,13 @@ describe('E2E client and the local search index', () => {
 
 		await becomeReady();
 		await e2e.decryptMessage(old as never);
+		await e2e.decryptMessage({ ...old, _id: 'recent', ts: new Date(Date.now() - 24 * 60 * 60 * 1000) } as never);
 		await e2eSearchIndexWriter.flush();
-		expect(bridge.upsert).not.toHaveBeenCalled();
+		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['recent']);
 
 		await e2e.decryptMessage(old as never, { quoteDepth: 0, depthChecked: true });
 		await e2eSearchIndexWriter.flush();
-		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['old']);
+		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['recent', 'old']);
 
 		await e2e.stopClient();
 	});

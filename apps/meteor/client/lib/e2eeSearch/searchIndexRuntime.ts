@@ -107,9 +107,12 @@ export const toSearchIndexRooms = (subscriptions: Iterable<RoomLike>, retained: 
 
 const AVERAGE_MONTH_MS = (365.25 / 12) * 24 * 60 * 60 * 1000;
 
-/** The backfill depth for the user's preference in months. 0, a negative or an invalid value gives 0: no backfill. */
+/**
+ * The backfill depth for the user's preference in months, at least 1 month: the first history page of a room rebuilds the
+ * rows that were indexed live before it, so that none of them stays after its message was deleted.
+ */
 export const backfillMonthsToMaxAgeMs = (months: number | undefined): number =>
-	typeof months === 'number' && Number.isFinite(months) && months > 0 ? months * AVERAGE_MONTH_MS : 0;
+	(typeof months === 'number' && Number.isFinite(months) && months > 1 ? months : 1) * AVERAGE_MONTH_MS;
 
 /** The pacing and the limits of the crawler. */
 export type SearchIndexTuning = {

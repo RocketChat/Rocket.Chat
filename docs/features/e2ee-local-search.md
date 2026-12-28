@@ -79,7 +79,8 @@ changes them in the desktop app's settings window, not in the web client. The se
 - `enabled`: the opt-in. The local search is off until the user turns it on. Each device decides for itself.
 - `rooms`: the rooms to index. The device indexes only the encrypted rooms that the user chose. The search of another
   encrypted room asks the user to index it (`indexRoom`), or opens the desktop settings (`openSettings`).
-- `backfillMonths`: how many months of history to index. 0 indexes only new messages.
+- `backfillMonths`: how many months of history to index. Less than 1 counts as 1, because the first history page of a
+  room must be able to rebuild the rows that it removes (see the deletes below).
 - `maxMessagesPerRoom`: a limit of messages for each room. 0 sets no limit. It counts the encrypted messages that the
   backfill indexed or keeps until their room key arrives. A message that cannot be decrypted at all, a system message and
   a deleted message do not count. The count is saved with the backfill cursor, so it holds after a restart. A message
@@ -308,8 +309,7 @@ A delete reaches the index by one of these paths:
 - A catch-up reads the deletes of the room since its `lastUpdate`.
 - The first backfill page of a room sets its `lastUpdate`, so no catch-up reads an older delete. That page first removes the
   rows that are in the index already (indexed live before it, or left when the desktop app lost the room states), and the
-  backfill indexes them again if they still exist. With `backfillMonths` 0 the backfill does not index them again, so they
-  stay: a message deleted before that page, while the client was away, then stays searchable.
+  backfill indexes them again if they still exist.
 - A removed subscription removes every row of the room. The subscription store publishes the removals of a sync on
   `subscriptionRemovals`, for the same reason as above. A removal that failed is tried again, also after a restart of the
   scheduler.
