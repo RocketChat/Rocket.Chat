@@ -287,6 +287,105 @@ describe('E2ERoom old room keys', () => {
 		ids.forEach((id) => Messages.state.delete(id));
 	});
 
+	describe('messages that wait for a room key', () => {
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+		const pendingMessage = (_id: string) => createFakeMessage({ _id, rid: 'room-1', t: 'e2e', e2e: 'pending', msg: 'ciphertext' });
+
+		const setup = () => {
+			jest.spyOn(E2ERoom.prototype, 'handshake').mockResolvedValue(undefined);
+			jest.spyOn(E2ERoom.prototype, 'decryptSubscription').mockResolvedValue(undefined);
+			jest.spyOn(E2ERoom.prototype, 'decryptOldRoomKeys').mockResolvedValue(undefined);
+			const e2eRoom = makeRoom();
+			const becomeReady = async () => {
+				e2eRoom.setState('KEYS_RECEIVED');
+				e2eRoom.setState('READY');
+				await settle();
+			};
+			return { e2eRoom, becomeReady };
+		};
+
+		afterEach(() => {
+			Messages.state.replaceAll([]);
+		});
+
+		it('decrypts the messages that arrived after a room key reset when the new key comes', async () => {
+			const { e2eRoom, becomeReady } = setup();
+			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => ({ ...message, e2e: 'done', msg: 'plain' }) as never);
+			await becomeReady();
+
+			e2eRoom.onRoomKeyReset('new-key');
+			Messages.state.store(pendingMessage('after-reset'));
+			await becomeReady();
+
+			expect(Messages.state.get('after-reset')).toMatchObject({ e2e: 'done', msg: 'plain' });
+		});
+
+		it('keeps what changed in the message list while the messages were being decrypted', async () => {
+			const { e2eRoom, becomeReady } = setup();
+			let finishDecrypt: () => void = () => undefined;
+			const decrypting = new Promise<void>((resolve) => {
+				finishDecrypt = resolve;
+			});
+			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => {
+				await decrypting;
+				return { ...message, e2e: 'done', msg: 'plain' } as never;
+			});
+			Messages.state.storeMany(['kept', 'edited', 'deleted'].map(pendingMessage));
+
+			await becomeReady();
+			Messages.state.store({ ...pendingMessage('edited'), e2e: 'done', msg: 'edited text' });
+			Messages.state.delete('deleted');
+			Messages.state.store(createFakeMessage({ _id: 'arrived', rid: 'room-1', msg: 'new message' }));
+			finishDecrypt();
+			await settle();
+
+			expect(Messages.state.filter(() => true).map(({ _id, msg }) => [_id, msg])).toEqual([
+				['kept', 'plain'],
+				['edited', 'edited text'],
+				['arrived', 'new message'],
+			]);
+		});
+
+		it('decrypts a message that another update touched while it was being decrypted', async () => {
+			const { e2eRoom, becomeReady } = setup();
+			let finishDecrypt: () => void = () => undefined;
+			const decrypting = new Promise<void>((resolve) => {
+				finishDecrypt = resolve;
+			});
+			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => {
+				await decrypting;
+				return { ...message, e2e: 'done', msg: 'plain' } as never;
+			});
+			Messages.state.storeMany(['first', 'second'].map((_id) => ({ ...pendingMessage(_id), unread: true })));
+
+			await becomeReady();
+			Messages.state.update(
+				() => true,
+				({ unread: _, ...record }) => record,
+			);
+			finishDecrypt();
+			await settle();
+
+			for (const id of ['first', 'second']) {
+				expect(Messages.state.get(id)).toMatchObject({ e2e: 'done', msg: 'plain' });
+				expect(Messages.state.get(id)).not.toHaveProperty('unread');
+			}
+		});
+
+		it('decrypts the other messages when the payload of one is malformed', async () => {
+			const { e2eRoom, becomeReady } = setup();
+			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => {
+				if (message._id === 'malformed') throw new Error('malformed payload');
+				return { ...message, e2e: 'done', msg: 'plain' } as never;
+			});
+			Messages.state.storeMany(['malformed', 'good'].map(pendingMessage));
+
+			await becomeReady();
+
+			expect(Messages.state.get('good')).toMatchObject({ e2e: 'done', msg: 'plain' });
+		});
+	});
+
 	it.each([
 		['before', true],
 		['after', false],

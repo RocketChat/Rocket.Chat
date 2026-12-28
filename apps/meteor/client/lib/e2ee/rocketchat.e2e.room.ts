@@ -140,7 +140,7 @@ export class E2ERoom extends Emitter {
 		this.on('READY', () => {
 			this.oldRoomKeysLoaded ??= this.decryptOldRoomKeys();
 		});
-		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
+		this.on('READY', () => this.decryptPendingMessagesOnceKeyed());
 		this.once('READY', () => this.decryptSubscription());
 		this.on('STATE_CHANGED', () => this.handshake());
 
@@ -355,26 +355,33 @@ export class E2ERoom extends Emitter {
 		return keys;
 	}
 
-	/** Decrypts the pending messages with the old room keys loaded. A reset takes the keys away: the messages that are left wait for the next ones. */
+	/** Decrypts the pending messages with the old room keys loaded. After a reset during the load, the next `READY` does it. */
 	private async decryptPendingMessagesOnceKeyed(): Promise<void> {
 		const resets = this.roomKeyResets;
 		await this.oldRoomKeysLoaded;
 		if (resets === this.roomKeyResets) await this.decryptPendingMessages();
-		if (resets === this.roomKeyResets) return;
-		if (this.isReady()) return this.decryptPendingMessagesOnceKeyed();
-		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
 	}
 
-	/** A message that fails because a room key reset took the keys away stays pending: marked as failed, it would never be decrypted. */
+	/**
+	 * A message that fails because a room key reset took the keys away stays pending: marked as failed, it would never be
+	 * decrypted. A message that changed meanwhile is decrypted again with its change.
+	 */
 	async decryptPendingMessages() {
 		const resets = this.roomKeyResets;
-		await Messages.state.updateAsync(
-			(record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending',
-			async (record) => {
+		const tried = new Set<IMessage>();
+		const nextPending = () =>
+			Messages.state.find((record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending' && !tried.has(record));
+
+		for (let record = nextPending(); record; record = nextPending()) {
+			tried.add(record);
+			try {
 				const decrypted = await this.decryptMessage(record);
-				return resets !== this.roomKeyResets && isDecryptFailed(decrypted) ? record : decrypted;
-			},
-		);
+				if (resets !== this.roomKeyResets && isDecryptFailed(decrypted)) return;
+				if (Messages.state.get(record._id) === record) Messages.state.store(decrypted);
+			} catch (error) {
+				log.span('decryptPendingMessages').set('mid', record._id).error('Cannot decrypt a malformed message', error);
+			}
+		}
 	}
 
 	// Initiates E2E Encryption
