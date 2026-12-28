@@ -1,3 +1,4 @@
+import { isThreadMessage } from '@rocket.chat/core-typings';
 import { renderHook } from '@testing-library/react';
 
 import { createFakeMessage } from '../../../../../tests/mocks/data';
@@ -29,6 +30,14 @@ it('should not count an embed that renders as a plain card as a player', () => {
 	const { result } = renderHook(() => useKeepMountedMessages(messages, 0));
 
 	expect(result.current).toEqual([0, 1, 2, 3, 4, 5, 6]);
+});
+
+it('should not count a message that the list shows as text only as a player', () => {
+	const messages = [embed(), ...Array.from({ length: 5 }, () => ({ ...embed(), tmid: 'thread-id' }))];
+
+	const { result } = renderHook(() => useKeepMountedMessages(messages, 0, isThreadMessage));
+
+	expect(result.current).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
 it('should keep every message with files or a plain link preview mounted', () => {

@@ -3,10 +3,18 @@ import type { IMessage } from '@rocket.chat/core-typings';
 const KEEP_MOUNTED_EMBEDS_LIMIT = 5;
 
 /** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
-export const useKeepMountedMessages = (messages: IMessage[], leadingRows: number): number[] => {
+export const useKeepMountedMessages = (
+	messages: IMessage[],
+	leadingRows: number,
+	isTextOnly: (message: IMessage) => boolean = () => false,
+): number[] => {
 	const olderEmbeds = new Set(
 		messages
-			.filter((message) => message.urls?.some(({ meta }) => meta?.oembedHtml && ['rich', 'video'].includes(meta.ogType || meta.oembedType)))
+			.filter(
+				(message) =>
+					!isTextOnly(message) &&
+					message.urls?.some(({ meta }) => meta?.oembedHtml && ['rich', 'video'].includes(meta.ogType || meta.oembedType)),
+			)
 			.slice(0, -KEEP_MOUNTED_EMBEDS_LIMIT),
 	);
 
