@@ -710,11 +710,9 @@ const ChatSyncMessagesSchema = {
 		},
 		count: {
 			description:
-				'Target page size. Cursor pages may exceed count to include all messages sharing the boundary timestamp. Follow the returned cursor until it is null.',
+				'Target page size. Cursor pages may exceed count to include all messages sharing the boundary timestamp. Follow the returned cursor until it is null. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			type: 'number',
 			nullable: true,
-			description:
-				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		next: {
 			type: 'string',
