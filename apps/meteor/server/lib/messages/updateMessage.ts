@@ -86,6 +86,11 @@ export const updateMessage = async function (
 	delete editedMessage.tcount;
 	delete editedMessage.tlm;
 	delete editedMessage.replies;
+	delete editedMessage.reactions;
+	delete editedMessage.starred;
+	delete editedMessage.pinned;
+	delete editedMessage.pinnedAt;
+	delete editedMessage.pinnedBy;
 
 	// do not send $unset if not defined. Can cause exceptions in certain mongo versions.
 	await Messages.updateOne(
