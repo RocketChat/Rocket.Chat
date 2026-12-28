@@ -40,6 +40,6 @@ const decode = (base64: string): Uint8Array<ArrayBuffer> => {
 };
 
 export const Base64 = {
-	encode: (bytes: Uint8Array<ArrayBuffer>): string => btoa(Binary.encode(bytes.slice().buffer)),
+	encode: (bytes: Uint8Array<ArrayBuffer>): string => btoa(Binary.encode(new Uint8Array(bytes).buffer)),
 	decode,
 };

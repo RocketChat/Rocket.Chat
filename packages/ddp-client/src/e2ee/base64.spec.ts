@@ -7,6 +7,10 @@ describe('Base64', () => {
 		expect(Base64.decode(Base64.encode(bytes))).toEqual(bytes);
 	});
 
+	it('writes only the bytes of a view of a larger Node buffer', () => {
+		expect(Base64.encode(Buffer.from([0, 1, 2, 3]).subarray(1, 3))).toBe('AQI=');
+	});
+
 	it('decodes text with characters outside the alphabet instead of throwing', () => {
 		expect(Base64.decode('AQID-_ID')).toHaveLength(6);
 		expect(Base64.decode('AQID\n')).toHaveLength(3);
