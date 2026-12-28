@@ -60,6 +60,8 @@ const setup = async (
 		writer,
 		syncMessages: jest.fn(async () => ({ updated: [], deleted: [] })),
 		decryptMessage: async (decrypted) => decrypted,
+		// The server of these specs has no history, so the rows that they index live must not wait for it.
+		getMaxAgeMs: () => 0,
 		getRooms: () => toSearchIndexRooms(subscriptions),
 		getSubscribedRids: () => new Set(subscriptions.map((sub) => sub.rid)),
 		...(whenRoomsReady && { whenRoomsReady }),

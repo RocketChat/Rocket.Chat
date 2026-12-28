@@ -1,5 +1,5 @@
 import type { IMessage, Serialized } from '@rocket.chat/core-typings';
-import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchRoomState, E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
@@ -273,8 +273,13 @@ export const createSearchIndexRuntime = ({
 		createScheduler ??
 		((backend: ISearchIndexBackend) => {
 			const { pauseMs, pageSize, maxBackfillMessagesPerRoom, backoffBaseMs, backoffMaxMs } = getTuning();
+			const roomBackend = {
+				getRoomState: (rid: string) => backend.getRoomState(rid),
+				setRoomState: (rid: string, state: E2EESearchRoomState) => backend.setRoomState(rid, state),
+				removeRoom: (rid: string) => removeRoom(backend, rid),
+			};
 			const crawler: SearchIndexCrawler = createSearchIndexCrawler({
-				backend,
+				backend: roomBackend,
 				syncMessages,
 				decryptMessage,
 				hasRoomKey,
@@ -286,7 +291,7 @@ export const createSearchIndexRuntime = ({
 			});
 			return createSearchIndexScheduler({
 				crawler,
-				backend: { getRoomState: (rid) => backend.getRoomState(rid), removeRoom: (rid) => removeRoom(backend, rid) },
+				backend: roomBackend,
 				getRooms,
 				pauseMs,
 				backoffBaseMs,
@@ -338,9 +343,9 @@ export const createSearchIndexRuntime = ({
 	};
 
 	/**
-	 * Saves the time of a catch-up of every room. A room that an error skipped keeps the time of its own last catch-up,
-	 * so its deletions are not taken as read: the open after its deletion records expired empties it. A room caught up only
-	 * after they expired keeps that time too.
+	 * Saves the time of a catch-up of every room. A room that was not caught up keeps the time of its own last catch-up, so
+	 * its deletions are not taken as read: the next open or reconnect after its deletion records expired empties it. A room
+	 * caught up only after they expired keeps that time too.
 	 */
 	const saveCatchUp = (at: number, skipped: string[]) => {
 		if (!syncTime) return;

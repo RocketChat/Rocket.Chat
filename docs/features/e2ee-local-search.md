@@ -306,6 +306,10 @@ A delete reaches the index by one of these paths:
   arrives as an update. The decrypt and the crawler remove its document.
 - An edit that leaves a message with no text removes the document of its old text.
 - A catch-up reads the deletes of the room since its `lastUpdate`.
+- The first backfill page of a room sets its `lastUpdate`, so no catch-up reads an older delete. That page first removes the
+  rows that are in the index already (indexed live before it, or left when the desktop app lost the room states), and the
+  backfill indexes them again if they still exist. With `backfillMonths` 0 the backfill does not index them again, so they
+  stay: a message deleted before that page, while the client was away, then stays searchable.
 - A removed subscription removes every row of the room. The subscription store publishes the removals of a sync on
   `subscriptionRemovals`, for the same reason as above.
 

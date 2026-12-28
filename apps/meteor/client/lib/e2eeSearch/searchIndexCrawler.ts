@@ -24,7 +24,7 @@ export type SyncMessagesPage = {
 };
 
 type SearchIndexCrawlerOptions = {
-	backend: Pick<ISearchIndexBackend, 'getRoomState' | 'setRoomState'>;
+	backend: Pick<ISearchIndexBackend, 'getRoomState' | 'setRoomState' | 'removeRoom'>;
 	syncMessages: (params: SyncMessagesParams) => Promise<SyncMessagesPage>;
 	/** Decrypts the message and queues it for the writer. */
 	decryptMessage: (message: IMessage) => Promise<IMessage>;
@@ -217,6 +217,18 @@ export const createSearchIndexCrawler = ({
 		return ids.length;
 	};
 
+	/**
+	 * Drops the messages of the room from before its first backfill page, indexed or pending: one of them can be deleted while
+	 * the client is away, and no catch-up reads a delete from before that page. With a depth of 0 nothing indexes them again,
+	 * so they stay.
+	 */
+	const removeRowsFromBeforeFirstPage = async (rid: string) => {
+		if (maxAgeMs === 0) return;
+		for (const { _id } of pendingOf(rid)) pendingDecrypt.delete(_id);
+		await writer.flush({ throwOnError: true });
+		await backend.removeRoom(rid);
+	};
+
 	/** Returns true when it dropped the progress instead, because the cap dropped pending messages that it covers. */
 	const saveProgressOnceKeyed = async (rid: string): Promise<boolean> => {
 		if (!(await hasRoomKey(rid))) return false;
@@ -301,6 +313,7 @@ export const createSearchIndexCrawler = ({
 				previous: fromCursor === undefined ? previousCursorAt(startedAt) : toCompoundPreviousCursor(fromCursor),
 			});
 
+			if (state.lastUpdate === undefined) await removeRowsFromBeforeFirstPage(rid);
 			await removeDeletionPlaceholders(page.updated);
 			const oldestSendTime = oldestSendTimeAt(startedAt);
 			const inDepth = page.updated.filter((message) => isInDepth(message, oldestSendTime));
