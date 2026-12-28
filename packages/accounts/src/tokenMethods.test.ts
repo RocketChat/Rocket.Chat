@@ -33,8 +33,7 @@ const rejection = (result: Promise<unknown>) =>
 describe('token methods', () => {
 	let accounts: typeof import('./index.js');
 	let connection: IMethodConnection;
-	let setUserId: sinon.SinonStub;
-	let invocation: { connection: IMethodConnection; userId: string | null; setUserId: sinon.SinonStub };
+	let invocation: { connection: IMethodConnection; userId: string | null };
 
 	before(async () => {
 		mockModel('Users', Users);
@@ -47,8 +46,7 @@ describe('token methods', () => {
 		sinon.resetBehavior();
 		Users.findOneById.resolves(user);
 		connection = { id: 'connection-id', close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
-		setUserId = sinon.stub();
-		invocation = { connection, userId: 'user-id', setUserId };
+		invocation = { connection, userId: 'user-id' };
 	});
 
 	describe('getNewToken', () => {
@@ -114,14 +112,13 @@ describe('token methods', () => {
 	});
 
 	describe('logoutAllClients', () => {
-		it("clears the connection's token and every login token, runs the logout hooks, then clears the user", async () => {
+		it("clears the connection's token and every login token, then runs the logout hooks", async () => {
 			await accounts.logoutAllClientsMethod(invocation, context);
 
 			sinon.assert.calledOnceWithExactly(connectionTokens.set, 'user-id', connection, null, onError);
 			sinon.assert.calledOnceWithExactly(Users.unsetLoginTokens, 'user-id');
 			sinon.assert.calledOnceWithExactly(onLogout, { user, connection });
-			sinon.assert.calledOnceWithExactly(setUserId, null);
-			sinon.assert.callOrder(connectionTokens.set, Users.unsetLoginTokens, onLogout, setUserId);
+			sinon.assert.callOrder(connectionTokens.set, Users.unsetLoginTokens, onLogout);
 		});
 
 		it('still runs the logout hooks when the tokens cannot be cleared, then reports the error and fails', async () => {
@@ -134,7 +131,7 @@ describe('token methods', () => {
 			});
 
 			sinon.assert.calledOnceWithExactly(onError, 'Exception while logging out all clients', error);
-			sinon.assert.callOrder(onLogout, onError, setUserId);
+			sinon.assert.callOrder(onLogout, onError);
 		});
 	});
 });

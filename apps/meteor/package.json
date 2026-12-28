@@ -389,7 +389,6 @@
 		"@types/lodash.escape": "^4.0.9",
 		"@types/mailparser": "^3.4.6",
 		"@types/marked": "^4.3.2",
-		"@types/meteor-collection-hooks": "^0.8.9",
 		"@types/mkdirp": "^1.0.2",
 		"@types/negotiator": "~0.6.5",
 		"@types/node": "~26.6.12",

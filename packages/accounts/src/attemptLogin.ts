@@ -13,7 +13,6 @@ import { isLoginMethodOptions } from './schemas.js';
 export type LoginInvocation = {
 	connection: IMethodConnection;
 	userId?: string | null;
-	setUserId?(userId: string | null): Promise<void> | void;
 };
 
 /**
@@ -44,7 +43,6 @@ export const loginUser = async (
 	}
 
 	connectionTokens.set(userId, invocation.connection, hashLoginToken(stamped.token), onError);
-	await invocation.setUserId?.(userId);
 
 	return {
 		id: userId,
@@ -119,5 +117,4 @@ export const logoutMethod = async (
 		}
 	}
 	await runOnLogout({ connection, userId }, onError);
-	await invocation.setUserId?.(null);
 };

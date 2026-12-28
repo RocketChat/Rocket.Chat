@@ -11421,7 +11421,6 @@ __metadata:
     "@types/mailparser": "npm:^3.4.6"
     "@types/marked": "npm:^4.3.2"
     "@types/meteor": "npm:^2.9.11"
-    "@types/meteor-collection-hooks": "npm:^0.8.9"
     "@types/mkdirp": "npm:^1.0.2"
     "@types/negotiator": "npm:~0.6.5"
     "@types/node": "npm:~26.6.12"
@@ -17801,15 +17800,6 @@ __metadata:
   version: 2.0.13
   resolution: "@types/mdx@npm:2.0.13"
   checksum: 10/b73ed5f08114879b9590dc6a9ee8b648643c57c708583cd24b2bc3cc8961361fc63139ac7e9291e7b3b6e6b45707749d01d6f9727ddec5533df75dc3b90871a4
-  languageName: node
-  linkType: hard
-
-"@types/meteor-collection-hooks@npm:^0.8.9":
-  version: 0.8.9
-  resolution: "@types/meteor-collection-hooks@npm:0.8.9"
-  dependencies:
-    meteor-typings: "npm:^1.3.1"
-  checksum: 10/7b12838587a6d411e3c44c682532cd43a4db99d4b11164867a2831a45593d2c637fb7feeede661b05eb6a63d8fa48228c0b5a0cb61e556c291e4d06f9f457892
   languageName: node
   linkType: hard
 
@@ -30634,13 +30624,6 @@ __metadata:
   version: 1.4.1
   resolution: "merge2@npm:1.4.1"
   checksum: 10/7268db63ed5169466540b6fb947aec313200bcf6d40c5ab722c22e242f651994619bcd85601602972d3c85bd2cc45a358a4c61937e9f11a061919a1da569b0c2
-  languageName: node
-  linkType: hard
-
-"meteor-typings@npm:^1.3.1":
-  version: 1.4.1
-  resolution: "meteor-typings@npm:1.4.1"
-  checksum: 10/27fc50c09e5194f3905099b560180824cd65e572842ab037c629c5ac0d315c82bb90d9a9ef92a4b15896253496ba729a076decfc983e6c0e8dbd2c469c119f03
   languageName: node
   linkType: hard
 

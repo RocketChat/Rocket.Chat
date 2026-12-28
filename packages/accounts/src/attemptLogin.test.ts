@@ -35,8 +35,7 @@ let lastId = 0;
 describe('login attempts', () => {
 	let accounts: typeof import('./index.js');
 	let connection: IMethodConnection;
-	let setUserId: sinon.SinonStub;
-	let invocation: { connection: IMethodConnection; userId: string | null; setUserId: sinon.SinonStub };
+	let invocation: { connection: IMethodConnection; userId: string | null };
 
 	const logIn = (options: unknown) => accounts.loginMethod(invocation, options, context);
 
@@ -57,8 +56,7 @@ describe('login attempts', () => {
 		validator.returns(true);
 		handlerResult = { userId: user._id };
 		connection = { id: `connection-${++lastId}`, close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
-		setUserId = sinon.stub();
-		invocation = { connection, userId: null, setUserId };
+		invocation = { connection, userId: null };
 	});
 
 	describe('loginMethod', () => {
@@ -113,14 +111,13 @@ describe('login attempts', () => {
 			expect(await logIn({ test: true })).to.include({ custom: 'value', type: 'test' });
 		});
 
-		it('sets the connection login token before the user, then runs onLogin', async () => {
+		it('sets the connection login token, then runs onLogin', async () => {
 			handlerResult = { userId: user._id, stampedLoginToken: { token: 'stamped', when: new Date() } };
 
 			await logIn({ test: true });
 
 			sinon.assert.calledOnceWithExactly(connectionTokens.set, user._id, connection, hashLoginToken('stamped'), onError);
-			sinon.assert.calledOnceWithExactly(setUserId, user._id);
-			sinon.assert.callOrder(validator, connectionTokens.set, setUserId, onLogin);
+			sinon.assert.callOrder(validator, connectionTokens.set, onLogin);
 		});
 
 		it('runs onLoginFailure, then throws the error of a failed attempt', async () => {
@@ -134,7 +131,6 @@ describe('login attempts', () => {
 			expect(onLoginFailure.firstCall.args[0]).to.deep.include({ allowed: false, user, error: thrown });
 			expect(onLogin.called).to.be.false;
 			expect(addLoginToken.called).to.be.false;
-			expect(setUserId.called).to.be.false;
 		});
 
 		it('fails as an attempt with the totp-required error a validator throws', async () => {
@@ -154,7 +150,7 @@ describe('login attempts', () => {
 				}
 				return true;
 			});
-			invocation = { connection: null as unknown as IMethodConnection, userId: null, setUserId };
+			invocation = { connection: null as unknown as IMethodConnection, userId: null };
 
 			expect(await logIn({ test: true }).catch((e: unknown) => e))
 				.to.be.instanceOf(ClientSafeError)
@@ -177,7 +173,7 @@ describe('login attempts', () => {
 	});
 
 	describe('logoutMethod', () => {
-		it('pulls the connection token, runs the logout hooks, then clears the user', async () => {
+		it('pulls the connection token, then runs the logout hooks', async () => {
 			connectionTokens.get.withArgs(connection.id).returns('hashed');
 			invocation.userId = user._id;
 
@@ -185,8 +181,7 @@ describe('login attempts', () => {
 
 			sinon.assert.calledOnceWithExactly(unsetOneLoginTokenHashedOrPlain, user._id, 'hashed');
 			sinon.assert.calledOnceWithExactly(onLogout, { user, connection });
-			sinon.assert.calledOnceWithExactly(setUserId, null);
-			sinon.assert.callOrder(unsetOneLoginTokenHashedOrPlain, onLogout, setUserId);
+			sinon.assert.callOrder(unsetOneLoginTokenHashedOrPlain, onLogout);
 			sinon.assert.calledOnceWithExactly(connectionTokens.set, user._id, connection, null, onError);
 		});
 
@@ -200,7 +195,6 @@ describe('login attempts', () => {
 
 			expect(connectionTokens.set.lastCall.args).to.deep.equal([user._id, connection, 'hashed', onError]);
 			expect(onLogout.called).to.be.false;
-			expect(setUserId.called).to.be.false;
 		});
 
 		it('writes nothing when the connection has no token', async () => {
@@ -209,7 +203,6 @@ describe('login attempts', () => {
 			await accounts.logoutMethod(invocation, context);
 
 			expect(unsetOneLoginTokenHashedOrPlain.called).to.be.false;
-			sinon.assert.calledOnceWithExactly(setUserId, null);
 		});
 	});
 });

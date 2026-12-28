@@ -64,7 +64,5 @@ export const logoutAllClientsMethod = async (
 	} catch (error) {
 		onError('Exception while logging out all clients', error);
 		throw new ClientSafeError('logout-all-clients-failed', 'Failed to log out all clients');
-	} finally {
-		await invocation.setUserId?.(null);
 	}
 };

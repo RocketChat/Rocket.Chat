@@ -34,9 +34,7 @@ manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 
 ### 4. Retire Meteor's DDP server
 
-- **Readers of `Meteor.server.sessions`**, which is now always empty:
-  - `server/startup/rateLimiter.js` sets `broadcastAuth` from it, so it is always false;
-  - `MeteorService` closes Meteor sessions on `user.forceLogout`; `RealtimeService` already does it for the real ones.
+- **Readers of `Meteor.server.sessions`:** done. Nothing reads it.
 - **The method registry:** done. Methods run on the app's own registry (`server/lib/methods/invokeMethod.ts`).
 - **Accounts:** logins, logouts and the account methods run in `@rocket.chat/accounts`
   ([features/login-pipeline.md](../features/login-pipeline.md)), and the accounts packages are gone. Sessions are still
@@ -61,7 +59,7 @@ same exclusions, before the larger responses (files, the page) move to it.
 
 The root app's `notFound` answers what Meteor's fallback answered and unclaimed upgrades get a 404, so the fallback
 receives nothing. Still to
-do: remove `webapp`, Meteor's `ddp-server`, `ddp-rate-limiter` and `packages/meteor-inject-initial`. `webapp` stays
+do: remove `webapp` and Meteor's `ddp-server`. `webapp` stays
 until Meteor's boot no longer runs its `main`, which calls the `WebApp.startListening` override that starts our server.
 
 ## Risks

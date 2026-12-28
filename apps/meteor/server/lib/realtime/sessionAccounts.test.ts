@@ -45,7 +45,7 @@ describe('sessionAccounts', () => {
 		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
 		sinon.assert.calledOnceWithExactly(
 			loginMethod,
-			{ connection, userId: 'user-id', setUserId: sinon.match.func },
+			{ connection, userId: 'user-id' },
 			{ resume: 'token' },
 			{ onError, loginExpirationInDays: 30, connectionTokens },
 		);
@@ -58,11 +58,7 @@ describe('sessionAccounts', () => {
 		await sessionAccounts.logout(session);
 
 		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
-		sinon.assert.calledOnceWithExactly(
-			logoutMethod,
-			{ connection, userId: 'user-id', setUserId: sinon.match.func },
-			sinon.match({ onError, connectionTokens }),
-		);
+		sinon.assert.calledOnceWithExactly(logoutMethod, { connection, userId: 'user-id' }, sinon.match({ onError, connectionTokens }));
 		sinon.assert.callOrder(connectionTokens.seed, logoutMethod);
 	});
 

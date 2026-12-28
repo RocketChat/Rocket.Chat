@@ -9,7 +9,7 @@ import { connectionTokens } from './sessions';
 const sessionInvocation = (session: Session) => {
 	const connection = getMeteorConnection(session);
 	connectionTokens.seed(connection, session.userToken);
-	return { connection, userId: session.userId ?? null, setUserId: () => undefined };
+	return { connection, userId: session.userId ?? null };
 };
 
 const rethrowClientSafe = (error: unknown): never => {

@@ -49,8 +49,7 @@ const rejection = (result: Promise<unknown>) =>
 describe('password methods', () => {
 	let accounts: typeof import('./index.js');
 	let connection: IMethodConnection;
-	let setUserId: sinon.SinonStub;
-	let invocation: { connection: IMethodConnection; userId: string | null; setUserId: sinon.SinonStub };
+	let invocation: { connection: IMethodConnection; userId: string | null };
 
 	const expectFailedAttempt = async (result: Promise<unknown>, methodName: string, reason: string, userId?: string) => {
 		const error = await rejection(result);
@@ -85,8 +84,7 @@ describe('password methods', () => {
 		validator.returns(true);
 		Users.findOneById.callsFake(async (_id: string) => ({ _id }));
 		connection = { id: 'connection-id', close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
-		setUserId = sinon.stub();
-		invocation = { connection, userId: null, setUserId };
+		invocation = { connection, userId: null };
 	});
 
 	describe('resetPassword', () => {
@@ -107,7 +105,6 @@ describe('password methods', () => {
 			expect(await bcrypt.compare(SHA256('new password'), Users.completePasswordReset.firstCall.args[2])).to.be.true;
 			sinon.assert.callOrder(Users.completePasswordReset, Users.unsetLoginTokens, validator, Users.addLoginToken, onLogin);
 			sinon.assert.calledOnceWithExactly(Users.unsetLoginTokens, 'user-id');
-			sinon.assert.calledOnceWithExactly(setUserId, 'user-id');
 			expect(onLogin.firstCall.args[0]).to.deep.include({ methodName: 'resetPassword', methodArguments: ['token', 'new password'] });
 		});
 
