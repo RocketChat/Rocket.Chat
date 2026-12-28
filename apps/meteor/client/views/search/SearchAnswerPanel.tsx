@@ -46,7 +46,10 @@ const SearchAnswerPanel = ({
 }: SearchAnswerPanelProps): ReactElement => {
 	const { t } = useTranslation();
 	const titleId = useId();
-	const info = provider ? t('Search_AI_answer_provider', { provider: provider.name, model: provider.model }) : t('Search_AI_overview_info');
+	const info =
+		!disabled && provider
+			? t('Search_AI_answer_provider', { provider: provider.name, model: provider.model })
+			: t('Search_AI_overview_info');
 	const canManageAISettings = useCanManageAISettings(LLM_PROVIDER_SETTINGS);
 
 	let content: ReactElement;
@@ -74,7 +77,7 @@ const SearchAnswerPanel = ({
 				{t(getAnswerErrorMessage(error, canManageAISettings))}
 			</Callout>
 		);
-	} else if (answer) {
+	} else if (answer && !disabled) {
 		content = <MarkdownText content={answer} parseEmoji fontScale='p2' />;
 	} else {
 		content = (
