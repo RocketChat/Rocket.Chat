@@ -6,15 +6,16 @@ import type { IBannerService } from '@rocket.chat/core-services';
 import type { BannerPlatform, IBanner, IBannerDismiss, Optional, IUser } from '@rocket.chat/core-typings';
 import { Banners, BannersDismiss, getMongoClient, Users } from '@rocket.chat/models';
 
+import { SystemLogger } from '../../lib/logger/system';
 import { notifyOnUserChange } from '../../lib/notifyListener';
 
 /**
- * Whether writing `doc` over `stored` would tell clients nothing new: the banner hasn't expired, it hasn't started
- * since it was last written, and every field of `doc` already has the same value
+ * Whether notification has completed, the banner hasn't expired or started since the last write,
+ * and every field of `doc` already has the same value.
  */
 const isAlreadyAnnounced = (stored: IBanner, doc: Optional<IBanner, '_id' | '_updatedAt'>, now: Date): boolean => {
 	const startedSinceLastWrite = stored._updatedAt < stored.startAt && stored.startAt <= now;
-	if (stored.pendingNotificationId || stored.expireAt < now || startedSinceLastWrite) {
+	if (stored.pendingNotificationId !== null || stored.expireAt < now || startedSinceLastWrite) {
 		return false;
 	}
 
@@ -54,7 +55,8 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		const stored = doc._id ? await Banners.findOneById(bannerId) : null;
 		if (stored && isAlreadyAnnounced(stored, doc, new Date())) {
-			return stored;
+			const { pendingNotificationId: _pendingNotificationId, ...banner } = stored;
+			return banner;
 		}
 
 		await Banners.createOrUpdate({
@@ -69,9 +71,13 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		}
 
 		const { pendingNotificationId, ...banner } = storedBanner;
-		await this.sendToUsers(banner);
-		if (pendingNotificationId) {
-			await Banners.clearPendingNotification(bannerId, pendingNotificationId);
+		try {
+			await this.sendToUsers(banner);
+			if (pendingNotificationId) {
+				await Banners.clearPendingNotification(bannerId, pendingNotificationId);
+			}
+		} catch (err) {
+			SystemLogger.error({ msg: 'Failed to complete banner notification', bannerId, err });
 		}
 
 		return banner;

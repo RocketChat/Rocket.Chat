@@ -9,6 +9,7 @@ import { expect } from 'chai';
 import type { FindCursor, FindOptions } from 'mongodb';
 import sinon from 'sinon';
 
+import { SystemLogger } from '../../lib/logger/system';
 import { BannerService } from './service';
 
 class BannerModel extends BaseRaw<any> {
@@ -218,7 +219,7 @@ describe('Banners service', () => {
 				.stub(bannersModel, 'clearPendingNotification')
 				.callsFake(async (bannerId, pendingNotificationId) => {
 					if (current?._id === bannerId && current.pendingNotificationId === pendingNotificationId) {
-						delete current.pendingNotificationId;
+						current.pendingNotificationId = null;
 					}
 					return { modifiedCount: 1 };
 				});
@@ -249,6 +250,20 @@ describe('Banners service', () => {
 			expect(third).to.deep.equal(first);
 		});
 
+		it('should announce an unchanged legacy banner once to recover any notification missed before upgrading', async () => {
+			const stored = { ...buildAnnouncement(), active: true, _updatedAt: new Date() };
+			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(stored);
+
+			const first = await service.create(buildAnnouncement());
+			const second = await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.calledOnce).to.be.true;
+			expect(sendToUsers.calledOnce).to.be.true;
+			expect(clearPendingNotification.calledOnce).to.be.true;
+			expect(second).to.deep.equal(first);
+			expect(second).to.not.have.property('pendingNotificationId');
+		});
+
 		it('should retry announcing an unchanged banner when the lookup after storing it failed', async () => {
 			const { service, findOneById, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
 			findOneById.onSecondCall().rejects(new Error('lookup failed'));
@@ -264,16 +279,24 @@ describe('Banners service', () => {
 
 			expect(createOrUpdate.callCount).to.be.equal(2);
 			expect(retryNotification.calledOnce).to.be.true;
-			expect(clearPendingNotification.calledOnceWith('announcement-id', createOrUpdate.secondCall.args[0].pendingNotificationId)).to.be
-				.true;
+			expect(clearPendingNotification.calledOnce).to.be.true;
+			expect(clearPendingNotification.firstCall.args).to.deep.equal([
+				'announcement-id',
+				createOrUpdate.secondCall.args[0].pendingNotificationId,
+			]);
 		});
 
 		it('should retry announcing an unchanged banner when sending its notification failed', async () => {
 			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
-			sendToUsers.onFirstCall().rejects(new Error('notification failed'));
+			const err = new Error('notification failed');
+			sendToUsers.onFirstCall().rejects(err);
+			const log = sinon.stub(SystemLogger, 'error');
 
-			await expect(service.create(buildAnnouncement())).to.be.rejectedWith('notification failed');
+			const banner = await service.create(buildAnnouncement());
+			expect(banner._id).to.be.equal('announcement-id');
 			expect(clearPendingNotification.called).to.be.false;
+			expect(log.calledOnce).to.be.true;
+			expect(log.calledWithMatch({ bannerId: 'announcement-id', err })).to.be.true;
 
 			await service.create(buildAnnouncement());
 			await service.create(buildAnnouncement());
@@ -281,6 +304,34 @@ describe('Banners service', () => {
 			expect(createOrUpdate.callCount).to.be.equal(2);
 			expect(sendToUsers.callCount).to.be.equal(2);
 			expect(clearPendingNotification.calledOnce).to.be.true;
+		});
+
+		it('should return the stored banner and retry on the next sync if recording notification completion fails', async () => {
+			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
+			clearPendingNotification.onFirstCall().rejects(new Error('completion write failed'));
+			sinon.stub(SystemLogger, 'error');
+
+			const banner = await service.create(buildAnnouncement());
+			expect(banner._id).to.be.equal('announcement-id');
+			await service.create(buildAnnouncement());
+			await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(2);
+			expect(sendToUsers.callCount).to.be.equal(2);
+			expect(clearPendingNotification.callCount).to.be.equal(2);
+		});
+
+		it('should return a newly generated banner ID even when its notification fails', async () => {
+			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
+			sendToUsers.rejects(new Error('notification failed'));
+			sinon.stub(SystemLogger, 'error');
+			const { _id, ...doc } = buildAnnouncement();
+
+			const banner = await service.create(doc);
+
+			expect(banner._id).to.be.a('string').and.not.equal(_id);
+			expect(banner._id).to.be.equal(createOrUpdate.firstCall.args[0]._id);
+			expect(clearPendingNotification.called).to.be.false;
 		});
 
 		it('should store and announce a banner whose content changed', async () => {
@@ -294,7 +345,13 @@ describe('Banners service', () => {
 		});
 
 		it('should store and announce a disabled banner that is sent again', async () => {
-			const stored = { ...buildAnnouncement(), active: false, inactivedAt: new Date(), _updatedAt: new Date() };
+			const stored = {
+				...buildAnnouncement(),
+				active: false,
+				inactivedAt: new Date(),
+				_updatedAt: new Date(),
+				pendingNotificationId: null,
+			};
 			const { service, createOrUpdate, sendToUsers } = setUp(stored);
 
 			await service.create(buildAnnouncement());
@@ -304,7 +361,7 @@ describe('Banners service', () => {
 		});
 
 		it('should store and announce a banner that started since it was stored', async () => {
-			const stored = { ...buildAnnouncement(), active: true, _updatedAt: new Date(now - 2 * HOUR) };
+			const stored = { ...buildAnnouncement(), active: true, _updatedAt: new Date(now - 2 * HOUR), pendingNotificationId: null };
 			const { service, createOrUpdate, sendToUsers } = setUp(stored);
 
 			await service.create(buildAnnouncement());
@@ -315,7 +372,7 @@ describe('Banners service', () => {
 
 		it('should not announce again a banner that has not started yet', async () => {
 			const scheduled = buildAnnouncement({ startAt: new Date(now + HOUR) });
-			const stored = { ...scheduled, active: true, _updatedAt: new Date(now - HOUR) };
+			const stored = { ...scheduled, active: true, _updatedAt: new Date(now - HOUR), pendingNotificationId: null };
 			const { service, createOrUpdate, sendToUsers } = setUp(stored);
 
 			await service.create(buildAnnouncement({ startAt: scheduled.startAt }));
@@ -327,7 +384,7 @@ describe('Banners service', () => {
 		// An expired banner must still reach the model, which rejects it
 		it('should still try to store an unchanged banner that has expired', async () => {
 			const expired = buildAnnouncement({ startAt: new Date(now - 50 * HOUR), expireAt: new Date(now - HOUR) });
-			const stored = { ...expired, active: true, _updatedAt: new Date(now - 49 * HOUR) };
+			const stored = { ...expired, active: true, _updatedAt: new Date(now - 49 * HOUR), pendingNotificationId: null };
 			const { service, createOrUpdate } = setUp(stored);
 
 			await service.create(buildAnnouncement({ startAt: expired.startAt, expireAt: expired.expireAt }));

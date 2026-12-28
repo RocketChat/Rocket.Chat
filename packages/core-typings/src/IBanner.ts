@@ -33,8 +33,8 @@ export const IBannerSchema = IRocketChatRecordSchema.extend({
 });
 
 export interface IBanner extends z.infer<typeof IBannerSchema>, IRocketChatRecord {
-	/** Identifies a stored banner revision whose notification has yet to complete. */
-	pendingNotificationId?: string;
+	/** A pending notification revision ID, null after dispatch, or absent on legacy banners. */
+	pendingNotificationId?: string | null;
 }
 
 export type InactiveBanner = IBanner & {
