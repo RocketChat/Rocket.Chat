@@ -300,6 +300,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 
 	const query: WithRequiredProperty<RootFilterOperators<ISubscription>, '$or'> = {
 		rid: room._id,
+		status: { $ne: 'BANNED' },
 		ignored: { $ne: sender._id },
 		disableNotifications: { $ne: true },
 		$or: [{ 'userHighlights.0': { $exists: 1 } }, ...(usersInThread.length > 0 ? [{ 'u._id': { $in: usersInThread } }] : [])],

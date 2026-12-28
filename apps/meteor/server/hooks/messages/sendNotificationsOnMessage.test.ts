@@ -497,6 +497,16 @@ describe('sendNotification', () => {
 		const mobileOnly = { rid: 'room-id', u: { _id: 'receiver-id' }, desktopNotifications: 'nothing', emailNotifications: 'nothing' };
 		const muted = { ...mobileOnly, mobilePushNotifications: 'nothing' };
 
+		it('excludes banned subscriptions from every notification channel', async () => {
+			const matches = await recipients({ roomType: 'p' });
+
+			for (const field of ['mobilePushNotifications', 'desktopNotifications', 'emailNotifications'] as const) {
+				const subscriber = { ...muted, [field]: 'all' };
+				expect(matches(subscriber), field).to.equal(true);
+				expect(matches({ ...subscriber, status: 'BANNED' }), field).to.equal(false);
+			}
+		});
+
 		it('skips mobile-only recipients when push is disabled', async () => {
 			settingsValues.Push_enable = false;
 			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'all';
