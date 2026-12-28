@@ -196,29 +196,7 @@ describe('ConnectionLoginTokens', () => {
 		expect(watchLoginToken).not.toHaveBeenCalled();
 	});
 
-	it('stops only the watcher, keeping the token, when asked to', async () => {
-		const connection = registered();
-
-		tokens.set(userId, connection, 'hashed', onError);
-		await settle();
-		tokens.stopWatcher(connection.id);
-
-		expect(tokens.get(connection.id)).toBe('hashed');
-		expect(watches.size).toBe(0);
-	});
-
-	it('cancels a pending arm when the watcher is stopped before it runs', async () => {
-		const connection = registered();
-
-		tokens.set(userId, connection, 'hashed', onError);
-		tokens.stopWatcher(connection.id);
-		await settle();
-
-		expect(watchLoginToken).not.toHaveBeenCalled();
-		expect(tokens.get(connection.id)).toBe('hashed');
-	});
-
-	it('cancels a pending arm when the watcher is stopped during its lookup', async () => {
+	it('cancels a pending arm when released during its lookup', async () => {
 		const lookup = deferred();
 		watchLoginToken.mockImplementationOnce(async (_userId, hashedToken, onRemoved) => {
 			await lookup.promise;
@@ -228,7 +206,7 @@ describe('ConnectionLoginTokens', () => {
 
 		tokens.set(userId, connection, 'hashed', onError);
 		await settle();
-		tokens.stopWatcher(connection.id);
+		tokens.release(connection.id);
 		lookup.resolve();
 		await settle();
 

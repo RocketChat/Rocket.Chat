@@ -12,6 +12,9 @@ const accountMethods = {
 	createUserMethod: sandbox.stub(),
 	changePasswordMethod: sandbox.stub(),
 	forgotPasswordMethod: sandbox.stub(),
+	getNewTokenMethod: sandbox.stub(),
+	removeOtherTokensMethod: sandbox.stub(),
+	logoutAllClientsMethod: sandbox.stub(),
 };
 const sendResetPasswordEmail = sandbox.stub();
 const methodHandlers: Record<string, (this: unknown, ...args: unknown[]) => unknown> = {};
@@ -57,6 +60,9 @@ describe('account methods', () => {
 		await methodHandlers.createUser.call(invocation, { username: 'john' });
 		await methodHandlers.changePassword.call(invocation, 'old', 'new');
 		await methodHandlers.forgotPassword.call(invocation, { email: 'john@example.com' });
+		await methodHandlers.getNewToken.call(invocation);
+		await methodHandlers.removeOtherTokens.call(invocation);
+		await methodHandlers.logoutAllClients.call(invocation);
 
 		sinon.assert.calledOnceWithExactly(accountMethods.loginMethod, invocation, { resume: 'token' }, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.logoutMethod, invocation, context);
@@ -65,6 +71,9 @@ describe('account methods', () => {
 		sinon.assert.calledOnceWithExactly(accountMethods.createUserMethod, invocation, [{ username: 'john' }], context);
 		sinon.assert.calledOnceWithExactly(accountMethods.changePasswordMethod, invocation, 'old', 'new', context);
 		sinon.assert.calledOnceWithExactly(accountMethods.forgotPasswordMethod, { email: 'john@example.com' }, sendResetPasswordEmail);
+		sinon.assert.calledOnceWithExactly(accountMethods.getNewTokenMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.removeOtherTokensMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.logoutAllClientsMethod, invocation, context);
 	});
 
 	it('refuses to install a method Meteor does not have', async () => {

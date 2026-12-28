@@ -23,7 +23,7 @@ export class ConnectionLoginTokens {
 		return this.connections.get(connectionId)?.token;
 	}
 
-	stopWatcher(connectionId: string): void {
+	private stopWatcher(connectionId: string): void {
 		const entry = this.connections.get(connectionId);
 		if (!entry) {
 			return;

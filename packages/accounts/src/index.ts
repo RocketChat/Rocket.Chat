@@ -6,3 +6,4 @@ export { processLoginTokenChange, watchLoginToken } from './loginTokenWatchers.j
 export * from './loginTokens.js';
 export * from './password.js';
 export { changePasswordMethod, createUserMethod, forgotPasswordMethod, resetPasswordMethod, verifyEmailMethod } from './passwordMethods.js';
+export * from './tokenMethods.js';

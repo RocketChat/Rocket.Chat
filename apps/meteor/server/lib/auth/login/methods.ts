@@ -3,8 +3,11 @@ import {
 	changePasswordMethod,
 	createUserMethod,
 	forgotPasswordMethod,
+	getNewTokenMethod,
 	loginMethod,
+	logoutAllClientsMethod,
 	logoutMethod,
+	removeOtherTokensMethod,
 	resetPasswordMethod,
 	verifyEmailMethod,
 } from '@rocket.chat/accounts';
@@ -42,6 +45,18 @@ installAccountMethod('createUser', function (...args: unknown[]) {
 
 installAccountMethod('changePassword', function (oldPassword: unknown, newPassword: unknown) {
 	return changePasswordMethod(this as LoginInvocation, oldPassword, newPassword, getLoginContext());
+});
+
+installAccountMethod('getNewToken', function () {
+	return getNewTokenMethod(this as LoginInvocation, getLoginContext());
+});
+
+installAccountMethod('removeOtherTokens', function () {
+	return removeOtherTokensMethod(this as LoginInvocation, getLoginContext());
+});
+
+installAccountMethod('logoutAllClients', function () {
+	return logoutAllClientsMethod(this as LoginInvocation, getLoginContext());
 });
 
 installAccountMethod('forgotPassword', (options: unknown) => forgotPasswordMethod(options, sendResetPasswordEmail));
