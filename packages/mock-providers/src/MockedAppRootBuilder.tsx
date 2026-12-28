@@ -5,6 +5,8 @@ import type {
 	IRoom,
 	ISetting,
 	IUser,
+	LicenseInfo,
+	LicenseModule,
 	ProviderCapabilities,
 	Serialized,
 	SettingValue,
@@ -691,6 +693,41 @@ export class MockedAppRootBuilder {
 		};
 
 		return this;
+	}
+
+	/**
+	 * Answers license checks as a workspace with these modules active and no limit reached. License queries
+	 * only run for a logged-in user, so chain a user as well, such as `withJohnDoe`.
+	 */
+	withLicense(activeModules: LicenseModule[], overrides: Partial<Omit<LicenseInfo, 'activeModules'>> = {}): this {
+		const unlimited = { max: -1 };
+
+		const license: LicenseInfo = {
+			activeModules,
+			externalModules: [],
+			preventedActions: {
+				activeUsers: false,
+				guestUsers: false,
+				roomsPerGuest: false,
+				privateApps: false,
+				marketplaceApps: false,
+				monthlyActiveContacts: false,
+			},
+			limits: {
+				activeUsers: unlimited,
+				guestUsers: unlimited,
+				roomsPerGuest: unlimited,
+				privateApps: unlimited,
+				marketplaceApps: unlimited,
+				monthlyActiveContacts: unlimited,
+			},
+			tags: [],
+			trial: false,
+			hasValidLicense: activeModules.length > 0,
+			...overrides,
+		};
+
+		return this.withEndpoint('GET', '/v1/licenses.info', () => ({ license }));
 	}
 
 	withUserPreference(id: string | ObjectId, value: unknown): this {
