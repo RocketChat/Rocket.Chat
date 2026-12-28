@@ -10,7 +10,7 @@ import type {
 	TextStylePropsBase,
 	View,
 } from '@tamagui/core';
-import type { ReactNode, Ref } from 'react';
+import type { AriaRole, ReactNode, Ref } from 'react';
 
 import type { Handle } from '../types/Attributes.contract';
 import type { IconContract } from './Icon/Icon.contract';
@@ -42,7 +42,7 @@ export type FrameProps<TVariants, TKind extends FrameKind> = {
 	icon: Omit<ViewProps<TVariants>, keyof IconContract | 'ref' | 'render'> &
 		Pick<TextStyle, 'color'> &
 		IconContract & { title?: string; ref?: Ref<Handle>; children?: never };
-	image: ViewProps<TVariants> & { src?: string; alt?: string; children?: never };
+	image: Omit<ViewProps<TVariants>, 'role'> & { src?: string; alt?: string; role?: AriaRole; children?: never };
 	textField: Omit<TextProps<TVariants>, keyof TextFieldProps> & PlaceholderStyle & TextFieldProps & { children?: never };
 }[TKind];
 
