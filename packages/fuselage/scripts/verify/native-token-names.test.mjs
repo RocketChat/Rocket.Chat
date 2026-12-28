@@ -30,6 +30,12 @@ test('a bare name, a template placeholder, a replacement group, an amount and a 
 	assert.deepEqual(dollarNames("// was '$x20'\n/* and '$x24' */\nconst width = 'x20';"), []);
 });
 
+test('a comment marker inside a string does not hide the names after it', () => {
+	assert.deepEqual(dollarNames('const Part = () => <Frame accessibilityLabel="//" width="$x20" />;'), ['$x20']);
+	assert.deepEqual(dollarNames("const style = { content: '/*', width: '$x20', height: `/*${'$x24'}` };"), ['$x20', '$x24']);
+	assert.deepEqual(dollarNames("const url = 'https://rocket.chat'; // was '$x20'"), []);
+});
+
 test('checkNativeModules reports native modules only', () => {
 	const directory = mkdtempSync(join(tmpdir(), 'native-token-names-'));
 	try {

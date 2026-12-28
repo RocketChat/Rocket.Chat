@@ -13,7 +13,10 @@ const DOM_GLOBAL =
 const DOM_TYPE =
 	/\b(?:\w*HTMLAttributes|HTMLProps|HTML\w*Element|SVGAttributes|SVG\w*Element|DOMAttributes|JSX\.IntrinsicElements|Document|DocumentFragment|Window|Navigator|Storage|CSSStyleDeclaration|(?:Mouse|Keyboard|Focus|Pointer|Touch|Wheel|Drag|Clipboard|Composition|Input|Animation|Transition|UI)Event)\b|\bComponentProps(?:WithRef|WithoutRef)?<\s*['"]/;
 
-export const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const STRING_OR_COMMENT = /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|(?<!:)\/\/.*$/gm;
+
+/** The source without its comments. A `//` or a `/*` inside a string is not one. */
+export const withoutComments = (source) => source.replace(STRING_OR_COMMENT, '$1');
 
 /** The reasons a module breaks the rule; none for a module that is neither a frame nor a contract. */
 export const checkFrame = (source, isContract = false) => {
