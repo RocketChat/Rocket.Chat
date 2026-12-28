@@ -12,6 +12,21 @@ export const getCompatibilityScript = (customScript?: string) => `
 		};
 	})();
 
+	const callHostFunction = async (hostFunction, args) => {
+		const { value, error } = await hostFunction.apply(undefined, args, { arguments: { copy: true }, result: { promise: true } });
+
+		if (error) {
+			const { name, message, stack } = error.copy({ release: true });
+			const ErrorClass = { __proto__: null, RangeError, ReferenceError, SyntaxError, TypeError }[name] || Error;
+			const hostError = new ErrorClass(message);
+			Object.defineProperty(hostError, 'name', { value: name, writable: true, configurable: true });
+			hostError.stack = stack;
+			throw hostError;
+		}
+
+		return value.copy({ release: true });
+	};
+
 	const reproxy = (reference) => {
 		return new Proxy(reference, {
 			get(target, p, receiver) {
@@ -22,7 +37,7 @@ export const getCompatibilityScript = (customScript?: string) => `
 				const data = reference.get(p);
 
 				if (typeof data === 'object' && data instanceof ivm.Reference && data.typeof === 'function') {
-					return (...args) => data.apply(undefined, args, { arguments: { copy: true }, result: { promise: true } });
+					return (...args) => callHostFunction(data, args);
 				}
 
 				return data;
@@ -32,7 +47,7 @@ export const getCompatibilityScript = (customScript?: string) => `
 
 	//url, options, allowSelfSignedCertificate
 	const fetch = async (...args) => {
-		const result = await serverFetch.apply(undefined, args, { arguments: { copy: true }, result: { promise: true } });
+		const result = await callHostFunction(serverFetch, args);
 
 		if (result && typeof result === 'object' && result.isProxy) {
 			return reproxy(result);
