@@ -861,6 +861,43 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(savedRooms()).toEqual({ r1: NOW - DAY });
 	});
 
+	it('empties a room at the next reconnect when it was caught up only after its deletion records could be gone', async () => {
+		const { backend, runtime, setNow, savedRooms, report } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+		report({ skipped: ['r1'] });
+		setNow(NOW + REINDEX_AFTER_MS - DAY);
+		report();
+		expect(savedRooms()).toEqual({ r1: NOW - 2 * DAY });
+		expect(await backend.listRooms()).toEqual(['r1']);
+
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(await backend.listRooms()).toEqual([]);
+	});
+
+	it('keeps the new rows of a room that was removed and then chosen again after its deletion records could be gone', async () => {
+		const { backend, runtime, scheduler, setNow, report } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+		report({ skipped: ['r1'] });
+		setNow(NOW + REINDEX_AFTER_MS - DAY);
+		scheduler.removeRoom.mockImplementation((rid) => backend.removeRoom(rid));
+
+		await runtime.onRoomRemoved('r1');
+		await backend.setRoomState('r1', { lastUpdate: NOW, backfillDone: true });
+		report();
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(await backend.getRoomState('r1')).toBeDefined();
+	});
+
+	it('keeps the old time of a room whose rows could not be removed', async () => {
+		const { runtime, savedRooms } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+
+		await runtime.onRoomRemoved('r1');
+
+		expect(savedRooms()).toEqual({ r1: NOW - 2 * DAY });
+	});
+
 	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {
 		const { backend, runtime } = await setup(undefined, { failRemove: true });
 

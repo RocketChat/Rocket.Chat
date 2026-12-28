@@ -331,12 +331,15 @@ export const createSearchIndexRuntime = ({
 
 	/**
 	 * Saves the time of a catch-up of every room. A room that an error skipped keeps the time of its own last catch-up,
-	 * so its deletions are not taken as read: the open after its deletion records expired empties it.
+	 * so its deletions are not taken as read: the open after its deletion records expired empties it. A room caught up only
+	 * after they expired keeps that time too.
 	 */
 	const saveCatchUp = (at: number, skipped: string[]) => {
 		if (!syncTime) return;
 		const listed = new Set(getRooms().map(({ rid }) => rid));
-		const rooms = Object.fromEntries(Object.entries(syncTime.readRooms()).filter(([rid]) => !listed.has(rid) || skipped.includes(rid)));
+		const rooms = Object.fromEntries(
+			Object.entries(syncTime.readRooms()).filter(([rid, savedAt]) => !listed.has(rid) || skipped.includes(rid) || !isRecent(savedAt)),
+		);
 		for (const rid of skipped) rooms[rid] ??= syncedAt ?? at;
 		// Without the times of the skipped rooms, the time of every room is not saved either.
 		if (!syncTime.writeRooms(rooms)) return;
@@ -615,12 +618,14 @@ export const createSearchIndexRuntime = ({
 			await restarting;
 			// The index closed or another one opened meanwhile: this removal was for the index that closed.
 			if (backend !== current) return;
-			if (scheduler) {
-				await scheduler.removeRoom(rid, { absent });
-				return;
-			}
 			try {
-				await current.removeRoom(rid);
+				await (scheduler ? scheduler.removeRoom(rid, { absent }) : current.removeRoom(rid));
+				// The scheduler reports a failed removal only in its log: the state that is still there shows it.
+				if (!syncTime || (await current.getRoomState(rid)) || backend !== current) return;
+				// The room starts over when it is chosen again: with its old time, the next reconnect would empty it once more.
+				const rooms = syncTime.readRooms();
+				delete rooms[rid];
+				syncTime.writeRooms(rooms);
 			} catch (error) {
 				onError(error);
 			}
