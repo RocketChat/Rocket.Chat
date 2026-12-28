@@ -13,7 +13,9 @@ const mockAgendaStart = sinon.stub();
 const mockAgendaScheduler = sinon.stub();
 const mockAgendaCancel = sinon.stub();
 const mockAgendaDefine = sinon.stub();
+const mockAgendaJobs = sinon.stub().returns([]);
 const mockLivechatCloseRoom = sinon.stub();
+const settingsGet = sinon.stub().returns(300);
 const mockLivechatRooms = {
 	findOneById: sinon.stub(),
 };
@@ -41,6 +43,10 @@ class MockAgendaClass {
 	async define(...args: any) {
 		return mockAgendaDefine(...args);
 	}
+
+	async jobs(...args: any) {
+		return mockAgendaJobs(...args);
+	}
 }
 
 const infoStub = sinon.stub();
@@ -59,6 +65,7 @@ describe('AutoCloseOnHoldScheduler', () => {
 		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
 		mockDatabase({ db: {} });
 		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { closeRoom: mockLivechatCloseRoom } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
 		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
 		({ AutoCloseOnHoldSchedulerClass } = await import('./AutoCloseOnHoldScheduler'));
 	});
@@ -98,12 +105,26 @@ describe('AutoCloseOnHoldScheduler', () => {
 			expect(scheduler.running).to.be.true;
 			expect(infoStub.calledWith('Service started')).to.be.true;
 		});
+
+		it('should define the handler of new and pending jobs before starting', async () => {
+			mockAgendaDefine.resetHistory();
+			mockAgendaJobs.returns([{ attrs: { name: 'omnichannel_auto_close_on_hold_scheduler-roomId' } }]);
+			const scheduler = new AutoCloseOnHoldSchedulerClass();
+
+			await scheduler.init();
+
+			expect(mockAgendaDefine.args.map(([name]) => name)).to.deep.equal([
+				'omnichannel_auto_close_on_hold_scheduler',
+				'omnichannel_auto_close_on_hold_scheduler-roomId',
+			]);
+			expect(mockAgendaDefine.calledBefore(mockAgendaStart)).to.be.true;
+			mockAgendaJobs.returns([]);
+		});
 	});
 
 	describe('scheduleRoom', () => {
 		beforeEach(() => {
 			mockAgendaCancel.resetHistory();
-			mockAgendaDefine.resetHistory();
 		});
 
 		it('should fail if scheduler has not been init', async () => {
@@ -123,13 +144,11 @@ describe('AutoCloseOnHoldScheduler', () => {
 			await scheduler.scheduleRoom('roomId', 5, 'test comment');
 
 			const myScheduleTime = moment(new Date()).add(5, 's').toDate();
-			expect(mockAgendaCancel.calledBefore(mockAgendaDefine)).to.be.true;
-			expect(mockAgendaCancel.calledWith({ name: 'omnichannel_auto_close_on_hold_scheduler-roomId' }));
-			expect(mockAgendaDefine.calledWithMatch('omnichannel_auto_close_on_hold_scheduler-roomId'));
+			expect(mockAgendaCancel.calledWith({ 'data.roomId': 'roomId' })).to.be.true;
 			const funcScheduleTime = mockAgendaScheduler.getCall(0).firstArg;
 
 			expect(funcScheduleTime).to.be.closeToTime(myScheduleTime, 5);
-			expect(mockAgendaScheduler.calledWithMatch('omnichannel_auto_close_on_hold_scheduler-roomId'));
+			expect(mockAgendaScheduler.getCall(0).args[1]).to.equal('omnichannel_auto_close_on_hold_scheduler');
 		});
 	});
 
@@ -155,7 +174,7 @@ describe('AutoCloseOnHoldScheduler', () => {
 
 			await scheduler.unscheduleRoom('roomId');
 
-			expect(mockAgendaCancel.calledWith({ name: 'omnichannel_auto_close_on_hold_scheduler-roomId' }));
+			expect(mockAgendaCancel.calledWith({ 'data.roomId': 'roomId' })).to.be.true;
 		});
 	});
 
@@ -203,6 +222,19 @@ describe('AutoCloseOnHoldScheduler', () => {
 			await scheduler.executeJob({ attrs: { data: { roomId: 'roomId', comment: 'comment' } } });
 
 			expect(mockLivechatCloseRoom.calledWithMatch({ room: { _id: 'me' }, user: { _id: 'rocket.cat' }, comment: 'comment' }));
+		});
+	});
+
+	describe('executeJob with auto-close disabled', () => {
+		it('should not close the room', async () => {
+			mockLivechatCloseRoom.resetHistory();
+			settingsGet.returns(0);
+			const scheduler = new AutoCloseOnHoldSchedulerClass();
+
+			await scheduler.executeJob({ attrs: { data: { roomId: 'roomId', comment: 'comment' } } });
+
+			expect(mockLivechatCloseRoom.called).to.be.false;
+			settingsGet.returns(300);
 		});
 	});
 

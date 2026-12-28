@@ -5,6 +5,8 @@ import { LivechatRooms, Users, getDb } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
+import { settings } from '../../../../server/settings';
+import { defineScheduledJobs } from './defineScheduledJobs';
 import { schedulerLogger } from './logger';
 
 const SCHEDULER_NAME = 'omnichannel_auto_close_on_hold_scheduler';
@@ -34,6 +36,7 @@ export class AutoCloseOnHoldSchedulerClass {
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',
 		});
 
+		await defineScheduledJobs(this.scheduler, SCHEDULER_NAME, this.executeJob.bind(this));
 		await this.scheduler.start();
 		this.running = true;
 		this.logger.info('Service started');
@@ -47,11 +50,9 @@ export class AutoCloseOnHoldSchedulerClass {
 		this.logger.debug({ msg: 'Scheduling room to be closed', roomId, timeoutSeconds: timeout });
 		await this.unscheduleRoom(roomId);
 
-		const jobName = `${SCHEDULER_NAME}-${roomId}`;
 		const when = moment(new Date()).add(timeout, 's').toDate();
 
-		this.scheduler.define(jobName, this.executeJob.bind(this));
-		await this.scheduler.schedule(when, jobName, { roomId, comment });
+		await this.scheduler.schedule(when, SCHEDULER_NAME, { roomId, comment });
 	}
 
 	public async unscheduleRoom(roomId: string): Promise<void> {
@@ -59,13 +60,17 @@ export class AutoCloseOnHoldSchedulerClass {
 			throw new Error('AutoCloseOnHoldScheduler is not running');
 		}
 		this.logger.debug({ msg: 'Unscheduling room', roomId });
-		const jobName = `${SCHEDULER_NAME}-${roomId}`;
-		await this.scheduler.cancel({ name: jobName });
+		await this.scheduler.cancel({ 'data.roomId': roomId });
 	}
 
 	private async executeJob({ attrs: { data } }: any = {}): Promise<void> {
 		this.logger.debug({ msg: 'Executing job for room', roomId: data.roomId });
 		const { roomId, comment } = data;
+
+		if (!(settings.get<number>('Livechat_auto_close_on_hold_chats_timeout') > 0)) {
+			this.logger.debug({ msg: 'Auto-close of on hold chats is disabled, skipping job', roomId });
+			return;
+		}
 
 		const [room, user] = await Promise.all([LivechatRooms.findOneById(roomId), this.getSchedulerUser()]);
 		if (!room || !user) {

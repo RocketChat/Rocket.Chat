@@ -7,6 +7,7 @@ import { forwardRoomToAgent } from '../../../../server/lib/omnichannel/Helper';
 import { returnRoomAsInquiry } from '../../../../server/lib/omnichannel/rooms';
 import { RoutingManager } from '../../../../server/lib/omnichannel/RoutingManager';
 import { settings } from '../../../../server/settings';
+import { defineScheduledJobs } from './defineScheduledJobs';
 import { schedulerLogger } from './logger';
 
 const SCHEDULER_NAME = 'omnichannel_scheduler';
@@ -36,6 +37,7 @@ export class AutoTransferChatSchedulerClass {
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',
 		});
 
+		await defineScheduledJobs(this.scheduler, SCHEDULER_NAME, this.executeJob.bind(this));
 		await this.scheduler.start();
 		this.running = true;
 		this.logger.info('Service started');
@@ -57,21 +59,17 @@ export class AutoTransferChatSchedulerClass {
 		this.logger.debug({ msg: 'Scheduling room to be transferred', roomId, timeoutSeconds: timeout });
 		await this.unscheduleRoom(roomId);
 
-		const jobName = `${SCHEDULER_NAME}-${roomId}`;
 		const when = new Date();
 		when.setSeconds(when.getSeconds() + timeout);
 
-		this.scheduler.define(jobName, this.executeJob.bind(this));
-		await this.scheduler.schedule(when, jobName, { roomId });
+		await this.scheduler.schedule(when, SCHEDULER_NAME, { roomId });
 		await LivechatRooms.setAutoTransferOngoingById(roomId);
 	}
 
 	public async unscheduleRoom(roomId: string): Promise<void> {
 		this.logger.debug({ msg: 'Unscheduling room', roomId });
-		const jobName = `${SCHEDULER_NAME}-${roomId}`;
-
 		await LivechatRooms.unsetAutoTransferOngoingById(roomId);
-		await this.scheduler.cancel({ name: jobName });
+		await this.scheduler.cancel({ 'data.roomId': roomId });
 	}
 
 	private async transferRoom(roomId: string): Promise<void> {
@@ -126,6 +124,12 @@ export class AutoTransferChatSchedulerClass {
 		const { roomId } = data;
 
 		try {
+			if (!(settings.get<number>('Livechat_auto_transfer_chat_timeout') > 0)) {
+				this.logger.debug({ msg: 'Auto-transfer is disabled, skipping job', roomId });
+				await this.unscheduleRoom(roomId);
+				return;
+			}
+
 			await this.transferRoom(roomId);
 
 			await Promise.all([LivechatRooms.setAutoTransferredAtById(roomId), this.unscheduleRoom(roomId)]);
