@@ -22,7 +22,7 @@ type IframeLoginOptions = { iframe: true; token: string };
 
 type TokenLoginOptions = { loginToken: string };
 
-type AppleLoginOptions = { identityToken: string; fullName?: { givenName?: string; familyName?: string } };
+type AppleLoginOptions = { identityToken: string; fullName?: { givenName?: string | null; familyName?: string | null } | null };
 
 /**
  * The options of a `login` call, one shape per login handler.
@@ -169,8 +169,8 @@ const loginOptionsSchema = {
 			properties: {
 				identityToken: { type: 'string' },
 				fullName: {
-					type: 'object',
-					properties: { givenName: { type: 'string' }, familyName: { type: 'string' } },
+					type: ['object', 'null'],
+					properties: { givenName: { type: ['string', 'null'] }, familyName: { type: ['string', 'null'] } },
 				},
 			},
 			required: ['identityToken'],

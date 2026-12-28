@@ -74,6 +74,15 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt(login, { type: 'apple' }))).to.be.true;
 		});
 
+		it('accepts an Apple login of a returning user, whose name parts are null', () => {
+			const login = { identityToken: 'abc123', email: null, fullName: { givenName: null, familyName: null } };
+			expect(isLoginAttempt(attempt(login, { type: 'apple' }))).to.be.true;
+		});
+
+		it('accepts an Apple login with a null full name', () => {
+			expect(isLoginAttempt(attempt({ identityToken: 'abc123', fullName: null }, { type: 'apple' }))).to.be.true;
+		});
+
 		it('accepts a rejected attempt without a user', () => {
 			const { user: _omitted, ...payload } = attempt({ user: { username: 'admin' }, password }, { allowed: false });
 			expect(isLoginAttempt(payload)).to.be.true;
@@ -101,6 +110,11 @@ describe('isLoginAttempt', () => {
 	});
 
 	describe('injection payloads', () => {
+		it('rejects an operator as an Apple name part', () => {
+			const login = { identityToken: 'abc123', fullName: { givenName: { $ne: null }, familyName: null } };
+			expect(isLoginAttempt(attempt(login, { type: 'apple' }))).to.be.false;
+		});
+
 		it('rejects a $regex operator as username', () => {
 			expect(isLoginAttempt(attempt({ user: { username: { $regex: '.*' } }, password }))).to.be.false;
 		});
