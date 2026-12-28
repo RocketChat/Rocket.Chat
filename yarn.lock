@@ -10067,12 +10067,15 @@ __metadata:
   resolution: "@rocket.chat/agenda@workspace:packages/agenda"
   dependencies:
     "@types/debug": "npm:^4.1.13"
+    "@types/node": "npm:~26.6.12"
     cron: "npm:~1.8.2"
     date.js: "npm:~0.3.3"
     debug: "npm:~4.3.7"
     human-interval: "npm:^2.0.1"
     moment-timezone: "npm:~0.5.48"
     mongodb: "npm:6.16.0"
+    mongodb-memory-server-core: "npm:^10.2.3"
+    tsx: "npm:~4.22.5"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft

@@ -17,6 +17,8 @@ const debug = debugInitializer('agenda:agenda');
 
 const defaultInterval = 5000;
 
+const DUPLICATE_KEY_ERROR = 11000;
+
 type JobSort = Partial<Record<keyof IJob, 1 | -1>>;
 
 type MongoTopology = {
@@ -196,6 +198,7 @@ export class Agenda extends EventEmitter {
 		debug('attempting index creation');
 		try {
 			await this._collection.createIndex(this._indexes, { name: 'findAndLockNextJobIndex' });
+			await this._collection.createIndex({ uniqueName: 1 }, { name: 'uniqueNameIndex', unique: true, sparse: true });
 			debug('index creation success');
 			this.emit('ready');
 		} catch (err) {
@@ -498,7 +501,7 @@ export class Agenda extends EventEmitter {
 		debug('job with type of "single" found');
 
 		const { nextRunAt, ...$set } = props;
-		const $setOnInsert: Record<string, any> = {};
+		const $setOnInsert: Record<string, any> = { uniqueName: props.name };
 
 		if (nextRunAt && nextRunAt <= now) {
 			debug('job has a scheduled nextRunAt time, protecting that field from upsert');
@@ -509,13 +512,13 @@ export class Agenda extends EventEmitter {
 
 		const update = {
 			$set,
-			...(Object.keys($setOnInsert).length && { $setOnInsert }),
+			$setOnInsert,
 		};
 
 		// Try an upsert
 		debug('calling findOneAndUpdate() with job name and type of "single" as query');
-		try {
-			const result = await this.getCollection().findOneAndUpdate(
+		const upsertJob = () =>
+			this.getCollection().findOneAndUpdate(
 				{
 					name: props.name,
 					type: 'single',
@@ -526,6 +529,15 @@ export class Agenda extends EventEmitter {
 					returnDocument: 'after',
 				},
 			);
+
+		try {
+			await this._ready;
+			const result = await upsertJob().catch((error) => {
+				if (error.code !== DUPLICATE_KEY_ERROR) {
+					throw error;
+				}
+				return upsertJob();
+			});
 
 			return await this._processDbResult(job, result);
 		} catch (error) {
