@@ -6,13 +6,6 @@ import { STORAGE_KEYS, removeStoredItem } from '../../lib/sdk/storage';
 import { settings } from '../../lib/settings';
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
 
-declare module 'meteor/service-configuration' {
-	interface Configuration {
-		logoutBehaviour?: 'SAML' | 'Local';
-		idpSLORedirectURL?: string;
-	}
-}
-
 /** Ends the session at the SAML identity provider; resolves `false` when the caller should log out locally instead. */
 export const logoutFromSamlIdp = async (): Promise<boolean> => {
 	if (!settings.peek('SAML_Custom_Default')) {

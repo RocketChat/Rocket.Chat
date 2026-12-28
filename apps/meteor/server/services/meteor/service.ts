@@ -21,7 +21,6 @@ import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
 import { setValue, updateValue } from '../../settings/raw';
-import './userReactivity';
 
 const disableMsgRoundtripTracking = ['yes', 'true'].includes(String(process.env.DISABLE_MESSAGE_ROUNDTRIP_TRACKING).toLowerCase());
 

@@ -8,11 +8,9 @@ Package.describe({
 // The web client talks to the server over DDPSDK and REST only, so the DDP client and minimongo halves of
 // these packages must not ship to the browser.
 const serverPackages = [
-	// Sets the Mongo connection options, so it has to load before any package creates a collection.
+	// Opens the Mongo connection with its options, so it has to load before anything uses a model.
 	'rocketchat:mongo-config',
 	'ddp@1.4.3',
-	'ddp-rate-limiter@1.3.1',
-	'rate-limit@1.2.1',
 	'ddp-common@1.4.6',
 	'webapp@2.4.2',
 	'mongo@2.6.3',

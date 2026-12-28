@@ -29,10 +29,6 @@ describe('APIClass login and logout', () => {
 		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod: mockLogin } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
-		mock.module(require.resolve('meteor/ddp'), {
-			exports: { DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } },
-		});
-		mock.module(require.resolve('meteor/ddp-common'), { exports: { DDPCommon: { MethodInvocation: sinon.stub() } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {
