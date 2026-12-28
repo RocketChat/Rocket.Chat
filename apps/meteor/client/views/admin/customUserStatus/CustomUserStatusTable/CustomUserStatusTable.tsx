@@ -84,8 +84,8 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 			<FilterByText value={text} onChange={(event) => setText(event.target.value)}>
 				{children}
 			</FilterByText>
-			{data?.statuses.length === 0 && <GenericNoResult />}
-			{(isLoading || (data && data.statuses.length > 0)) && (
+			{data?.total === 0 && <GenericNoResult />}
+			{(isLoading || (data && data.total > 0)) && (
 				<>
 					<GenericTable>
 						<GenericTableHeader>

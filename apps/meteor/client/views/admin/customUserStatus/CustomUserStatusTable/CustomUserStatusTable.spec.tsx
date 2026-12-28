@@ -1,4 +1,5 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
@@ -214,6 +215,7 @@ describe('CustomUserStatusTable', () => {
 	});
 
 	it('keeps loaded statuses and pagination visible when a background refetch fails', async () => {
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		let shouldFail = false;
 		const listEndpoint = jest.fn(async ({ offset = 0 }) => {
 			if (shouldFail) {
@@ -230,7 +232,7 @@ describe('CustomUserStatusTable', () => {
 		});
 
 		render(<CustomUserStatusTable reload={mockReload} onClick={mockOnClick} />, {
-			wrapper: mockAppRoot().withEndpoint('GET', '/v1/custom-user-status.list', listEndpoint).build(),
+			wrapper: mockAppRoot().withQueryClient(queryClient).withEndpoint('GET', '/v1/custom-user-status.list', listEndpoint).build(),
 		});
 
 		await waitFor(() => {
@@ -245,10 +247,88 @@ describe('CustomUserStatusTable', () => {
 
 		await waitFor(() => {
 			expect(listEndpoint).toHaveBeenCalledTimes(2);
+			expect(
+				queryClient
+					.getQueryCache()
+					.getAll()
+					.some((query) => query.state.status === 'error' && query.state.fetchStatus === 'idle'),
+			).toBe(true);
 		});
 
 		expect(screen.getByText('Status 1')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+	});
+
+	it('keeps pagination visible and avoids no-results when an empty cached page fails revalidation while total > 0', async () => {
+		const user = userEvent.setup();
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		let total = 26;
+		let failPage2 = false;
+
+		const listEndpoint = jest.fn(async ({ offset = 0 }) => {
+			if (offset === 25 && failPage2) {
+				throw new Error('Network error');
+			}
+
+			const remaining = Math.max(0, total - offset);
+			const count = Math.min(25, remaining);
+			return {
+				statuses: createStatuses(count, offset),
+				count,
+				offset,
+				total,
+				success: true,
+			};
+		});
+
+		render(<CustomUserStatusTable reload={mockReload} onClick={mockOnClick} />, {
+			wrapper: mockAppRoot().withQueryClient(queryClient).withEndpoint('GET', '/v1/custom-user-status.list', listEndpoint).build(),
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 1')).toBeInTheDocument();
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Page 2' }));
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 26')).toBeInTheDocument();
+		});
+
+		// Delete the only item on page 2 -> caches empty statuses with total: 25 for offset: 25 and clamps to page 1
+		total = 25;
+		act(() => {
+			mockReload.current();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 1')).toBeInTheDocument();
+		});
+
+		// Recreate a 26th status -> page 1 sees total: 26, while page 2 cache still has statuses: [] and total: 25
+		total = 26;
+		act(() => {
+			mockReload.current();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+		});
+
+		failPage2 = true;
+		await user.click(screen.getByRole('button', { name: 'Page 2' }));
+
+		await waitFor(() => {
+			expect(
+				queryClient
+					.getQueryCache()
+					.getAll()
+					.some((query) => query.state.status === 'error' && query.state.fetchStatus === 'idle'),
+			).toBe(true);
+		});
+
+		expect(screen.queryByText('No_results_found')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Page 1' })).toBeInTheDocument();
 	});
 
 	it('waits for revalidation before clamping when returning to page 2 with stale cached total', async () => {
