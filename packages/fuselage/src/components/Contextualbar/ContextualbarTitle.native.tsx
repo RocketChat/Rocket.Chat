@@ -11,7 +11,7 @@ const Frame = styled(Text, {
 	fontSize: 14,
 	lineHeight: 20,
 	fontWeight: '700',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 });
 
 const ContextualbarTitle = ({ children }: ContextualbarTitleProps) => <Frame numberOfLines={1}>{children}</Frame>;

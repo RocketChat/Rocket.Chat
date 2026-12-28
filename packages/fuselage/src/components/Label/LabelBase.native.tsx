@@ -12,19 +12,19 @@ const LabelFrame = styled(Text, {
 	fontSize: 14,
 	lineHeight: 20,
 	fontWeight: '500',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	alignSelf: 'flex-start',
 
 	variants: {
 		look: {
 			enabled: {},
-			disabled: { color: '$rcx-font-secondary-info' },
+			disabled: { color: 'rcx-font-secondary-info' },
 		},
 	} as const,
 });
 
 const RequiredMark = styled(Text, {
-	color: '$rcx-font-danger',
+	color: 'rcx-font-danger',
 	marginLeft: 4,
 });
 

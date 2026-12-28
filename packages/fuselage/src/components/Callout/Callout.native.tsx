@@ -17,15 +17,15 @@ const CalloutFrame = styled(View, {
 	padding: 12,
 	borderWidth: 1,
 	borderRadius: 4,
-	borderColor: '$rcx-font-secondary-info',
-	backgroundColor: '$rcx-surface-light',
+	borderColor: 'rcx-font-secondary-info',
+	backgroundColor: 'rcx-surface-light',
 
 	variants: {
 		type: {
-			info: { borderColor: '$rcx-status-font-on-info' },
-			success: { borderColor: '$rcx-status-font-on-success' },
-			warning: { borderColor: '$rcx-status-font-on-warning' },
-			danger: { borderColor: '$rcx-status-font-on-danger' },
+			info: { borderColor: 'rcx-status-font-on-info' },
+			success: { borderColor: 'rcx-status-font-on-success' },
+			warning: { borderColor: 'rcx-status-font-on-warning' },
+			danger: { borderColor: 'rcx-status-font-on-danger' },
 		},
 	} as const,
 });
@@ -39,13 +39,13 @@ const CalloutTitle = styled(Text, {
 	fontSize: 14,
 	lineHeight: 20,
 	fontWeight: '700',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 });
 
 const CalloutContent = styled(Text, {
 	fontSize: 14,
 	lineHeight: 20,
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 
 	variants: {
 		spaced: {
