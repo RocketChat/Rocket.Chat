@@ -42,7 +42,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const { data, isPending, refetch } = useQuery({
 		queryKey,
 		queryFn: async () => {
-			const result = fetchHistory(query);
+			const result = await fetchHistory(query);
 			setMounted(true);
 			return result;
 		},
@@ -54,8 +54,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 		try {
 			await clearIntegrationHistory({ integrationId: id });
 			dispatchToastMessage({ type: 'success', message: t('Integration_History_Cleared') });
-			refetch();
-			setMounted(false);
+			await refetch();
 		} catch (e) {
 			dispatchToastMessage({ type: 'error', message: e });
 		}
@@ -65,9 +64,13 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
+					if (!queryClient.getQueryData<HistoryData>(queryKey)) {
+						void refetch();
+						return;
+					}
 					queryClient.setQueryData<HistoryData>(queryKey, (oldData): HistoryData | undefined => {
 						if (!oldData || !integration.data) {
-							return;
+							return oldData;
 						}
 						return {
 							...oldData,
