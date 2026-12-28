@@ -73,7 +73,7 @@ const withIndexEvents = <T extends ISearchIndexBackend>(backend: T) => {
 	};
 };
 
-const stubRuntime = (initial?: ISearchIndexBackend) => {
+const stubRuntime = (initial?: ISearchIndexBackend, options: Partial<Parameters<typeof createSearchIndexRuntime>[0]> = {}) => {
 	const session = createSessionStub(initial);
 	const schedulers: { backend: ISearchIndexBackend; scheduler: jest.Mocked<SearchIndexScheduler> }[] = [];
 	const runtime = createSearchIndexRuntime({
@@ -87,6 +87,7 @@ const stubRuntime = (initial?: ISearchIndexBackend) => {
 			schedulers.push({ backend, scheduler });
 			return scheduler;
 		},
+		...options,
 	});
 	return { session, schedulers, runtime };
 };
@@ -311,6 +312,32 @@ describe('createSearchIndexRuntime', () => {
 
 		session.set(undefined);
 		expect(listenerCount()).toBe(0);
+	});
+
+	it('forgets the old time of the room that it empties after a loss, so the next reconnect does not empty the room again', async () => {
+		const removeRoom = jest.fn(async (_rid: string) => undefined);
+		const { backend, emit } = withIndexEvents({ name: 'A', removeRoom } as unknown as ISearchIndexBackend);
+		let savedRooms: Record<string, number> = { r1: NOW - 1000, r2: NOW - 1000 };
+		const { schedulers, runtime } = stubRuntime(backend, {
+			now: () => NOW,
+			syncTime: {
+				read: () => NOW,
+				write: () => undefined,
+				readRooms: () => ({ ...savedRooms }),
+				writeRooms: (rooms) => {
+					savedRooms = rooms;
+					return true;
+				},
+			},
+		});
+		await runtime.whenSettled();
+		schedulers[0].scheduler.stop.mockResolvedValue('r1');
+
+		emit({ type: 'lost' });
+		await runtime.whenSettled();
+
+		expect(removeRoom).toHaveBeenCalledWith('r1');
+		expect(savedRooms).toEqual({ r2: NOW - 1000 });
 	});
 
 	it('empties the room of the last request again before the new scheduler starts, when the first try after the loss failed', async () => {

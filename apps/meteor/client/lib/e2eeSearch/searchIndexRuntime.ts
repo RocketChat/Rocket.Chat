@@ -492,7 +492,7 @@ export const createSearchIndexRuntime = ({
 			const { backoffBaseMs = DEFAULT_BACKOFF_BASE_MS, backoffMaxMs = DEFAULT_BACKOFF_MAX_MS } = getTuning();
 			for (let delay = backoffBaseMs; backend === lost; delay = Math.min(delay * 2, backoffMaxMs)) {
 				try {
-					await lost.removeRoom(lastRoom);
+					await removeRoom(lost, lastRoom);
 					return undefined;
 				} catch (error) {
 					onError(error);
