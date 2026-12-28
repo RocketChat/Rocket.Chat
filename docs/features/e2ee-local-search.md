@@ -274,8 +274,8 @@ unknown for an index with rows, the runtime empties every room before the backfi
 between does not stay searchable. A skipped room was not caught up, so it keeps its own older time. If the room is
 caught up only when that time is older than 25 days, it keeps the time, and the next reconnect or open empties the room.
 A time in the future came from a clock that was ahead, so the real age is unknown and the index is emptied. The local
-search is off from the time that the index is known to be out of date until its rooms are empty, and the search panel
-says that the index is being updated. If a room could not be emptied, the next reconnect or open tries again.
+search is off from the reconnect or open that finds the index out of date until its rooms are empty, and the search
+panel says that the index is being updated. If a room could not be emptied, the next reconnect or open tries again.
 
 While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
 deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only

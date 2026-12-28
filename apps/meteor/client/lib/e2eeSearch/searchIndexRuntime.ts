@@ -166,7 +166,7 @@ export const searchIndexTuningFromPreferences = (
 export type SearchIndexSyncTime = {
 	read(): number | undefined;
 	write(at: number): void;
-	/** The time of the last catch-up of each room that an error skipped in the catch-ups after it. */
+	/** The own catch-up time of each room that an error skipped, or that was caught up only after its deletion records expired. */
 	readRooms(): Record<string, number>;
 	/** Returns false when the times were not saved. */
 	writeRooms(rooms: Record<string, number>): boolean;
