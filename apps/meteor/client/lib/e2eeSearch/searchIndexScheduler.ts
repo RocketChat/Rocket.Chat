@@ -105,7 +105,7 @@ export const DEFAULT_BACKOFF_BASE_MS = 10_000;
 export const DEFAULT_BACKOFF_MAX_MS = 10 * 60_000;
 export const DEFAULT_REFRESH_MS = 5 * 60_000;
 
-/** Attempts for an error that is not an HTTP answer (a network failure, or a bug that a retry does not fix). */
+/** Attempts for an error that is not a complete HTTP answer (a network failure, or a bug that a retry does not fix). */
 const MAX_ATTEMPTS_WITHOUT_STATUS = 3;
 
 const NOT_ALLOWED = 'error-not-allowed';
@@ -177,7 +177,7 @@ const classify = async (error: unknown, now: number): Promise<Failure> => {
 	// A room that the user left (or was removed from) answers 403. Some paths send 400 `error-not-allowed` instead.
 	if (error.status === 400) {
 		const body = await readJson(error);
-		if (body === TIMED_OUT) return { kind: 'retry', limited: false };
+		if (body === TIMED_OUT) return { kind: 'retry', limited: true };
 		if (isNotAllowed(body)) return { kind: 'room-gone' };
 	}
 	return { kind: 'skip-room' };
