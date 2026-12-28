@@ -17,14 +17,14 @@ decommissioned.
 
 ## Proposed outcome
 
-- One command brings up Rocket.Chat, the XMPP server service and a chosen peer (Prosody or
-  Openfire) from a compose file, already configured to federate with each other, and runs
-  the end-to-end suite against that peer.
+- One command brings up Rocket.Chat, the XMPP server service and the chosen peers (Prosody,
+  Openfire or both) from a compose file, already configured to federate with Rocket.Chat,
+  and runs the end-to-end suite against each of them.
 - CI runs the end-to-end suite the same way, against Openfire, so a requirement that stops
   holding there is caught without anyone running the suite by hand.
 - Every implemented requirement in [specs/](../specs/) that a real peer can exercise is
   proven against Openfire first, then Prosody, this way, with the results recorded per peer
-  and per requirement. A requirement no peer can trigger is covered by unit tests instead.
+  and per test. A requirement no peer can trigger is covered by unit tests instead.
 - The Bifrost XMPP path is deprecated: it keeps working, native federation is presented as
   the XMPP offering, and administrators who use Bifrost get a migration note.
 
@@ -50,9 +50,9 @@ decommissioned.
 - CI runs the end-to-end suite on every pull request, as it runs Rocket.Chat's own
   end-to-end suite.
 - The CI run of the end-to-end suite is not a required check: a failure does not block a
-  merge. Pull requests from forks do not run it, since the stack needs an enterprise
-  license; they keep running the unit and integration tests, as every pull request does. A
-  failed run is for anyone on the team to act on.
+  merge. Pull requests from forks run it too: the license CI gives every pull
+  request is not a secret and carries the federation modules. A failed run is for anyone on
+  the team to act on.
 - CI runs the suite against Openfire only: Prosody as well would add too much CI time, so it
   is proven by running the suite by hand.
 - The suite keeps working against servers it did not set up, as it does today.
@@ -63,15 +63,18 @@ decommissioned.
 - Each peer runs in its default configuration: no setting of Openfire or Prosody is changed
   to run the tests against it, beyond what federating with Rocket.Chat and the suite's own
   accounts and rooms need.
-- Removing the Bifrost path is not part of this intent. It happens no sooner than one
-  release cycle after the native XMPP server project is merged.
+- Removing the Bifrost path is not part of this intent. It happens in Rocket.Chat 10.0, the
+  next major version.
 - Proprietary servers (Isode M-Link, MindLink, and JChat, which cannot be freely obtained to
   test against) are out of scope for this phase. JChat is checked later through a partner.
 - Results live in this package as `docs/interop/<peer>.md`, one file per peer, linked from
-  [compliance.md](../compliance.md) with the version and date last proven. Each records the
-  peer version with its image digest, the Rocket.Chat commit, the date and who ran it, and
-  one row per requirement (test, result, the `D` entry for a failure). A script produces the
-  file from the test reporter output of a run, so nothing is typed by hand; a person runs it
+  [compliance.md](../compliance.md). Each records the
+  peer version with its image digest, the Rocket.Chat commit and the date, and
+  one row per test, end-to-end, unit and integration: its name, which carries the
+  requirement it proves, whether it passed or was skipped, and the `D` entry for a skipped
+  test that pins a defect. A requirement can be proven by several tests, so it has no row
+  of its own. A script produces the file from the test reporter output of a run, so
+  nothing is typed by hand; a person runs it
   and opens the pull request that updates the file. CI never writes it. Results come only
   from runs of the compose setup: a run against servers the suite did not set up produces
   none.

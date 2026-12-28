@@ -1,0 +1,200 @@
+---
+status: draft
+standards: []
+adrs: []
+code: []
+tests: []
+---
+
+# Spec: Interop certification
+
+## Summary
+
+An engineer brings up Rocket.Chat, the XMPP server service and Openfire, Prosody or both
+with one command, and the end-to-end suite runs against each peer in the stack. CI does the same against
+Openfire on every pull request. An administrator who federates with either server can read,
+per peer, every test that ran against which version and when, each named after the
+requirement it proves. An
+administrator who uses the Matrix-bridge XMPP integration (Bifrost) is told it is deprecated
+and that native federation replaces it; the bridge keeps working.
+
+## Motivation
+
+[intents/interop-certification.md](../intents/interop-certification.md). The suite runs only
+against Openfire and only on an engineer's machine, so a pull request is merged on its
+author's word, results per peer are recorded nowhere, and nothing tells an administrator that
+the bridge is not the production path. Openfire is proven first, Prosody after it.
+
+## Behaviour
+
+Every requirement here is a Rocket.Chat decision; none implements a standard.
+
+**The stack**
+
+- **R1** `yarn test:e2e:stack` MUST start Rocket.Chat in microservices mode,
+  `xmpp-server-service` and the peers named by `--peer <peer>` from the package's compose
+  setup, each peer already federating with Rocket.Chat, run the end-to-end suite against
+  each of those peers in turn and tear the stack down. The peers are `openfire` and
+  `prosody`, and the option is given once for each peer wanted, so one stack can run both.
+  Without the option the peer is Openfire, as before this spec. A peer the command does not
+  know MUST make it exit with a non-zero status before anything is built or started.
+- **R2** A stack runs the peers it was started with. Starting a stack MUST first remove a
+  stack left running, and `--down` MUST remove one, whichever peers it runs. `--reload` and
+  `--rebuild` MUST run the suite against the peers `--peer` names, as R1 does, without
+  looking at which peers the stack runs: the engineer gives the options the stack was
+  started with, or fewer to run against some of its peers. The command does the same thing
+  whatever is running.
+- **R3** The command MUST exit with a non-zero status when the stack cannot be started, when
+  a service does not come up or when a test fails, and with zero otherwise. With several
+  peers the suite MUST run against each of them even when a test failed against an earlier
+  one, and the status is non-zero when any of those runs failed. The options listed in
+  [operations.md](../operations.md#the-openfire-stack) MUST work with either peer.
+- **R4** Inside the stack each server's domain and its `conference.` subdomain MUST be
+  network aliases of the container that listens for S2S connections to it,
+  `xmpp-server-service` for Rocket.Chat, with no SRV records, so each side reaches the other
+  through an address lookup on port 5269.
+- **R5** An init container MUST generate a private CA for each stack and issue from it the
+  certificate of every XMPP domain in the stack; `xmpp-server-service`, each peer and the
+  suite MUST trust that CA. No certificate or key of the stack is committed to the
+  repository.
+- **R6** Each peer MUST run in its default configuration except for what this requirement
+  lists. Nothing else is set on Openfire or Prosody.
+  - Both peers: the XMPP domain, the certificate of that domain, and the stack's CA as a
+    trusted one, which federating with Rocket.Chat needs.
+  - Openfire: its first-run setup is answered without a person, with the embedded database
+    and an admin account, since it does not start otherwise. Registration, rooms and room
+    archives are as Openfire ships them.
+  - Prosody: in-band registration is open, since the suite registers its accounts in-band; a
+    MUC component serves the `conference.` subdomain, since the suite creates rooms; and
+    that component archives rooms and stamps their stanza ids, since the suite's cases on
+    rooms with an archive need it.
+
+**Peer versions**
+
+- **R7** The Openfire peer MUST be Openfire 5.1.2 and the Prosody peer MUST be Prosody
+  13.0.9.
+
+**Servers the suite did not set up**
+
+- **R8** `yarn test:e2e` MUST keep running against a Rocket.Chat, an `xmpp-server-service`
+  and an XMPP server that are already running, configured through the variables in
+  [operations.md](../operations.md#running-the-end-to-end-suite), as before this spec.
+
+**CI**
+
+- **R9** CI MUST run the end-to-end suite against Openfire whenever it runs the Matrix
+  federation suite: on a pull request, on a merge queue run, on a push to `develop` of a
+  commit that did not already pass in the merge queue, and on a published release. A pull
+  request from a fork runs it too, with the license CI gives every pull request.
+- **R10** CI MUST bring the servers up through the command and the compose setup of R1.
+  There is no second definition of the servers for CI.
+- **R11** The CI run MUST NOT be a required check: when it fails, the run is shown as failed
+  on the pull request and the pull request can still be merged.
+- **R12** CI MUST NOT run the end-to-end suite against Prosody.
+
+**Results**
+
+- **R13** `docs/interop/<peer>.md`, one file per peer, MUST record the peer's version with
+  its image digest, the Rocket.Chat commit, the date, and one row per test: every
+  end-to-end test of the run against that peer, and every unit and integration test of the
+  package. A row has the test's name, which carries the requirement it proves, and its
+  result, `passed` or `skipped`; a skipped test that pins a defect also has its `D` entry.
+  When a test fails, against either peer or among the unit and integration tests, no file
+  is written.
+- **R14** `yarn test:e2e:results` MUST produce the results files, and no other command
+  does. It takes no option. It builds the images from the working tree, starts the stack of
+  R1 with both peers, runs the whole end-to-end suite against each and tears the stack
+  down; it runs the package's unit and integration tests once; and it writes each peer's
+  file from the test reporter output of those runs. Nothing in the file is typed by hand. A
+  person runs the command and opens the pull request that updates the files. On a working
+  tree where a tracked file other than the ones the command writes has uncommitted changes,
+  it MUST exit with a non-zero status before building anything.
+- **R15** A run against servers the suite did not set up (R8) MUST NOT produce a results
+  file. CI MUST NOT write or update one.
+- **R16** [compliance.md](../compliance.md) MUST have an Interop section that links each
+  peer's results file and nothing else: the version and the date are in the results file
+  only, so producing results never edits the matrix.
+- **R17** The results files SHOULD be produced again before every Rocket.Chat release. A
+  person does it, so a file can be older than the release; the commit and the peer version
+  it records (R13) say what it stands for.
+
+**Package documentation**
+
+- **R18** Every document of the package that says the end-to-end suite is not part of CI,
+  or runs only on an engineer's machine, MUST say instead that CI runs it against Openfire
+  without blocking a merge. Every one that names the Openfire stack as the only stack MUST
+  account for the peers of R1. Such documents include [README.md](../README.md#the-loop),
+  [architecture.md](../architecture.md), the package's `CLAUDE.md` and the `/xmpp-plan`
+  skill. [operations.md](../operations.md) MUST document `--peer`, the Prosody stack as it
+  documents the Openfire one, and `yarn test:e2e:results`.
+
+**Bifrost deprecation**
+
+- **R19** The Matrix-bridge XMPP integration MUST keep working: the `Federation_XMPP_*`
+  settings, the bridge connection and the `/xmpp-join` command behave as before this spec.
+- **R20** [operations.md](../operations.md), [architecture.md](../architecture.md),
+  [docs/features/xmpp-server.md](../../../../../docs/features/xmpp-server.md) and the
+  Jabber Component Protocol note in [compliance.md](../compliance.md) MUST present native
+  federation as Rocket.Chat's XMPP offering and the bridge as deprecated, to be removed in
+  Rocket.Chat 10.0.
+- **R21** Administrators who use the bridge MUST be given a migration note that says the
+  bridge is deprecated, that it keeps working until it is removed, that it is removed in
+  Rocket.Chat 10.0, and that native federation replaces it. The note MUST appear in three
+  places: as an alert in the `Federation_XMPP_*` settings section of the admin UI, in the
+  release notes of the release that deprecates the bridge, and as a warning in the server
+  log when the server starts with `Federation_XMPP_Enabled` on.
+
+## Design
+
+Decided in the plan.
+
+## Out of scope
+
+- Removing the Bifrost path. It happens in Rocket.Chat 10.0, as its own work.
+- The alert on `XMPP_Server_Enabled` that calls native federation an experimental alpha
+  feature. It stays as it is until the whole native XMPP server project is complete, and
+  changes then.
+- The rooms and users the bridge created. Native federation does not take them over,
+  nothing migrates them, and the migration note does not mention them.
+- Proprietary servers: Isode M-Link, MindLink and JChat, which cannot be freely obtained to
+  test against. JChat is checked later through a partner.
+- Any other peer, such as ejabberd, and any other version of Openfire or Prosody. The list
+  grows when needed, such as when a customer runs a specific version. Prosody 0.12 is out of
+  support since June 2026 and is not tested.
+- Prosody in CI: it would add too much CI time, so it is proven by running the stack by hand.
+- Making the CI run a required check.
+- Notifying anyone of a failed CI run. It is a failed check and nothing more, so a failure
+  on the merge queue, on `develop` or on a release is seen only by someone who opens that
+  run.
+- Peers in any configuration other than their default one, such as a peer that runs a domain
+  allow list or refuses unverified certificates.
+- SRV resolution against a real peer. The stack has no SRV records (R4), so the SRV
+  requirements of [s2s-connectivity](s2s-connectivity.md) are proven by unit and
+  integration tests only.
+- Results from runs against servers the suite did not set up.
+- An automated check that every requirement is named by a test. That rule is the project's,
+  held by review and by each plan's Proof table; the results command lists the tests that
+  ran and does not compare them with the specs.
+- Tests that name this spec's own requirements. They describe tooling, CI and documents,
+  not product behaviour, so each is checked as the plan's Proof table says.
+- Skipping a defect's test against one peer only. A defect stays one `it.skip` test, as
+  [README.md](../README.md#the-loop) describes it, so a requirement that fails against one
+  peer shows as `skipped` in both results files and is not run by CI until it is fixed.
+- Capacity and load figures: [scale-and-availability](../intents/scale-and-availability.md).
+
+## Known defects
+
+None; not implemented.
+
+## Open questions
+
+None.
+
+## References
+
+- [intents/interop-certification.md](../intents/interop-certification.md)
+- [operations.md](../operations.md#running-the-end-to-end-suite)
+- [README.md](../README.md#the-loop)
+- [architecture.md](../architecture.md)
+- [compliance.md](../compliance.md)
+- [intents/scale-and-availability.md](../intents/scale-and-availability.md)
