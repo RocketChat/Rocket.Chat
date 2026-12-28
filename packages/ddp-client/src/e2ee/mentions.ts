@@ -3,23 +3,50 @@ import type { IMessage } from '@rocket.chat/core-typings';
 // Nothing else of the message may go unencrypted, whatever the pattern matches.
 const isMention = (match: string) => /^>?[@#]\S+$/.test(match);
 
-// Looks for the end of each link only once, so that unfinished links do not make the search slow.
+const findFirstUnclosedBracket = (text: string): number => {
+	let first = -1;
+	let closed = 0;
+	for (let index = text.length - 1; index >= 0; index--) {
+		if (text[index] === ']') {
+			closed++;
+		} else if (text[index] === '[' && closed > 0) {
+			closed--;
+		} else if (text[index] === '[') {
+			first = index;
+		}
+	}
+	return first;
+};
+
+// A title can have brackets and line breaks, as in the message parser. Brackets closed before the title are not part of it.
+const findTitleStart = (textWithCode: string): number => {
+	const text = textWithCode.replace(/`[^`\n]+`/g, (code) => ' '.repeat(code.length));
+	const lastLabelEnd = text.lastIndexOf('] [');
+	const isSeparateLabel = lastLabelEnd >= 0 && !text.includes(']', lastLabelEnd + 3);
+	return Math.max(findFirstUnclosedBracket(text), text.indexOf('[', isSeparateLabel ? lastLabelEnd + 1 : 0));
+};
+
+// Reads each part of the message only once, so that unfinished links do not make the search slow.
 const removeLinks = (msg: string): string => {
-	const linkStart = /\[[^[\]]*\]\(/g;
 	let kept = '';
+	let keptUntil = 0;
 	let from = 0;
-	for (let match = linkStart.exec(msg); match; match = linkStart.exec(msg)) {
-		const end = msg.indexOf(')', linkStart.lastIndex);
+	for (let titleEnd = msg.indexOf(']('); titleEnd >= 0; titleEnd = msg.indexOf('](', from)) {
+		const urlStart = titleEnd + 2;
+		const titleStart = findTitleStart(msg.slice(from, titleEnd));
+		if (titleStart < 0 || msg[urlStart] === ')') {
+			from = urlStart;
+			continue;
+		}
+		const end = msg.indexOf(')', urlStart);
 		if (end < 0) {
 			break;
 		}
-		if (end > linkStart.lastIndex) {
-			kept += msg.slice(from, match.index);
-			from = end + 1;
-			linkStart.lastIndex = from;
-		}
+		kept += msg.slice(keptUntil, from + titleStart);
+		from = end + 1;
+		keptUntil = from;
 	}
-	return kept + msg.slice(from);
+	return kept + msg.slice(keptUntil);
 };
 
 /**

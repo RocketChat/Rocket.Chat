@@ -16,6 +16,17 @@ describe('getE2EMentions', () => {
 		['[empty]() @bob', ['@bob'], []],
 		['(see @bob ) [label] (@alice )', ['@bob'], []],
 		['[open](never closed @bob', ['@bob'], []],
+		['[hello @bob [tag](https://example.com) @real', ['@real'], []],
+		['`[` @real [tag](https://example.com)', ['@real'], []],
+		['[`[` @bob](https://example.com) @real', ['@real'], []],
+		['[note] [@bob](https://example.com) @real', ['@real'], []],
+		['[ @real ] [tag](https://example.com)', ['@real'], []],
+		['[hello\n@bob [tag](https://example.com) @real', ['@real'], []],
+		['[a](https://a.com) @real [b](https://b.com)', ['@real'], []],
+		['- [ ] ask @real to read [docs](https://example.com)', ['@real'], []],
+		['[urgent] @real see handlers[0](event)', ['@real'], []],
+		['[urgent] @real see [docs](https://example.com)', ['@real'], []],
+		['[hello [tag] @bob](https://example.com) @real', ['@real'], []],
 	])('finds the mentions of %j', (msg, e2eUserMentions, e2eChannelMentions) => {
 		expect(getE2EMentions(msg, pattern)).toEqual({ e2eUserMentions, e2eChannelMentions });
 	});
@@ -24,9 +35,12 @@ describe('getE2EMentions', () => {
 		expect(getE2EMentions('the code is 1234 @bob', hostile).e2eUserMentions?.filter((mention) => mention !== '@bob')).toEqual([]);
 	});
 
-	it.each(['[', '[](', '[a](b', '[a](b)', ')'])('stays fast with many repetitions of %j', (part) => {
-		const start = Date.now();
-		getE2EMentions(part.repeat(50_000), pattern);
-		expect(Date.now() - start).toBeLessThan(1000);
-	});
+	it.each(['[', '[](', '[a](b', '[a](b)', ')', '[]()', '[a] ', '](', '\n[a', '`', '`['])(
+		'stays fast with many repetitions of %j',
+		(part) => {
+			const start = Date.now();
+			getE2EMentions(part.repeat(50_000), pattern);
+			expect(Date.now() - start).toBeLessThan(1000);
+		},
+	);
 });
