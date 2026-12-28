@@ -48,7 +48,6 @@ export function isPassword(value: unknown): asserts value is Password {
 }
 
 export function isForgotPasswordOptions(value: unknown): asserts value is { email: string } {
-	isLoginMethodOptions(value);
 	assertSchema(forgotPasswordOptionsSchema, value);
 }
 

@@ -4,7 +4,7 @@ import type { RemoteMethodCall } from '@rocket.chat/ddp-server';
 import { invokeMethod } from '../methods/invokeMethod';
 import { getMeteorConnection } from './meteorConnection';
 
-// accounts-base still throws Meteor.Error, which the DDP server would otherwise hide behind a generic 500
+// Meteor still throws Meteor.Error, which the DDP server would otherwise hide behind a generic 500
 export const toClientSafeError = (err: unknown): unknown => {
 	if (err instanceof ClientSafeError || !isClientSafeError(err)) {
 		return err;

@@ -1,6 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
+import { convertFromDaysToMilliseconds } from '@rocket.chat/tools';
 
 import type { LoginContext, LoginInvocation, LoginResult } from './attemptLogin.js';
 import { attemptLogin } from './attemptLogin.js';
@@ -10,11 +11,9 @@ import { hashPassword, verifyPassword } from './password.js';
 import { credentialsError } from './passwordHandler.js';
 import { isForgotPasswordOptions, isLoginMethodOptions, isPassword, isToken } from './schemas.js';
 
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
-
-export const PASSWORD_RESET_TOKEN_LIFETIME_MS = 3 * DAY_IN_MS;
-export const PASSWORD_ENROLL_TOKEN_LIFETIME_MS = 30 * DAY_IN_MS;
-export const EMAIL_VERIFICATION_TOKEN_LIFETIME_MS = 3 * DAY_IN_MS;
+export const PASSWORD_RESET_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(3);
+export const PASSWORD_ENROLL_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(30);
+export const EMAIL_VERIFICATION_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(3);
 
 /**
  * Logs in with what `run` answers, so that even arguments it rejects count as a failed login attempt.
@@ -36,7 +35,7 @@ const passwordLoginMethod = async (
 };
 
 const findUserByPasswordToken = async (token: string) => {
-	const projection = { services: 1, emails: 1 } as const;
+	const projection = { 'services.password': 1, 'emails': 1 } as const;
 	const resetUser = await Users.findOneByPasswordResetToken(token, { projection });
 	if (resetUser) {
 		return { user: resetUser, record: resetUser.services?.password?.reset, isEnroll: false };
@@ -96,7 +95,9 @@ export const verifyEmailMethod = (invocation: LoginInvocation, args: unknown[], 
 		const [token] = args;
 		isToken(token);
 
-		const user = await Users.findOneByEmailVerificationToken(token, { projection: { services: 1, emails: 1 } });
+		const user = await Users.findOneByEmailVerificationToken(token, {
+			projection: { 'services.email.verificationTokens': 1, 'emails': 1 },
+		});
 		if (!user) {
 			throw new ClientSafeError(403, 'Verify email link expired');
 		}

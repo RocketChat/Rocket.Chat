@@ -28,7 +28,7 @@ export const getNewTokenMethod = async (
 		throw new ClientSafeError('Invalid login token');
 	}
 
-	const stamped = { ...generateStampedLoginToken(), when: (current as IMeteorLoginToken).when };
+	const stamped = { token: generateStampedLoginToken().token, when: (current as IMeteorLoginToken).when };
 	await Users.addLoginToken(userId, hashStampedToken(stamped));
 	return loginUser(invocation, userId, context, stamped);
 };
