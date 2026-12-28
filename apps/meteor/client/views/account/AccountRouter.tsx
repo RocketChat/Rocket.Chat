@@ -1,10 +1,10 @@
+import { PageSkeleton } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { Suspense, useEffect } from 'react';
 
-import AccountSidebar from './AccountSidebar';
-import PageSkeleton from '../../components/PageSkeleton';
 import SidebarPortal from '../../portals/SidebarPortal';
+import AccountSidebar from './AccountSidebar';
 
 export type AccountRouterProps = {
 	children?: ReactNode;

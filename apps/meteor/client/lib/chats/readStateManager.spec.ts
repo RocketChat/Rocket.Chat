@@ -1,8 +1,8 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
 
-import { ReadStateManager } from './readStateManager';
 import { RoomHistoryManager } from '../RoomHistoryManager';
 import { sdk } from '../SDKClient';
+import { ReadStateManager } from './readStateManager';
 
 jest.mock('../SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(() => Promise.resolve()) } },
@@ -85,6 +85,18 @@ describe('ReadStateManager.attemptMarkAsRead', () => {
 		manager.setHasUserReachedLatestMessageCallback(() => true);
 
 		manager.attemptMarkAsRead();
+
+		expect(sdk.rest.post).not.toHaveBeenCalled();
+	});
+});
+
+describe('ReadStateManager.markAsRead', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	it('should not mark as read a room the user is not subscribed to', async () => {
+		await new ReadStateManager('room-id').markAsRead();
 
 		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});

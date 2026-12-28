@@ -2,9 +2,9 @@ import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload } from '@roc
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
-import type { Upload, EncryptedFile } from './Upload';
-import type { ReadStateManager } from './readStateManager';
 import type { FormattingButton } from '../messageBoxFormatting';
+import type { ReadStateManager } from './readStateManager';
+import type { Upload, EncryptedFile } from './Upload';
 
 type Subscribable<T> = {
 	get(): T;
@@ -21,6 +21,7 @@ export type ComposerAPI = {
 			selection?:
 				| { readonly start?: number; readonly end?: number }
 				| ((previous: { readonly start: number; readonly end: number }) => { readonly start?: number; readonly end?: number });
+			skipFocus?: boolean;
 		},
 	): void;
 	wrapSelection(pattern: string): {
@@ -108,13 +109,15 @@ export type EncryptedFileUploadContent = {
 	rawFile: File;
 	fileContent: { raw: Partial<IUpload>; encrypted?: IE2EEMessage['content'] };
 	encryptedFile: EncryptedFile;
+	imageDimensions?: { height: number; width: number };
 };
 
 export type UploadsAPI = {
 	get(): readonly Upload[];
 	subscribe(callback: () => void): () => void;
 	wipeFailedOnes(): void;
-	clear(): void;
+	attach(): void;
+	detach(): void;
 	getProcessingUploads(): boolean;
 	setProcessingUploads(processing: boolean): void;
 	cancel(id: Upload['id']): void;
@@ -129,6 +132,7 @@ export type ChatAPI = {
 	readonly uid: string | undefined;
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
+	readonly subscribeToComposer: (callback: () => void) => () => void;
 	readonly data: DataAPI;
 	readonly readStateManager: ReadStateManager;
 	readonly messageEditing: {

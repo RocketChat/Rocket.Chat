@@ -49,8 +49,8 @@ import {
 	AuthenticationContext,
 	ToastMessagesContext,
 } from '@rocket.chat/ui-contexts';
-import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf';
-import { VideoConfContext } from '@rocket.chat/ui-video-conf';
+import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
+import { VideoConfContext } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
 import type { Decorator } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
@@ -132,6 +132,7 @@ export class MockedAppRootBuilder {
 		connected: true,
 		status: 'connected',
 		retryCount: 0,
+		sessionId: undefined,
 		disconnect: () => {
 			throw new Error('not implemented');
 		},
@@ -277,8 +278,9 @@ export class MockedAppRootBuilder {
 		loginWithPassword: () => Promise.resolve(),
 		loginWithToken: () => Promise.resolve(),
 		loginWithService: () => () => Promise.resolve(true),
-		loginWithIframe: async () => Promise.reject('loginWithIframe not implemented'),
-		loginWithTokenRoute: async () => Promise.reject('loginWithTokenRoute not implemented'),
+		loginWithIframe: async () => Promise.reject(new Error('loginWithIframe not implemented')),
+		loginWithSamlToken: async () => Promise.reject(new Error('loginWithSamlToken not implemented')),
+		loginWithTokenRoute: async () => Promise.reject(new Error('loginWithTokenRoute not implemented')),
 		queryLoginServices: {
 			getCurrentValue: () => this.authServices,
 			subscribe: () => () => undefined,
@@ -351,7 +353,7 @@ export class MockedAppRootBuilder {
 		const innerFn = this.server.getStream;
 
 		const outerFn: ServerContextValue['getStream'] = (innerStreamName) => {
-			if (innerStreamName === (streamName as StreamNames)) {
+			if (innerStreamName === String(streamName)) {
 				ref.controller = {
 					emit: <K extends StreamKeys<N>>(eventName: K, args: StreamerCallbackArgs<N, K>) => {
 						this.events.emit(`stream-${innerStreamName}-${eventName}` as AllStreamerEventKeys, ...args);
@@ -399,8 +401,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerPermission: string | ObjectId,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermission === permission) {
 				return [() => () => undefined, () => true];
@@ -415,8 +417,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn2 = (
 			innerPermissions: Array<string | ObjectId>,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermissions.includes(permission)) {
 				return [() => () => undefined, () => true];
@@ -431,8 +433,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn3 = (
 			innerPermissions: Array<string | ObjectId>,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermissions.includes(permission)) {
 				return [() => () => undefined, () => true];
@@ -538,7 +540,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerRole: string | ObjectId,
-			innerScope?: string | undefined,
+			innerScope?: string,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerRole === role) {
 				return [() => () => undefined, () => true];
@@ -564,7 +566,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerRole: string | ObjectId,
-			innerScope?: string | undefined,
+			innerScope?: string,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerRole === role && innerScope === scope) {
 				return [() => () => undefined, () => true];
@@ -574,6 +576,60 @@ export class MockedAppRootBuilder {
 		};
 
 		this.authorization.queryRole = outerFn;
+
+		return this;
+	}
+
+	withPermissionScoped(permission: string, scope: IRoom['_id']): this {
+		const innerFn = this.authorization.queryPermission;
+
+		const outerFn = (
+			innerPermission: string | ObjectId,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermission === permission && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn(innerPermission, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryPermission = outerFn;
+
+		const innerFn2 = this.authorization.queryAtLeastOnePermission;
+
+		const outerFn2 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermissions.includes(permission) && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn2(innerPermissions, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryAtLeastOnePermission = outerFn2;
+
+		const innerFn3 = this.authorization.queryAllPermissions;
+
+		const outerFn3 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerScope !== scope || !innerPermissions.includes(permission)) {
+				return innerFn3(innerPermissions, innerScope, innerScopedRoles);
+			}
+
+			const rest = innerPermissions.filter((innerPermission) => innerPermission !== permission);
+
+			return rest.length ? innerFn3(rest, innerScope, innerScopedRoles) : [() => () => undefined, () => true];
+		};
+
+		this.authorization.queryAllPermissions = outerFn3;
 
 		return this;
 	}
@@ -616,16 +672,16 @@ export class MockedAppRootBuilder {
 
 		this._settings.set(id, setting);
 
-		const cache = new WeakMap();
+		const cache = new WeakMap<SettingsContextQuery, (setting: ISetting) => boolean>();
 
 		this.settings.querySettings = (query: SettingsContextQuery) => {
 			const filter =
 				cache.get(query) ??
-				createPredicateFromFilter({
+				createPredicateFromFilter<ISetting>({
 					...(query._id ? { _id: { $in: query._id } } : {}),
 				} as any);
 			cache.set(query, filter);
-			const arr = cache.get(filter) ?? Array.from(this._settings.values()).filter(filter);
+			const arr = Array.from(this._settings.values()).filter(filter);
 			return [
 				() => () => undefined,
 				() => {
@@ -642,7 +698,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = <T,>(
 			key: string | ObjectId,
-			defaultValue?: T | undefined,
+			defaultValue?: T,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => T | undefined] => {
 			if (key === id) {
 				return [() => () => undefined, () => value as T];
@@ -838,7 +894,7 @@ export class MockedAppRootBuilder {
 
 		void i18n.init();
 
-		return function MockedAppRoot({ children }) {
+		return function MockedAppRoot({ children }: { children: ReactNode }) {
 			const [translation, updateTranslation] = useReducer(reduceTranslation, undefined, () => reduceTranslation());
 
 			useEffect(() => {
@@ -880,12 +936,14 @@ export class MockedAppRootBuilder {
 																			value={{
 																				generateTriggerId: () => '',
 																				emitInteraction: () => Promise.reject(new Error('not implemented')),
+																				suggestOptions: () => Promise.reject(new Error('not implemented')),
 																				getInteractionPayloadByViewId: () => undefined,
 																				handleServerInteraction: () => undefined,
 																				off: () => undefined,
 																				on: () => undefined,
 																				openView: () => undefined,
 																				disposeView: () => undefined,
+																				clearModals: () => undefined,
 																				notifyBusy: () => undefined,
 																				notifyIdle: () => undefined,
 																			}}

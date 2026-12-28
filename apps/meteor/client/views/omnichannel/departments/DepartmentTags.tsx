@@ -1,7 +1,9 @@
-import { Box, Button, Chip, FieldRow, TextInput, Stack } from '@rocket.chat/fuselage';
+import { Button, Chip, FieldRow, TextInput, Stack } from '@rocket.chat/fuselage';
 import type { ComponentProps, ChangeEvent } from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import ChipList from '../../../components/ChipList';
 
 export type DepartmentTagsProps = {
 	error: string;
@@ -44,13 +46,13 @@ const DepartmentTags = ({ error, value: tags, onChange, ...props }: DepartmentTa
 			</FieldRow>
 			{tags?.length > 0 && (
 				<FieldRow>
-					<Box display='flex' alignItems='center' minWidth={0} gap={8} paddingInlineEnd={8}>
+					<ChipList>
 						{tags.map((tag, i) => (
 							<Chip key={i} onClick={handleTagChipClick(tag)}>
 								{tag}
 							</Chip>
 						))}
-					</Box>
+					</ChipList>
 				</FieldRow>
 			)}
 		</>

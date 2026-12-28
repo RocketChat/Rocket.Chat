@@ -1,6 +1,5 @@
 import type { IIncomingMessage } from '@rocket.chat/core-typings';
 
-import { SAMLUtils } from './Utils';
 import type {
 	SAMLEnvelope,
 	SAMLBinding,
@@ -9,6 +8,7 @@ import type {
 	SAMLPOSTEnvelope,
 	SAMLBaseEnvelope,
 } from '../definition/SAMLEnvelope';
+import { SAMLUtils } from './Utils';
 
 function getStringAttribute(params: Record<string, any>, attributeName: string): string | null {
 	if (!(attributeName in params)) {

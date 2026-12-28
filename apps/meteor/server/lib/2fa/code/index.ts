@@ -5,12 +5,12 @@ import type { IUser, IMethodConnection } from '@rocket.chat/core-typings';
 import { TwoFactorChallenges, Users } from '@rocket.chat/models';
 import { Accounts } from 'meteor/accounts-base';
 
+import { settings } from '../../../settings';
+import { normalizeHeaders } from '../../shared/getModifiedHttpHeaders';
 import { EmailCheck } from './EmailCheck';
 import type { ICodeCheck, TwoFactorUser } from './ICodeCheck';
 import { PasswordCheckFallback } from './PasswordCheckFallback';
 import { TOTPCheck } from './TOTPCheck';
-import { settings } from '../../../settings';
-import { normalizeHeaders } from '../../shared/getModifiedHttpHeaders';
 
 export interface ITwoFactorOptions {
 	disablePasswordFallback?: boolean;

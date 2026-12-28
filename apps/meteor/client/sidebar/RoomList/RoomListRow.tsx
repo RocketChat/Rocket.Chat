@@ -2,10 +2,10 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
 import { memo } from 'react';
 
-import SidebarItemTemplateWithData from './SidebarItemTemplateWithData';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import { useIsOpenedRoom } from '../../lib/RoomManager';
 import type { RingingCallActions } from '../hooks/useRingingCalls';
+import SidebarItemTemplateWithData from './SidebarItemTemplateWithData';
 
 export type RoomListRowProps = {
 	data: {
@@ -19,9 +19,10 @@ export type RoomListRowProps = {
 	item: SubscriptionWithRoom;
 	/** Present only while this room's call is ringing and this list is where it is answered. */
 	videoConfActions?: RingingCallActions;
+	dragging?: boolean;
 };
 
-const RoomListRow = ({ data, item, videoConfActions }: RoomListRowProps) => {
+const RoomListRow = ({ data, item, videoConfActions, dragging }: RoomListRowProps) => {
 	const { t, viewMode, showAvatar, formatTime, userId } = data;
 	const selected = useIsOpenedRoom(item.rid);
 
@@ -35,6 +36,7 @@ const RoomListRow = ({ data, item, videoConfActions }: RoomListRowProps) => {
 			room={item}
 			videoConfActions={videoConfActions}
 			userId={userId}
+			dragging={dragging}
 		/>
 	);
 };

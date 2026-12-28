@@ -1,10 +1,10 @@
-import Ajv from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
+import Ajv from 'ajv/dist/2020';
 
 const ajv = new Ajv({
 	coerceTypes: true,
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 
@@ -12,7 +12,7 @@ const ajv = new Ajv({
 const ajvQuery = new Ajv({
 	coerceTypes: 'array',
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 
@@ -83,6 +83,13 @@ ajvQuery.addKeyword({
 });
 export { ajv, ajvQuery };
 
+export const validateSuccessResponse = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
 type BadRequestErrorResponse = {
 	success: false;
 	error?: unknown;
@@ -91,7 +98,7 @@ type BadRequestErrorResponse = {
 	details?: string | object | object[];
 };
 
-const BadRequestErrorResponseSchema = {
+export const BadRequestErrorResponseSchema = {
 	$id: 'BadRequestError',
 	type: 'object',
 	properties: {

@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import TeamsTable from './TeamsTable';
 import NotAuthorizedPage from '../../../notAuthorized/NotAuthorizedPage';
+import TeamsTable from './TeamsTable';
 
 const TeamsTab = () => {
 	const canViewPublicRooms = usePermission('view-c-room');

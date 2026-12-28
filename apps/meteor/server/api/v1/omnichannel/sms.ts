@@ -9,13 +9,14 @@ import type {
 } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { LivechatVisitors, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, LivechatDepartment, Uploads } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
+import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
+import * as z from 'zod';
 
 import { API } from '../..';
-import { setCustomField } from './lib/customFields';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { FileUpload } from '../../../lib/media/file-upload';
 import { withGuestHistoryWriteLease } from '../../../lib/omnichannel/guestHistoryWriteLease';
@@ -23,6 +24,9 @@ import type { ILivechatMessage } from '../../../lib/omnichannel/localTypes';
 import { sendMessage } from '../../../lib/omnichannel/messages';
 import { createRoom } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
+import { setCustomField } from './lib/customFields';
 
 const logger = new Logger('SMS');
 
@@ -97,9 +101,70 @@ const normalizeLocationSharing = (payload: ServiceData) => {
 	};
 };
 
-// @ts-expect-error - this is an special endpoint that requires the return to not be wrapped as regular returns
-API.v1.addRoute('livechat/sms-incoming/:service', {
-	async post() {
+const livechatSmsIncomingEndpoints = API.v1.post(
+	'livechat/sms-incoming/:service',
+	{
+		summary: 'Livechat SMS Incoming (Twilio)',
+		tags: ['Livechat'],
+		description: `Receive SMS.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.42.0            | Added      |`,
+		examples: {
+			params: {
+				service: 'twilio',
+			},
+			body: {
+				'Example 1': {
+					value: {
+						From: '5551123456789',
+						To: '5551987654321',
+						Body: 'SMS message',
+						ToCountry: 'Brazil',
+						ToState: 'RS',
+						ToCity: 'Porto Alegre',
+						ToZip: '',
+						FromCountry: 'Brazil',
+						FromState: 'RS',
+						FromCity: 'Porto Alegre',
+						FromZip: '',
+					},
+				},
+			},
+			response: {
+				200: {
+					default: {
+						value: '<Response></Response>',
+					},
+				},
+			},
+		},
+		params: documentedParameters({ service: z.string().describe('Only the server `twilio` is accepted at moment.') }),
+		authRequired: false,
+		query: ajvQuery.compile<{ department?: string }>({
+			type: 'object',
+			properties: {
+				department: { type: 'string', description: 'Department id or name the chat is routed to, over the default SMS department' },
+			},
+			additionalProperties: true,
+		}),
+		body: ajv.compile<Record<string, unknown>>({
+			type: 'object',
+			description: "The SMS provider's webhook payload",
+		}),
+		bodyContentType: 'application/x-www-form-urlencoded',
+		response: {
+			200: ajv.compile<string>({
+				type: 'string',
+				description: "The SMS provider's webhook reply (TwiML for Twilio)",
+			}),
+			400: validateBadRequestErrorResponse,
+		},
+		responseContentType: { 200: 'text/xml' },
+	},
+	async function action() {
 		const { service } = this.urlParams;
 		if (!(await OmnichannelIntegration.isConfiguredSmsService(service))) {
 			return API.v1.failure('Invalid service');
@@ -120,9 +185,6 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 		}
 
 		const visitor = await defineVisitor(sms.from, targetDepartment);
-		if (!visitor) {
-			return API.v1.success(SMSService.error(new Error('Invalid visitor')));
-		}
 
 		const roomInfo: IOmnichannelRoomInfo = {
 			sms: {
@@ -164,11 +226,17 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 			try {
 				const uploadedFile = await getUploadFile(details, smsUrl);
 				// The guest's history may have been removed while the media was downloading.
-				if (rid && !(await LivechatRooms.findOneById(rid, { projection: { _id: 1 } }))) {
-					await FileUpload.getStore('Uploads').deleteById(uploadedFile._id);
+				if (rid && !(await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, token, { projection: { _id: 1 } }))) {
+					await Uploads.expireById(uploadedFile._id);
 					throw new Error('error-invalid-room');
 				}
-				file = { _id: uploadedFile._id, name: uploadedFile.name || 'file', type: uploadedFile.type };
+				file = {
+					_id: uploadedFile._id,
+					name: uploadedFile.name || 'file',
+					type: uploadedFile.type,
+					format: uploadedFile.identify?.format,
+					size: uploadedFile.size,
+				};
 				const fileUrl = FileUpload.getPath(`${file._id}/${encodeURI(file.name || 'file')}`);
 
 				const fileType = file.type as string;
@@ -234,14 +302,6 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 					title: 'Attachment upload failed',
 					type: 'file',
 					description: 'An attachment was received, but upload to server failed',
-					fields: [
-						{
-							title: 'User upload failed',
-							value: 'An attachment was received, but upload to server failed',
-							short: true,
-						},
-					],
-					color: 'yellow',
 				};
 
 				attachments.push(attachment);
@@ -291,4 +351,11 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 			return SMSService.error(e);
 		}
 	},
-});
+);
+
+type LivechatSmsIncomingEndpoints = ExtractRoutesFromAPI<typeof livechatSmsIncomingEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatSmsIncomingEndpoints {}
+}

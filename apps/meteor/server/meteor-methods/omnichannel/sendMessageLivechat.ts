@@ -1,7 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
+import type { IMessage } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { LivechatVisitors } from '@rocket.chat/models';
-import { check } from 'meteor/check';
 
 import type { ILivechatMessage } from '../../lib/omnichannel/localTypes';
 import { sendMessage } from '../../lib/omnichannel/messages';
@@ -22,10 +22,7 @@ export const sendMessageLivechat = async ({
 	message: { token, _id, rid, msg, file, files, attachments },
 	agent,
 	guestHistoryWriteLeaseHeld = false,
-}: ISendMessageLivechat): Promise<boolean> => {
-	check(token, String);
-	check(rid, String);
-
+}: ISendMessageLivechat): Promise<Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }> => {
 	// No projection: the guest is forwarded into the message-sending pipeline, which expects a full visitor.
 	const guest = await LivechatVisitors.getVisitorByToken(token);
 
@@ -37,6 +34,7 @@ export const sendMessageLivechat = async ({
 		throw new ClientSafeError('message-length-exceeds-character-limit');
 	}
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- omnichannel sendMessage is untyped (spreads an any result)
 	return sendMessage({
 		guest,
 		message: {

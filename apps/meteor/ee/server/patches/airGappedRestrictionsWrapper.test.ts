@@ -1,7 +1,6 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 import { applyAirGappedRestrictionsValidation } from '../../../server/lib/cloud/license/airGappedRestrictionsWrapper';
@@ -14,16 +13,23 @@ const airgappedModule = {
 	},
 };
 
-proxyquire.noCallThru().load('./airGappedRestrictionsWrapper.ts', {
-	'@rocket.chat/license': {
-		AirGappedRestriction: airgappedModule,
-	},
-	'../../../server/lib/cloud/license/airGappedRestrictionsWrapper': {
-		applyAirGappedRestrictionsValidation,
-	},
-});
-
 describe('#airGappedRestrictionsWrapper()', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', {
+			exports: {
+				AirGappedRestriction: airgappedModule,
+			},
+		});
+		mock.module('../../../server/lib/cloud/license/airGappedRestrictionsWrapper', {
+			exports: {
+				applyAirGappedRestrictionsValidation,
+			},
+		});
+		await import('./airGappedRestrictionsWrapper');
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should throw an error when the workspace is restricted', async () => {
 		await expect(applyAirGappedRestrictionsValidation(sinon.stub())).to.be.rejectedWith('restricted-workspace');
 	});

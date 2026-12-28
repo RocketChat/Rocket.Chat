@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const acquireWriteLease = sinon.stub();
@@ -14,27 +14,27 @@ const removeExpiredLeases = sinon.stub();
 const hasWriteLeases = sinon.stub();
 const finishCleanup = sinon.stub();
 
-const { withGuestHistoryWriteLease, withGuestHistoryCleanupLease, waitForGuestHistoryWritesToFinish } = proxyquire
-	.noCallThru()
-	.load('./guestHistoryWriteLease.ts', {
-		'@rocket.chat/core-services': { ClientSafeError: class ClientSafeError extends Error {} },
-		'@rocket.chat/models': {
-			LivechatVisitors: {
-				acquireGuestHistoryWriteLeaseByToken: acquireWriteLease,
-				renewGuestHistoryWriteLeaseByToken: renewWriteLease,
-				releaseGuestHistoryWriteLeaseByToken: releaseWriteLease,
-				beginGuestHistoryCleanupById: beginCleanup,
-				renewGuestHistoryCleanupById: renewCleanup,
-				releaseGuestHistoryCleanupOwnerById: releaseCleanupOwner,
-				removeExpiredGuestHistoryWriteLeasesById: removeExpiredLeases,
-				hasGuestHistoryWriteLeasesById: hasWriteLeases,
-				finishGuestHistoryCleanupById: finishCleanup,
-			},
-		},
-		'@rocket.chat/random': { Random: { id: sinon.stub().returns('lease-one') } },
-	});
+let leases: typeof import('./guestHistoryWriteLease');
 
 describe('guest history write leases', () => {
+	before(async () => {
+		mock.module('@rocket.chat/random', { exports: { Random: { id: sinon.stub().returns('lease-one') } } });
+		leases = await import('./guestHistoryWriteLease');
+		mockModel('LivechatVisitors', {
+			acquireGuestHistoryWriteLeaseByToken: acquireWriteLease,
+			renewGuestHistoryWriteLeaseByToken: renewWriteLease,
+			releaseGuestHistoryWriteLeaseByToken: releaseWriteLease,
+			beginGuestHistoryCleanupById: beginCleanup,
+			renewGuestHistoryCleanupById: renewCleanup,
+			releaseGuestHistoryCleanupOwnerById: releaseCleanupOwner,
+			removeExpiredGuestHistoryWriteLeasesById: removeExpiredLeases,
+			hasGuestHistoryWriteLeasesById: hasWriteLeases,
+			finishGuestHistoryCleanupById: finishCleanup,
+		});
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		acquireWriteLease.reset();
 		acquireWriteLease.resolves(true);
@@ -63,9 +63,11 @@ describe('guest history write leases', () => {
 		});
 		let settled = false;
 
-		const write = withGuestHistoryWriteLease('visitor-token', () => writeGate).then(() => {
-			settled = true;
-		});
+		const write = leases
+			.withGuestHistoryWriteLease('visitor-token', () => writeGate)
+			.then(() => {
+				settled = true;
+			});
 		await new Promise<void>((resolve) => setImmediate(resolve));
 
 		expect(acquireWriteLease.calledOnce).to.be.true;
@@ -82,7 +84,7 @@ describe('guest history write leases', () => {
 		acquireWriteLease.resolves(false);
 		const operation = sinon.stub().resolves();
 
-		await expect(withGuestHistoryWriteLease('visitor-token', operation)).to.be.rejectedWith('invalid-token');
+		await expect(leases.withGuestHistoryWriteLease('visitor-token', operation)).to.be.rejectedWith('invalid-token');
 
 		expect(operation.notCalled).to.be.true;
 		expect(releaseWriteLease.notCalled).to.be.true;
@@ -92,7 +94,7 @@ describe('guest history write leases', () => {
 		hasWriteLeases.onFirstCall().resolves(true);
 		hasWriteLeases.onSecondCall().resolves(false);
 
-		await withGuestHistoryCleanupLease('visitor-one', waitForGuestHistoryWritesToFinish.bind(null, 'visitor-one'));
+		await leases.withGuestHistoryCleanupLease('visitor-one', leases.waitForGuestHistoryWritesToFinish.bind(null, 'visitor-one'));
 
 		expect(beginCleanup.calledOnce).to.be.true;
 		expect(removeExpiredLeases.calledTwice).to.be.true;
@@ -116,10 +118,10 @@ describe('guest history write leases', () => {
 		const cleanupStarted = sinon.stub();
 		let cleanupOperationFinished = false;
 
-		const upload = withGuestHistoryWriteLease('visitor-token', () => uploadGate);
+		const upload = leases.withGuestHistoryWriteLease('visitor-token', () => uploadGate);
 		await new Promise<void>((resolve) => setImmediate(resolve));
-		const cleanup = withGuestHistoryCleanupLease('visitor-one', async () => {
-			await waitForGuestHistoryWritesToFinish('visitor-one');
+		const cleanup = leases.withGuestHistoryCleanupLease('visitor-one', async () => {
+			await leases.waitForGuestHistoryWritesToFinish('visitor-one');
 			cleanupStarted();
 			cleanupOperationFinished = true;
 		});
@@ -135,9 +137,9 @@ describe('guest history write leases', () => {
 	});
 
 	it('keeps the visitor write gate closed when cleanup fails so retry can resume safely', async () => {
-		await expect(withGuestHistoryCleanupLease('visitor-one', async () => Promise.reject(new Error('cleanup failed')))).to.be.rejectedWith(
-			'cleanup failed',
-		);
+		await expect(
+			leases.withGuestHistoryCleanupLease('visitor-one', async () => Promise.reject(new Error('cleanup failed'))),
+		).to.be.rejectedWith('cleanup failed');
 
 		expect(releaseCleanupOwner.calledOnceWithExactly('visitor-one', 'lease-one')).to.be.true;
 		expect(finishCleanup.notCalled).to.be.true;

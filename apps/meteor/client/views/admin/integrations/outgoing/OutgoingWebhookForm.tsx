@@ -8,7 +8,6 @@ import {
 	FieldRow,
 	Field,
 	TextInput,
-	Box,
 	ToggleSwitch,
 	Icon,
 	TextAreaInput,
@@ -17,14 +16,15 @@ import {
 	Accordion,
 	NumberInput,
 } from '@rocket.chat/fuselage';
-import DOMPurify from 'dompurify';
 import { useId, useMemo } from 'react';
-import { useFormContext, Controller } from 'react-hook-form';
+import { useFormContext, Controller, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { outgoingEvents } from '../../../../../lib/integrations/outgoingEvents';
+import ContentColumn from '../../../../components/ContentColumn';
 import { useHighlightedCode } from '../../../../hooks/useHighlightedCode';
 import { useExampleData } from '../hooks/useExampleIncomingData';
+import CodeSample from '../layout/CodeSample';
 
 type EditOutgoingWebhookPayload = Pick<
 	IOutgoingIntegration,
@@ -54,12 +54,13 @@ type EditOutgoingWebhookPayload = Pick<
 const OutgoingWebhookForm = () => {
 	const { t } = useTranslation();
 
-	const {
-		control,
-		watch,
-		formState: { errors },
-	} = useFormContext<EditOutgoingWebhookPayload>();
-	const { event, alias, emoji, avatar } = watch();
+	const { control } = useFormContext<EditOutgoingWebhookPayload>();
+	const { errors } = useFormState({ control });
+	const watched = useWatch({ control });
+	const event = watched.event ?? 'sendMessage';
+	const alias = watched.alias ?? '';
+	const emoji = watched.emoji ?? '';
+	const avatar = watched.avatar ?? '';
 
 	const retryDelayOptions: SelectOption[] = useMemo(
 		() => [
@@ -117,7 +118,7 @@ const OutgoingWebhookForm = () => {
 	const runOnEditsField = useId();
 
 	return (
-		<Box maxWidth='x600' alignSelf='center' width='full'>
+		<ContentColumn>
 			<Accordion>
 				<AccordionItem defaultExpanded title={t('Settings')}>
 					<FieldGroup>
@@ -413,11 +414,7 @@ const OutgoingWebhookForm = () => {
 							<FieldLabel>{t('Responding')}</FieldLabel>
 							<FieldHint>{t('Response_description_pre')}</FieldHint>
 							<FieldRow>
-								<Box fontScale='p2' withRichContent flexGrow={1}>
-									<pre>
-										<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hilightedExampleJson) }}></code>
-									</pre>
-								</Box>
+								<CodeSample highlighted={hilightedExampleJson} />
 							</FieldRow>
 							<FieldHint>{t('Response_description_post')}</FieldHint>
 						</Field>
@@ -509,7 +506,7 @@ const OutgoingWebhookForm = () => {
 					</FieldGroup>
 				</AccordionItem>
 			</Accordion>
-		</Box>
+		</ContentColumn>
 	);
 };
 

@@ -1,12 +1,12 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useEndpointMutation } from '@rocket.chat/ui-client';
 import { useRouter, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import LeaveTeam from './LeaveTeam';
-import { useEndpointMutation } from '../../../../hooks/useEndpointMutation';
 
-export const useLeaveTeam = ({ teamId }: IRoom) => {
+export const useLeaveTeam = ({ teamId }: Pick<IRoom, 'teamId'>) => {
 	const { t } = useTranslation();
 	const setModal = useSetModal();
 	const dispatchToastMessage = useToastMessageDispatch();

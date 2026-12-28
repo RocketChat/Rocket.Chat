@@ -1,17 +1,19 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type {
 	FileAttachmentProps,
 	ImageAttachmentProps,
 	AudioAttachmentProps,
 	VideoAttachmentProps,
+	IMessage,
 	IUpload,
 } from '@rocket.chat/core-typings';
-import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, Uploads } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { Match, check } from 'meteor/check';
+import { ajv } from '@rocket.chat/rest-typings';
 
-import { sendMessageLivechat } from './sendMessageLivechat';
 import { FileUpload } from '../../lib/media/file-upload';
 import { withGuestHistoryWriteLease } from '../../lib/omnichannel/guestHistoryWriteLease';
+import { sendMessageLivechat } from './sendMessageLivechat';
 
 interface ISendFileLivechatMessage {
 	roomId: string;
@@ -20,24 +22,40 @@ interface ISendFileLivechatMessage {
 	msgData?: { avatar?: string; emoji?: string; alias?: string; groupable?: boolean; msg?: string };
 }
 
-export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgData = {} }: ISendFileLivechatMessage): Promise<boolean> => {
-	let messageSent = false;
+const isLivechatFileMessageData = ajv.compile<ISendFileLivechatMessage['msgData']>({
+	type: 'object',
+	properties: {
+		avatar: { type: 'string' },
+		emoji: { type: 'string' },
+		alias: { type: 'string' },
+		groupable: { type: 'boolean' },
+		msg: { type: 'string' },
+	},
+	additionalProperties: false,
+});
+
+export const sendFileLivechatMessage = async ({
+	roomId,
+	visitorToken,
+	file,
+	msgData = {},
+}: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
+	let sent = false;
 	try {
-		messageSent = await withGuestHistoryWriteLease(visitorToken, async () => {
+		return await withGuestHistoryWriteLease(visitorToken, async () => {
 			const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
 			const room = visitor && (await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(roomId, visitorToken));
 
+			// The file is already stored, so a rejected message must not leave it behind.
 			if (!room) {
 				return false;
 			}
 
-			check(msgData, {
-				avatar: Match.Optional(String),
-				emoji: Match.Optional(String),
-				alias: Match.Optional(String),
-				groupable: Match.Optional(Boolean),
-				msg: Match.Optional(String),
-			});
+			if (!isLivechatFileMessageData(msgData)) {
+				throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments', {
+					method: 'sendFileLivechatMessage',
+				});
+			}
 
 			const fileUrl = file.name && FileUpload.getPath(`${file._id}/${encodeURI(file.name)}`);
 
@@ -92,12 +110,13 @@ export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgD
 				msgData,
 			);
 
-			return sendMessageLivechat({ message: msg, guestHistoryWriteLeaseHeld: true });
+			const result = await sendMessageLivechat({ message: msg, guestHistoryWriteLeaseHeld: true });
+			sent = true;
+			return result;
 		});
-		return messageSent;
 	} finally {
-		if (!messageSent) {
-			await FileUpload.getStore('Uploads').deleteById(file._id);
+		if (!sent) {
+			await Uploads.expireById(file._id);
 		}
 	}
 };

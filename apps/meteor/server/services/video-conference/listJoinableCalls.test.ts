@@ -4,8 +4,8 @@ import type { IVideoConferenceUser, VideoConference } from '@rocket.chat/core-ty
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { buildDirectCall, buildGroupCall, buildMember, createService, resetAll } from './testHarness';
 import { CALL_FACES_SHOWN } from '../../../lib/videoConference/constants';
+import { buildDirectCall, buildGroupCall, buildMember, createService, resetAll } from './testHarness';
 
 const me = 'me';
 
@@ -39,11 +39,15 @@ const RoomsMock = {
 	findOneById: sinon.stub().callsFake(async (rid: string) => ({ _id: rid, name: `name-of-${rid}`, fname: `name-of-${rid}` })),
 };
 
-const VideoConfService = createService({
-	models: { VideoConference: VideoConferenceModelMock, Subscriptions: SubscriptionsMock, Rooms: RoomsMock },
-});
+let VideoConfService: ReturnType<typeof createService>;
 
 describe('VideoConfService.listJoinableCalls', () => {
+	before(() => {
+		VideoConfService = createService({
+			models: { VideoConference: VideoConferenceModelMock, Subscriptions: SubscriptionsMock, Rooms: RoomsMock },
+		});
+	});
+
 	let service: any;
 
 	before(() => {

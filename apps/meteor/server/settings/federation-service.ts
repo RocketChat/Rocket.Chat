@@ -119,6 +119,17 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			invalidValue: false,
 		});
 
+		await this.section('Federation_Service_MatrixRTC', async function () {
+			await this.add('Federation_Service_MatrixRTC_Enabled', false, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery: { _id: 'Federation_Service_Enabled', value: true },
+			});
+		});
+
 		await this.section('XMPP', async function () {
 			await this.add('Federation_XMPP_Enabled', false, {
 				type: 'boolean',
@@ -163,6 +174,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				modules: ['federation'],
 				i18nLabel: 'Enabled',
 				invalidValue: false,
+				alert: 'XMPP_Server_Enabled_Alert',
 			});
 
 			const enableQuery = { _id: 'XMPP_Server_Enabled', value: true };
@@ -221,6 +233,14 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 			});
 
 			await this.add('XMPP_Server_Presence_Enabled', true, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_Chat_States_Enabled', XMPP_SERVER_DEFAULTS.chatStatesEnabled, {
 				type: 'boolean',
 				enterprise: true,
 				modules: ['federation'],

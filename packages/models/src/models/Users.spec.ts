@@ -1,26 +1,54 @@
-import type { UpdateOptions } from 'mongodb';
+import { UserStatus } from '@rocket.chat/core-typings';
+import type { Db } from 'mongodb';
 
 import { UsersRaw } from './Users';
 
-jest.mock('../index', () => ({ Rooms: {}, Subscriptions: {} }));
-jest.mock('@rocket.chat/core-typings', () => ({ ILivechatAgentStatus: {}, UserStatus: {} }), { virtual: true });
+const find = jest.fn();
+const findOne = jest.fn();
+const findOneAndUpdate = jest.fn();
 
-describe('UsersRaw.removeRoomByRoomIds', () => {
-	it('forwards update options to the user cache database update', async () => {
-		const updateMany = jest.fn().mockResolvedValue({ acknowledged: true, modifiedCount: 1 });
-		const model = Object.create(UsersRaw.prototype) as UsersRaw;
-		Object.defineProperty(model, 'updateMany', { value: updateMany });
-		const options = { session: {} } as UpdateOptions;
+const users = new UsersRaw({
+	collection: () => ({ find, findOne, findOneAndUpdate, createIndexes: jest.fn().mockResolvedValue(undefined) }),
+} as unknown as Db);
 
-		await model.removeRoomByRoomIds(['room-one'], options);
+describe('UsersRaw', () => {
+	it('should return only the fields presence.status listeners read after a presence update', async () => {
+		await users.updatePresenceAndStatus('alice', { status: UserStatus.ONLINE });
 
-		expect(updateMany).toHaveBeenCalledWith(
-			{ __rooms: { $in: ['room-one'] } },
-			{
-				$pullAll: { __rooms: ['room-one'] },
-				$unset: { 'roomRolePriorities.room-one': '' },
+		expect(findOneAndUpdate.mock.calls[0][2]).toEqual({
+			returnDocument: 'after',
+			projection: {
+				_id: 1,
+				username: 1,
+				name: 1,
+				status: 1,
+				statusText: 1,
+				statusSource: 1,
+				statusExpiresAt: 1,
+				roles: 1,
+				xmppFederation: 1,
 			},
-			options,
-		);
+		});
+	});
+
+	it('should leave out the room lists of a user read without a projection', async () => {
+		await users.findOneById('alice');
+
+		expect(findOne.mock.calls[0][1].projection).toEqual({ __rooms: 0, roomRolePriorities: 0 });
+	});
+
+	it('should look a user of this server up without case through the username_insensitive index', async () => {
+		await users.findOneLocalByUsernameIgnoringCase('alice@corp.example', { projection: { _id: 1 }, collation: { locale: 'fr' } });
+
+		expect(findOne.mock.lastCall?.[0]).toEqual({ username: 'alice@corp.example', federated: { $ne: true } });
+		expect(findOne.mock.lastCall?.[1]).toMatchObject({ projection: { _id: 1 }, collation: { locale: 'en', strength: 2 } });
+	});
+
+	it('should look usernames up without case through the username_insensitive index', () => {
+		// oxlint-disable-next-line testing-library/await-async-queries, testing-library/prefer-explicit-assert -- a model method returning a cursor, not a DOM query
+		users.findByUsernamesIgnoringCase(['Alice@Corp.Example', ''], { projection: { username: 1 }, collation: { locale: 'fr' } });
+
+		expect(find.mock.calls[0][0]).toEqual({ username: { $in: ['Alice@Corp.Example'] } });
+		expect(find.mock.calls[0][1]).toMatchObject({ projection: { username: 1 }, collation: { locale: 'en', strength: 2 } });
 	});
 });

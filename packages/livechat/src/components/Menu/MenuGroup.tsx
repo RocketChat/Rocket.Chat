@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'preact/compat';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 type GroupProps = {
 	title?: string;

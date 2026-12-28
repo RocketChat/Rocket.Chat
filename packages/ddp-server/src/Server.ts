@@ -4,14 +4,14 @@ import { Logger } from '@rocket.chat/logger';
 import { v1 as uuidv1 } from 'uuid';
 import WebSocket from 'ws';
 
+import { encodeNosub, encodeResult, encodeUpdated } from './codec';
 import type { IPacket } from './IPacket';
 import { Publication } from './Publication';
 import type { Session } from './Session';
-import { encodeNosub, encodeResult, encodeUpdated } from './codec';
 
 const logger = new Logger('DDP-Streamer');
 
-type SubscriptionFn = (this: Publication, eventName: string, options: object) => void;
+type SubscriptionFn = (this: Publication, eventName: string, options: object) => void | Promise<void>;
 type MethodFn = (this: Session, ...args: any[]) => any;
 type Methods = {
 	[k: string]: MethodFn;

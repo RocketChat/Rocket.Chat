@@ -27,17 +27,18 @@ const LinearScaleElement = ({ className, block, context, surfaceRenderer }: Line
 				</Box>
 			)}
 			<Box>
-				<ButtonGroup className={className as string} align='center'>
+				<ButtonGroup className={className} align='center'>
 					{points.map((point, i) => (
 						<Button
 							key={i}
-							className={point === String(value) ? 'active' : undefined}
 							disabled={loading}
-							variant={error ? 'danger' : undefined}
+							variant={(point === String(value) && 'primary') || (error && 'danger') || undefined}
+							aria-pressed={point === String(value)}
 							compact
 							size='small'
 							value={point}
-							onClick={action}
+							// `event.target` can be the label inside the button, which has no `value`.
+							onClick={(event) => action({ target: event.currentTarget })}
 						>
 							{surfaceRenderer.renderTextObject(
 								{

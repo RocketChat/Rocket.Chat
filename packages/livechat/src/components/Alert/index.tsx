@@ -2,9 +2,9 @@ import type { ComponentChildren, JSX as JSXInternal } from 'preact';
 import { useCallback, useEffect } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
 import CloseIcon from '../../icons/close.svg';
+import styles from './styles.module.scss';
 
 export type AlertProps = {
 	id?: string;

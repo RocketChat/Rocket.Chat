@@ -1,5 +1,9 @@
 import _ from 'lodash';
 
+import { SurfaceOptions } from '../Components/Preview/Display/Surface/constant';
+import { filterEdges } from '../utils/filterEdges';
+import getDate from '../utils/getDate';
+import getUniqueId from '../utils/getUniqueId';
 import {
 	type IsMobileAction,
 	type IsTabletAction,
@@ -27,10 +31,6 @@ import {
 	type UpdateNodesAndViewPortAction,
 } from './action';
 import type { initialStateType } from './initialState';
-import { SurfaceOptions } from '../Components/Preview/Display/Surface/constant';
-import { filterEdges } from '../utils/filterEdges';
-import getDate from '../utils/getDate';
-import getUniqueId from '../utils/getUniqueId';
 
 type IAction =
 	| IsMobileAction

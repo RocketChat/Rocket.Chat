@@ -23,7 +23,7 @@ export interface IVisitorExternalIdentifier {
 export interface ILivechatVisitor extends IRocketChatRecord {
 	/** Internal synchronization state used while guest history is being cleaned up. */
 	__guestHistoryCleanup?: {
-		active: boolean;
+		active?: boolean;
 		owner?: { id: string; expiresAt: Date };
 		leases?: { id: string; expiresAt: Date }[];
 	};

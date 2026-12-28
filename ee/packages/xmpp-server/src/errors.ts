@@ -2,8 +2,9 @@ export class XmppError extends Error {
 	constructor(
 		message: string,
 		public readonly code: string,
+		options?: ErrorOptions,
 	) {
-		super(message);
+		super(message, options);
 		this.name = 'XmppError';
 	}
 }
@@ -31,7 +32,7 @@ export class QueueOverflowError extends XmppError {
 
 export class ConnectionFailedError extends XmppError {
 	constructor(domain: string, cause?: Error) {
-		super(`Failed to connect to remote domain: ${domain}${cause ? ` (${cause.message})` : ''}`, 'connection-failed');
+		super(`Failed to connect to remote domain: ${domain}${cause ? ` (${cause.message})` : ''}`, 'connection-failed', { cause });
 		this.name = 'ConnectionFailedError';
 	}
 }

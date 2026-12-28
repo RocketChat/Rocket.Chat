@@ -1,11 +1,11 @@
 import type { JSX as JSXInternal } from 'preact';
 import { memo } from 'preact/compat';
 
-import styles from './styles.scss';
 import { createClassName } from '../../../helpers/createClassName';
 import isBigEmoji from '../../../lib/emoji/isBigEmoji';
 import shortnameToUnicode from '../../../lib/emoji/shortnameToUnicode';
 import MarkdownBlock from '../../MarkdownBlock';
+import styles from './styles.module.scss';
 
 export type MessageTextProps = {
 	text: string;

@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { image, paragraph, plain } from './helpers';
+import { parse } from '../src/index.js';
+import { image, paragraph, plain } from './helpers.js';
 
 test.each([
 	[

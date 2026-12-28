@@ -44,6 +44,51 @@ const subscriptionsGetResponseSchema = ajv.compile<{
 API.v1.get(
 	'subscriptions.get',
 	{
+		summary: 'Get All Subscriptions',
+		tags: ['Subscriptions'],
+		description: `Get the room notification subscription details and the latest updates. Note that the unread counter value depends on your settings in the **Manage** > **Workspace** > <a href='https://docs.rocket.chat/docs/general' target='_blank'>**General**</a> section.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|8.8.0             | Added the \`threadDrafts\` field |
+|0.60.0            | Added       |`,
+		examples: {
+			query: {
+				updatedSince: '2017-11-25T15:08:17.248Z',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							update: [
+								{
+									t: 'c',
+									ts: '2017-11-25T15:08:17.249Z',
+									name: 'general',
+									fname: null,
+									rid: 'GENERAL',
+									u: {
+										_id: 'EoyAmF4mxx5HxJHJB',
+										username: 'rocket.cat',
+										name: 'Rocket Cat',
+									},
+									open: true,
+									alert: true,
+									unread: 1,
+									userMentions: 1,
+									groupMentions: 0,
+									_updatedAt: '2017-11-25T15:08:17.249Z',
+									_id: '5ALsG3QhpJfdMpyc8',
+								},
+							],
+							remove: [],
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isSubscriptionsGetProps,
 		response: {
@@ -88,6 +133,56 @@ const subscriptionsGetOneResponseSchema = ajv.compile<{ subscription: ISubscript
 API.v1.get(
 	'subscriptions.getOne',
 	{
+		summary: 'Get Subscription Room',
+		tags: ['Subscriptions'],
+		description: `Get the notification subscription details for a specific room. Note that the unread counter value depends on your settings at the **Manage** > **Workspace** > <a href='https://docs.rocket.chat/docs/general' target='_blank'>**General**</a> section.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|8.8.0             | Added the \`threadDrafts\` field |
+|0.63.0            | Added       |`,
+		examples: {
+			query: {
+				roomId: 'ByehQjC44FwMeiLbX',
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							result: [
+								{
+									_id: 'jRca8kibJx8NkLJxt',
+									createdAt: '2018-04-13T12:46:26.517Z',
+									emails: [
+										{
+											address: 'user.test.1523623548558@rocket.chat',
+											verified: false,
+										},
+									],
+									name: 'EditedRealNameuser.test.1523623548558',
+									username: 'editedusernameuser.test.1523623548558',
+									avatarETag: '6YbLtc4v9b4conXon',
+								},
+							],
+							count: 1,
+							offset: 0,
+							total: 1,
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: "must have required property 'roomId' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		query: isSubscriptionsGetOneProps,
 		response: {
@@ -130,6 +225,40 @@ const voidSuccessResponseSchema = ajv.compile<void>({
 API.v1.post(
 	'subscriptions.read',
 	{
+		summary: 'Mark Channel as Read',
+		tags: ['Subscriptions'],
+		description: `### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|3.11.0            | \`roomId\` can be used as argument instead of \`rid\`.       |
+|0.61.0            | Added       |`,
+		examples: {
+			body: {
+				RoomId: {
+					value: {
+						roomId: 'L6su9mxwdDkvdSaT9hvzu8z6mHFigiXy6Y',
+					},
+				},
+				Rid: {
+					value: {
+						rid: 'L6su9mxwdDkvdSaT9hvzu8z6mHFigiXy6Y',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: `must have required property 'rid'
+ must have required property 'roomId'
+ must match a schema in anyOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isSubscriptionsReadProps,
 		response: {
@@ -156,6 +285,42 @@ API.v1.post(
 API.v1.post(
 	'subscriptions.unread',
 	{
+		summary: 'Mark Channel as Unread',
+		tags: ['Subscriptions'],
+		description: `Mark messages as unread by room ID or from a message. 
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.65.0            | Added       |`,
+		examples: {
+			body: {
+				'Example': {
+					value: {
+						roomId: 'L6su9mxwdDkvdSaT9hvzu8z6mHFigiXy6Y',
+					},
+				},
+				'Example 2': {
+					value: {
+						firstUnreadMessage: {
+							_id: 'L6su9mxwdDkvdSaT9hvzu8z6mHFigiXy6Y',
+						},
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: `must have required property 'roomId'
+ must have required property 'firstUnreadMessage'
+ must match a schema in anyOf [error-invalid-params]`,
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isSubscriptionsUnreadProps,
 		response: {

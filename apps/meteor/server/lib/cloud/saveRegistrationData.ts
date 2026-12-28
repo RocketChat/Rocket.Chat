@@ -2,9 +2,9 @@ import { applyLicense } from '@rocket.chat/license';
 import { Settings } from '@rocket.chat/models';
 
 import { settings } from '../../settings';
-import { syncCloudData } from './syncWorkspace/syncCloudData';
 import { updateAuditedBySystem } from '../../settings/lib/auditedSettingUpdates';
 import { notifyOnSettingChangedById } from '../notifyListener';
+import { syncCloudData } from './syncWorkspace/syncCloudData';
 
 type SaveRegistrationDataDTO = {
 	workspaceId: string;

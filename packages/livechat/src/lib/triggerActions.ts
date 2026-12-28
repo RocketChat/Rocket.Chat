@@ -5,8 +5,8 @@ import store from '../store';
 import { normalizeAgent } from './api';
 import { parentCall } from './parentCall';
 import { createToken } from './random';
-import { getAgent, removeMessage, requestTriggerMessages, upsertMessage } from './triggerUtils';
 import Triggers from './triggers';
+import { getAgent, removeMessage, requestTriggerMessages, upsertMessage } from './triggerUtils';
 
 export const sendMessageAction = async (_: string, action: ILivechatSendMessageAction, condition: ILivechatTriggerCondition) => {
 	const { token, minimized } = store.state;

@@ -1,6 +1,6 @@
+import { deriveWidgetStateFromCallState } from '../utils/deriveWidgetStateFromCallState';
 import { useMediaCallInstance } from './MediaCallInstanceContext';
 import { useInstanceSnapshot } from './useInstanceSnapshot';
-import { deriveWidgetStateFromCallState } from '../utils/deriveWidgetStateFromCallState';
 
 export type PeekMediaSessionStateReturn = 'unavailable' | 'available' | 'ongoing' | 'ringing' | 'calling';
 

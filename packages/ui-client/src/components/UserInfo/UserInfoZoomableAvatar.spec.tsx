@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import UserInfoZoomableAvatar from './UserInfoZoomableAvatar';
 import type { ImageGalleryComponentProps } from '../ImageGalleryContext';
 import { ImageGalleryContext } from '../ImageGalleryContext';
+import UserInfoZoomableAvatar from './UserInfoZoomableAvatar';
 
 const Gallery = ({ images, onClose }: ImageGalleryComponentProps) => (
 	<div role='dialog' aria-label={images[0].description}>
@@ -30,8 +30,8 @@ it('opens the avatar in the provided gallery and closes it again', async () => {
 });
 
 it('shows a plain avatar when no gallery is provided', () => {
-	const { container } = render(<UserInfoZoomableAvatar username='jane.doe' />, { wrapper: mockAppRoot().build() });
+	render(<UserInfoZoomableAvatar username='jane.doe' />, { wrapper: mockAppRoot().build() });
 
 	expect(screen.queryByRole('button', { name: 'View_avatar' })).not.toBeInTheDocument();
-	expect(container.querySelector('img')).toBeInTheDocument();
+	expect(screen.getByAltText('Avatar')).toBeInTheDocument();
 });

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { VideoConference } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -12,6 +13,7 @@ import {
 	providerCapabilities,
 	resetAll,
 	ringedUserIds,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -27,7 +29,6 @@ import {
  * call's message and is read in our own call window's chat panel, so it follows the window rather than the
  * provider — an iframed Jitsi call in our window threads exactly like a call we run ourselves.
  */
-const proxyquire = require('proxyquire');
 
 let fixture: VideoConference;
 
@@ -50,39 +51,45 @@ const VideoConferenceModelMock = {
 	setUsersRingingById: sinon.stub().resolves(),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const UsersMock = { findOneById: sinon.stub().resolves({ _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarETag: null }) };
 
 const broadcastStub = sinon.stub().resolves();
 
-const { VideoConfService } = proxyquire.noCallThru().load('./service', {
-	...commonServiceStubs,
-	'@rocket.chat/core-services': {
-		api: { broadcast: broadcastStub },
-		ServiceClassInternal: class {
-			onEvent() {
-				/* no-op */
-			}
-		},
-		Message: { saveSystemMessage: sinon.stub().resolves() },
-		Room: { addUserToRoom: sinon.stub().resolves() },
-		Presence: PresenceMock,
-	},
-	'@rocket.chat/models': {
-		Users: UsersMock,
-		VideoConference: VideoConferenceModelMock,
-		Rooms: { findOneById: sinon.stub().resolves(null) },
-		Messages: { setBlocksById: sinon.stub().resolves() },
-		Subscriptions: {
-			findByRoomIdAndNotUserId: sinon.stub().returns({ toArray: sinon.stub().resolves([]), forEach: sinon.stub().resolves() }),
-		},
-	},
-	'../../lib/messaging/threads/functions': { follow: followStub },
-	'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
-});
+let VideoConfService: any;
 
 describe('VideoConfService.addUserToCall provider gating', () => {
+	before(async () => {
+		const stubs: Record<string, Record<string, unknown>> = {
+			...commonServiceStubs,
+			'@rocket.chat/core-services': {
+				api: { broadcast: broadcastStub },
+				ServiceClassInternal: class {
+					onEvent() {
+						/* no-op */
+					}
+				},
+				Message: { saveSystemMessage: sinon.stub().resolves() },
+				Room: { addUserToRoom: sinon.stub().resolves() },
+				Presence: PresenceMock,
+			},
+			'../../lib/messaging/threads/functions': { follow: followStub },
+			'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
+		};
+		for (const [specifier, exports] of Object.entries(stubs)) {
+			mock.module(specifier, { exports });
+		}
+		({ VideoConfService } = await import('./service'));
+		mock.restoreAll();
+	});
+
 	let service: any;
+
+	before(() => {
+		mockModel('Users', UsersMock);
+		mockModel('VideoConference', VideoConferenceModelMock);
+	});
 
 	beforeEach(() => {
 		service = new VideoConfService();

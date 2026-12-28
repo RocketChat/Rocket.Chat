@@ -1,15 +1,16 @@
-import { usePermission } from '@rocket.chat/ui-contexts';
+import { usePermission, useIsPrivilegedSettingsContext } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-import AdminFeaturePreviewPage from './AdminFeaturePreviewPage';
 import SettingsProvider from '../../../providers/SettingsProvider';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import EditableSettingsProvider from '../settings/EditableSettingsProvider';
+import AdminFeaturePreviewPage from './AdminFeaturePreviewPage';
 
 const AdminFeaturePreviewRoute = () => {
-	const canViewFeaturesPreview = usePermission('manage-cloud');
+	const hasPermission = useIsPrivilegedSettingsContext();
+	const canManageFeatures = usePermission('manage-feature-preview');
 
-	if (!canViewFeaturesPreview) {
+	if (!canManageFeatures || !hasPermission) {
 		return <NotAuthorizedPage />;
 	}
 

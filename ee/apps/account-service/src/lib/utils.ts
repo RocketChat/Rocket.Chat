@@ -9,11 +9,6 @@ export interface IStampedToken {
 	[key: string]: any;
 }
 
-export interface IHashedStampedToken {
-	when: Date;
-	hashedToken: string;
-}
-
 type Password =
 	| string
 	| {
@@ -41,19 +36,6 @@ export const _hashLoginToken = (loginToken: string): string => {
 	const hash = crypto.createHash('sha256');
 	hash.update(loginToken);
 	return hash.digest('base64');
-};
-
-// https://github.com/meteor/meteor/blob/c5b51b0fc2a8cef498b9390ebcb4925e02de83e8/packages/accounts-base/accounts_server.js#L787
-export const _hashStampedToken = (stampedToken: IStampedToken): IHashedStampedToken => {
-	const hashedStampedToken = Object.keys(stampedToken).reduce(
-		(prev, key) => (key === 'token' ? prev : { ...prev, [key]: stampedToken[key] }),
-		{},
-	);
-
-	return {
-		...hashedStampedToken,
-		hashedToken: _hashLoginToken(stampedToken.token),
-	} as IHashedStampedToken;
 };
 
 export const validatePassword = (password: string, bcryptPassword: string): Promise<boolean> =>

@@ -2,9 +2,9 @@ import type { ILivechatBusinessHour, IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { makeFunction } from '@rocket.chat/patch-injection';
 
-import { makeAgentsUnavailableBasedOnBusinessHour } from './Helper';
-import { getAgentIdsForBusinessHour } from './getAgentIdsForBusinessHour';
 import { businessHourLogger } from '../logger';
+import { getAgentIdsForBusinessHour } from './getAgentIdsForBusinessHour';
+import { makeAgentsUnavailableBasedOnBusinessHour } from './Helper';
 
 export const closeBusinessHourByAgentIds = async (
 	businessHourId: ILivechatBusinessHour['_id'],

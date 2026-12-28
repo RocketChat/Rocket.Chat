@@ -100,10 +100,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 	// Create sessions
 	test.beforeEach(async ({ browser }) => {
-		sessions = [];
-		for (const user of [Users.user1, Users.user2, Users.admin]) {
-			sessions.push(await createAuxContext(browser, user).then(wrapSession));
-		}
+		sessions = await Promise.all([Users.user1, Users.user2, Users.admin].map((user) => createAuxContext(browser, user).then(wrapSession)));
 	});
 
 	test.beforeEach(async ({ page }) => {

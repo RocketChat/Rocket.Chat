@@ -4,17 +4,17 @@ import { escapeHTML } from '@rocket.chat/tools';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import hljs from './hljs';
 import type { MarkdownOptions, ParsedMessage } from '../../tests/mocks/lib/markdown/markdown.mocks';
 import {
 	Markdown,
 	original,
 	code,
 	filterMarkdown,
-	createMarkdownMessageRenderer,
+	createMarkdownMessageRenderer as createMarkdownMessageFormatter,
 	createMarkdownNotificationRenderer,
 	markup,
 } from '../../tests/mocks/lib/markdown/markdown.mocks';
+import hljs from './hljs';
 
 const { bold, inlineCode, anchor, image, blockquote } = markup;
 
@@ -103,7 +103,7 @@ describe('Markdown token restoration', () => {
 });
 
 describe('Markdown renderers', () => {
-	const renderMessage = createMarkdownMessageRenderer({
+	const renderMessage = createMarkdownMessageFormatter({
 		rootUrl: 'http://localhost:3000/',
 		supportSchemesForLink: 'http,https',
 		headers: true,

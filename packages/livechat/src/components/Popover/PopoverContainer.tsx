@@ -1,10 +1,10 @@
 import { Component, type ComponentProps } from 'preact';
 
-import { PopoverContext } from './PopoverContext';
-import PopoverOverlay from './PopoverOverlay';
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
 import { normalizeDOMRect } from '../../helpers/normalizeDOMRect';
+import { PopoverContext } from './PopoverContext';
+import PopoverOverlay from './PopoverOverlay';
+import styles from './styles.module.scss';
 
 export type PopoverContainerProps = {
 	children?: any;
@@ -50,7 +50,7 @@ class PopoverContainer extends Component<PopoverContainerProps, PopoverContainer
 
 	mounted = false;
 
-	overlayRef: any = null;
+	overlayRef: { base: Element } | null = null;
 
 	open = (
 		renderer: (options: {

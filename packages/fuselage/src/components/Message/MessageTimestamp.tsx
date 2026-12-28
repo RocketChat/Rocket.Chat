@@ -1,7 +1,10 @@
-import type { HTMLAttributes } from 'react';
+import { cx } from '../../helpers/composeClassNames';
+import ItemMeta, { type ItemMetaProps } from '../Item/ItemMeta';
 
-export type MessageTimestampProps = HTMLAttributes<HTMLSpanElement>;
+export type MessageTimestampProps = Omit<ItemMetaProps, 'is'>;
 
-const MessageTimestamp = (props: MessageTimestampProps) => <span className='rcx-box rcx-box--full rcx-message-header__time' {...props} />;
+const MessageTimestamp = ({ className, ...props }: MessageTimestampProps) => (
+	<ItemMeta is='span' {...props} className={cx('rcx-message-header__time', className)} />
+);
 
 export default MessageTimestamp;
