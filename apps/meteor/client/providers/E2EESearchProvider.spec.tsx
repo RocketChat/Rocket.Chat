@@ -35,7 +35,7 @@ const mockHost = {
 	requestRoomCatchUp: jest.fn(),
 };
 
-jest.mock('../lib/e2ee/rocketchat.e2e', () => ({
+jest.mock('../lib/e2eeSearch/e2eSearchIndex', () => ({
 	e2eSearchIndexSession: {
 		getStatus: () => mockHost.status,
 		subscribeToStatus: (listener: () => void) => mockSubscribe(listener),

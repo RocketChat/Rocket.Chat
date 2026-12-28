@@ -1,6 +1,8 @@
-const { subtle } = crypto;
-export const randomUUID = () => crypto.randomUUID();
-export const getRandomValues = crypto.getRandomValues.bind(crypto);
+import { getCrypto } from '../provider';
+
+export const randomUUID = () => getCrypto().randomUUID();
+export const getRandomValues = <T extends Uint8Array<ArrayBuffer> | Uint32Array<ArrayBuffer>>(array: T): T =>
+	getCrypto().getRandomValues(array);
 
 interface IAesGcmParams extends AesGcmParams {
 	name: 'AES-GCM';
@@ -34,13 +36,13 @@ export const encryptBuffer = <TKey extends IKey, TParams extends ParamsOf<TKey>>
 	key: HasUsage<TKey, 'encrypt'>,
 	params: TParams,
 	data: BufferSource,
-): Promise<ArrayBuffer> => subtle.encrypt(params, key, data);
+): Promise<ArrayBuffer> => getCrypto().subtle.encrypt(params, key, data);
 export const decryptBuffer = <TKey extends IKey>(
 	key: HasUsage<TKey, 'decrypt'>,
 	params: ParamsOf<TKey>,
 	data: BufferSource,
-): Promise<ArrayBuffer> => subtle.decrypt(params, key, data);
-export const deriveBits = (...args: Parameters<typeof subtle.deriveBits>) => subtle.deriveBits(...args);
+): Promise<ArrayBuffer> => getCrypto().subtle.decrypt(params, key, data);
+export const deriveBits = (...args: Parameters<SubtleCrypto['deriveBits']>) => getCrypto().subtle.deriveBits(...args);
 
 type AesParams = {
 	name: 'AES-CBC' | 'AES-GCM' | 'AES-CTR';
@@ -72,7 +74,7 @@ export async function generateKey<
 	const TExtractable extends boolean = boolean,
 	const TUsages extends KeyUsage[] = KeyUsage[],
 >(algorithm: T, extractable: TExtractable, keyUsages: TUsages): Promise<IKey<T, TExtractable, 'secret', TUsages>> {
-	const key = await subtle.generateKey(algorithm, extractable, keyUsages);
+	const key = await getCrypto().subtle.generateKey(algorithm, extractable, keyUsages);
 	return key as IKey<T, TExtractable, 'secret', TUsages>;
 }
 
@@ -106,7 +108,7 @@ export async function generateKeyPair<
 	const TExtractable extends boolean = boolean,
 	const TUsages extends KeyUsage[] = KeyUsage[],
 >(algorithm: T, extractable: TExtractable, keyUsages: TUsages): Promise<IKeyPair<T, TExtractable, TUsages>> {
-	const keyPair = await subtle.generateKey(algorithm, extractable, keyUsages);
+	const keyPair = await getCrypto().subtle.generateKey(algorithm, extractable, keyUsages);
 	return keyPair as IKeyPair<T, TExtractable, TUsages>;
 }
 
@@ -152,7 +154,7 @@ export async function exportKey<const TFormat extends KeyFormat = KeyFormat, con
 	format: TFormat,
 	key: TKey,
 ): Promise<Exported<TFormat, TKey>> {
-	const exportedKey = await subtle.exportKey(format, key);
+	const exportedKey = await getCrypto().subtle.exportKey(format, key);
 	return exportedKey as Exported<TFormat, TKey>;
 }
 
@@ -179,7 +181,7 @@ export async function importJwk<
 	extractable: TExtractable,
 	keyUsages: TUsages,
 ): Promise<IKey<TAlgorithm, TExtractable, TKeyType, TUsages>> {
-	const key = await subtle.importKey('jwk', jwk, algorithm, extractable, keyUsages);
+	const key = await getCrypto().subtle.importKey('jwk', jwk, algorithm, extractable, keyUsages);
 	return key as IKey<TAlgorithm, TExtractable, TKeyType, TUsages>;
 }
 
@@ -193,6 +195,6 @@ export async function importRaw<
 	extractable: TExtractable,
 	keyUsages: TUsages,
 ): Promise<IKey<TAlgorithm, TExtractable, 'secret', TUsages>> {
-	const key = await subtle.importKey('raw', rawKey, algorithm, extractable, keyUsages);
+	const key = await getCrypto().subtle.importKey('raw', rawKey, algorithm, extractable, keyUsages);
 	return key as IKey<TAlgorithm, TExtractable, 'secret', TUsages>;
 }
