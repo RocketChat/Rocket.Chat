@@ -6,9 +6,11 @@ import * as banners from '../banners';
 import { dispatchToastMessage } from '../toast';
 import { createPasswordPrompts } from './passwordPrompts';
 
+const mockCloseOwnModal = jest.fn();
+
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
-	imperativeModal: { open: jest.fn(), close: jest.fn() },
+	imperativeModal: { open: jest.fn(() => ({ close: mockCloseOwnModal })), close: jest.fn() },
 }));
 
 jest.mock('../../../lib/i18n', () => ({
@@ -122,6 +124,21 @@ describe('saving the password', () => {
 
 		expect(session.confirmPasswordSaved).toHaveBeenCalledTimes(1);
 		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+		expect(mockCloseOwnModal).toHaveBeenCalledTimes(1);
+		expect(imperativeModal.close).not.toHaveBeenCalled();
+	});
+
+	it('keeps asking when the password could not be confirmed', async () => {
+		const error = new Error('storage');
+		const { openSavePasswordModal } = setup({ confirmPasswordSaved: jest.fn().mockRejectedValue(error) });
+		await openSavePasswordModal();
+
+		await getModalProps().onConfirm();
+
+		expect(dispatchToastMessage).toHaveBeenCalledTimes(1);
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: error });
+		expect(mockCloseOwnModal).not.toHaveBeenCalled();
+		expect(banners.closeById).not.toHaveBeenCalled();
 	});
 
 	it('finishes the step when the password was saved in another tab', async () => {

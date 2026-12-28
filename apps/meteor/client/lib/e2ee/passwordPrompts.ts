@@ -56,16 +56,24 @@ export const createPasswordPrompts = (session: E2ESession) => {
 			return;
 		}
 
-		imperativeModal.open({
+		const modal = imperativeModal.open({
 			component: SaveE2EPasswordModal,
 			props: {
 				randomPassword,
 				onClose: imperativeModal.close,
 				onCancel: dismiss,
-				onConfirm: () => {
-					void session.confirmPasswordSaved();
+				onConfirm: async () => {
+					try {
+						await session.confirmPasswordSaved();
+					} catch (error) {
+						dispatchToastMessage({ type: 'error', message: error });
+						return;
+					}
+
 					dispatchToastMessage({ type: 'success', message: t('E2E_encryption_enabled') });
-					dismiss();
+					closeBanner();
+					// The user can have opened another modal meanwhile.
+					modal.close();
 				},
 			},
 		});
