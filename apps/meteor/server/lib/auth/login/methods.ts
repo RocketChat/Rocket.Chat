@@ -16,8 +16,11 @@ const registerAccountMethod = (name: string, method: AccountMethod): void =>
 		return method({ connection, userId: userId ?? null } as LoginInvocation, params, getLoginContext());
 	});
 
+/** @deprecated use `POST /v1/login` */
 registerAccountMethod('login', (invocation, [options], context) => loginMethod(invocation, options, context));
+/** @deprecated use `POST /v1/logout` */
 registerAccountMethod('logout', (invocation, _args, context) => logoutMethod(invocation, context));
+/** @deprecated to be replaced by a REST endpoint, which the password reset page needs first */
 registerAccountMethod('resetPassword', resetPasswordMethod);
 
 startTokenExpiry(expireLoginTokens, onError);
