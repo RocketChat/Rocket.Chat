@@ -88,7 +88,7 @@ const loginCases: LoginCase[] = [
 		params: ({ username, password }) => [
 			{ user: { username }, password: { digest: createHash('sha256').update(password).digest('hex').toUpperCase(), algorithm: 'sha-256' } },
 		],
-		asWritten: unauthorized,
+		asWritten: 'pass',
 		preBlocked: blocked,
 	},
 	{

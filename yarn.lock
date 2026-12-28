@@ -10068,6 +10068,7 @@ __metadata:
     sinon: "npm:^19.0.5"
     tsx: "npm:~4.22.5"
     typescript: "npm:~7.0.2"
+    zod: "npm:~4.6.7"
   languageName: unknown
   linkType: soft
 

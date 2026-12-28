@@ -1,12 +1,12 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import { SHA256 } from '@rocket.chat/sha256';
 import bcrypt from 'bcrypt';
 
 import type { LoginHandler } from './handlers.js';
 import type { LoginUser } from './ILoginAttempt.js';
-import { BCRYPT_ROUNDS } from './password.js';
+import type { Password } from './password.js';
+import { BCRYPT_ROUNDS, hashPassword, verifyPassword } from './password.js';
 import { isPasswordLoginOptions } from './schemas.js';
 
 const credentialsError = () => new ClientSafeError(403, 'Something went wrong. Please check your credentials.');
@@ -26,8 +26,8 @@ const findUserByQuery = async (query: LoginUser): Promise<IUser | null> => {
 	return email ? Users.findOneByEmailAddress(email) : null;
 };
 
-const rehashPassword = async (userId: IUser['_id'], digest: string): Promise<void> => {
-	await Users.setBcryptPasswordHash(userId, await bcrypt.hash(digest, BCRYPT_ROUNDS));
+const rehashPassword = async (userId: IUser['_id'], password: Password): Promise<void> => {
+	await Users.setBcryptPasswordHash(userId, await hashPassword(password));
 };
 
 /**
@@ -45,13 +45,13 @@ export const passwordLoginHandler: LoginHandler = async (options, { onError }) =
 		throw credentialsError();
 	}
 
-	const digest = typeof options.password === 'string' ? SHA256(options.password) : options.password.digest;
-	if (!(await bcrypt.compare(digest, hash))) {
+	const { password } = options;
+	if (!(await verifyPassword(password, hash))) {
 		return { userId: user._id, error: credentialsError() };
 	}
 
 	if (bcrypt.getRounds(hash) !== BCRYPT_ROUNDS) {
-		setImmediate(() => rehashPassword(user._id, digest).catch((error) => onError('Exception in defer callback', error)));
+		setImmediate(() => rehashPassword(user._id, password).catch((error) => onError('Exception in defer callback', error)));
 	}
 
 	return { userId: user._id };

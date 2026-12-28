@@ -35,7 +35,8 @@
 		"@rocket.chat/tools": "workspace:^",
 		"ajv": "^8.20.0",
 		"bcrypt": "^6.0.0",
-		"ejson": "^2.2.3"
+		"ejson": "^2.2.3",
+		"zod": "~4.6.7"
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",

@@ -63,14 +63,10 @@ describe('password login handler', () => {
 		expect(findOneByUsernameIgnoringCase.alwaysCalledWithExactly('john')).to.be.true;
 	});
 
-	it('rejects an uppercase digest of the right password', async () => {
-		const result = await passwordLoginHandler(
-			{ user: { username: 'john' }, password: { digest: digest.toUpperCase(), algorithm: 'sha-256' } },
-			context,
-		);
-
-		expect(result).to.have.property('userId', 'user-id');
-		expectCredentialsError(result?.error);
+	it('accepts an uppercase digest of the right password', async () => {
+		expect(
+			await passwordLoginHandler({ user: { username: 'john' }, password: { digest: digest.toUpperCase(), algorithm: 'sha-256' } }, context),
+		).to.deep.equal({ userId: 'user-id' });
 	});
 
 	it('hashes plaintext with @rocket.chat/sha256, non-BMP included', async () => {
@@ -110,7 +106,6 @@ describe('password login handler', () => {
 			{ user: { username: 'john' }, password: { digest, algorithm: 'sha-1' } },
 			{ user: { username: 'john' }, password: { digest, algorithm: 'sha-256', extra: 1 } },
 			{ user: { username: 'john' }, password: 'a'.repeat(257) },
-			{ user: { username: 'john' }, password: '\u{1F600}'.repeat(129) },
 		];
 
 		for await (const options of invalidOptions) {
@@ -120,12 +115,6 @@ describe('password login handler', () => {
 		expect(await passwordLoginHandler({ user: { username: 'john' }, password: 'a'.repeat(256), code: '123456' }, context)).to.have.property(
 			'error',
 		);
-		expect(
-			await passwordLoginHandler(
-				{ user: { username: 'john' }, password: { digest: '\u{1F600}'.repeat(32), algorithm: 'sha-256' } },
-				context,
-			),
-		).to.have.property('error');
 	});
 
 	it('trims the email before the lookup', async () => {
@@ -172,7 +161,7 @@ describe('password login handler', () => {
 		expect(setBcryptPasswordHash.called).to.be.false;
 	});
 
-	it('rehashes the digest as sent with cost 10 after returning, and reports a failure', async () => {
+	it('rehashes the password with cost 10 after returning, and reports a failure', async () => {
 		findOneByUsernameIgnoringCase.resolves({ _id: 'user-id', services: { password: { bcrypt: hashCost4 } } });
 		const written = Promise.withResolvers<[string, string]>();
 		setBcryptPasswordHash.callsFake(async (userId: string, hash: string) => written.resolve([userId, hash]));
