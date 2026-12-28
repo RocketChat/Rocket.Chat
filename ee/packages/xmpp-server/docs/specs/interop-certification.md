@@ -130,8 +130,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 
 - **R18** Every document of the package that says the end-to-end suite is not part of CI,
   or runs only on an engineer's machine, MUST say instead that CI runs it against Openfire
-  without blocking a merge. Every one that names the Openfire stack as the only stack MUST
-  account for the peers of R1. Such documents include [README.md](../README.md#the-loop),
+  without blocking a merge. Every one that names the Openfire stack as where a fix or a
+  test must pass MUST keep asking for Openfire only, and say that Prosody is checked when
+  the results are produced (R14), not before a merge (Q4). Such documents include [README.md](../README.md#the-loop),
   [architecture.md](../architecture.md), the package's `CLAUDE.md` and the `/xmpp-plan`
   skill. [operations.md](../operations.md) MUST document `--peer`, the Prosody stack as it
   documents the Openfire one, and `yarn test:e2e:results`.
@@ -210,11 +211,9 @@ None; not implemented.
   and the results file records the exact one, see R7 and R13. ~~What is R6's "default
   configuration" of Prosody measured against?~~ Nothing: R6 no longer speaks of a default
   configuration, only of what is set for the suite to run.
-- **Q4** Against which peers must a test pass before a defect counts as fixed or a pull
-  request is merged? CI runs Openfire only (R12), and R18 says the documents "account for"
-  the peers without saying what they then ask of an engineer. Proposed: a fix and a new or
-  changed end-to-end test are run against both peers by hand, and the pull request says
-  so; other pull requests rely on CI.
+- **Q4** ~~Against which peers must a test pass before a defect counts as fixed or a pull
+  request is merged?~~ Openfire only; Prosody is checked when the results are produced:
+  see R18.
 - **Q5** Does a failed run block anything on a merge queue run or a published release, such
   as publishing the release's build? R11 names pull requests only. Proposed: it blocks
   nothing on any event.
