@@ -28,7 +28,7 @@ export const applyDeleteMessageBulkToSearchIndex = async (
 	if (ids.length === 0) return;
 
 	if (!filesOnly) {
-		await writer.remove(ids);
+		await writer.remove(ids, { throwOnError: true });
 		return;
 	}
 

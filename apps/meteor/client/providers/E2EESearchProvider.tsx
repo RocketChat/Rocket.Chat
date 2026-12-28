@@ -63,9 +63,16 @@ const hostValue: Omit<E2EESearchContextValue, 'available' | 'canIndexRoom'> = {
 	index: {
 		get: () => {
 			const backend = e2eSearchIndexSession.getActiveBackend();
-			return backend && toIndex(backend);
+			return backend && backend === e2eSearchIndexRuntime.getSearchableBackend() ? toIndex(backend) : undefined;
 		},
-		subscribe: e2eSearchIndexSession.subscribe,
+		subscribe: (listener) => {
+			const unsubscribeSession = e2eSearchIndexSession.subscribe(listener);
+			const unsubscribeRuntime = e2eSearchIndexRuntime.subscribe(listener);
+			return () => {
+				unsubscribeSession();
+				unsubscribeRuntime();
+			};
+		},
 	},
 	queryLoadedMessageAuthor: (messageId) => ({
 		get: () => Messages.state.get(messageId)?.u,
