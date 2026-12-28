@@ -374,6 +374,12 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	removeLoginTokensOlderThan(date: Date): Promise<UpdateResult>;
 
+	unsetPasswordResetTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	unsetPasswordEnrollTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	removeEmailVerificationTokensOlderThan(date: Date): Promise<UpdateResult>;
+
 	unsetLoginTokens(userId: any): any;
 
 	unsetOneLoginToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;

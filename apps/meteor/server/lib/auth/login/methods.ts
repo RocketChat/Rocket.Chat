@@ -9,12 +9,15 @@ import {
 	logoutMethod,
 	removeOtherTokensMethod,
 	resetPasswordMethod,
+	startTokenExpiry,
 	verifyEmailMethod,
 } from '@rocket.chat/accounts';
+import { Accounts } from 'meteor/accounts-base';
 import { Meteor } from 'meteor/meteor';
 
 import { sendResetPasswordEmail } from '../accountEmails';
-import { getLoginContext } from './loginContext';
+import { expireLoginTokens } from '../expireLoginTokens';
+import { getLoginContext, onError } from './loginContext';
 
 const installAccountMethod = (name: string, fn: (this: Meteor.MethodThisType, ...args: any[]) => unknown): void => {
 	if (!Meteor.server.method_handlers[name]) {
@@ -60,3 +63,6 @@ installAccountMethod('logoutAllClients', function () {
 });
 
 installAccountMethod('forgotPassword', (options: unknown) => forgotPasswordMethod(options, sendResetPasswordEmail));
+
+clearInterval(Accounts.expireTokenInterval);
+startTokenExpiry(expireLoginTokens, onError);

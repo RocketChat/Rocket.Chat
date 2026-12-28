@@ -17,6 +17,8 @@ const accountMethods = {
 	logoutAllClientsMethod: sandbox.stub(),
 };
 const sendResetPasswordEmail = sandbox.stub();
+const startTokenExpiry = sandbox.stub();
+const expireLoginTokens = sandbox.stub();
 const methodHandlers: Record<string, (this: unknown, ...args: unknown[]) => unknown> = {};
 
 describe('account methods', () => {
@@ -27,11 +29,15 @@ describe('account methods', () => {
 	};
 
 	let context: ReturnType<typeof import('./loginContext').getLoginContext>;
+	let meteorExpiry: NodeJS.Timeout;
 
 	before(async () => {
 		const accounts = await import('@rocket.chat/accounts');
-		mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods } });
+		mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods, startTokenExpiry } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { server: { method_handlers: methodHandlers } } } });
+		meteorExpiry = setInterval(() => undefined, 60_000);
+		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { expireTokenInterval: meteorExpiry } } });
+		mock.module('../expireLoginTokens', { exports: { expireLoginTokens } });
 		mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../../settings', {
@@ -74,6 +80,13 @@ describe('account methods', () => {
 		sinon.assert.calledOnceWithExactly(accountMethods.getNewTokenMethod, invocation, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.removeOtherTokensMethod, invocation, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.logoutAllClientsMethod, invocation, context);
+	});
+
+	it("runs the token expiry in place of Meteor's", () => {
+		load();
+
+		expect((meteorExpiry as NodeJS.Timeout & { _destroyed: boolean })._destroyed).to.be.true;
+		sinon.assert.calledOnceWithExactly(startTokenExpiry, expireLoginTokens, context.onError);
 	});
 
 	it('refuses to install a method Meteor does not have', async () => {

@@ -60,9 +60,6 @@ const makeUser = (overrides: Partial<IUser> = {}): IUser => ({
 });
 
 async function setup() {
-	const accounts = {
-		addAutopublishFields: sinon.stub(),
-	};
 	const users = {
 		findOneByUsernameIgnoringCase: sinon.stub<unknown[], Promise<Partial<IUser> | null>>(),
 		findOneByUsernameAndServiceNameIgnoringCase: sinon.stub<unknown[], Promise<Partial<IUser> | null>>(),
@@ -88,7 +85,6 @@ async function setup() {
 	const saveIdentity = sinon.stub<[{ session: { onceSuccesfulCommit(cb: () => Promise<void>): void } }], Promise<boolean>>().resolves(true);
 	const hasModule = sinon.stub().returns(false);
 
-	mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: accounts } });
 	mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().callsFake(() => ({ debug: sinon.stub() })) } });
 	mockModel('Users', users);
 	mockDatabase({ client: { startSession } });
@@ -98,7 +94,7 @@ async function setup() {
 	mock.module('../../notifyListener', { exports: { notifyOnUserChange: notify } });
 	mock.module('@rocket.chat/license', { exports: { License: { hasModule } } });
 	mock.module('../../users/saveUserIdentity', { exports: { saveUserIdentity: saveIdentity } });
-	// Each test gets fresh service registrations and exactly one Accounts wrapper.
+	// Each test gets fresh service registrations.
 	const {
 		CustomOAuthStrategy: Strategy,
 		applyCustomOAuthUserFields,
@@ -108,7 +104,6 @@ async function setup() {
 
 	return {
 		createStrategy: (config: Partial<Config> = {}, name = 'test') => new Strategy(name, makeConfig(config), () => undefined),
-		accounts,
 		applyCustomOAuthUserFields,
 		isCustomOAuthServiceAllowed,
 		processCustomOAuthUser,
@@ -293,20 +288,6 @@ describe('CustomOAuthStrategy', () => {
 			const tokenName = sandbox.spy(OAuth2.prototype, 'setAccessTokenName');
 			env.createStrategy({ accessTokenParam: 'access_token' });
 			expect(tokenName.called).to.be.false;
-			expect(env.accounts.addAutopublishFields.called).to.be.false;
-		});
-
-		it('registers configured autopublish fields', () => {
-			const fields = { forLoggedInUser: ['services.test.id'], forOtherUsers: [] };
-			env.createStrategy({ addAutopublishFields: fields });
-			sinon.assert.calledWithExactly(env.accounts.addAutopublishFields, fields);
-		});
-
-		[null, 'invalid'].forEach((addAutopublishFields) => {
-			it(`ignores invalid autopublish configuration ${addAutopublishFields}`, () => {
-				env.createStrategy({ addAutopublishFields: addAutopublishFields as unknown as Config['addAutopublishFields'] });
-				expect(env.accounts.addAutopublishFields.called).to.be.false;
-			});
 		});
 
 		it('trims identity field mappings', () => {

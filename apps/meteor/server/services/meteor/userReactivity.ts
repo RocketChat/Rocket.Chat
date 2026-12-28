@@ -1,10 +1,4 @@
-import { Accounts } from 'meteor/accounts-base';
 import { MongoInternals } from 'meteor/mongo';
-
-import { expireLoginTokens } from '../../lib/auth/expireLoginTokens';
-
-// Meteor's accounts-base still runs the expiry interval and calls this
-Accounts._expireTokens = expireLoginTokens;
 
 type Callbacks = {
 	added(id: string, record: object): void;

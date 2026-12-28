@@ -1834,6 +1834,37 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	unsetPasswordResetTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$and: [
+					{ $or: [{ 'services.password.reset.reason': 'reset' }, { 'services.password.reset.reason': { $exists: false } }] },
+					{ $or: [{ 'services.password.reset.when': { $lt: date } }, { 'services.password.reset.when': { $lt: +date } }] },
+				],
+			},
+			{ $unset: { 'services.password.reset': 1 } },
+		);
+	}
+
+	unsetPasswordEnrollTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				'services.password.enroll.reason': 'enroll',
+				'$or': [{ 'services.password.enroll.when': { $lt: date } }, { 'services.password.enroll.when': { $lt: +date } }],
+			},
+			{ $unset: { 'services.password.enroll': 1 } },
+		);
+	}
+
+	removeEmailVerificationTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$or: [{ 'services.email.verificationTokens.when': { $lt: date } }, { 'services.email.verificationTokens.when': { $lt: +date } }],
+			},
+			{ $pull: { 'services.email.verificationTokens': { $or: [{ when: { $lt: date } }, { when: { $lt: +date } }] } } },
+		);
+	}
+
 	unsetLoginTokens(userId: IUser['_id']) {
 		return this.updateOneWithoutTimestamp(
 			{
