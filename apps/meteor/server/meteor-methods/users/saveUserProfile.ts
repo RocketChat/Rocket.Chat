@@ -21,7 +21,7 @@ import { setEmailFunction } from './setEmail';
 const MAX_BIO_LENGTH = 260;
 const MAX_NICKNAME_LENGTH = 120;
 
-async function saveUserBio(user: IUser, bio: string | undefined) {
+async function saveUserBio(user: IUser, bio: string | undefined, unset: UpdateFilter<IUser>) {
 	if (bio || bio === '') {
 		if (typeof bio !== 'string') {
 			throw new ClientSafeError('error-invalid-field', 'bio', {
@@ -34,10 +34,14 @@ async function saveUserBio(user: IUser, bio: string | undefined) {
 			});
 		}
 		await Users.setBio(user._id, bio.trim());
+
+		if (!bio.trim()) {
+			unset.bio = true;
+		}
 	}
 }
 
-async function saveUserNickname(user: IUser, nickname: string | undefined) {
+async function saveUserNickname(user: IUser, nickname: string | undefined, unset: UpdateFilter<IUser>) {
 	if (nickname || nickname === '') {
 		if (typeof nickname !== 'string') {
 			throw new ClientSafeError('error-invalid-field', 'nickname', {
@@ -50,6 +54,10 @@ async function saveUserNickname(user: IUser, nickname: string | undefined) {
 			});
 		}
 		await Users.setNickname(user._id, nickname.trim());
+
+		if (!nickname.trim()) {
+			unset.nickname = true;
+		}
 	}
 }
 
@@ -151,15 +159,19 @@ async function saveUserProfile(
 				method: 'saveUserProfile',
 			});
 		}
+
+		if (settings.realname?.trim() === '') {
+			unset.name = true;
+		}
 	}
 
 	if (settings.statusType || settings.statusText != null) {
 		await Presence.setOwnStatus(user._id, settings.statusType as UserStatus, settings.statusText);
 	}
 
-	await saveUserBio(user, settings.bio);
+	await saveUserBio(user, settings.bio, unset);
 
-	await saveUserNickname(user, settings.nickname);
+	await saveUserNickname(user, settings.nickname, unset);
 
 	if (Array.isArray(settings.phones)) {
 		await Users.setPhones(user._id, settings.phones);
