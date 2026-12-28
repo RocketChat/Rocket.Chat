@@ -190,6 +190,19 @@ describe('login attempts', () => {
 			sinon.assert.calledOnceWithExactly(connectionTokens.set, user._id, connection, null, onError);
 		});
 
+		it('keeps the connection logged in with its token when the token cannot be removed from the user', async () => {
+			const error = new Error('db down');
+			unsetOneLoginTokenHashedOrPlain.rejects(error);
+			connectionTokens.get.withArgs(connection.id).returns('hashed');
+			invocation.userId = user._id;
+
+			expect(await accounts.logoutMethod(invocation, context).catch((e: unknown) => e)).to.equal(error);
+
+			expect(connectionTokens.set.lastCall.args).to.deep.equal([user._id, connection, 'hashed', onError]);
+			expect(onLogout.called).to.be.false;
+			expect(setUserId.called).to.be.false;
+		});
+
 		it('writes nothing when the connection has no token', async () => {
 			invocation.userId = user._id;
 

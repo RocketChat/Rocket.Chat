@@ -101,7 +101,7 @@ export const loginMethod = async (invocation: LoginInvocation, options: unknown,
 };
 
 /**
- * The `logout` method: forgets the connection's login token, on the connection and on its user.
+ * The `logout` method: forgets the connection's login token, on the connection and on its user, or on neither when the user's can't be removed.
  */
 export const logoutMethod = async (
 	invocation: LoginInvocation,
@@ -111,7 +111,12 @@ export const logoutMethod = async (
 	const token = connectionTokens.get(connection.id);
 	connectionTokens.set(userId, connection, null, onError);
 	if (token && userId) {
-		await Users.unsetOneLoginTokenHashedOrPlain(userId, token);
+		try {
+			await Users.unsetOneLoginTokenHashedOrPlain(userId, token);
+		} catch (error) {
+			connectionTokens.set(userId, connection, token, onError);
+			throw error;
+		}
 	}
 	await runOnLogout({ connection, userId }, onError);
 	await invocation.setUserId?.(null);
