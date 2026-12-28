@@ -1,8 +1,8 @@
 import type { IMessageSearchProvider, IRoom, IUser } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Meteor } from 'meteor/meteor';
 
 import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import { SearchLogger } from '../../lib/search/logger/logger';
 import type { IRawSearchResult, ISearchResult } from '../../lib/search/model/ISearchResult';
 import { searchProviderService, validationService } from '../../lib/search/service';
@@ -31,7 +31,7 @@ export const getActiveSearchProvider = (): IMessageSearchProvider | undefined =>
 	};
 };
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	'rocketchatSearch.getProvider'() {
 		methodDeprecationLogger.method('rocketchatSearch.getProvider', '10.0.0', '/v1/chat.getSearchProvider');
 		return getActiveSearchProvider();
@@ -53,7 +53,7 @@ Meteor.methods<ServerMethods>({
 
 		SearchLogger.debug({ msg: 'search', text, context, payload });
 
-		const userId = Meteor.userId();
+		const { userId } = this;
 		if (!userId) {
 			throw new Error('User not logged in');
 		}
@@ -66,6 +66,6 @@ Meteor.methods<ServerMethods>({
 
 				return resolve(data);
 			});
-		}).then((result) => validationService.validateSearchResult(result));
+		}).then((result) => validationService.validateSearchResult(result, userId));
 	},
 });

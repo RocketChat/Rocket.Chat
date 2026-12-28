@@ -24,6 +24,7 @@ describe('sessionAccounts', () => {
 		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod, logoutMethod } });
 		mock.module('./sessions', { exports: { connectionTokens } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
+		mock.module('../methods/invokeMethod', { exports: { invokeMethod: sinon.stub() } });
 		mock.module('./meteorConnection', { exports: { getMeteorConnection: () => connection } });
 		mock.module('../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../settings', { exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } } });
