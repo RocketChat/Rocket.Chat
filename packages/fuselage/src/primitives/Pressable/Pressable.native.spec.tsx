@@ -101,6 +101,12 @@ describe('Pressable on React Native', () => {
 		expect(element.props.accessibilityState).toEqual({ disabled: true, checked: 'mixed', selected: false, expanded: true });
 	});
 
+	it('passes aria-hidden as a boolean, the only value React Native reads', () => {
+		expect(press({ 'onPress': jest.fn(), 'aria-hidden': 'true' }).props).toHaveProperty('aria-hidden', true);
+		expect(press({ 'onPress': jest.fn(), 'aria-hidden': 'false' }).props).toHaveProperty('aria-hidden', false);
+		expect(press({ onPress: jest.fn() }).props).not.toHaveProperty('aria-hidden');
+	});
+
 	it('maps aria-pressed to the checked state of a toggle', () => {
 		expect(press({ 'onPress': jest.fn(), 'aria-pressed': true }).props.accessibilityState).toEqual({ checked: true });
 		expect(press({ 'onPress': jest.fn(), 'aria-pressed': 'false' }).props.accessibilityState).toEqual({ checked: false });

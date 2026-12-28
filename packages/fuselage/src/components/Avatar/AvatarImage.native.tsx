@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 
+import { toBoolean } from '../../helpers/mapAccessibilityAttributes';
 import { Image, Pressable, styled } from '../../primitives';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
@@ -97,7 +98,7 @@ const AvatarImage = (props: AvatarImageProps) => {
 				src={url}
 				alt={alt || ''}
 				aria-label={props['aria-label']}
-				aria-hidden={props['aria-hidden']}
+				aria-hidden={toBoolean(props['aria-hidden'])}
 				role={props.role}
 				testID={props.testID}
 				ref={props.ref}
