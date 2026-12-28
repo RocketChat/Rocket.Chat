@@ -987,6 +987,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 ### Changelog
 | Version      | Description | 
  | ---------------- | ------------|
+ |9.3.0            | Rate limited like the \`login\` method: 5 calls per 10 seconds per client address, instead of the REST default |
  |1.0.0            | Added \`avatarUrl\` property to response       |
  |0.64.0            | Added \`me\` property.      |
  |0.60.0            | Added      |`,
@@ -1035,6 +1036,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				},
 				authRequired: false,
 				userWithoutUsername: true,
+				rateLimiterOptions: { numRequestsAllowed: 5, intervalTimeInMS: 10_000 },
 				body: loginBody,
 				response: { 200: loginResponse, 401: loginUnauthorized, 500: validateInternalErrorResponse, ...authErrors },
 			},
