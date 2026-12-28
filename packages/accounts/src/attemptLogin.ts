@@ -80,7 +80,6 @@ export const attemptLogin = async (
 
 	if (!attempt.allowed || !result.userId) {
 		await runOnLoginFailure(connection, attempt, context.onError);
-		// oxlint-disable-next-line typescript/only-throw-error -- the attempt keeps whatever a handler or validator threw
 		throw attempt.error;
 	}
 

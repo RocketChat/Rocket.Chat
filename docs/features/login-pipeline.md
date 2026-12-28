@@ -1,6 +1,7 @@
 # Login pipeline
 
-Every login, logout and login-token flow of the monolith runs through `@rocket.chat/accounts` (`packages/accounts`).
+Logins, password resets and the `logout` method of the monolith run through `@rocket.chat/accounts` (`packages/accounts`);
+`POST /v1/logout` and `POST /v1/users.removeOtherTokens` remove login tokens through the `Users` model directly.
 The package imports neither Meteor nor the app: callers hand it a login context with the login expiration, the error
 handler and the store of connection tokens (`apps/meteor/server/lib/auth/login/loginContext.ts`).
 
@@ -37,8 +38,9 @@ account-service logs ddp-streamer sessions in on its own and is not part of this
 | Enrollment | 30 days |
 | Email verification | 3 days |
 
-Expired tokens are refused when used, and removed every 10 minutes (`expireTokens.ts`). A kind that fails to be removed is
-reported and does not hold back the others.
+Expired login, reset and enrollment tokens are refused when used. `POST /v1/users.verifyEmail` does not check the age of its
+token, so an expired one works until it is removed. Expired tokens of every kind are removed every 10 minutes
+(`expireTokens.ts`); a kind that fails to be removed is reported and does not hold back the others.
 
 ## Differences from Meteor's accounts
 
