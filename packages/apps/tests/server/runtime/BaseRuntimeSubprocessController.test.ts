@@ -17,6 +17,7 @@ import { TestInfastructureSetup } from '../../test-data/utilities';
 // through its concrete Node implementation.
 describe('BaseRuntimeSubprocessController', () => {
 	const originalBridgeTimeout = process.env.APPS_ENGINE_BRIDGE_TIMEOUT;
+	const originalRuntimeTimeout = process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
 	let manager: AppManager;
 	let controller: NodeRuntimeSubprocessController;
 	let appPackage: IParseAppPackageResult;
@@ -47,6 +48,11 @@ describe('BaseRuntimeSubprocessController', () => {
 
 	afterEach(() => {
 		delete process.env.APPS_ENGINE_BRIDGE_TIMEOUT;
+		if (originalRuntimeTimeout === undefined) {
+			delete process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
+		} else {
+			process.env.APPS_ENGINE_RUNTIME_TIMEOUT = originalRuntimeTimeout;
+		}
 		mock.restoreAll();
 	});
 
@@ -68,31 +74,35 @@ describe('BaseRuntimeSubprocessController', () => {
 		assert.strictEqual(spawnargs[timeoutArgIndex + 1], String((controller as unknown as { options: { timeout: number } }).options.timeout));
 	});
 
-	it('starts the subprocess with the timeout configured in APPS_ENGINE_RUNTIME_TIMEOUT', () => {
-		const previous = process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
+	it('inherits the configured host timeout even when the bridge timeout is shorter', () => {
 		process.env.APPS_ENGINE_RUNTIME_TIMEOUT = '45000';
+		const configured = new NodeRuntimeSubprocessController(manager, appPackage, appStorageItem);
+		const { args } = configured['buildProcessConfiguration']();
+		assert.strictEqual(args[args.indexOf('--requestTimeout') + 1], '45000');
 
-		try {
+		process.env.APPS_ENGINE_BRIDGE_TIMEOUT = '10000';
+		const { args: overridden } = configured['buildProcessConfiguration']();
+		assert.strictEqual(overridden[overridden.indexOf('--requestTimeout') + 1], '45000');
+	});
+
+	it('uses the same default in both processes for invalid runtime timeouts', () => {
+		for (const invalid of ['0', '0.5', '2147483648']) {
+			process.env.APPS_ENGINE_RUNTIME_TIMEOUT = invalid;
 			const configured = new NodeRuntimeSubprocessController(manager, appPackage, appStorageItem);
-			const { args } = (configured as unknown as { buildProcessConfiguration(): { args: string[] } }).buildProcessConfiguration();
-
-			assert.strictEqual(args[args.indexOf('--requestTimeout') + 1], '45000');
-		} finally {
-			if (previous === undefined) {
-				delete process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
-			} else {
-				process.env.APPS_ENGINE_RUNTIME_TIMEOUT = previous;
-			}
+			const { args } = configured['buildProcessConfiguration']();
+			assert.strictEqual(configured['options'].timeout, 30_000);
+			assert.strictEqual(args[args.indexOf('--requestTimeout') + 1], '30000');
 		}
 	});
 
 	it('allows a longer bridge timeout without extending the host timeout', () => {
+		process.env.APPS_ENGINE_RUNTIME_TIMEOUT = '45000';
 		process.env.APPS_ENGINE_BRIDGE_TIMEOUT = '90000';
 		const configured = new NodeRuntimeSubprocessController(manager, appPackage, appStorageItem);
 		const { args } = configured['buildProcessConfiguration']();
 
 		assert.strictEqual(args[args.indexOf('--requestTimeout') + 1], '90000');
-		assert.strictEqual(configured['options'].timeout, controller['options'].timeout);
+		assert.strictEqual(configured['options'].timeout, 45_000);
 	});
 
 	it('falls back to the host timeout for invalid bridge timeouts', () => {

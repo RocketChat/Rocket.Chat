@@ -18,10 +18,12 @@ export class NodeRuntimeSubprocessController extends BaseRuntimeSubprocessContro
 
 	protected buildProcessConfiguration(): ProcessConfiguration {
 		const allowedDirs = [this.tempFilePath, path.resolve(path.dirname(this.scriptRuntimePath), '..', '..'), this.appsEnginePath];
-		// Slow bridge calls can outlive the app handler. Keep the host's deadline independent.
+		// A bridge timeout may extend the wait but must preserve the host's full decision window.
 		const bridgeTimeout = Number(process.env.APPS_ENGINE_BRIDGE_TIMEOUT);
 		const requestTimeout =
-			Number.isInteger(bridgeTimeout) && bridgeTimeout > 0 && bridgeTimeout <= 2_147_483_647 ? bridgeTimeout : this.options.timeout;
+			Number.isInteger(bridgeTimeout) && bridgeTimeout > this.options.timeout && bridgeTimeout <= 2_147_483_647
+				? bridgeTimeout
+				: this.options.timeout;
 
 		const args = [
 			'--permission',
