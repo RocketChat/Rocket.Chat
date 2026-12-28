@@ -3,10 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useContext } from 'react';
 
 import { cannedResponsesQueryKeys } from '../../../lib/queryKeys';
-import { ComposerPopupContext } from '../contexts/ComposerPopupContext';
+import { useComposerPopupOptions } from '../contexts/ComposerPopupContext';
 import ComposerPopupProvider from './ComposerPopupProvider';
 
 jest.mock('./hooks/useCannedResponsesQuery', () => ({
@@ -30,7 +29,7 @@ const createOmnichannelRoom = (): ILivechatRoom =>
 		source: { type: 'widget' },
 	}) as ILivechatRoom;
 
-const getCannedResponseOption = () => {
+const getCannedResponseLookup = () => {
 	const queryClient = new QueryClient();
 	queryClient.setQueryData(cannedResponsesQueryKeys.all, [
 		{ _id: 'cr-1', shortcut: 'foo[bar]', text: 'Literal bracket response' },
@@ -55,29 +54,29 @@ const getCannedResponseOption = () => {
 		);
 	};
 
-	const { result } = renderHook(() => useContext(ComposerPopupContext), { wrapper });
+	const { result } = renderHook(() => useComposerPopupOptions(), { wrapper });
 	const option = result.current.find((item) => item.trigger === '!');
-	if (!option) {
-		throw new Error('Expected canned responses popup option to be registered');
+	if (!option?.getItemsFromLocal) {
+		throw new Error('Expected canned responses popup option with getItemsFromLocal to be registered');
 	}
-	return option;
+	return option.getItemsFromLocal;
 };
 
 describe('ComposerPopupProvider canned responses filter', () => {
 	it('should escape regex special characters instead of throwing SyntaxError', async () => {
-		const option = getCannedResponseOption();
+		const getItemsFromLocal = getCannedResponseLookup();
 
-		const bracketResults = await option.getItemsFromLocal('[');
+		const bracketResults = await getItemsFromLocal('[');
 		expect(bracketResults).toEqual([{ _id: 'cr-1', shortcut: 'foo[bar]', text: 'Literal bracket response' }]);
 
-		const parensPlusResults = await option.getItemsFromLocal('a(b)+');
+		const parensPlusResults = await getItemsFromLocal('a(b)+');
 		expect(parensPlusResults).toEqual([{ _id: 'cr-2', shortcut: 'a(b)+c', text: 'Literal parens and plus response' }]);
 	});
 
 	it('should match canned responses case-insensitively', async () => {
-		const option = getCannedResponseOption();
+		const getItemsFromLocal = getCannedResponseLookup();
 
-		const results = await option.getItemsFromLocal('HELLO');
+		const results = await getItemsFromLocal('HELLO');
 		expect(results).toEqual([{ _id: 'cr-3', shortcut: 'hello', text: 'Hello there!' }]);
 	});
 });
