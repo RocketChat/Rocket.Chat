@@ -287,6 +287,35 @@ describe('E2ERoom.decryptSubscription', () => {
 	});
 });
 
+describe('E2ERoom.onRoomKeyReset', () => {
+	it('reads the messages of the replaced room key after the new room key arrives', async () => {
+		const replacedKey = { algorithm: { name: 'AES-GCM' }, extractable: false, type: 'secret', usages: [] } as unknown as Aes.Key;
+		(Aes.decrypt as jest.Mock).mockImplementation(async (key) => JSON.stringify({ msg: key === replacedKey ? 'hello' : 'wrong key' }));
+		const e2eRoom = makeRoom();
+		jest.spyOn(e2eRoom, 'decryptSessionKey').mockResolvedValue(replacedKey);
+		e2eRoom.keyReceived();
+		e2eRoom.setState('READY');
+
+		e2eRoom.onRoomKeyReset('new-key');
+		Subscriptions.state.store(
+			createFakeSubscription({
+				_id: 'subscription-1',
+				rid: 'room-1',
+				lastMessage: undefined,
+				oldRoomKeys: [{ e2eKeyId: 'replaced-key', ts: new Date(), E2EKey: 'encrypted-replaced-key' }],
+			}),
+		);
+		e2eRoom.keyReceived();
+		e2eRoom.setState('READY');
+		e2eRoom.groupSessionKey = { ...replacedKey };
+		await e2eRoom.whenOldRoomKeysLoaded();
+
+		expect(await e2eRoom.decrypt({ algorithm: 'rc.v2.aes-sha2', kid: 'replaced-key', iv: 'aXY=', ciphertext: 'Y2lwaGVy' })).toEqual({
+			msg: 'hello',
+		});
+	});
+});
+
 describe('E2ERoom.decrypt', () => {
 	const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'AAAAAAAAAAAAAAAAAAAAAA==', ciphertext: 'AAAA' } as const;
 
