@@ -6,13 +6,6 @@ import { callLoginMethod, registerLoginWithMethod } from '../accounts';
 
 type UserDescriptor = { username: string } | { email: string } | { id: string } | string;
 
-declare module 'meteor/meteor' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Meteor {
-		function loginWithPassword(userDescriptor: UserDescriptor, password: string, callback?: LoginCallback): void;
-	}
-}
-
 const toUserSelector = (userDescriptor: UserDescriptor) => {
 	if (typeof userDescriptor !== 'string') {
 		return userDescriptor;
