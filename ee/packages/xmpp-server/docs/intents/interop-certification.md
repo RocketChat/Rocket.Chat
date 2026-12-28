@@ -57,12 +57,12 @@ decommissioned.
   is proven by running the suite by hand.
 - The suite keeps working against servers it did not set up, as it does today.
 - Openfire, the server the one named prospect runs and the load-test reference in
-  [scale-and-availability](scale-and-availability.md), is proven at version 5.1.2. Prosody
-  follows at version 13.0.9. The list of versions can grow when needed, such as when a
+  [scale-and-availability](scale-and-availability.md), is the peer federation must work
+  with; Prosody follows. Each is proven at its latest stable version, and the results
+  record the exact one. The list of versions can grow when needed, such as when a
   customer runs a specific one. Prosody 0.12, out of support since June 2026, is not tested.
-- Each peer runs in its default configuration: no setting of Openfire or Prosody is changed
-  to run the tests against it, beyond what federating with Rocket.Chat and the suite's own
-  accounts and rooms need.
+- No setting of Openfire or Prosody is changed to run the tests against it, beyond what
+  federating with Rocket.Chat and the suite's own accounts and rooms need.
 - Removing the Bifrost path is not part of this intent. It happens in Rocket.Chat 10.0, the
   next major version.
 - Proprietary servers (Isode M-Link, MindLink, and JChat, which cannot be freely obtained to
@@ -71,7 +71,7 @@ decommissioned.
   [compliance.md](../compliance.md). Each records the
   peer version with its image digest, the Rocket.Chat commit and the date, and
   one row per test, end-to-end, unit and integration: its name, which carries the
-  requirement it proves, whether it passed or was skipped, and the `D` entry for a skipped
+  requirement it proves, whether it passed, failed or was skipped, and the `D` entry for a skipped
   test that pins a defect. A requirement can be proven by several tests, so it has no row
   of its own. A script produces the file from the test reporter output of a run, so
   nothing is typed by hand; a person runs it
@@ -85,8 +85,8 @@ decommissioned.
 
 ## Open questions
 
-- **Q1** ~~Which versions of Prosody and Openfire?~~ A fixed version of each, Openfire
-  first: see Constraints.
+- **Q1** ~~Which versions of Prosody and Openfire?~~ The latest stable version of
+  each: see Constraints.
 - **Q2** ~~Where are the per-peer results kept: a column per peer in
   [compliance.md](../compliance.md), or a separate interop report?~~ One file per peer: see
   Constraints.

@@ -36,7 +36,7 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   `xmpp-server-service` and the peers named by `--peer <peer>` from the package's compose
   setup, each peer already federating with Rocket.Chat, run the end-to-end suite against
   each of those peers in turn and tear the stack down. The peers are `openfire` and
-  `prosody`, and the option is given once for each peer wanted, so one stack can run both.
+  `prosody`, and the option is given once for each peer wanted, so one stack can run both. A peer named more than once runs once (Q8).
   Without the option the peer is Openfire, as before this spec. A peer the command does not
   know MUST make it exit with a non-zero status before anything is built or started.
 - **R2** A stack runs the peers it was started with. Starting a stack MUST first remove a
@@ -48,7 +48,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 - **R3** The command MUST exit with a non-zero status when the stack cannot be started, when
   a service does not come up or when a test fails, and with zero otherwise. With several
   peers the suite MUST run against each of them even when a test failed against an earlier
-  one, and the status is non-zero when any of those runs failed. The options listed in
+  one, and the status is non-zero when any of those runs failed. When a service
+  does not come up, a peer included, the suite runs against no peer (Q8). The options listed in
   [operations.md](../operations.md#the-openfire-stack) MUST work whichever peers `--peer`
   names.
 - **R4** Inside the stack each server's domain and its `conference.` subdomain MUST be
@@ -93,7 +94,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 - **R10** CI MUST bring the servers up through the command and the compose setup of R1.
   There is no second definition of the servers for CI.
 - **R11** The CI run MUST NOT be a required check: when it fails, the run is shown as failed
-  on the pull request and the pull request can still be merged.
+  on the pull request and the pull request can still be merged. A failed run blocks nothing
+  on any other event either: a merge queue run still merges and a release is still
+  published (Q5).
 - **R12** CI MUST NOT run the end-to-end suite against Prosody.
 
 **Results**
@@ -111,7 +114,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   R1 with both peers, runs the whole end-to-end suite against each and tears the stack
   down; it runs the package's unit and integration tests once; and it writes each peer's
   file from the test reporter output of those runs. Nothing in the file is typed by hand. A
-  person runs the command and opens the pull request that updates the files. On a working
+  person runs the command and opens the pull request that updates the files. Its exit
+  status says whether the results were recorded, not whether the tests passed: zero when
+  the files are written, failed tests included, and non-zero when they are not (Q9). On a working
   tree where a tracked file other than the ones the command writes has uncommitted changes,
   it MUST exit with a non-zero status before building anything. It MUST do the same when
   `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
@@ -122,9 +127,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   peer's results file and nothing else: the version and the date are in the results file
   only, so producing results never edits the matrix. The section is added with the first
   results files (Q1).
-- **R17** The results files SHOULD be produced again before every Rocket.Chat release. A
+- **R17** ~~The results files SHOULD be produced again before every Rocket.Chat release. A
   person does it, so a file can be older than the release; the commit and the peer version
-  it records (R13) say what it stands for.
+  it records (R13) say what it stands for.~~ Removed (Q7): see Out of scope.
 
 **Package documentation**
 
@@ -149,9 +154,10 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 - **R21** Administrators who use the bridge MUST be given a migration note that says the
   bridge is deprecated, that it keeps working until it is removed, that it is removed in
   Rocket.Chat 10.0, and that native federation replaces it. The note MUST appear in three
-  places: as an alert in the `Federation_XMPP_*` settings section of the admin UI, in the
+  places: as the alert of the `Federation_XMPP_Bridge_URL` setting in the admin UI, in the
   release notes of the release that deprecates the bridge, and as a warning in the server
-  log when the server starts with `Federation_XMPP_Enabled` on.
+  log when the server starts with `Federation_XMPP_Enabled` on and again each time the
+  federation settings change while it is on (Q6).
 
 ## Design
 
@@ -181,6 +187,9 @@ Decided in the plan.
   requirements of [s2s-connectivity](s2s-connectivity.md) are proven by unit and
   integration tests only.
 - Results from runs against servers the suite did not set up.
+- Keeping the results files current. Nothing requires producing them again, before a
+  release or at any other time, so a file can be older than the code; the commit and the
+  peer version it records (R13) say what it stands for (Q7).
 - Producing the first results files. This spec says which files are produced and what they
   hold; they are created after it is implemented, in their own pull request (Q1).
 - An automated check that every requirement is named by a test. That rule is the project's,
@@ -214,22 +223,22 @@ None; not implemented.
 - **Q4** ~~Against which peers must a test pass before a defect counts as fixed or a pull
   request is merged?~~ Openfire only; Prosody is checked when the results are produced:
   see R18.
-- **Q5** Does a failed run block anything on a merge queue run or a published release, such
-  as publishing the release's build? R11 names pull requests only. Proposed: it blocks
-  nothing on any event.
-- **Q6** For R21: is the warning also logged when `Federation_XMPP_Enabled` is turned on
-  while the server runs, and is the alert shown while the bridge is off? Proposed: logged
-  on every change to on, and the alert is on `Federation_XMPP_Enabled` and always shown.
-- **Q7** Where is R17 written for the person who releases? As it stands nothing outside a
-  person's memory can show it holds. Proposed: [operations.md](../operations.md) says it
-  next to the command, and R17 requires that text.
-- **Q8** Two cases of R1 and R3: `--peer` given twice for the same peer, and one of several
-  peers not coming up. Proposed: a repeated peer runs once; when any service does not come
-  up the suite runs against no peer.
-- **Q9** With failures recorded (R13), what is the exit status of `yarn test:e2e:results`
-  when a test failed, and what happens to a peer's file when the stack does not come up, so
-  nothing ran against it? Proposed: the files are written and the status is non-zero; when
-  the stack does not come up no file is touched.
+- **Q5** ~~Does a failed run block anything on a merge queue run or a published release,
+  such as publishing the release's build?~~ Nothing, on any event: see R11.
+- **Q6** ~~For R21: is the warning also logged when `Federation_XMPP_Enabled` is turned on
+  while the server runs, and which setting carries the alert?~~ Logged at start and on
+  every change, and the alert is on `Federation_XMPP_Bridge_URL`: see R21. For the plan:
+  the warning is logged from the settings watch that already configures the bridge, which
+  also fires when the process starts.
+- **Q7** ~~Where is R17 written for the person who releases? As it stands nothing outside a
+  person's memory can show it holds.~~ Nowhere: R17 is removed, see Out of scope.
+- **Q8** ~~What does `--peer` given twice for the same peer do, and when one of several
+  peers does not come up, does the suite run against the others?~~ The peer runs once, see
+  R1; the suite runs against no peer, the simpler of the two for the stack script, see R3.
+- **Q9** ~~With failures recorded (R13), what is the exit status of `yarn test:e2e:results`
+  when a test failed?~~ Zero, since the results were recorded: see R14. `yarn
+  test:e2e:stack` stays non-zero on a failed test (R3). When the stack does not come up
+  nothing ran (R3), so the command writes nothing and exits with a non-zero status.
 
 ## References
 
