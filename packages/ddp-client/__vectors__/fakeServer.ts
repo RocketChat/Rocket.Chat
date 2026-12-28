@@ -81,6 +81,7 @@ export class FakeServer {
 			case 'fetchMyKeys':
 				return this.users[caller];
 			case 'setUserPublicAndPrivateKeys':
+				if (!params.force && this.users[caller].public_key) throw new Error('error-keys-already-set');
 				Object.assign(this.users[caller], { public_key: params.public_key, private_key: params.private_key });
 				if (!subscription.E2EKey) this.wait(caller);
 				return {};
@@ -128,8 +129,13 @@ export class FakeServer {
 	}
 }
 
-export const createDevice = ({ createE2EE, E2EMemoryRecords }: SessionEntry, server: FakeServer, userId: string) => {
-	const stored = new Map<E2EStorageKey, string>();
+/** `stored` is what the device keeps between sessions. Two tabs, or a tab and its reload, share it. */
+export const createDevice = (
+	{ createE2EE, E2EMemoryRecords }: SessionEntry,
+	server: FakeServer,
+	userId: string,
+	stored = new Map<E2EStorageKey, string>(),
+) => {
 	const records = new E2EMemoryRecords();
 	const uidListeners: ((uid?: string) => void)[] = [];
 

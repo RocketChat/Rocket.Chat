@@ -9,8 +9,8 @@ import type { E2ESession } from './session';
 
 describe('createE2EE', () => {
 	const sessions: { stopClient(): Promise<void> }[] = [];
-	const start = (server: FakeServer, userId: string) => {
-		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId);
+	const start = (server: FakeServer, userId: string, stored?: ReturnType<typeof createDevice>['stored']) => {
+		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId, stored);
 		sessions.push(device.e2ee);
 		return device;
 	};
@@ -209,6 +209,76 @@ describe('createE2EE', () => {
 
 		await (e2ee as E2ESession).onSubscriptionChanged({ ...subscription, E2EKey: undefined, E2ESuggestedKey: 'another key' });
 		expect(importSuggestedKey).toHaveBeenCalledTimes(1);
+	});
+
+	/** Starts a session with what the device stored, as a reload does, and gives its room time to get ready. */
+	const reload = async (server: FakeServer, { e2ee, stored }: ReturnType<typeof createDevice>) => {
+		e2ee.closeClient();
+		const reloaded = start(server, 'alice', stored);
+		await reloaded.e2ee.startClient('alice');
+		await until(async () => (await reloaded.e2ee.getInstanceByRoomId('room'))?.isReady(), 1_000).catch(() => undefined);
+		return reloaded.e2ee;
+	};
+
+	it('keeps a private key that is not the pair of the public key on the server, since only it opens the room key', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const alice = start(server, 'alice');
+		await alice.e2ee.startClient('alice');
+		const room = await roomReady(alice.e2ee);
+		await until(() => alice.records.getSubscription('room')?.E2EKey);
+		const message = asReceived(await room.encryptMessage(messageFrom('alice', 'hello')));
+
+		// What the server has when another device created its keys at the same time.
+		const otherServer = new FakeServer();
+		otherServer.addMember('alice');
+		await start(otherServer, 'alice').e2ee.startClient('alice');
+		Object.assign(server.users.alice, otherServer.users.alice);
+
+		const reloaded = await reload(server, alice);
+
+		await expect(reloaded.decryptMessage(message)).resolves.toMatchObject({ msg: 'hello', e2e: 'done' });
+	});
+
+	// This problem is older than #44802. Whoever fixes it removes the `failing` mark.
+	it.failing('leaves the same key pair on the device and on the server when two tabs create the first keys', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const tab1 = start(server, 'alice');
+
+		// Tab 2 learns that the user has no keys, and goes on only after tab 1 has stored its own.
+		const rest = server.restFor('alice');
+		const answer = Promise.withResolvers<void>();
+		const get = jest.fn(rest.get).mockImplementationOnce(async (path, params) => {
+			const keys = { ...((await rest.get(path, params)) as object) };
+			await answer.promise;
+			return keys;
+		});
+		jest.spyOn(server, 'restFor').mockReturnValueOnce({ ...rest, get });
+		const tab2 = start(server, 'alice', tab1.stored);
+		const startOfTab2 = tab2.e2ee.startClient('alice').catch(() => undefined);
+		await tab1.e2ee.startClient('alice');
+		answer.resolve();
+		await startOfTab2;
+
+		expect(tab1.stored.get('publicKey')).toBe(server.users.alice.public_key);
+	});
+
+	// This problem is older than #44802. Whoever fixes it removes the `failing` mark.
+	it.failing('lets the creator of a room use it after a reload when the first room key did not reach the server', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const alice = start(server, 'alice');
+		server.failNext('updateGroupKey');
+		await alice.e2ee.startClient('alice');
+		await until(async () => {
+			const room = (await alice.e2ee.getInstanceByRoomId('room')) as unknown as E2ERoom;
+			return room.getState() === 'ERROR' || room.isReady();
+		});
+
+		const reloaded = await reload(server, alice);
+
+		expect((await reloaded.getInstanceByRoomId('room'))?.isReady()).toBe(true);
 	});
 
 	it('removes the keys from the device when the account logs out', async () => {
