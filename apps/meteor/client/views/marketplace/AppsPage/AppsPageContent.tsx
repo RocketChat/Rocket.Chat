@@ -28,7 +28,6 @@ const AppsPageContent = () => {
 	const reload = useAppsReload();
 	const [text, setText] = useState('');
 	const debouncedText = useDebouncedValue(text, 500);
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
 
 	const router = useRouter();
 
@@ -108,16 +107,22 @@ const AppsPageContent = () => {
 	};
 
 	const [categories, selectedCategories, categoryTagList, onSelected] = useCategories();
-	const { isPending, isError, error, data } = useFilteredApps({
+	const filters = {
 		text: debouncedText,
-		current,
-		itemsPerPage,
 		categories: useMemo(() => selectedCategories.map(({ label }) => label), [selectedCategories]),
 		purchaseType: useMemo(findPurchaseType, [freePaidFilterStructure]),
 		sortingMethod: useMemo(findSort, [sortFilterStructure]),
 		status: useMemo(findStatus, [statusFilterStructure]),
 		context,
-	});
+	};
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({ resetKey: [filters] });
+	const { isPending, isError, error, data } = useFilteredApps({ ...filters, current, itemsPerPage });
 
 	const isFiltered =
 		Boolean(text.length) ||
