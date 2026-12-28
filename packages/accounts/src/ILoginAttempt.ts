@@ -2,11 +2,11 @@ import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { Ajv } from 'ajv';
 
-type LoginPassword = string | { digest: string; algorithm: 'sha-256' };
+export type LoginPassword = string | { digest: string; algorithm: 'sha-256' };
 
-type LoginUser = { id: string } | { username: string } | { email: string };
+export type LoginUser = { id: string } | { username: string } | { email: string };
 
-type PasswordLoginOptions = { user: LoginUser; password: LoginPassword; code?: string };
+export type PasswordLoginOptions = { user: LoginUser; password: LoginPassword; code?: string };
 
 type ResumeLoginOptions = { resume: string };
 

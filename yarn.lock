@@ -10057,6 +10057,7 @@ __metadata:
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/random": "workspace:^"
     "@rocket.chat/sha256": "workspace:^"
+    "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/bcrypt": "npm:^6.0.0"
     "@types/chai": "npm:~4.3.20"
@@ -10070,6 +10071,7 @@ __metadata:
     sinon: "npm:^19.0.5"
     tsx: "npm:~4.22.5"
     typescript: "npm:~7.0.2"
+    zod: "npm:~4.6.7"
   languageName: unknown
   linkType: soft
 

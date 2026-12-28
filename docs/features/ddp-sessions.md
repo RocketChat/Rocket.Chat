@@ -39,9 +39,9 @@ error.
 
 ## Logging in
 
-`login` and `logout` call Meteor's own `login` and `logout` methods for the session. Everything that hangs off
-Meteor's accounts keeps working: the `Accounts` login hooks and validators, two-factor checks, login restrictions,
-the SAU monitor and device management. After a login the session is sent its own user document, as Meteor's default
+`login` and `logout` run the login and logout of `@rocket.chat/accounts` for the session. Everything that hangs off
+them runs: the login hooks and validators, two-factor checks, login restrictions, the SAU monitor and device
+management. After a login the session is sent its own user document, as Meteor's default
 publication did. A logout closes the socket once the result is sent, so the client reconnects with its default
 subscriptions.
 
@@ -51,7 +51,8 @@ client address and request headers.
 ## Who follows a session
 
 `server/lib/realtime/sessions.ts` holds the process's sessions (`sessions`) and their lifecycle events (`lifecycle`:
-connected, logged in, activity, logged out, disconnected). Their consumers:
+connected, logged in, activity, logged out, disconnected). It also holds the login token of each connection, REST calls
+included (`connectionTokens`), and closes a connection once its token is removed. Their consumers:
 
 - **Presence (EE):** a logged-in session is a presence connection of this instance, refreshed on activity and removed
   on logout or disconnection. The instance's connection count follows the sessions.

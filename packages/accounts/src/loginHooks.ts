@@ -11,7 +11,7 @@ type AttemptCallback = (attempt: ILoginAttempt) => unknown;
 
 type LogoutCallback = (info: { user?: IUser; connection: IMethodConnection }) => unknown;
 
-type ErrorHandler = (message: string, error: unknown) => void;
+export type ErrorHandler = (message: string, error: unknown) => void;
 
 const validators: AttemptCallback[] = [];
 const loginCallbacks: AttemptCallback[] = [];
