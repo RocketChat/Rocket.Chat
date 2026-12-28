@@ -78,7 +78,6 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	}
 
 	if (await processMessageUploads(chat, message)) {
-		chat.composer?.clear();
 		return;
 	}
 
