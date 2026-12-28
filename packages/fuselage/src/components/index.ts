@@ -19,6 +19,7 @@ export * from './Chip';
 export * from './CodeSnippet';
 export * from './Contextualbar';
 export * from './Divider';
+export * from './Drawer';
 export * from './Dropdown';
 export * from './EmailInput';
 export * from './Field';

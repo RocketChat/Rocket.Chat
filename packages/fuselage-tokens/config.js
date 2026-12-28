@@ -16,6 +16,7 @@ const categories = [
 	'spacing',
 	'size',
 	'zIndex',
+	'motion',
 ];
 
 const filterByCategory = (root) => (token) => token.attributes.category === root;

@@ -7,10 +7,12 @@ import SidebarTogglerBadge from './SidebarTogglerBadge';
 export type SideBarTogglerButtonProps = {
 	pressed?: boolean;
 	badge?: ReactNode;
+	/** The id of the region the button opens and closes. */
+	controls?: string;
 	onClick: () => void;
 };
 
-const SideBarTogglerButton = ({ pressed, badge, onClick }: SideBarTogglerButtonProps) => {
+const SideBarTogglerButton = ({ pressed, badge, controls, onClick }: SideBarTogglerButtonProps) => {
 	const { t } = useTranslation();
 
 	return (
@@ -19,6 +21,7 @@ const SideBarTogglerButton = ({ pressed, badge, onClick }: SideBarTogglerButtonP
 				title={!pressed ? t('Open_sidebar') : t('Close_sidebar')}
 				icon='burger-menu'
 				pressed={pressed}
+				aria-controls={controls}
 				size='small'
 				onClick={onClick}
 			/>
