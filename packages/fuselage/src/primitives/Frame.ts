@@ -42,7 +42,7 @@ export type FrameProps<TVariants, TKind extends FrameKind> = {
 	icon: Omit<ViewProps<TVariants>, keyof IconContract | 'ref' | 'render'> &
 		Pick<TextStyle, 'color'> &
 		IconContract & { title?: string; ref?: Ref<Handle>; children?: never };
-	image: Omit<ViewProps<TVariants>, 'role'> & { src?: string; alt?: string; role?: AriaRole; children?: never };
+	image: Omit<ViewProps<TVariants>, 'role' | 'ref'> & { src?: string; alt?: string; role?: AriaRole; ref?: Ref<Handle>; children?: never };
 	textField: Omit<TextProps<TVariants>, keyof TextFieldProps> & PlaceholderStyle & TextFieldProps & { children?: never };
 }[TKind];
 
