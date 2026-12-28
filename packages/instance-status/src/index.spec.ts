@@ -41,6 +41,7 @@ describe('InstanceStatus expiration index', () => {
 				dropIndex: dropIndexMock,
 				createIndex: createIndexMock,
 				upsertInstance: jest.fn(),
+				setDocumentHeartbeat: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
 			});
 
 			({ InstanceStatus } = await import('./index.js'));
@@ -121,6 +122,21 @@ describe('InstanceStatus expiration index', () => {
 		await flushPromises();
 
 		expect(mockLoggerError).toHaveBeenCalledWith(expect.objectContaining({ err: error }));
+	});
+
+	it('should retry a failed index creation on the next heartbeat and stop after success', async () => {
+		createIndexMock.mockRejectedValueOnce(new Error('temporary failure'));
+		await InstanceStatus.registerInstance('test', {});
+		await flushPromises();
+
+		const [heartbeat] = jest.mocked(setInterval).mock.calls[0];
+		await heartbeat();
+		await flushPromises();
+		expect(createIndexMock).toHaveBeenCalledTimes(2);
+
+		await heartbeat();
+		await flushPromises();
+		expect(indexesMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('should check the index only once', async () => {

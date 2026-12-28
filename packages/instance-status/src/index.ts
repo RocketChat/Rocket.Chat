@@ -32,11 +32,17 @@ function stop() {
 	pingInterval = null;
 }
 
-let createIndexes = async () => {
-	createIndexes = async () => {
-		// noop
-	};
+let indexSetup: Promise<void> | undefined;
 
+function ensureIndexes() {
+	indexSetup ??= createIndexes().catch((err) => {
+		// Retry on the next heartbeat without starting overlapping index checks.
+		indexSetup = undefined;
+		logger.error({ msg: 'Error creating the instance status expiration index', err });
+	});
+}
+
+async function createIndexes() {
 	const indexes = await InstanceStatusModel.indexes().catch(() => []);
 	const expirationIndex = indexes.find(({ key }) => key?._updatedAt === 1 && Object.keys(key).length === 1);
 
@@ -50,10 +56,10 @@ let createIndexes = async () => {
 	}
 
 	await InstanceStatusModel.createIndex({ _updatedAt: 1 }, { expireAfterSeconds: indexExpire });
-};
+}
 
 async function registerInstance(name: string, extraInformation: Partial<IInstanceStatus['extraInformation']>): Promise<unknown> {
-	void createIndexes().catch((err) => logger.error({ msg: 'Error creating the instance status expiration index', err }));
+	ensureIndexes();
 
 	currentInstance.name = name;
 	currentInstance.extraInformation = extraInformation;
@@ -88,6 +94,7 @@ async function updateConnections(connections: number) {
 
 async function ping() {
 	const result = await InstanceStatusModel.setDocumentHeartbeat(ID);
+	ensureIndexes();
 
 	if (result.modifiedCount === 0) {
 		await registerInstance(currentInstance.name, currentInstance.extraInformation);
