@@ -1,3 +1,4 @@
+import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import {
 	Button,
 	ButtonGroup,
@@ -32,10 +33,7 @@ const PASSPHRASE_POLICY = Object.freeze({
 	forbidRepeatingCharacters: false,
 });
 
-const useKeysExist = () => {
-	const state = useE2EEState();
-	return state === 'READY' || state === 'SAVE_PASSWORD';
-};
+const useKeysExist = () => isE2EEReady(useE2EEState());
 
 const useValidatePassphrase = (passphrase: string) => {
 	const validate = usePasswordPolicy(PASSPHRASE_POLICY);

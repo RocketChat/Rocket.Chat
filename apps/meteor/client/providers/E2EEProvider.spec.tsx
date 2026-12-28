@@ -14,10 +14,10 @@ const mockState = { user: 'LOADING_KEYS', room: 'WAITING_KEYS' };
 const mockRoom = {
 	getState: () => mockState.room,
 	onStateChange: (callback: () => void) => mockEvents.on('room', callback),
-	shouldConvertReceivedMessages: jest.fn(() => true),
 	resetRoomKey: jest.fn(),
 	decrypt: jest.fn(),
 };
+const mockCanDecrypt = jest.fn();
 const mockDecryptFileContent = jest.fn();
 const mockPasswordPrompts = { openEnterPasswordModal: jest.fn(), openSavePasswordModal: jest.fn() };
 
@@ -26,6 +26,7 @@ jest.mock('../lib/e2ee', () => ({
 		getState: () => mockState.user,
 		on: (event: string, callback: () => void) => (event === 'E2E_STATE_CHANGED' ? mockEvents.on('user', callback) : () => undefined),
 		getInstanceByRoomId: async (rid: string) => (rid === 'encrypted' ? mockRoom : null),
+		canDecrypt: (rid: string) => mockCanDecrypt(rid),
 		decryptFileContent: (file: unknown) => mockDecryptFileContent(file),
 	},
 	e2ePasswordPrompts: {
@@ -48,7 +49,7 @@ const file = {
 describe('E2EEProvider', () => {
 	beforeEach(() => {
 		Object.assign(mockState, { user: 'LOADING_KEYS', room: 'WAITING_KEYS' });
-		mockRoom.shouldConvertReceivedMessages.mockReturnValue(true);
+		mockCanDecrypt.mockReset().mockResolvedValue(true);
 		mockDecryptFileContent.mockReset();
 	});
 
@@ -146,7 +147,7 @@ describe('E2EEProvider', () => {
 	});
 
 	it('leaves a file as it came while the key of its room is missing', async () => {
-		mockRoom.shouldConvertReceivedMessages.mockReturnValue(false);
+		mockCanDecrypt.mockResolvedValue(false);
 
 		expect(await renderE2EE().decryptFile(file)).toBe(file);
 		expect(mockDecryptFileContent).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import { isRoomFederated } from '@rocket.chat/core-typings';
+import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import { useSetting, usePermission, useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -17,10 +18,9 @@ export const useE2EERoomAction = () => {
 	const enabled = useSetting('E2E_Enable', false);
 	const room = useRoom();
 	const subscription = useRoomSubscription();
-	const e2eeState = useE2EEState();
+	const ready = isE2EEReady(useE2EEState());
 	const e2eeRoomState = useE2EERoomState(room._id);
-	const isE2EEReady = e2eeState === 'READY' || e2eeState === 'SAVE_PASSWORD';
-	const readyToEncrypt = isE2EEReady || room.encrypted;
+	const readyToEncrypt = ready || room.encrypted;
 	const permittedToToggleEncryption = usePermission('toggle-room-e2e-encryption', room._id);
 	const permittedToEditRoom = usePermission('edit-room', room._id);
 	const permitted = (room.t === 'd' || (permittedToEditRoom && permittedToToggleEncryption)) && readyToEncrypt;
@@ -44,7 +44,7 @@ export const useE2EERoomAction = () => {
 
 	const toggleE2E = useEndpoint('POST', '/v1/rooms.saveRoomSettings');
 
-	const canResetRoomKey = enabled && isE2EEReady && (room.t === 'd' || permittedToToggleEncryption) && isE2EERoomNotReady();
+	const canResetRoomKey = enabled && ready && (room.t === 'd' || permittedToToggleEncryption) && isE2EERoomNotReady();
 
 	const handleToogleE2E = async () => {
 		const { success } = await toggleE2E({ rid: room._id, encrypted: !room.encrypted });

@@ -32,12 +32,7 @@ const toRoom = (e2eRoom: E2ERoom): E2EERoom => {
 };
 
 const decryptFile = async (file: IUploadWithUser): Promise<IUploadWithUser> => {
-	if (!file.rid || !file.content) {
-		return file;
-	}
-
-	const e2eRoom = await e2e.getInstanceByRoomId(file.rid);
-	if (!e2eRoom?.shouldConvertReceivedMessages()) {
+	if (!file.rid || !file.content || !(await e2e.canDecrypt(file.rid))) {
 		return file;
 	}
 

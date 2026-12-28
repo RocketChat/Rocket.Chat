@@ -1,4 +1,5 @@
 import type {
+	AtLeast,
 	EncryptedMessageContent,
 	IE2EEMessage,
 	IE2EEPinnedMessage,
@@ -14,8 +15,9 @@ import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from
 import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
 import { createSilentLogger, type E2ELogger } from './logger';
+import { getE2EMentions } from './mentions';
 import { E2ERoom } from './room';
-import type { E2EEState } from './states';
+import { isE2EEReady, type E2EEState } from './states';
 
 /** Whether both stringified JWKs are of the same RSA pair. The private key alone tells its public one, by the modulus `n`. */
 const isKeyPair = (privateKey: string, publicKey: string): boolean => {
@@ -46,6 +48,9 @@ type E2ESessionEvents = Record<E2EEState, void> & {
 };
 
 const ROOM_KEY_EXCHANGE_SIZE = 10;
+
+// The guard of `core-typings` would bring the whole package to the clients that load this one.
+const isPinnedMessage = (message: IMessage): message is IE2EEPinnedMessage => message.t === 'message_pinned_e2e';
 
 const hasEncryptedContent = (file: IUploadWithUser): file is IUploadWithUser & EncryptedMessageContent =>
 	typeof file.content?.ciphertext === 'string' &&
@@ -128,8 +133,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	}
 
 	isReady(): boolean {
-		// Save_Password state is also a ready state for E2EE
-		return this.state === 'READY' || this.state === 'SAVE_PASSWORD';
+		return isE2EEReady(this.state);
 	}
 
 	async onE2EEReady() {
@@ -381,6 +385,54 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			throw new Error('The end-to-end encryption session ended');
 		}
 		return e2eRoom;
+	}
+
+	async canDecrypt(rid: IRoom['_id']): Promise<boolean> {
+		return (await this.getInstanceByRoomId(rid))?.shouldConvertReceivedMessages() ?? false;
+	}
+
+	/** The message as it reads once decrypted, or as it came when there is no key to decrypt it with. */
+	async decryptReceivedMessage(message: IMessage): Promise<IMessage> {
+		if (!(await this.canDecrypt(message.rid))) {
+			return message;
+		}
+
+		return isPinnedMessage(message) ? this.decryptPinnedMessage(message) : this.decryptMessage(message);
+	}
+
+	/**
+	 * Leaves the message as it came when its room is not encrypted, has no key yet, or the message is a command. Rejects when
+	 * it cannot tell whether the room is encrypted. With `mentionPattern`, the mentions go readable for the server to notify.
+	 */
+	async encryptMessageToSend<T extends AtLeast<IMessage, '_id' | 'rid' | 'msg'>>(
+		message: T,
+		{ mentionPattern }: { mentionPattern?: string } = {},
+	): Promise<T | IE2EEMessage> {
+		const e2eRoom = await this.getInstanceToSend(message.rid);
+		if (!e2eRoom) {
+			return message;
+		}
+
+		const room = this.dependencies.records.getRoom(message.rid);
+		if (!room) {
+			throw new Error('The room of the message is gone');
+		}
+
+		if (room.encrypted) {
+			e2eRoom.resume();
+		} else {
+			e2eRoom.pause();
+		}
+
+		if (!(await e2eRoom.shouldConvertSentMessages(message))) {
+			return message;
+		}
+
+		if (mentionPattern !== undefined) {
+			message.e2eMentions = getE2EMentions(message.msg, mentionPattern);
+		}
+
+		return e2eRoom.encryptMessage(message);
 	}
 
 	removeInstanceByRoomId(rid: IRoom['_id']): void {

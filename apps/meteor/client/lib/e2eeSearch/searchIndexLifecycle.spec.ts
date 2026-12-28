@@ -1,5 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { Rsa } from '@rocket.chat/ddp-client/e2ee';
+import { Rsa, type E2EEState } from '@rocket.chat/ddp-client/e2ee';
 import { Emitter } from '@rocket.chat/emitter';
 
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
@@ -43,8 +43,8 @@ const setup = async (
 	const wipe = jest.spyOn(backend, 'wipe');
 	const removeRoom = jest.spyOn(backend, 'removeRoom');
 
-	const emitter = new Emitter<{ E2E_STATE_CHANGED: { prevState: string; nextState: string } }>();
-	const setState = (nextState: string) => emitter.emit('E2E_STATE_CHANGED', { prevState: '', nextState });
+	const emitter = new Emitter<{ E2E_STATE_CHANGED: { prevState: E2EEState; nextState: E2EEState } }>();
+	const setState = (nextState: E2EEState) => emitter.emit('E2E_STATE_CHANGED', { prevState: 'NOT_STARTED', nextState });
 
 	const session = createSearchIndexSession(
 		{
