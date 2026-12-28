@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IBannerService } from '@rocket.chat/core-services';
 import type { BannerPlatform, IBanner, IBannerDismiss, Optional, IUser } from '@rocket.chat/core-typings';
-import { Banners, BannersDismiss, Users } from '@rocket.chat/models';
+import { Banners, BannersDismiss, getMongoClient, Users } from '@rocket.chat/models';
 
 import { notifyOnUserChange } from '../../lib/notifyListener';
 
@@ -171,18 +171,21 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 	}
 
 	async removeExpired(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<void> {
-		const bannerIds = await Banners.findByCreatorExpiredBefore(createdBy, date, { projection: { _id: 1 } })
-			.map(({ _id }) => _id)
-			.toArray();
+		await getMongoClient().withSession((session) =>
+			session.withTransaction(async () => {
+				const bannerIds = await Banners.findByCreatorExpiredBefore(createdBy, date, { projection: { _id: 1 }, session })
+					.map(({ _id }) => _id)
+					.toArray();
 
-		if (!bannerIds.length) {
-			return;
-		}
+				if (!bannerIds.length) {
+					return;
+				}
 
-		// dismissals first, so a failure in between never leaves dismissals of a deleted banner behind; the banners
-		// are deleted by the condition that selected them, so one renewed in the meantime is kept
-		await BannersDismiss.removeByBannerIds(bannerIds);
-		await Banners.removeByCreatorExpiredBefore(createdBy, date);
+				// A concurrent renewal must roll back the dismissal deletion along with the banner deletion.
+				await BannersDismiss.removeByBannerIds(bannerIds, { session });
+				await Banners.removeByCreatorExpiredBefore(createdBy, date, { session });
+			}),
+		);
 	}
 
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {

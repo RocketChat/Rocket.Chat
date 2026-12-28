@@ -4,7 +4,7 @@ import { api } from '@rocket.chat/core-services';
 import { BannerPlatform } from '@rocket.chat/core-typings';
 import type { IBanner, IBannerDismiss } from '@rocket.chat/core-typings';
 import { BaseRaw } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { FindCursor, FindOptions } from 'mongodb';
 import sinon from 'sinon';
@@ -359,7 +359,16 @@ describe('Banners service', () => {
 	});
 
 	describe('removeExpired', () => {
-		it('should delete the expired banners and their dismissals, dismissals first', async () => {
+		const withTransaction = sinon.fake(async (callback: () => Promise<void>) => callback());
+		const session = { withTransaction };
+
+		before(() => {
+			mockDatabase({
+				client: { withSession: async (callback: (transactionSession: typeof session) => Promise<void>) => callback(session) },
+			});
+		});
+
+		it('should select and delete the expired banners and their dismissals in the same transaction', async () => {
 			const date = new Date();
 			const findExpired = sinon.replace(
 				bannersModel,
@@ -371,10 +380,10 @@ describe('Banners service', () => {
 
 			await new BannerService().removeExpired('cloud', date);
 
-			expect(findExpired.calledOnceWith('cloud', date)).to.be.true;
-			expect(removeDismissals.calledOnceWith(['expired-1', 'expired-2'])).to.be.true;
-			// by the condition, not the IDs, so a banner renewed since it was selected is kept
-			expect(removeBanners.calledOnceWith('cloud', date)).to.be.true;
+			expect(withTransaction.calledOnce).to.be.true;
+			expect(findExpired.calledOnceWith('cloud', date, { projection: { _id: 1 }, session })).to.be.true;
+			expect(removeDismissals.calledOnceWith(['expired-1', 'expired-2'], { session })).to.be.true;
+			expect(removeBanners.calledOnceWith('cloud', date, { session })).to.be.true;
 			expect(removeDismissals.calledBefore(removeBanners)).to.be.true;
 		});
 
@@ -387,6 +396,14 @@ describe('Banners service', () => {
 
 			expect(removeDismissals.callCount).to.be.equal(0);
 			expect(removeBanners.callCount).to.be.equal(0);
+		});
+
+		it('should let a failed banner deletion abort the transaction', async () => {
+			sinon.replace(bannersModel, 'findByCreatorExpiredBefore', sinon.fake.returns(findCursorFactory([{ _id: 'expired-1' }])));
+			sinon.replace(bannerDismissModel, 'removeByBannerIds', sinon.fake.resolves({ deletedCount: 1 }));
+			sinon.replace(bannersModel, 'removeByCreatorExpiredBefore', sinon.fake.rejects(new Error('banner deletion failed')));
+
+			await expect(new BannerService().removeExpired('cloud', new Date())).to.be.rejectedWith('banner deletion failed');
 		});
 	});
 });

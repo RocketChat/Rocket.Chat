@@ -1,6 +1,6 @@
 import type { IBannerDismiss, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { IBannersDismissModel } from '@rocket.chat/model-typings';
-import type { Collection, FindCursor, Db, IndexDescription, Document, FindOptions, DeleteResult } from 'mongodb';
+import type { Collection, FindCursor, Db, IndexDescription, Document, FindOptions, DeleteOptions, DeleteResult } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -35,7 +35,7 @@ export class BannersDismissRaw extends BaseRaw<IBannerDismiss> implements IBanne
 		return this.find<P>(query, options);
 	}
 
-	removeByBannerIds(bannerIds: IBannerDismiss['bannerId'][]): Promise<DeleteResult> {
-		return this.deleteMany({ bannerId: { $in: bannerIds } });
+	removeByBannerIds(bannerIds: IBannerDismiss['bannerId'][], options?: DeleteOptions): Promise<DeleteResult> {
+		return this.deleteMany({ bannerId: { $in: bannerIds } }, options);
 	}
 }
