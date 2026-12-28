@@ -4,7 +4,7 @@ import { getLoginExpirationInMs } from '@rocket.chat/tools';
 
 import type { LoginHandler } from './handlers.js';
 import { hashLoginToken } from './loginTokens.js';
-import { isResumeToken } from './schemas.js';
+import { isToken } from './schemas.js';
 
 // Tokens stored by old Meteor versions are unhashed, and some stamp `when` as a number
 type ResumeToken = { hashedToken?: string; token?: string; when: Date | number };
@@ -17,7 +17,7 @@ export const resumeLoginHandler: LoginHandler = async (options, { loginExpiratio
 		return undefined;
 	}
 	const resume: unknown = options.resume;
-	isResumeToken(resume);
+	isToken(resume);
 
 	const hashedToken = hashLoginToken(resume);
 	const user =

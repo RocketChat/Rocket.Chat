@@ -4,8 +4,16 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
-const loginMethod = sandbox.stub();
-const logoutMethod = sandbox.stub();
+const accountMethods = {
+	loginMethod: sandbox.stub(),
+	logoutMethod: sandbox.stub(),
+	resetPasswordMethod: sandbox.stub(),
+	verifyEmailMethod: sandbox.stub(),
+	createUserMethod: sandbox.stub(),
+	changePasswordMethod: sandbox.stub(),
+	forgotPasswordMethod: sandbox.stub(),
+};
+const sendResetPasswordEmail = sandbox.stub();
 const methodHandlers: Record<string, (this: unknown, ...args: unknown[]) => unknown> = {};
 
 describe('account methods', () => {
@@ -19,8 +27,9 @@ describe('account methods', () => {
 
 	before(async () => {
 		const accounts = await import('@rocket.chat/accounts');
-		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod, logoutMethod } });
+		mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { server: { method_handlers: methodHandlers } } } });
+		mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../../settings', {
 			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
@@ -32,19 +41,30 @@ describe('account methods', () => {
 
 	beforeEach(() => {
 		sandbox.reset();
-		methodHandlers.login = sinon.stub();
-		methodHandlers.logout = sinon.stub();
+		for (const name of Object.keys(accountMethods)) {
+			methodHandlers[name.replace(/Method$/, '')] = sinon.stub();
+		}
 	});
 
-	it("replaces Meteor's login and logout with loginMethod and logoutMethod", async () => {
+	it("replaces Meteor's account methods with those of @rocket.chat/accounts", async () => {
 		load();
 		const invocation = { connection: { id: 'connection-id' }, userId: null, setUserId: sinon.stub() };
 
 		await methodHandlers.login.call(invocation, { resume: 'token' });
 		await methodHandlers.logout.call(invocation);
+		await methodHandlers.resetPassword.call(invocation, 'token', 'password');
+		await methodHandlers.verifyEmail.call(invocation, 'token');
+		await methodHandlers.createUser.call(invocation, { username: 'john' });
+		await methodHandlers.changePassword.call(invocation, 'old', 'new');
+		await methodHandlers.forgotPassword.call(invocation, { email: 'john@example.com' });
 
-		sinon.assert.calledOnceWithExactly(loginMethod, invocation, { resume: 'token' }, context);
-		sinon.assert.calledOnceWithExactly(logoutMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.loginMethod, invocation, { resume: 'token' }, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.logoutMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.resetPasswordMethod, invocation, ['token', 'password'], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.verifyEmailMethod, invocation, ['token'], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.createUserMethod, invocation, [{ username: 'john' }], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.changePasswordMethod, invocation, 'old', 'new', context);
+		sinon.assert.calledOnceWithExactly(accountMethods.forgotPasswordMethod, { email: 'john@example.com' }, sendResetPasswordEmail);
 	});
 
 	it('refuses to install a method Meteor does not have', async () => {

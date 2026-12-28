@@ -705,6 +705,15 @@ describe('[Login pipeline]', () => {
 			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
 		});
 
+		itOverMeteorDdp('stores a reset token for the matching email when the given one is padded', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			expect(await session.call('forgotPassword', { email: `  ${user.email} ` })).to.not.have.property('error');
+
+			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
+		});
+
 		it('answers nothing for an unknown email over method.callAnon', async () => {
 			const response = await request.post(methodCallAnon('forgotPassword')).send({
 				message: JSON.stringify({

@@ -26,7 +26,7 @@ export type ConnectionTokens = {
 
 export type LoginContext = LoginHandlerContext & { connectionTokens: ConnectionTokens };
 
-type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
+export type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
 
 /**
  * Logs the connection in as the user with the given token, or a new one, and answers with the token and its expiry.
