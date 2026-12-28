@@ -255,6 +255,20 @@ describe('E2EMemoryRecords', () => {
 		expect(records.getSubscription('room')).toMatchObject({ encrypted: false, lastMessage: { msg: 'two' } });
 	});
 
+	it('gives no last message once the room has none', () => {
+		const records = new E2EMemoryRecords();
+		records.setSubscriptions({ rid: 'room' } as E2ESubscription);
+		records.setRooms({ _id: 'room', lastMessage: messageFrom('alice', 'one') } as IRoom);
+		records.updateLastMessage('room', (current) => ({ ...current, msg: 'decrypted' }));
+
+		records.setRooms({ _id: 'room' } as IRoom);
+		const update = jest.fn();
+		records.updateLastMessage('room', update);
+
+		expect(records.getSubscription('room')?.lastMessage).toBeUndefined();
+		expect(update).not.toHaveBeenCalled();
+	});
+
 	it('forgets a room and everything', () => {
 		const records = new E2EMemoryRecords();
 		records.setRooms({ _id: 'a' } as IRoom, { _id: 'b' } as IRoom);
