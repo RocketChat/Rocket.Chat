@@ -64,8 +64,11 @@ export class BannersRaw extends BaseRaw<IBanner> implements IBannersModel {
 		return this.find<T, O>(query, options);
 	}
 
-	disable(bannerId: string): Promise<UpdateResult> {
-		return this.updateOne({ _id: bannerId, active: { $ne: false } }, { $set: { active: false, inactivedAt: new Date() } });
+	disable(bannerId: string, pendingNotificationId: string): Promise<UpdateResult> {
+		return this.updateOne(
+			{ _id: bannerId, active: { $ne: false } },
+			{ $set: { active: false, inactivedAt: new Date(), pendingNotificationId } },
+		);
 	}
 
 	createOrUpdate(banner: IBanner): Promise<UpdateResult> {
@@ -87,8 +90,11 @@ export class BannersRaw extends BaseRaw<IBanner> implements IBannersModel {
 		return this.updateOne({ _id: bannerId }, { $set: { active: true, ...doc } }, { upsert: true });
 	}
 
-	clearPendingNotification(bannerId: string, pendingNotificationId: string): Promise<UpdateResult> {
-		return this.updateOneWithoutTimestamp({ _id: bannerId, pendingNotificationId }, { $set: { pendingNotificationId: null } });
+	clearPendingNotification(bannerId: string, pendingNotificationId: string | undefined): Promise<UpdateResult> {
+		return this.updateOneWithoutTimestamp(
+			{ _id: bannerId, pendingNotificationId: pendingNotificationId ?? { $exists: false } },
+			{ $set: { pendingNotificationId: null } },
+		);
 	}
 
 	findByIds(bannerIds: string[]): FindCursor<IBanner> {

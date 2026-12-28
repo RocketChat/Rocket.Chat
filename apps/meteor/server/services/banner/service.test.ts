@@ -30,11 +30,11 @@ class BannerModel extends BaseRaw<any> {
 		return Promise.resolve({});
 	}
 
-	clearPendingNotification(_bannerId: string, _pendingNotificationId: string): Promise<any> {
+	clearPendingNotification(_bannerId: string, _pendingNotificationId: string | undefined): Promise<any> {
 		return Promise.resolve({});
 	}
 
-	disable(): Promise<any> {
+	disable(_bannerId: string, _pendingNotificationId: string): Promise<any> {
 		return Promise.resolve({});
 	}
 
@@ -286,6 +286,16 @@ describe('Banners service', () => {
 			]);
 		});
 
+		it('should leave a concurrent disable notification pending when create reads the disabled banner', async () => {
+			const { service, findOneById, clearPendingNotification, sendToUsers } = setUp(null);
+			findOneById.onSecondCall().resolves({ ...buildAnnouncement(), active: false, pendingNotificationId: 'disable-notification' });
+
+			await service.create(buildAnnouncement());
+
+			expect(sendToUsers.called).to.be.false;
+			expect(clearPendingNotification.called).to.be.false;
+		});
+
 		it('should retry announcing an unchanged banner when sending its notification failed', async () => {
 			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
 			const err = new Error('notification failed');
@@ -394,24 +404,81 @@ describe('Banners service', () => {
 	});
 
 	describe('disable', () => {
+		const setUp = (stored: { active: boolean; pendingNotificationId?: string | null } | null) => {
+			const disable = sinon.stub(bannersModel, 'disable').callsFake(async (_bannerId, pendingNotificationId) => {
+				if (!stored?.active) {
+					return { modifiedCount: 0 };
+				}
+				stored.active = false;
+				stored.pendingNotificationId = pendingNotificationId;
+				return { modifiedCount: 1 };
+			});
+			sinon.stub(bannersModel, 'findOneById').callsFake(async () => stored && structuredClone(stored));
+			const clearPendingNotification = sinon
+				.stub(bannersModel, 'clearPendingNotification')
+				.callsFake(async (_bannerId, pendingNotificationId) => {
+					if (stored && stored.pendingNotificationId === pendingNotificationId) {
+						stored.pendingNotificationId = null;
+					}
+					return { modifiedCount: 1 };
+				});
+			const broadcast = sinon.stub(api, 'broadcastAndWait').resolves();
+			return { disable, clearPendingNotification, broadcast };
+		};
+
 		it('should announce a banner it disabled', async () => {
-			sinon.replace(bannersModel, 'disable', sinon.fake.resolves({ modifiedCount: 1 }));
-			const broadcast = sinon.replace(api, 'broadcast', sinon.fake.resolves(undefined));
+			const { broadcast, clearPendingNotification } = setUp({ active: true, pendingNotificationId: null });
 
 			const result = await new BannerService().disable('announcement-id');
 
 			expect(result).to.be.true;
 			expect(broadcast.calledOnceWith('banner.disabled', 'announcement-id')).to.be.true;
+			expect(clearPendingNotification.calledOnce).to.be.true;
 		});
 
 		it('should not announce a banner that was already disabled', async () => {
-			sinon.replace(bannersModel, 'disable', sinon.fake.resolves({ modifiedCount: 0 }));
-			const broadcast = sinon.replace(api, 'broadcast', sinon.fake.resolves(undefined));
+			const { broadcast } = setUp({ active: false, pendingNotificationId: null });
 
 			const result = await new BannerService().disable('announcement-id');
 
 			expect(result).to.be.false;
 			expect(broadcast.callCount).to.be.equal(0);
+		});
+
+		it('should retry a failed disable publication and skip further identical disables after success', async () => {
+			const stored = { active: true, pendingNotificationId: null };
+			const { disable, broadcast, clearPendingNotification } = setUp(stored);
+			broadcast.onFirstCall().rejects(new Error('cluster publication failed'));
+			sinon.stub(SystemLogger, 'error');
+
+			const service = new BannerService();
+			expect(await service.disable('announcement-id')).to.be.true;
+			expect(stored.active).to.be.false;
+			expect(stored.pendingNotificationId).to.be.a('string');
+			expect(clearPendingNotification.called).to.be.false;
+			const pendingNotificationId = disable.firstCall.args[1];
+
+			expect(await new BannerService().disable('announcement-id')).to.be.true;
+			expect(await new BannerService().disable('announcement-id')).to.be.false;
+			expect(broadcast.callCount).to.be.equal(2);
+			expect(clearPendingNotification.calledOnceWith('announcement-id', pendingNotificationId)).to.be.true;
+		});
+
+		it('should announce an already-disabled legacy banner once', async () => {
+			const { broadcast, clearPendingNotification } = setUp({ active: false });
+			const service = new BannerService();
+
+			expect(await service.disable('announcement-id')).to.be.true;
+			expect(await service.disable('announcement-id')).to.be.false;
+			expect(broadcast.calledOnce).to.be.true;
+			expect(clearPendingNotification.calledOnceWith('announcement-id', undefined)).to.be.true;
+		});
+
+		it('should not broadcast a disable for an unknown banner', async () => {
+			const { broadcast } = setUp(null);
+
+			expect(await new BannerService().disable('unknown-id')).to.be.false;
+			expect(broadcast.called).to.be.false;
 		});
 	});
 

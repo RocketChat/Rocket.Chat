@@ -14,11 +14,11 @@ export interface IBannersModel extends IBaseModel<IBanner> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
-	disable(bannerId: string): Promise<UpdateResult>;
+	disable(bannerId: string, pendingNotificationId: string): Promise<UpdateResult>;
 
 	createOrUpdate(banner: Optional<IBanner, '_updatedAt'>): Promise<UpdateResult>;
 
-	clearPendingNotification(bannerId: string, pendingNotificationId: string): Promise<UpdateResult>;
+	clearPendingNotification(bannerId: string, pendingNotificationId: string | undefined): Promise<UpdateResult>;
 
 	findByIds(bannerIds: string[]): FindCursor<IBanner>;
 
