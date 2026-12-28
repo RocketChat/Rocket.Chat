@@ -159,4 +159,25 @@ describe('sendMessage', () => {
 		expect(clear).not.toHaveBeenCalled();
 		expect(mockedPost).not.toHaveBeenCalled();
 	});
+
+	it('should run a slash command typed while quoting a message', async () => {
+		const { chat } = createChat();
+		jest.mocked(chat.data.composeMessage).mockResolvedValue(
+			createFakeMessage({ msg: '[ ](http://localhost:3000/channel/general?msg=quoted)\n/me waves' }),
+		);
+		mockedProcessSlashCommand.mockResolvedValue(true);
+
+		await sendMessage(chat, { text: '/me waves', isSlashCommandAllowed: true });
+
+		expect(mockedProcessSlashCommand).toHaveBeenCalledWith(chat, expect.objectContaining({ msg: '/me waves' }));
+		expect(mockedPost).not.toHaveBeenCalled();
+	});
+
+	it('should not run a slash command when commands are not allowed', async () => {
+		const { chat } = createChat();
+
+		await sendMessage(chat, { text: '/me waves' });
+
+		expect(mockedProcessSlashCommand).not.toHaveBeenCalled();
+	});
 });
