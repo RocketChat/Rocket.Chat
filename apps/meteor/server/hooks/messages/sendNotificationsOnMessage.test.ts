@@ -435,9 +435,39 @@ describe('sendNotification', () => {
 		]);
 	});
 
+	it('requires a separate room opt-in for each channel above the limit', async () => {
+		Object.assign(subscription, {
+			desktopNotifications: 'all',
+			desktopPrefOrigin: 'user',
+			mobilePushNotifications: 'all',
+			mobilePrefOrigin: 'subscription',
+			emailNotifications: 'all',
+			emailPrefOrigin: 'user',
+		});
+		shouldNotifyDesktop.returns(true);
+		shouldNotifyMobile.returns(true);
+		shouldNotifyEmail.returns(true);
+
+		await sendNotification({ ...params, disableAllMessageNotifications: true });
+
+		expect(notifyDesktopUser.called).to.equal(false);
+		expect(getEmailData.called).to.equal(false);
+		expect(getPushData.calledOnce).to.equal(true);
+	});
+
+	it('still allows direct mentions with account preferences above the limit', async () => {
+		subscription.desktopPrefOrigin = 'user';
+		shouldNotifyDesktop.returns(true);
+
+		await sendNotification({ ...params, disableAllMessageNotifications: true, mentionIds: ['receiver-id'] });
+
+		expect(notifyDesktopUser.calledOnce).to.equal(true);
+	});
+
 	describe('sendMessageNotifications recipient query', () => {
 		beforeEach(() => {
-			settingsValues.Notifications_Max_Room_Members = 0;
+			settingsValues.Notifications_Max_Room_Members = 100;
+			settingsValues.Push_enable = true;
 			settingsValues.UI_Use_Real_Name = false;
 			settingsValues.Accounts_Default_User_Preferences_desktopNotifications = 'mentions';
 			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'mentions';
@@ -445,7 +475,6 @@ describe('sendNotification', () => {
 			getMsgSender.reset();
 			getMsgSender.resolves(sender);
 			getMentions.reset();
-			getMentions.resolves({ toAll: false, toHere: false, mentionIds: [] });
 			callbacksRun.reset();
 			callbacksRun.callsFake((_name: string, text: string) => text);
 			usersCountRoomMembers.reset();
@@ -454,7 +483,7 @@ describe('sendNotification', () => {
 			findNotificationRecipients.resolves([]);
 		});
 
-		const captureQuery = async (overrides: { toAll?: boolean; toHere?: boolean; mentionIds?: string[]; roomType?: string } = {}) => {
+		const recipients = async (overrides: { toAll?: boolean; toHere?: boolean; mentionIds?: string[]; roomType?: string } = {}) => {
 			getMentions.resolves({
 				toAll: overrides.toAll ?? false,
 				toHere: overrides.toHere ?? false,
@@ -462,99 +491,97 @@ describe('sendNotification', () => {
 			});
 			await sendMessageNotifications(message, { ...room, t: overrides.roomType ?? 'c' });
 			expect(findNotificationRecipients.calledOnce).to.equal(true);
-			return findNotificationRecipients.firstCall.args[0];
+			return createPredicateFromFilter(findNotificationRecipients.firstCall.args[0]);
 		};
 
-		it('should select subscribers with mobilePushNotifications enabled when desktop and email are set to nothing', async () => {
-			const query = await captureQuery();
-			const matches = createPredicateFromFilter(query);
+		const mobileOnly = { rid: 'room-id', u: { _id: 'receiver-id' }, desktopNotifications: 'nothing', emailNotifications: 'nothing' };
+		const muted = { ...mobileOnly, mobilePushNotifications: 'nothing' };
 
-			expect(
-				matches({
-					rid: 'room-id',
-					u: { _id: 'receiver-id' },
-					desktopNotifications: 'nothing',
-					mobilePushNotifications: 'all',
-					emailNotifications: 'nothing',
-				}),
-			).to.equal(true);
-		});
-
-		it('should select subscribers using the workspace pushNotifications default when mobilePushNotifications is unset', async () => {
+		it('skips mobile-only recipients when push is disabled', async () => {
+			settingsValues.Push_enable = false;
 			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'all';
-			const query = await captureQuery();
-			const matches = createPredicateFromFilter(query);
+			const matches = await recipients();
 
-			expect(
-				matches({
-					rid: 'room-id',
-					u: { _id: 'receiver-id' },
-					desktopNotifications: 'nothing',
-					emailNotifications: 'nothing',
-				}),
-			).to.equal(true);
+			expect(matches({ ...muted, mobilePushNotifications: 'all' })).to.equal(false);
+			expect(matches(mobileOnly)).to.equal(false);
+			expect(matches({ ...muted, desktopNotifications: 'all' })).to.equal(true);
 		});
 
-		it('should select mobile-only mentions subscribers on direct mentions and @all, while excluding muted subscribers', async () => {
-			const directQuery = await captureQuery({ mentionIds: ['receiver-id'] });
-			const matchesDirect = createPredicateFromFilter(directQuery);
-			const mobileMentionsSub = {
-				rid: 'room-id',
-				u: { _id: 'receiver-id' },
-				desktopNotifications: 'nothing',
-				mobilePushNotifications: 'mentions',
-				emailNotifications: 'nothing',
-			};
-			const mutedSub = {
-				rid: 'room-id',
-				u: { _id: 'muted-id' },
-				desktopNotifications: 'nothing',
-				mobilePushNotifications: 'nothing',
-				emailNotifications: 'nothing',
-			};
+		it('only expands direct mentions above the limit, even alongside @all', async () => {
+			usersCountRoomMembers.resolves(101);
+			const matches = await recipients({ toAll: true, mentionIds: ['receiver-id'] });
 
-			expect(matchesDirect(mobileMentionsSub)).to.equal(true);
-			expect(matchesDirect(mutedSub)).to.equal(false);
-
-			findNotificationRecipients.resetHistory();
-			const allQuery = await captureQuery({ toAll: true });
-			const matchesAll = createPredicateFromFilter(allQuery);
-
-			expect(matchesAll(mobileMentionsSub)).to.equal(true);
-			expect(matchesAll(mutedSub)).to.equal(false);
+			for (const field of ['mobilePushNotifications', 'desktopNotifications', 'emailNotifications'] as const) {
+				const sub = { ...muted, [field]: 'mentions' };
+				expect(matches(sub), field).to.equal(true);
+				expect(matches({ ...sub, u: { _id: 'other-id' } }), field).to.equal(false);
+				const inherited: Partial<typeof muted> = { ...sub };
+				delete inherited[field];
+				expect(matches(inherited), field).to.equal(true);
+				expect(matches({ ...inherited, u: { _id: 'other-id' } }), field).to.equal(false);
+			}
+			expect(matches(muted)).to.equal(false);
+			expect(matches({ ...muted, mobilePushNotifications: 'all', mobilePrefOrigin: 'user' })).to.equal(true);
 		});
 
-		it('should select desktop mentions on @here without over-fetching mobile-only mentions or muted subscribers', async () => {
-			const hereQuery = await captureQuery({ toHere: true });
-			const matchesHere = createPredicateFromFilter(hereQuery);
+		it('keeps @all limited to room opt-ins above the limit', async () => {
+			usersCountRoomMembers.resolves(101);
+			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'all';
+			const matches = await recipients({ toAll: true });
 
-			expect(
-				matchesHere({
-					rid: 'room-id',
-					u: { _id: 'desktop-user' },
-					desktopNotifications: 'mentions',
-					mobilePushNotifications: 'nothing',
-					emailNotifications: 'nothing',
-				}),
-			).to.equal(true);
-			expect(
-				matchesHere({
-					rid: 'room-id',
-					u: { _id: 'mobile-user' },
-					desktopNotifications: 'nothing',
-					mobilePushNotifications: 'mentions',
-					emailNotifications: 'nothing',
-				}),
-			).to.equal(false);
-			expect(
-				matchesHere({
-					rid: 'room-id',
-					u: { _id: 'muted-user' },
-					desktopNotifications: 'nothing',
-					mobilePushNotifications: 'nothing',
-					emailNotifications: 'nothing',
-				}),
-			).to.equal(false);
+			expect(matches({ ...muted, mobilePushNotifications: 'mentions' })).to.equal(false);
+			expect(matches({ rid: 'room-id', u: muted.u })).to.equal(false);
+			expect(matches({ ...muted, mobilePushNotifications: 'all', mobilePrefOrigin: 'user' })).to.equal(false);
+			expect(matches({ ...muted, mobilePushNotifications: 'all', mobilePrefOrigin: 'subscription' })).to.equal(true);
+		});
+
+		it('does not infer an opt-in from a missing workspace setting', async () => {
+			delete settingsValues.Accounts_Default_User_Preferences_pushNotifications;
+			const matches = await recipients({ toAll: true });
+
+			expect(matches(mobileOnly)).to.equal(false);
+		});
+
+		it('selects mobile-only subscribers at the room limit', async () => {
+			usersCountRoomMembers.resolves(100);
+			const matches = await recipients();
+
+			expect(matches({ ...mobileOnly, mobilePushNotifications: 'all' })).to.equal(true);
+			expect(matches(mobileOnly)).to.equal(false);
+		});
+
+		it('uses the workspace push default when the mobile preference is unset', async () => {
+			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'all';
+			const matches = await recipients();
+
+			expect(matches(mobileOnly)).to.equal(true);
+			expect(matches(muted)).to.equal(false);
+		});
+
+		it('selects just the mentioned subscriber for a direct mention', async () => {
+			const matchesDirect = await recipients({ mentionIds: ['receiver-id'] });
+			const subscriber = { ...mobileOnly, mobilePushNotifications: 'mentions' };
+
+			expect(matchesDirect(subscriber)).to.equal(true);
+			expect(matchesDirect({ ...subscriber, u: { _id: 'other-id' } })).to.equal(false);
+			expect(matchesDirect(muted)).to.equal(false);
+		});
+
+		it('selects mobile mentions for @all when the room limit is disabled', async () => {
+			settingsValues.Notifications_Max_Room_Members = 0;
+			usersCountRoomMembers.resolves(10000);
+			const matches = await recipients({ toAll: true });
+
+			expect(matches({ ...mobileOnly, mobilePushNotifications: 'mentions' })).to.equal(true);
+			expect(matches(muted)).to.equal(false);
+		});
+
+		it('selects only desktop mentions for @here', async () => {
+			const matches = await recipients({ toHere: true });
+
+			expect(matches({ ...muted, desktopNotifications: 'mentions' })).to.equal(true);
+			expect(matches({ ...mobileOnly, mobilePushNotifications: 'mentions' })).to.equal(false);
+			expect(matches(muted)).to.equal(false);
 		});
 
 		it('should not match unset preferences on @all when all workspace defaults are set to nothing', async () => {
@@ -562,8 +589,7 @@ describe('sendNotification', () => {
 			settingsValues.Accounts_Default_User_Preferences_pushNotifications = 'nothing';
 			settingsValues.Accounts_Default_User_Preferences_emailNotificationMode = 'nothing';
 
-			const query = await captureQuery({ toAll: true });
-			const matches = createPredicateFromFilter(query);
+			const matches = await recipients({ toAll: true });
 
 			expect(matches({ rid: 'room-id', u: { _id: 'default-user' } })).to.equal(false);
 		});
