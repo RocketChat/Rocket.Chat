@@ -947,6 +947,40 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('keeps the rows of a room whose encryption was turned off before its first page, and removes the ones that were deleted', async () => {
+			const rooms: SearchIndexRoom[] = [{ rid: 'plain', lastActivityAt: NOW, catchUpOnly: true }];
+			const { scheduler, server, indexed, missingKeys, removeRoom, requests } = await setup({ rooms, messagesPerRoom: 5 });
+			missingKeys.add('plain');
+			for (const id of ['plain-m3', 'plain-m4']) indexed.set(id, NOW - 96 * HOUR);
+			server.remove('plain-m4');
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect([...indexed.keys()]).toEqual(['plain-m3']);
+			// The first read waits for the room key once.
+			expect(requests.map(({ params }) => params.type)).toEqual(['UPDATED', 'UPDATED', 'DELETED']);
+
+			delete rooms[0].catchUpOnly;
+			missingKeys.clear();
+			scheduler.retryPendingDecrypt('plain');
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect([...indexed.keys()].sort()).toEqual(['plain-m0', 'plain-m1', 'plain-m2', 'plain-m3']);
+			expect(removeRoom).not.toHaveBeenCalled();
+			await scheduler.stop();
+		});
+
+		it('indexes a room that was chosen again only after its old rows are gone, also when a start comes between', async () => {
+			const { scheduler, backend, removeRoom } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			removeRoom.mockRejectedValueOnce(new Error('index full')).mockRejectedValueOnce(new Error('index full'));
+
+			await scheduler.removeRoom('recent', { absent: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			await scheduler.stop();
+
+			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: true });
+		});
+
 		it('catches up only the requested room', async () => {
 			const { scheduler, requests } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
 
@@ -1261,7 +1295,7 @@ describe('createSearchIndexScheduler and the rate limit that devices at one addr
 				isBackfillDone: (state) => state?.backfillDone === true,
 				forgetRoom: () => undefined,
 			},
-			backend: { getRoomState: async () => undefined, removeRoom: async () => undefined },
+			backend: { getRoomState: async () => undefined, setRoomState: async () => undefined, removeRoom: async () => undefined },
 			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW }],
 			random: () => 0.5,
 			...options,

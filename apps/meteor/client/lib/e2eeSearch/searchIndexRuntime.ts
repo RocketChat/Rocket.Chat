@@ -5,7 +5,13 @@ import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
 import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams, SyncMessagesRateLimit } from './searchIndexCrawler';
-import { createSearchIndexScheduler, DEFAULT_BACKOFF_BASE_MS, DEFAULT_BACKOFF_MAX_MS, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
+import {
+	createSearchIndexScheduler,
+	DEFAULT_BACKOFF_BASE_MS,
+	DEFAULT_BACKOFF_MAX_MS,
+	DEFAULT_PAUSE_MS,
+	DELETION_RECORDS_KEPT_MS,
+} from './searchIndexScheduler';
 import type { SearchIndexProgress, SearchIndexRoom, SearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexSession } from './searchIndexSession';
 import type { SearchIndexWriter } from './searchIndexWriter';
@@ -175,8 +181,7 @@ export type SearchIndexSyncTime = {
 	writeRooms(rooms: Record<string, number>): boolean;
 };
 
-/** The server keeps deletion records (`rocketchat__trash`) for 30 days. Some days of margin cover a client clock that is wrong. */
-export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+/** Some days of margin cover a client clock that is wrong. */
 export const REINDEX_AFTER_MS = DELETION_RECORDS_KEPT_MS - 5 * 24 * 60 * 60 * 1000;
 /** How often a connected index that is caught up saves the time again. */
 const CONNECTED_SYNC_INTERVAL_MS = 60 * 60 * 1000;

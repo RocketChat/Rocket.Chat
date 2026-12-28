@@ -184,7 +184,8 @@ from `chat.syncMessages`, page by page, like the Seshat crawler. It has two kind
   inside the depth limit.
 
 A chosen room whose encryption was turned off keeps its index rows, and the search still finds them. That room gets
-its catch-up only, so a message deleted in it leaves the index. It gets no backfill, and its new messages are plain text,
+its catch-up only, so a message deleted in it leaves the index. It gets no backfill. When it has no first page
+yet, its catch-up starts 30 days back, at the oldest delete that the server still has. Its new messages are plain text,
 which the index does not take.
 
 The crawler saves the room state only after the page is decrypted and the writer flushed it. An interrupted page is
@@ -203,8 +204,8 @@ The scheduler needs the status and the rate-limit headers to back off or to remo
 key. The page is read again after the key arrives, also after a restart. At last, only the waiting rooms stay. The crawler then
 indexes their pages as they are, because the key may never come: a key of the room's history can be lost. The messages that
 do not decrypt stay pending in memory, up to a limit, and the crawler tries them again when the room key arrives. When
-the room has its current key and a message still fails, that message needs an old key that does not come back. The
-crawler then saves the progress, so the next login does not read that history again. A page where only some messages
+the room has its current key and its old keys, and a message still fails, that message needs a key that the user does not
+have. The crawler then saves the progress, so the next login does not read that history again. A page where only some messages
 decrypt does not wait for the key. But while the room has no key, the crawler does not save the progress past that page,
 so a restart reads it again.
 
@@ -312,7 +313,7 @@ A delete reaches the index by one of these paths:
   backfill indexes them again if they still exist.
 - A removed subscription removes every row of the room. The subscription store publishes the removals of a sync on
   `subscriptionRemovals`, for the same reason as above. A removal that failed is tried again, also after a restart of the
-  scheduler.
+  scheduler. A room that is chosen again meanwhile is indexed only after its old rows are gone.
 
 ## The query
 
