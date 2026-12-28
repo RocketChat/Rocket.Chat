@@ -17,7 +17,6 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const { itemsPerPage, setItemsPerPage, current, setCurrent, itemsPerPageLabel, showingResultsLabel } = usePagination();
 
 	const [mounted, setMounted] = useState(false);
-	const [total, setTotal] = useState(0);
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -66,7 +65,6 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
-					setTotal((total) => total + 1);
 					queryClient.setQueryData<HistoryData>(queryKey, (oldData): HistoryData | undefined => {
 						if (!oldData || !integration.data) {
 							return;
@@ -108,7 +106,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				onClickBack={() => router.navigate(`/admin/integrations/edit/outgoing/${id}`)}
 			>
 				<ButtonGroup>
-					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={total === 0}>
+					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total}>
 						{t('clear_history')}
 					</Button>
 				</ButtonGroup>
