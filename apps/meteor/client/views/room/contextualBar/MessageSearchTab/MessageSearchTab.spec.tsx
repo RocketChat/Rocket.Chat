@@ -19,7 +19,7 @@ let mockBackend: ISearchIndexBackend | undefined;
 let mockProgress: SearchIndexProgress | undefined;
 let mockRoomBackfill: E2EESearchRoomBackfill = 'pending';
 let mockIndexExpected = false;
-let mockIndexStatus: 'closed' | 'opening' | 'failed' | 'unavailable' | undefined;
+let mockIndexStatus: 'closed' | 'opening' | 'open' | 'failed' | 'unavailable' | undefined;
 let mockChosenRooms: string[] = ['r1'];
 const mockStartIndexing = jest.fn(async (_rid: string) => true);
 let mockDesktopIndexRoom: (() => void) | undefined = jest.fn();
@@ -608,9 +608,13 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 		await waitFor(() => expect(document.querySelector('.rcx-throbber__circle')).not.toBeNull());
 	});
 
-	it.each(['failed', 'closed'] as const)(
-		'says why encrypted messages are not searched when the index is %s, and stops loading',
-		async (status) => {
+	it.each([
+		['failed', 'E2E_Local_Search_Index_Failed'],
+		['closed', 'E2E_Local_Search_Index_Closed'],
+		['open', 'E2E_Local_Search_Index_Updating'],
+	] as const)(
+		'says why encrypted messages are not searched when the index is %s and cannot be searched, and stops loading',
+		async (status, note) => {
 			mockBackend = undefined;
 			mockIndexExpected = true;
 			mockIndexStatus = status;
@@ -618,7 +622,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 			await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'secret');
 
-			expect(screen.getByText(status === 'failed' ? 'E2E_Local_Search_Index_Failed' : 'E2E_Local_Search_Index_Closed')).toBeInTheDocument();
+			expect(screen.getByText(note)).toBeInTheDocument();
 			expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 			expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
 			// The server search still runs, so a screen reader hears its result.

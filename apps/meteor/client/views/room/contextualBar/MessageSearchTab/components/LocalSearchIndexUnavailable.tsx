@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
-/** Why encrypted messages are not searched while no index is open. */
+/** Why encrypted messages are not searched while no index can be searched. */
 const noIndexNotes = {
 	closed: 'E2E_Local_Search_Index_Closed',
 	opening: 'E2E_Local_Search_Index_Closed',
-	open: 'E2E_Local_Search_Index_Closed',
+	open: 'E2E_Local_Search_Index_Updating',
 	failed: 'E2E_Local_Search_Index_Failed',
 	unavailable: 'E2E_Local_Search_Unavailable',
 } as const satisfies Record<E2EESearchStatus, TranslationKey>;

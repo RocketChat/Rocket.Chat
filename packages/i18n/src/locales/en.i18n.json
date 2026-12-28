@@ -2433,6 +2433,7 @@
   "E2E_Local_Search_Index_Failed": "The search index on this device could not open, so results include only messages that are not encrypted. Reload the workspace to try again.",
   "E2E_Local_Search_Index_Room": "Index this room",
   "E2E_Local_Search_Index_Room_Failed": "This room could not be added to the search index on this device. Try again, or add it in App settings > Encrypted message search.",
+  "E2E_Local_Search_Index_Updating": "The search index on this device is being updated, so results include only messages that are not encrypted. If this message stays, reload the workspace.",
   "E2E_Local_Search_Open_Settings": "Manage",
   "E2E_Local_Search_Room_Incomplete": "Older messages of this room are not indexed. Results include only messages this device has loaded so far.",
   "E2E_Local_Search_Room_Incomplete_Since": "Results include messages since {{date}}. Older messages of this room are not indexed.",
