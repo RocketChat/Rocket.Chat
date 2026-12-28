@@ -12,7 +12,7 @@ const send = sinon.stub();
 
 let sendViaEmail: typeof import('./sendViaEmail').sendViaEmail;
 
-describe.only('Export - sendViaEmail', () => {
+describe('Export - sendViaEmail', () => {
 	before(async () => {
 		mock.module('../../settings', { exports: { settings: { get: () => 'from@example.com' } } });
 		mock.module('../privateAssets', {
