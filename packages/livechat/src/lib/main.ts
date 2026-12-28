@@ -4,6 +4,7 @@ import { Livechat } from '../api';
 import { canRenderMessage } from '../helpers/canRenderMessage';
 import store from '../store';
 import constants from './constants';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 export const updateBusinessUnit = async (newBusinessUnit?: string) => {
 	const { token, config: existingConfig } = store.state;
@@ -15,7 +16,7 @@ export const updateBusinessUnit = async (newBusinessUnit?: string) => {
 	const { departments } = (await Livechat.config({
 		token,
 		...(newBusinessUnit && { businessUnit: newBusinessUnit }),
-	})) as any;
+	}).catch(rejectWithErrorBody)) as any;
 
 	if (newBusinessUnit) {
 		return store.setState({
@@ -52,7 +53,7 @@ export const loadConfig = async () => {
 		token,
 		...(businessUnit && { businessUnit }),
 		...(department && { department }),
-	})) as any;
+	}).catch(rejectWithErrorBody)) as any;
 
 	store.setState({
 		config,

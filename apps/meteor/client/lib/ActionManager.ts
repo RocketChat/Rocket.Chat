@@ -12,6 +12,7 @@ import { lazy } from 'react';
 import { exhaustiveCheck } from '../../lib/utils/exhaustiveCheck';
 import * as banners from './banners';
 import { UiKitTriggerTimeoutError } from './errors/UiKitTriggerTimeoutError';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
 
@@ -100,10 +101,12 @@ export class ActionManager implements IActionManager {
 				let interaction: UiKit.ServerInteraction | undefined;
 
 				try {
-					interaction = (await sdk.rest.post(`/apps/ui.interaction/${appId}`, {
-						...userInteraction,
-						triggerId,
-					})) as UiKit.ServerInteraction;
+					interaction = (await sdk.rest
+						.post(`/apps/ui.interaction/${appId}`, {
+							...userInteraction,
+							triggerId,
+						})
+						.catch(rejectWithErrorBody)) as UiKit.ServerInteraction;
 
 					this.applyServerInteraction(interaction);
 				} finally {
@@ -131,10 +134,12 @@ export class ActionManager implements IActionManager {
 			return {};
 		}
 
-		return sdk.rest.post(`/apps/ui.interaction/${appId}`, {
-			...interaction,
-			triggerId: this.generateTriggerId(appId),
-		}) as Promise<UiKit.BlockSuggestionResponse>;
+		return sdk.rest
+			.post(`/apps/ui.interaction/${appId}`, {
+				...interaction,
+				triggerId: this.generateTriggerId(appId),
+			})
+			.catch(rejectWithErrorBody) as Promise<UiKit.BlockSuggestionResponse>;
 	}
 
 	protected async runWithTimeout<T>(task: () => Promise<T>, details: { triggerId: string; appId: string; viewId?: string }) {

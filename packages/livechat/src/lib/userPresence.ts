@@ -1,6 +1,7 @@
 import { Livechat } from '../api';
 import type { StoreState } from '../store';
 import store from '../store';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 const docActivityEvents = ['mousemove' as const, 'mousedown' as const, 'touchend' as const, 'keydown' as const];
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,7 +72,7 @@ const userPrensence = {
 			return;
 		}
 		oldStatus = 'online';
-		await Livechat.updateVisitorStatus('online');
+		await Livechat.updateVisitorStatus('online').catch(rejectWithErrorBody);
 	},
 
 	async setAway() {
@@ -80,7 +81,7 @@ const userPrensence = {
 			return;
 		}
 		oldStatus = 'away';
-		await Livechat.updateVisitorStatus('away');
+		await Livechat.updateVisitorStatus('away').catch(rejectWithErrorBody);
 	},
 };
 

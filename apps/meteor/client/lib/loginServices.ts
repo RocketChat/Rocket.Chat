@@ -3,6 +3,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import { capitalize } from '@rocket.chat/tools';
 import type { LoginService } from '@rocket.chat/ui-contexts';
 
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 import { sdk } from './SDKClient';
 
 type LoginServicesEvents = {
@@ -131,7 +132,7 @@ class LoginServices extends Emitter<LoginServicesEvents> {
 
 		try {
 			this.state = 'loading';
-			const { configurations } = await sdk.rest.get('/v1/service.configurations');
+			const { configurations } = await sdk.rest.get('/v1/service.configurations').catch(rejectWithErrorBody);
 
 			this.setServices('loaded', configurations);
 		} catch (e) {

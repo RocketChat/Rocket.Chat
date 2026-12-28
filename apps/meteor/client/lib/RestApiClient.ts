@@ -1,5 +1,5 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
-import { RestClient } from '@rocket.chat/api-client';
+import { RestClient, RestClientError } from '@rocket.chat/api-client';
 
 import { invokeTwoFactorModal } from './2fa/process2faReturn';
 import { baseURI } from './baseURI';
@@ -31,12 +31,18 @@ export const APIClient = new RestApiClient({
 
 APIClient.handleTwoFactorChallenge(invokeTwoFactorModal);
 
-/**
- * The original rest api code throws the Response object, which is very useful
- * for the client sometimes, if the developer wants to access more information about the error
- * unfortunately/fortunately Rocket.Chat expects an error object (from Response.json()
- * This middleware will throw the error object instead.
- * */
+// Hands a failed request to its caller with the body already read, next to the response it came in.
+APIClient.use(async (request, next) => {
+	try {
+		return await next(...request);
+	} catch (error) {
+		if (error instanceof Response) {
+			throw new RestClientError(error, await error.clone().json());
+		}
+
+		throw error;
+	}
+});
 
 /**
  * A 401 means the request reached an authRequired route without a session the server recognizes.
@@ -66,21 +72,18 @@ APIClient.use(async (request, next) => {
 	try {
 		return await next(...request);
 	} catch (error) {
-		if (error instanceof Response) {
-			const e = await error.json();
-			// Never 403 (authenticated but lacking permission) — that must not log the user out.
-			// The token comparison keeps a request that was in flight across a re-login from
-			// evicting the session it does not belong to.
-			if (
-				error.status === 401 &&
-				isSessionRejected(e) &&
-				isMutation(method) &&
-				tokenAtSend &&
-				tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)
-			) {
-				clearStoredCredentials();
-			}
-			throw e;
+		// Never 403 (authenticated but lacking permission) — that must not log the user out.
+		// The token comparison keeps a request that was in flight across a re-login from
+		// evicting the session it does not belong to.
+		if (
+			error instanceof RestClientError &&
+			error.status === 401 &&
+			isSessionRejected(error.body) &&
+			isMutation(method) &&
+			tokenAtSend &&
+			tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)
+		) {
+			clearStoredCredentials();
 		}
 
 		throw error;

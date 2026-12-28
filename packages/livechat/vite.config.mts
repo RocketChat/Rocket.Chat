@@ -169,6 +169,7 @@ export default defineConfig(({ command }) => ({
 		// Linked workspace packages shipping CommonJS, which the dev server only converts to ESM when listed here. The
 		// ones reaching Fuselage ship ESM and stay out, so the Tamagui compiler sees Fuselage in dev too.
 		include: [
+			'@rocket.chat/api-client',
 			'@rocket.chat/core-typings',
 			'@rocket.chat/ddp-client',
 			'@rocket.chat/icons',

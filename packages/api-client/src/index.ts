@@ -14,6 +14,7 @@ import { hasRequiredTwoFactorMethod, isTotpInvalidError, isTotpRequiredError } f
 import type { Middleware, RestClientInterface } from './RestClientInterface';
 
 export type { RestClientInterface, Credentials };
+export { RestClientError } from './RestClientError';
 
 const pipe =
 	<TArgs extends unknown[], TReturn>(fn: (...args: TArgs) => TReturn) =>

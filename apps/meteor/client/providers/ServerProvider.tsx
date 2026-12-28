@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 
 import { Info as info } from '../../rocketchat.info';
 import { absoluteUrl } from '../lib/absoluteUrl';
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { sdk } from '../lib/SDKClient';
 
 const callMethod = <MethodName extends ServerMethodName>(
@@ -61,7 +62,8 @@ const callEndpoint = <TMethod extends Method, TPathPattern extends PathPattern>(
 	}
 };
 
-const uploadToEndpoint = (endpoint: PathFor<'POST'>, formData: any): Promise<UploadResult> => sdk.rest.post(endpoint as any, formData);
+const uploadToEndpoint = (endpoint: PathFor<'POST'>, formData: any): Promise<UploadResult> =>
+	sdk.rest.post(endpoint as any, formData).catch(rejectWithErrorBody);
 
 const getStream =
 	<N extends StreamNames>(

@@ -1,13 +1,14 @@
 import type { IRole } from '@rocket.chat/core-typings';
 
 import { onLoggedIn } from '../lib/loggedIn';
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { sdk } from '../lib/SDKClient';
 import { useUserIdStore } from '../lib/user';
 import { Roles } from '../stores';
 
 onLoggedIn(async () => {
 	// the endpoint projects _updatedAt away; stamp the sync time locally
-	const { roles } = await sdk.rest.get('/v1/roles.list');
+	const { roles } = await sdk.rest.get('/v1/roles.list').catch(rejectWithErrorBody);
 	// if a role is checked before this collection is populated, it will return undefined
 	const _updatedAt = new Date();
 	Roles.state.replaceAll(roles.map((role) => ({ ...role, _updatedAt })));

@@ -3,6 +3,7 @@ import { useConnectionStatus } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
+import { rejectWithErrorBody } from '../../../lib/rejectWithErrorBody';
 import { upsertMessageBulk } from '../../../lib/RoomHistoryManager';
 import { sdk } from '../../../lib/SDKClient';
 import { mapMessageFromApi } from '../../../lib/utils/mapMessageFromApi';
@@ -31,11 +32,13 @@ const loadMissedMessages = async (rid: IRoom['_id']): Promise<void> => {
 	}
 
 	try {
-		const { result } = await sdk.rest.get('/v1/chat.syncMessages', {
-			roomId: rid,
-			lastUpdate: newestLoaded.ts.toISOString(),
-			fromTs: oldestLoaded.ts.toISOString(),
-		});
+		const { result } = await sdk.rest
+			.get('/v1/chat.syncMessages', {
+				roomId: rid,
+				lastUpdate: newestLoaded.ts.toISOString(),
+				fromTs: oldestLoaded.ts.toISOString(),
+			})
+			.catch(rejectWithErrorBody);
 
 		const subscription = Subscriptions.state.find((record) => record.rid === rid);
 

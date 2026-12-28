@@ -2,6 +2,7 @@ import { Livechat } from '../api';
 import { upsert } from '../helpers/upsert';
 import { store } from '../store';
 import { createToken } from './random';
+import { rejectWithErrorBody } from './rejectWithErrorBody';
 
 const addParentMessage = async (parentMessage: any) => {
 	const { state } = store;
@@ -37,7 +38,7 @@ const findParentMessage = async (tmid: string): Promise<any> => {
 	if (!parentMessage) {
 		const { _id: rid } = room ?? {};
 		try {
-			parentMessage = await Livechat.message(tmid, { rid } as Parameters<typeof Livechat.message>[1]);
+			parentMessage = await Livechat.message(tmid, { rid } as Parameters<typeof Livechat.message>[1]).catch(rejectWithErrorBody);
 			await addParentMessage(parentMessage);
 		} catch (error: any) {
 			const {

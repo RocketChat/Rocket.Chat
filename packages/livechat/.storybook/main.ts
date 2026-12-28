@@ -158,7 +158,7 @@ const config: StorybookConfig = {
 			optimizeDeps: {
 				// Vite serves linked workspace packages as they are, and these ship CommonJS, whose named exports only
 				// pre-bundling exposes to the browser.
-				include: ['@rocket.chat/core-typings', '@rocket.chat/ddp-client'],
+				include: ['@rocket.chat/api-client', '@rocket.chat/core-typings', '@rocket.chat/ddp-client'],
 			},
 		}),
 };

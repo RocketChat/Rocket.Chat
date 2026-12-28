@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 
 import { REFUSED_LOGIN_STATUS, isLoginTokenRefused } from '../lib/isLoginTokenRefused';
+import { rejectWithErrorBody } from '../lib/rejectWithErrorBody';
 import { APIClient } from '../lib/RestApiClient';
 import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
@@ -107,7 +108,7 @@ const toLoginError = (error: unknown): unknown => {
 
 const logInOverRest = async (credentials: Record<string, unknown>): Promise<string> => {
 	try {
-		const { data } = await APIClient.post('/v1/login', credentials);
+		const { data } = await APIClient.post('/v1/login', credentials).catch(rejectWithErrorBody);
 		return data.authToken;
 	} catch (error) {
 		throw toLoginError(error);

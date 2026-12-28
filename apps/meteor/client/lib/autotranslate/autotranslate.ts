@@ -6,6 +6,7 @@ import { PermissionsCachedStore } from '../../cachedStores';
 import { Messages, Subscriptions, Users } from '../../stores';
 import { hasTranslationLanguageInAttachments, hasTranslationLanguageInMessage } from '../../views/room/MessageList/lib/autoTranslate';
 import { hasPermission } from '../authorization';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId, useUserIdStore } from '../user';
@@ -93,8 +94,8 @@ export const AutoTranslate = {
 		const loadProviders = async () => {
 			try {
 				const [providersResponse, supportedLanguagesResponse] = await Promise.all([
-					sdk.rest.get('/v1/autotranslate.getProviderUiMetadata'),
-					sdk.rest.get('/v1/autotranslate.getSupportedLanguages', { targetLanguage: 'en' }),
+					sdk.rest.get('/v1/autotranslate.getProviderUiMetadata').catch(rejectWithErrorBody),
+					sdk.rest.get('/v1/autotranslate.getSupportedLanguages', { targetLanguage: 'en' }).catch(rejectWithErrorBody),
 				]);
 				this.providersMetadata = providersResponse.providers;
 				this.supportedLanguages = supportedLanguagesResponse.languages;

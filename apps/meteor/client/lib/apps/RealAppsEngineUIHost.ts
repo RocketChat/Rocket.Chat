@@ -5,6 +5,7 @@ import type { IExternalComponentUserInfo } from '@rocket.chat/apps/dist/client/d
 import { Rooms } from '../../stores';
 import { baseURI } from '../baseURI';
 import { getUserAvatarURL } from '../getUserAvatarURL';
+import { rejectWithErrorBody } from '../rejectWithErrorBody';
 import { RoomManager } from '../RoomManager';
 import { sdk } from '../SDKClient';
 import { getUser } from '../user';
@@ -40,7 +41,7 @@ export class RealAppsEngineUIHost extends AppsEngineUIHost {
 
 		let cachedMembers: IExternalComponentUserInfo[] = [];
 		try {
-			const { members } = await sdk.rest.get('/v1/groups.members', { roomId: id });
+			const { members } = await sdk.rest.get('/v1/groups.members', { roomId: id }).catch(rejectWithErrorBody);
 
 			cachedMembers = members.flatMap(({ _id, username }): IExternalComponentUserInfo[] =>
 				username ? [{ id: _id, username, avatarUrl: this.getUserAvatarUrl(username) }] : [],
