@@ -1,6 +1,6 @@
 {
 	"name": "rocket.chat",
-	"version": "9.2.0-develop",
+	"version": "9.3.0-develop",
 	"private": true,
 	"description": "Rocket.Chat Monorepo",
 	"homepage": "https://github.com/RocketChat/Rocket.Chat#readme",
@@ -262,6 +262,12 @@
 		"tsx": "~4.22.5",
 		"turbo": "2.11.14",
 		"typescript": "~7.0.2"
+	},
+	"config": {
+		"mongodbMemoryServer": {
+			"downloadDir": "node_modules/.cache/mongodb-memory-server",
+			"preferGlobalPath": false
+		}
 	},
 	"packageManager": "yarn@4.18.1",
 	"engines": {

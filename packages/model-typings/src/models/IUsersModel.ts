@@ -351,6 +351,20 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	resetTOTPById(userId: any): any;
 
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	addHashedResumeToken(
+		userId: IUser['_id'],
+		token: string,
+		loginToken: { hashedToken: string; when: Date | number },
+	): Promise<UpdateResult>;
+
+	removePlainResumeToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string): Promise<UpdateResult>;
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken): Promise<UpdateResult>;
 
 	findWithLoginTokensOlderThan<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -363,6 +377,8 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	unsetLoginTokens(userId: any): any;
 
 	unsetOneLoginToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
+	unsetOneLoginTokenHashedOrPlain(userId: IUser['_id'], token: string): Promise<UpdateResult>;
 
 	removeNonPATLoginTokensExcept(userId: any, authToken: any): any;
 
@@ -626,6 +642,8 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	addPasswordToHistory(userId: string, password: string, passwordHistoryAmount: number): Promise<UpdateResult>;
 	setServiceId(userId: string, serviceName: string, serviceId: string): Promise<UpdateResult>;
 	setServiceDataById(userId: IUser['_id'], serviceName: string, serviceData: Record<string, unknown>): Promise<UpdateResult>;
+	createServiceIdIndex(serviceName: string): Promise<string>;
+	dropServiceIdIndex(serviceName: string): Promise<Document>;
 	setUsername(userId: string, username: string, options?: UpdateOptions): Promise<UpdateResult>;
 	setEmail(userId: string, email: string, verified?: boolean, options?: UpdateOptions): Promise<UpdateResult>;
 	setEmailVerified(userId: string, email: string): Promise<UpdateResult>;

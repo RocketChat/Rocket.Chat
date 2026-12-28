@@ -244,18 +244,6 @@ API.v1.get(
 	{
 		summary: 'Search Messages with AI',
 		tags: ['AI'],
-		parameterDescriptions: {
-			endDate: 'Only returns messages sent up to this ISO 8601 date and time.',
-			fromUsername: 'Only returns messages sent by this username.',
-			fromUsernames: 'Comma-separated usernames; only returns messages sent by any of them.',
-			intelligentCount: 'Number of results to return, clamped between 1 and the maximum allowed by the search service.',
-			query: 'Text to search the messages for.',
-			rid: 'Only searches messages in this room ID.',
-			rids: 'Comma-separated room IDs to restrict the search to.',
-			roomNames: 'Comma-separated room names to restrict the search to.',
-			searchType: 'Search strategy, one of `semantic`, `keyword` or `hybrid`; any other value is ignored.',
-			startDate: 'Only returns messages sent since this ISO 8601 date and time.',
-		},
 		authRequired: true,
 		description: `Searches the messages of the rooms the caller is a member of, by meaning, by exact terms, or both. Returns \`intelligent\`, a ranked list of messages: each \`_id\` is the message id, and each entry has the room, the author and the text. An entry has a \`score\` only when similarity decides the order. When intelligent search is off or not configured, \`intelligent\` is empty and \`meta\` says which part is missing.
 

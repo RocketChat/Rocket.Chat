@@ -26,9 +26,13 @@ const federatedTokenResponseSchema = ajv.compile<FederatedToken>({
 const federatedTokenQuerySchema = ajv.compile<{ callId: string; serverName: string; transport: string }>({
 	type: 'object',
 	properties: {
-		callId: { type: 'string', minLength: 1 },
-		serverName: { type: 'string', minLength: 1 },
-		transport: { type: 'string', minLength: 1 },
+		callId: { type: 'string', minLength: 1, description: 'ID of the federated video conference call.' },
+		serverName: { type: 'string', minLength: 1, description: 'Server name of the homeserver whose SFU carries the members to watch.' },
+		transport: {
+			type: 'string',
+			minLength: 1,
+			description: "That SFU's transport, as the roster entries of the members it carries name it.",
+		},
 	},
 	required: ['callId', 'serverName', 'transport'],
 	additionalProperties: false,
@@ -45,11 +49,6 @@ API.v1.get(
 | Version | Description |
 | ------- | ----------- |
 | 9.2.0   | Added |`,
-		parameterDescriptions: {
-			callId: 'ID of the federated video conference call.',
-			serverName: 'Server name of the homeserver whose SFU carries the members to watch.',
-			transport: "That SFU's transport, as the roster entries of the members it carries name it.",
-		},
 		authRequired: true,
 		query: federatedTokenQuerySchema,
 		// The ceiling for one address; each user has a smaller allowance of their own, counted in the action.

@@ -92,7 +92,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				/>
 			)}
 
-			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews urls={normalizedMessage.urls} />}
+			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews mid={normalizedMessage._id} urls={normalizedMessage.urls} />}
 
 			{normalizedMessage.actionLinks?.length && (
 				<MessageActions

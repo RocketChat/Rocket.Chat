@@ -38,7 +38,6 @@ describe('APIClass refusals', () => {
 
 	before(async () => {
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {
@@ -59,6 +58,7 @@ describe('APIClass refusals', () => {
 			},
 		});
 		mock.module('../lib/metrics', { exports: { metrics: {} } });
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		await import('./api');
 		const { APIClass } = await import('./ApiClass');
 		const api = new APIClass({ apiPath: 'refusals/', useDefaultAuth: false, enableCors: false, prettyJson: false }).get(

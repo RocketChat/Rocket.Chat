@@ -18,7 +18,7 @@ registerLoginWithMethod('loginWithCas', (_?: unknown, callback?: (err?: any) => 
 				throw new Error('CAS login was not completed');
 			}
 
-			return callLoginMethod({ methodArguments: [{ cas: { credentialToken: loginToken } }] });
+			return callLoginMethod({ cas: { credentialToken: loginToken } });
 		})
 		.then(() => callback?.())
 		.catch(callback);

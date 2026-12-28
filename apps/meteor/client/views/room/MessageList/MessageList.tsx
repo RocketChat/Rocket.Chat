@@ -109,7 +109,7 @@ export const MessageList = function MessageList({
 		});
 	}, [messagesLength, setKeepAtBottom]);
 
-	const keepMountedMessages = useKeepMountedMessages(messages, canPreview ? 1 : 0);
+	const keepMountedMessages = useKeepMountedMessages(messages, canPreview ? 1 : 0, isThreadMessage);
 
 	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows: canPreview ? 1 : 0 });
 

@@ -1061,9 +1061,6 @@ You must be a member of the conference or have access to the conference's room o
 				},
 			},
 		},
-		parameterDescriptions: {
-			callId: 'Enter the call ID.',
-		},
 		authRequired: true,
 		query: isVideoConfInfoProps,
 		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 3000 },
@@ -1257,13 +1254,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'Enter the room ID for which you want to view the list of video conferences. Make sure that you have access to the room.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: isVideoConfListProps,

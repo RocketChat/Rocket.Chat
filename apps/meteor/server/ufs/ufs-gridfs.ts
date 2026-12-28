@@ -65,7 +65,13 @@ export class GridFSStore extends UploadFS.Store {
 			if (options?.end) {
 				options.end += 1;
 			}
-			return mongoStore.openDownloadStream(fileId as unknown as ObjectId, options);
+			const readStream = mongoStore.openDownloadStream(fileId as unknown as ObjectId, options);
+			readStream.once('close', () => {
+				if (!readStream.readableEnded) {
+					readStream.abort();
+				}
+			});
+			return readStream;
 		};
 
 		this.getWriteStream = async function (fileId: string, file: IUpload, _options?: any) {

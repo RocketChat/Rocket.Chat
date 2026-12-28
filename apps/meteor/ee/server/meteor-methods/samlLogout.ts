@@ -4,6 +4,7 @@ import { License } from '@rocket.chat/license';
 import { Users } from '@rocket.chat/models';
 import { Meteor } from 'meteor/meteor';
 
+import { methodDeprecationLogger } from '../../../server/lib/deprecationWarningLogger';
 import type { IServiceProviderOptions } from '../lib/saml/definition/IServiceProviderOptions';
 import { SAMLServiceProvider } from '../lib/saml/lib/ServiceProvider';
 import { SAMLUtils } from '../lib/saml/lib/Utils';
@@ -35,6 +36,7 @@ declare module '@rocket.chat/ddp-client' {
 
 Meteor.methods<ServerMethods>({
 	async samlLogout(provider: string) {
+		methodDeprecationLogger.method('samlLogout', '10.0.0', '/v1/saml.logout');
 		if (!License.hasModule('saml-enterprise')) {
 			throw new ClientSafeError('error-action-not-allowed', 'This is an enterprise feature', { method: 'samlLogout' });
 		}

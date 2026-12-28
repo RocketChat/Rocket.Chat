@@ -10,11 +10,13 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { i18n } from '../../../lib/i18n';
 import { sendTranscript, requestTranscript } from '../../../lib/omnichannel/sendTranscript';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 
 const livechatTranscriptEndpoints = API.v1
 	.post(
@@ -113,9 +115,7 @@ Permission required: \`send-omnichannel-chat-transcript\`
 | Version      | Description |
 | ---------------- | ------------|
 |6.4.0            | Added       |`,
-			parameterDescriptions: {
-				rid: 'The room ID.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			authRequired: true,
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			response: {
@@ -188,9 +188,7 @@ The room must be opened.
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			authRequired: true,
 			permissionsRequired: ['send-omnichannel-chat-transcript'],
 			body: isPOSTLivechatTranscriptRequestParams,

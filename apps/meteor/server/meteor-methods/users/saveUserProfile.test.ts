@@ -28,7 +28,7 @@ let executeSaveUserProfile: ReturnType<typeof loadSaveUserProfile>['executeSaveU
 
 describe('executeSaveUserProfile', () => {
 	before(() => {
-		mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
+		mock.module('@rocket.chat/accounts', { exports: { hashPassword } });
 		mock.module('@rocket.chat/apps', {
 			exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserUpdated: 'IPostUserUpdated' } },
 		});

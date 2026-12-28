@@ -33,8 +33,9 @@ describe('reportException', () => {
 		mock.module('../messages/sendMessage', { exports: { sendMessage: sendMessageMock } });
 		mock.module('../bugsnag', { exports: { notifyBugsnag: notifyBugsnagMock } });
 
+		({ reportException } = await import('./reportException'));
 		const processOn = mock.method(process, 'on', () => process);
-		({ reportException } = await import('./RocketChat.ErrorHandler'));
+		await import('./RocketChat.ErrorHandler');
 		processOn.mock.restore();
 	});
 

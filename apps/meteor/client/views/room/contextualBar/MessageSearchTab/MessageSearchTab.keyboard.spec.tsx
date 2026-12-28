@@ -55,7 +55,7 @@ jest.mock('../../../../components/message/variants/SystemMessage', () => ({
 
 const renderSearch = () =>
 	render(<MessageSearchTab />, {
-		wrapper: listWrapper(mockAppRoot().withSetting('PageSize', 10).withUserPreference('displayAvatars', true)),
+		wrapper: listWrapper(mockAppRoot().withUserPreference('displayAvatars', true)),
 	});
 
 it('moves between search results with the arrow keys', async () => {

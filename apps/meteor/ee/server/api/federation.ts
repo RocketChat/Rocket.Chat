@@ -16,16 +16,13 @@ API.v1.get(
 	{
 		summary: 'Verify Matrix IDs',
 		tags: ['Federation'],
-		parameterDescriptions: {
-			matrixIds: 'Matrix IDs to verify.',
-		},
 		authRequired: true,
 		query: ajvQuery.compile<{
 			matrixIds: string[];
 		}>({
 			type: 'object',
 			properties: {
-				matrixIds: { type: 'array', items: { type: 'string' } },
+				matrixIds: { type: 'array', items: { type: 'string' }, description: 'Matrix IDs to verify.' },
 			},
 		}),
 		response: {

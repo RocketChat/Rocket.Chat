@@ -1,6 +1,6 @@
+import type { E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
 import { useMemo, useSyncExternalStore } from 'react';
 
-import type { E2ERoomState } from '../../../lib/e2ee/E2ERoomState';
 import { useE2EERoom } from './useE2EERoom';
 
 export const useE2EERoomState = (rid: string) => {

@@ -120,6 +120,19 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				key: { active: 1, lastLogin: 1 },
 				partialFilterExpression: { active: true, lastLogin: { $exists: true } },
 			},
+			// Same keys and options as the indexes Meteor's accounts packages create, so a database they ran on already has them.
+			{ key: { username: 1 }, unique: true, sparse: true },
+			{ key: { 'emails.address': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.hashedToken': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.haveLoginTokensToDelete': 1 }, sparse: true },
+			{ key: { 'services.resume.loginTokens.when': 1 }, sparse: true },
+			{ key: { 'services.password.reset.when': 1 }, sparse: true },
+			{ key: { 'services.password.enroll.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.reset.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.enroll.token': 1 }, unique: true, sparse: true },
 		];
 	}
 
@@ -1747,6 +1760,42 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
+	unsetOneLoginTokenHashedOrPlain(_id: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: token }, { token }] } } },
+		);
+	}
+
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ 'services.resume.loginTokens.hashedToken': hashedToken },
+			{ projection: { 'services.resume.loginTokens.$': 1 } },
+		);
+	}
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ $or: [{ 'services.resume.loginTokens.hashedToken': hashedToken }, { 'services.resume.loginTokens.token': token }] },
+			{ projection: { 'services.resume.loginTokens': 1 } },
+		);
+	}
+
+	addHashedResumeToken(userId: IUser['_id'], token: string, loginToken: { hashedToken: string; when: Date | number }) {
+		return this.updateOneWithoutTimestamp(
+			{ '_id': userId, 'services.resume.loginTokens.token': token },
+			{ $addToSet: { 'services.resume.loginTokens': loginToken } },
+		);
+	}
+
+	removePlainResumeToken(userId: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $pull: { 'services.resume.loginTokens': { token } } });
+	}
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $set: { 'services.password.bcrypt': hash } });
+	}
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken) {
 		return this.updateOneWithoutTimestamp(
 			{ _id: userId },
@@ -3134,6 +3183,14 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		const fields = Object.fromEntries(Object.entries(serviceData).map(([key, value]) => [`services.${serviceName}.${key}`, value]));
 
 		return this.updateOne({ _id }, { $set: fields });
+	}
+
+	createServiceIdIndex(serviceName: string) {
+		return this.createIndex({ [`services.${serviceName}.id`]: 1 }, { unique: true, sparse: true });
+	}
+
+	dropServiceIdIndex(serviceName: string) {
+		return this.dropIndex(`services.${serviceName}.id_1`);
 	}
 
 	setUsername(_id: IUser['_id'], username: string, options?: UpdateOptions) {

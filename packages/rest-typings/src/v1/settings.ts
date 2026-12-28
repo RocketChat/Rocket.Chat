@@ -30,9 +30,13 @@ const SettingsPublicWithPaginationSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the settings in ascending or descending order. By default, settings are sorted by setting ID in ascending order. The sort options are:
+ * \`createdAt\`: Sort by creation date. \`sort={"createdAt": 1}\` or \`sort={"createdAt": -1}\`
+ * \`_id\`: Sort by setting ID. \`sort={"_id": 1}\` or \`sort={"_id": -1}\``,
 		},
 		_id: {
 			type: 'string',
+			description: 'Filter by the `_id` of the settings.',
 		},
 	},
 	required: [],
@@ -48,10 +52,12 @@ const SettingsGetSchema = {
 	properties: {
 		includeDefaults: {
 			type: 'boolean',
+			description: 'When set to true, it fetches both the current value and the default value (packageValue) of the settings',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_id": 1}`.',
 		},
 	},
 	required: [],

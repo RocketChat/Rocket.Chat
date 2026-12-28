@@ -20,8 +20,8 @@ const successResponseSchema = ajv.compile<void>({
 const handBodySchema = ajv.compile<{ callId: string; raised: boolean }>({
 	type: 'object',
 	properties: {
-		callId: { type: 'string', minLength: 1 },
-		raised: { type: 'boolean' },
+		callId: { type: 'string', minLength: 1, description: 'ID of the federated video conference call.' },
+		raised: { type: 'boolean', description: 'Whether the hand goes up or down.' },
 	},
 	required: ['callId', 'raised'],
 	additionalProperties: false,
@@ -30,9 +30,9 @@ const handBodySchema = ajv.compile<{ callId: string; raised: boolean }>({
 const reactionBodySchema = ajv.compile<{ callId: string; emoji: string }>({
 	type: 'object',
 	properties: {
-		callId: { type: 'string', minLength: 1 },
+		callId: { type: 'string', minLength: 1, description: 'ID of the federated video conference call.' },
 		// Meant for one emoji with its modifiers and joiners; only the length is checked, as other servers do.
-		emoji: { type: 'string', minLength: 1, maxLength: 32, pattern: '\\S' },
+		emoji: { type: 'string', minLength: 1, maxLength: 32, pattern: '\\S', description: 'The emoji to show.' },
 	},
 	required: ['callId', 'emoji'],
 	additionalProperties: false,
@@ -74,10 +74,6 @@ API.v1.post(
 | Version | Description |
 | ------- | ----------- |
 | 9.2.0   | Added |`,
-		parameterDescriptions: {
-			callId: 'ID of the federated video conference call.',
-			raised: 'Whether the hand goes up or down.',
-		},
 		authRequired: true,
 		body: handBodySchema,
 		rateLimiterOptions: { numRequestsAllowed: 30, intervalTimeInMS: 60000 },
@@ -99,10 +95,6 @@ API.v1.post(
 | Version | Description |
 | ------- | ----------- |
 | 9.2.0   | Added |`,
-		parameterDescriptions: {
-			callId: 'ID of the federated video conference call.',
-			emoji: 'The emoji to show.',
-		},
 		authRequired: true,
 		body: reactionBodySchema,
 		rateLimiterOptions: { numRequestsAllowed: 60, intervalTimeInMS: 60000 },

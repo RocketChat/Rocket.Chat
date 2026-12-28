@@ -1,3 +1,5 @@
+import { getLoginUsername } from '@rocket.chat/accounts';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import type { IServerEvent } from '@rocket.chat/core-typings';
 import { ServerEventType } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
@@ -7,8 +9,6 @@ import { addMinutesToADate } from '../../../lib/utils/addMinutesToADate';
 import { settings } from '../../settings';
 import { getClientAddress } from '../getClientAddress';
 import { sendMessage } from '../messages/sendMessage';
-import { getLoginUsername } from './ILoginAttempt';
-import type { ILoginAttempt } from './ILoginAttempt';
 
 const logger = new Logger('LoginProtection');
 

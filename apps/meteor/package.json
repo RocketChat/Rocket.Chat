@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/meteor",
-	"version": "9.2.0-develop",
+	"version": "9.3.0-develop",
 	"private": true,
 	"description": "The Ultimate Open Source WebChat Platform",
 	"keywords": [
@@ -94,7 +94,7 @@
 		"@react-aria/toolbar": "^3.0.0-nightly.5042",
 		"@react-pdf/renderer": "~4.5.1",
 		"@rocket.chat/abac": "workspace:^",
-		"@rocket.chat/account-utils": "workspace:^",
+		"@rocket.chat/accounts": "workspace:^",
 		"@rocket.chat/agenda": "workspace:^",
 		"@rocket.chat/ai-search": "workspace:^",
 		"@rocket.chat/api-client": "workspace:^",
@@ -320,7 +320,6 @@
 		"tsyringe": "^4.10.0",
 		"tweetnacl": "^1.0.3",
 		"twilio": "~5.4.5",
-		"typia": "patch:typia@npm%3A9.7.2#~/.yarn/patches/typia-npm-9.7.2-5c5d9c80b4.patch",
 		"ua-parser-js": "~1.0.42",
 		"underscore": "^1.13.8",
 		"universal-perf-hooks": "^1.0.1",
@@ -439,7 +438,7 @@
 		"istanbul-lib-instrument": "^6.0.3",
 		"jest": "~30.5.2",
 		"jsdom-global": "^3.0.2",
-		"mongodb-memory-server": "^10.2.3",
+		"mongodb-memory-server-core": "^10.2.3",
 		"nyc": "^17.1.0",
 		"outdent": "~0.8.0",
 		"oxc-transform-react": "~0.158.0",

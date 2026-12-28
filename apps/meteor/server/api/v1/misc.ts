@@ -23,6 +23,7 @@ import type { MeApiSuccessResponse } from '@rocket.chat/rest-typings';
 import { escapeHTML } from '@rocket.chat/tools';
 import EJSON from 'ejson';
 import { Meteor } from 'meteor/meteor';
+import * as z from 'zod';
 
 import { passwordPolicy } from '../../lib/auth/passwordPolicy';
 import { i18n } from '../../lib/i18n';
@@ -36,6 +37,7 @@ import { spotlightMethod } from '../../publications/spotlight';
 import { settings } from '../../settings';
 import { resetAuditedSettingByUser, updateAuditedByUser } from '../../settings/lib/auditedSettingUpdates';
 import { API } from '../api';
+import { documentedParameters } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getUserFromParams } from '../lib/getUserFromParams';
 import { getUserInfo } from '../lib/getUserInfo';
@@ -302,12 +304,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			icon: 'Set to `false` to hide the icon; `name` must then be non-empty.',
-			type: 'Can either be `online`, `user`, `channel`',
-			channel: 'Name of the channel',
-			name: 'Name to show',
-		},
 		authRequired: false,
 		rateLimiterOptions: {
 			numRequestsAllowed: 60,
@@ -533,12 +529,6 @@ If the  <a href="https://docs.rocket.chat/docs/accounts" target="_blank">\`Allow
 				},
 			},
 		},
-		parameterDescriptions: {
-			query: "The term to be searched. Supports '#' for channels and '@' for users",
-			usernames: 'Comma-separated list of usernames to exclude from the user results.',
-			type: 'Restricts the search to a single result type. Accepts `users` or `rooms`.',
-			rid: 'The room ID to scope the user search to a specific room.',
-		},
 		// DDP `spotlight` accepts anonymous calls (Accounts_AllowAnonymousRead).
 		// Keep parity so anonymous-user / embedded-layout flows can still
 		// resolve a public channel through the navbar search.
@@ -638,17 +628,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			text: 'The search term to be filtered',
-			type: `It can be \`channels\` or \`users\`.
-When \`type\` is users you can send an additional workspace field, that can be local (default) or all. Workspace=all will work only if <a href="https://docs.rocket.chat/use-rocket.chat/rocket.chat-federation" target="_blank">federation</a> is enabled.`,
-			workspace: 'It can be `local` or `all`( if federation is enabled). It is `local` by default.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		rateLimiterOptions: { numRequestsAllowed: 100, intervalTimeInMS: 100000 },
@@ -863,9 +842,9 @@ API.v1.post(
 	{
 		summary: 'Call a Server Method',
 		tags: ['Miscellaneous'],
-		parameterDescriptions: {
-			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
-		},
+		params: documentedParameters({
+			method: z.string().describe('Name of the server method; the method actually invoked is the one in the `message` body.'),
+		}),
 		authRequired: true,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
@@ -920,9 +899,9 @@ API.v1.post(
 	{
 		summary: 'Call a Server Method Anonymously',
 		tags: ['Miscellaneous'],
-		parameterDescriptions: {
-			method: 'Name of the server method; the method actually invoked is the one in the `message` body.',
-		},
+		params: documentedParameters({
+			method: z.string().describe('Name of the server method; the method actually invoked is the one in the `message` body.'),
+		}),
 		authRequired: false,
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
