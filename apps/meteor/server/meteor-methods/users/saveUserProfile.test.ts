@@ -334,6 +334,14 @@ describe('executeSaveUserProfile', () => {
 		expect(notifyOnUserChange.firstCall.args[0].unset).to.deep.equal({ bio: true, nickname: true });
 	});
 
+	it('does not notify when a required name cannot be cleared', async () => {
+		// saveUserIdentity returns false when Accounts_RequireNameForSignUp is on and the name is empty
+		saveUserIdentity.resolves(false);
+
+		await expect(executeSaveUserProfile.call(context, user, { realname: '' })).to.be.rejectedWith('[error-could-not-save-identity]');
+		expect(notifyOnUserChange.called).to.be.false;
+	});
+
 	it('does not notify saved or untouched fields as unset', async () => {
 		await executeSaveUserProfile.call(context, user, { bio: 'hi' });
 
