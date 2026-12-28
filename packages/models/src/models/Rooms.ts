@@ -1504,7 +1504,7 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	}
 
 	findDMsByUids(uids: IRoom['u']['_id'][]): FindCursor<IRoom> {
-		return this.find({ uids: { $size: 2, $in: [uids] }, t: 'd' });
+		return this.find({ uids: { $size: 2, $in: uids }, t: 'd' });
 	}
 
 	// UPDATE
