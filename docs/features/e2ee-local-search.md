@@ -311,7 +311,8 @@ A delete reaches the index by one of these paths:
   backfill indexes them again if they still exist. With `backfillMonths` 0 the backfill does not index them again, so they
   stay: a message deleted before that page, while the client was away, then stays searchable.
 - A removed subscription removes every row of the room. The subscription store publishes the removals of a sync on
-  `subscriptionRemovals`, for the same reason as above.
+  `subscriptionRemovals`, for the same reason as above. A removal that failed is tried again, also after a restart of the
+  scheduler.
 
 ## The query
 

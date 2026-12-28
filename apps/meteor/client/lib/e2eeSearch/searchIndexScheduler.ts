@@ -89,8 +89,10 @@ export type SearchIndexScheduler = {
 	 * A room that an error skipped does not wait.
 	 */
 	isCaughtUp(): boolean;
-	/** The listed rooms that an error skipped in this run: they were not caught up. */
+	/** The listed rooms that are not caught up: an error skipped them in this run, or their old rows are not removed yet. */
 	getSkippedRooms(): string[];
+	/** The removed rooms whose rows are still in the index: their removal runs, or failed. */
+	getUnremovedRooms(): string[];
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 };
@@ -263,6 +265,8 @@ export const createSearchIndexScheduler = ({
 		getRooms()
 			.filter(({ rid }) => !removedRooms.has(rid))
 			.sort((a, b) => b.lastActivityAt - a.lastActivityAt);
+
+	const unremovedRooms = () => new Set([...removing, ...purging.keys(), ...purgeFailed]);
 
 	const computeProgress = (): SearchIndexProgress => {
 		const current = rooms();
@@ -739,7 +743,14 @@ export const createSearchIndexScheduler = ({
 
 		isCaughtUp: () => !rooms().some(({ rid }) => !skippedRooms.has(rid) && (catchUpPending.has(rid) || reconnectCatchUp.has(rid))),
 
-		getSkippedRooms: () => rooms().flatMap(({ rid }) => (skippedRooms.has(rid) ? [rid] : [])),
+		getUnremovedRooms: () => [...unremovedRooms()],
+
+		getSkippedRooms: () => {
+			const unremoved = unremovedRooms();
+			return [...rooms().filter(({ rid }) => skippedRooms.has(rid)), ...getRooms().filter(({ rid }) => unremoved.has(rid))].map(
+				({ rid }) => rid,
+			);
+		},
 
 		subscribe(listener) {
 			listeners.add(listener);

@@ -467,6 +467,8 @@ export const createSearchIndexRuntime = ({
 		const created = buildScheduler(opened);
 		setScheduler(created);
 		startScheduler(created, { recordSync: savesSync ?? recordSync });
+		// The new scheduler tries the unfinished removals again. A room chosen again meanwhile is then indexed from the start.
+		for (const rid of stopped.getUnremovedRooms()) void scheduler?.removeRoom(rid, { absent: true });
 	};
 
 	const isOutOfSync = () => !!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));

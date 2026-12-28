@@ -52,6 +52,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	getRoomBackfill: jest.fn(),
 	isCaughtUp: jest.fn(() => false),
 	getSkippedRooms: jest.fn(() => []),
+	getUnremovedRooms: jest.fn(() => []),
 	subscribe: jest.fn((_listener: () => void) => jest.fn()),
 });
 
@@ -900,6 +901,31 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		await runtime.whenSettled();
 
 		expect(await backend.listRooms()).toEqual([]);
+	});
+
+	it('gives the removals that the stopped scheduler did not finish to the new one, after a reconnect', async () => {
+		let savedRooms: Record<string, number> = {};
+		const { schedulers, runtime } = stubRuntime({ name: 'A', removeRoom: async () => undefined } as unknown as ISearchIndexBackend, {
+			now: () => NOW,
+			syncTime: {
+				read: () => NOW,
+				write: () => undefined,
+				readRooms: () => ({ ...savedRooms }),
+				writeRooms: (rooms) => {
+					savedRooms = rooms;
+					return true;
+				},
+			},
+		});
+		await runtime.whenSettled();
+		schedulers[0].scheduler.getUnremovedRooms.mockReturnValue(['left']);
+		savedRooms = { stale: 0 };
+
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(schedulers).toHaveLength(2);
+		expect(schedulers[1].scheduler.removeRoom.mock.calls).toEqual([['left', { absent: true }]]);
 	});
 
 	it('does not bring back the time of a room that was removed while an out-of-date room is emptied', async () => {

@@ -453,7 +453,7 @@ describe('createSearchIndexScheduler', () => {
 			await jest.advanceTimersByTimeAsync(30_000);
 			await scheduler.stop();
 
-			expect(removeRoom).toHaveBeenCalledTimes(2);
+			expect(removeRoom.mock.calls.filter(([rid]) => rid === 'recent')).toHaveLength(2);
 			expect(await backend.search({ text: 'secret' })).toEqual([]);
 			expect(roomsOf()).not.toContain('recent');
 		});
@@ -570,7 +570,7 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 
 			expect(onError).toHaveBeenCalledWith(error);
-			expect(removeRoom).not.toHaveBeenCalled();
+			expect(removeRoom).not.toHaveBeenCalledWith('recent');
 			expect(roomsOf().filter((rid) => rid === 'recent')).toHaveLength(1);
 			expect(roomsOf().filter((rid) => rid === 'old').length).toBeGreaterThan(1);
 		});
@@ -1127,6 +1127,23 @@ describe('createSearchIndexScheduler', () => {
 			expect(scheduler.isCaughtUp()).toBe(true);
 			expect(indexed.has('recent-m0')).toBe(false);
 			expect(requests.slice(sent).map(({ params }) => params.roomId)).toEqual(['recent', 'recent']);
+			await scheduler.stop();
+		});
+
+		it('names a room that is chosen again before the index removed its rows, until they are gone', async () => {
+			const { scheduler, removeRoom } = await setup({ rooms: twoRooms });
+			removeRoom.mockRejectedValueOnce(new Error('index busy'));
+
+			await scheduler.removeRoom('recent', { absent: true });
+
+			expect(scheduler.getUnremovedRooms()).toEqual(['recent']);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent']);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.getUnremovedRooms()).toEqual([]);
+			expect(scheduler.getSkippedRooms()).toEqual([]);
 			await scheduler.stop();
 		});
 
