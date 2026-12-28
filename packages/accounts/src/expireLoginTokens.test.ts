@@ -1,8 +1,13 @@
-import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { createRequire } from 'node:module';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { api } from '@rocket.chat/core-services';
 import { expect } from 'chai';
 import sinon from 'sinon';
+
+import { expireLoginTokens } from './expireLoginTokens.js';
+
+const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -10,17 +15,10 @@ const getValueById = sinon.stub();
 const toArray = sinon.stub();
 const findWithLoginTokensOlderThan = sinon.stub().returns({ toArray });
 const removeLoginTokensOlderThan = sinon.stub().resolves();
-const broadcast = sinon.stub();
-
-let expireLoginTokens: typeof import('./expireLoginTokens').expireLoginTokens;
+const broadcast = sinon.stub(api, 'broadcast');
 
 describe('expireLoginTokens', () => {
-	before(async () => {
-		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast } } });
-		({ expireLoginTokens } = await import('./expireLoginTokens'));
-	});
-
-	after(() => mock.restoreAll());
+	after(() => broadcast.restore());
 
 	let clock: sinon.SinonFakeTimers;
 

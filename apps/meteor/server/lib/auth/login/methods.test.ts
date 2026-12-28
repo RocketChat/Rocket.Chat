@@ -11,7 +11,6 @@ const accountMethods = {
 	resetPasswordMethod: sandbox.stub(),
 };
 const startTokenExpiry = sandbox.stub();
-const expireLoginTokens = sandbox.stub();
 const connectionTokens = { seed: sandbox.stub() };
 const methods = new Map<string, (context: MethodContext, params: unknown[]) => unknown>();
 
@@ -25,7 +24,6 @@ describe('account methods', () => {
 			exports: { registerUntracedMethod: (name: string, handler: Parameters<typeof methods.set>[1]) => methods.set(name, handler) },
 		});
 		mock.module('../../realtime/sessions', { exports: { connectionTokens } });
-		mock.module('../expireLoginTokens', { exports: { expireLoginTokens } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../../settings', {
 			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
@@ -37,7 +35,7 @@ describe('account methods', () => {
 	after(() => mock.restoreAll());
 
 	it('starts the token expiry', () => {
-		sinon.assert.calledOnceWithExactly(startTokenExpiry, expireLoginTokens, context.onError);
+		sinon.assert.calledOnceWithExactly(startTokenExpiry, context.onError);
 	});
 
 	it('runs the methods of @rocket.chat/accounts as the caller', async () => {

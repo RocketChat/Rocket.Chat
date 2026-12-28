@@ -3,7 +3,6 @@ import { loginMethod, logoutMethod, resetPasswordMethod, startTokenExpiry } from
 
 import { registerUntracedMethod } from '../../methods/invokeMethod';
 import { connectionTokens } from '../../realtime/sessions';
-import { expireLoginTokens } from '../expireLoginTokens';
 import { getLoginContext, onError } from './loginContext';
 
 type AccountMethod = (invocation: LoginInvocation, args: unknown[], context: LoginContext) => Promise<unknown>;
@@ -23,4 +22,4 @@ registerAccountMethod('logout', (invocation, _args, context) => logoutMethod(inv
 /** @deprecated to be replaced by a REST endpoint, which the password reset page needs first */
 registerAccountMethod('resetPassword', resetPasswordMethod);
 
-startTokenExpiry(expireLoginTokens, onError);
+startTokenExpiry(onError);
