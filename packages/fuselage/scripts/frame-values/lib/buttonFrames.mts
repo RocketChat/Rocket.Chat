@@ -92,6 +92,9 @@ export const squareLayout = {
 	flexBasis: 'auto',
 };
 
+/** The border a button draws on every side. A frame's inset is this plus its padding. */
+export const BORDER_WIDTH = 1;
+
 /** What every button and icon button states before any variant: the defaults of a View are not the browser's. */
 export const buttonChrome = {
 	flexDirection: 'row',
@@ -103,7 +106,7 @@ export const buttonChrome = {
 	outlineStyle: 'none',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	borderWidth: offScale(1),
+	borderWidth: offScale(BORDER_WIDTH),
 	borderStyle: 'solid',
 	borderRadius: radius('medium'),
 } satisfies Record<string, Value>;
