@@ -62,7 +62,7 @@ export type SearchIndexScheduler = {
 	/**
 	 * Catches up every room again, taking turns with the backfill pages, after a reconnect. A reconnect can come many
 	 * times a day, and with many rooms the catch-ups alone take hours. Skipped rooms are tried again: the lost connection
-	 * can be why they failed. With `rids`, it catches up only those rooms, and a skipped room stays skipped.
+	 * can be why they failed. With `rids`, it catches up only those rooms, and tries them again if an error skipped them.
 	 */
 	requestCatchUpBetweenBackfill(rids?: string[]): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
@@ -675,6 +675,7 @@ export const createSearchIndexScheduler = ({
 			if (!rids) skippedRooms.clear();
 			for (const { rid } of rooms()) {
 				if (rids && !rids.includes(rid)) continue;
+				skippedRooms.delete(rid);
 				activityPending.set(rid, ++activityMarks);
 				reconnectCatchUp.add(rid);
 			}

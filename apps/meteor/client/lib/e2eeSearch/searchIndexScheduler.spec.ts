@@ -629,6 +629,25 @@ describe('createSearchIndexScheduler', () => {
 	});
 
 	describe('restart', () => {
+		it('catches up a skipped room again when that room is asked for, and leaves the other skipped rooms', async () => {
+			const { scheduler, server, backend, failures, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - 200 * HOUR, backfillDone: true });
+			const invalid = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });
+			failures.push(invalid, invalid);
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent', 'old']);
+			indexed.set('recent-m0', 0);
+
+			server.remove('recent-m0');
+			scheduler.requestCatchUpBetweenBackfill(['recent']);
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(indexed.has('recent-m0')).toBe(false);
+			expect(scheduler.getSkippedRooms()).toEqual(['old']);
+			await scheduler.stop();
+		});
+
 		it('tries a room that an error skipped again after a stop and a start', async () => {
 			const { scheduler, failures, roomsOf } = await setup({ rooms: [{ rid: 'recent', lastActivityAt: NOW }] });
 			failures.push(httpError(400, {}, { success: false, errorType: 'error-invalid-params' }));

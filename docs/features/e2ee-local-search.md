@@ -235,8 +235,8 @@ The next full pause repays them, so the average pace stays the same.
 - A network failure, or a 400 whose body does not arrive in time, gets a few retries.
 - 403, or 400 with `error-not-allowed`, means the user can no longer read the room. The scheduler removes the room from
   the index.
-- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back or the
-  scheduler starts again.
+- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back, the
+  scheduler starts again, or the index fails to remove a message of the room that was deleted live.
 
 When no work is left, the scheduler waits and then reads the room list again. Thus it catches up the rooms with new
 activity and starts the rooms that the user joined, or joined again.
@@ -271,17 +271,18 @@ in another tab. A sync after a reload also reports the rooms that the user left 
 **Out-of-date index.** The server keeps deletion records for 30 days. A catch-up older than that cannot see every
 delete. The runtime saves the time of the last full catch-up of every room. If that time is older than 25 days, or
 unknown for an index with rows, the runtime empties every room before the backfill starts. Thus a message deleted in
-between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
-from a clock that was ahead, so the real age is unknown and the index is emptied. The local search is off
-from the time that the index is known to be out of date until its rooms are empty, and the search panel says that
-the index is being updated. If a room could not be emptied, the next
-reconnect or open tries again.
+between does not stay searchable. A skipped room was not caught up, so it keeps its own older time. If the room is
+caught up only when that time is older than 25 days, it keeps the time, and the next reconnect or open empties the room.
+A time in the future came from a clock that was ahead, so the real age is unknown and the index is emptied. The local
+search is off from the time that the index is known to be out of date until its rooms are empty, and the search panel
+says that the index is being updated. If a room could not be emptied, the next reconnect or open tries again.
 
 While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
 deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only
 after the next catch-up of every room: a stream that comes back does not send the deletes that the room missed. When the
-index fails to remove a message that was deleted live, the room is caught up again first, and that catch-up reads the
-delete again.
+index fails to remove a message that was deleted live, or the document of a message whose files were pruned, the room is
+caught up again first, also when an error skipped it. That catch-up reads the delete, or the message without its files,
+again.
 
 **Lost rows.** A `lost` event starts a new crawler and scheduler. They read the room states again and catch up every
 room. The room of the last request starts over, because its page can have saved its position after the loss.
