@@ -1,5 +1,5 @@
 import { hashLoginToken, resetPasswordMethod } from '@rocket.chat/accounts';
-import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence, Team, api, isClientSafeError } from '@rocket.chat/core-services';
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
@@ -4364,7 +4364,7 @@ API.v1.post(
 	{
 		summary: 'Reset Password',
 		tags: ['Users'],
-		description: `Sets a new password with the token of a password reset or enrollment email, ends every session of the user and logs them in. Use the returned \`userId\` and \`authToken\` to authenticate the next requests. Reset tokens are valid for 3 days and enrollment tokens for 30, and each works once. Five requests are allowed every 10 seconds.
+		description: `Sets a new password with the token of a password reset or enrollment email, ends every session of the user, closing their open connections, and logs them in. Use the returned \`userId\` and \`authToken\` to authenticate the next requests. Reset tokens are valid for 3 days and enrollment tokens for 30, and each works once. Five requests are allowed every 10 seconds.
 
 The password must meet the workspace's password policy.
 
@@ -4437,7 +4437,10 @@ The password must meet the workspace's password policy.
 		passwordPolicy.validate(password);
 
 		try {
-			const login = await resetPasswordMethod({ connection: this.connection }, [token, password], getLoginContext());
+			const login = await resetPasswordMethod({ connection: this.connection }, [token, password], {
+				...getLoginContext(),
+				onPasswordReset: (userId) => void api.broadcast('user.forceLogout', userId),
+			});
 			return API.v1.success({ userId: login.id, authToken: login.token });
 		} catch (error) {
 			if (isClientSafeError(error) && error.error === 403) {

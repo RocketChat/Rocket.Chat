@@ -36,7 +36,8 @@ const onLoginFailure = sinon.stub();
 const onError = sinon.stub();
 const sendResetPasswordEmail = sinon.stub();
 const connectionTokens = { get: sinon.stub(), set: sinon.stub() };
-const context = { onError, loginExpirationInDays: 30, connectionTokens };
+const onPasswordReset = sinon.stub();
+const context = { onError, loginExpirationInDays: 30, connectionTokens, onPasswordReset };
 
 const ago = (ms: number) => new Date(Date.now() - ms);
 const matched = (matchedCount: number) => ({ matchedCount });
@@ -103,7 +104,8 @@ describe('password methods', () => {
 
 			sinon.assert.calledOnceWithExactly(Users.completePasswordReset, 'user-id', { token: 'token', email: EMAIL }, sinon.match.string);
 			expect(await bcrypt.compare(SHA256('new password'), Users.completePasswordReset.firstCall.args[2])).to.be.true;
-			sinon.assert.callOrder(Users.completePasswordReset, Users.unsetLoginTokens, validator, Users.addLoginToken, onLogin);
+			sinon.assert.callOrder(Users.completePasswordReset, Users.unsetLoginTokens, onPasswordReset, validator, Users.addLoginToken, onLogin);
+			sinon.assert.calledOnceWithExactly(onPasswordReset, 'user-id');
 			sinon.assert.calledOnceWithExactly(Users.unsetLoginTokens, 'user-id');
 			expect(onLogin.firstCall.args[0]).to.deep.include({ methodName: 'resetPassword', methodArguments: ['token', 'new password'] });
 		});
@@ -152,6 +154,7 @@ describe('password methods', () => {
 
 			sinon.assert.calledOnceWithExactly(connectionTokens.set, 'user-id', connection, null, onError);
 			expect(Users.unsetLoginTokens.called).to.be.false;
+			expect(onPasswordReset.called).to.be.false;
 		});
 
 		it("gives the connection its own user's token back when a write throws", async () => {

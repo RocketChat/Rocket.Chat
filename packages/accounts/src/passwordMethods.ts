@@ -86,6 +86,7 @@ export const resetPasswordMethod = (invocation: LoginInvocation, args: unknown[]
 			connectionTokens.set(connectionUserId, connection, connectionToken ?? null, onError);
 			throw error;
 		}
+		context.onPasswordReset?.(user._id);
 
 		return { userId: user._id };
 	});

@@ -606,6 +606,32 @@ describe('[Login pipeline]', () => {
 			expect(await loginTokensOf(user._id)).to.be.empty;
 		});
 
+		it('closes the sessions opened before users.resetPassword and keeps the one opened after it', async () => {
+			const user = await createCaseUser();
+			const resetToken = await seedResetToken(user, 'reset', new Date());
+			const oldSession = await openDdpSession(user.token);
+
+			const response = await request.post(api('users.resetPassword')).send({ token: resetToken, password: `${password}-new` });
+			const newSession = await openDdpSession(response.body.authToken);
+
+			expect(await closesWithin(oldSession, 5000)).to.equal(true);
+			expect(await closesWithin(newSession, 500)).to.equal(false);
+		});
+
+		it('closes the open sessions when users.resetPassword sets the password but refuses the login', async () => {
+			const user = await createCaseUser();
+			const resetToken = await seedResetToken(user, 'reset', new Date());
+			const session = await openDdpSession(user.token);
+			await setOnUserInDb(user._id, { active: false });
+
+			await request
+				.post(api('users.resetPassword'))
+				.send({ token: resetToken, password: `${password}-new` })
+				.expect(400);
+
+			expect(await closesWithin(session, 5000)).to.equal(true);
+		});
+
 		it('rejects a password that does not meet the policy over users.resetPassword and keeps the token', async () => {
 			const user = await createCaseUser();
 			const resetToken = await seedResetToken(user, 'reset', new Date());
