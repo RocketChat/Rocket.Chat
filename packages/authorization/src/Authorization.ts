@@ -3,6 +3,7 @@ import { License, ServiceClass } from '@rocket.chat/core-services';
 import type { IUser, IRole, IRoom, ISubscription, VideoConference } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users, Roles, Permissions } from '@rocket.chat/models';
 import mem from 'mem';
+import pLimit from 'p-limit';
 
 import { AuthorizationUtils } from './AuthorizationUtils';
 import { canAccessRoom } from './canAccessRoom';
@@ -120,16 +121,11 @@ export class Authorization extends ServiceClass implements IAuthorization {
 	}
 
 	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
+		const limit = pLimit(MAX_CONCURRENT_ACCESS_CHECKS);
 		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
-		const accessible: IRoom['_id'][] = [];
+		const allowed = await Promise.all(rooms.map((room) => limit(() => this.canAccessRoom(room, user))));
 
-		for (let start = 0; start < rooms.length; start += MAX_CONCURRENT_ACCESS_CHECKS) {
-			const batch = rooms.slice(start, start + MAX_CONCURRENT_ACCESS_CHECKS);
-			const allowed = await Promise.all(batch.map((room) => this.canAccessRoom(room, user)));
-			accessible.push(...batch.filter((_, index) => allowed[index]).map(({ _id }) => _id));
-		}
-
-		return accessible;
+		return rooms.filter((_, index) => allowed[index]).map(({ _id }) => _id);
 	}
 
 	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {

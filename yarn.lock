@@ -10197,6 +10197,7 @@ __metadata:
     "@types/node": "npm:~26.6.12"
     jest: "npm:~30.5.2"
     mem: "npm:^8.1.1"
+    p-limit: "npm:3.1.0"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft
