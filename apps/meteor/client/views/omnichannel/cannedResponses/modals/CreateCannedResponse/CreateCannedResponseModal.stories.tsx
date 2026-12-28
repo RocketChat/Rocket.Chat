@@ -1,25 +1,12 @@
 import type { IOmnichannelCannedResponse } from '@rocket.chat/core-typings';
-import { EmojiPickerContext } from '@rocket.chat/ui-emoji-picker';
 import type { Meta } from '@storybook/react';
-import type { ContextType } from 'react';
 
+import { emojiPickerDecorator } from '../../../../../stories/decorators';
 import CreateCannedResponseModal from './CreateCannedResponseModal';
-
-const emojiPicker = {
-	open: () => undefined,
-	isOpen: false,
-	close: () => undefined,
-} as unknown as ContextType<typeof EmojiPickerContext>;
 
 export default {
 	component: CreateCannedResponseModal,
-	decorators: [
-		(Story) => (
-			<EmojiPickerContext.Provider value={emojiPicker}>
-				<Story />
-			</EmojiPickerContext.Provider>
-		),
-	],
+	decorators: [emojiPickerDecorator],
 	parameters: {
 		actions: {
 			argTypesRegex: '^on.*',
