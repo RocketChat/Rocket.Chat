@@ -875,6 +875,33 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(await backend.listRooms()).toEqual([]);
 	});
 
+	it('does not bring back the time of a room that was removed while an out-of-date room is emptied', async () => {
+		const tooOld = NOW - REINDEX_AFTER_MS - DAY;
+		let savedRooms: Record<string, number> = { r1: tooOld, r2: NOW - DAY };
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		jest.spyOn(backend, 'removeRoom').mockImplementation(async () => {
+			savedRooms = { r1: tooOld };
+		});
+		const writeRooms = jest.fn((rooms: Record<string, number>) => {
+			savedRooms = rooms;
+			return true;
+		});
+		const runtime = createSearchIndexRuntime({
+			session: createSessionStub(backend),
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			syncTime: { read: () => NOW, write: () => undefined, readRooms: () => ({ ...savedRooms }), writeRooms },
+			now: () => NOW,
+		});
+		await runtime.whenSettled();
+
+		expect(writeRooms).toHaveBeenNthCalledWith(1, { r1: NOW });
+		runtime.dispose();
+	});
+
 	describe('when the user removes a skipped room from the index', () => {
 		const removeSkippedRoom = async ({ failRemove = false } = {}) => {
 			const backend = createFakeSearchIndexBackend();

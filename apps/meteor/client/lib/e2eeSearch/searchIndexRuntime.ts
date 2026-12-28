@@ -394,15 +394,14 @@ export const createSearchIndexRuntime = ({
 		if (!syncTime) return;
 		syncedAt = syncTime.read();
 		if (isRecent(syncedAt)) {
-			const rooms = syncTime.readRooms();
-			for (const [rid, at] of Object.entries(rooms)) {
+			for (const [rid, at] of Object.entries(syncTime.readRooms())) {
 				if (backend !== opened) return;
 				if (isRecent(at)) continue;
 				await opened.removeRoom(rid);
 				// The next user can be logged in now, and the saved times are theirs.
 				if (backend !== opened) return;
-				rooms[rid] = now();
-				syncTime.writeRooms(rooms);
+				// The user can remove another room meanwhile, which clears its time.
+				syncTime.writeRooms({ ...syncTime.readRooms(), [rid]: now() });
 			}
 			return;
 		}
