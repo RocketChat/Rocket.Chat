@@ -302,6 +302,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	setCustomFieldsDirectMessagesByUserId(userId: string, fields: Record<string, any>): Promise<UpdateResult | Document>;
+	updateCustomFieldsDirectMessagesByUserId(userId: string, fields: Record<string, any>): Promise<UpdateResult | Document>;
 	setFavoriteByRoomIdAndUserId(roomId: string, userId: string, favorite?: boolean): Promise<UpdateResult>;
 	setCategoryByRoomIdsAndUserId(roomIds: string[], userId: string, category: string | null): Promise<UpdateResult | Document>;
 	hideByRoomIdAndUserId(roomId: string, userId: string): Promise<UpdateResult>;

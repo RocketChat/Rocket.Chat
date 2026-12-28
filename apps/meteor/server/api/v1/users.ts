@@ -1,5 +1,5 @@
 import { hashLoginToken } from '@rocket.chat/accounts';
-import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence, Team } from '@rocket.chat/core-services';
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
@@ -1751,6 +1751,7 @@ API.v1.post(
 ### Changelog
 | Version      | Description |
 | ---------------- | ------------|
+|9.3.0             | Validated \`Accounts_CustomFields\` even when \`customFields\` is omitted, and returned \`error-user-registration-custom-field\` directly in \`errorType\`. |
 |0.50.0            | Added       |`,
 		examples: {
 			response: {
@@ -1813,16 +1814,11 @@ API.v1.post(
 		if (!(await checkEmailAvailability(this.bodyParams.email))) {
 			return API.v1.failure('Email already exists');
 		}
-		if (this.bodyParams.customFields) {
-			try {
-				validateCustomFields(this.bodyParams.customFields);
-			} catch (e) {
-				if (isClientSafeError(e)) {
-					const { isClientSafe, errorType, error, reason, message, details } = e;
-					return API.v1.failure({ isClientSafe, errorType, error, reason, message, details });
-				}
-				return API.v1.failure(e);
-			}
+		if (
+			this.bodyParams.customFields !== undefined ||
+			(await Users.findOneByRoleAndType('admin', 'user', { projection: { _id: 1 } }))
+		) {
+			validateCustomFields(this.bodyParams.customFields ?? {});
 		}
 
 		// Register the user

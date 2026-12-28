@@ -21,17 +21,37 @@ export const validateCustomFields = function (fields: NonNullable<IUser['customF
 		throw new ClientSafeError('error-invalid-customfield-json', 'Invalid JSON for Custom Fields');
 	}
 
+	if (!customFieldsMeta || typeof customFieldsMeta !== 'object' || Array.isArray(customFieldsMeta)) {
+		throw new ClientSafeError('error-invalid-customfield-json', 'Invalid JSON for Custom Fields');
+	}
+
 	Object.keys(customFieldsMeta).forEach((fieldName) => {
 		const field = customFieldsMeta[fieldName];
+		if (!field || typeof field !== 'object' || Array.isArray(field)) {
+			throw new ClientSafeError('error-invalid-customfield-json', 'Invalid JSON for Custom Fields');
+		}
 
-		const value = fields[fieldName];
+		const selectOptions = field.type === 'select' ? field.options : undefined;
+		if (field.type === 'select' && !Array.isArray(selectOptions)) {
+			throw new ClientSafeError('error-invalid-customfield-json', 'Invalid JSON for Custom Fields');
+		}
+
+		const value = Object.hasOwn(fields, fieldName) ? fields[fieldName] : undefined;
+		if (value !== undefined && value !== null && !['string', 'number', 'boolean'].includes(typeof value)) {
+			throw new ClientSafeError('error-user-registration-custom-field', `Value for field ${fieldName} is invalid`, {
+				method: 'registerUser',
+			});
+		}
+
 		const fieldValue = trim(value);
 
 		if (field.required && fieldValue === '') {
 			throw new ClientSafeError('error-user-registration-custom-field', `Field ${fieldName} is required`, { method: 'registerUser' });
 		}
 
-		if (field.type === 'select' && !field.options?.includes(value)) {
+		const hasValue = typeof value === 'string' ? fieldValue !== '' : value !== undefined && value !== null;
+
+		if (selectOptions && hasValue && !selectOptions.includes(value)) {
 			throw new ClientSafeError('error-user-registration-custom-field', `Value for field ${fieldName} is invalid`, {
 				method: 'registerUser',
 			});

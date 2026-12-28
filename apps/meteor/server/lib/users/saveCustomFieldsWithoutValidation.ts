@@ -47,19 +47,29 @@ export const saveCustomFieldsWithoutValidation = async function (
 	const updater = _updater || Users.getUpdater();
 	// add modified records to updater
 	Object.keys(customFields).forEach((fieldName) => {
-		// @ts-expect-error TODO `Updater.set` does not support `customFields.${fieldName}` syntax
-		updater.set(`customFields.${fieldName}`, customFields[fieldName]);
+		const fieldMeta = customFieldsMeta[fieldName];
+		const fieldValue = customFields[fieldName];
 
-		if (!customFieldsMeta[fieldName].modifyRecordField) {
+		// @ts-expect-error TODO `Updater.set` does not support `customFields.${fieldName}` syntax
+		updater.set(`customFields.${fieldName}`, fieldValue);
+
+		const isBlankOptionalSelect =
+			fieldMeta.type === 'select' &&
+			(fieldValue === undefined || fieldValue === null || (typeof fieldValue === 'string' && trim(fieldValue) === '')) &&
+			(!Array.isArray(fieldMeta.options) || !fieldMeta.options.includes(fieldValue));
+
+		if (!fieldMeta.modifyRecordField) {
 			return;
 		}
 
-		const { modifyRecordField } = customFieldsMeta[fieldName];
+		const { modifyRecordField } = fieldMeta;
 
 		if (modifyRecordField.array) {
-			updater.addToSet(modifyRecordField.field, customFields[fieldName]);
+			if (!isBlankOptionalSelect) {
+				updater.addToSet(modifyRecordField.field, fieldValue);
+			}
 		} else {
-			updater.set(modifyRecordField.field, customFields[fieldName]);
+			updater.set(modifyRecordField.field, fieldValue);
 		}
 	});
 
@@ -68,7 +78,7 @@ export const saveCustomFieldsWithoutValidation = async function (
 	}
 
 	await onceTransactionCommitedSuccessfully(async () => {
-		const setCustomFieldsResponse = await Subscriptions.setCustomFieldsDirectMessagesByUserId(userId, customFields);
+		const setCustomFieldsResponse = await Subscriptions.updateCustomFieldsDirectMessagesByUserId(userId, customFields);
 		if (setCustomFieldsResponse.modifiedCount) {
 			void notifyOnSubscriptionChangedByUserIdAndRoomType(userId, 'd');
 		}
