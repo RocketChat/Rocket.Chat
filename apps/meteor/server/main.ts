@@ -1,3 +1,5 @@
+// Opens the Mongo connection with its options, so it has to load before anything uses a model.
+import './database/connection';
 import './tracing';
 import './lib/http/httpServer';
 import './models';

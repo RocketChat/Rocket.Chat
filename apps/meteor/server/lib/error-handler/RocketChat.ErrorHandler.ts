@@ -14,20 +14,6 @@ const incException = throttledCounter((counter) => {
 		.catch(console.error);
 }, 10000);
 
-/**
- * If some promise is rejected and doesn't have a catch (unhandledRejection) it may cause this finally
- * here https://github.com/meteor/meteor/blob/be6e529a739f47446950e045f4547ee60e5de7ae/packages/mongo/oplog_tailing.js#L348
- * to not be executed never ending the oplog worker and freezing the entire process.
- *
- * The only way to release the process is executing the following code via inspect:
- *   MongoInternals.defaultRemoteCollectionDriver().mongo._oplogHandle._workerActive = false
- *
- * Since unhandled rejections are deprecated in NodeJS:
- * (node:83382) [DEP0018] DeprecationWarning: Unhandled promise rejections are deprecated. In the future, promise rejections
- * that are not handled will terminate the Node.js process with a non-zero exit code.
- * we will start respecting this and exit the process to prevent these kind of problems.
- */
-
 process.on('unhandledRejection', (error) => {
 	incException();
 
@@ -38,7 +24,6 @@ process.on('unhandledRejection', (error) => {
 	console.error('=== UnHandledPromiseRejection ===');
 	console.error(error);
 	console.error('---------------------------------');
-	console.error('Errors like this can cause oplog processing errors.');
 	console.error(
 		'Setting EXIT_UNHANDLEDPROMISEREJECTION will cause the process to exit allowing your service to automatically restart the process',
 	);
@@ -56,7 +41,6 @@ process.on('uncaughtException', async (error) => {
 	console.error('=== UnCaughtException ===');
 	console.error(error);
 	console.error('-------------------------');
-	console.error('Errors like this can cause oplog processing errors.');
 	console.error('===========================');
 
 	void errorHandler.trackError(error.message, error.stack);
