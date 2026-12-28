@@ -256,6 +256,7 @@ export const createSearchIndexScheduler = ({
 
 	const listeners = new Set<() => void>();
 	let wakeUp: (() => void) | undefined;
+	let wakes = 0;
 	let cancelSleep: (() => void) | undefined;
 	// Pauses that the opened room's catch-up skipped. The next full pause repays them, so the rate limit holds.
 	let owedPauses = 0;
@@ -297,6 +298,7 @@ export const createSearchIndexScheduler = ({
 	};
 
 	const wake = () => {
+		wakes++;
 		const resolve = wakeUp;
 		wakeUp = undefined;
 		resolve?.();
@@ -585,6 +587,7 @@ export const createSearchIndexScheduler = ({
 
 	const runLoop = async (run: number) => {
 		while (run === generation) {
+			const wakesBefore = wakes;
 			try {
 				if (purgeFailed.size) {
 					for (const rid of [...purgeFailed]) await purge(rid);
@@ -598,8 +601,10 @@ export const createSearchIndexScheduler = ({
 				if (run !== generation) return;
 
 				if (!job) {
+					// What woke the loop during its search for a job is not in that search, so the loop looks again.
+					const wokenMeanwhile = wakes !== wakesBefore;
 					setStatus(run, 'done');
-					await waitForSignal(refreshMs);
+					if (!wokenMeanwhile) await waitForSignal(refreshMs);
 					if (run !== generation) return;
 					refreshRooms();
 					continue;

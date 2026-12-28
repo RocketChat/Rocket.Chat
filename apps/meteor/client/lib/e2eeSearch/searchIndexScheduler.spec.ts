@@ -113,6 +113,7 @@ const setup = async ({
 	return {
 		server,
 		backend,
+		crawler,
 		removeRoom,
 		failures,
 		requests,
@@ -966,6 +967,30 @@ describe('createSearchIndexScheduler', () => {
 			await jest.advanceTimersByTimeAsync(60_000);
 			expect([...indexed.keys()].sort()).toEqual(['plain-m0', 'plain-m1', 'plain-m2', 'plain-m3']);
 			expect(removeRoom).not.toHaveBeenCalled();
+			await scheduler.stop();
+		});
+
+		it('indexes the waiting messages of a room whose key arrives while the scheduler looks for its next job', async () => {
+			const { scheduler, backend, crawler } = await setup({ rooms: twoRooms, messagesPerRoom: 0 });
+			const retry = jest.spyOn(crawler, 'retryPendingDecrypt');
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			let answer: () => void = () => undefined;
+			const getRoomState = backend.getRoomState.bind(backend);
+			jest.spyOn(backend, 'getRoomState').mockImplementationOnce(async (rid) => {
+				await new Promise<void>((resolve) => {
+					answer = resolve;
+				});
+				return { ...(await getRoomState(rid)), lastUpdate: undefined } as never;
+			});
+			scheduler.requestCatchUp(['old']);
+			await jest.advanceTimersByTimeAsync(0);
+			scheduler.retryPendingDecrypt('recent');
+			answer();
+			await jest.advanceTimersByTimeAsync(1_000);
+
+			expect(retry).toHaveBeenCalledWith('recent');
 			await scheduler.stop();
 		});
 
