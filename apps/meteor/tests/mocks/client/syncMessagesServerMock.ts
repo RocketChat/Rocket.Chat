@@ -17,21 +17,29 @@ export type AnySyncMessagesParams = {
 /**
  * An in-memory `chat.syncMessages` with the paging rules of `handleCursorPagination` and `handleWithoutPagination`
  * (`server/publications/messages.ts`), and a call without a cursor has no page-size limit. Every write moves the server
- * clock forward by 1 ms, except `sendInSameMillisecond`.
+ * clock forward by 1 ms, except `sendInSameMillisecond`, and except every write with `advanceOnWrite: false`.
  *
  * With `compoundCursors` (the default), the server reads a cursor `<ms>_<_id>` as a position: it orders the messages by
  * time and then by `_id`, and it returns compound cursors. A cursor without `_` keeps the old rules. Without
  * `compoundCursors`, the server is an older one: it reads the leading number of each cursor (`parseInt`), compares it
  * strictly, and returns `<ms>` cursors.
  */
-export const createSyncMessagesServerMock = ({ startAt, compoundCursors = true }: { startAt: number; compoundCursors?: boolean }) => {
+export const createSyncMessagesServerMock = ({
+	startAt,
+	compoundCursors = true,
+	advanceOnWrite = true,
+}: {
+	startAt: number;
+	compoundCursors?: boolean;
+	advanceOnWrite?: boolean;
+}) => {
 	let clock = startAt;
 	const messages = new Map<string, IMessage>();
 	const trash = new Map<string, Trashed>();
 	const calls: AnySyncMessagesParams[] = [];
 
 	const tick = () => {
-		clock += 1;
+		if (advanceOnWrite) clock += 1;
 		return clock;
 	};
 

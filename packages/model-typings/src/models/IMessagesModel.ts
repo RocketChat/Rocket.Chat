@@ -6,6 +6,7 @@ import type {
 	MessageTypesValues,
 	MessageAttachment,
 	IMessageWithPendingFileImport,
+	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
 import type {
 	AggregationCursor,
@@ -23,6 +24,12 @@ import type {
 
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { FindPaginated, IBaseModel } from './IBaseModel';
+
+/**
+ * A position in a room's records ordered by a time field and then by `_id`. Selects the records after `at`, or at `at`
+ * with an `_id` after `id` when one is given. With `before`, selects the records before the position instead.
+ */
+export type MessagesPageCursor = { at: Date; id?: string; before?: boolean };
 
 type PaginatedRequest<S extends string = string> = {
 	count?: number;
@@ -266,6 +273,18 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		{ updatedAt, minTs }: { updatedAt: { $lt: Date } | { $gt: Date }; minTs?: Date },
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	/** The visible messages of the room past the cursor, by `_updatedAt`. */
+	findForUpdatesFromCursor<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	/** The deleted messages of the room past the cursor, by `_deletedAt`. Undefined when the collection has no trash. */
+	trashFindDeletedFromCursor(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: FindOptions<RocketChatRecordDeleted<IMessage>>,
+	): FindCursor<WithId<RocketChatRecordDeleted<IMessage>>> | undefined;
 	updateUsernameOfEditByUserId(userId: string, username: string): Promise<UpdateResult | Document>;
 	updateAllUsernamesByUserId(userId: string, username: string): Promise<UpdateResult | Document>;
 
