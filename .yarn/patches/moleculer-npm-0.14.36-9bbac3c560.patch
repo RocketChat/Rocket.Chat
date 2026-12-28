@@ -1,0 +1,14 @@
+diff --git a/src/transit.js b/src/transit.js
+index 61aec16de572f694331ae921e09dd1fe4c4b3258..013e625b8e33b36c3cf1aa5a311535b5ee0739a5 100644
+--- a/src/transit.js
++++ b/src/transit.js
+@@ -1002,6 +1002,9 @@ class Transit {
+ 					module: "transit",
+ 					type: C.FAILED_SEND_EVENT_PACKET
+ 				});
++
++				// Callers that persist dispatch completion need to observe publication failures.
++				if (ctx.meta && ctx.meta.propagateEventErrors) throw err;
+ 			}
+ 		);
+ 	}

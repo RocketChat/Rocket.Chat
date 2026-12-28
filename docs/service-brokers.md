@@ -108,6 +108,10 @@ processes is relayed as the event `stream`.
 | enterprise multi-instance monolith | every instance                       | this process     | this process, every listener         | this process                           | `InstanceService` (matrix broker) |
 | microservices                      | every node, **including the sender** | this node        | every instance of the named services | one instance of each listening service | the Moleculer transporter         |
 
+`broadcastAndWait()` reaches the same recipients as `broadcast()` and awaits broker
+publication. Callers that persist notification completion use it to catch publication
+failures and retry later. Delivery from the receiving broker to clients remains asynchronous.
+
 `emitToOne` means "one instance of each service that listens". In a monolith every service
 exists once per process, and whatever publishes it (a client write, for instance) happens on
 a single instance, so delivering in process is already exactly once per service.

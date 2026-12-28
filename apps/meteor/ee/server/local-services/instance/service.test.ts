@@ -97,6 +97,20 @@ describe('service', () => {
 				expect(ServiceBrokerMock.broadcast.calledOnceWith('event', { event: 'user.name', args: [{ _id: 'u1' }] })).to.be.true;
 			});
 
+			it('should return the cluster publication promise and propagate publication failure', async () => {
+				const transport = startBroadcast();
+				const error = new Error('cluster publication failed');
+				ServiceBrokerMock.broadcast.rejects(error);
+				await expect(transport.publish('banner.enabled', ['banner-id'])).to.be.rejectedWith(error.message);
+				expect(
+					ServiceBrokerMock.broadcast.calledOnceWithExactly(
+						'event',
+						{ event: 'banner.enabled', args: ['banner-id'] },
+						{ meta: { propagateEventErrors: true } },
+					),
+				).to.be.true;
+			});
+
 			it('should not send anything while instance broadcast is disabled for troubleshooting', () => {
 				const transport = startBroadcast();
 				(service as any).troubleshootDisableInstanceBroadcast = true;

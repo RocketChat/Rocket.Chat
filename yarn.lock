@@ -31366,7 +31366,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"moleculer@npm:^0.14.36":
+"moleculer@npm:0.14.36":
   version: 0.14.36
   resolution: "moleculer@npm:0.14.36"
   dependencies:
@@ -31452,6 +31452,95 @@ __metadata:
     moleculer-runner: bin/moleculer-runner.js
     moleculer-runner-esm: bin/moleculer-runner.mjs
   checksum: 10/6631c4f72a5abc6eee80c4ebddd0d5f1f7f821e7542da4c8c9173ff4eb40eb56c8e0acfceaf847c36da3da5b572d1dc74b7d18020e6bbc26f94e962e2059f12b
+  languageName: node
+  linkType: hard
+
+"moleculer@patch:moleculer@npm%3A0.14.36#~/.yarn/patches/moleculer-npm-0.14.36-9bbac3c560.patch":
+  version: 0.14.36
+  resolution: "moleculer@patch:moleculer@npm%3A0.14.36#~/.yarn/patches/moleculer-npm-0.14.36-9bbac3c560.patch::version=0.14.36&hash=f83fdf"
+  dependencies:
+    args: "npm:^5.0.3"
+    eventemitter2: "npm:^6.4.9"
+    fastest-validator: "npm:^1.19.0"
+    glob: "npm:^7.2.0"
+    ipaddr.js: "npm:^2.2.0"
+    kleur: "npm:^4.1.5"
+    lodash: "npm:^4.17.21"
+    lru-cache: "npm:^6.0.0"
+    node-fetch: "npm:^2.6.7"
+    recursive-watch: "npm:^1.1.4"
+  peerDependencies:
+    amqplib: ^0.7.0 || ^0.8.0 || ^0.9.0 || ^0.10.0
+    avsc: ^5.0.0
+    bunyan: ^1.0.0
+    cbor-x: ^0.8.3 || ^0.9.0 || ^1.2.0
+    dd-trace: ^0.33.0 || ^0.34.0 || ^0.35.0 || ^0.36.0 || >=1.0.0 <1.6.0
+    debug: ^4.0.0
+    etcd3: ^1.0.0
+    ioredis: ^4.0.0 || ^5.0.0
+    jaeger-client: ^3.0.0
+    kafka-node: ^5.0.0
+    log4js: ^6.0.0
+    mqtt: ^4.0.0 || ^5.0.0
+    msgpack5: ^5.0.0 || ^6.0.0
+    nats: ^1.0.0 || ^2.0.0
+    node-nats-streaming: ^0.0.51 || ^0.2.0 || ^0.3.0
+    notepack.io: ^2.0.0 || ^3.0.0
+    pino: ^6.0.0 || ^7.0.0 || ^8.0.0 || ^9.0.0
+    protobufjs: ^6.0.0 || ^7.0.0
+    redlock: ^4.0.0
+    rhea-promise: ^1.0.0 || ^2.0.0
+    thrift: ^0.12.0 || ^0.16.0
+    winston: ^3.0.0
+  peerDependenciesMeta:
+    amqplib:
+      optional: true
+    avsc:
+      optional: true
+    bunyan:
+      optional: true
+    cbor-x:
+      optional: true
+    dd-trace:
+      optional: true
+    debug:
+      optional: true
+    etcd3:
+      optional: true
+    ioredis:
+      optional: true
+    jaeger-client:
+      optional: true
+    kafka-node:
+      optional: true
+    log4js:
+      optional: true
+    mqtt:
+      optional: true
+    msgpack5:
+      optional: true
+    nats:
+      optional: true
+    node-nats-streaming:
+      optional: true
+    notepack.io:
+      optional: true
+    pino:
+      optional: true
+    protobufjs:
+      optional: true
+    redlock:
+      optional: true
+    rhea-promise:
+      optional: true
+    thrift:
+      optional: true
+    winston:
+      optional: true
+  bin:
+    moleculer-runner: bin/moleculer-runner.js
+    moleculer-runner-esm: bin/moleculer-runner.mjs
+  checksum: 10/4ed6aaca50cf298316e13c6a66d306d36c436d3fc4795418496822c5ca3cea99018a38dc5266692062fe2e2a4b977e719f4aff62d2099810428d362d1930ad06
   languageName: node
   linkType: hard
 
