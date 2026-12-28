@@ -59,8 +59,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   certificate of every XMPP domain in the stack; `xmpp-server-service`, each peer and the
   suite MUST trust that CA. No certificate or key of the stack is committed to the
   repository.
-- **R6** Each peer MUST run in its default configuration except for what this requirement
-  lists. Nothing else is set on Openfire or Prosody.
+- **R6** This requirement lists everything that is set on a peer so that it federates with
+  Rocket.Chat and the suite can run against it. Nothing else MUST be set on Openfire or
+  Prosody (Q3).
   - Both peers: the XMPP domain, the certificate of that domain, and the stack's CA as a
     trusted one, which federating with Rocket.Chat needs.
   - Openfire: its first-run setup is answered without a person, with the embedded database
@@ -73,8 +74,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 
 **Peer versions**
 
-- **R7** The Openfire peer MUST be Openfire 5.1.2 and the Prosody peer MUST be Prosody
-  13.0.9.
+- **R7** The Openfire peer and the Prosody peer MUST each be the latest stable version of
+  its server. This spec names no version, so it does not go stale; the version a run used
+  is in the results file (R13, Q3).
 
 **Servers the suite did not set up**
 
@@ -96,8 +98,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 
 **Results**
 
-- **R13** `docs/interop/<peer>.md`, one file per peer, MUST record the peer's version with
-  its image digest, the Rocket.Chat commit, the date, and one row per test: every
+- **R13** `docs/interop/<peer>.md`, one file per peer, MUST record the exact version of
+  the peer the run was against, with its image digest, the Rocket.Chat commit, the date, and one row per test: every
   end-to-end test of the run against that peer, and every unit and integration test of the
   package. A row has the test's name, which carries the requirement it proves, and its
   result, `passed`, `failed` or `skipped`; a skipped test that pins a defect also has its
@@ -111,7 +113,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   file from the test reporter output of those runs. Nothing in the file is typed by hand. A
   person runs the command and opens the pull request that updates the files. On a working
   tree where a tracked file other than the ones the command writes has uncommitted changes,
-  it MUST exit with a non-zero status before building anything.
+  it MUST exit with a non-zero status before building anything. It MUST do the same when
+  `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
+  outlives a squash merge (Q2).
 - **R15** A run against servers the suite did not set up (R8) MUST NOT produce a results
   file. CI MUST NOT write or update one.
 - **R16** [compliance.md](../compliance.md) MUST have an Interop section that links each
@@ -162,16 +166,16 @@ Decided in the plan.
   nothing migrates them, and the migration note does not mention them.
 - Proprietary servers: Isode M-Link, MindLink and JChat, which cannot be freely obtained to
   test against. JChat is checked later through a partner.
-- Any other peer, such as ejabberd, and any other version of Openfire or Prosody. The list
-  grows when needed, such as when a customer runs a specific version. Prosody 0.12 is out of
-  support since June 2026 and is not tested.
+- Any other peer, such as ejabberd, and any version of Openfire or Prosody but the latest
+  (R7). The list grows when needed, such as when a customer runs a specific version.
+  Prosody 0.12 is out of support since June 2026 and is not tested.
 - Prosody in CI: it would add too much CI time, so it is proven by running the stack by hand.
 - Making the CI run a required check.
 - Notifying anyone of a failed CI run. It is a failed check and nothing more, so a failure
   on the merge queue, on `develop` or on a release is seen only by someone who opens that
   run.
-- Peers in any configuration other than their default one, such as a peer that runs a domain
-  allow list or refuses unverified certificates.
+- Peers with anything set beyond what R6 lists, such as a peer that runs a domain allow
+  list or refuses unverified certificates.
 - SRV resolution against a real peer. The stack has no SRV records (R4), so the SRV
   requirements of [s2s-connectivity](s2s-connectivity.md) are proven by unit and
   integration tests only.
@@ -198,15 +202,14 @@ None; not implemented.
   written, and is this spec implemented only once the results files exist?~~ No to both: a
   failed test is recorded as `failed` and blocks nothing, see R13; the files are created
   after the spec is implemented, see Out of scope and R16.
-- **Q2** Which commits may a results file record? R14 only asks for a clean working tree,
-  so a run on a pull request's branch records a commit that a squash merge removes.
-  Proposed: the command exits with a non-zero status unless `HEAD` is on `develop` or is a
-  release tag.
-- **Q3** Which image is the Prosody peer? `prosodyim/prosody` publishes one tag per branch
-  (`13.0`) and none per release, so R7's 13.0.9 can only be pinned by digest, and R6's
-  default configuration is that image's, which is driven by environment variables.
-  Proposed: `prosodyim/prosody:13.0` pinned to the digest that reports 13.0.9, and "default
-  configuration" means what that image runs with only R6's list set.
+- **Q2** ~~Which commits may a results file record? R14 only asks for a clean working tree,
+  so a run on a pull request's branch records a commit that a squash merge removes.~~ A
+  commit of `develop` or a release tag: see R14.
+- **Q3** ~~Which version is the Prosody peer pinned to, when `prosodyim/prosody` publishes
+  one tag per branch and none per release?~~ None: each peer is the latest stable version
+  and the results file records the exact one, see R7 and R13. ~~What is R6's "default
+  configuration" of Prosody measured against?~~ Nothing: R6 no longer speaks of a default
+  configuration, only of what is set for the suite to run.
 - **Q4** Against which peers must a test pass before a defect counts as fixed or a pull
   request is merged? CI runs Openfire only (R12), and R18 says the documents "account for"
   the peers without saying what they then ask of an engineer. Proposed: a fix and a new or
