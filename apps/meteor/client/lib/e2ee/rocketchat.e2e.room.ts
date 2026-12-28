@@ -369,18 +369,25 @@ export class E2ERoom extends Emitter {
 	async decryptPendingMessages() {
 		const resets = this.roomKeyResets;
 		const tried = new Set<IMessage>();
-		const nextPending = () =>
-			Messages.state.find((record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending' && !tried.has(record));
+		const untriedPending = () =>
+			Messages.state.filter((record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending' && !tried.has(record));
 
-		for (let record = nextPending(); record; record = nextPending()) {
-			tried.add(record);
-			try {
-				const decrypted = await this.decryptMessage(record);
-				if (resets !== this.roomKeyResets && isDecryptFailed(decrypted)) return;
-				if (Messages.state.get(record._id) === record) Messages.state.store(decrypted);
-			} catch (error) {
-				log.span('decryptPendingMessages').set('mid', record._id).error('Cannot decrypt a malformed message', error);
+		let keysTaken = false;
+		for (let records = untriedPending(); records.length && !keysTaken; records = untriedPending()) {
+			const results: { record: IMessage; decrypted: IMessage }[] = [];
+			for (const record of records) {
+				tried.add(record);
+				try {
+					const decrypted = await this.decryptMessage(record);
+					keysTaken = resets !== this.roomKeyResets && isDecryptFailed(decrypted);
+					if (keysTaken) break;
+					results.push({ record, decrypted });
+				} catch (error) {
+					log.span('decryptPendingMessages').set('mid', record._id).error('Cannot decrypt a malformed message', error);
+				}
 			}
+			const unchanged = results.filter(({ record }) => Messages.state.get(record._id) === record);
+			if (unchanged.length) Messages.state.storeMany(unchanged.map(({ decrypted }) => decrypted));
 		}
 	}
 

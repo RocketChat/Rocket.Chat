@@ -372,6 +372,20 @@ describe('E2ERoom old room keys', () => {
 			}
 		});
 
+		it('updates the message list once for all the messages that it decrypts', async () => {
+			const { e2eRoom, becomeReady } = setup();
+			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => ({ ...message, e2e: 'done', msg: 'plain' }) as never);
+			Messages.state.storeMany(['first', 'second', 'third'].map(pendingMessage));
+			const onUpdate = jest.fn();
+			const unsubscribe = Messages.useStore.subscribe(onUpdate);
+
+			await becomeReady();
+			unsubscribe();
+
+			expect(Messages.state.filter(({ msg }) => msg === 'plain')).toHaveLength(3);
+			expect(onUpdate).toHaveBeenCalledTimes(1);
+		});
+
 		it('decrypts the other messages when the payload of one is malformed', async () => {
 			const { e2eRoom, becomeReady } = setup();
 			jest.spyOn(e2eRoom, 'decryptMessage').mockImplementation(async (message) => {
