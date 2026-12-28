@@ -3,36 +3,13 @@ import stream from 'node:stream';
 import zlib from 'node:zlib';
 
 import type { IUpload } from '@rocket.chat/core-typings';
-import { Logger } from '@rocket.chat/logger';
-import compression from 'compression';
+import Negotiator from 'negotiator';
 
 import { UploadFS } from '../../../../ufs';
+import { negotiateEncoding } from '../../../http/compression';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
 import { getFileRange, setRangeHeaders } from '../lib/ranges';
 import { getContentDisposition } from './helper';
-
-const logger = new Logger('FileUpload');
-
-const isCompressible = (file: IUpload, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
-	if (req.headers['x-no-compression']) {
-		return false;
-	}
-
-	const headerType = res.getHeader?.('Content-Type');
-	const rawType = file.type || (Array.isArray(headerType) ? (headerType[0] ?? '') : String(headerType ?? ''));
-	const type = rawType.split(';')[0].trim().toLowerCase();
-	// mime-db marks application/octet-stream as compressible, which would re-compress encrypted uploads
-	if (!type || type === 'application/octet-stream') {
-		return false;
-	}
-
-	return compression.filter(
-		req as unknown as Parameters<typeof compression.filter>[0],
-		{
-			getHeader: (name: string) => (name.toLowerCase() === 'content-type' ? type : res.getHeader?.(name)),
-		} as unknown as Parameters<typeof compression.filter>[1],
-	);
-};
 
 // code from: https://github.com/jalik/jalik-ufs/blob/master/ufs-server.js#L310
 const readFromGridFS = async function (
@@ -47,8 +24,24 @@ const readFromGridFS = async function (
 	}
 
 	res.setHeader('Accept-Ranges', 'bytes');
+	res.appendHeader('Vary', 'Accept-Encoding');
 
-	const range = getFileRange(file, req);
+	// Byte offsets refer to the stored representation. If identity is refused, serve the full encoded file instead.
+	const acceptsIdentity = new Negotiator(req).encoding(['identity']) === 'identity';
+	const encoding = acceptsIdentity ? undefined : negotiateEncoding(req);
+	if (encoding === 'identity' || (encoding && req.headers['x-no-compression'])) {
+		res.removeHeader('Content-Length');
+		res.writeHead(406);
+		res.end();
+		return;
+	}
+
+	const range = acceptsIdentity ? getFileRange(file, req) : undefined;
+	// The shared compressor treats octet-stream (including encrypted uploads) as compressible.
+	if (range || /^application\/octet-stream\s*(;|$)/i.test(String(res.getHeader('Content-Type') ?? ''))) {
+		res.appendHeader('Cache-Control', 'no-transform');
+	}
+
 	if (range) {
 		setRangeHeaders(range, file, res);
 
@@ -70,42 +63,21 @@ const readFromGridFS = async function (
 		}),
 	);
 
-	ws.on('close', () => {
-		// Close output stream at the end
-		ws.emit('end');
-	});
-
 	// Transform stream
 	store.transformRead(rs, ws, fileId, file, req);
 
-	if (range) {
-		logger.debug('File upload extracting range');
-		ws.pipe(res);
+	// Let the HTTP middleware handle normal compression, including MIME types and the size threshold.
+	if (encoding) {
+		res.setHeader('Content-Encoding', encoding);
+		res.removeHeader('Content-Length');
+		stream.pipeline(ws, encoding === 'gzip' ? zlib.createGzip() : zlib.createDeflate(), res, (err) => {
+			if (err && err.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+				store.onReadError.call(store, err, fileId, file);
+			}
+		});
 		return;
 	}
 
-	const accept: string =
-		(Array.isArray(req.headers['accept-encoding']) ? req.headers['accept-encoding'][0] : req.headers['accept-encoding']) || '';
-
-	if (isCompressible(file, req, res)) {
-		if (accept.match(/\bgzip\b/)) {
-			res.setHeader('Content-Encoding', 'gzip');
-			res.removeHeader('Content-Length');
-			res.writeHead(200);
-			ws.pipe(zlib.createGzip()).pipe(res);
-			return;
-		}
-
-		if (accept.match(/\bdeflate\b/)) {
-			res.setHeader('Content-Encoding', 'deflate');
-			res.removeHeader('Content-Length');
-			res.writeHead(200);
-			ws.pipe(zlib.createDeflate()).pipe(res);
-			return;
-		}
-	}
-
-	res.writeHead(200);
 	ws.pipe(res);
 };
 

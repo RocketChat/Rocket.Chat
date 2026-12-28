@@ -1,44 +1,19 @@
-import type http from 'node:http';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { PassThrough, Readable, type Writable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { before, after, beforeEach, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
+import { createNodeServer, createRootApp, nodeHandler } from '@rocket.chat/http-router';
 import { expect } from 'chai';
 
-const collectStream = (stream: Readable): Promise<Buffer> =>
-	new Promise((resolve, reject) => {
-		const chunks: Buffer[] = [];
-		stream.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-		stream.on('end', () => resolve(Buffer.concat(chunks)));
-		stream.on('error', reject);
-	});
-
-const createMockResponse = () => {
-	const headers = new Map<string, string | number>();
-
-	const res = Object.assign(new PassThrough(), {
-		statusCode: 200,
-		setHeader(name: string, value: string | number) {
-			headers.set(name.toLowerCase(), value);
-		},
-		getHeader(name: string) {
-			return headers.get(name.toLowerCase());
-		},
-		removeHeader(name: string) {
-			headers.delete(name.toLowerCase());
-		},
-		writeHead(code: number) {
-			this.statusCode = code;
-		},
-	});
-
-	return { res, headers };
-};
+import { compressResponses } from '../../../http/compression';
 
 describe('GridFS file download', () => {
 	const stores: Record<string, { get: (file: object, req: http.IncomingMessage, res: http.ServerResponse) => Promise<void> }> = {};
 	let rs: Readable;
-	let readStreamCalls: Array<{ fileId: string; options?: { start?: number; end?: number } }>;
+	const readStreamCalls: Array<{ fileId: string; options?: { start?: number; end?: number } }> = [];
 
 	before(async () => {
 		mock.module('../lib/FileUpload', {
@@ -69,7 +44,7 @@ describe('GridFS file download', () => {
 	});
 
 	beforeEach(() => {
-		readStreamCalls = [];
+		readStreamCalls.length = 0;
 	});
 
 	after(() => mock.restoreAll());
@@ -80,7 +55,12 @@ describe('GridFS file download', () => {
 				this.push(Buffer.alloc(64 * 1024));
 			},
 		});
-		const res = Object.assign(new PassThrough(), { setHeader: () => undefined, removeHeader: () => undefined, writeHead: () => undefined });
+		const res = Object.assign(new PassThrough(), {
+			setHeader: () => undefined,
+			getHeader: () => undefined,
+			appendHeader: () => undefined,
+			writeHead: () => undefined,
+		});
 
 		await stores['GridFS:Uploads'].get(
 			{ _id: 'file', store: 'GridFS:Uploads' },
@@ -93,73 +73,102 @@ describe('GridFS file download', () => {
 		expect(rs.destroyed).to.be.true;
 	});
 
-	it('should skip gzip compression for incompressible binary and octet-stream files', async () => {
-		for (const type of ['image/png', 'video/mp4', 'application/octet-stream']) {
-			const payload = Buffer.from('binary-payload-bytes');
-			rs = Readable.from([payload]);
-			const { res, headers } = createMockResponse();
+	describe('through the HTTP compression middleware', () => {
+		const payload = Buffer.from('0123456789abcdef'.repeat(128));
+		let server: http.Server;
+		let url: string;
 
-			await stores['GridFS:Uploads'].get(
-				{ _id: 'bin-file', store: 'GridFS:Uploads', type, size: payload.length, name: 'photo.png' },
-				{ headers: { 'accept-encoding': 'gzip, deflate' } } as http.IncomingMessage,
-				res as unknown as http.ServerResponse,
+		before(async () => {
+			const app = createRootApp();
+			app.use(compressResponses);
+			app.get(
+				'/',
+				nodeHandler((req, res, next) => {
+					const file = { _id: 'file', store: 'GridFS:Uploads', type: req.headers.accept, size: payload.length };
+					res.setHeader('Cache-Control', 'max-age=31536000');
+					void stores[file.store].get(file, req, res).catch(next);
+				}),
 			);
+			server = createNodeServer(app);
+			await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+			url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+		});
 
-			const body = await collectStream(res);
-			expect(headers.get('content-encoding')).to.equal(undefined);
-			expect(headers.get('content-length')).to.equal(payload.length);
-			expect(body.equals(payload)).to.be.true;
+		after(() => server.close());
+
+		const download = async (type: string, encoding = 'gzip', range?: string, data = payload) => {
+			rs = Readable.from([data]);
+			const headers = { 'accept': type, 'accept-encoding': encoding, ...(range && { range }) };
+			const res = await new Promise<http.IncomingMessage>((resolve, reject) => {
+				http.get(url, { headers }, resolve).on('error', reject);
+			});
+			return { status: res.statusCode, headers: res.headers, body: await buffer(res) };
+		};
+
+		for (const type of ['image/png', 'video/mp4', 'application/octet-stream']) {
+			it(`keeps the original bytes and length for ${type}`, async () => {
+				const { headers, body } = await download(type);
+
+				expect(headers['content-encoding']).to.equal(undefined);
+				expect(headers['content-length']).to.equal(String(payload.length));
+				expect(headers['cache-control']).to.include('max-age=31536000');
+				expect(body).to.deep.equal(payload);
+			});
 		}
-	});
 
-	it('should still gzip compressible text and JSON files when accepted', async () => {
-		const payload = Buffer.from(JSON.stringify({ hello: 'world'.repeat(50) }));
-		rs = Readable.from([payload]);
-		const { res, headers } = createMockResponse();
+		it('gzips compressible text', async () => {
+			const { headers, body } = await download('text/plain');
 
-		await stores['GridFS:Uploads'].get(
-			{ _id: 'json-file', store: 'GridFS:Uploads', type: 'application/json', size: payload.length, name: 'data.json' },
-			{ headers: { 'accept-encoding': 'gzip' } } as http.IncomingMessage,
-			res as unknown as http.ServerResponse,
-		);
+			expect(headers['content-encoding']).to.equal('gzip');
+			expect(headers['content-length']).to.equal(undefined);
+			expect(zlib.gunzipSync(body)).to.deep.equal(payload);
+		});
 
-		const body = await collectStream(res);
-		expect(headers.get('content-encoding')).to.equal('gzip');
-		expect(headers.get('content-length')).to.equal(undefined);
-		expect(zlib.gunzipSync(body).equals(payload)).to.be.true;
-	});
+		it('respects refused encodings', async () => {
+			const plain = await download('text/plain', 'gzip;q=0, deflate;q=0');
+			expect(plain.headers['content-encoding']).to.equal(undefined);
+			expect(plain.body).to.deep.equal(payload);
 
-	it('should pass byte ranges directly to GridFS getReadStream without write-after-end errors', async () => {
-		const rangeChunk = Buffer.from('bcde');
-		rs = Readable.from([rangeChunk]);
-		const { res, headers } = createMockResponse();
+			const deflated = await download('application/json', 'gzip;q=0, deflate');
+			expect(deflated.headers['content-encoding']).to.equal('deflate');
+			expect(zlib.inflateSync(deflated.body)).to.deep.equal(payload);
+		});
 
-		await stores['GridFS:Uploads'].get(
-			{ _id: 'range-file', store: 'GridFS:Uploads', type: 'text/plain', size: 10, name: 'clip.txt' },
-			{ headers: { 'range': 'bytes=1-4', 'accept-encoding': 'gzip' } } as http.IncomingMessage,
-			res as unknown as http.ServerResponse,
-		);
+		it('serves the full encoded file when a range request refuses identity', async () => {
+			const { status, headers, body } = await download('image/png', 'identity;q=0, gzip', 'bytes=0-1499');
+			expect(status).to.equal(200);
+			expect(headers['content-range']).to.equal(undefined);
+			expect(headers['content-encoding']).to.equal('gzip');
+			expect(zlib.gunzipSync(body)).to.deep.equal(payload);
+		});
 
-		const body = await collectStream(res);
-		expect(readStreamCalls).to.deep.equal([{ fileId: 'range-file', options: { start: 1, end: 4 } }]);
-		expect(res.statusCode).to.equal(206);
-		expect(headers.get('content-encoding')).to.equal(undefined);
-		expect(headers.get('content-range')).to.equal('bytes 1-4/10');
-		expect(headers.get('content-length')).to.equal(4);
-		expect(body.equals(rangeChunk)).to.be.true;
-	});
+		for (const type of ['text/plain', 'application/octet-stream']) {
+			it(`keeps the requested ${type} range uncompressed above the 1 KiB threshold`, async () => {
+				const rangeChunk = payload.subarray(0, 1500);
+				const { status, headers, body } = await download(type, 'gzip', 'bytes=0-1499', rangeChunk);
 
-	it('should return 416 without opening a GridFS stream for out-of-range requests', async () => {
-		const { res, headers } = createMockResponse();
+				expect(readStreamCalls).to.deep.equal([{ fileId: 'file', options: { start: 0, end: 1499 } }]);
+				expect(status).to.equal(206);
+				expect(headers['content-encoding']).to.equal(undefined);
+				expect(headers['content-range']).to.equal('bytes 0-1499/2048');
+				expect(headers['content-length']).to.equal('1500');
+				expect(headers['cache-control']).to.equal('max-age=31536000, no-transform');
+				expect(body).to.deep.equal(rangeChunk);
+			});
+		}
 
-		await stores['GridFS:Uploads'].get(
-			{ _id: 'range-file', store: 'GridFS:Uploads', type: 'video/mp4', size: 10, name: 'clip.mp4' },
-			{ headers: { range: 'bytes=20-30' } } as http.IncomingMessage,
-			res as unknown as http.ServerResponse,
-		);
+		it('returns 406 without opening a stream when no supported encoding is acceptable', async () => {
+			const { status, body } = await download('text/plain', '*;q=0');
+			expect(status).to.equal(406);
+			expect(body.length).to.equal(0);
+			expect(readStreamCalls).to.have.lengthOf(0);
+		});
 
-		expect(res.statusCode).to.equal(416);
-		expect(headers.get('content-range')).to.equal('bytes */10');
-		expect(readStreamCalls).to.have.lengthOf(0);
+		it('returns 416 without opening a stream for an invalid range', async () => {
+			const { status, headers } = await download('video/mp4', 'gzip', 'bytes=2048-');
+			expect(status).to.equal(416);
+			expect(headers['content-range']).to.equal('bytes */2048');
+			expect(readStreamCalls).to.have.lengthOf(0);
+		});
 	});
 });
