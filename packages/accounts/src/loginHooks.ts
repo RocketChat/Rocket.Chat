@@ -47,7 +47,7 @@ export const validateLogin = async (connection: IMethodConnection, attempt: Atte
 			}
 		} catch (error) {
 			attempt.allowed = false;
-			attempt.error = error as ClientSafeError;
+			attempt.error = error;
 		}
 	}
 };

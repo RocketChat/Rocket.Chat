@@ -1,4 +1,3 @@
-import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { Ajv } from 'ajv';
 
@@ -49,7 +48,7 @@ type LoginMethodCall =
 type ILoginAttemptBase = LoginMethodCall & {
 	type: string;
 	connection: IMethodConnection;
-	error?: ClientSafeError;
+	error?: unknown;
 };
 
 type IAllowedLoginAttempt = ILoginAttemptBase & {
