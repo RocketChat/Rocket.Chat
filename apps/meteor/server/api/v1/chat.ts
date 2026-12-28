@@ -1802,12 +1802,12 @@ The request body accepts only the top-level properties listed here. Any other pr
 		{
 			summary: 'Search Message',
 			tags: ['Chat'],
-			description: `Search for messages by room ID and text message. An empty \`searchText\` returns no messages. Without a room ID, the search covers every room the user is subscribed to and can access, when **Search** → **Global Search** is on; otherwise it returns no messages.
+			description: `Search for messages by room ID and text message. Without a room ID, the search covers every room the user is subscribed to and can access, when **Search** → **Global Search** is on; otherwise it returns no messages.
 
 ### Changelog
 | Version      | Description | 
 | -------------| ------------|
-| 9.3.0        | \`roomId\` is optional: without it, the search covers every room the user is subscribed to and can access, instead of returning \`error-roomId-param-not-provided\`. An empty \`searchText\` returns no messages instead of returning \`error-searchText-param-not-provided\`. The rate limit is 20 calls per 10 seconds, instead of the workspace default. Replaces the \`rocketchatSearch.search\` method. |
+| 9.3.0        | \`roomId\` is optional: without it, the search covers every room the user is subscribed to and can access, instead of returning \`error-roomId-param-not-provided\`. The rate limit is 20 calls per 10 seconds, instead of the workspace default. Replaces the \`rocketchatSearch.search\` method. |
 | 0.67.0       | Changed limit query parameter to count|
 | 0.60.0       | Added       |`,
 			examples: {
@@ -1844,8 +1844,8 @@ The request body accepts only the top-level properties listed here. Any other pr
 						'Missing searchText': {
 							value: {
 								success: false,
-								error: "must have required property 'searchText'",
-								errorType: 'error-invalid-params',
+								error: 'The required "searchText" query param is missing. [error-searchText-param-not-provided]',
+								errorType: 'error-searchText-param-not-provided',
 							},
 						},
 					},
@@ -1872,6 +1872,10 @@ The request body accepts only the top-level properties listed here. Any other pr
 			const { roomId, searchText } = this.queryParams;
 			const { offset, count } = await getPaginationItems(this.queryParams);
 
+			if (!searchText) {
+				throw new ClientSafeError('error-searchText-param-not-provided', 'The required "searchText" query param is missing.');
+			}
+
 			const searchResult = await messageSearch(this.userId, searchText, roomId, count, offset);
 			if (searchResult === false) {
 				return API.v1.failure();
@@ -1891,7 +1895,7 @@ The request body accepts only the top-level properties listed here. Any other pr
 		{
 			summary: 'Get Message Search Provider',
 			tags: ['Chat'],
-			description: `Gets the message search provider that the workspace uses, set in **Search** → **Search Provider**, and the values of its settings. The message search of the web client reads it to know whether global search is on and how many messages to request per page. \`PageSize\` is capped by the **Max Record Amount** (\`API_Upper_Count_Limit\`) setting, as \`count\` is in \`chat.search\`. Without a session, it can be read only when **Accounts** → **Allow Anonymous Read** is on.
+			description: `Gets the message search provider that the workspace uses, set in **Search** → **Search Provider**, and the values of its settings. The message search of the web client reads it to know whether global search is on. Without a session, it can be read only when **Accounts** → **Allow Anonymous Read** is on.
 
 No provider is active for a moment after the search settings change, while the provider restarts; the endpoint then returns \`error-search-provider-not-active\`.
 
@@ -1963,9 +1967,7 @@ No provider is active for a moment after the search settings change, while the p
 				throw new ClientSafeError('error-search-provider-not-active', 'No message search provider is active');
 			}
 
-			const { count: PageSize } = await getPaginationItems({ count: Number(provider.settings.PageSize) });
-
-			return API.v1.success({ provider: { ...provider, settings: { ...provider.settings, PageSize } } });
+			return API.v1.success({ provider });
 		},
 	)
 	// The difference between `chat.postMessage` and `chat.sendMessage` is that `chat.sendMessage` allows

@@ -439,7 +439,7 @@ const ChatSearchSchema = {
 		},
 		searchText: {
 			type: 'string',
-			description: 'The text to search for in messages. An empty text returns no messages.',
+			description: 'The text to search for in messages.',
 		},
 		...paginationQueryProperties,
 	},

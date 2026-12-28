@@ -255,7 +255,8 @@ describe('MessageSearchTab local search', () => {
 		);
 		expect(serverSearch).toHaveBeenCalled();
 		// The key of an encrypted message in the room marks the hits of the local index only.
-		const encryptedMark = (name: RegExp) => within(screen.getByRole('button', { name })).queryByRole('img', { name: 'Encrypted_message' });
+		const encryptedMark = (name: RegExp) =>
+			screen.getByRole('button', { name }).querySelector('[data-qa="local-message-search-hit-encrypted"]');
 		expect(encryptedMark(/second note/)).not.toBeNull();
 		expect(encryptedMark(/plain note/)).toBeNull();
 		expect(screen.queryByText('ciphertext')).not.toBeInTheDocument();
@@ -575,10 +576,10 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 		await userEvent.type(input, '   ');
 		await new Promise((resolve) => setTimeout(resolve, 400));
-		expect(screen.queryByRole('progressbar', { name: 'Loading' })).not.toBeInTheDocument();
+		expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
 
 		await userEvent.type(input, 'secret');
-		expect(await screen.findByRole('progressbar', { name: 'Loading' })).toBeInTheDocument();
+		await waitFor(() => expect(document.querySelector('.rcx-throbber__circle')).not.toBeNull());
 	});
 
 	it.each(['failed', 'closed'] as const)(
@@ -593,7 +594,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 			expect(screen.getByText(status === 'failed' ? 'E2E_Local_Search_Index_Failed' : 'E2E_Local_Search_Index_Closed')).toBeInTheDocument();
 			expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
-			expect(screen.queryByRole('progressbar', { name: 'Loading' })).not.toBeInTheDocument();
+			expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
 			// The server search still runs, so a screen reader hears its result.
 			expect(screen.getByRole('status')).toHaveTextContent('No_results_found');
 		},
@@ -797,17 +798,6 @@ describe('MessageSearchTab server search', () => {
 
 	afterEach(() => {
 		mockRoomEncrypted = true;
-		delete provider.settings.PageSize;
-	});
-
-	it('requests pages of the size the provider sets', async () => {
-		provider.settings.PageSize = 5;
-		const serverSearch = jest.fn((_params: { count?: number }) => ({ messages: [] }));
-		renderHook(() => useRoomMessageSearch({ searchText: 'note', globalSearch: false }), {
-			wrapper: appRoot().withUser(self).withEndpoint('GET', '/v1/chat.search', serverSearch).build(),
-		});
-
-		await waitFor(() => expect(serverSearch).toHaveBeenCalledWith(expect.objectContaining({ count: 5 })));
 	});
 
 	it('keeps the loaded messages when the next page fails, and loads that page on the next try', async () => {

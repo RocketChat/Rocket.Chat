@@ -99,7 +99,7 @@ const MessageSearchTab = () => {
 							<LocalSearchIndexRoomPromptWithData rid={room._id} />
 						)}
 						{!indexOpen && indexStatus !== 'opening' && <LocalSearchIndexUnavailable status={indexStatus} onOpenSettings={openSettings} />}
-						{showLoading && <Throbber role='progressbar' aria-label={t('Loading')} />}
+						{showLoading && <Throbber />}
 						{showNoResults && <ContextualbarEmptyContent title={t('No_results_found')} />}
 						{showHitList && (
 							<LocalMessageSearchResults

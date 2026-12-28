@@ -10,8 +10,9 @@ import { mergeSearchHits, toServerSearchHit } from '../../../../../lib/e2eeSearc
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
 import { canLoadMoreLocalHits, useLocalMessageSearchQuery } from './useLocalMessageSearchQuery';
 import { useLocalSearchIndexRoomCatchUp } from './useLocalSearchIndexRoomCatchUp';
-import { useMessageSearchProviderQuery } from './useMessageSearchProviderQuery';
 import { useMessageSearchQuery } from './useMessageSearchQuery';
+
+const PAGE_SIZE = 10;
 
 type RoomMessageSearchParams = {
 	searchText: string;
@@ -132,10 +133,8 @@ const useLocalSearchScope = () => {
 
 /** The search of the messages of the room, merging the local search of the encrypted messages and the server search. */
 export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSearchParams): RoomMessageSearch => {
-	const providerQuery = useMessageSearchProviderQuery();
-	const pageSize = Math.max(1, Number(providerQuery.data?.settings?.PageSize) || 10);
 	const [localPageCount, setLocalPageCount] = useState(1);
-	const limit = localPageCount * pageSize;
+	const limit = localPageCount * PAGE_SIZE;
 	const room = useRoom();
 	const utcOffset = useUser()?.utcOffset;
 	const { localSearch, roomChosen, localIndex, indexOpen, indexStatus } = useLocalSearchScope();
@@ -154,7 +153,7 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		fetchNextPage,
 	} = useMessageSearchQuery({
 		searchText: localSearch ? withoutSearchOrder(searchText) : searchText,
-		pageSize,
+		pageSize: PAGE_SIZE,
 		globalSearch: globalSearch && !localSearch,
 		// The list merges the server hits with the local hits of the new text, so it never shows hits of another text.
 		keepOtherSearchResults: !localSearch,
