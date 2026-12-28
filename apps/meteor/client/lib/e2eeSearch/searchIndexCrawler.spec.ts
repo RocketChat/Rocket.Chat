@@ -1299,6 +1299,25 @@ describe('createSearchIndexCrawler', () => {
 			});
 		});
 
+		it('indexes a message that arrived during the first history request again with the next catch-up', async () => {
+			const server = withHistory();
+			const { backend, crawler, indexed } = await crawlAgainst(server);
+			const { syncMessages } = server;
+			jest.spyOn(server, 'syncMessages').mockImplementationOnce(async (params) => {
+				const page = await syncMessages(params);
+				server.send('live', ROOM);
+				await backend.upsert([
+					{ id: 'live', rid: ROOM, uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'secret' },
+				]);
+				return page;
+			});
+
+			await untilDone(() => crawler.backfillRoomPage(ROOM));
+			await untilDone(() => crawler.catchUpRoomPage(ROOM));
+
+			expect(indexed).toEqual(server.liveVersions(ROOM));
+		});
+
 		it('keeps a message sent after the catch-up read the updates and before it read a later delete', async () => {
 			const server = withHistory();
 			const { crawler, indexed } = await crawlAgainst(server);
