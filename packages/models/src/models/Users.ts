@@ -120,6 +120,19 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				key: { active: 1, lastLogin: 1 },
 				partialFilterExpression: { active: true, lastLogin: { $exists: true } },
 			},
+			// Same keys and options as the indexes Meteor's accounts packages create, so a database they ran on already has them.
+			{ key: { username: 1 }, unique: true, sparse: true },
+			{ key: { 'emails.address': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.hashedToken': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.haveLoginTokensToDelete': 1 }, sparse: true },
+			{ key: { 'services.resume.loginTokens.when': 1 }, sparse: true },
+			{ key: { 'services.password.reset.when': 1 }, sparse: true },
+			{ key: { 'services.password.enroll.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.reset.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.enroll.token': 1 }, unique: true, sparse: true },
 		];
 	}
 
