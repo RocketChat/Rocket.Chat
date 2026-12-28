@@ -40,10 +40,12 @@ it('should return null if user does not have subscription', () => {
 	expect(result.current).toBeNull();
 });
 
-it('should close a direct message, which has no name of its own, after leaving it', async () => {
+it('should close a direct message, which has no name of its own, and go home after leaving it', async () => {
+	const navigate = jest.fn();
 	const room = createFakeRoom({ _id: 'dm-id', t: 'd', name: undefined });
 	const { result } = renderHook(() => useRoomLeave(room), {
 		wrapper: mockAppRoot()
+			.withRouter({ navigate })
 			.withPermission('leave-p')
 			.withSubscription({ ...mockSubscription, t: 'd', rid: 'dm-id' })
 			.withEndpoint('POST', '/v1/im.leave', () => null as any)
@@ -54,4 +56,5 @@ it('should close a direct message, which has no name of its own, after leaving i
 	await userEvent.click(screen.getByRole('button', { name: 'Leave_room' }));
 
 	await waitFor(() => expect(LegacyRoomManager.closeByRid).toHaveBeenCalledWith('dm-id'));
+	expect(navigate).toHaveBeenCalledWith('/home');
 });
