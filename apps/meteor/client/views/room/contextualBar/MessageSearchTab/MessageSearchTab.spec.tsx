@@ -1,7 +1,7 @@
 import type { IMessage, IMessageSearchProvider, IUser } from '@rocket.chat/core-typings';
 import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import type { E2EESearchContextValue, E2EESearchIndex, E2EESearchSettings } from '@rocket.chat/ui-contexts';
+import type { E2EESearchContextValue, E2EESearchIndex, E2EESearchRoomBackfill, E2EESearchSettings } from '@rocket.chat/ui-contexts';
 import { E2EESearchContext } from '@rocket.chat/ui-contexts';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,6 +17,7 @@ import MessageSearchTab from './MessageSearchTab';
 
 let mockBackend: ISearchIndexBackend | undefined;
 let mockProgress: SearchIndexProgress | undefined;
+let mockRoomBackfill: E2EESearchRoomBackfill = 'pending';
 let mockIndexExpected = false;
 let mockIndexStatus: 'closed' | 'opening' | 'failed' | 'unavailable' | undefined;
 let mockChosenRooms: string[] = ['r1'];
@@ -42,7 +43,7 @@ const toIndex = (backend: ISearchIndexBackend): E2EESearchIndex => {
 		index = {
 			id: ++lastIndexId,
 			search: (params) => searchLocalIndex(backend, params),
-			getRoomCoverage: async (rid) => toRoomCoverage(await backend.getRoomState(rid)),
+			getRoomCoverage: async (rid) => toRoomCoverage(await backend.getRoomState(rid), mockRoomBackfill),
 		};
 		indexes.set(backend, index);
 	}
@@ -208,6 +209,7 @@ describe('MessageSearchTab local search', () => {
 	afterEach(() => {
 		mockBackend = undefined;
 		mockProgress = undefined;
+		mockRoomBackfill = 'pending';
 		mockChosenRooms = ['r1'];
 		mockIndexExpected = false;
 		jest.restoreAllMocks();
@@ -444,6 +446,7 @@ describe('MessageSearchTab local search', () => {
 		['no open index', undefined],
 	])('shows no indexing progress when %s', async (_case, value) => {
 		mockProgress = value;
+		mockRoomBackfill = value ? 'finished' : 'pending';
 		renderTab();
 
 		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
@@ -458,6 +461,20 @@ describe('MessageSearchTab local search', () => {
 		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(progressLine()).not.toBeInTheDocument();
+	});
+
+	it('says that a skipped room is not indexed once the indexer skips it, also while other rooms still index', async () => {
+		mockProgress = progress('indexing', 12);
+		renderTab();
+		expect(await screen.findByText('Older messages of this room are not indexed yet.')).toBeInTheDocument();
+
+		act(() => {
+			mockRoomBackfill = 'skipped';
+			mockProgress = { ...progress('indexing', 12), roomsSkipped: 1 };
+			mockIndexVersion.listeners.forEach((listener) => listener());
+		});
+
+		expect(await screen.findByText('E2E_Local_Search_Room_Incomplete')).toBeInTheDocument();
 	});
 
 	it.each([

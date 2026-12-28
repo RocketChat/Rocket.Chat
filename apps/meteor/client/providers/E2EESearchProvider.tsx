@@ -31,7 +31,7 @@ const toIndex = (backend: ISearchIndexBackend): E2EESearchIndex => {
 					rid,
 					resolveUid: (username) => findLoadedUid(rid, username),
 				}),
-			getRoomCoverage: async (rid) => toRoomCoverage(await backend.getRoomState(rid)),
+			getRoomCoverage: async (rid) => toRoomCoverage(await backend.getRoomState(rid), e2eSearchIndexRuntime.getRoomBackfill(rid)),
 		};
 		indexes.set(backend, index);
 	}

@@ -49,6 +49,7 @@ jest.mock('../lib/e2ee/rocketchat.e2e', () => ({
 	},
 	e2eSearchIndexRuntime: {
 		getProgress: () => mockHost.progress,
+		getRoomBackfill: () => 'skipped',
 		subscribe: (listener: () => void) => mockSubscribe(listener),
 		requestRoomCatchUp: (rid: string) => mockHost.requestRoomCatchUp(rid),
 	},
@@ -219,6 +220,15 @@ describe('E2EESearchProvider', () => {
 			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
 
 			await expect(result.current?.getRoomCoverage('r1')).resolves.toEqual({ done: true, limitedSince: 5 });
+		});
+
+		it('tells what the current run does with a room whose history is not indexed', async () => {
+			const backend = createFakeSearchIndexBackend();
+			await backend.open({ userId: 'u-self' });
+			mockHost.backend = backend;
+			const { result } = renderHook(() => useE2EESearchIndex(), { wrapper });
+
+			await expect(result.current?.getRoomCoverage('r1')).resolves.toEqual({ done: false, backfill: 'skipped' });
 		});
 	});
 

@@ -14,7 +14,7 @@ const LocalSearchIndexStatusWithData = ({ index, rid }: LocalSearchIndexStatusWi
 	const progress = useE2EESearchProgress();
 	const coverage = useLocalSearchIndexRoomCoverage(index, rid, !!progress);
 
-	return <LocalSearchIndexStatus progress={progress} coverage={coverage} />;
+	return <LocalSearchIndexStatus coverage={coverage} />;
 };
 
 export default LocalSearchIndexStatusWithData;

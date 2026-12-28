@@ -31,6 +31,7 @@ export {
 	type E2EESearchIndex,
 	type E2EESearchParams,
 	type E2EESearchProgress,
+	type E2EESearchRoomBackfill,
 	type E2EESearchRoomCoverage,
 	type E2EESearchSettings,
 	type E2EESearchStatus,
