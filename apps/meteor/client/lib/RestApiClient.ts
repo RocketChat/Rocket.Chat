@@ -38,17 +38,15 @@ APIClient.handleTwoFactorChallenge(invokeTwoFactorModal);
  * This middleware will throw the error object instead.
  * */
 
+const USER_ACTION_READS = ['/v1/chat.getSearchProvider', '/v1/chat.search', '/v1/rooms.getByTypeAndName'];
+
 /**
  * A 401 ends the session only when the request was an action of the user: a mutation, opening a room or
  * searching messages. Reads at boot (custom-sounds.list, livechat/config/routing) can answer the same 401
  * before the session is established, and ending it on those logs out a session that is coming up.
  */
-const isMutation = (method: string): boolean => method === 'POST' || method === 'PUT' || method === 'DELETE';
-
-const USER_ACTION_READS = ['/v1/chat.getSearchProvider', '/v1/chat.search', '/v1/rooms.getByTypeAndName'];
-
 const isUserAction = (endpoint: string, method: string): boolean =>
-	isMutation(method) || USER_ACTION_READS.includes(endpoint.split('?')[0]);
+	['POST', 'PUT', 'DELETE'].includes(method) || USER_ACTION_READS.includes(endpoint.split('?')[0]);
 
 // The answer when the stored token no longer identifies a user; endpoints also answer 401 for their own reasons,
 // such as a room the user can't access, and those say nothing about the session.

@@ -33,16 +33,7 @@ it('should fetch each page once, starting where the previous one ended', async (
 		[20, 10],
 	]);
 	await waitFor(() => expect(result.current.data?.map(({ _id }) => _id)).toEqual(hits.map(({ _id }) => _id)));
-});
-
-it('should have no next page once a page comes back short', async () => {
-	const { result } = renderSearch();
-	await waitFor(() => expect(result.current.hasNextPage).toBe(true));
-
-	await act(() => result.current.fetchNextPage());
-	await act(() => result.current.fetchNextPage());
-
-	await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+	expect(result.current.hasNextPage).toBe(false);
 });
 
 it('should list a message once when a newer message shifts it into the next page', async () => {

@@ -11,12 +11,15 @@ describe('messageSearch', () => {
 
 	before(async () => {
 		mock.module('@rocket.chat/core-services', {
-			exports: { Authorization: { filterAccessibleRoomIds }, ClientSafeError: Error },
+			exports: {
+				Authorization: { filterAccessibleRoomIds },
+				Room: { getUserRoomIds: async () => ['allowed', 'denied'] },
+				ClientSafeError: Error,
+			},
 		});
 		mock.module('@rocket.chat/models', {
 			exports: {
 				Users: { findOneById: async () => ({ _id: 'searcher', username: 'searcher', roles: ['user'] }) },
-				Subscriptions: { findByUserId: () => ({ toArray: async () => [{ rid: 'allowed' }, { rid: 'denied' }] }) },
 				Messages: { find },
 				readSecondaryPreferred: () => undefined,
 			},

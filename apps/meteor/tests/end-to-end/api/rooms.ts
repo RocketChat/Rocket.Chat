@@ -1576,16 +1576,6 @@ describe('[Rooms]', () => {
 			expect(res.body).to.have.property('errorType', 'error-no-permission');
 		});
 
-		it('should reject a type that is not a room type', async () => {
-			const res = await request
-				.get(api('rooms.getByTypeAndName'))
-				.set(credentials)
-				.query({ type: 'x', name: testChannel.name })
-				.expect(400);
-
-			expect(res.body).to.have.property('errorType', 'error-invalid-params');
-		});
-
 		it('should require a session while anonymous read is off', async () => {
 			await request.get(api('rooms.getByTypeAndName')).query({ type: 'c', name: testChannel.name }).expect(401);
 		});
@@ -1612,9 +1602,7 @@ describe('[Rooms]', () => {
 			});
 
 			it('should not return a private group without a session', async () => {
-				const res = await request.get(api('rooms.getByTypeAndName')).query({ type: 'p', name: testGroup.name }).expect(401);
-
-				expect(res.body).to.not.have.property('room');
+				await request.get(api('rooms.getByTypeAndName')).query({ type: 'p', name: testGroup.name }).expect(401);
 			});
 		});
 

@@ -263,7 +263,7 @@ describe('MessageSearchTab local search', () => {
 	});
 
 	it('does not show the server messages of the previous text while the server searches the new one', async () => {
-		// The endpoint mock ignores the query, so the test sets the answer before each search.
+		// Each search gets the answer set before it.
 		let serverAnswer: unknown = {
 			messages: [{ _id: 'plain', rid: 'r1', ts: new Date(2025, 4, 15), msg: 'plain invoice', u: { _id: 'u-bob', username: 'bob' } }],
 		};

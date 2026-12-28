@@ -3876,7 +3876,7 @@ A room that does not exist returns \`error-invalid-room\`, and a room the user c
 			},
 		},
 		async function action() {
-			// The web client ends its session on this answer; as an anonymous user, it would keep a session that is dead.
+			// An invalid token is a rejected session, not an anonymous visitor.
 			if (!this.user && this.request.headers.get('x-auth-token')) {
 				return API.v1.unauthorized('You must be logged in to do this.');
 			}

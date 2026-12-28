@@ -56,7 +56,6 @@ const LocalMessageSearchHit = ({ hit, author, showUserAvatar, onOpen }: LocalMes
 						<MessageName title={author.username}>{displayName}</MessageName>
 					</MessageNameContainer>
 					<MessageTimestamp title={formatDateAndTime(hit.ts)}>{formatTime(hit.ts)}</MessageTimestamp>
-					{/* The same mark as an encrypted message in the room. */}
 					{hit.encrypted && (
 						<MessageStatusIndicator>
 							<MessageStatusIndicatorItem name='key' title={t('Encrypted_message')} />

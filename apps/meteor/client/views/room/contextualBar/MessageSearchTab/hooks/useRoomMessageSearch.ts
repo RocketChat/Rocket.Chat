@@ -43,7 +43,7 @@ type RoomMessageSearch = {
 	itemCount: number;
 	loadingMore: boolean;
 	loadMore: () => void;
-	/** Set while more local hits can exist. */
+	/** Set while more hits can exist, local or from the server. */
 	onEndReached: (() => void) | undefined;
 };
 
@@ -156,26 +156,25 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		searchText: localSearch ? withoutSearchOrder(searchText) : searchText,
 		pageSize,
 		globalSearch: globalSearch && !localSearch,
-		enabled: !localSearch || !!searchText.trim(),
 		// The list merges the server hits with the local hits of the new text, so it never shows hits of another text.
 		keepOtherSearchResults: !localSearch,
 	});
 	// A next page that fails sets the query to an error, but the pages before it stay.
 	const hasServerResults = !!messageSearchData;
-	const serverDocs = localSearch && searchText.trim() && messageSearchData ? messageSearchData : [];
+	const serverDocs = localSearch && messageSearchData ? messageSearchData : [];
 	// TODO: drop this filter of the server hits when the server date filter adds `utcOffset` with the right sign (parseMessageSearchQuery.ts)
 	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
-	const canLoadMoreServer = hasNextPage && !isServerPlaceholder;
 	const { hits: listedHits, serverHitsCanShow } = listHits({
 		localHits: localQuery.data ?? [],
 		serverDocs,
 		searchText,
 		dateWindow,
 		canLoadMoreLocal,
-		canLoadMoreServer,
+		canLoadMoreServer: hasNextPage,
 	});
 	const hits = localSearch ? listedHits : [];
-	const canLoadMoreHits = canLoadMoreLocal || (canLoadMoreServer && serverHitsCanShow);
+	const canLoadMoreServer = hasNextPage && serverHitsCanShow;
+	const canLoadMoreHits = canLoadMoreLocal || canLoadMoreServer;
 	const panel = toPanelState({
 		hasText: !!searchText.trim(),
 		localSearch,
@@ -192,7 +191,7 @@ export const useRoomMessageSearch = ({ searchText, globalSearch }: RoomMessageSe
 		if (canLoadMoreLocal) {
 			setLocalPageCount((count) => count + 1);
 		}
-		if (canLoadMoreServer && (!localSearch || serverHitsCanShow) && !isFetchingNextPage) {
+		if (canLoadMoreServer && !isFetchingNextPage) {
 			void fetchNextPage();
 		}
 	};

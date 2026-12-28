@@ -32,9 +32,6 @@ export const getActiveSearchProvider = (): IMessageSearchProvider | undefined =>
 };
 
 Meteor.methods<ServerMethods>({
-	/**
-	 * Get the current provider with key, description, resultTemplate, suggestionItemTemplate and settings (as Map)
-	 */
 	'rocketchatSearch.getProvider'() {
 		methodDeprecationLogger.method('rocketchatSearch.getProvider', '10.0.0', '/v1/chat.getSearchProvider');
 		return getActiveSearchProvider();
