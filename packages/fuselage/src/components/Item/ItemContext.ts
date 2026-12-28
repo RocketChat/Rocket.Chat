@@ -6,6 +6,8 @@ export type ItemContextValue = {
 	registerTitle: (id: string) => () => void;
 	/** What the row's parts restyle themselves from, where a rule on the row can no longer reach them. */
 	highlighted: boolean;
+	/** Whether the row sits on the selected surface, which a part's own color has to stay legible on. */
+	selected: boolean;
 	grabbable: boolean;
 	dragging: boolean;
 	/** Whether the gap between the row's slots is the wide one, which hidden actions pull in. */
@@ -22,6 +24,7 @@ export const ItemContext = createContext<ItemContextValue>({
 	registerDescription: () => () => undefined,
 	registerTitle: () => () => undefined,
 	highlighted: false,
+	selected: false,
 	grabbable: false,
 	dragging: false,
 	wide: false,
