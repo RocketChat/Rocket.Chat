@@ -83,7 +83,7 @@ describe('password methods', () => {
 		sinon.resetBehavior();
 		validator.returns(true);
 		Users.findOneById.callsFake(async (_id: string) => ({ _id }));
-		connection = { id: 'connection-id', close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
+		connection = { id: 'connection-id', close: sinon.stub(), clientAddress: '', httpHeaders: {} };
 		invocation = { connection, userId: null };
 	});
 

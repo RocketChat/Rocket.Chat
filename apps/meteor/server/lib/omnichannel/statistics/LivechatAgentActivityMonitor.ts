@@ -1,14 +1,10 @@
-import type { ILivechatAgent, IMethodConnection } from '@rocket.chat/core-typings';
+import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
-import { LivechatAgentActivity, Sessions, Users } from '@rocket.chat/models';
+import { LivechatAgentActivity, Users } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { callbacks } from '../../callbacks';
-import { reportException } from '../../error-handler/reportException';
-import { SystemLogger } from '../../logger/system';
-import { getMethodConnection } from '../../realtime/methodConnection';
-import { lifecycle } from '../../realtime/sessions';
 
 const formatDate = (dateTime = new Date()): { date: number } => ({
 	date: parseInt(moment(dateTime).format('YYYYMMDD')),
@@ -53,13 +49,6 @@ export class LivechatAgentActivityMonitor {
 		}
 		await this._startMonitoring();
 
-		// TODO use service event socket.connected instead
-		lifecycle.on('connected', (session) =>
-			this._handleConnection(getMethodConnection(session)).catch((err) => {
-				SystemLogger.error({ msg: 'Exception in connected callback', err });
-				reportException('Exception in connected callback', err);
-			}),
-		);
 		callbacks.add('livechat.agentStatusChanged', this._handleAgentStatusChanged);
 		callbacks.add('livechat.setUserStatusLivechat', (...args) => {
 			return this._handleUserStatusLivechatChanged(...args);
@@ -88,28 +77,6 @@ export class LivechatAgentActivityMonitor {
 			]);
 			await this._createOrUpdateSession(session.agentId, startedAt);
 		}
-	}
-
-	async _handleConnection(connection: IMethodConnection): Promise<void> {
-		if (!this.isRunning()) {
-			return;
-		}
-
-		const session = await Sessions.findOneBySessionId(connection.id);
-		if (!session) {
-			return;
-		}
-		const user = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat' | 'status'>>(session.userId, {
-			projection: { _id: 1, status: 1, statusLivechat: 1 },
-		});
-		if (user && user.status !== UserStatus.OFFLINE && user.statusLivechat === ILivechatAgentStatus.AVAILABLE) {
-			await this._createOrUpdateSession(user._id);
-		}
-		connection.onClose(() => {
-			if (session) {
-				void this._updateSessionWhenAgentStop(session.userId);
-			}
-		});
 	}
 
 	async _handleAgentStatusChanged({ userId, status }: { userId: string; status: string }) {

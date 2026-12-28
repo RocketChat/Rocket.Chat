@@ -55,7 +55,7 @@ describe('login attempts', () => {
 		findOneById.resolves(user);
 		validator.returns(true);
 		handlerResult = { userId: user._id };
-		connection = { id: `connection-${++lastId}`, close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
+		connection = { id: `connection-${++lastId}`, close: sinon.stub(), clientAddress: '', httpHeaders: {} };
 		invocation = { connection, userId: null };
 	});
 

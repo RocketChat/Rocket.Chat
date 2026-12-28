@@ -222,8 +222,6 @@ export const generateConnection = (ipAddress: string, httpHeaders: Record<string
 	id: Random.id(),
 	// oxlint-disable-next-line @typescript-eslint/no-empty-function
 	close() {},
-	// oxlint-disable-next-line @typescript-eslint/no-empty-function
-	onClose() {},
 	httpHeaders,
 	clientAddress: ipAddress,
 });

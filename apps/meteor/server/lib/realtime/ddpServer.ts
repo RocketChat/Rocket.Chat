@@ -17,7 +17,7 @@ import { sessionAccounts } from './sessionAccounts';
 import { connectionTokens, lifecycle } from './sessions';
 
 /**
- * The DDP server behind this process's websocket. Methods it doesn't implement run through Meteor's method registry,
+ * The DDP server behind this process's websocket. Methods it doesn't implement run through the app's method registry,
  * and every method call and subscription to a publication it serves counts against the DDP rate limits.
  */
 export const ddpServer = new Server(callMeteorMethod, (session, type, name) =>

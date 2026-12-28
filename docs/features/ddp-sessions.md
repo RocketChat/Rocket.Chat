@@ -53,7 +53,7 @@ included (`connectionTokens`), and closes a connection once its token is removed
 
 - **Presence (EE):** a logged-in session is a presence connection of this instance, refreshed on activity and removed
   on logout or disconnection. The instance's connection count follows the sessions.
-- **SAU monitor and livechat agent activity:** follow connections and disconnections.
+- **SAU monitor:** follows connections and disconnections.
 - **Metrics:** `rocketchat_ddp_sessions_count`, `rocketchat_ddp_sessions_auth` and `rocketchat_ddp_connected_users`
   count these sessions.
 - **`RealtimeService`:** closes the sessions of a forced logout, keeps the login services and client versions the

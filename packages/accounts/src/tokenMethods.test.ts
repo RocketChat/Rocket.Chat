@@ -45,7 +45,7 @@ describe('token methods', () => {
 		sinon.resetHistory();
 		sinon.resetBehavior();
 		Users.findOneById.resolves(user);
-		connection = { id: 'connection-id', close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
+		connection = { id: 'connection-id', close: sinon.stub(), clientAddress: '', httpHeaders: {} };
 		invocation = { connection, userId: 'user-id' };
 	});
 
