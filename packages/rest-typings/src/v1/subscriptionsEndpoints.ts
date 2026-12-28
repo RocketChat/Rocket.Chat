@@ -1,10 +1,10 @@
-import type { ISubscription, IMessage, IRoom } from '@rocket.chat/core-typings';
+import type { ISubscription, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
 
 type SubscriptionsGet = { updatedSince?: string };
 
-type SubscriptionsGetOne = { roomId: IRoom['_id'] };
+type SubscriptionsGetOne = { roomId: IRoom['_id']; userId?: IUser['_id'] };
 
 type SubscriptionsRead = { rid: IRoom['_id']; readThreads?: boolean } | { roomId: IRoom['_id']; readThreads?: boolean };
 
@@ -32,6 +32,11 @@ const SubscriptionsGetOneSchema = {
 		roomId: {
 			type: 'string',
 			description: 'The room ID.',
+		},
+		userId: {
+			type: 'string',
+			minLength: 1,
+			description: 'The ID of the user whose subscription to retrieve. Requires `view-other-user-channels` when querying another user.',
 		},
 	},
 	required: ['roomId'],

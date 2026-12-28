@@ -5,8 +5,9 @@ import type { IRoom, IThreadMessage, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
+import { sendSimpleMessage } from '../../data/chat.helper';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
-import { adminUsername } from '../../data/user';
+import { adminUsername, password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
 
@@ -122,6 +123,111 @@ describe('[Subscriptions]', () => {
 					expect(res.body).to.have.property('subscription').and.to.be.an('object');
 					expect(res.body.subscription).to.have.property('alert', false);
 				});
+		});
+
+		describe('with userId parameter', () => {
+			let regularUser: TestUser<IUser>;
+			let otherUser: TestUser<IUser>;
+			let regularUserCredentials: Credentials;
+
+			before(async () => {
+				regularUser = await createUser({ joinDefaultChannels: false });
+				otherUser = await createUser({ joinDefaultChannels: false });
+				regularUserCredentials = await login(regularUser.username, password);
+				await request
+					.post(api('channels.invite'))
+					.set(credentials)
+					.send({ roomId: testChannel._id, userId: regularUser._id })
+					.expect(200);
+			});
+
+			after(() => Promise.all([deleteUser(regularUser), deleteUser(otherUser)]));
+
+			it('should allow a non-admin user to query their own subscription by userId', async () => {
+				const res = await request
+					.get(api('subscriptions.getOne'))
+					.set(regularUserCredentials)
+					.query({ roomId: testChannel._id, userId: regularUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.nested.property('subscription.u._id', regularUser._id);
+			});
+
+			it('should return 403 when a non-admin user queries another user subscription', async () => {
+				const res = await request
+					.get(api('subscriptions.getOne'))
+					.set(regularUserCredentials)
+					.query({ roomId: testChannel._id, userId: otherUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(403);
+
+				expect(res.body).to.have.property('success', false);
+			});
+
+			it('should allow an admin to query another user subscription by userId', async () => {
+				const res = await request
+					.get(api('subscriptions.getOne'))
+					.set(credentials)
+					.query({ roomId: testChannel._id, userId: regularUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.nested.property('subscription.u._id', regularUser._id);
+			});
+
+			it('should omit private draft fields on cross-user lookups while retaining them on self lookups', async () => {
+				const roomDraft = `room-draft-${Date.now()}`;
+				const threadDraft = `thread-draft-${Date.now()}`;
+				const rootMessage = (await sendSimpleMessage({ roomId: testChannel._id, text: 'draft thread root' })).body.message;
+
+				await request
+					.post(api('rooms.saveDraft'))
+					.set(regularUserCredentials)
+					.send({ rid: testChannel._id, draft: roomDraft })
+					.expect(200);
+
+				await request
+					.post(api('rooms.saveDraft'))
+					.set(regularUserCredentials)
+					.send({ rid: testChannel._id, draft: threadDraft, tmid: rootMessage._id })
+					.expect(200);
+
+				const selfRes = await request
+					.get(api('subscriptions.getOne'))
+					.set(regularUserCredentials)
+					.query({ roomId: testChannel._id, userId: regularUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(selfRes.body.subscription).to.have.property('draft', roomDraft);
+				expect(selfRes.body.subscription).to.have.nested.property(`threadDrafts.${rootMessage._id}`, threadDraft);
+
+				const crossUserRes = await request
+					.get(api('subscriptions.getOne'))
+					.set(credentials)
+					.query({ roomId: testChannel._id, userId: regularUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(crossUserRes.body).to.have.property('success', true);
+				expect(crossUserRes.body.subscription).to.not.have.property('draft');
+				expect(crossUserRes.body.subscription).to.not.have.property('threadDrafts');
+			});
+
+			it('should return null when querying a user without a subscription in the room', async () => {
+				const res = await request
+					.get(api('subscriptions.getOne'))
+					.set(credentials)
+					.query({ roomId: testChannel._id, userId: otherUser._id })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.property('subscription', null);
+			});
 		});
 	});
 

@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISubscription } from '@rocket.chat/core-typings';
-import { Rooms, Subscriptions } from '@rocket.chat/models';
+import { Rooms } from '@rocket.chat/models';
 import {
 	ajv,
 	isSubscriptionsGetProps,
@@ -8,6 +8,7 @@ import {
 	isSubscriptionsReadProps,
 	isSubscriptionsUnreadProps,
 	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
@@ -15,6 +16,7 @@ import { unreadMessages } from '../../lib/messaging/unread/unreadMessages';
 import { readMessages } from '../../lib/readMessages';
 import { getSubscriptions } from '../../publications/subscription';
 import { API } from '../api';
+import { getSubscriptionForUser } from '../lib/getSubscriptionForUser';
 
 const subscriptionsGetResponseSchema = ajv.compile<{
 	update: ISubscription[];
@@ -135,11 +137,12 @@ API.v1.get(
 	{
 		summary: 'Get Subscription Room',
 		tags: ['Subscriptions'],
-		description: `Get the notification subscription details for a specific room. Note that the unread counter value depends on your settings at the **Manage** > **Workspace** > <a href='https://docs.rocket.chat/docs/general' target='_blank'>**General**</a> section.
+		description: `Get the notification subscription details for a specific room. Pass \`userId\` to query another user's subscription (requires \`view-other-user-channels\`). Note that the unread counter value depends on your settings at the **Manage** > **Workspace** > <a href='https://docs.rocket.chat/docs/general' target='_blank'>**General**</a> section.
 
 ### Changelog
 | Version      | Description | 
 | ---------------- | ------------|
+|9.3.0             | Added optional \`userId\` query parameter (requires \`view-other-user-channels\` for another user) and fixed the 200 response example. |
 |8.8.0             | Added the \`threadDrafts\` field |
 |0.63.0            | Added       |`,
 		examples: {
@@ -150,24 +153,24 @@ API.v1.get(
 				200: {
 					'Success Example': {
 						value: {
-							result: [
-								{
-									_id: 'jRca8kibJx8NkLJxt',
-									createdAt: '2018-04-13T12:46:26.517Z',
-									emails: [
-										{
-											address: 'user.test.1523623548558@rocket.chat',
-											verified: false,
-										},
-									],
-									name: 'EditedRealNameuser.test.1523623548558',
-									username: 'editedusernameuser.test.1523623548558',
-									avatarETag: '6YbLtc4v9b4conXon',
+							subscription: {
+								_id: '5ALsG3QhpJfdMpyc8',
+								rid: 'ByehQjC44FwMeiLbX',
+								ts: '2017-11-25T15:08:17.249Z',
+								name: 'general',
+								t: 'c',
+								open: true,
+								alert: false,
+								unread: 0,
+								userMentions: 0,
+								groupMentions: 0,
+								_updatedAt: '2017-11-25T15:08:17.249Z',
+								u: {
+									_id: 'EoyAmF4mxx5HxJHJB',
+									username: 'rocket.cat',
+									name: 'Rocket Cat',
 								},
-							],
-							count: 1,
-							offset: 0,
-							total: 1,
+							},
 							success: true,
 						},
 					},
@@ -181,6 +184,15 @@ API.v1.get(
 						},
 					},
 				},
+				403: {
+					'Forbidden': {
+						value: {
+							success: false,
+							error: 'Not allowed',
+							errorType: 'error-forbidden',
+						},
+					},
+				},
 			},
 		},
 		authRequired: true,
@@ -189,17 +201,23 @@ API.v1.get(
 			200: subscriptionsGetOneResponseSchema,
 			400: validateBadRequestErrorResponse,
 			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
 		},
 	},
 	async function action() {
-		const { roomId } = this.queryParams;
+		const { roomId, userId } = this.queryParams;
 
 		if (!roomId) {
 			return API.v1.failure("The 'roomId' param is required");
 		}
 
+		const result = await getSubscriptionForUser(roomId, this.userId, userId);
+		if (!result.allowed) {
+			return API.v1.forbidden('Not allowed');
+		}
+
 		return API.v1.success({
-			subscription: await Subscriptions.findOneByRoomIdAndUserId(roomId, this.userId),
+			subscription: result.subscription,
 		});
 	},
 );
