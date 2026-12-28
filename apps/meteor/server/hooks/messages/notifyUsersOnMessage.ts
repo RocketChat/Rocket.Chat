@@ -166,7 +166,8 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 
 		const getsRoomCounters = !unreadInThreadUserIds.includes(sub.u._id);
 		const hasUserMention = roomMentionIds.includes(sub.u._id);
-		const shouldIncUnread = getsRoomCounters && (hasUserMention || toAll || toHere || unreadAllMessages);
+		const shouldIncUnread =
+			getsRoomCounters && (unreadAllMessages || (hasUserMention && userMentionInc > 0) || ((toAll || toHere) && groupMentionInc > 0));
 		void notifyOnSubscriptionChanged(
 			{
 				...sub,
