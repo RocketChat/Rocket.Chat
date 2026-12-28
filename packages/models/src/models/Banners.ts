@@ -77,6 +77,10 @@ export class BannersRaw extends BaseRaw<IBanner> implements IBannersModel {
 		return this.updateOne({ _id: bannerId }, { $set: { active: true, ...doc } }, { upsert: true });
 	}
 
+	clearPendingNotification(bannerId: string, pendingNotificationId: string): Promise<UpdateResult> {
+		return this.updateOneWithoutTimestamp({ _id: bannerId, pendingNotificationId }, { $unset: { pendingNotificationId: '' } });
+	}
+
 	findByIds(bannerIds: string[]): FindCursor<IBanner> {
 		return this.find({ _id: { $in: bannerIds } });
 	}

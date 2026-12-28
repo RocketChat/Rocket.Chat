@@ -29,6 +29,10 @@ class BannerModel extends BaseRaw<any> {
 		return Promise.resolve({});
 	}
 
+	clearPendingNotification(_bannerId: string, _pendingNotificationId: string): Promise<any> {
+		return Promise.resolve({});
+	}
+
 	disable(): Promise<any> {
 		return Promise.resolve({});
 	}
@@ -201,11 +205,7 @@ describe('Banners service', () => {
 		// The stored banner as the model leaves it after a write: activated, with the fields of the write on top
 		const setUp = (stored: IBanner | null) => {
 			let current = stored && structuredClone(stored);
-			sinon.replace(
-				bannersModel,
-				'findOneById',
-				sinon.fake(async () => current && structuredClone(current)),
-			);
+			const findOneById = sinon.stub(bannersModel, 'findOneById').callsFake(async () => current && structuredClone(current));
 			const createOrUpdate = sinon.replace(
 				bannersModel,
 				'createOrUpdate',
@@ -214,9 +214,17 @@ describe('Banners service', () => {
 					return { modifiedCount: 1 };
 				}),
 			);
+			const clearPendingNotification = sinon
+				.stub(bannersModel, 'clearPendingNotification')
+				.callsFake(async (bannerId, pendingNotificationId) => {
+					if (current?._id === bannerId && current.pendingNotificationId === pendingNotificationId) {
+						delete current.pendingNotificationId;
+					}
+					return { modifiedCount: 1 };
+				});
 			const service = new BannerService();
-			const sendToUsers = sinon.replace(service, 'sendToUsers', sinon.fake.resolves(true));
-			return { service, createOrUpdate, sendToUsers };
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
+			return { service, findOneById, createOrUpdate, clearPendingNotification, sendToUsers };
 		};
 
 		it('should store and announce a new banner', async () => {
@@ -239,6 +247,40 @@ describe('Banners service', () => {
 			expect(sendToUsers.callCount).to.be.equal(1);
 			expect(second).to.deep.equal(first);
 			expect(third).to.deep.equal(first);
+		});
+
+		it('should retry announcing an unchanged banner when the lookup after storing it failed', async () => {
+			const { service, findOneById, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
+			findOneById.onSecondCall().rejects(new Error('lookup failed'));
+
+			await expect(service.create(buildAnnouncement())).to.be.rejectedWith('lookup failed');
+			expect(sendToUsers.called).to.be.false;
+			expect(clearPendingNotification.called).to.be.false;
+
+			const retryService = new BannerService();
+			const retryNotification = sinon.stub(retryService, 'sendToUsers').resolves(true);
+			await retryService.create(buildAnnouncement());
+			await retryService.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(2);
+			expect(retryNotification.calledOnce).to.be.true;
+			expect(clearPendingNotification.calledOnceWith('announcement-id', createOrUpdate.secondCall.args[0].pendingNotificationId)).to.be
+				.true;
+		});
+
+		it('should retry announcing an unchanged banner when sending its notification failed', async () => {
+			const { service, createOrUpdate, clearPendingNotification, sendToUsers } = setUp(null);
+			sendToUsers.onFirstCall().rejects(new Error('notification failed'));
+
+			await expect(service.create(buildAnnouncement())).to.be.rejectedWith('notification failed');
+			expect(clearPendingNotification.called).to.be.false;
+
+			await service.create(buildAnnouncement());
+			await service.create(buildAnnouncement());
+
+			expect(createOrUpdate.callCount).to.be.equal(2);
+			expect(sendToUsers.callCount).to.be.equal(2);
+			expect(clearPendingNotification.calledOnce).to.be.true;
 		});
 
 		it('should store and announce a banner whose content changed', async () => {

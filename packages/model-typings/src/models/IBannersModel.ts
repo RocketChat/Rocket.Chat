@@ -18,6 +18,8 @@ export interface IBannersModel extends IBaseModel<IBanner> {
 
 	createOrUpdate(banner: Optional<IBanner, '_updatedAt'>): Promise<UpdateResult>;
 
+	clearPendingNotification(bannerId: string, pendingNotificationId: string): Promise<UpdateResult>;
+
 	findByIds(bannerIds: string[]): FindCursor<IBanner>;
 
 	findByCreatorExpiredBefore<T extends Document = IBanner, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

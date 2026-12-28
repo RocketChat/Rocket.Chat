@@ -14,7 +14,7 @@ import { notifyOnUserChange } from '../../lib/notifyListener';
  */
 const isAlreadyAnnounced = (stored: IBanner, doc: Optional<IBanner, '_id' | '_updatedAt'>, now: Date): boolean => {
 	const startedSinceLastWrite = stored._updatedAt < stored.startAt && stored.startAt <= now;
-	if (stored.expireAt < now || startedSinceLastWrite) {
+	if (stored.pendingNotificationId || stored.expireAt < now || startedSinceLastWrite) {
 		return false;
 	}
 
@@ -28,11 +28,11 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 	protected name = 'banner';
 
 	async getById(bannerId: string): Promise<null | IBanner> {
-		return Banners.findOneById(bannerId);
+		return Banners.findOneById(bannerId, { projection: { pendingNotificationId: 0 } });
 	}
 
 	async discardDismissal(bannerId: string): Promise<boolean> {
-		const result = await Banners.findOneById(bannerId);
+		const result = await this.getById(bannerId);
 
 		if (!result) {
 			return false;
@@ -60,14 +60,19 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		await Banners.createOrUpdate({
 			...doc,
 			_id: bannerId,
+			pendingNotificationId: randomUUID(),
 		});
 
-		const banner = await Banners.findOneById(bannerId);
-		if (!banner) {
+		const storedBanner = await Banners.findOneById(bannerId);
+		if (!storedBanner) {
 			throw new Error('error-creating-banner');
 		}
 
-		void this.sendToUsers(banner);
+		const { pendingNotificationId, ...banner } = storedBanner;
+		await this.sendToUsers(banner);
+		if (pendingNotificationId) {
+			await Banners.clearPendingNotification(bannerId, pendingNotificationId);
+		}
 
 		return banner;
 	}
@@ -79,7 +84,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		const { roles } = user || { roles: [] };
 
-		const banners = await Banners.findActiveByRoleOrId(roles, platform, bannerId).toArray();
+		const banners = await Banners.findActiveByRoleOrId(roles, platform, bannerId, { projection: { pendingNotificationId: 0 } }).toArray();
 
 		const bannerIds = banners.map(({ _id }) => _id);
 
@@ -181,7 +186,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 	}
 
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {
-		const result = await Banners.findOneById(bannerId);
+		const result = await this.getById(bannerId);
 
 		if (!result) {
 			return false;
@@ -205,7 +210,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		// no roles set, so it should be sent to all users
 		if (!banner.roles?.length) {
-			void api.broadcast('banner.enabled', banner._id);
+			await api.broadcast('banner.enabled', banner._id);
 			return true;
 		}
 
@@ -213,13 +218,12 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		// if more than 100 users should receive the banner, send it to all users
 		if (total > 100) {
-			void api.broadcast('banner.enabled', banner._id);
+			await api.broadcast('banner.enabled', banner._id);
 			return true;
 		}
 
-		await Users.findActiveUsersInRoles(banner.roles, { projection: { _id: 1 } }).forEach((user) => {
-			void api.broadcast('banner.user', user._id, banner);
-		});
+		const users = await Users.findActiveUsersInRoles(banner.roles, { projection: { _id: 1 } }).toArray();
+		await Promise.all(users.map((user) => api.broadcast('banner.user', user._id, banner)));
 
 		return true;
 	}
