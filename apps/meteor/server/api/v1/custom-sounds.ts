@@ -116,16 +116,6 @@ const customSoundsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				name: 'Filter list by the name of the custom sound.',
-				sort: `Sort the results in ascending (\`1\`) or descending (\`-1\`) order. The options are:
- * \`name\`: Sort the results by name. For example, \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`.
- * \`_id\`: Sort by ID. For example, \`sort={"_id": 1}\` or \`sort={"_id": -1}\`.`,
-			},
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
@@ -249,9 +239,6 @@ const customSoundsEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				_id: 'ID of the custom sound',
 			},
 			response: {
 				200: ajv.compile<{ sound: ICustomSound; success: boolean }>({

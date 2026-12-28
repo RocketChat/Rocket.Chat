@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
 import moment from 'moment';
@@ -63,7 +63,7 @@ let AutoTransferChatSchedulerClass: any;
 describe('AutoTransferChats', () => {
 	before(async () => {
 		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-		mock.module('../../../../server/database/utils', { exports: { client: { db: sinon.stub() } } });
+		mockDatabase({ db: {} });
 		mock.module('../../../../server/lib/omnichannel/RoutingManager', {
 			exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
 		});

@@ -34,8 +34,13 @@ export type E2EESearchHit = {
 	snippet: string;
 };
 
+/** What the running indexing does with the history of a room: `skipped` rooms are not tried again before the next run. */
+export type E2EESearchRoomBackfill = 'pending' | 'skipped' | 'finished';
+
 /** How much of the history of a room the index holds. */
-export type E2EESearchRoomCoverage = { done: true; limitedSince?: number } | { done: false; since?: number };
+export type E2EESearchRoomCoverage =
+	| { done: true; limitedSince?: number }
+	| { done: false; since?: number; backfill: E2EESearchRoomBackfill };
 
 export type E2EESearchParams = {
 	searchText: string;

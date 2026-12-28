@@ -1,5 +1,14 @@
 # @rocket.chat/omni-core
 
+## 0.1.8-rc.0
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [6c5a39f8653ab7103b67b890b119199697a84cb7, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, fbac094870e9b11e2806a7354b0496870a04260a, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 4d7af265bca4f32696003fce30f361e85ddc84c0]:</summary>
+  - @rocket.chat/models@3.2.0-rc.0
+
+  </details>
+
 ## 0.1.7
 
 ### Patch Changes

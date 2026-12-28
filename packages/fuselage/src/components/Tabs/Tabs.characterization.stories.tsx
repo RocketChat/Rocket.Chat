@@ -11,6 +11,7 @@ import {
 	expectTabOrder,
 	forcePseudo,
 	isJsdom,
+	skipA11yRules,
 } from '../../testing/g0';
 import Tabs from './Tabs';
 import TabsItem from './TabsItem';
@@ -129,6 +130,8 @@ export const DisabledFiresNothing: Story = {
 };
 
 export const Roles: Story = {
+	// the story overrides a tab's role with option to check the override
+	parameters: skipA11yRules('aria-required-children', 'aria-required-parent'),
 	render: () => (
 		<Tabs>
 			<TabsItem selected>Selected</TabsItem>

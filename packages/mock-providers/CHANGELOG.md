@@ -1,5 +1,19 @@
 # @rocket.chat/mock-providers
 
+## 0.6.2-rc.0
+
+### Patch Changes
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#43770](https://github.com/RocketChat/Rocket.Chat/pull/43770)) Exposes the DDP connection session id through `ConnectionStatusContext` and the new `useConnectionSessionId` hook
+
+- <details><summary>Updated dependencies [522d4b773d5b2706b8b0199f74af698057f64c1b, 2f3fcc5f16ef7a286ec4691b18d2295e4c322e1f, 85803231591fc4623150a754cd2400765ef8c29b, 3e4ae5c19f4e1013185d9da408d012f1cb865d0b, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 2abc0e9a9f0f197969412d44b8329f8c5e5b1c71, e690f68134611b02d61190aed0463ed1f4539c2a, 389c132b4d3a3a27ce0bee37945a4b6406638b35, 4c18bdc30a70cd2e9898f2c5d4d288cf01108a09, 54acc30540137cabee6079ae7b19e856e44f796e, dc1cf46b4ad9fc3ca2535ce9d9c9c662232a5d65, 9b5d4bfc621fd811eb7c8ef983a803ef70c8d87b, c0b05467b5b28257da25ad33795dceb73103a4b3, a23b22016bb0e52d40e1ddbf0c54f0614d57a71d, 222e1d6062e1489fd241fed1d27c90e5e30eb93c, bd14d29f333dd9914091198b5c8456752c3e07e6, de04a100d19779ffcf01b294816e0a2e2dccfdc6, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, 7d61a56752bf5cef502d036ad1558343bf1cfc08, ac246ae15f41f934d5dbb4835debf8b1a5ceb312]:</summary>
+  - @rocket.chat/i18n@6.1.0-rc.0
+  - @rocket.chat/ui-contexts@38.0.0-rc.0
+
+  </details>
+
 ## 0.6.1
 
 ### Patch Changes

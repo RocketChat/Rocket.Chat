@@ -1,5 +1,28 @@
 # @rocket.chat/omnichannel-transcript
 
+## 0.5.5-rc.0
+
+### Patch Changes
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#44317](https://github.com/RocketChat/Rocket.Chat/pull/44317)) Fixes microservices crashing when an event cannot be sent, for example when it exceeds the NATS payload limit. The service logs the failure and keeps running.
+
+  Device logout and E2E key reset now revoke the login tokens before disconnecting the live sessions, so a failed disconnect no longer leaves the session valid.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 522d4b773d5b2706b8b0199f74af698057f64c1b, 2f3fcc5f16ef7a286ec4691b18d2295e4c322e1f, 85803231591fc4623150a754cd2400765ef8c29b, 6c5a39f8653ab7103b67b890b119199697a84cb7, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 252b9da97dfcb86847cfc89979082fa1859cd4aa, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 2abc0e9a9f0f197969412d44b8329f8c5e5b1c71, 58815c925c28e14d63c570151e12472053ac8339, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, e690f68134611b02d61190aed0463ed1f4539c2a, 389c132b4d3a3a27ce0bee37945a4b6406638b35, 4c18bdc30a70cd2e9898f2c5d4d288cf01108a09, 54acc30540137cabee6079ae7b19e856e44f796e, dc1cf46b4ad9fc3ca2535ce9d9c9c662232a5d65, 9b5d4bfc621fd811eb7c8ef983a803ef70c8d87b, 245ac5d154089859e2b1e890b10e2a07a3e007ff, c0b05467b5b28257da25ad33795dceb73103a4b3, 0d2f4e862843560b353490231c33fe800e1cd711, a23b22016bb0e52d40e1ddbf0c54f0614d57a71d, 222e1d6062e1489fd241fed1d27c90e5e30eb93c, fbac094870e9b11e2806a7354b0496870a04260a, bd14d29f333dd9914091198b5c8456752c3e07e6, de04a100d19779ffcf01b294816e0a2e2dccfdc6, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 21c641fc23169830ff923a19268b1d896208a46d, 4d7af265bca4f32696003fce30f361e85ddc84c0, ac246ae15f41f934d5dbb4835debf8b1a5ceb312]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/i18n@6.1.0-rc.0
+  - @rocket.chat/models@3.2.0-rc.0
+  - @rocket.chat/omnichannel-services@0.3.61-rc.0
+  - @rocket.chat/pdf-worker@0.3.39-rc.0
+  - @rocket.chat/model-typings@3.2.0-rc.0
+  - @rocket.chat/tools@0.6.1-rc.0
+  - @rocket.chat/network-broker@0.2.43-rc.0
+  - @rocket.chat/core-services@1.2.0-rc.0
+
+  </details>
+
 ## 0.5.4
 
 ### Patch Changes

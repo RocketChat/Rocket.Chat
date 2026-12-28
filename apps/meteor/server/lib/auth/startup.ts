@@ -9,6 +9,7 @@ import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { getClientAddress } from '../getClientAddress';
 import { getMaxLoginTokens } from '../getMaxLoginTokens';
+import { SystemLogger } from '../logger/system';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
 import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
 import type { ILoginAttempt } from './ILoginAttempt';
@@ -41,6 +42,7 @@ settings.watch('Accounts_LoginExpiration', (value) => {
 
 const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean> {
 	if (!isLoginAttempt(raw)) {
+		SystemLogger.warn({ msg: 'Rejected malformed login attempt', errors: isLoginAttempt.errors });
 		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
 			function: 'Accounts.validateLoginAttempt',
 		});

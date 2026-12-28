@@ -171,13 +171,6 @@ const livechatRoomEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				priority: 'ID of the priority to set on the room when a new room is created.',
-				sla: 'ID of the SLA policy to set on the room when a new room is created.',
-				token: 'The visitor token.',
-				rid: 'The room ID.',
-				agentId: 'The agent ID.',
-			},
 			rateLimiterOptions: {
 				numRequestsAllowed: 5,
 				intervalTimeInMS: 60000,
@@ -666,9 +659,6 @@ Permission required: \`view-l-room\``,
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				roomId: 'The room ID that you want to join.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],

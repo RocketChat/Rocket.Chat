@@ -1,5 +1,4 @@
-import type { Db } from 'mongodb';
-
+import { getDb } from './database/database';
 import {
 	TeamMemberRaw,
 	MessagesRaw,
@@ -27,6 +26,8 @@ import {
 	SamlUsedAssertionsRaw,
 	CronHistoryRaw,
 	VideoConferenceRaw,
+	MatrixRTCMembershipsRaw,
+	MatrixRTCOpenIdTokensRaw,
 } from './modelClasses';
 import { registerModel } from './proxify';
 
@@ -41,9 +42,12 @@ export * from './helpers';
 export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
-export { readSecondaryPreferred } from './readSecondaryPreferred';
+export { getConnection, openConnection } from './database/connection';
+export { getDb, getMongoClient, readSecondaryPreferred } from './database/database';
+export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
 
-export function registerServiceModels(db: Db): void {
+export function registerServiceModels(): void {
+	const db = getDb();
 	const trash = new TrashRaw(db);
 
 	registerModel('IUsersSessionsModel', () => new UsersSessionsRaw(db));
@@ -75,6 +79,8 @@ export function registerServiceModels(db: Db): void {
 	// The video-conference stream decides who may follow a call by reading it, and that check runs in whichever
 	// process holds the stream — ddp-streamer, once the services are split out.
 	registerModel('IVideoConferenceModel', () => new VideoConferenceRaw(db));
+	registerModel('IMatrixRTCMembershipsModel', () => new MatrixRTCMembershipsRaw(db));
+	registerModel('IMatrixRTCOpenIdTokensModel', () => new MatrixRTCOpenIdTokensRaw(db));
 	registerModel('ISamlUsedAssertionsModel', () => new SamlUsedAssertionsRaw(db));
 	registerModel('ICronHistoryModel', () => new CronHistoryRaw(db));
 }

@@ -4,7 +4,7 @@ import type { ILivechatInquiryRecord, ILivechatVisitor, IOmnichannelRoom } from 
 import { LivechatInquiryStatus, OmnichannelSourceType } from '@rocket.chat/core-typings';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { LivechatInquiryRaw, LivechatRoomsRaw } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { Db, Document } from 'mongodb';
 import { MongoClient } from 'mongodb';
@@ -40,11 +40,7 @@ describe('QueueManager.startConversation', () => {
 		mockModel('LivechatRooms', rooms);
 		mockModel('LivechatInquiry', inquiries);
 
-		mock.module(require.resolve('meteor/mongo'), {
-			exports: {
-				MongoInternals: { defaultRemoteCollectionDriver: () => ({ mongo: { db, client } }), NpmModules: { mongodb: { module: {} } } },
-			},
-		});
+		mockDatabase({ db, client });
 		for (const specifier of [
 			'./RoutingManager',
 			'./departmentsLib',

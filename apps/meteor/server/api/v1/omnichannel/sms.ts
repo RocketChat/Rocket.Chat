@@ -14,6 +14,7 @@ import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
 import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
@@ -23,6 +24,7 @@ import { sendMessage } from '../../../lib/omnichannel/messages';
 import { createRoom } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { setCustomField } from './lib/customFields';
 
 const logger = new Logger('SMS');
@@ -138,9 +140,7 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 				},
 			},
 		},
-		parameterDescriptions: {
-			service: 'Only the server `twilio` is accepted at moment.',
-		},
+		params: documentedParameters({ service: z.string().describe('Only the server `twilio` is accepted at moment.') }),
 		authRequired: false,
 		query: ajvQuery.compile<{ department?: string }>({
 			type: 'object',

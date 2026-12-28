@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import { classContract } from '../../testing/g0';
+import { classContract, skipA11yRules } from '../../testing/g0';
 import Banner from './Banner';
 
 // The class contract of Banner, including the IconButtons in it.
@@ -36,6 +36,8 @@ const everyVariation = (
 );
 
 export const ClassContract: Story = {
+	// a banner keeps its banner role for consumers, so a story with several banners has several landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(classContract(canvasElement)).toBe(

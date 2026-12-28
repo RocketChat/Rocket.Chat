@@ -1,5 +1,5 @@
-import { api, getConnection } from '@rocket.chat/core-services';
-import { registerServiceModels } from '@rocket.chat/models';
+import { api } from '@rocket.chat/core-services';
+import { getConnection, registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
 import { startTracing } from '@rocket.chat/tracing';
 import polka from 'polka';
@@ -7,11 +7,11 @@ import polka from 'polka';
 const PORT = process.env.PORT || 3033;
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'account-service', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(startBroker());
 

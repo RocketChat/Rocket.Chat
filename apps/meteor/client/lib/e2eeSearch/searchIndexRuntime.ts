@@ -1,5 +1,6 @@
 import type { IMessage, Serialized } from '@rocket.chat/core-typings';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
@@ -206,6 +207,8 @@ export type SearchIndexRuntime = {
 	getSearchableBackend(): ISearchIndexBackend | undefined;
 	/** The indexing progress of the open index, or `undefined` while no index is open. */
 	getProgress(): SearchIndexProgress | undefined;
+	/** What the current run does with the history of the room: `pending` while no index is open. */
+	getRoomBackfill(rid: string): E2EESearchRoomBackfill;
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 	/** Catches up every room, after the connection to the server came back. */
@@ -530,6 +533,7 @@ export const createSearchIndexRuntime = ({
 		getScheduler: () => scheduler,
 		getSearchableBackend: () => (searchable ? backend : undefined),
 		getProgress: () => scheduler?.getProgress(),
+		getRoomBackfill: (rid) => scheduler?.getRoomBackfill(rid) ?? 'pending',
 		subscribe(listener) {
 			listeners.add(listener);
 			return () => {

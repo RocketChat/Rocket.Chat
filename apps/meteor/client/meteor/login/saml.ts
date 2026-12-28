@@ -47,9 +47,9 @@ export const logoutFromSamlIdp = async (): Promise<boolean> => {
 	// Any failure on the way to the identity provider falls back to the local logout.
 	try {
 		const { sdk } = await import('../../lib/SDKClient');
-		const result = await sdk.call('samlLogout', provider);
+		const { url } = await sdk.rest.post('/v1/saml.logout', { provider });
 
-		if (!result) {
+		if (!url) {
 			return false;
 		}
 
@@ -57,8 +57,8 @@ export const logoutFromSamlIdp = async (): Promise<boolean> => {
 		// If the logout fails, the userId will be reloaded on the resume call
 		removeStoredItem(STORAGE_KEYS.USER_ID);
 
-		// A nasty bounce: 'result' has the SAML LogoutRequest but we need a proper 302 to redirected from the server.
-		window.location.replace(absoluteUrl(`_saml/sloRedirect/${provider}/?redirect=${encodeURIComponent(result)}`));
+		// A nasty bounce: 'url' has the SAML LogoutRequest but we need a proper 302 to redirected from the server.
+		window.location.replace(absoluteUrl(`_saml/sloRedirect/${provider}/?redirect=${encodeURIComponent(url)}`));
 		return true;
 	} catch (error) {
 		console.warn('[saml] single logout failed, logging out locally', error);

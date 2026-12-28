@@ -1,5 +1,24 @@
 # @rocket.chat/ui-contexts
 
+## 38.0.0-rc.0
+
+### Minor Changes
+
+- ([#43770](https://github.com/RocketChat/Rocket.Chat/pull/43770)) Exposes the DDP connection session id through `ConnectionStatusContext` and the new `useConnectionSessionId` hook
+
+### Patch Changes
+
+- ([#44610](https://github.com/RocketChat/Rocket.Chat/pull/44610)) Keeps decrypted last messages and drafts of end-to-end encrypted rooms out of the client's persistent cache. Restores the drafts after a reload with one request. Rewrites caches that older clients left on disk. Preserves server file-deletion markers only before decryption. Prevents startup rewrites and delayed saves from restoring cached records after logout.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 40cac0206778fe60a356714d17a154d64ec5b94e, 522d4b773d5b2706b8b0199f74af698057f64c1b, 2f3fcc5f16ef7a286ec4691b18d2295e4c322e1f, 85803231591fc4623150a754cd2400765ef8c29b, 5ce096236dc797e68367d426f381c7ed44a64d5d, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 2abc0e9a9f0f197969412d44b8329f8c5e5b1c71, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, 2ae248036502e86bba296913951b20db399952cb, 22423b65f814b0e006325f8ffea920c642c913c6, 58815c925c28e14d63c570151e12472053ac8339, 82f01ad1a303a877af8a0cb932479231edc42485, a7265e759488a42290c2b8face50d40e599b8651, 65872262bb2e868a9bdfe522d01e6774b4cca308, e690f68134611b02d61190aed0463ed1f4539c2a, 389c132b4d3a3a27ce0bee37945a4b6406638b35, 4c18bdc30a70cd2e9898f2c5d4d288cf01108a09, 54acc30540137cabee6079ae7b19e856e44f796e, dc1cf46b4ad9fc3ca2535ce9d9c9c662232a5d65, 9b5d4bfc621fd811eb7c8ef983a803ef70c8d87b, c0b05467b5b28257da25ad33795dceb73103a4b3, a23b22016bb0e52d40e1ddbf0c54f0614d57a71d, d24d8e4a58ae65cc7362ffdb83596657a9aa352b, 94ecba685551918b25379bd883f0aeaaf7f61c06, 222e1d6062e1489fd241fed1d27c90e5e30eb93c, bd14d29f333dd9914091198b5c8456752c3e07e6, de04a100d19779ffcf01b294816e0a2e2dccfdc6, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, 21c641fc23169830ff923a19268b1d896208a46d, ac246ae15f41f934d5dbb4835debf8b1a5ceb312]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/rest-typings@9.2.0-rc.0
+  - @rocket.chat/i18n@6.1.0-rc.0
+  - @rocket.chat/ddp-client@3.1.0-rc.0
+  - @rocket.chat/fuselage-hooks@0.45.0-rc.0
+
+  </details>
+
 ## 37.0.0
 
 ### Minor Changes

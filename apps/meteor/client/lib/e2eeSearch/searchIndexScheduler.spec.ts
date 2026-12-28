@@ -530,8 +530,11 @@ describe('createSearchIndexScheduler', () => {
 			failures.push(error);
 
 			scheduler.start();
+			expect(scheduler.getRoomBackfill('recent')).toBe('pending');
 			await jest.advanceTimersByTimeAsync(30_000);
 			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsSkipped: 1 });
+			expect(scheduler.getRoomBackfill('recent')).toBe('skipped');
+			expect(scheduler.getRoomBackfill('old')).toBe('finished');
 			scheduler.stop();
 
 			expect(onError).toHaveBeenCalledWith(error);
@@ -883,6 +886,7 @@ describe('createSearchIndexScheduler', () => {
 			// The saved state stays before the pending messages, so a restart reads them again.
 			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: false });
 			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsDone: 1, pendingDecrypt: 25 });
+			expect(scheduler.getRoomBackfill('recent')).toBe('finished');
 			scheduler.stop();
 		});
 

@@ -128,11 +128,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			businessUnit: 'ID of the business unit whose Livechat settings are returned.',
-			token: 'The visitor token.',
-			department: "The visitor's department.",
-		},
 		query: isGETLivechatConfigParams,
 		response: {
 			200: ajv.compile<{ config: Record<string, unknown> }>({

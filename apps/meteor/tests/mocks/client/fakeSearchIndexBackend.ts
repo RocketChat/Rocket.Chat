@@ -1,4 +1,11 @@
-import type { E2EESearchDoc, E2EESearchHit, E2EESearchRoomState, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type {
+	E2EESearchDoc,
+	E2EESearchHit,
+	E2EESearchQuery,
+	E2EESearchRecentQuery,
+	E2EESearchRoomState,
+	ISearchIndexBackend,
+} from '@rocket.chat/desktop-api';
 
 import {
 	MAX_QUERY_TEXT_LENGTH,
@@ -13,7 +20,8 @@ import {
 } from './searchIndexText';
 
 /** A search index for the unit tests, with the same contract as the desktop index. It writes nothing to disk. */
-export const createFakeSearchIndexBackend = (): ISearchIndexBackend & Required<Pick<ISearchIndexBackend, 'stats' | 'wipe'>> => {
+export const createFakeSearchIndexBackend = (): ISearchIndexBackend &
+	Required<Pick<ISearchIndexBackend, 'stats' | 'wipe' | 'searchRecentPage'>> => {
 	let userId: string | undefined;
 	/** The user whose documents `docs` holds. It stays set after `close`, so the next user's open drops them. */
 	let owner: string | undefined;
@@ -28,6 +36,48 @@ export const createFakeSearchIndexBackend = (): ISearchIndexBackend & Required<P
 	const assertOpen = () => {
 		if (userId === undefined) throw new Error('E2EE search index is not open');
 	};
+
+	/** The documents that a query finds, with their score, the way the desktop index filters them. */
+	const match = (query: E2EESearchQuery | E2EESearchRecentQuery) => {
+		assertOpen();
+		if (query.text.length > MAX_QUERY_TEXT_LENGTH) throw new Error(`query.text is longer than ${MAX_QUERY_TEXT_LENGTH}`);
+		const tokens = queryTokens(query.text);
+		if (tokens.length > MAX_QUERY_TOKENS) throw new Error(`query.text has more than ${MAX_QUERY_TOKENS} words`);
+		// An empty text with filters lists the newest messages of the filters. No filter at all finds nothing.
+		const filtered =
+			query.rid !== undefined ||
+			query.uid !== undefined ||
+			query.username !== undefined ||
+			query.from !== undefined ||
+			query.to !== undefined;
+		const filtersOnly = query.text.trim() === '' && filtered;
+		if (tokens.length === 0 && !filtersOnly) return undefined;
+
+		const from = query.from ?? 0;
+		const to = query.to ?? Number.MAX_SAFE_INTEGER;
+		const scored = [...docs.values()]
+			.filter(
+				(doc) =>
+					(query.rid === undefined || doc.rid === query.rid) &&
+					(query.uid === undefined || doc.uid === query.uid) &&
+					(query.username === undefined || doc.username.toLowerCase() === query.username.toLowerCase()) &&
+					doc.ts >= from &&
+					doc.ts <= to &&
+					tokens.every((token) => doc.words.some((word) => word.startsWith(token))),
+			)
+			.map((doc) => ({ doc, score: doc.words.filter((word) => tokens.some((token) => word.startsWith(token))).length }));
+		return { tokens, scored };
+	};
+
+	const toHit = (doc: E2EESearchDoc, tokens: string[]): E2EESearchHit => ({
+		id: doc.id,
+		rid: doc.rid,
+		...(doc.tmid !== undefined && { tmid: doc.tmid }),
+		uid: doc.uid,
+		username: doc.username,
+		ts: doc.ts,
+		snippet: tokens.length === 0 ? toFilterOnlySnippet(doc.body) : toSnippet(doc.body, tokens),
+	});
 
 	return {
 		async open(scope) {
@@ -63,45 +113,26 @@ export const createFakeSearchIndexBackend = (): ISearchIndexBackend & Required<P
 		},
 
 		async search(query) {
-			assertOpen();
-			if (query.text.length > MAX_QUERY_TEXT_LENGTH) throw new Error(`query.text is longer than ${MAX_QUERY_TEXT_LENGTH}`);
-			const tokens = queryTokens(query.text);
-			if (tokens.length > MAX_QUERY_TOKENS) throw new Error(`query.text has more than ${MAX_QUERY_TOKENS} words`);
-			// An empty text with filters lists the newest messages of the filters. No filter at all finds nothing.
-			const filtered =
-				query.rid !== undefined ||
-				query.uid !== undefined ||
-				query.username !== undefined ||
-				query.from !== undefined ||
-				query.to !== undefined;
-			const filtersOnly = query.text.trim() === '' && filtered;
-			if (tokens.length === 0 && !filtersOnly) return [];
-
-			const from = query.from ?? 0;
-			const to = query.to ?? Number.MAX_SAFE_INTEGER;
-			const scored = [...docs.values()]
-				.filter(
-					(doc) =>
-						(query.rid === undefined || doc.rid === query.rid) &&
-						(query.uid === undefined || doc.uid === query.uid) &&
-						(query.username === undefined || doc.username.toLowerCase() === query.username.toLowerCase()) &&
-						doc.ts >= from &&
-						doc.ts <= to &&
-						tokens.every((token) => doc.words.some((word) => word.startsWith(token))),
-				)
-				.map((doc) => ({ doc, score: doc.words.filter((word) => tokens.some((token) => word.startsWith(token))).length }));
-
+			const found = match(query);
+			if (!found) return [];
+			const { tokens, scored } = found;
 			scored.sort((a, b) => (query.order === 'recent' ? 0 : b.score - a.score) || b.doc.ts - a.doc.ts);
+			return scored.slice(0, clampLimit(query.limit)).map(({ doc }) => toHit(doc, tokens));
+		},
 
-			return scored.slice(0, clampLimit(query.limit)).map(({ doc }): E2EESearchHit => ({
-				id: doc.id,
-				rid: doc.rid,
-				...(doc.tmid !== undefined && { tmid: doc.tmid }),
-				uid: doc.uid,
-				username: doc.username,
-				ts: doc.ts,
-				snippet: tokens.length === 0 ? toFilterOnlySnippet(doc.body) : toSnippet(doc.body, tokens),
-			}));
+		async searchRecentPage(query) {
+			const found = match(query);
+			if (!found) return { hits: [] };
+			const { tokens, scored } = found;
+			const { cursor } = query;
+			const docsAfterCursor = scored
+				.map(({ doc }) => doc)
+				.filter((doc) => !cursor || doc.ts < cursor.ts || (doc.ts === cursor.ts && doc.id < cursor.id))
+				.sort((a, b) => b.ts - a.ts || (a.id < b.id ? 1 : -1));
+			const limit = clampLimit(query.limit);
+			const hits = docsAfterCursor.slice(0, limit).map((doc) => toHit(doc, tokens));
+			const last = hits[hits.length - 1];
+			return docsAfterCursor.length > limit ? { hits, nextCursor: { ts: last.ts, id: last.id } } : { hits };
 		},
 
 		async getRoomState(rid) {

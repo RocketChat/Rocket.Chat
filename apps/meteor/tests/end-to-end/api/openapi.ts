@@ -7,7 +7,7 @@ import { getCredentials, request, credentials } from '../../data/api-data';
 type OpenAPIOperation = {
 	operationId?: string;
 	responses: Record<string, { description?: string; content?: Record<string, { schema?: unknown }> }>;
-	parameters?: { name?: string; in?: string; schema?: unknown }[];
+	parameters?: { name?: string; in?: string; description?: string; schema?: unknown }[];
 	requestBody?: { content?: Record<string, { schema?: unknown }> };
 	tags?: string[];
 };
@@ -91,6 +91,23 @@ describe('[OpenAPI]', () => {
 			.map(({ route, parameter }) => `${route}: ${JSON.stringify(parameter)}`);
 
 		expect(invalid).to.be.empty;
+	});
+
+	it('should describe every query and path parameter', () => {
+		const undescribed = operations(document).flatMap(({ path, method, operation }) =>
+			(operation.parameters ?? []).filter(({ description }) => !description).map(({ name }) => `${method} ${path}: ${name}`),
+		);
+
+		expect(undescribed).to.be.empty;
+	});
+
+	it('should document the query of routes that do not validate it', () => {
+		const queryOf = (path: string) =>
+			(document.paths[path].get.parameters ?? []).filter(({ in: location }) => location === 'query').map(({ name }) => name);
+
+		expect(queryOf('/api/v1/rooms.info')).to.have.members(['roomId', 'roomName']);
+		expect(queryOf('/api/v1/teams.list')).to.have.members(['offset', 'count', 'sort']);
+		expect(queryOf('/api/v1/groups.list')).to.have.members(['offset', 'count', 'sort']);
 	});
 
 	it('should hide the undocumented routes from the default document', () => {

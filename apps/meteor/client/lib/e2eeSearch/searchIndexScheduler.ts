@@ -1,5 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 
 import type { SearchIndexCrawler, SyncMessagesRateLimit } from './searchIndexCrawler';
 import { isSearchIndexFullError } from './searchIndexWriter';
@@ -72,6 +73,8 @@ export type SearchIndexScheduler = {
 	/** Stops indexing the room and removes its rows, after the request in flight, so no page of the room lands after the remove. */
 	removeRoom(rid: string): Promise<void>;
 	getProgress(): SearchIndexProgress;
+	/** What this run does with the history of the room. A room with messages that wait for a lost key is `finished` too. */
+	getRoomBackfill(rid: string): E2EESearchRoomBackfill;
 	/**
 	 * True when no room waits for a catch-up: every room caught up since the last start, reconnect or catch-up request.
 	 * A room that an error skipped does not wait.
@@ -694,6 +697,11 @@ export const createSearchIndexScheduler = ({
 		},
 
 		getProgress: () => progress,
+
+		getRoomBackfill(rid) {
+			if (backfillDone.get(rid)) return 'finished';
+			return skippedRooms.has(rid) ? 'skipped' : 'pending';
+		},
 
 		isCaughtUp: () => !rooms().some(({ rid }) => !skippedRooms.has(rid) && (catchUpPending.has(rid) || reconnectCatchUp.has(rid))),
 

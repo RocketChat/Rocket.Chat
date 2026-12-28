@@ -1,5 +1,18 @@
 # Change Log
 
+## 4.0.0-rc.0
+
+### Minor Changes
+
+- ([#44695](https://github.com/RocketChat/Rocket.Chat/pull/44695)) Exports a zod schema next to every UiKit and core type (`<Type>Schema`); the types are now inferred from those schemas, and `@rocket.chat/ui-kit` depends on `zod` instead of `typia`
+
+### Patch Changes
+
+- <details><summary>Updated dependencies [24f831aa75989d0a3c45ea6391bcf87b6f371f6d, f8b6c3513b2bb86d6ad75b515b718e91726469f7]:</summary>
+  - @rocket.chat/icons@0.54.0-rc.0
+
+  </details>
+
 ## 3.0.0
 
 ### Minor Changes

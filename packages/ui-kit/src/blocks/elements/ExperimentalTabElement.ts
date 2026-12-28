@@ -1,9 +1,14 @@
-import type { Actionable } from '../Actionable.js';
-import type { TextObject } from '../TextObject.js';
+import * as z from 'zod';
 
-export type ExperimentalTabElement = Actionable<{
-	type: 'tab';
-	title: TextObject;
-	disabled?: boolean;
-	selected?: boolean;
-}>;
+import { actionableShape } from '../Actionable.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const ExperimentalTabElementSchema = z.object({
+	type: z.literal('tab'),
+	title: TextObjectSchema,
+	disabled: z.boolean().optional(),
+	selected: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type ExperimentalTabElement = z.infer<typeof ExperimentalTabElementSchema>;

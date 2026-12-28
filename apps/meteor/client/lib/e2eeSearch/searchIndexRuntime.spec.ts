@@ -49,6 +49,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	addPendingDecrypt: jest.fn(),
 	removeRoom: jest.fn(),
 	getProgress: jest.fn(),
+	getRoomBackfill: jest.fn(),
 	isCaughtUp: jest.fn(() => false),
 	getSkippedRooms: jest.fn(() => []),
 	subscribe: jest.fn((_listener: () => void) => jest.fn()),

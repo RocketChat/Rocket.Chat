@@ -28,14 +28,20 @@ const CustomUserStatusListSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the order of custom user status in ascending (\`1\`) or descending (\`-1\`) order. The options are:
+ * \`name\`: Sort by name. For example, \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`.
+ * \`statusType\`: Sort by status type. For example, \`sort={"statusType": 1}\` or sort=\`{"statusType": -1}\`.
+ * You can also sort using both parameters. For example, \`sort={"name": 1, "statusType": -1}\`.`,
 		},
 		name: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter list by the name of the custom status.',
 		},
 		_id: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter list by the _id of the custom status.',
 		},
 	},
 	required: [],
@@ -84,18 +90,6 @@ const customUserStatusEndpoints = API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			name: 'Filter list by the name of the custom status.',
-			_id: 'Filter list by the _id of the custom status.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the order of custom user status in ascending (\`1\`) or descending (\`-1\`) order. The options are:
- * \`name\`: Sort by name. For example, \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`.
- * \`statusType\`: Sort by status type. For example, \`sort={"statusType": 1}\` or sort=\`{"statusType": -1}\`.
- * You can also sort using both parameters. For example, \`sort={"name": 1, "statusType": -1}\`.`,
 		},
 		authRequired: true,
 		query: isCustomUserStatusListProps,

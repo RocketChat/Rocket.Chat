@@ -1,16 +1,21 @@
-import type { IMessage } from './IMessage/IMessage';
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRoom } from './IRoom';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export interface IReadReceipt extends IRocketChatRecord {
-	token?: string;
-	messageId: IMessage['_id'];
-	roomId: IRoom['_id'];
-	userId: IUser['_id'];
-	ts: Date;
-}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserSchema } from './IUser';
+import { TimestampSchema } from './utils';
 
-export interface IReadReceiptWithUser extends IReadReceipt {
-	user?: Pick<IUser, '_id' | 'name' | 'username'> | undefined;
-}
+export const IReadReceiptSchema = IRocketChatRecordSchema.extend({
+	token: z.string().optional(),
+	messageId: z.string(),
+	roomId: z.string(),
+	userId: z.string(),
+	ts: TimestampSchema,
+});
+
+export type IReadReceipt = z.infer<typeof IReadReceiptSchema>;
+
+export const IReadReceiptWithUserSchema = IReadReceiptSchema.extend({
+	user: IUserSchema.pick({ _id: true, name: true, username: true }).optional(),
+});
+
+export type IReadReceiptWithUser = z.infer<typeof IReadReceiptWithUserSchema>;

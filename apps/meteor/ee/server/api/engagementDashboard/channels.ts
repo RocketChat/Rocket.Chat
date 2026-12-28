@@ -41,10 +41,24 @@ declare module '@rocket.chat/rest-typings' {
 const isChannelsListParams = ajvQuery.compile<{ start: string; end: string; offset?: string; count?: string }>({
 	type: 'object',
 	properties: {
-		start: isoDateStringSchema,
-		end: isoDateStringSchema,
-		offset: { type: 'string' },
-		count: { type: 'string' },
+		start: {
+			...isoDateStringSchema,
+			description: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+		},
+		end: {
+			...isoDateStringSchema,
+			description: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
+		offset: {
+			type: 'string',
+			description:
+				'Number of items to "skip" in the query, i.e. requests return `count` items, skipping the first `offset` items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
+		count: {
+			type: 'string',
+			description:
+				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	required: ['start', 'end'],
 	additionalProperties: false,
@@ -151,14 +165,6 @@ Permission required: \`view-engagement-dashboard\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			start: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
-			end: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return `count` items, skipping the first `offset` items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		permissionsRequired: ['view-engagement-dashboard'],

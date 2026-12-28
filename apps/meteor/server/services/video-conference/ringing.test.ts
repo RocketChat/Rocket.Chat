@@ -15,6 +15,7 @@ import {
 	resetAll,
 	ringedUserIds,
 	settingValues,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -47,6 +48,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().resolves(),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 // `notifyUsersAddedToConference` reads the adder and the rung members straight off `Users` and broadcasts a
 // desktop notification for each — it must not throw for that to happen, so both calls need to resolve
@@ -58,6 +60,17 @@ const UsersMock = {
 
 const broadcastStub = sinon.stub().resolves();
 
+/** How each user stands in the call's room: joined, only invited, or not in it. Joined unless a test says otherwise. */
+let roomStanding: Record<string, 'joined' | 'invited' | undefined> = {};
+const SubscriptionsMock = {
+	findByRoomId: sinon.stub().returns({ toArray: async () => [] }),
+	// The model counts an invitation only when asked to.
+	countByRoomIdAndUserId: sinon.stub().callsFake(async (_rid: string, uid: string, includeInvitations = false) => {
+		const standing = uid in roomStanding ? roomStanding[uid] : 'joined';
+		return standing === 'joined' || (includeInvitations && standing === 'invited') ? 1 : 0;
+	}),
+};
+
 // Deliberately NOT overriding '../../../lib/videoConference/constants' — an add rings through
 // `shouldRingRecipients`, so stubbing it would quietly suppress the ring the add tests below assert. Where the
 // limit itself falls is pinned on the guard in lib/videoConference/memberStatus.test.ts.
@@ -67,7 +80,7 @@ describe('ringing', () => {
 	before(() => {
 		VideoConfService = createService({
 			broadcast: broadcastStub,
-			models: { VideoConference: VideoConferenceModelMock, Users: UsersMock },
+			models: { VideoConference: VideoConferenceModelMock, Users: UsersMock, Subscriptions: SubscriptionsMock },
 		});
 	});
 
@@ -107,6 +120,8 @@ describe('ringing', () => {
 		UsersMock.findOneById.resolves({ _id: 'caller', username: 'caller.user', name: 'Caller User' });
 		UsersMock.find.returns({ toArray: sinon.stub().resolves([]) });
 		broadcastStub.resolves();
+		roomStanding = {};
+		SubscriptionsMock.countByRoomIdAndUserId.resetHistory();
 	};
 
 	describe('VideoConfService.ringMember', () => {
@@ -280,6 +295,59 @@ describe('ringing', () => {
 			expect(result).to.deep.equal([]);
 			expect(VideoConferenceModelMock.addMemberById.called).to.be.false;
 			expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
+		});
+
+		describe('in a federated room', () => {
+			const federatedCall = () =>
+				buildGroupCall([buildMember({ _id: 'caller' })], {
+					providerName: 'livekit',
+					federation: { mrid: '!room:rc1', slotId: 'm.call#ROOM' },
+				});
+
+			it('adds users joined to the room', async () => {
+				fixture = federatedCall();
+				UsersMock.find.returns({ toArray: sinon.stub().resolves([buildUser('newUser1'), buildUser('newUser2')]) });
+
+				const result = await service.addMembers('caller', 'call1', ['newUser1.user', 'newUser2.user']);
+
+				expect(result.sort()).to.deep.equal(['newUser1', 'newUser2']);
+			});
+
+			// Only the room's members can be in its MatrixRTC session, and an add of some of the people asked for
+			// would read as having added them all.
+			it('refuses the whole request when anyone to add is not in the room, adding and ringing nobody', async () => {
+				fixture = federatedCall();
+				roomStanding = { outsider: undefined };
+				UsersMock.find.returns({ toArray: sinon.stub().resolves([buildUser('newUser1'), buildUser('outsider')]) });
+
+				await expect(service.addMembers('caller', 'call1', ['newUser1.user', 'outsider.user'])).to.be.rejectedWith(
+					'error-videoconf-federation-non-member',
+				);
+
+				expect(VideoConferenceModelMock.addMemberById.called).to.be.false;
+				expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
+			});
+
+			it('refuses someone only invited to the room: an invitation is not a place in its session', async () => {
+				fixture = federatedCall();
+				roomStanding = { invitee: 'invited' };
+				UsersMock.find.returns({ toArray: sinon.stub().resolves([buildUser('invitee')]) });
+
+				await expect(service.addMembers('caller', 'call1', ['invitee.user'])).to.be.rejectedWith('error-videoconf-federation-non-member');
+
+				expect(VideoConferenceModelMock.addMemberById.called).to.be.false;
+			});
+		});
+
+		it('adds someone outside the room to a call that is not federated, as before', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'caller' })]);
+			roomStanding = { outsider: undefined };
+			UsersMock.find.returns({ toArray: sinon.stub().resolves([buildUser('outsider')]) });
+
+			const result = await service.addMembers('caller', 'call1', ['outsider.user']);
+
+			expect(result).to.deep.equal(['outsider']);
+			expect(SubscriptionsMock.countByRoomIdAndUserId.called).to.be.false;
 		});
 
 		// Nobody was actually added (every requested user was already a member) — there is nobody new to ring.

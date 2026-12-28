@@ -1,7 +1,6 @@
 import { cronJobs } from '@rocket.chat/cron';
-
-import { client } from '../database/utils';
+import { getDb } from '@rocket.chat/models';
 
 export const startCron = async () => {
-	return cronJobs.start(client.db());
+	return cronJobs.start(getDb());
 };

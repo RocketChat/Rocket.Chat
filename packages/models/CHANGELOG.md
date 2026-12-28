@@ -1,5 +1,41 @@
 # @rocket.chat/models
 
+## 3.2.0-rc.0
+
+### Minor Changes
+
+- ([#42724](https://github.com/RocketChat/Rocket.Chat/pull/42724)) Adds native video calls in Matrix-federated rooms: with `Federation_Service_MatrixRTC_Enabled` on, members of every homeserver in the room join the same call, each publishing on their own server's LiveKit, and Rocket.Chat and Element Call users see and hear each other, including raised hands and reactions
+
+- ([#43988](https://github.com/RocketChat/Rocket.Chat/pull/43988)) Lets the room image gallery move to newer images, not only older ones, when it is opened from an image that is not the latest. `rooms.images` accepts `direction: 'newer'` to list the images uploaded after `startingFromId`, oldest first.
+
+### Patch Changes
+
+- ([#44070](https://github.com/RocketChat/Rocket.Chat/pull/44070)) Fixes omnichannel chats being assigned to a business unit instead of a department when a department name is also used by a business unit (for example, through visitor registration, inquiries, SMS, offline messages, or integrations); such chats were missing from the Current Chats department and unit filters
+
+- ([#44068](https://github.com/RocketChat/Rocket.Chat/pull/44068)) Fixes a discussion started from a message inside another discussion not being listed in the parent channel it belongs to
+
+- ([#44042](https://github.com/RocketChat/Rocket.Chat/pull/44042)) Fixes the Outlook contacts list showing the previous photo for up to an hour after a sync adds, changes or removes a contact's photo
+
+- ([#43993](https://github.com/RocketChat/Rocket.Chat/pull/43993)) Fixes a deleted user's calendar events and Outlook calendar sync state staying in the database
+
+- ([#43921](https://github.com/RocketChat/Rocket.Chat/pull/43921)) Fixes OAuth login services no longer getting the unique index on the service id of their users, which left every OAuth login scanning the users collection and allowed duplicate users for the same external account. Removing a custom OAuth service also removes its index
+
+- ([#44235](https://github.com/RocketChat/Rocket.Chat/pull/44235)) Fixes outgoing webhooks on a `@username` that stopped firing after the user changed their username, and that fired for whoever took the old username afterwards
+
+- ([#44255](https://github.com/RocketChat/Rocket.Chat/pull/44255)) Fixes reads sent to secondary members ignoring the `readPreferenceTags` set in the MongoDB connection string
+
+- ([#44338](https://github.com/RocketChat/Rocket.Chat/pull/44338)) Fixes a thread reply sent with "Also send to channel" not marking the channel as unread for members who don't follow the thread
+
+- ([#44106](https://github.com/RocketChat/Rocket.Chat/pull/44106)) Adds a new index to the CalendarEvent model so that the Outlook calendar sync does not read every event a user ever had in some queries.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 40cac0206778fe60a356714d17a154d64ec5b94e, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 252b9da97dfcb86847cfc89979082fa1859cd4aa, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 82f01ad1a303a877af8a0cb932479231edc42485, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 54acc30540137cabee6079ae7b19e856e44f796e, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, d24d8e4a58ae65cc7362ffdb83596657a9aa352b, 94ecba685551918b25379bd883f0aeaaf7f61c06, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+  - @rocket.chat/rest-typings@9.2.0-rc.0
+  - @rocket.chat/model-typings@3.2.0-rc.0
+  - @rocket.chat/tools@0.6.1-rc.0
+
+  </details>
+
 ## 3.1.0
 
 ### Minor Changes

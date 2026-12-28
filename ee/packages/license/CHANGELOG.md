@@ -1,5 +1,16 @@
 # @rocket.chat/license
 
+## 1.2.4-rc.0
+
+### Patch Changes
+
+- ([#43958](https://github.com/RocketChat/Rocket.Chat/pull/43958)) Fixes private apps that stayed disabled after a restart when the workspace received a renewed license during startup.
+
+- <details><summary>Updated dependencies [066790ffb8e5bef4b5d04280411056a52c3af1f9, 5ce096236dc797e68367d426f381c7ed44a64d5d, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 65872262bb2e868a9bdfe522d01e6774b4cca308, 0d6c22891657b5d13b08ebe2aef768c3b274fa0f, b29f22ee7706e1296f86cd064bcc31098893d44d, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.0
+
+  </details>
+
 ## 1.2.3
 
 ### Patch Changes
