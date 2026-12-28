@@ -1,12 +1,10 @@
 import { Users } from '@rocket.chat/models';
+import { convertFromDaysToMilliseconds } from '@rocket.chat/tools';
 
 import type { ErrorHandler } from './loginHooks.js';
-import {
-	EMAIL_VERIFICATION_TOKEN_LIFETIME_MS,
-	PASSWORD_ENROLL_TOKEN_LIFETIME_MS,
-	PASSWORD_RESET_TOKEN_LIFETIME_MS,
-} from './passwordMethods.js';
+import { PASSWORD_ENROLL_TOKEN_LIFETIME_MS, PASSWORD_RESET_TOKEN_LIFETIME_MS } from './passwordMethods.js';
 
+const EMAIL_VERIFICATION_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(3);
 const EXPIRY_INTERVAL_MS = 10 * 60 * 1000;
 
 const ago = (ms: number) => new Date(Date.now() - ms);

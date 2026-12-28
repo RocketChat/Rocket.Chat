@@ -694,8 +694,6 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		passwordHash: string,
 	): Promise<UpdateResult>;
 
-	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined): Promise<UpdateResult>;
-
 	resetPasswordAndSetRequirePasswordChange(
 		userId: string,
 		requirePasswordChange: boolean,
@@ -759,11 +757,6 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	countActiveUsersByIds(ids: IUser['_id'][]): Promise<number>;
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord): Promise<UpdateResult>;
 	verifyEmailByAddress(_id: IUser['_id'], emailAddress: string): Promise<UpdateResult>;
-	verifyEmailByToken(
-		_id: IUser['_id'],
-		tokenRecord: Pick<EmailVerificationTokenRecord, 'token' | 'address'>,
-		emailIndex: number,
-	): Promise<UpdateResult>;
 	findOneByEmailVerificationToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		token: string,
 		options?: O,

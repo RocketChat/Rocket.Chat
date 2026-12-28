@@ -13,8 +13,6 @@ const passwordSchema = z.union([
 	z.strictObject({ digest: z.string().length(64), algorithm: z.literal('sha-256') }),
 ]) satisfies z.ZodType<Password>;
 
-const forgotPasswordOptionsSchema = z.strictObject({ email: z.string() });
-
 const passwordLoginOptionsSchema = z.strictObject({
 	user: z.union([
 		z.strictObject({ id: nonEmptyString }),
@@ -45,10 +43,6 @@ export function isPasswordLoginOptions(value: unknown): asserts value is Passwor
 
 export function isPassword(value: unknown): asserts value is Password {
 	assertSchema(passwordSchema, value);
-}
-
-export function isForgotPasswordOptions(value: unknown): asserts value is { email: string } {
-	assertSchema(forgotPasswordOptionsSchema, value);
 }
 
 export function isToken(value: unknown): asserts value is string {

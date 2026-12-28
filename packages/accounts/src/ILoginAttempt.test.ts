@@ -99,14 +99,6 @@ describe('isLoginAttempt', () => {
 		it('accepts a password reset with a hashed new password', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', password] }))).to.be.true;
 		});
-
-		it('accepts a createUser with its options', () => {
-			expect(isLoginAttempt(attempt({ username: 'admin', email: 'a@b.com', password }, { methodName: 'createUser' }))).to.be.true;
-		});
-
-		it('accepts an email verification with token', () => {
-			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token'] }))).to.be.true;
-		});
 	});
 
 	describe('injection payloads', () => {
@@ -205,10 +197,6 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({}, { methodArguments: ['token123'] }))).to.be.false;
 		});
 
-		it('rejects a createUser whose options are a string', () => {
-			expect(isLoginAttempt(attempt({}, { methodName: 'createUser', methodArguments: ['admin'] }))).to.be.false;
-		});
-
 		it('rejects a password reset whose new password is a number', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token', 42] }))).to.be.false;
 		});
@@ -218,24 +206,12 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments }))).to.be.false;
 		});
 
-		it('rejects an email verification without the token', () => {
-			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: [] }))).to.be.false;
-		});
-
 		it('rejects a password reset without the new password', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: ['reset-token'] }))).to.be.false;
 		});
 
 		it('rejects a password reset whose token is an operator object', () => {
 			expect(isLoginAttempt(attempt({}, { methodName: 'resetPassword', methodArguments: [{ $ne: '' }, 'new-password'] }))).to.be.false;
-		});
-
-		it('rejects an email verification whose token is an operator object', () => {
-			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: [{ $ne: '' }] }))).to.be.false;
-		});
-
-		it('rejects an email verification with extra arguments', () => {
-			expect(isLoginAttempt(attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token', 'extra'] }))).to.be.false;
 		});
 	});
 
@@ -305,21 +281,11 @@ describe('isLoginAttempt', () => {
 			expect(getLoginOptions(login)).to.deep.equal({ resume: 'token123' });
 		});
 
-		it('returns undefined for a createUser', () => {
-			const login = attempt({ username: 'admin' }, { methodName: 'createUser' }) as unknown as ILoginAttempt;
-			expect(getLoginOptions(login)).to.be.undefined;
-		});
-
 		it('returns undefined for a password reset', () => {
 			const login = attempt(
 				{},
 				{ methodName: 'resetPassword', methodArguments: ['reset-token', 'new-password'] },
 			) as unknown as ILoginAttempt;
-			expect(getLoginOptions(login)).to.be.undefined;
-		});
-
-		it('returns undefined for an email verification', () => {
-			const login = attempt({}, { methodName: 'verifyEmail', methodArguments: ['verify-token'] }) as unknown as ILoginAttempt;
 			expect(getLoginOptions(login)).to.be.undefined;
 		});
 	});

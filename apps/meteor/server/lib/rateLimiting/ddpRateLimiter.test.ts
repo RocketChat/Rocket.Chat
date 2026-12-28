@@ -37,11 +37,9 @@ describe('DDP rate limits', () => {
 	it('should count each account method, and each connection, apart', () => {
 		consumeTimes(5, call());
 
-		expect(consumeTimes(5, call({ name: 'createUser' }))?.allowed).to.be.true;
 		expect(consumeTimes(5, call({ name: 'resetPassword' }))?.allowed).to.be.true;
-		expect(consumeTimes(5, call({ name: 'forgotPassword' }))?.allowed).to.be.true;
 		expect(consumeTimes(5, call({ connectionId: 'conn-2' }))?.allowed).to.be.true;
-		expect(consumeTimes(6, call({ name: 'forgotPassword', connectionId: 'conn-3' }))?.allowed).to.be.false;
+		expect(consumeTimes(6, call({ name: 'resetPassword', connectionId: 'conn-3' }))?.allowed).to.be.false;
 	});
 
 	it('should not limit other methods, or subscriptions named like an account method', () => {

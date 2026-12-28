@@ -18,14 +18,10 @@ const EMAIL = 'john@example.com';
 
 const Users = {
 	findOneById: sinon.stub(),
-	findOneByEmailAddress: sinon.stub(),
 	findOneByPasswordResetToken: sinon.stub(),
 	findOneByPasswordEnrollToken: sinon.stub(),
-	findOneByEmailVerificationToken: sinon.stub(),
 	completePasswordReset: sinon.stub(),
 	completePasswordEnroll: sinon.stub(),
-	changePasswordKeepingToken: sinon.stub(),
-	verifyEmailByToken: sinon.stub(),
 	unsetLoginTokens: sinon.stub(),
 	addLoginToken: sinon.stub(),
 };
@@ -34,7 +30,6 @@ const validator = sinon.stub();
 const onLogin = sinon.stub();
 const onLoginFailure = sinon.stub();
 const onError = sinon.stub();
-const sendResetPasswordEmail = sinon.stub();
 const connectionTokens = { get: sinon.stub(), set: sinon.stub() };
 const context = { onError, loginExpirationInDays: 30, connectionTokens };
 
@@ -185,166 +180,6 @@ describe('password methods', () => {
 				await expectMalformedAttempt(reset(...args), 'resetPassword');
 			}
 			expect(Users.findOneByPasswordResetToken.called).to.be.false;
-		});
-	});
-
-	describe('verifyEmail', () => {
-		const makeUser = (record: { token?: string; address?: string; when?: unknown } = {}) => ({
-			_id: 'user-id',
-			emails: [
-				{ address: 'other@example.com', verified: true },
-				{ address: EMAIL, verified: false },
-			],
-			services: { email: { verificationTokens: [{ token: 'token', address: EMAIL, when: ago(0), ...record }] } },
-		});
-		const verify = (...args: unknown[]) => accounts.verifyEmailMethod(invocation, args, context);
-
-		it('verifies the address the token was sent to and logs in', async () => {
-			Users.findOneByEmailVerificationToken.withArgs('token').resolves(makeUser());
-			Users.verifyEmailByToken.resolves(matched(1));
-
-			expect(await verify('token')).to.include({ id: 'user-id', type: 'password' });
-
-			sinon.assert.calledOnceWithExactly(Users.verifyEmailByToken, 'user-id', { token: 'token', address: EMAIL }, 1);
-		});
-
-		it('fails without a user for an unknown token', async () => {
-			Users.findOneByEmailVerificationToken.resolves(null);
-
-			await expectFailedAttempt(verify('token'), 'verifyEmail', 'Verify email link expired');
-		});
-
-		it('fails as the user when the token record is missing, undated or older than 3 days', async () => {
-			for (const record of [{ token: 'other' }, { when: undefined }, { when: ago(3 * DAY + 1000) }]) {
-				onLoginFailure.resetHistory();
-				Users.findOneByEmailVerificationToken.resolves(makeUser(record));
-				await expectFailedAttempt(verify('token'), 'verifyEmail', 'Verify email link expired', 'user-id');
-			}
-			expect(Users.verifyEmailByToken.called).to.be.false;
-		});
-
-		it('fails as the user when the address is no longer theirs', async () => {
-			Users.findOneByEmailVerificationToken.resolves(makeUser({ address: 'old@example.com' }));
-
-			await expectFailedAttempt(verify('token'), 'verifyEmail', 'Verify email link is for unknown address', 'user-id');
-		});
-
-		it('fails when another request used the token first', async () => {
-			Users.findOneByEmailVerificationToken.resolves(makeUser());
-			Users.verifyEmailByToken.resolves(matched(0));
-
-			await expectFailedAttempt(verify('token'), 'verifyEmail', 'Verify email link expired', 'user-id');
-		});
-
-		it('turns a malformed token into a failed attempt', async () => {
-			await expectMalformedAttempt(verify({ $ne: null }), 'verifyEmail');
-			expect(Users.findOneByEmailVerificationToken.called).to.be.false;
-		});
-	});
-
-	describe('createUser', () => {
-		it('always fails as a login attempt', async () => {
-			await expectFailedAttempt(accounts.createUserMethod(invocation, [{ username: 'jane' }], context), 'createUser', 'Signups forbidden');
-		});
-
-		it('turns malformed options into a failed attempt', async () => {
-			await expectMalformedAttempt(accounts.createUserMethod(invocation, ['jane'], context), 'createUser');
-		});
-	});
-
-	describe('changePassword', () => {
-		let bcryptHash: string;
-
-		const change = (oldPassword: unknown, newPassword: unknown) =>
-			accounts.changePasswordMethod(invocation, oldPassword, newPassword, context);
-
-		before(async () => {
-			bcryptHash = await bcrypt.hash(SHA256('old password'), 4);
-		});
-
-		beforeEach(() => {
-			invocation.userId = 'user-id';
-			Users.findOneById.resolves({ _id: 'user-id', services: { password: { bcrypt: bcryptHash } } });
-		});
-
-		it("stores the new password, keeping only the connection's token", async () => {
-			connectionTokens.get.withArgs('connection-id').returns('current-hashed');
-
-			expect(await change('old password', 'new password')).to.deep.equal({ passwordChanged: true });
-
-			sinon.assert.calledOnceWithExactly(Users.changePasswordKeepingToken, 'user-id', sinon.match.string, 'current-hashed');
-			expect(await bcrypt.compare(SHA256('new password'), Users.changePasswordKeepingToken.firstCall.args[1])).to.be.true;
-			expect(validator.called).to.be.false;
-		});
-
-		it('keeps no token when the connection has none', async () => {
-			await change('old password', 'new password');
-
-			sinon.assert.calledOnceWithExactly(Users.changePasswordKeepingToken, 'user-id', sinon.match.string, undefined);
-		});
-
-		it('fails when nobody is logged in', async () => {
-			invocation.userId = null;
-
-			expect(await rejection(change('old password', 'new password'))).to.include({ error: 401, reason: 'Must be logged in' });
-		});
-
-		it('fails the same way for a wrong password, a user without one and a missing user', async () => {
-			const errors = [await rejection(change('wrong password', 'new password'))];
-			Users.findOneById.resolves({ _id: 'user-id', services: {} });
-			errors.push(await rejection(change('old password', 'new password')));
-			Users.findOneById.resolves(null);
-			errors.push(await rejection(change('old password', 'new password')));
-
-			for (const error of errors) {
-				expect(error).to.include({ error: 403, reason: 'Something went wrong. Please check your credentials.' });
-			}
-			expect(Users.changePasswordKeepingToken.called).to.be.false;
-		});
-
-		it('refuses malformed passwords before reading the user', async () => {
-			expect(await rejection(change({ $ne: null }, 'new password'))).to.be.instanceOf(LoginValidationError);
-			expect(await rejection(change('old password', undefined))).to.be.instanceOf(LoginValidationError);
-			expect(Users.findOneById.called).to.be.false;
-		});
-	});
-
-	describe('forgotPassword', () => {
-		const forgot = (options: unknown) => accounts.forgotPasswordMethod(options, sendResetPasswordEmail);
-
-		it('mails the address that matched a padded email in another case', async () => {
-			Users.findOneByEmailAddress
-				.withArgs('JOHN@example.com')
-				.resolves({ _id: 'user-id', emails: [{ address: 'other@example.com' }, { address: EMAIL }] });
-
-			expect(await forgot({ email: '  JOHN@example.com ' })).to.be.undefined;
-
-			sinon.assert.calledOnceWithExactly(sendResetPasswordEmail, 'user-id', EMAIL);
-		});
-
-		it('mails the address the lookup matched by its full-width letters', async () => {
-			Users.findOneByEmailAddress.resolves({ _id: 'user-id', emails: [{ address: 'other@example.com' }, { address: EMAIL }] });
-
-			await forgot({ email: 'ｊｏｈｎ@example.com' });
-
-			sinon.assert.calledOnceWithExactly(sendResetPasswordEmail, 'user-id', EMAIL);
-		});
-
-		it('answers nothing for an unknown or blank email', async () => {
-			Users.findOneByEmailAddress.resolves(null);
-
-			expect(await forgot({ email: EMAIL })).to.be.undefined;
-			expect(await forgot({ email: ' ' })).to.be.undefined;
-
-			expect(sendResetPasswordEmail.called).to.be.false;
-			sinon.assert.calledOnce(Users.findOneByEmailAddress);
-		});
-
-		it('refuses malformed options', async () => {
-			for (const options of [undefined, { email: { $ne: null } }, { email: EMAIL, extra: true }]) {
-				expect(await rejection(forgot(options))).to.be.instanceOf(LoginValidationError);
-			}
-			expect(Users.findOneByEmailAddress.called).to.be.false;
 		});
 	});
 });
