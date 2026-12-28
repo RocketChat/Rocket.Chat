@@ -105,7 +105,7 @@ export const DEFAULT_BACKOFF_BASE_MS = 10_000;
 export const DEFAULT_BACKOFF_MAX_MS = 10 * 60_000;
 export const DEFAULT_REFRESH_MS = 5 * 60_000;
 
-/** Attempts for an error that is not an HTTP answer (a network failure, or a bug that a retry does not fix). */
+/** Attempts for an error that is not a complete HTTP answer (a network failure, or a bug that a retry does not fix). */
 const MAX_ATTEMPTS_WITHOUT_STATUS = 3;
 
 const NOT_ALLOWED = 'error-not-allowed';
@@ -137,11 +137,14 @@ const isNotAllowed = (body: unknown): boolean => {
 	return errorType === NOT_ALLOWED || error === NOT_ALLOWED;
 };
 
+/** The body of a failed answer did not arrive before the time limit of the request. */
+const TIMED_OUT = Symbol('timed out');
+
 const readJson = async (response: HttpErrorResponse): Promise<unknown> => {
 	try {
 		return await response.clone?.().json();
-	} catch {
-		return undefined;
+	} catch (error) {
+		return (error as { name?: string } | undefined)?.name === 'AbortError' ? TIMED_OUT : undefined;
 	}
 };
 
@@ -172,7 +175,11 @@ const classify = async (error: unknown, now: number): Promise<Failure> => {
 	}
 	if (error.status === 403) return { kind: 'room-gone' };
 	// A room that the user left (or was removed from) answers 403. Some paths send 400 `error-not-allowed` instead.
-	if (error.status === 400 && isNotAllowed(await readJson(error))) return { kind: 'room-gone' };
+	if (error.status === 400) {
+		const body = await readJson(error);
+		if (body === TIMED_OUT) return { kind: 'retry', limited: true };
+		if (isNotAllowed(body)) return { kind: 'room-gone' };
+	}
 	return { kind: 'skip-room' };
 };
 

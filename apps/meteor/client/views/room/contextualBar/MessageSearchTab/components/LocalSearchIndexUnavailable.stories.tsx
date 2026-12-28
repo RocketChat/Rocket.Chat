@@ -17,6 +17,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Closed: Story = {};
 
+export const Updating: Story = {
+	args: {
+		status: 'open',
+	},
+};
+
 export const Failed: Story = {
 	args: {
 		status: 'failed',

@@ -499,6 +499,8 @@ export const createSearchIndexRuntime = ({
 		unsubscribeIndexEvents?.();
 		unsubscribeIndexEvents = undefined;
 		backend = next;
+		// A restart of the index that closed can wait minutes for its next try: a removal in the new index does not wait for it.
+		restarting = Promise.resolve();
 		tuningChanged = false;
 		searchable = !syncTime;
 		if (!next) return;

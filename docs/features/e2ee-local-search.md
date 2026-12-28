@@ -232,7 +232,7 @@ The next full pause repays them, so the average pace stays the same.
 
 - A rate limit (429), a server error (5xx), an expired login (401) or no answer within 60 s (408) makes the scheduler back off. The wait doubles after each new failure, up
   to the maximum, with jitter. A `Retry-After` or `X-RateLimit-Reset` header can make the wait longer.
-- A network failure gets a few retries.
+- A network failure, or a 400 whose body does not arrive in time, gets a few retries.
 - 403, or 400 with `error-not-allowed`, means the user can no longer read the room. The scheduler removes the room from
   the index.
 - Any other error, or a network failure that goes on, skips the room until the connection to the server comes back or the
@@ -273,7 +273,8 @@ delete. The runtime saves the time of the last full catch-up of every room. If t
 unknown for an index with rows, the runtime empties every room before the backfill starts. Thus a message deleted in
 between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
 from a clock that was ahead, so the real age is unknown and the index is emptied. The local search is off
-from the time that the index is known to be out of date until its rooms are empty. If a room could not be emptied, the next
+from the time that the index is known to be out of date until its rooms are empty, and the search panel says that
+the index is being updated. If a room could not be emptied, the next
 reconnect or open tries again.
 
 While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
