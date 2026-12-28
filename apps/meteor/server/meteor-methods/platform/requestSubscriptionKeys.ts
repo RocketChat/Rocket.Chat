@@ -26,14 +26,18 @@ export const requestSubscriptionKeysMethod = async (userId: string): Promise<voi
 
 	const encryptedRoomIds = rooms.map(({ _id }) => _id);
 	const { modifiedCount } = await Rooms.addUserIdToE2EEQueueByRoomIds(encryptedRoomIds, userId);
-	if (modifiedCount) {
+	let queueChanged = modifiedCount > 0;
+	try {
 		// Another device can have accepted a key meanwhile. Left in the queue, the member would not share that key.
 		const withoutKey = await Subscriptions.findByUserIdWithoutE2E(userId).toArray();
 		const waiting = new Set(withoutKey.map(({ rid }) => rid));
-		await Promise.all(
-			encryptedRoomIds.filter((rid) => !waiting.has(rid)).map((rid) => Rooms.removeUsersFromE2EEQueueByRoomId(rid, [userId])),
-		);
-		void notifyOnRoomChangedById(encryptedRoomIds);
+		const noLongerWaiting = rooms.filter(({ _id }) => !waiting.has(_id));
+		queueChanged ||= noLongerWaiting.length > 0;
+		await Promise.all(noLongerWaiting.map(({ _id, e2eKeyId }) => Rooms.removeUsersFromE2EEQueueByRoomId(_id, [userId], e2eKeyId)));
+	} finally {
+		if (queueChanged) {
+			void notifyOnRoomChangedById(encryptedRoomIds);
+		}
 	}
 
 	for (const room of rooms) {
