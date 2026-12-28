@@ -25,7 +25,7 @@ describe('sessionAccounts', () => {
 		mock.module('./sessions', { exports: { connectionTokens } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('../methods/invokeMethod', { exports: { invokeMethod: sinon.stub() } });
-		mock.module('./meteorConnection', { exports: { getMeteorConnection: () => connection } });
+		mock.module('./methodConnection', { exports: { getMethodConnection: () => connection } });
 		mock.module('../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../settings', { exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } } });
 		({ onError } = await import('../auth/login/loginContext'));

@@ -21,15 +21,13 @@ const makeSession = (readyState: number) => {
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
-describe('getMeteorConnection', () => {
-	let getMeteorConnection: typeof import('./meteorConnection').getMeteorConnection;
+describe('getMethodConnection', () => {
+	let getMethodConnection: typeof import('./methodConnection').getMethodConnection;
 
 	before(async () => {
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
-		mock.module('./sessions', { exports: { connectionTokens: {} } });
 		mock.module('../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
 		mock.module('../error-handler/reportException', { exports: { reportException } });
-		({ getMeteorConnection } = await import('./meteorConnection'));
+		({ getMethodConnection } = await import('./methodConnection'));
 	});
 
 	after(() => mock.restoreAll());
@@ -41,7 +39,7 @@ describe('getMeteorConnection', () => {
 		const thrown = new Error('thrown');
 		const rejected = new Error('rejected');
 		const last = sinon.stub();
-		const connection = getMeteorConnection(session);
+		const connection = getMethodConnection(session);
 		connection.onClose(() => {
 			throw thrown;
 		});
@@ -58,7 +56,7 @@ describe('getMeteorConnection', () => {
 	it('still runs a callback registered after the close', async () => {
 		const callback = sinon.stub();
 
-		getMeteorConnection(makeSession(CLOSED).session).onClose(callback);
+		getMethodConnection(makeSession(CLOSED).session).onClose(callback);
 		expect(callback.called).to.be.false;
 		await flush();
 

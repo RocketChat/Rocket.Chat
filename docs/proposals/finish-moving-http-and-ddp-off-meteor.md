@@ -1,13 +1,13 @@
 # Proposal: finish moving HTTP and DDP off Meteor
 
-Status: in progress. The HTTP side is done: no request reaches Meteor's `webapp`. The DDP side (steps 4 and 5) and
-dropping the packages (step 7) remain.
+Status: in progress. The HTTP side is done: no request reaches Meteor's `webapp`. Nothing runs on Meteor's DDP server
+anymore (step 4). The DDP differences (step 5) and dropping the packages (step 7) remain.
 
 ## Context
 
 The server owns its HTTP server and serves DDP with `@rocket.chat/ddp-server`
 ([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` no longer receives requests: the root
-app answers the ones it does not route itself. Of Meteor's DDP code, only `Meteor.onConnection` is still used
+app answers the ones it does not route itself. None of Meteor's DDP code is used
 ([features/http-server.md](../features/http-server.md), [features/ddp-sessions.md](../features/ddp-sessions.md)).
 The goal is a server where nothing reaches Meteor, so `webapp`, Meteor's `ddp-server` and the packages around them
 can be dropped.
@@ -37,8 +37,8 @@ manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 - **Readers of `Meteor.server.sessions`:** done. Nothing reads it.
 - **The method registry:** done. Methods run on the app's own registry (`server/lib/methods/invokeMethod.ts`).
 - **Accounts:** logins, logouts and the account methods run in `@rocket.chat/accounts`
-  ([features/login-pipeline.md](../features/login-pipeline.md)), and the accounts packages are gone. Sessions are still
-  announced to `Meteor.onConnection`: move its consumers to the session lifecycle.
+  ([features/login-pipeline.md](../features/login-pipeline.md)), and the accounts packages are gone.
+- **`Meteor.onConnection`:** done. Its consumers follow the session lifecycle ([features/ddp-sessions.md](../features/ddp-sessions.md)).
 
 ### 5. Close the DDP differences
 

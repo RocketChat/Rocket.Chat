@@ -12,10 +12,9 @@ import { SystemLogger } from '../logger/system';
 import { limitMethodPerUser } from '../rateLimiting/ddpRateLimiter';
 import { checkDdpRateLimit } from '../utils/checkDdpRateLimit';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
-import { announceConnection } from './meteorConnection';
 import { callMeteorMethod } from './meteorMethods';
 import { sessionAccounts } from './sessionAccounts';
-import { lifecycle } from './sessions';
+import { connectionTokens, lifecycle } from './sessions';
 
 /**
  * The DDP server behind this process's websocket. Methods it doesn't implement run through Meteor's method registry,
@@ -43,7 +42,8 @@ if (process.env.TEST_MODE !== 'true' && process.env.TEST_MODE !== 'api') {
 	limitMethodPerUser('setUserStatus', 1, 1000);
 }
 
-lifecycle.on('connected', announceConnection);
+lifecycle.on('connected', ({ connection }) => connectionTokens.register(connection));
+lifecycle.on('disconnected', ({ connection }) => connectionTokens.release(connection.id));
 
 // a status read at login may predate it, so it is left out as Meteor's publication does
 const { status: _status, ...userProjection } = getBaseUserFields(true);

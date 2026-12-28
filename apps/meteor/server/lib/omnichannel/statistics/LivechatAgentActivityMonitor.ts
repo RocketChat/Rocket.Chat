@@ -1,13 +1,14 @@
-import type { ILivechatAgent, ISocketConnection } from '@rocket.chat/core-typings';
+import type { ILivechatAgent, IMethodConnection } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { LivechatAgentActivity, Sessions, Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 import moment from 'moment';
 
 import { callbacks } from '../../callbacks';
 import { reportException } from '../../error-handler/reportException';
 import { SystemLogger } from '../../logger/system';
+import { getMethodConnection } from '../../realtime/methodConnection';
+import { lifecycle } from '../../realtime/sessions';
 
 const formatDate = (dateTime = new Date()): { date: number } => ({
 	date: parseInt(moment(dateTime).format('YYYYMMDD')),
@@ -53,10 +54,10 @@ export class LivechatAgentActivityMonitor {
 		await this._startMonitoring();
 
 		// TODO use service event socket.connected instead
-		Meteor.onConnection((connection: unknown) =>
-			this._handleMeteorConnection(connection as ISocketConnection).catch((err) => {
-				SystemLogger.error({ msg: 'Exception in onConnection callback', err });
-				reportException('Exception in onConnection callback', err);
+		lifecycle.on('connected', (session) =>
+			this._handleConnection(getMethodConnection(session)).catch((err) => {
+				SystemLogger.error({ msg: 'Exception in connected callback', err });
+				reportException('Exception in connected callback', err);
 			}),
 		);
 		callbacks.add('livechat.agentStatusChanged', this._handleAgentStatusChanged);
@@ -89,7 +90,7 @@ export class LivechatAgentActivityMonitor {
 		}
 	}
 
-	async _handleMeteorConnection(connection: ISocketConnection): Promise<void> {
+	async _handleConnection(connection: IMethodConnection): Promise<void> {
 		if (!this.isRunning()) {
 			return;
 		}

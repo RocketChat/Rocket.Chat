@@ -45,9 +45,6 @@ management. After a login the session is sent its own user document, as Meteor's
 publication did. A logout closes the socket once the result is sent, so the client reconnects with its default
 subscriptions.
 
-When a session connects, the `Meteor.onConnection` callbacks run with a connection object that has the session's id,
-client address and request headers.
-
 ## Who follows a session
 
 `server/lib/realtime/sessions.ts` holds the process's sessions (`sessions`) and their lifecycle events (`lifecycle`:
@@ -56,13 +53,14 @@ included (`connectionTokens`), and closes a connection once its token is removed
 
 - **Presence (EE):** a logged-in session is a presence connection of this instance, refreshed on activity and removed
   on logout or disconnection. The instance's connection count follows the sessions.
+- **SAU monitor and livechat agent activity:** follow connections and disconnections.
 - **Metrics:** `rocketchat_ddp_sessions_count`, `rocketchat_ddp_sessions_auth` and `rocketchat_ddp_connected_users`
   count these sessions.
 - **`RealtimeService`:** closes the sessions of a forced logout, keeps the login services and client versions the
   publications serve up to date, and terminates every session when the server stops.
 
 The monolith does not broadcast the `socket.*` and `accounts.*` broker events that ddp-streamer sends: the login hooks
-and `Meteor.onConnection` callbacks above already do that work, and doing both would count each login twice.
+and the lifecycle consumers above already do that work, and doing both would count each login twice.
 
 ## In microservices mode
 
