@@ -85,6 +85,7 @@ export enum AppMethod {
 	UIKIT_LIVECHAT_VIEW_SUBMIT = 'executeLivechatViewSubmitHandler',
 	UIKIT_LIVECHAT_VIEW_CLOSE = 'executeLivechatViewClosedHandler',
 	// Livechat
+	EXECUTE_POST_LIVECHAT_AVAILABILITY_CHANGED = 'executePostLivechatAvailabilityChanged',
 	EXECUTE_POST_LIVECHAT_ROOM_STARTED = 'executePostLivechatRoomStarted',
 	/**
 	 * @deprecated please use the AppMethod.EXECUTE_POST_LIVECHAT_ROOM_CLOSED method

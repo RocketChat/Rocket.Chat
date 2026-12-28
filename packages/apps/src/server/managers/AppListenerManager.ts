@@ -3,6 +3,7 @@ import type { MarkedEventResult } from '@rocket.chat/apps-engine/definition/even
 import { EssentialAppDisabledException } from '@rocket.chat/apps-engine/definition/exceptions';
 import type { IExternalComponent } from '@rocket.chat/apps-engine/definition/externalComponent';
 import type {
+	ILivechatAvailabilityChangedContext,
 	ILivechatEventContext,
 	ILivechatRoom,
 	ILivechatTransferEventContext,
@@ -45,8 +46,10 @@ import { isEventResult, makeHostEventResult } from '../eventResult';
 import type { MediaCallEvent, PreMediaCallCreatedOutcome } from '../mediaCalls';
 import { getMediaCallCreatePatch } from '../mediaCalls';
 import { Utilities } from '../misc/Utilities';
+import { AppPermissions } from '../permissions/AppPermissions';
 import type { ProxiedApp } from '../ProxiedApp';
 import { JSONRPC_METHOD_NOT_FOUND } from '../runtime/base/BaseRuntimeSubprocessController';
+import { AppPermissionManager } from './AppPermissionManager';
 
 export interface IListenerExecutor {
 	[AppInterface.IPreMessageSentPrevent]: {
@@ -172,6 +175,10 @@ export interface IListenerExecutor {
 		result: IUIKitResponse;
 	};
 	// Livechat
+	[AppInterface.IPostLivechatAvailabilityChanged]: {
+		args: [ILivechatAvailabilityChangedContext];
+		result: void;
+	};
 	[AppInterface.IPostLivechatRoomStarted]: {
 		args: [ILivechatRoom];
 		result: void;
@@ -440,6 +447,8 @@ export class AppListenerManager {
 			case AppInterface.IUIKitLivechatInteractionHandler:
 				return this.executeUIKitLivechatInteraction(data as IUIKitLivechatIncomingInteraction);
 			// Livechat
+			case AppInterface.IPostLivechatAvailabilityChanged:
+				return this.executePostLivechatAvailabilityChanged(data as ILivechatAvailabilityChangedContext);
 			case AppInterface.IPostLivechatRoomStarted:
 				return this.executePostLivechatRoomStarted(data as ILivechatRoom);
 			/**
@@ -1141,6 +1150,17 @@ export class AppListenerManager {
 			const app = this.manager.getOneById(appId);
 
 			await app.call(AppMethod.EXECUTE_PRE_LIVECHAT_ROOM_CREATE_PREVENT, data);
+		}
+	}
+
+	private async executePostLivechatAvailabilityChanged(data: ILivechatAvailabilityChangedContext): Promise<void> {
+		for (const appId of this.listeners.get(AppInterface.IPostLivechatAvailabilityChanged)) {
+			if (!AppPermissionManager.hasPermission(appId, AppPermissions['livechat-status'].read)) {
+				continue;
+			}
+
+			const app = this.manager.getOneById(appId);
+			await app.call(AppMethod.EXECUTE_POST_LIVECHAT_AVAILABILITY_CHANGED, data);
 		}
 	}
 

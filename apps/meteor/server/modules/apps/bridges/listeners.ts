@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { IAppServerOrchestrator, IAppsRoom, IAppsLivechatRoom, IAppsMessage, MediaCallEvent } from '@rocket.chat/apps';
 import type { IPreEmailSentContext } from '@rocket.chat/apps-engine/definition/email';
 import type { IExternalComponent } from '@rocket.chat/apps-engine/definition/externalComponent';
+import type { ILivechatAvailabilityChangedContext } from '@rocket.chat/apps-engine/definition/livechat';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
 import { isLivechatRoom } from '@rocket.chat/apps-engine/definition/livechat/ILivechatRoom';
 import { AppInterface } from '@rocket.chat/apps-engine/definition/metadata';
@@ -104,6 +105,10 @@ type HandleRoomEvent =
 	  };
 
 type HandleLivechatEvent =
+	| {
+			event: AppInterface.IPostLivechatAvailabilityChanged;
+			payload: [ILivechatAvailabilityChangedContext];
+	  }
 	| {
 			event: AppInterface.IPostLivechatAgentAssigned | AppInterface.IPostLivechatAgentUnassigned;
 			payload: [LivechatAgentData];
@@ -227,6 +232,7 @@ export class AppListenerBridge {
 			 */
 			case AppInterface.ILivechatRoomClosedHandler:
 			case AppInterface.IPreLivechatRoomCreatePrevent:
+			case AppInterface.IPostLivechatAvailabilityChanged:
 			case AppInterface.IPostLivechatRoomStarted:
 			case AppInterface.IPostLivechatRoomClosed:
 			case AppInterface.IPostLivechatAgentAssigned:
@@ -501,6 +507,9 @@ export class AppListenerBridge {
 					.getListenerManager()
 					.executeListener(args.event, room as IAppsLivechatRoom);
 			}
+
+			case AppInterface.IPostLivechatAvailabilityChanged:
+				return this.orch.getManager().getListenerManager().executeListener(args.event, args.payload[0]);
 
 			case AppInterface.IPostLivechatDepartmentDisabled: {
 				const [departmentData] = args.payload;
