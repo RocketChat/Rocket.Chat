@@ -347,7 +347,7 @@ export const createSearchIndexScheduler = ({
 	/** A room that gets no first page has no start for its catch-up: it starts at the oldest delete that the server still has. */
 	const loadBackfillStates = async () => {
 		for (const { rid, catchUpOnly } of rooms()) {
-			if (backfillDone.has(rid)) continue;
+			if (backfillDone.get(rid) || (backfillDone.has(rid) && !catchUpOnly)) continue;
 			const state = await backend.getRoomState(rid);
 			if (catchUpOnly && state?.lastUpdate === undefined) {
 				await backend.setRoomState(rid, { backfillDone: false, ...state, lastUpdate: now() - DELETION_RECORDS_KEPT_MS });

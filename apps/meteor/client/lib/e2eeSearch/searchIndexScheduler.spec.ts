@@ -970,6 +970,27 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('reads the deletes of a room whose encryption is turned off while the scheduler runs, before its first page', async () => {
+			const rooms: SearchIndexRoom[] = [
+				{ rid: 'other', lastActivityAt: NOW },
+				{ rid: 'plain', lastActivityAt: NOW - HOUR },
+			];
+			const { scheduler, server, indexed, missingKeys, roomsOf } = await setup({ rooms, messagesPerRoom: 5 });
+			missingKeys.add('plain');
+			for (const id of ['plain-m3', 'plain-m4']) indexed.set(id, NOW - 96 * HOUR);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			expect(roomsOf()).toEqual(['other']);
+			rooms[1].catchUpOnly = true;
+			server.remove('plain-m4');
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(120_000);
+
+			expect([...indexed.keys()].filter((id) => id.startsWith('plain'))).toEqual(['plain-m3']);
+			await scheduler.stop();
+		});
+
 		it('indexes the waiting messages of a room whose key arrives while the scheduler looks for its next job', async () => {
 			const { scheduler, backend, crawler } = await setup({ rooms: twoRooms, messagesPerRoom: 0 });
 			const retry = jest.spyOn(crawler, 'retryPendingDecrypt');
