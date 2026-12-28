@@ -352,8 +352,6 @@
   "Apps_Framework_Development_Mode": "Увімкнути режим розробки",
   "Apps_Framework_Development_Mode_Description": "Режим розробки дозволяє встановлювати додатки  не з  Rocket.Chat's Marketplace.",
   "Apps_Framework_enabled": "Увімкнути App Framework",
-  "Apps_Game_Center": "Ігровий центр",
-  "Apps_Game_Center_Back": "Повернутися до ігрового центру",
   "Apps_Marketplace_Deactivate_App_Prompt": "Ви дійсно хочете вимкнути цей застосунок?",
   "Apps_Marketplace_Login_Required_Description": "Придбання програм із Rocket.Chat Marketplace вимагає реєстрації та входу в систему.",
   "Apps_Marketplace_Login_Required_Title": "Потрібен вхід для Marketplace",

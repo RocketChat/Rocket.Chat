@@ -25,6 +25,7 @@ export interface IConfigurationExtend {
 	/** Accessor for declaring api endpoints. */
 	readonly api: IApiExtend;
 
+	/** @deprecated Rocket.Chat 10.0 no longer displays external components (the Game Center was removed), so registering one has no visible effect. This API will be removed in a future major version. */
 	readonly externalComponents: IExternalComponentsExtend;
 
 	/** Accessor for declaring tasks that can be scheduled (like cron) */
