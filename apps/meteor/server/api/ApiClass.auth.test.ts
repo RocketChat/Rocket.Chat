@@ -21,7 +21,7 @@ const user = { _id: 'user-id', username: 'alice' };
 
 let api: APIClass<'/auth-test'>;
 let app: ReturnType<typeof createNodeServer>;
-let onError: typeof import('../lib/auth/login/loginContext').onError;
+let loginContext: ReturnType<typeof import('../lib/auth/login/loginContext').getLoginContext>;
 
 describe('APIClass login and logout', () => {
 	before(async () => {
@@ -52,7 +52,7 @@ describe('APIClass login and logout', () => {
 		mockModel('TwoFactorChallenges', { findOneByPendingChallengeId: sinon.stub().resolves(null) });
 		mockModel('Sessions', { logoutBySessionIdAndUserId: logoutSession });
 
-		({ onError } = await import('../lib/auth/login/loginContext'));
+		loginContext = (await import('../lib/auth/login/loginContext')).getLoginContext();
 		const { API } = await import('./api');
 		await import('./v1/twoFactorChallenges');
 		const { APIClass } = await import('./ApiClass');
@@ -76,7 +76,7 @@ describe('APIClass login and logout', () => {
 		expect(options).to.deep.equal({ resume: 'resume-token' });
 		expect(invocation).to.have.all.keys('connection');
 		expect(invocation.connection).to.include({ clientAddress: '' }).and.not.have.property('token');
-		expect(context).to.deep.equal({ onError, loginExpirationInDays: 30 });
+		expect(context).to.deep.equal(loginContext);
 		expect(response.body).to.deep.equal({
 			success: true,
 			status: 'success',

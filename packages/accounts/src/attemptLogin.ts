@@ -2,7 +2,6 @@ import type { IMethodConnection } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { getLoginExpirationInMs } from '@rocket.chat/tools';
 
-import { getConnectionLoginToken, setConnectionLoginToken } from './connectionTokens.js';
 import type { LoginHandlerContext, LoginHandlerResult } from './handlers.js';
 import { runLoginHandlers } from './handlers.js';
 import type { ILoginAttempt } from './ILoginAttempt.js';
@@ -17,6 +16,16 @@ export type LoginInvocation = {
 	setUserId?(userId: string | null): Promise<void> | void;
 };
 
+/**
+ * Where the login token of each connection is kept.
+ */
+export type ConnectionTokens = {
+	get(connectionId: string): string | undefined;
+	set(userId: string | null | undefined, connection: IMethodConnection, hashedToken: string | null, onError: ErrorHandler): void;
+};
+
+export type LoginContext = LoginHandlerContext & { connectionTokens: ConnectionTokens };
+
 type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
 
 /**
@@ -25,7 +34,7 @@ type LoginResult = { id: string; token: string; tokenExpires: Date; type: string
 export const loginUser = async (
 	invocation: LoginInvocation,
 	userId: string,
-	{ onError, loginExpirationInDays }: LoginHandlerContext,
+	{ onError, loginExpirationInDays, connectionTokens }: LoginContext,
 	stamped?: { token: string; when: Date | number },
 ): Promise<{ id: string; token: string; tokenExpires: Date }> => {
 	if (!stamped) {
@@ -34,7 +43,7 @@ export const loginUser = async (
 		stamped = generated;
 	}
 
-	setConnectionLoginToken(userId, invocation.connection, hashLoginToken(stamped.token), onError);
+	connectionTokens.set(userId, invocation.connection, hashLoginToken(stamped.token), onError);
 	await invocation.setUserId?.(userId);
 
 	return {
@@ -52,7 +61,7 @@ export const attemptLogin = async (
 	methodName: ILoginAttempt['methodName'],
 	methodArgs: unknown[],
 	result: LoginHandlerResult,
-	context: LoginHandlerContext,
+	context: LoginContext,
 ): Promise<LoginResult> => {
 	if (!result.userId && !result.error) {
 		throw new Error('A login method must specify a userId or an error');
@@ -86,7 +95,7 @@ export const attemptLogin = async (
 /**
  * The `login` method: logs the connection in with the first login handler that accepts the options.
  */
-export const loginMethod = async (invocation: LoginInvocation, options: unknown, context: LoginHandlerContext): Promise<LoginResult> => {
+export const loginMethod = async (invocation: LoginInvocation, options: unknown, context: LoginContext): Promise<LoginResult> => {
 	isLoginMethodOptions(options);
 	return attemptLogin(invocation, 'login', [options], await runLoginHandlers(invocation, options, context), context);
 };
@@ -94,10 +103,13 @@ export const loginMethod = async (invocation: LoginInvocation, options: unknown,
 /**
  * The `logout` method: forgets the connection's login token, on the connection and on its user.
  */
-export const logoutMethod = async (invocation: LoginInvocation, onError: ErrorHandler): Promise<void> => {
+export const logoutMethod = async (
+	invocation: LoginInvocation,
+	{ onError, connectionTokens }: Pick<LoginContext, 'onError' | 'connectionTokens'>,
+): Promise<void> => {
 	const { connection, userId } = invocation;
-	const token = getConnectionLoginToken(connection.id);
-	setConnectionLoginToken(userId, connection, null, onError);
+	const token = connectionTokens.get(connection.id);
+	connectionTokens.set(userId, connection, null, onError);
 	if (token && userId) {
 		await Users.unsetOneLoginTokenHashedOrPlain(userId, token);
 	}

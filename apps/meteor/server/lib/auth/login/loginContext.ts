@@ -1,8 +1,9 @@
-import type { LoginHandlerContext } from '@rocket.chat/accounts';
+import type { LoginContext } from '@rocket.chat/accounts';
 import { Logger } from '@rocket.chat/logger';
 
 import { settings } from '../../../settings';
 import { reportException } from '../../error-handler/reportException';
+import { connectionTokens } from '../../realtime/sessions';
 
 const logger = new Logger('LoginHooks');
 
@@ -14,7 +15,8 @@ export const onError = (message: string, error: unknown): void => {
 	reportException(message, error);
 };
 
-export const getLoginContext = (): LoginHandlerContext => ({
+export const getLoginContext = (): LoginContext => ({
 	onError,
 	loginExpirationInDays: settings.get<number>('Accounts_LoginExpiration'),
+	connectionTokens,
 });

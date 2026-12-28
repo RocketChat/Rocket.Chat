@@ -20,14 +20,14 @@ const user = { _id: 'user-id', username: 'john' } as IUser;
 const findOneById = sinon.stub();
 const addLoginToken = sinon.stub();
 const unsetOneLoginTokenHashedOrPlain = sinon.stub();
-const findOneByIdAndLoginHashedToken = sinon.stub();
 
 const validator = sinon.stub();
 const onLogin = sinon.stub();
 const onLoginFailure = sinon.stub();
 const onLogout = sinon.stub();
 const onError = sinon.stub();
-const context = { onError, loginExpirationInDays: 30 };
+const connectionTokens = { get: sinon.stub(), set: sinon.stub() };
+const context = { onError, loginExpirationInDays: 30, connectionTokens };
 
 let handlerResult: LoginHandlerResult | undefined;
 let lastId = 0;
@@ -41,7 +41,7 @@ describe('login attempts', () => {
 	const logIn = (options: unknown) => accounts.loginMethod(invocation, options, context);
 
 	before(async () => {
-		mockModel('Users', { findOneById, addLoginToken, unsetOneLoginTokenHashedOrPlain, findOneByIdAndLoginHashedToken });
+		mockModel('Users', { findOneById, addLoginToken, unsetOneLoginTokenHashedOrPlain });
 		accounts = await import('./index.js');
 		accounts.registerLoginHandler('test', (options) => (options.test ? handlerResult : undefined));
 		accounts.loginHooks.validateLoginAttempt(validator);
@@ -54,11 +54,9 @@ describe('login attempts', () => {
 		sinon.resetHistory();
 		sinon.resetBehavior();
 		findOneById.resolves(user);
-		findOneByIdAndLoginHashedToken.resolves(user);
 		validator.returns(true);
 		handlerResult = { userId: user._id };
 		connection = { id: `connection-${++lastId}`, close: sinon.stub(), onClose: sinon.stub(), clientAddress: '', httpHeaders: {} };
-		accounts.registerConnection(connection);
 		setUserId = sinon.stub();
 		invocation = { connection, userId: null, setUserId };
 	});
@@ -116,15 +114,13 @@ describe('login attempts', () => {
 		});
 
 		it('sets the connection login token before the user, then runs onLogin', async () => {
-			setUserId.callsFake(() => {
-				expect(accounts.getConnectionLoginToken(connection.id)).to.equal(hashLoginToken('stamped'));
-			});
 			handlerResult = { userId: user._id, stampedLoginToken: { token: 'stamped', when: new Date() } };
 
 			await logIn({ test: true });
 
+			sinon.assert.calledOnceWithExactly(connectionTokens.set, user._id, connection, hashLoginToken('stamped'), onError);
 			sinon.assert.calledOnceWithExactly(setUserId, user._id);
-			sinon.assert.callOrder(validator, setUserId, onLogin);
+			sinon.assert.callOrder(validator, connectionTokens.set, setUserId, onLogin);
 		});
 
 		it('runs onLoginFailure, then throws the error of a failed attempt', async () => {
@@ -182,22 +178,22 @@ describe('login attempts', () => {
 
 	describe('logoutMethod', () => {
 		it('pulls the connection token, runs the logout hooks, then clears the user', async () => {
-			accounts.seedConnectionLoginToken(connection, 'hashed');
+			connectionTokens.get.withArgs(connection.id).returns('hashed');
 			invocation.userId = user._id;
 
-			await accounts.logoutMethod(invocation, onError);
+			await accounts.logoutMethod(invocation, context);
 
 			sinon.assert.calledOnceWithExactly(unsetOneLoginTokenHashedOrPlain, user._id, 'hashed');
 			sinon.assert.calledOnceWithExactly(onLogout, { user, connection });
 			sinon.assert.calledOnceWithExactly(setUserId, null);
 			sinon.assert.callOrder(unsetOneLoginTokenHashedOrPlain, onLogout, setUserId);
-			expect(accounts.getConnectionLoginToken(connection.id)).to.be.undefined;
+			sinon.assert.calledOnceWithExactly(connectionTokens.set, user._id, connection, null, onError);
 		});
 
 		it('writes nothing when the connection has no token', async () => {
 			invocation.userId = user._id;
 
-			await accounts.logoutMethod(invocation, onError);
+			await accounts.logoutMethod(invocation, context);
 
 			expect(unsetOneLoginTokenHashedOrPlain.called).to.be.false;
 			sinon.assert.calledOnceWithExactly(setUserId, null);

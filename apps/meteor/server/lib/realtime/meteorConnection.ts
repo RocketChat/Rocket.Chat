@@ -1,6 +1,7 @@
-import { registerConnection, releaseConnection } from '@rocket.chat/accounts';
 import type { Session } from '@rocket.chat/ddp-server';
 import { Meteor } from 'meteor/meteor';
+
+import { connectionTokens } from './sessions';
 
 type MeteorConnection = Omit<Meteor.Connection, 'httpHeaders'> & { httpHeaders: Session['connection']['httpHeaders'] };
 
@@ -37,8 +38,8 @@ export const getMeteorConnection = (session: Session): MeteorConnection => {
  */
 export const announceConnection = (session: Session): void => {
 	const connection = getMeteorConnection(session);
-	registerConnection(connection);
-	connection.onClose(() => releaseConnection(connection.id));
+	connectionTokens.register(connection);
+	connection.onClose(() => connectionTokens.release(connection.id));
 	Meteor.server.onConnectionHook.each((callback) => {
 		callback(connection);
 		return true;

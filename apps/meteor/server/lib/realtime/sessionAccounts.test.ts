@@ -8,7 +8,7 @@ import sinon from 'sinon';
 const sandbox = sinon.createSandbox();
 const loginMethod = sandbox.stub();
 const logoutMethod = sandbox.stub();
-const seedConnectionLoginToken = sandbox.stub();
+const connectionTokens = { seed: sandbox.stub() };
 const connection = { id: 'connection-id' };
 
 const session = { userId: 'user-id', userToken: 'hashed-token' } as Session;
@@ -21,7 +21,8 @@ describe('sessionAccounts', () => {
 	before(async () => {
 		const accounts = await import('@rocket.chat/accounts');
 		({ hashLoginToken } = accounts);
-		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod, logoutMethod, seedConnectionLoginToken } });
+		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod, logoutMethod } });
+		mock.module('./sessions', { exports: { connectionTokens } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('./meteorConnection', { exports: { getMeteorConnection: () => connection } });
 		mock.module('../error-handler/reportException', { exports: { reportException: sinon.stub() } });
@@ -40,17 +41,14 @@ describe('sessionAccounts', () => {
 
 		expect(await sessionAccounts.login(session, [{ resume: 'token' }])).to.deep.equal({ result, hashedToken: hashLoginToken('token') });
 
-		sinon.assert.calledOnceWithExactly(seedConnectionLoginToken, connection, 'hashed-token');
+		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
 		sinon.assert.calledOnceWithExactly(
 			loginMethod,
 			{ connection, userId: 'user-id', setUserId: sinon.match.func },
 			{ resume: 'token' },
-			{
-				onError,
-				loginExpirationInDays: 30,
-			},
+			{ onError, loginExpirationInDays: 30, connectionTokens },
 		);
-		sinon.assert.callOrder(seedConnectionLoginToken, loginMethod);
+		sinon.assert.callOrder(connectionTokens.seed, loginMethod);
 	});
 
 	it('logs out through logoutMethod after seeding the session token', async () => {
@@ -58,9 +56,13 @@ describe('sessionAccounts', () => {
 
 		await sessionAccounts.logout(session);
 
-		sinon.assert.calledOnceWithExactly(seedConnectionLoginToken, connection, 'hashed-token');
-		sinon.assert.calledOnceWithExactly(logoutMethod, { connection, userId: 'user-id', setUserId: sinon.match.func }, onError);
-		sinon.assert.callOrder(seedConnectionLoginToken, logoutMethod);
+		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
+		sinon.assert.calledOnceWithExactly(
+			logoutMethod,
+			{ connection, userId: 'user-id', setUserId: sinon.match.func },
+			sinon.match({ onError, connectionTokens }),
+		);
+		sinon.assert.callOrder(connectionTokens.seed, logoutMethod);
 	});
 
 	it('hands the client a client-safe error', async () => {

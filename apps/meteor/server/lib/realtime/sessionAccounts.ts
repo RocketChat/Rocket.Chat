@@ -1,13 +1,14 @@
-import { hashLoginToken, loginMethod, logoutMethod, seedConnectionLoginToken } from '@rocket.chat/accounts';
+import { hashLoginToken, loginMethod, logoutMethod } from '@rocket.chat/accounts';
 import type { SessionAccounts, Session } from '@rocket.chat/ddp-server';
 
-import { getLoginContext, onError } from '../auth/login/loginContext';
+import { getLoginContext } from '../auth/login/loginContext';
 import { getMeteorConnection } from './meteorConnection';
 import { toClientSafeError } from './meteorMethods';
+import { connectionTokens } from './sessions';
 
 const sessionInvocation = (session: Session) => {
 	const connection = getMeteorConnection(session);
-	seedConnectionLoginToken(connection, session.userToken);
+	connectionTokens.seed(connection, session.userToken);
 	return { connection, userId: session.userId ?? null, setUserId: () => undefined };
 };
 
@@ -24,6 +25,6 @@ export const sessionAccounts: SessionAccounts = {
 		return { result, hashedToken: hashLoginToken(result.token) };
 	},
 	async logout(session) {
-		await logoutMethod(sessionInvocation(session), onError).catch(rethrowClientSafe);
+		await logoutMethod(sessionInvocation(session), getLoginContext()).catch(rethrowClientSafe);
 	},
 };

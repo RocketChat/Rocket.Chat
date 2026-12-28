@@ -1,4 +1,4 @@
-import { hashLoginToken, loginMethod, releaseConnection } from '@rocket.chat/accounts';
+import { hashLoginToken, loginMethod } from '@rocket.chat/accounts';
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import type { Router } from '@rocket.chat/http-router';
@@ -26,6 +26,7 @@ import { checkCodeForUser } from '../lib/2fa/code';
 import { getLoginContext } from '../lib/auth/login/loginContext';
 import { getNestedProp } from '../lib/getNestedProp';
 import { notifyOnUserChangeAsync } from '../lib/notifyListener';
+import { connectionTokens } from '../lib/realtime/sessions';
 import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
 import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
 import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
@@ -789,7 +790,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			} catch (e: any) {
 				result = api.errorResult(e);
 			} finally {
-				releaseConnection(connection.id);
+				connectionTokens.release(connection.id);
 			}
 
 			return result;

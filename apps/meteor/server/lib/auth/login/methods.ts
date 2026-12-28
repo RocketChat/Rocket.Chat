@@ -2,7 +2,7 @@ import type { LoginInvocation } from '@rocket.chat/accounts';
 import { loginMethod, logoutMethod } from '@rocket.chat/accounts';
 import { Meteor } from 'meteor/meteor';
 
-import { getLoginContext, onError } from './loginContext';
+import { getLoginContext } from './loginContext';
 
 const installAccountMethod = (name: string, fn: (this: Meteor.MethodThisType, ...args: any[]) => unknown): void => {
 	if (!Meteor.server.method_handlers[name]) {
@@ -16,5 +16,5 @@ installAccountMethod('login', function (options: unknown) {
 });
 
 installAccountMethod('logout', function () {
-	return logoutMethod(this as LoginInvocation, onError);
+	return logoutMethod(this as LoginInvocation, getLoginContext());
 });

@@ -33,6 +33,15 @@ describe('login token watchers', () => {
 		expect(onRemoved.calledOnce).to.be.true;
 	});
 
+	it('reports the token removed at once, without a lookup, when there is no user', async () => {
+		const onRemoved = sinon.stub();
+
+		await watchLoginToken(null, 'hashed', onRemoved);
+
+		expect(findOneByIdAndLoginHashedToken.called).to.be.false;
+		expect(onRemoved.calledOnce).to.be.true;
+	});
+
 	it('reports the token removed once when a change leaves it out', async () => {
 		const onRemoved = sinon.stub();
 		await watchLoginToken('removed-user', 'hashed', onRemoved);

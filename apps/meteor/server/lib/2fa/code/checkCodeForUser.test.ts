@@ -60,7 +60,7 @@ let getFingerprintFromConnection: any;
 
 describe('checkCodeForUser', () => {
 	before(async () => {
-		mock.module('@rocket.chat/accounts', { exports: { getConnectionLoginToken: () => 'token-hash' } });
+		mock.module('../../realtime/sessions', { exports: { connectionTokens: { get: () => 'token-hash' } } });
 		mock.module('./TOTPCheck', { exports: { TOTPCheck } });
 		mock.module('./EmailCheck', { exports: { EmailCheck } });
 		mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback } });

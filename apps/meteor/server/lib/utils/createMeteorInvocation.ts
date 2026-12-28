@@ -1,6 +1,7 @@
-import { seedConnectionLoginToken } from '@rocket.chat/accounts';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
+
+import { connectionTokens } from '../realtime/sessions';
 
 /**
  * A Meteor method invocation for `connection`, so code run through `applyInvocation` sees the user, the connection and
@@ -22,7 +23,7 @@ export const createMeteorInvocation = (
 		userId,
 	});
 
-	seedConnectionLoginToken(connection, token);
+	connectionTokens.seed(connection, token);
 
 	return {
 		applyInvocation: <F extends () => Promise<unknown>>(action: F): ReturnType<F> => {

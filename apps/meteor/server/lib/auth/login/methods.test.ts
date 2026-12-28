@@ -15,7 +15,7 @@ describe('account methods', () => {
 		require('./methods');
 	};
 
-	let onError: typeof import('./loginContext').onError;
+	let context: ReturnType<typeof import('./loginContext').getLoginContext>;
 
 	before(async () => {
 		const accounts = await import('@rocket.chat/accounts');
@@ -25,7 +25,7 @@ describe('account methods', () => {
 		mock.module('../../../settings', {
 			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
 		});
-		({ onError } = await import('./loginContext'));
+		context = (await import('./loginContext')).getLoginContext();
 	});
 
 	after(() => mock.restoreAll());
@@ -43,8 +43,8 @@ describe('account methods', () => {
 		await methodHandlers.login.call(invocation, { resume: 'token' });
 		await methodHandlers.logout.call(invocation);
 
-		sinon.assert.calledOnceWithExactly(loginMethod, invocation, { resume: 'token' }, { onError, loginExpirationInDays: 30 });
-		sinon.assert.calledOnceWithExactly(logoutMethod, invocation, onError);
+		sinon.assert.calledOnceWithExactly(loginMethod, invocation, { resume: 'token' }, context);
+		sinon.assert.calledOnceWithExactly(logoutMethod, invocation, context);
 	});
 
 	it('refuses to install a method Meteor does not have', async () => {

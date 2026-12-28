@@ -51,7 +51,8 @@ client address and request headers.
 ## Who follows a session
 
 `server/lib/realtime/sessions.ts` holds the process's sessions (`sessions`) and their lifecycle events (`lifecycle`:
-connected, logged in, activity, logged out, disconnected). Their consumers:
+connected, logged in, activity, logged out, disconnected). It also holds the login token of each connection, REST calls
+included (`connectionTokens`), and closes a connection once its token is removed. Their consumers:
 
 - **Presence (EE):** a logged-in session is a presence connection of this instance, refreshed on activity and removed
   on logout or disconnection. The instance's connection count follows the sessions.
