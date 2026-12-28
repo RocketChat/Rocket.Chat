@@ -5,7 +5,6 @@ import LocalSearchIndexStatus from './LocalSearchIndexStatus';
 const meta = {
 	component: LocalSearchIndexStatus,
 	args: {
-		progress: { status: 'indexing', rooms: 40, roomsDone: 12, roomsSkipped: 0, indexed: 300, pendingDecrypt: 0 },
 		coverage: { done: true },
 	},
 } satisfies Meta<typeof LocalSearchIndexStatus>;
@@ -24,12 +23,30 @@ export const Limited: Story = {
 
 export const Pending: Story = {
 	args: {
-		coverage: { done: false, since: Date.UTC(2026, 8, 1) },
+		coverage: { done: false, since: Date.UTC(2026, 8, 1), backfill: 'pending' },
 	},
 };
 
 export const PendingNotStarted: Story = {
 	args: {
-		coverage: { done: false },
+		coverage: { done: false, backfill: 'pending' },
+	},
+};
+
+export const Incomplete: Story = {
+	args: {
+		coverage: { done: false, since: Date.UTC(2026, 8, 1), backfill: 'skipped' },
+	},
+};
+
+export const IncompleteNotStarted: Story = {
+	args: {
+		coverage: { done: false, backfill: 'skipped' },
+	},
+};
+
+export const WaitingForLostKey: Story = {
+	args: {
+		coverage: { done: false, backfill: 'finished' },
 	},
 };

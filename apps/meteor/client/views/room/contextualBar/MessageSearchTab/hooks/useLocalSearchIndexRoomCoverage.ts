@@ -11,8 +11,8 @@ export const useLocalSearchIndexRoomCoverage = (
 	const version = useE2EESearchIndexVersion();
 	const progress = useE2EESearchProgress();
 	const { data } = useQuery({
-		queryKey: ['e2ee-search', 'room-coverage', rid, version, progress?.roomsDone, progress?.indexed],
-		queryFn: async () => (index ? index.getRoomCoverage(rid) : { done: false as const }),
+		queryKey: ['e2ee-search', 'room-coverage', rid, version, progress?.roomsDone, progress?.roomsSkipped, progress?.indexed],
+		queryFn: async () => (index ? index.getRoomCoverage(rid) : { done: false as const, backfill: 'pending' as const }),
 		enabled: enabled && !!index,
 		placeholderData: (previous) => previous,
 	});
