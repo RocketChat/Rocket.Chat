@@ -1,7 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../../testing/g0';
 import { Icon } from '../../Icon';
 import MessageGenericPreview from './MessageGenericPreview';
 import MessageGenericPreviewContent from './MessageGenericPreviewContent';
@@ -44,6 +53,8 @@ const thumbHandlers = handlers();
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=';
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to parts that have no role or an empty alt
+	parameters: skipA11yRules('aria-prohibited-attr', 'presentation-role-conflict'),
 	render: () => (
 		<MessageGenericPreview {...forwarded('root')} title='root title' {...rootHandlers}>
 			<MessageGenericPreviewContent

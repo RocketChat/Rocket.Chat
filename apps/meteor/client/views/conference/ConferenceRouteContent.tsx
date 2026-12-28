@@ -1,9 +1,9 @@
 import { ConferenceViewport, ConferenceWindow } from '@rocket.chat/ui-conference/window';
 import { useRouteParameter, useSearchParameter } from '@rocket.chat/ui-contexts';
 
+import PageLoading from '../../components/PageLoading';
 import { useKeyboardShortcutsHotkey } from '../root/hooks/useKeyboardShortcutsHotkey';
 import AuthenticationCheck from '../root/MainLayout/AuthenticationCheck';
-import PageLoading from '../root/PageLoading';
 import ConferencePage from './ConferencePage';
 import ConferencePageError from './ConferencePageError';
 import ConferenceStartPage from './ConferenceStartPage';

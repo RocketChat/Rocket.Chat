@@ -122,6 +122,10 @@ export class HomeChannel extends RoutedPage {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
 	}
 
+	async gotoDirect(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}`, () => this.content.waitForChannel());
+	}
+
 	/** Opens a DM by username in the embedded layout, which hides the room header. */
 	async gotoDirectEmbedded(username: string): Promise<void> {
 		await this.navigateTo(`/direct/${username}?layout=embedded`, this.content.mainMessageList);

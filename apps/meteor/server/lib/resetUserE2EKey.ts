@@ -65,17 +65,15 @@ export async function resetUserE2EEncriptionKey(uid: string, notifyUser: boolean
 		throw new ClientSafeError('error-not-allowed', 'Federated Users cant have TOTP', { function: 'resetTOTP' });
 	}
 
-	// force logout the live sessions
-	await api.broadcast('user.forceLogout', uid);
-
 	const responses = await Promise.all([Users.resetE2EKey(uid), Subscriptions.resetUserE2EKey(uid), Rooms.removeUserFromE2EEQueue(uid)]);
+
+	// Prevent disconnected clients from resuming with their old tokens.
+	await Users.unsetLoginTokens(uid);
+	void api.broadcast('user.forceLogout', uid);
 
 	if (responses[1]?.modifiedCount) {
 		void notifyOnSubscriptionChangedByUserId(uid);
 	}
-
-	// Force the user to logout, so that the keys can be generated again
-	await Users.unsetLoginTokens(uid);
 
 	void notifyOnUserChange({ clientAction: 'updated', id: uid, diff: { 'services.resume.loginTokens': [] } });
 

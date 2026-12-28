@@ -2,10 +2,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { createPortal } from 'react-dom';
 
+import PageLoading from '../../components/PageLoading';
 import { preloadedLazy } from '../../lib/preloadedLazy';
 import { queryClient } from '../../lib/queryClient';
 import OutermostErrorBoundary from './OutermostErrorBoundary';
-import PageLoading from './PageLoading';
 
 const MeteorProvider = preloadedLazy(() => import('../../providers/MeteorProvider'));
 const AppLayout = preloadedLazy(() => import('./AppLayout'));

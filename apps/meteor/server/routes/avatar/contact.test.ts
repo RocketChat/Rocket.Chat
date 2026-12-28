@@ -38,7 +38,7 @@ describe('#contactAvatar()', () => {
 		mockModel('Avatars', { findOneContactAvatar: mocks.findOneContactAvatar });
 		mockModel('Users', { findOneByIdAndLoginToken: mocks.findOneByIdAndLoginToken });
 
-		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: mocks.hashLoginToken } });
+		mock.module('@rocket.chat/accounts', { exports: { hashLoginToken: mocks.hashLoginToken } });
 		mock.module('./utils', { exports: mocks.utils });
 		({ contactAvatar } = await import('./contact'));
 	});

@@ -49,7 +49,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `cron/` | Scheduled jobs. |
 | `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
-| `database/` | Mongo connection utilities (`trash`, `readSecondaryPreferred`, transaction helpers). |
+| `database/` | The main app's `trash` store. The Mongo connection is opened by `@rocket.chat/models` (`rocketchat:mongo-config` hands it to Meteor's collections), and `getDb`, `getMongoClient`, `readSecondaryPreferred` and the transaction helpers live there too. |
 | `modules/` | Larger self-contained subsystems: `apps/` (the Apps-Engine host: bridges and converters) and `core-apps/`. |
 | `features/` | Feature-flag style subsystems (e.g. `EmailInbox/`). |
 | `configuration/` | Runtime configuration glue (OAuth, CAS, LDAP wiring). |
@@ -75,7 +75,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `import/` | Importer framework (`classes/`, converters) + one folder per importer (`csv/`, `slack/`, `slack-users/`, `omnichannel-contacts/`, `pending-avatars/`, `pending-files/`). |
 | `integrations/` | Incoming/outgoing webhook integrations engine (the REST surface is `server/api/webhooks.ts`). |
 | `cloud/` | Rocket.Chat Cloud connectivity, `version-check/`, license sync. |
-| `http/` | The HTTP server that owns the port: the root Hono app routes register on, the base middlewares, WebSocket upgrades, and the fallback to Meteor. See [features/http-server.md](features/http-server.md). |
+| `http/` | The HTTP server that owns the port: the root Hono app routes register on, the base middlewares, and WebSocket upgrades. See [features/http-server.md](features/http-server.md). |
 | `realtime/` | The DDP server behind the WebSocket and the process's sessions. See [features/ddp-sessions.md](features/ddp-sessions.md). |
 | `search/`, `autotranslate/`, `statistics/`, `metrics/`, `rateLimiting/`, `moderation/`, `dataExport/`, `oauth/`, `roles/`, `cors/`, `error-handler/`, `ui-master/` | Smaller single-purpose domains, named after what they do. |
 | `utils/` | Generic server utilities without a domain (`getURL`, `slashCommand` registry, `restrictions`, JWT helper, timezone…). If a function clearly belongs to a domain above, it does **not** go here. |

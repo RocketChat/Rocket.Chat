@@ -24,6 +24,7 @@ import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComp
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
 import { createComposerAPI } from './createComposerAPI';
+import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
@@ -92,12 +93,14 @@ const MessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
-	const { initialValue, persistLocal, flushDraft, discardDraft } = useDraft(
+	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
+		subscription?.hadDraft === true,
 	);
+	useApplyLateDraft(chat, initialValue, lateDraft);
 
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {

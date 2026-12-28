@@ -50,7 +50,6 @@ const callEndpoint = <TMethod extends Method, TPathPattern extends PathPattern>(
 			return sdk.rest.post(compiledPath, params as any, { signal, keepalive }) as any;
 
 		case 'PUT':
-			// oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
 			return sdk.rest.put(compiledPath, params as never, { signal, keepalive }) as never;
 
 		case 'DELETE':

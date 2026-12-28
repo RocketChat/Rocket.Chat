@@ -2,7 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../../testing/g0';
 import MessageLeftContainer from '../MessageLeftContainer';
 import ThreadMessage from './ThreadMessage';
 import ThreadMessageBody from './ThreadMessageBody';
@@ -38,6 +47,8 @@ const rowHandlers = { onClick: fn(), onFocus: fn(), onBlur: fn(), onMouseEnter: 
 const partHandlers = { onClick: fn(), onMouseEnter: fn() };
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<ThreadMessage ref={rowRef} {...forwarded('root')} title='root title' tabIndex={0} {...rowHandlers}>
 			<ThreadMessageRow {...forwarded('row')}>

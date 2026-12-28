@@ -34,6 +34,9 @@ export class ConferenceWindow {
 		window.recordDdp();
 		await opened.waitForLoadState('domcontentloaded');
 
+		// The test provider's relative iframe URL would boot another Rocket.Chat client and steal focus.
+		await opened.route('**/test/videoconference/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+
 		return window;
 	}
 

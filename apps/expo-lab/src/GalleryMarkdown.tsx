@@ -1,4 +1,7 @@
 import {
+	MarkupTable,
+	MarkupTableCell,
+	MarkupTableRow,
 	Message,
 	MessageBody,
 	MessageContainer,
@@ -66,6 +69,7 @@ function ParserAst() {
 }
 
 const markupSamples = [
+	'Here is the on-call rota:\n| Day | Person |\n| :-- | --: |\n| Monday | Marcus |\n| Tuesday | Alex |\nSwap if you need to.',
 	'# Heading 1\n## Heading 2\n### Heading 3\nPlain with **bold**, _italic_, ~~strike~~, `inline code` and **bold _nested italic_ text**.',
 	'Link [label](https://rocket.chat) and https://rocket.chat/docs, @ada.lovelace @all in #general :tada: :custom_emoji: :) ||spoiler||',
 	'> quoted line\n> second line',
@@ -139,6 +143,28 @@ export function MarkdownContent() {
 							</MessageContainer>
 						</Message>
 					))}
+			</Cell>
+			<Cell name='MarkupTable'>
+				<MarkupTable
+					head={
+						<MarkupTableRow>
+							<MarkupTableCell>Name</MarkupTableCell>
+							<MarkupTableCell align='center'>Status</MarkupTableCell>
+							<MarkupTableCell align='end'>Count</MarkupTableCell>
+						</MarkupTableRow>
+					}
+				>
+					<MarkupTableRow>
+						<MarkupTableCell>Alpha</MarkupTableCell>
+						<MarkupTableCell align='center'>Done</MarkupTableCell>
+						<MarkupTableCell align='end'>12</MarkupTableCell>
+					</MarkupTableRow>
+					<MarkupTableRow tinted>
+						<MarkupTableCell>Beta</MarkupTableCell>
+						<MarkupTableCell align='center'>Pending</MarkupTableCell>
+						<MarkupTableCell align='end'>3</MarkupTableCell>
+					</MarkupTableRow>
+				</MarkupTable>
 			</Cell>
 			<Cell name='message-parser AST'>
 				<ParserAst />

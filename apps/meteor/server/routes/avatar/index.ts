@@ -10,7 +10,6 @@ import { contactAvatar } from './contact';
 import { protectAvatars, protectAvatarsWithFallback } from './middlewares/auth';
 import { roomAvatar } from './room';
 import { userAvatarByUsername, userAvatarById } from './user';
-import './middlewares';
 
 const prefix = getRootUrlPathPrefix();
 

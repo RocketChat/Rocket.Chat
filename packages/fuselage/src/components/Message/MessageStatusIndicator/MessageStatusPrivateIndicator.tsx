@@ -15,7 +15,7 @@ export type MessageStatusPrivateIndicatorProps = WebInteractiveSpanProps<Message
 const messageStatusPrivateIndicatorFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 // end of generated

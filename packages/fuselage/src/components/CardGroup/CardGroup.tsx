@@ -47,22 +47,21 @@ const cardGroupStretch = {
 
 const cardGroupSpacings = {
 	'row': {
-		columnGap: '$space.x16',
+		columnGap: 'x16',
 	},
 	'column': {
 		flexDirection: 'column',
-		rowGap: '$space.x8',
+		rowGap: 'x8',
 	},
 	'wrap': {
 		flexWrap: 'wrap',
-		rowGap: '$space.x16',
-		columnGap: '$space.x16',
-		paddingInline: '$space.x8',
+		rowGap: 'x16',
+		columnGap: 'x16',
 	},
 	'column-wrap': {
 		flexDirection: 'column',
 		flexWrap: 'wrap',
-		rowGap: '$space.x8',
+		rowGap: 'x8',
 		marginBlockEnd: -16,
 	},
 } as const;

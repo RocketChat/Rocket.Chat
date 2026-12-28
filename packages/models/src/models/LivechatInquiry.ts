@@ -22,7 +22,7 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 const { INQUIRY_LOCK_TIMEOUT = '10000' } = process.env;

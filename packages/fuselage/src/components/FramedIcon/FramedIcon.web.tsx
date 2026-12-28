@@ -70,26 +70,26 @@ const framedIconSizes = {
 } as const;
 
 const framedIconFrame = {
-	padding: '$space.x4',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-tint',
+	padding: 'x4',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-tint',
 } as const;
 
 const framedIconTones = {
 	neutral: {
-		color: '$rcx-font-secondary-info',
+		color: 'rcx-font-secondary-info',
 	},
 	info: {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 } as const;
 

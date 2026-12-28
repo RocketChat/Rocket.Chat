@@ -8,7 +8,9 @@ export type ChannelMention = MessageMention;
 
 type MarkupInteractionContextValue = {
 	detectEmoji?: (text: string) => { name: string; className: string; image?: string; content: string }[];
+	/** Must have exactly one capturing group: matches are the odd items of `String.prototype.split`. */
 	highlightRegex?: () => RegExp;
+	/** Must have exactly one capturing group: matches are the odd items of `String.prototype.split`. */
 	markRegex?: () => RegExp;
 	onTaskChecked?: (task: MessageParser.Task) => ((e: FormEvent) => void) | undefined;
 	resolveUserMention?: (mention: string) => MessageMention | undefined;

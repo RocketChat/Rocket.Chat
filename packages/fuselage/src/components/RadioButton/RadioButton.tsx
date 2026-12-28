@@ -13,7 +13,7 @@ const radioButtonLabel = {
 	render: 'label',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
@@ -27,7 +27,7 @@ const radioButtonInput = {
 	render: 'input',
 	flexDirection: 'row',
 	flexShrink: 1,
-	alignItems: 'normal',
+	alignItems: 'unset',
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'absolute',
@@ -50,12 +50,12 @@ const radioButtonFake = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	height: '$size.x20',
+	height: 'x20',
 	borderWidth: 1,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 	display: 'flex',
 	justifyContent: 'center',
-	width: '$size.x20',
+	width: 'x20',
 } as const;
 
 // end of generated

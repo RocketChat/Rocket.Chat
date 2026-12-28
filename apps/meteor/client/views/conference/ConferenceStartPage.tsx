@@ -1,7 +1,7 @@
 import { ConferencePreflight } from '@rocket.chat/ui-conference/window';
 import { useTranslation } from 'react-i18next';
 
-import PageLoading from '../root/PageLoading';
+import PageLoading from '../../components/PageLoading';
 import ConferencePageError from './ConferencePageError';
 import { useConfinedNavigation } from './hooks/useConfinedNavigation';
 import { useStartConference } from './hooks/useStartConference';

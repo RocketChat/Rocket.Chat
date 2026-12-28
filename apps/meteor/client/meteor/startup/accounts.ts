@@ -1,7 +1,9 @@
 import { t } from '../../../lib/i18n';
 import { PublicSettingsCachedStore, SubscriptionsCachedStore } from '../../cachedStores';
+import { clearDecryptedFilesCache } from '../../lib/e2ee/clearDecryptedFilesCache';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
 import { FORGET_SESSION_SETTING_ID } from '../../lib/sdk/meteorBackedSdk';
+import { STORAGE_KEYS, getStoredItem } from '../../lib/sdk/storage';
 import { sdk } from '../../lib/SDKClient';
 import { settings } from '../../lib/settings';
 import { dispatchToastMessage } from '../../lib/toast';
@@ -71,6 +73,10 @@ const applyForgetSessionOnWindowClose = (): void => {
 
 applyForgetSessionOnWindowClose();
 settings.observe(FORGET_SESSION_SETTING_ID, applyForgetSessionOnWindowClose);
+
+if (!getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) {
+	void clearDecryptedFilesCache();
+}
 
 getDdpSdk().account.onEmailVerificationLink(async (token: string) => {
 	try {

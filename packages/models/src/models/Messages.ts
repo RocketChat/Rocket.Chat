@@ -30,7 +30,7 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
@@ -41,6 +41,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { rid: 1, ts: 1, _updatedAt: 1 } },
+			{ key: { rid: 1, _updatedAt: 1, _hidden: 1 } },
 			{ key: { ts: 1 } },
 			{ key: { 'u._id': 1 } },
 			{ key: { editedAt: 1 }, sparse: true },
@@ -132,14 +133,13 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findPaginated<T, O>(query, options);
 	}
 
-	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
+	findDiscussionsByIdsAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		drids: IRoom['_id'][],
 		text: string,
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
 		const query: Filter<IMessage> = {
-			rid,
-			drid: { $exists: true },
+			drid: { $in: drids },
 			msg: new RegExp(escapeRegExp(text), 'i'),
 		};
 

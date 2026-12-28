@@ -29,8 +29,15 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 	return (await onClientMessageReceived(msg)) || msg;
 };
 
+export const messagesBeingUpserted = new Set<IMessage['_id']>();
+
 export async function upsertMessage({ msg, subscription }: { msg: IMessage & { ignored?: boolean }; subscription?: ISubscription }) {
-	Messages.state.store(await processMessage(msg, { subscription }));
+	messagesBeingUpserted.add(msg._id);
+	try {
+		Messages.state.store(await processMessage(msg, { subscription }));
+	} finally {
+		messagesBeingUpserted.delete(msg._id);
+	}
 }
 
 export async function upsertMessageBulk({

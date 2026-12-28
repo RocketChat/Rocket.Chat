@@ -2,17 +2,17 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { getHeapStatistics } from 'node:v8';
 
 import { nodeHandler } from '@rocket.chat/http-router';
+import { getDb } from '@rocket.chat/models';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
 import { nodeLoggerMiddleware } from '../api/v1/middlewares/logger';
-import { db } from '../database/utils';
 import { httpApp } from '../lib/http/httpServer';
 import { HttpLogger } from '../lib/logger/http';
 import { SystemLogger } from '../lib/logger/system';
 
 export function pingMongo() {
-	return db.command({ ping: 1 });
+	return getDb().command({ ping: 1 });
 }
 
 function respondUncached(c: Context, statusCode: ContentfulStatusCode, body: object) {

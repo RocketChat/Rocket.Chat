@@ -1,8 +1,8 @@
-import { Box } from '@rocket.chat/fuselage';
 import { forwardRef } from 'react';
 import type { Components } from 'react-virtuoso';
 
 import { useOmnichannelEnabled } from '../../../omnichannel/hooks/useOmnichannelEnabled';
+import RoomListHeader from './layout/RoomListHeader';
 import OmnichannelFilters from './OmnichannelFilters';
 import TeamCollabFilters from './TeamCollabFilters';
 
@@ -10,10 +10,10 @@ const RoomListFilters: Components['Header'] = forwardRef(function RoomListWrappe
 	const showOmnichannel = useOmnichannelEnabled();
 
 	return (
-		<Box ref={ref} display='flex' flexDirection='column'>
+		<RoomListHeader ref={ref}>
 			<TeamCollabFilters />
 			{showOmnichannel && <OmnichannelFilters />}
-		</Box>
+		</RoomListHeader>
 	);
 });
 

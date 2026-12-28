@@ -20,7 +20,7 @@ const footerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'end',
-	margin: '$space.x24',
+	margin: 'x24',
 } as const;
 
 const footerJustify = {

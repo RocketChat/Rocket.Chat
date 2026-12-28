@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { boxDefaults } from './lib/boxDefaults.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { offScale, percent, size, themed } from './lib/tokens.mts';
+import { offScale, radius, size, themed } from './lib/tokens.mts';
 
 const generate = () => {
 	const root = {
@@ -17,7 +17,7 @@ const generate = () => {
 		...boxDefaults,
 		display: 'block',
 		marginInline: offScale(1),
-		borderRadius: percent(100),
+		borderRadius: radius('full'),
 	};
 
 	const sizes = Object.fromEntries(

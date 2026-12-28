@@ -1,6 +1,8 @@
 import type { Session } from '@rocket.chat/ddp-server';
 import { Meteor } from 'meteor/meteor';
 
+import { connectionTokens } from './sessions';
+
 type MeteorConnection = Omit<Meteor.Connection, 'httpHeaders'> & { httpHeaders: Session['connection']['httpHeaders'] };
 
 const connections = new WeakMap<Session, MeteorConnection>();
@@ -31,14 +33,14 @@ export const getMeteorConnection = (session: Session): MeteorConnection => {
 	return connection;
 };
 
-type OnConnectionHook = { each(iterator: (callback: (connection: MeteorConnection) => void) => boolean): void };
-
 /**
  * Runs the `Meteor.onConnection` callbacks for a session, as Meteor does for the sessions it serves itself.
  */
 export const announceConnection = (session: Session): void => {
 	const connection = getMeteorConnection(session);
-	(Meteor.server as unknown as { onConnectionHook: OnConnectionHook }).onConnectionHook.each((callback) => {
+	connectionTokens.register(connection);
+	connection.onClose(() => connectionTokens.release(connection.id));
+	Meteor.server.onConnectionHook.each((callback) => {
 		callback(connection);
 		return true;
 	});

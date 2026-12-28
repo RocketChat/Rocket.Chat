@@ -1,6 +1,6 @@
 // Runs the Rocket.Chat server and the Vite client together. The browser only
-// talks to Vite (PORT, default 3000), which serves the page Meteor renders with
-// its own client in it and proxies server routes to Meteor (METEOR_PORT, default 3100).
+// talks to Vite (PORT, default 3000), which serves the page the server renders with
+// its own client in it and proxies server routes to the server (METEOR_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { copyLivechatWidget } from './livechat.mjs';
 import { distOnlyWorkspacePackages, publicAssetWorkspacePackages } from './workspacePackages.mjs';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,13 +49,13 @@ if (build.status !== 0) {
 
 // A client built for production (`yarn build:client`) would make the local server add it to the page next to Vite's.
 if (!remoteServerUrl) {
-	rmSync(join(appRoot, 'public/vite-manifest.json'), { force: true });
 	rmSync(join(appRoot, 'private/vite-manifest.json'), { force: true });
+	copyLivechatWidget(appRoot);
 }
 
 const children = [
 	!remoteServerUrl &&
-		run('meteor', ['run', '--port', meteorPort, '--exclude-archs', 'web.browser.legacy,web.cordova'], {
+		run('meteor', ['run', '--port', meteorPort, '--exclude-archs', 'web.browser,web.browser.legacy,web.cordova'], {
 			// Links the server builds (emails, OAuth callbacks, Site_Url) point at the Vite origin.
 			ROOT_URL: process.env.ROOT_URL || `http://localhost:${port}`,
 		}),

@@ -13,12 +13,12 @@ const autoCompleteAddonFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 } as const;
 
 // end of generated

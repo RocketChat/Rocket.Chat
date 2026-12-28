@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { percent, themed } from './lib/tokens.mts';
+import { percent, radius, themed } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const constant = (name: string, value: Parameters<typeof literal>[0]) => `const ${name} = ${literal(value)} as const;`;
@@ -40,7 +40,7 @@ const generateSliderThumb = () =>
 				render: 'div',
 				width: 12,
 				height: 12,
-				borderRadius: percent(50),
+				borderRadius: radius('full'),
 				cursor: 'pointer',
 				backgroundColor: themed('stroke-highlight'),
 			}),

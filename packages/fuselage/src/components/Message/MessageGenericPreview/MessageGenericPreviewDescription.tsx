@@ -14,7 +14,7 @@ export type MessageGenericPreviewDescriptionProps = {
 
 const messageGenericPreviewDescriptionFrame = {
 	display: 'flex',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexDirection: 'row',
 	flexBasis: 'auto',
 	whiteSpace: 'inherit',
@@ -23,9 +23,9 @@ const messageGenericPreviewDescriptionFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	overflow: 'hidden',
-	marginBlockEnd: '$space.x4',
+	marginBlockEnd: 'x4',
 	wordWrap: 'normal',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontFamily: 'inherit',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',

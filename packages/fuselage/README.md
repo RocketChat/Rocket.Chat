@@ -205,6 +205,8 @@ yarn workspace @rocket.chat/fuselage visual-regression
 yarn workspace @rocket.chat/fuselage visual-regression-update
 ```
 
+To leave a story out of these tests, for example because it moves for a long time, give it the `no-visual-regression` tag.
+
 ## License
 
 MIT — see [LICENSE](https://github.com/RocketChat/Rocket.Chat/blob/develop/LICENSE).

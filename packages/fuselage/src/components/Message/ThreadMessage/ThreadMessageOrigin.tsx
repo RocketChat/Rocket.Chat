@@ -15,7 +15,7 @@ const threadOriginFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,7 +25,7 @@ const threadOriginFrame = {
 	whiteSpace: 'nowrap',
 } as const;
 const threadOriginSystem = {
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

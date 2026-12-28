@@ -84,7 +84,7 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 				/>
 			)}
 
-			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews urls={normalizedMessage.urls} />}
+			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews mid={normalizedMessage._id} urls={normalizedMessage.urls} />}
 
 			{normalizedMessage.actionLinks?.length && (
 				<MessageActions

@@ -32,6 +32,13 @@ const holdRtl = () => {
 
 export default {
 	parameters: {
+		a11y: {
+			test: 'error',
+			config: {
+				// The contrast of the annotation and hint tokens is tracked separately from the g0 characterization
+				rules: [{ id: 'color-contrast', enabled: false }],
+			},
+		},
 		backgrounds: {
 			grid: {
 				cellSize: 4,

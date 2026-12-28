@@ -23,8 +23,8 @@ const WebhooksPageContainer = () => {
 		queryKey: ['/v1/livechat/integrations.settings'],
 
 		queryFn: async () => {
-			const { settings, success } = await getIntegrationsSettings();
-			return { settings: reduceSettings(settings), success };
+			const { settings } = await getIntegrationsSettings();
+			return { settings: reduceSettings(settings), success: true };
 		},
 	});
 

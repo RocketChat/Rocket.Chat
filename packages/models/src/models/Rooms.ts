@@ -28,7 +28,7 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
@@ -1229,6 +1229,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
 	}
 
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid }, options);
+	}
+
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -2111,9 +2118,9 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 		};
 
-		await this.updateMany(query, update);
+		const removed = await this.updateMany(query, update);
 
-		return this.updateMany(
+		await this.updateMany(
 			{
 				'_id': roomId,
 				'usersWaitingForE2EKeys.0': { $exists: false },
@@ -2121,6 +2128,8 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 			{ $unset: { usersWaitingForE2EKeys: 1 } },
 		);
+
+		return removed;
 	}
 
 	async removeUserFromE2EEQueue(uid: IUser['_id']): Promise<Document | UpdateResult> {

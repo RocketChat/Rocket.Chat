@@ -25,14 +25,14 @@ const bannerFrame = {
 	flexWrap: 'nowrap',
 	justifyContent: 'space-between',
 	paddingBlock: 14,
-	paddingInline: '$space.x16',
-	color: '$rcx-font-default',
-	borderTopWidth: '$borderWidth.large',
+	paddingInline: 'x16',
+	color: 'rcx-font-default',
+	borderTopWidth: 'large',
 	borderTopStyle: 'solid',
 	borderBottomWidth: 1,
 	borderBottomStyle: 'solid',
-	borderBottomColor: '$rcx-stroke-extra-light',
-	backgroundColor: '$rcx-surface-tint',
+	borderBottomColor: 'rcx-stroke-extra-light',
+	backgroundColor: 'rcx-surface-tint',
 } as const;
 
 const bannerTones = {
@@ -40,21 +40,21 @@ const bannerTones = {
 		borderTopColor: 'transparent',
 	},
 	info: {
-		borderTopColor: '$rcx-status-font-on-info',
+		borderTopColor: 'rcx-status-font-on-info',
 	},
 	success: {
-		borderTopColor: '$rcx-status-font-on-success',
+		borderTopColor: 'rcx-status-font-on-success',
 	},
 	warning: {
-		borderTopColor: '$rcx-status-font-on-warning',
+		borderTopColor: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		borderTopColor: '$rcx-status-font-on-danger',
+		borderTopColor: 'rcx-status-font-on-danger',
 	},
 } as const;
 
 const bannerInline = {
-	paddingBlock: '$space.x12',
+	paddingBlock: 'x12',
 } as const;
 
 const bannerActionable = {
@@ -63,28 +63,28 @@ const bannerActionable = {
 
 const bannerIcon = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
-	paddingBlock: '$space.x8',
-	paddingInlineEnd: '$space.x12',
+	paddingBlock: 'x8',
+	paddingInlineEnd: 'x12',
 } as const;
 
 const bannerIconTones = {
 	neutral: {},
 	info: {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	danger: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 } as const;
 
@@ -94,7 +94,7 @@ const bannerContent = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -119,7 +119,7 @@ const bannerTitle = {
 	wordWrap: 'inherit',
 	render: 'h6',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -134,7 +134,7 @@ const bannerTitle = {
 
 const bannerTitleInline = {
 	display: 'inline',
-	paddingInlineEnd: '$space.x8',
+	paddingInlineEnd: 'x8',
 } as const;
 
 const bannerLink = {
@@ -143,7 +143,7 @@ const bannerLink = {
 	wordWrap: 'inherit',
 	render: 'a',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -153,13 +153,13 @@ const bannerLink = {
 
 const bannerCloseButton = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
 	paddingBlock: 6,
-	paddingInline: '$space.x8',
+	paddingInline: 'x8',
 } as const;
 
 const bannerCloseButtonInline = {
@@ -217,7 +217,18 @@ const variants: BannerVariant[] = ['neutral', 'info', 'success', 'warning', 'dan
 const ICON_MIN_INLINE_SIZE = 375;
 
 const Banner = (props: BannerProps) => {
-	const { actionable, children, className, closeable, icon, inline = false, link, linkText = 'More info', linkTarget = '_blank' } = props;
+	const {
+		actionable,
+		children,
+		className,
+		closeable,
+		closeLabel = 'Close',
+		icon,
+		inline = false,
+		link,
+		linkText = 'More info',
+		linkTarget = '_blank',
+	} = props;
 	const { onAction, onClose, title, variant: requestedVariant = 'neutral' } = props;
 	const ref = useRef<WebDivElement>(null);
 	const mergedRef = useMergedRefs(ref, props.ref);
@@ -286,7 +297,7 @@ const Banner = (props: BannerProps) => {
 			</BannerContent>
 			{closeable && (
 				<BannerCloseButton density={density} className={cx('rcx-banner__close-button', inline && 'rcx-banner__close-button--inline')}>
-					<IconButton size='small' onClick={handleCloseButtonClick} icon='cross' />
+					<IconButton size='small' aria-label={closeLabel} onClick={handleCloseButtonClick} icon='cross' />
 				</BannerCloseButton>
 			)}
 		</BannerFrame>

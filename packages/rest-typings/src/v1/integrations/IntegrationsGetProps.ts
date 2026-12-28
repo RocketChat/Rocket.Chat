@@ -8,10 +8,12 @@ const integrationsGetSchema = {
 		integrationId: {
 			type: 'string',
 			nullable: false,
+			description: 'The integration ID.',
 		},
 		createdBy: {
 			type: 'string',
 			nullable: true,
+			description: 'The user ID who created the integration.',
 		},
 	},
 	required: ['integrationId'],

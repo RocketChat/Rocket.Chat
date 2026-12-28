@@ -73,69 +73,69 @@ const statesIconSizes = {
 
 const statesIconColors = {
 	'white': {
-		color: '$rcx-font-white',
+		color: 'rcx-font-white',
 	},
 	'disabled': {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	'annotation': {
-		color: '$rcx-font-annotation',
+		color: 'rcx-font-annotation',
 	},
 	'hint': {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 	'secondary-info': {
-		color: '$rcx-font-secondary-info',
+		color: 'rcx-font-secondary-info',
 	},
 	'default': {
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 	},
 	'titles-labels': {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	'info': {
-		color: '$rcx-font-info',
+		color: 'rcx-font-info',
 	},
 	'danger': {
-		color: '$rcx-font-danger',
+		color: 'rcx-font-danger',
 	},
 	'pure-black': {
-		color: '$rcx-font-pure-black',
+		color: 'rcx-font-pure-black',
 	},
 	'pure-white': {
-		color: '$rcx-font-pure-white',
+		color: 'rcx-font-pure-white',
 	},
 	'status-font-on-info': {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 	'status-font-on-primary': {
-		color: '$rcx-status-font-on-primary',
+		color: 'rcx-status-font-on-primary',
 	},
 	'status-font-on-success': {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	'status-font-on-warning': {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	'status-font-on-warning-2': {
-		color: '$rcx-status-font-on-warning-2',
+		color: 'rcx-status-font-on-warning-2',
 	},
 	'status-font-on-danger': {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	'status-font-on-service-1': {
-		color: '$rcx-status-font-on-service-1',
+		color: 'rcx-status-font-on-service-1',
 	},
 	'status-font-on-service-2': {
-		color: '$rcx-status-font-on-service-2',
+		color: 'rcx-status-font-on-service-2',
 	},
 } as const;
 
 const statesIconFrame = {
-	padding: '$space.x16',
-	marginBlockEnd: '$space.x20',
-	borderRadius: '$radius.full',
-	backgroundColor: '$rcx-surface-neutral',
+	padding: 'x16',
+	marginBlockEnd: 'x20',
+	borderRadius: 'full',
+	backgroundColor: 'rcx-surface-neutral',
 } as const;
 
 // end of generated

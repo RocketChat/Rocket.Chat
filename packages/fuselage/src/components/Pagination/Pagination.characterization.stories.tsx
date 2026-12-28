@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import { ariaSnapshot, atViewport, classContract, computed, expectForwards, expectTabOrder, forcePseudo, isJsdom } from '../../testing/g0';
+import {
+	ariaSnapshot,
+	atViewport,
+	classContract,
+	computed,
+	expectForwards,
+	expectTabOrder,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../testing/g0';
 import Pagination from './Pagination';
 
 // G0 characterization of Pagination on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
@@ -80,6 +90,8 @@ const windows: [number, number, number, string][] = [
 ];
 
 export const PageWindows: Story = {
+	// the story renders several paginations, each with the default label
+	parameters: skipA11yRules('landmark-unique'),
 	render: () => (
 		<>
 			{windows.map(([count, current, itemsPerPage], index) => (
@@ -96,6 +108,8 @@ export const PageWindows: Story = {
 };
 
 export const CurrentAndEdges: Story = {
+	// the story renders several paginations, each with the default label
+	parameters: skipA11yRules('landmark-unique'),
 	args: { current: 25 },
 	render: (args) => (
 		<>
@@ -237,6 +251,8 @@ const everyVariation = (
 );
 
 export const AriaTree: Story = {
+	// the story renders several paginations, each with the default label
+	parameters: skipA11yRules('landmark-unique'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(ariaSnapshot(canvasElement)).toBe(
@@ -322,6 +338,8 @@ export const AriaTree: Story = {
 };
 
 export const ClassContract: Story = {
+	// the story renders several paginations, each with the default label
+	parameters: skipA11yRules('landmark-unique'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(classContract(canvasElement)).toBe(
@@ -421,6 +439,8 @@ export const LinkStates: Story = {
 };
 
 export const DividerLine: Story = {
+	// the story renders several paginations, each with the default label
+	parameters: skipA11yRules('landmark-unique'),
 	args: { divider: true },
 	render: (args) => (
 		<>

@@ -28,6 +28,8 @@ const licensesInfoPropsSchema = {
 	properties: {
 		loadValues: {
 			type: 'boolean',
+			description:
+				'When truthy, includes the current values of the license limits; only honored for callers with the `view-privileged-setting` permission.',
 		},
 	},
 	required: [],

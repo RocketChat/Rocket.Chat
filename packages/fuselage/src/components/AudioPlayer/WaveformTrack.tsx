@@ -17,7 +17,7 @@ const waveformTrack = {
 	position: 'relative',
 	flexGrow: 1,
 	justifyContent: 'center',
-	height: '$size.x28',
+	height: 'x28',
 	overflow: 'hidden',
 } as const;
 

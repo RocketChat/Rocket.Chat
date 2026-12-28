@@ -16,7 +16,7 @@ const threadContainerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',

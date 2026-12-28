@@ -39,7 +39,7 @@ describe('initialData', () => {
 	before(async () => {
 		const { ClientSafeError } = await import('@rocket.chat/core-services');
 		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError, Authorization: { countUsersInRole } } });
-		mock.module('@rocket.chat/account-utils', { exports: { hashPassword: async (password: string) => `hashed=${password}` } });
+		mock.module('@rocket.chat/accounts', { exports: { hashPassword: async (password: string) => `hashed=${password}` } });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore: () => avatarStore } } });
 		mock.module('../lib/privateAssets', { exports: { readPrivateAsset: sinon.stub().resolves(Buffer.from('png')) } });

@@ -27,7 +27,7 @@ const AgentEditWithData = ({ uid }: AgentEditWithDataProps) => {
 		error: agentsDepartmentsError,
 	} = useQuery({
 		queryKey: omnichannelQueryKeys.agentDepartments(uid),
-		queryFn: async () => getAgentDepartments(),
+		queryFn: async () => getAgentDepartments({}),
 		refetchOnWindowFocus: false,
 	});
 

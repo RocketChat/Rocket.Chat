@@ -21,8 +21,8 @@ const renderMenu = (choices: DeviceMenuChoices[], select = jest.fn()) =>
 const qualities = (onSelect: jest.Mock): DeviceMenuChoices => ({
 	title: 'Resolution',
 	choices: [
-		{ id: 'auto', name: 'Auto', selected: true, onSelect },
-		{ id: 'h720', name: '720p', note: 'Sending 720p', selected: false, onSelect },
+		{ type: 'choice', id: 'auto', name: 'Auto', selected: true, onSelect },
+		{ type: 'choice', id: 'h720', name: '720p', note: 'Sending 720p', selected: false, onSelect },
 	],
 });
 
@@ -54,9 +54,59 @@ it('does nothing for the choice already in use', async () => {
 
 it('offers a disabled choice as unavailable', async () => {
 	const onSelect = jest.fn();
-	renderMenu([{ title: 'Resolution', choices: [{ id: 'h720', name: '720p', selected: false, disabled: true, onSelect }] }]);
+	renderMenu([{ title: 'Resolution', choices: [{ type: 'choice', id: 'h720', name: '720p', selected: false, disabled: true, onSelect }] }]);
 
 	await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
 
-	expect(await screen.findByRole('menuitemradio', { name: /720p/ })).toHaveAttribute('aria-disabled', 'true');
+	expect(await screen.findByRole('menuitemcheckbox', { name: /720p/ })).toHaveAttribute('aria-disabled', 'true');
+});
+
+it('runs an action', async () => {
+	const onAction = jest.fn();
+	renderMenu([{ title: 'Background', choices: [{ type: 'action', id: 'settings', name: 'Background settings…', onAction }] }]);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+	await userEvent.click(await screen.findByText('Background settings…'));
+
+	expect(onAction).toHaveBeenCalledTimes(1);
+});
+
+it('does nothing for a disabled action', async () => {
+	const onAction = jest.fn();
+	renderMenu([
+		{ title: 'Background', choices: [{ type: 'action', id: 'settings', name: 'Background settings…', disabled: true, onAction }] },
+	]);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+	await userEvent.click(await screen.findByText('Background settings…'));
+
+	expect(onAction).not.toHaveBeenCalled();
+});
+
+// Screen readers only hear which row is in use from the menu, not from the radio.
+it('marks the device and the choices in use as checked, and nothing else', async () => {
+	const onSelect = jest.fn();
+	renderMenu([
+		qualities(onSelect),
+		{ title: 'Background', choices: [{ type: 'action', id: 'settings', name: 'Background settings…', onAction: jest.fn() }] },
+	]);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+
+	expect(await screen.findByRole('menuitemcheckbox', { name: /Logitech BRIO/ })).toHaveAttribute('aria-checked', 'true');
+	expect(screen.getByRole('menuitemcheckbox', { name: /Auto/ })).toHaveAttribute('aria-checked', 'true');
+	expect(screen.getByRole('menuitemcheckbox', { name: /720p/ })).toHaveAttribute('aria-checked', 'false');
+	// An action is never announced as in use.
+	expect(screen.getByRole('menuitemcheckbox', { name: /Background settings/ })).toHaveAttribute('aria-checked', 'false');
+});
+
+it('closes a menu of one kind once something is chosen, as before', async () => {
+	const onSelect = jest.fn();
+	renderMenu([qualities(onSelect)]);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Camera' }));
+	await userEvent.click(await screen.findByText('720p'));
+
+	expect(onSelect).toHaveBeenCalledTimes(1);
+	expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 });

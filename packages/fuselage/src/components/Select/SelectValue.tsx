@@ -16,7 +16,7 @@ const selectValueFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -24,10 +24,10 @@ const selectValueFrame = {
 } as const;
 const selectValueTones = {
 	value: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	placeholder: {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 } as const;
 const selectValueSmall = {

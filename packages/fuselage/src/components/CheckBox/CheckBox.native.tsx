@@ -1,14 +1,11 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { styled, Text as TamaguiText, View as TamaguiView } from '@tamagui/core';
 import { useState } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { CheckBoxContract } from './CheckBox.contract';
-import { CheckBoxFakeFrame } from './CheckBox.frames';
+import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames';
 
 export type CheckBoxProps = CheckBoxContract & ChangeEvents<boolean>;
 
@@ -22,20 +19,6 @@ const CheckIcon = styled(TamaguiText, {
 	fontFamily: 'RocketChat',
 	fontSize: 12,
 });
-
-const checkBoxColors = (themeKey: 'light' | 'dark', active: boolean, disabled: boolean) => {
-	const button = buttonTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
-	const primary = disabled ? button.backgroundPrimaryDisabled : button.backgroundPrimaryDefault;
-	const inactiveBorder = disabled ? stroke.light : stroke.dark;
-	const inactiveBackground = disabled ? button.backgroundSecondaryDisabled : surface.light;
-	return {
-		border: active ? primary : inactiveBorder,
-		background: active ? primary : inactiveBackground,
-		mark: disabled ? button.fontOnPrimaryDisabled : button.fontOnPrimary,
-	};
-};
 
 function CheckBox({
 	checked,
@@ -51,12 +34,9 @@ function CheckBox({
 	'aria-describedby': ariaDescribedBy,
 	'aria-hidden': ariaHidden,
 }: CheckBoxProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
-	const colors = checkBoxColors(themeKey, isChecked || indeterminate, disabled);
+	const colors = checkBoxPalette(isChecked || indeterminate, disabled);
 
 	return (
 		<Pressable

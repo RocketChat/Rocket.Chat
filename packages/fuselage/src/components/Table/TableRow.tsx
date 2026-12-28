@@ -15,7 +15,7 @@ const tableRowFrame = {
 	render: 'tr',
 	display: 'table-row',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,8 +25,8 @@ const tableRowPaints = {
 	plain: {},
 	action: {
 		backgroundColor: {
-			hover: '$rcx-surface-hover',
-			focus: '$rcx-surface-hover',
+			hover: 'rcx-surface-hover',
+			focus: 'rcx-surface-hover',
 		},
 		cursor: {
 			hover: 'pointer',
@@ -37,13 +37,13 @@ const tableRowPaints = {
 		},
 	},
 	selected: {
-		backgroundColor: '$rcx-surface-tint',
+		backgroundColor: 'rcx-surface-tint',
 	},
 	selectedAction: {
 		backgroundColor: {
-			default: '$rcx-surface-tint',
-			hover: '$rcx-surface-hover',
-			focus: '$rcx-surface-hover',
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
+			focus: 'rcx-surface-hover',
 		},
 		cursor: {
 			hover: 'pointer',

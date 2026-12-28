@@ -3,7 +3,7 @@ import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
-import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../../components/IdentityCell';
 import ModConsoleUserActions from './ModConsoleUserActions';
 
 export type ModConsoleUserRowProps = {
@@ -22,7 +22,7 @@ const ModConsoleUserTableRow = ({ report, onClick, isDesktopOrLarger }: ModConso
 	return (
 		<GenericTableRow key={_id} onClick={(): void => onClick(_id)} tabIndex={0} role='link' action>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={username && <UserAvatar size={isDesktopOrLarger ? 'x28' : 'x40'} username={username} />}
 					title={name || username}
 					subtitle={name && username && `@${username}`}

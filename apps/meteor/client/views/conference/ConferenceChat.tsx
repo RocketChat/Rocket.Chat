@@ -13,9 +13,9 @@ import {
 import { useSetModal, useUserId } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 
+import PageLoading from '../../components/PageLoading';
 import NotFoundPage from '../notFound/NotFoundPage';
 import { useMainReady } from '../root/hooks/useMainReady';
-import PageLoading from '../root/PageLoading';
 import ConferenceRoomPanel from './ConferenceRoomPanel';
 
 const roomTypeIcon = (t?: IRoom['t']) => {

@@ -9,6 +9,7 @@ import {
 	ItemActions,
 	ItemContent,
 	ItemDescription,
+	ItemDisclosure,
 	ItemDivider,
 	ItemGroup,
 	ItemGroupHeader,
@@ -334,6 +335,63 @@ describe('ItemGroup', () => {
 
 		expect(screen.getByTestId('group')).not.toHaveAttribute('aria-labelledby');
 	});
+
+	it('marks nested groups with their depth, capped at 4, and inherits the density unless it sets its own', () => {
+		render(
+			<ItemGroup data-testid='depth-0' density='extended' guide>
+				<ItemGroup data-testid='depth-1' guide>
+					<ItemGroup>
+						<ItemGroup>
+							<ItemGroup data-testid='depth-4'>
+								<ItemGroup data-testid='depth-5' density='compact' />
+							</ItemGroup>
+						</ItemGroup>
+					</ItemGroup>
+				</ItemGroup>
+			</ItemGroup>,
+		);
+
+		const root = screen.getByTestId('depth-0');
+		expect(root.className).not.toMatch(/--depth-/);
+		expect(root).not.toHaveClass('rcx-item-group--guide');
+		expect(screen.getByTestId('depth-1')).toHaveClass('rcx-item-group--depth-1', 'rcx-item-group--extended', 'rcx-item-group--guide');
+		expect(screen.getByTestId('depth-4')).toHaveClass('rcx-item-group--depth-4');
+		expect(screen.getByTestId('depth-5')).toHaveClass('rcx-item-group--depth-4');
+		expect(screen.getByTestId('depth-5')).not.toHaveClass('rcx-item-group--extended');
+	});
+});
+
+describe('ItemDisclosure', () => {
+	it('toggles without pressing the row it leads', async () => {
+		const onRowPress = jest.fn();
+		const onToggle = jest.fn();
+		render(
+			<Item onPress={onRowPress}>
+				<ItemDisclosure expanded={false} label='Engineering rooms' onPress={onToggle} />
+			</Item>,
+		);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Engineering rooms' }));
+
+		expect(onToggle).toHaveBeenCalledTimes(1);
+		expect(onRowPress).not.toHaveBeenCalled();
+	});
+
+	it('keeps its column on the rows of the group that have none', () => {
+		render(
+			<ItemGroup>
+				<Item data-testid='parent'>
+					<ItemDisclosure expanded label='Engineering rooms' />
+				</Item>
+				<Item data-testid='leaf' />
+			</ItemGroup>,
+		);
+
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
+		expect(screen.getByTestId('parent').firstElementChild).toBe(screen.getByRole('button', { name: 'Engineering rooms' }));
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
+		expect(screen.getByTestId('leaf').firstElementChild).toHaveClass('rcx-item__disclosure-spacer');
+	});
 });
 
 describe('ItemGroupHeader', () => {
@@ -499,5 +557,21 @@ describe('ItemContent', () => {
 		render(<ItemContent data-testid='content' />);
 
 		expect(screen.getByTestId('content')).toHaveClass('rcx-item__content');
+	});
+});
+
+describe('Sub-items stories', () => {
+	const { SubItems } = composeStories(stories);
+
+	it('hides a sub-list when its disclosure is toggled', async () => {
+		render(<SubItems />);
+
+		const toggle = screen.getByRole('button', { name: 'Engineering sub-items' });
+		expect(screen.getByRole('list', { name: 'Engineering sub-items' })).toBeInTheDocument();
+
+		await userEvent.click(toggle);
+
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		expect(screen.queryByRole('list', { name: 'Engineering sub-items' })).not.toBeInTheDocument();
 	});
 });

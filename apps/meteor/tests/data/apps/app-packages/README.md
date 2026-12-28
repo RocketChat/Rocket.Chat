@@ -51,8 +51,9 @@ Three things to know:
 - A `package.json` listing `@rocket.chat/apps-engine`, such as
   `{ "name": "<app-name>", "private": true, "devDependencies": { "@rocket.chat/apps-engine": "^1.58.0" } }`. Without it,
   `npx` runs from the enclosing workspace and reports a missing `app.json`.
-- TypeScript 5, installed with `npm i --no-save --no-package-lock --ignore-scripts typescript@5`. The CLI uses the
-  TypeScript compiler API, which the monorepo's TypeScript 7 does not ship.
+- TypeScript 5 and `@types/node` 16, installed with `npm i --no-save --no-package-lock --ignore-scripts typescript@5 @types/node@16`.
+  The CLI uses the TypeScript compiler API, which the monorepo's TypeScript 7 does not ship. It also never resolves imports
+  made from `@types/node`, so the newer `@types/node` in the monorepo fails on its `undici-types` import.
 
 ### Available apps
 
@@ -185,6 +186,78 @@ export class TestEndpoint extends ApiEndpoint {
 				'Content-Type': 'text/plain',
 			},
 		};
+	}
+}
+```
+
+</details>
+
+#### API Endpoints Test
+
+File name: `api-endpoints-test_0.0.1.zip`
+
+An app that provides public and private endpoints, to test how the server routes requests to them and how it answers when an endpoint fails.
+
+- `GET public-echo` and `GET private-echo` return `{ username, hash, query }`: the calling user's username or `null`, the endpoint's private hash or `null`, and the query string.
+- `GET public-auth-required` is the same echo, with `authRequired` set.
+- `GET public-throws` and `GET private-throws` throw `Error('app endpoint failed')`.
+
+<details>
+<summary>App source code</summary>
+
+**ApiEndpointsTestApp.ts**
+
+```typescript
+import { IConfigurationExtend } from '@rocket.chat/apps-engine/definition/accessors';
+import { ApiEndpoint, ApiSecurity, ApiVisibility, IApiEndpointInfo, IApiRequest, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
+import { App } from '@rocket.chat/apps-engine/definition/App';
+
+class EchoEndpoint extends ApiEndpoint {
+	constructor(
+		app: App,
+		public path: string,
+		public authRequired = false,
+	) {
+		super(app);
+	}
+
+	public async get(request: IApiRequest, endpoint: IApiEndpointInfo): Promise<IApiResponse> {
+		return this.json({
+			status: 200,
+			content: { username: request.user?.username ?? null, hash: endpoint.hash ?? null, query: request.query },
+		});
+	}
+}
+
+class ThrowingEndpoint extends ApiEndpoint {
+	constructor(
+		app: App,
+		public path: string,
+	) {
+		super(app);
+	}
+
+	public async get(): Promise<IApiResponse> {
+		throw new Error('app endpoint failed');
+	}
+}
+
+export class ApiEndpointsTestApp extends App {
+	protected async extendConfiguration(configuration: IConfigurationExtend): Promise<void> {
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PUBLIC,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [
+				new EchoEndpoint(this, 'public-echo'),
+				new EchoEndpoint(this, 'public-auth-required', true),
+				new ThrowingEndpoint(this, 'public-throws'),
+			],
+		});
+		await configuration.api.provideApi({
+			visibility: ApiVisibility.PRIVATE,
+			security: ApiSecurity.UNSECURE,
+			endpoints: [new EchoEndpoint(this, 'private-echo'), new ThrowingEndpoint(this, 'private-throws')],
+		});
 	}
 }
 ```
