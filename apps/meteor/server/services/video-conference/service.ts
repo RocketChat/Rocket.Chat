@@ -624,11 +624,17 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 	private async expireCall(callId: VideoConference['_id']): Promise<void> {
 		const call = await this.getUnfiltered(callId);
-		if (!call) {
+		if (!call || call.status >= VideoConferenceStatus.EXPIRED) {
 			return;
 		}
 
-		await VideoConferenceModel.setDataById(call._id, { endedAt: new Date(), status: VideoConferenceStatus.EXPIRED });
+		await VideoConferenceModel.setDataById(call._id, {
+			endedAt: call.endedAt ?? new Date(),
+			status: VideoConferenceStatus.EXPIRED,
+		});
+		if (this.isEmbeddedProvider(call.providerName)) {
+			await Promise.all(call.users.filter(isInVideoConference).map(({ _id }) => this.releaseBusyForCall(_id)));
+		}
 		await this.leaveFederatedSessionForEveryone(call);
 		this.closeFederatedMediaRoom(call);
 	}

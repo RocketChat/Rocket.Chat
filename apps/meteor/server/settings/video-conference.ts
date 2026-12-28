@@ -8,6 +8,12 @@ export const createVConfSettings = () =>
 			public: true,
 		});
 
+		await this.add('VideoConf_Call_Expiration_Hours', 24, {
+			type: 'int',
+			invalidValue: 24,
+			i18nDescription: 'VideoConf_Call_Expiration_Hours_Description',
+		});
+
 		await this.add('VideoConf_Mobile_Ringing', false, {
 			type: 'boolean',
 			public: true,

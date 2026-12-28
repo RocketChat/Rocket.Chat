@@ -5,12 +5,35 @@ import { cronJobs } from '@rocket.chat/cron';
 import { VideoConference as VideoConferenceModel } from '@rocket.chat/models';
 
 import { isPresenceSweepDue } from '../../lib/videoConference/presence';
+import { settings } from '../settings';
 
-// 24 hours
-const VIDEO_CONFERENCE_TTL = 24 * 60 * 60 * 1000;
+export const DEFAULT_VIDEO_CONFERENCE_TTL_HOURS = 24;
+const HOUR_IN_MS = 60 * 60 * 1000;
 
-async function runVideoConferences(): Promise<void> {
-	const minimum = new Date(new Date().valueOf() - VIDEO_CONFERENCE_TTL);
+export function getVideoConferenceTtlMs(): number | undefined {
+	const configuredHours = settings.get<number>('VideoConf_Call_Expiration_Hours');
+	if (configuredHours === 0) {
+		return undefined;
+	}
+
+	const hours =
+		typeof configuredHours === 'number' && Number.isFinite(configuredHours) && configuredHours > 0
+			? configuredHours
+			: DEFAULT_VIDEO_CONFERENCE_TTL_HOURS;
+
+	return hours * HOUR_IN_MS;
+}
+
+export async function runVideoConferences(now = new Date()): Promise<void> {
+	const ttlMs = getVideoConferenceTtlMs();
+	if (ttlMs === undefined) {
+		return;
+	}
+
+	const minimum = new Date(now.valueOf() - ttlMs);
+	if (!Number.isFinite(minimum.getTime())) {
+		return;
+	}
 
 	const calls = await (
 		await VideoConferenceModel.findAllLongRunning(minimum)

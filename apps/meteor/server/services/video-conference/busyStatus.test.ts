@@ -1,7 +1,7 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
-import { UserStatus } from '@rocket.chat/core-typings';
+import { UserStatus, VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -120,6 +120,7 @@ describe('VideoConfService presence while in a call', () => {
 			VideoConferenceModelMock.setUserLeftById,
 			VideoConferenceModelMock.setUserJoinedById,
 			VideoConferenceModelMock.renewUserPresenceById,
+			VideoConferenceModelMock.setDataById,
 			broadcastStub,
 		);
 		PresenceMock.setActiveState.resolves(true);
@@ -178,6 +179,61 @@ describe('VideoConfService presence while in a call', () => {
 		expect(released).to.include('present');
 		expect(released).to.not.include('left-earlier');
 		expect(released).to.not.include('never-joined');
+	});
+
+	it('ends the claim for everyone still in a call that expires', async () => {
+		fixture = buildGroupCall([
+			buildMember({ _id: 'present' }),
+			buildMember({ _id: 'left-earlier', leftAt: at(-60_000) }),
+			buildMember({ _id: 'never-joined', joined: false, joinedAt: undefined }),
+		]);
+
+		await service.setStatus('call1', VideoConferenceStatus.EXPIRED);
+
+		const released = PresenceMock.endActiveState.args.map((args: any[]) => args[0] as string);
+		expect(released).to.include('present');
+		expect(released).to.not.include('left-earlier');
+		expect(released).to.not.include('never-joined');
+	});
+
+	it('expires a started call whose endedAt was written first and preserves that timestamp', async () => {
+		const bridgeEndedAt = at(-15_000);
+		fixture = buildGroupCall([buildMember({ _id: 'present' })], {
+			status: VideoConferenceStatus.STARTED,
+			endedAt: bridgeEndedAt,
+		});
+
+		await service.setStatus('call1', VideoConferenceStatus.EXPIRED);
+
+		sinon.assert.calledOnceWithExactly(VideoConferenceModelMock.setDataById, 'call1', {
+			endedAt: bridgeEndedAt,
+			status: VideoConferenceStatus.EXPIRED,
+		});
+		expect(PresenceMock.endActiveState.calledWith('present', 'video-conference')).to.be.true;
+	});
+
+	it('skips expiration and presence release when the call already ended', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'present' })], {
+			status: VideoConferenceStatus.ENDED,
+			endedAt: at(-30_000),
+		});
+
+		await service.setStatus('call1', VideoConferenceStatus.EXPIRED);
+
+		expect(VideoConferenceModelMock.setDataById.called).to.be.false;
+		expect(PresenceMock.endActiveState.called).to.be.false;
+	});
+
+	it('skips expiration and presence release when the call already expired', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'present' })], {
+			status: VideoConferenceStatus.EXPIRED,
+			endedAt: at(-30_000),
+		});
+
+		await service.setStatus('call1', VideoConferenceStatus.EXPIRED);
+
+		expect(VideoConferenceModelMock.setDataById.called).to.be.false;
+		expect(PresenceMock.endActiveState.called).to.be.false;
 	});
 
 	// Presence is a courtesy. A presence service that is down, or slow, or unlicensed must not be able to stop
@@ -289,6 +345,14 @@ describe('VideoConfService presence while in a call', () => {
 			fixture = buildGroupCall([buildMember({ _id: 'present' })]);
 
 			await service.endCall('call1');
+
+			expect(PresenceMock.endActiveState.called).to.be.false;
+		});
+
+		it('does not release anything when the call expires', async () => {
+			fixture = buildGroupCall([buildMember({ _id: 'present' })]);
+
+			await service.setStatus('call1', VideoConferenceStatus.EXPIRED);
 
 			expect(PresenceMock.endActiveState.called).to.be.false;
 		});
