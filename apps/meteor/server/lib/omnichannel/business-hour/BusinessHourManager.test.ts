@@ -7,7 +7,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import type { Db } from 'mongodb';
 import { MongoClient } from 'mongodb';
-import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import sinon from 'sinon';
 
 const formatStub = sinon.stub().returns('00:00');
@@ -244,7 +244,7 @@ describe('[OC] BusinessHourManager', () => {
 });
 
 describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
-	let replSet: MongoMemoryReplSet;
+	let mongo: MongoMemoryServer;
 	let client: MongoClient;
 	let db: Db;
 	let workHours: IWorkHoursCronJobsWrapper;
@@ -266,8 +266,8 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 	};
 
 	before(async () => {
-		replSet = await MongoMemoryReplSet.create({ replSet: { storageEngine: 'wiredTiger' } });
-		client = await MongoClient.connect(replSet.getUri());
+		mongo = await MongoMemoryServer.create();
+		client = await MongoClient.connect(mongo.getUri());
 		db = client.db('business_hour_manager_test');
 
 		mock.module('../../../settings', { exports: { settings: { get: () => true } } });
@@ -278,7 +278,7 @@ describe('[OC] BusinessHourManager on a multi-instance workspace', () => {
 		await Promise.all(schedulers.map((cronJobs) => (cronJobs as any).scheduler.stop()));
 		mock.restoreAll();
 		await client.close();
-		await replSet.stop();
+		await mongo.stop();
 	});
 
 	it('should keep only the jobs of the last work hours saved, whichever instance saved the earlier ones', async () => {
