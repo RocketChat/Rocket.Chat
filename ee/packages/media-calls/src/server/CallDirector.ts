@@ -362,6 +362,12 @@ class MediaCallDirector {
 		await agent.oppositeAgent.onCallTransferred(call._id);
 	}
 
+	public async cancelTransferById(callId: string): Promise<void> {
+		logger.debug({ msg: 'MediaCallDirector.cancelTransferById', callId });
+
+		await MediaCalls.cancelTransferById(callId);
+	}
+
 	public async hangupTransferredCallById(callId: string): Promise<boolean> {
 		logger.debug({ msg: 'MediaCallDirector.hangupTransferredCallById', callId });
 		const call = await MediaCalls.findOneById(callId);

@@ -20,7 +20,7 @@ import { isUnknownPeer } from '../utils/isUnknownPeer';
 
 export type TransferModalProps = {
 	onCancel(): void;
-	onConfirm(kind: 'user' | 'sip', peer: { displayName: string; id: string }): void;
+	onConfirm(kind: 'user' | 'sip', peer: { displayName: string; id: string }): Promise<void>;
 };
 
 const TransferModal = ({ onCancel, onConfirm }: TransferModalProps) => {
@@ -30,6 +30,7 @@ const TransferModal = ({ onCancel, onConfirm }: TransferModalProps) => {
 
 	const [peer, setPeer] = useState<PeerInfoType | undefined>(undefined);
 	const [error, setError] = useState<string | undefined>(undefined);
+	const [transferring, setTransferring] = useState(false);
 
 	const autocomplete = usePeerAutocomplete(setPeer, peer);
 
@@ -38,6 +39,16 @@ const TransferModal = ({ onCancel, onConfirm }: TransferModalProps) => {
 			setError(undefined);
 		}
 		autocomplete.onChangeValue(value);
+	};
+
+	const transfer = async (kind: 'user' | 'sip', target: { displayName: string; id: string }) => {
+		setTransferring(true);
+		try {
+			await onConfirm(kind, target);
+		} catch (transferError) {
+			setError(transferError instanceof Error ? transferError.message : t('Call_transfer_failed'));
+			setTransferring(false);
+		}
 	};
 
 	const confirm = () => {
@@ -49,12 +60,12 @@ const TransferModal = ({ onCancel, onConfirm }: TransferModalProps) => {
 		setError(undefined);
 
 		if (isInternalPeer(peer)) {
-			onConfirm('user', { id: peer.userId, displayName: peer.displayName });
+			void transfer('user', { id: peer.userId, displayName: peer.displayName });
 			return;
 		}
 
 		if (isExternalPeer(peer)) {
-			onConfirm('sip', { id: peer.number, displayName: peer.number });
+			void transfer('sip', { id: peer.number, displayName: peer.number });
 			return;
 		}
 
@@ -80,7 +91,7 @@ const TransferModal = ({ onCancel, onConfirm }: TransferModalProps) => {
 					<Button variant='secondary' onClick={onCancel}>
 						{t('Cancel')}
 					</Button>
-					<Button variant='danger' onClick={confirm} icon='phone-off'>
+					<Button variant='danger' onClick={confirm} icon='phone-off' loading={transferring}>
 						{t('Hang_up_and_transfer_call')}
 					</Button>
 				</ModalFooterControllers>

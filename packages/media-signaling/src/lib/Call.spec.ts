@@ -82,6 +82,52 @@ describe('ClientMediaCall', () => {
 		});
 	});
 
+	describe('rejected transfer', () => {
+		const makeConnectedCall = async () => {
+			const webrtc = jest.fn(
+				() => ({ emitter: new Emitter(), streams: { hasAllRequiredTracks: () => true } }) as unknown as IWebRTCProcessor,
+			);
+			const call = new ClientMediaCall(
+				{
+					userId: 'caller-id',
+					sessionId: SESSION_ID,
+					transporter: makeTransporter(),
+					processorFactories: { webrtc },
+					iceGatheringTimeout: 5000,
+					iceServers: [],
+					supportedFeatures: ['audio', 'transfer'],
+				},
+				'call-id',
+			);
+
+			await call.processSignal({
+				type: 'new',
+				callId: 'call-id',
+				service: 'webrtc',
+				kind: 'direct',
+				role: 'callee',
+				self: { type: 'user', id: 'caller-id', contractId: SESSION_ID },
+				contact: { type: 'user', id: 'other-id' },
+			});
+			call.accept();
+			await call.processSignal({ type: 'notification', callId: 'call-id', notification: 'accepted', signedContractId: SESSION_ID });
+
+			return call;
+		};
+
+		it('keeps the call connected and reports the reason', async () => {
+			const call = await makeConnectedCall();
+			const onTransferFailed = jest.fn();
+			call.emitter.on('transferFailed', onTransferFailed);
+
+			call.transfer({ type: 'sip', id: 'nobody' });
+			await call.processSignal(rejection({ reason: 'invalid-call-params' }));
+
+			expect(call.busy).toBe(true);
+			expect(onTransferFailed).toHaveBeenCalledWith('invalid-call-params');
+		});
+	});
+
 	describe('ICE servers', () => {
 		const configuredServer = { urls: 'stun:stun.example.com:3478' };
 		const issuedServer = { urls: ['turn:turn.example.com:3478'], username: '1700003600:callee-id', credential: 'issued' };

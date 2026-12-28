@@ -180,6 +180,25 @@ export class MediaCallsRaw extends BaseRaw<IMediaCall> implements IMediaCallsMod
 		);
 	}
 
+	public async cancelTransferById(callId: string): Promise<UpdateResult> {
+		return this.updateOne(
+			{
+				_id: callId,
+				transferredAt: {
+					$exists: true,
+				},
+				ended: false,
+			},
+			{
+				$unset: {
+					transferredAt: 1,
+					transferredBy: 1,
+					transferredTo: 1,
+				},
+			},
+		);
+	}
+
 	public findAllExpiredCalls<T extends Document = IMediaCall, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {

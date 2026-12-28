@@ -165,21 +165,41 @@ const MediaCallViewProvider = ({ children }: MediaCallViewProviderProps) => {
 	};
 
 	const onForward = () => {
-		const offCallback = instance?.once('endedCall', () => {
+		let transferringTo: string | undefined;
+		let offTransferFailed: (() => void) | undefined;
+		let settleTransfer: (() => void) | undefined;
+
+		const offEndedCall = instance?.once('endedCall', () => {
+			offTransferFailed?.();
 			setModal(null);
+			settleTransfer?.();
+			if (transferringTo) {
+				dispatchToastMessage({ type: 'success', message: t('Call_transfered_to__name__', { name: transferringTo }) });
+			}
 		});
 
 		const onCancel = () => {
-			offCallback?.();
+			offEndedCall?.();
+			offTransferFailed?.();
 			setModal(null);
 		};
 
-		const onConfirm = (kind: 'user' | 'sip', peer: { displayName: string; id: string }) => {
-			offCallback?.();
-			controls.forwardCall(kind, peer.id);
-			setModal(null);
-			dispatchToastMessage({ type: 'success', message: t('Call_transfered_to__name__', { name: peer.displayName }) });
-		};
+		const onConfirm = (kind: 'user' | 'sip', peer: { displayName: string; id: string }) =>
+			new Promise<void>((resolve, reject) => {
+				const call = controls.forwardCall(kind, peer.id);
+				if (!call) {
+					reject(new Error(t('Call_transfer_failed')));
+					return;
+				}
+
+				transferringTo = peer.displayName;
+				settleTransfer = resolve;
+				offTransferFailed = call.emitter.once('transferFailed', (reason) => {
+					transferringTo = undefined;
+					settleTransfer = undefined;
+					reject(new Error(reason === 'invalid-call-params' ? t('Call_transfer_failed_target_not_found') : t('Call_transfer_failed')));
+				});
+			});
 
 		setModal(<TransferModal onCancel={onCancel} onConfirm={onConfirm} />);
 	};

@@ -1,5 +1,5 @@
 import type { ClientState } from '../client.js';
-import type { CallState } from './IClientMediaCall.js';
+import type { CallRejectedReason, CallState } from './IClientMediaCall.js';
 
 export type CallEvents = {
 	/* Triggered when the call's server state is changed on this client, with the old state as param */
@@ -30,6 +30,9 @@ export type CallEvents = {
 
 	/* Triggered when the call's state on the server changes to 'hangup' */
 	ended: void;
+
+	/* Triggered when the server could not transfer the call; the call stays connected */
+	transferFailed: CallRejectedReason;
 
 	/* Triggered when screen share is toggled */
 	screenShareRequestChange: boolean;

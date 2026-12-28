@@ -1,4 +1,4 @@
-import type { MediaSignalingSession } from '@rocket.chat/media-signaling';
+import type { IClientMediaCall, MediaSignalingSession } from '@rocket.chat/media-signaling';
 import { stopTracks, useDevicePermissionPrompt2 } from '@rocket.chat/ui-media';
 import { useMemo } from 'react';
 
@@ -11,7 +11,7 @@ export type MediaSessionControls = {
 	startCall: (id: string, kind: 'user' | 'sip', micless: boolean) => Promise<void>;
 	acceptCall: (micless: boolean) => void;
 	changeDevice: (deviceId: string) => Promise<void>;
-	forwardCall: (type: 'user' | 'sip', id: string) => void;
+	forwardCall: (type: 'user' | 'sip', id: string) => IClientMediaCall | undefined;
 	sendTone: (tone: string) => void;
 	toggleScreenSharing: () => void;
 };
@@ -104,6 +104,7 @@ export const useMediaSessionControls = (instance?: MediaSignalingSession): Media
 				return;
 			}
 			instanceState.call.transfer({ type, id });
+			return instanceState.call;
 		};
 
 		const sendTone = (tone: string) => {
