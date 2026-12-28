@@ -33,7 +33,9 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	const keepHistory = settings.get('Message_KeepHistory') || isThread;
 	const showDeletedStatus = settings.get('Message_ShowDeletedStatus') || isThread;
 
-	const room = await Rooms.findOneById(message.rid, { projection: { lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1 } });
+	const room = await Rooms.findOneById(message.rid, {
+		projection: { t: 1, uids: 1, lastMessage: 1, prid: 1, mid: 1, federated: 1, federation: 1 },
+	});
 
 	if (deletedMsg) {
 		const prevent = await Apps.self?.triggerEvent(AppEvents.IPreMessageDeletePrevent, deletedMsg);
@@ -52,12 +54,13 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 
 	const files = (message.files || [message.file]).filter(Boolean); // Keep compatibility with old messages
 
+	let removed = false;
 	if (keepHistory) {
 		if (showDeletedStatus) {
 			// TODO is there a better way to tell TS "IUser[username]" is not undefined?
 			await Messages.cloneAndSaveAsHistoryById(message._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
 		} else {
-			await Messages.setHiddenById(message._id, true);
+			removed = (await Messages.setHiddenById(message._id, true)).modifiedCount === 1;
 		}
 
 		for (const file of files) {
@@ -67,7 +70,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		}
 	} else {
 		if (!showDeletedStatus) {
-			await Messages.removeById(message._id);
+			removed = (await Messages.removeById(message._id)).deletedCount === 1;
 		}
 		await ReadReceipts.removeByMessageId(message._id);
 		await ReadReceiptsArchive.removeByMessageId(message._id);
@@ -80,10 +83,13 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	}
 	if (showDeletedStatus) {
 		// TODO is there a better way to tell TS "IUser[username]" is not undefined?
-		await Messages.setAsDeletedByIdAndUser(message._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
+		removed =
+			(await Messages.setAsDeletedByIdAndUser(message._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>)).modifiedCount === 1;
 	} else {
 		void api.broadcast('notify.deleteMessage', message.rid, { _id: message._id });
 	}
+
+	await updateUnreadAfterDeletion(removed, deletedMsg, room);
 
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
@@ -128,5 +134,55 @@ async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: I
 		void notifyOnMessageChange({
 			id: message.tmid,
 		});
+	}
+}
+
+async function decrementUnreadDirectMessage(message: IMessage, recipientId: string): Promise<void> {
+	const mentions = message.mentions ?? [];
+	const recipientMentioned = mentions.some(({ _id, type }) => _id === recipientId && (!type || type === 'user'));
+	const groupMentioned = !recipientMentioned && mentions.some(({ _id }) => _id === 'all' || _id === 'here');
+	// Check the read boundary in the same write, in case the recipient just opened the DM.
+	const { modifiedCount } = await Subscriptions.updateManyWithoutTimestamp(
+		{
+			'rid': message.rid,
+			't': 'd',
+			'u._id': recipientId,
+			'ignored': { $ne: message.u._id },
+			'unread': { $gt: 0 },
+			'$or': [{ ls: { $exists: false } }, { ls: { $lt: message.ts } }],
+		},
+		[
+			{
+				$set: {
+					unread: { $subtract: ['$unread', 1] },
+					...(recipientMentioned && { userMentions: { $max: [0, { $subtract: [{ $ifNull: ['$userMentions', 0] }, 1] }] } }),
+					...(groupMentioned && { groupMentions: { $max: [0, { $subtract: [{ $ifNull: ['$groupMentions', 0] }, 1] }] } }),
+					alert: { $cond: [{ $and: [{ $eq: ['$unread', 1] }, { $eq: [{ $size: { $ifNull: ['$tunread', []] } }, 0] }] }, false, '$alert'] },
+					_updatedAt: '$$NOW',
+				},
+			},
+		],
+	);
+
+	if (modifiedCount) {
+		void notifyOnSubscriptionChangedByRoomIdAndUserIds(message.rid, [recipientId]);
+	}
+}
+
+async function updateUnreadAfterDeletion(removed: boolean, message: IMessage | null, room: IRoom | null): Promise<void> {
+	if (!removed || !message || message.t || message.tmid || (message.tcount ?? 0) > 0) {
+		return;
+	}
+	if (
+		room?.t !== 'd' ||
+		room.uids?.length !== 2 ||
+		!room.uids.includes(message.u._id) ||
+		settings.get('Unread_Count_DM') !== 'all_messages'
+	) {
+		return;
+	}
+	const recipientId = room.uids.find((id) => id !== message.u._id);
+	if (recipientId) {
+		await decrementUnreadDirectMessage(message, recipientId);
 	}
 }
