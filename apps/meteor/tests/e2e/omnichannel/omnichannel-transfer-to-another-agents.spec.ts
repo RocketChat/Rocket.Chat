@@ -64,6 +64,7 @@ test.describe('OC - Chat transfers [Agent role]', () => {
 	test('OC - Chat transfers [Agent role] - Transfer omnichannel chat to another agent', async () => {
 		const [agentA, agentB] = sessions;
 		const [{ visitor }] = conversations.map(({ data }) => data);
+		const comment = `Please follow up on this reference:\n${'x'.repeat(180)}`;
 
 		await test.step('expect to have 1 omnichannel assigned to agent 1', async () => {
 			await agentA.poHomeOmnichannel.sidebar.getSidebarItemByName(visitor.name).click();
@@ -86,13 +87,17 @@ test.describe('OC - Chat transfers [Agent role]', () => {
 			await agentA.poHomeOmnichannel.sidebar.getSidebarItemByName(visitor.name).click();
 			await agentA.poHomeOmnichannel.quickActionsRoomToolbar.forwardChat();
 			await agentA.poHomeOmnichannel.content.forwardChatModal.selectUser('user2');
-			await agentA.poHomeOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await agentA.poHomeOmnichannel.content.forwardChatModal.inputComment.fill(comment);
 			await agentA.poHomeOmnichannel.content.forwardChatModal.btnForward.click();
 			await agentA.poHomeOmnichannel.toastMessage.waitForDisplay();
 		});
 
-		await test.step('expect to have 1 omnichannel assigned to agent 2', async () => {
+		await test.step('agent 2 can read the full transfer comment without horizontal clipping', async () => {
 			await agentB.poHomeOmnichannel.sidebar.getSidebarItemByName(visitor.name).click();
+			const body = agentB.page.locator('[data-system-message-type="livechat_transfer_history"]').getByRole('document');
+			await expect(body).toContainText(comment);
+			await expect(body).toBeVisible();
+			expect(await body.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 		});
 	});
 });
