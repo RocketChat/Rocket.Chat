@@ -12,6 +12,17 @@ describe('parseMessageSearchQuery', () => {
 
 	const utcOffset = new Date().getTimezoneOffset() / 60;
 
+	for (const prefix of ['order', 'sort']) {
+		for (const direction of ['asc', 'ascend', 'ascending', 'desc', 'descend', 'descending']) {
+			const filter = `${prefix}:${direction}`;
+			it(`should apply ${filter} without adding search terms`, () => {
+				const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);
+				expect(query).to.deep.equal({ 'u.username': { $regex: params.user.username, $options: 'i' } });
+				expect(options.sort).to.deep.equal({ ts: direction.startsWith('asc') ? 1 : -1 });
+			});
+		}
+	}
+
 	[
 		{
 			text: 'from:rodrigo mention:gabriel chat',
