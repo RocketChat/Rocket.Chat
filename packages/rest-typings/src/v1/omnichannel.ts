@@ -3363,6 +3363,25 @@ export const POSTLivechatBusinessHoursRemoveSuccessSchema = {
 
 export const POSTLivechatBusinessHoursRemoveSuccessResponse = ajv.compile<void>(POSTLivechatBusinessHoursRemoveSuccessSchema);
 
+export type POSTLivechatBusinessHoursStatusParams = {
+	enabled: boolean;
+};
+
+const POSTLivechatBusinessHoursStatusParamsSchema = {
+	type: 'object',
+	properties: {
+		enabled: {
+			type: 'boolean',
+		},
+	},
+	required: ['enabled'],
+	additionalProperties: false,
+};
+
+export const isPOSTLivechatBusinessHoursStatusParams = ajv.compile<POSTLivechatBusinessHoursStatusParams>(
+	POSTLivechatBusinessHoursStatusParamsSchema,
+);
+
 export const isGETLivechatTriggersParams = ajvQuery.compile<GETLivechatTriggersParams>(GETLivechatTriggersParamsSchema);
 
 export type GETLivechatRoomsParams = PaginatedRequest<{
