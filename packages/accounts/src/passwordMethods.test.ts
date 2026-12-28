@@ -325,6 +325,14 @@ describe('password methods', () => {
 			sinon.assert.calledOnceWithExactly(sendResetPasswordEmail, 'user-id', EMAIL);
 		});
 
+		it('mails the address the lookup matched by its full-width letters', async () => {
+			Users.findOneByEmailAddress.resolves({ _id: 'user-id', emails: [{ address: 'other@example.com' }, { address: EMAIL }] });
+
+			await forgot({ email: 'ｊｏｈｎ@example.com' });
+
+			sinon.assert.calledOnceWithExactly(sendResetPasswordEmail, 'user-id', EMAIL);
+		});
+
 		it('answers nothing for an unknown or blank email', async () => {
 			Users.findOneByEmailAddress.resolves(null);
 

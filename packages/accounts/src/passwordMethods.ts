@@ -11,6 +11,9 @@ import { hashPassword, verifyPassword } from './password.js';
 import { credentialsError } from './passwordHandler.js';
 import { isForgotPasswordOptions, isLoginMethodOptions, isPassword, isToken } from './schemas.js';
 
+// Compares like the collation of Users.findOneByEmailAddress
+const emailCollator = new Intl.Collator('en', { sensitivity: 'accent' });
+
 export const PASSWORD_RESET_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(3);
 export const PASSWORD_ENROLL_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(30);
 export const EMAIL_VERIFICATION_TOKEN_LIFETIME_MS = convertFromDaysToMilliseconds(3);
@@ -169,6 +172,6 @@ export const forgotPasswordMethod = async (
 		return;
 	}
 
-	const matched = user.emails?.find(({ address }) => address.toLowerCase() === email.toLowerCase());
+	const matched = user.emails?.find(({ address }) => emailCollator.compare(address, email) === 0);
 	await sendResetPasswordEmail(user._id, matched?.address);
 };

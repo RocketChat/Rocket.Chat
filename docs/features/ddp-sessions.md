@@ -39,7 +39,7 @@ error.
 
 ## Logging in
 
-`login` and `logout` run the login and logout of `@rocket.chat/accounts` for the session. Everything that hangs off
+`login` and `logout` run the login and logout of `@rocket.chat/accounts` for the session ([login pipeline](login-pipeline.md)). Everything that hangs off
 them runs: the login hooks and validators, two-factor checks, login restrictions, the SAU monitor and device
 management. After a login the session is sent its own user document, as Meteor's default
 publication did. A logout closes the socket once the result is sent, so the client reconnects with its default
@@ -61,13 +61,13 @@ included (`connectionTokens`), and closes a connection once its token is removed
 - **`RealtimeService`:** closes the sessions of a forced logout, keeps the login services and client versions the
   publications serve up to date, and terminates every session when the server stops.
 
-The monolith does not broadcast the `socket.*` and `accounts.*` broker events that ddp-streamer sends: the Meteor hooks
-above already do that work, and doing both would count each login twice.
+The monolith does not broadcast the `socket.*` and `accounts.*` broker events that ddp-streamer sends: the login hooks
+and `Meteor.onConnection` callbacks above already do that work, and doing both would count each login twice.
 
 ## In microservices mode
 
 The proxy routes `/websocket` and `/sockjs` to ddp-streamer, so no session reaches the monolith's server. ddp-streamer
-uses the same package, logging sessions in through the `accounts` service instead of Meteor, and forwards the methods
+uses the same package, logging sessions in through the `accounts` service instead of `@rocket.chat/accounts`, and forwards the methods
 it does not implement to the monolith over the broker.
 
 ## Differences from Meteor's DDP server

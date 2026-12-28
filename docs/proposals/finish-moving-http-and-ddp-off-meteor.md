@@ -7,7 +7,7 @@ dropping the packages (step 7) remain.
 
 The server owns its HTTP server and serves DDP with `@rocket.chat/ddp-server`
 ([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` no longer receives requests: the root
-app answers the ones it does not route itself. Meteor's DDP code still runs the methods and accounts behind the DDP server
+app answers the ones it does not route itself. Meteor's DDP code still runs the methods behind the DDP server
 ([features/http-server.md](../features/http-server.md), [features/ddp-sessions.md](../features/ddp-sessions.md)).
 The goal is a server where nothing reaches Meteor, so `webapp`, Meteor's `ddp-server` and the packages around them
 can be dropped.
@@ -39,10 +39,10 @@ manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
   - `MeteorService` closes Meteor sessions on `user.forceLogout`; `RealtimeService` already does it for the real ones.
 - **The method registry:** methods still registered with `Meteor.methods` run through the DDP server's fallback.
   Move each to the DDP server or to REST, with its rate-limit rule.
-- **Accounts:** `login` and `logout` go through Meteor's methods so the `Accounts` hooks run, and sessions are
-  announced to `Meteor.onConnection`. Move those consumers (the SAU monitor, livechat agent activity and business hours, the
-  logout clean-up, failed-login logging) to the session lifecycle or the `accounts.*` events, then log in through the `accounts` service as
-  ddp-streamer does.
+- **Accounts:** logins, logouts and the account methods run in `@rocket.chat/accounts`
+  ([features/login-pipeline.md](../features/login-pipeline.md)), but sessions are still announced to `Meteor.onConnection`,
+  and most account methods are still reached through Meteor's registry. Move the `Meteor.onConnection` consumers to the
+  session lifecycle and the methods to the DDP server, then drop the accounts packages.
 - **`server/lib/debug.js`** wraps `Meteor.methods` and `Meteor.publish` for logging and tracing; move that to the DDP
   server's method dispatch.
 
