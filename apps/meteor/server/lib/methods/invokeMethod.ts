@@ -48,28 +48,28 @@ type MethodHandler = (this: MethodThis, ...args: any[]) => unknown;
 
 type UntracedMethodHandler = (context: MethodContext, params: unknown[]) => Promise<unknown>;
 
-const handlers = new Map<string, MethodHandler>();
-const untracedHandlers = new Map<string, UntracedMethodHandler>();
+type RegisteredMethod = { untraced: true; run: UntracedMethodHandler } | { untraced: false; run: MethodHandler };
 
-const assertNotRegistered = (name: string): void => {
-	if (handlers.has(name) || untracedHandlers.has(name)) {
+const registeredMethods = new Map<string, RegisteredMethod>();
+
+const register = (name: string, method: RegisteredMethod): void => {
+	if (registeredMethods.has(name)) {
 		throw new Error(`A method named '${name}' is already defined`);
 	}
+	registeredMethods.set(name, method);
 };
 
 export const registerMethods = <TServerMethods extends ServerMethods>(methods: MethodHandlers<TServerMethods>): void => {
 	Object.entries(methods).forEach(([name, handler]) => {
-		assertNotRegistered(name);
 		if (handler) {
-			handlers.set(name, handler as MethodHandler);
+			register(name, { untraced: false, run: handler as MethodHandler });
 		}
 	});
 };
 
 /** Registers a method whose arguments carry credentials, so its calls are neither traced, timed nor logged. */
 export const registerUntracedMethod = (name: string, handler: UntracedMethodHandler): void => {
-	assertNotRegistered(name);
-	untracedHandlers.set(name, handler);
+	register(name, { untraced: true, run: handler });
 };
 
 const traceConnection = (name: string, { connection, userId }: MethodContext) => {
@@ -95,14 +95,13 @@ const traceConnection = (name: string, { connection, userId }: MethodContext) =>
  * call, from a socket, REST or another service, goes through here.
  */
 export const invokeMethod = async (context: MethodContext, name: string, params: unknown[]): Promise<unknown> => {
-	const untracedHandler = untracedHandlers.get(name);
-	if (untracedHandler) {
-		return untracedHandler(context, params);
+	const registered = registeredMethods.get(name);
+	if (!registered) {
+		throw new ClientSafeError(404, `Method '${name}' not found`);
 	}
 
-	const handler = handlers.get(name);
-	if (!handler) {
-		throw new ClientSafeError(404, `Method '${name}' not found`);
+	if (registered.untraced) {
+		return registered.run(context, params);
 	}
 
 	const { userId, connection } = context;
@@ -124,7 +123,7 @@ export const invokeMethod = async (context: MethodContext, name: string, params:
 	});
 
 	return tracerActiveSpan(`Method ${name}`, { attributes: { method: name, userId } }, async () => {
-		const result = await handler.apply({ userId, connection }, params);
+		const result = await registered.run.apply({ userId, connection }, params);
 		end();
 		endHistogram();
 		return result;
