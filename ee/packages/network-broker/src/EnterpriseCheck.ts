@@ -9,7 +9,7 @@ export const EnterpriseCheck: ServiceSchema<ServiceSettingSchema, Service & { st
 		this.stopLicenseEnforcement = startLicenseEnforcement({
 			serviceName: this.name,
 			nodeID: this.broker.nodeID,
-			hasValidLicense: () => this.broker.call('license.hasValidLicense', ['scalability']),
+			hasScalabilityModule: () => this.broker.call('license.hasModule', ['scalability']),
 			listServices: () => this.broker.call('$node.services', { skipInternal: true }),
 			fatal: (message: string) => this.broker.fatal(message),
 		});

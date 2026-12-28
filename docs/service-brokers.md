@@ -81,7 +81,8 @@ service still reaches the client as one.
 cluster, which is what lets a standalone service fetch settings during boot.
 
 **License enforcement** is attached as a Moleculer mixin (`EnterpriseCheck`) to
-every non-internal service.
+every non-internal service. Without the `scalability` license module, only one node may
+run each of those services.
 
 **Streaming.** `call()` special cases a first argument carrying a `streamParam`: it
 sends the stream itself as `ctx.params` — the only shape Moleculer's stream
