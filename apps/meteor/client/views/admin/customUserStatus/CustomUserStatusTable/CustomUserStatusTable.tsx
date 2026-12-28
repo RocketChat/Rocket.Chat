@@ -51,7 +51,7 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 
 	const getCustomUserStatus = useEndpoint('GET', '/v1/custom-user-status.list');
 
-	const { data, isLoading, refetch, isSuccess } = usePaginatedQuery({
+	const { data, isLoading, isFetching, isError, refetch } = usePaginatedQuery({
 		query: {
 			queryKey,
 			queryFn: (page) => getCustomUserStatus({ ...query, ...page }),
@@ -64,7 +64,7 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 		count: itemsPerPage,
 	});
 
-	const isPastLastPage = !!data && current > 0 && current >= data.total;
+	const isPastLastPage = !isFetching && !isError && !!data && current > 0 && current >= data.total;
 	const lastPageOffset = Math.max(0, Math.ceil((data?.total ?? 0) / itemsPerPage) - 1) * itemsPerPage;
 
 	useEffect(() => {
@@ -84,8 +84,8 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 			<FilterByText value={text} onChange={(event) => setText(event.target.value)}>
 				{children}
 			</FilterByText>
-			{isSuccess && data.statuses.length === 0 && <GenericNoResult />}
-			{(isLoading || (isSuccess && data.statuses.length > 0)) && (
+			{data?.statuses.length === 0 && <GenericNoResult />}
+			{(isLoading || (data && data.statuses.length > 0)) && (
 				<>
 					<GenericTable>
 						<GenericTableHeader>
@@ -109,7 +109,7 @@ const CustomUserStatus = ({ reload, onClick, children }: CustomUserStatusProps) 
 							))}
 						</GenericTableBody>
 					</GenericTable>
-					{isSuccess && (
+					{data && (
 						<Pagination
 							current={current}
 							itemsPerPage={itemsPerPage}

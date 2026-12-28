@@ -212,4 +212,134 @@ describe('CustomUserStatusTable', () => {
 			expect(screen.getByText('Status 1')).toBeInTheDocument();
 		});
 	});
+
+	it('keeps loaded statuses and pagination visible when a background refetch fails', async () => {
+		let shouldFail = false;
+		const listEndpoint = jest.fn(async ({ offset = 0 }) => {
+			if (shouldFail) {
+				throw new Error('Network error');
+			}
+
+			return {
+				statuses: createStatuses(offset === 0 ? 25 : 5, offset),
+				count: offset === 0 ? 25 : 5,
+				offset,
+				total: 30,
+				success: true,
+			};
+		});
+
+		render(<CustomUserStatusTable reload={mockReload} onClick={mockOnClick} />, {
+			wrapper: mockAppRoot().withEndpoint('GET', '/v1/custom-user-status.list', listEndpoint).build(),
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 1')).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+		});
+
+		shouldFail = true;
+		act(() => {
+			mockReload.current();
+		});
+
+		await waitFor(() => {
+			expect(listEndpoint).toHaveBeenCalledTimes(2);
+		});
+
+		expect(screen.getByText('Status 1')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+	});
+
+	it('waits for revalidation before clamping when returning to page 2 with stale cached total', async () => {
+		const user = userEvent.setup();
+		let total = 26;
+
+		const listEndpoint = jest.fn(async ({ offset = 0 }) => {
+			const remaining = Math.max(0, total - offset);
+			const count = Math.min(25, remaining);
+			return {
+				statuses: createStatuses(count, offset),
+				count,
+				offset,
+				total,
+				success: true,
+			};
+		});
+
+		render(<CustomUserStatusTable reload={mockReload} onClick={mockOnClick} />, {
+			wrapper: mockAppRoot().withEndpoint('GET', '/v1/custom-user-status.list', listEndpoint).build(),
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 1')).toBeInTheDocument();
+		});
+
+		await user.click(screen.getByRole('button', { name: 'Page 2' }));
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 26')).toBeInTheDocument();
+		});
+
+		// Delete the only item on page 2 -> caches total: 25 for offset: 25 and clamps to page 1
+		total = 25;
+		act(() => {
+			mockReload.current();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 1')).toBeInTheDocument();
+		});
+
+		// Recreate a 26th status -> only active page 1 (offset: 0) refetches; offset: 25 cache stays stale at total: 25
+		total = 26;
+		act(() => {
+			mockReload.current();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByRole('button', { name: 'Page 2' })).toBeInTheDocument();
+		});
+
+		let resolveRevalidation!: () => void;
+		const revalidationGate = new Promise<void>((resolve) => {
+			resolveRevalidation = resolve;
+		});
+
+		listEndpoint.mockImplementationOnce(async ({ offset = 0 }) => {
+			await revalidationGate;
+			return {
+				statuses: createStatuses(1, offset),
+				count: 1,
+				offset,
+				total: 26,
+				success: true,
+			};
+		});
+
+		// Click Page 2 while offset: 25 has stale cached total: 25 and is revalidating
+		await user.click(screen.getByRole('button', { name: 'Page 2' }));
+
+		await waitFor(() => {
+			expect(listEndpoint).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					offset: 25,
+				}),
+			);
+		});
+
+		// Resolve revalidation; page 2 should stay open and render Status 26 without clamping back to page 1
+		await act(async () => {
+			resolveRevalidation();
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText('Status 26')).toBeInTheDocument();
+		});
+		expect(listEndpoint).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				offset: 25,
+			}),
+		);
+	});
 });
