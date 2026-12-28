@@ -284,7 +284,15 @@ export const createSearchIndexRuntime = ({
 				maxBackfillMessagesPerRoom,
 				onError,
 			});
-			return createSearchIndexScheduler({ crawler, backend, getRooms, pauseMs, backoffBaseMs, backoffMaxMs, onError });
+			return createSearchIndexScheduler({
+				crawler,
+				backend: { getRoomState: (rid) => backend.getRoomState(rid), removeRoom: (rid) => removeRoom(backend, rid) },
+				getRooms,
+				pauseMs,
+				backoffBaseMs,
+				backoffMaxMs,
+				onError,
+			});
 		});
 
 	let backend: ISearchIndexBackend | undefined;
@@ -408,6 +416,16 @@ export const createSearchIndexRuntime = ({
 		syncTime.writeRooms({});
 	};
 
+	/** Removes the rows of a room, and then its own catch-up time: the room starts over when it is indexed again. */
+	const removeRoom = async (opened: ISearchIndexBackend, rid: string) => {
+		await opened.removeRoom(rid);
+		// The next user can be logged in now, and the saved times are theirs.
+		if (!syncTime || backend !== opened) return;
+		const rooms = syncTime.readRooms();
+		delete rooms[rid];
+		syncTime.writeRooms(rooms);
+	};
+
 	// Removes the rows of the rooms that the user left while the index was closed: no removal event reached it then.
 	const pruneLeftRooms = async (opened: ISearchIndexBackend) => {
 		if (!getSubscribedRids) return;
@@ -419,7 +437,7 @@ export const createSearchIndexRuntime = ({
 			if (backend !== opened) return;
 			// The user can join a room again while the rooms before it are removed.
 			if (getSubscribedRids().has(rid)) continue;
-			await (scheduler ? scheduler.removeRoom(rid) : opened.removeRoom(rid));
+			await (scheduler ? scheduler.removeRoom(rid) : removeRoom(opened, rid));
 		}
 	};
 
@@ -619,13 +637,7 @@ export const createSearchIndexRuntime = ({
 			// The index closed or another one opened meanwhile: this removal was for the index that closed.
 			if (backend !== current) return;
 			try {
-				await (scheduler ? scheduler.removeRoom(rid, { absent }) : current.removeRoom(rid));
-				// The scheduler reports a failed removal only in its log: the state that is still there shows it.
-				if (!syncTime || (await current.getRoomState(rid)) || backend !== current) return;
-				// The room starts over when it is chosen again: with its old time, the next reconnect would empty it once more.
-				const rooms = syncTime.readRooms();
-				delete rooms[rid];
-				syncTime.writeRooms(rooms);
+				await (scheduler ? scheduler.removeRoom(rid, { absent }) : removeRoom(current, rid));
 			} catch (error) {
 				onError(error);
 			}
