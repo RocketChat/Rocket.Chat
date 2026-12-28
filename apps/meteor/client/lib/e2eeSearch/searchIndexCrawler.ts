@@ -231,6 +231,10 @@ export const createSearchIndexCrawler = ({
 			return true;
 		}
 
+		// The messages that a running catch-up left pending are retried now: it saves its own time when it ends.
+		const catchUp = catchUps.get(rid);
+		if (catchUp?.keepsPending) catchUps.set(rid, { ...catchUp, keepsPending: false });
+
 		const lastUpdate = unsavedLastUpdate.get(rid);
 		if (backfill === undefined && lastUpdate === undefined) return false;
 
@@ -322,7 +326,7 @@ export const createSearchIndexCrawler = ({
 
 			const lastUpdate = state.lastUpdate ?? firstLastUpdate(updatedAts);
 
-			const keepsPending = unsaved !== undefined || (!waitForKey && someFailed && !(await hasRoomKey(rid)));
+			const keepsPending = unsaved !== undefined || (someFailed && !(await hasRoomKey(rid)));
 			await backend.setRoomState(
 				rid,
 				keepsPending
@@ -380,7 +384,7 @@ export const createSearchIndexCrawler = ({
 				if (waitForKey && decrypted.noneDecrypted)
 					return { done: false, indexed: decrypted.indexed, removed, waitingForKey: true, rateLimit: page.rateLimit };
 				indexed = decrypted.indexed;
-				keepsPending ||= !waitForKey && decrypted.someFailed && !(await hasRoomKey(rid));
+				keepsPending ||= decrypted.someFailed && !(await hasRoomKey(rid));
 				newestUpdate = Math.max(newestUpdate, ...page.updated.map(updatedAtOf));
 			} else if (deletedIds.length) {
 				// A failed remove rejects, so `lastUpdate` does not move past the deletes and the next catch-up reads them again.

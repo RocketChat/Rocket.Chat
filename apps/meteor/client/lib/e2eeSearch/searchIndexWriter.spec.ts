@@ -200,6 +200,17 @@ describe('createSearchIndexWriter', () => {
 		expect(backend.upsert.mock.calls[0][0][0].body).toBe('edited text');
 	});
 
+	it('keeps the newest version of a message when the decrypt of an older version ends later in the same window', async () => {
+		const backend = createBackend();
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
+
+		writer.index(message('m1', { msg: 'edited text', _updatedAt: new Date('2026-10-26T12:05:00Z') }));
+		writer.index(message('m1', { msg: 'first text' }));
+		await jest.advanceTimersByTimeAsync(DELAY);
+
+		expect(backend.upsert.mock.calls.map(([docs]) => docs.map((doc) => doc.body))).toEqual([['edited text']]);
+	});
+
 	it('splits a large window into calls of at most 500 documents', async () => {
 		const backend = createBackend();
 		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
@@ -588,6 +599,19 @@ describe('createSearchIndexWriter remove', () => {
 		expect(backend.remove.mock.calls.map(([ids]) => ids.length)).toEqual([500, 500, 201]);
 	});
 
+	it('rejects the next flush with throwOnError when the remove of an emptied message failed, and indexes a later edit', async () => {
+		const backend = createBackend();
+		backend.remove.mockRejectedValueOnce(new Error('remove failed'));
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
+
+		writer.bindToOpenIndex({ depthChecked: true })(message('m1', { msg: '  ' }));
+		await expect(writer.flush({ throwOnError: true })).rejects.toThrow('remove failed');
+
+		writer.index(message('m1', { msg: 'new words' }));
+		await expect(writer.flush({ throwOnError: true })).resolves.toBeUndefined();
+		expect(backend.upsert.mock.calls.map(([docs]) => docs.map((doc) => doc.body))).toEqual([['new words']]);
+	});
+
 	it('reports a failed remove', async () => {
 		const backend = createBackend();
 		const onError = jest.fn();
@@ -713,6 +737,16 @@ describe('createSearchIndexWriter with a per-room message limit', () => {
 		const { writer, upserted } = setup({ backfillDone: true, limitedSince: T, limitedBy: { maxMessages: 90 } }, 90);
 
 		writer.bindToOpenIndex({ depthChecked: true })(message('crawled', at(T - 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['crawled']);
+	});
+
+	it('keeps a newer crawler version below the range when the room view loads an older version of the message later', async () => {
+		const { writer, upserted } = setup({ backfillDone: true, limitedSince: T, limitedBy: { maxMessages: 90 } }, 90);
+
+		writer.bindToOpenIndex({ depthChecked: true })(message('crawled', at(T - 1)));
+		writer.index(message('crawled', at(T - 2)));
 		await writer.flush();
 
 		expect(upserted()).toEqual(['crawled']);

@@ -15,10 +15,12 @@ const settingsOf = (rooms: string[], enabled = true): E2EESearchSettings => ({
 
 const deferred = <T>() => {
 	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((res) => {
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
 		resolve = res;
+		reject = rej;
 	});
-	return { promise, resolve };
+	return { promise, resolve, reject };
 };
 
 describe('createSearchIndexSettingsStore', () => {
@@ -46,6 +48,86 @@ describe('createSearchIndexSettingsStore', () => {
 		await first.promise;
 
 		expect(store.get()?.rooms).toEqual(['r2']);
+	});
+
+	describe('a load from before a logout and a new login of the same user', () => {
+		const setup = () => {
+			const requests: Array<ReturnType<typeof deferred<E2EESearchSettings>>> = [];
+			const unsubscribes: jest.Mock[] = [];
+			const getSettings = jest.fn((_userId: string) => {
+				const request = deferred<E2EESearchSettings>();
+				requests.push(request);
+				return request.promise;
+			});
+			const indexRoom = jest.fn<Promise<E2EESearchSettings>, [string]>();
+			const backend = {
+				getSettings,
+				onSettingsChange: () => {
+					const unsubscribe = jest.fn();
+					unsubscribes.push(unsubscribe);
+					return unsubscribe;
+				},
+				indexRoom,
+			} as unknown as ISearchIndexBackend;
+			const store = createSearchIndexSettingsStore({ getBackend: () => backend });
+			store.load('u1');
+			store.load(undefined);
+			store.load('u1');
+			const [before, after] = requests;
+			return { getSettings, indexRoom, store, before, after, unsubscribes };
+		};
+
+		it('does not discard the settings of the new login when it fails later', async () => {
+			jest.useFakeTimers();
+			try {
+				const { getSettings, store, before, after } = setup();
+
+				before.reject(new Error('closed'));
+				await jest.advanceTimersByTimeAsync(0);
+				after.resolve(settingsOf(['r2']));
+				await jest.advanceTimersByTimeAsync(0);
+
+				expect(store.get()?.rooms).toEqual(['r2']);
+				await jest.advanceTimersByTimeAsync(300_000);
+				expect(getSettings).toHaveBeenCalledTimes(2);
+			} finally {
+				jest.useRealTimers();
+			}
+		});
+
+		it('does not replace the settings of the new login, or its change listener, when it succeeds later', async () => {
+			const { store, before, after, unsubscribes } = setup();
+
+			after.resolve(settingsOf(['r2']));
+			await after.promise;
+			before.resolve(settingsOf(['r1']));
+			await before.promise;
+			await Promise.resolve();
+			store.load(undefined);
+
+			expect(unsubscribes).toHaveLength(1);
+			expect(unsubscribes[0]).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not apply the settings that an indexRoom call from before returns', async () => {
+			const { getSettings, indexRoom, store, before, after } = setup();
+			before.resolve(settingsOf([]));
+			after.resolve(settingsOf([]));
+			await after.promise;
+			await Promise.resolve();
+
+			const added = deferred<E2EESearchSettings>();
+			indexRoom.mockReturnValueOnce(added.promise);
+			const indexing = store.indexRoom('r1');
+			store.load(undefined);
+			getSettings.mockResolvedValueOnce(settingsOf(['r2']));
+			store.load('u1');
+			await store.whenLoaded();
+			added.resolve(settingsOf(['r1']));
+			await indexing;
+
+			expect(store.get()?.rooms).toEqual(['r2']);
+		});
 	});
 
 	it('follows the changes of the loaded user only, and stops at a logout', async () => {

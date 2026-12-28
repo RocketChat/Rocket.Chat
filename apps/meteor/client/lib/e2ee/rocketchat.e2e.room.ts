@@ -118,7 +118,11 @@ export class E2ERoom extends Emitter {
 
 	sessionKeyExported: Aes.Jwk | undefined;
 
-	private oldRoomKeysLoaded: Promise<void> = Promise.resolve();
+	/** The load of the old room keys of the current room key, or `undefined` until the next `READY` starts it. */
+	private oldRoomKeysLoaded: Promise<void> | undefined;
+
+	/** Counts the resets by other members, so a load of old room keys that started before one does not write its keys. */
+	private roomKeyResets = 0;
 
 	constructor(userId: string, room: IRoom) {
 		super();
@@ -128,20 +132,20 @@ export class E2ERoom extends Emitter {
 		this.typeOfRoom = room.t;
 		this.roomKeyId = room.e2eKeyId;
 
-		this.once('READY', async () => {
-			this.oldRoomKeysLoaded = this.decryptOldRoomKeys();
-			await this.oldRoomKeysLoaded;
-			return this.decryptPendingMessages();
+		// A room key reset retires the current key: the next READY loads it with the other old keys.
+		this.on('READY', () => {
+			this.oldRoomKeysLoaded ??= this.decryptOldRoomKeys();
 		});
+		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
 		this.once('READY', () => this.decryptSubscription());
 		this.on('STATE_CHANGED', () => this.handshake());
 
 		this.setState('NOT_STARTED');
 	}
 
-	/** Resolves when the old room keys, which the first `READY` loads, are in memory. */
+	/** Resolves when the old room keys, which each `READY` of a new room key loads, are in memory. */
 	whenOldRoomKeysLoaded(): Promise<void> {
-		return this.oldRoomKeysLoaded;
+		return this.oldRoomKeysLoaded ?? Promise.resolve();
 	}
 
 	hasSessionKey() {
@@ -287,6 +291,7 @@ export class E2ERoom extends Emitter {
 			return;
 		}
 
+		const resets = this.roomKeyResets;
 		const keys = [];
 		for (const key of sub.oldRoomKeys) {
 			try {
@@ -304,6 +309,7 @@ export class E2ERoom extends Emitter {
 			}
 		}
 
+		if (resets !== this.roomKeyResets) return;
 		this.oldKeys = keys;
 	}
 
@@ -336,6 +342,15 @@ export class E2ERoom extends Emitter {
 
 		span.info(`Done: ${keys.length} keys exported`);
 		return keys;
+	}
+
+	/** Decrypts the pending messages with the old room keys loaded. A reset during the load takes the keys away: they wait for the next ones. */
+	private async decryptPendingMessagesOnceKeyed(): Promise<void> {
+		const resets = this.roomKeyResets;
+		await this.oldRoomKeysLoaded;
+		if (resets === this.roomKeyResets) return this.decryptPendingMessages();
+		if (this.isReady()) return this.decryptPendingMessagesOnceKeyed();
+		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
 	}
 
 	async decryptPendingMessages() {
@@ -546,6 +561,8 @@ export class E2ERoom extends Emitter {
 		this.sessionKeyExportedString = undefined;
 		this.sessionKeyExported = undefined;
 		this.oldKeys = undefined;
+		this.oldRoomKeysLoaded = undefined;
+		this.roomKeyResets++;
 	}
 
 	async encryptKeyForOtherParticipants() {

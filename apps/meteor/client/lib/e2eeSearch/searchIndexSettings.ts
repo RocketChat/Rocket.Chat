@@ -31,6 +31,8 @@ export const createSearchIndexSettingsStore = ({
 	onError = () => undefined,
 }: SearchIndexSettingsStoreOptions): SearchIndexSettingsStore => {
 	let userId: string | undefined;
+	/** Counts the loads, so a request of an earlier login never changes the state of the current one. */
+	let attempt = 0;
 	let settings: E2EESearchSettings | undefined;
 	let loaded = false;
 	let unsubscribeChanges: (() => void) | undefined;
@@ -65,6 +67,7 @@ export const createSearchIndexSettingsStore = ({
 		retryTimer = undefined;
 		if (nextUserId === userId) return;
 		userId = nextUserId;
+		const current = ++attempt;
 		loaded = false;
 		sentRoomNames = undefined;
 		unsubscribeChanges?.();
@@ -74,17 +77,17 @@ export const createSearchIndexSettingsStore = ({
 		if (!nextUserId || !backend?.getSettings) return;
 		loading = backend.getSettings(nextUserId).then(
 			(value) => {
-				if (userId !== nextUserId) return;
+				if (attempt !== current) return;
 				loaded = true;
 				retryDelayMs = RETRY_INITIAL_DELAY_MS;
 				unsubscribeChanges = backend.onSettingsChange?.((changed) => {
-					if (userId === nextUserId) set(changed);
+					if (attempt === current) set(changed);
 				});
 				set(value);
 				sendRoomNames();
 			},
 			(error) => {
-				if (userId === nextUserId) {
+				if (attempt === current) {
 					userId = undefined;
 					retryTimer = setTimeout(() => load(nextUserId), retryDelayMs);
 					retryDelayMs = Math.min(retryDelayMs * 2, RETRY_MAX_DELAY_MS);
@@ -107,10 +110,10 @@ export const createSearchIndexSettingsStore = ({
 		async indexRoom(rid) {
 			const backend = getBackend();
 			if (!loaded || !backend?.indexRoom) return false;
-			const forUser = userId;
+			const forLoad = attempt;
 			try {
 				const next = await backend.indexRoom(rid);
-				if (userId === forUser) set(next);
+				if (attempt === forLoad) set(next);
 				return next.rooms.includes(rid);
 			} catch (error) {
 				onError(error);

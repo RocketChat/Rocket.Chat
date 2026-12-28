@@ -1197,7 +1197,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 	hasRoomKey: async (rid) => !!(await e2e.getInstanceByRoomId(rid))?.hasSessionKey(),
 	getRooms: () => {
 		const chosen = getChosenRids();
-		return toSearchIndexRooms(Subscriptions.state.records.values()).filter(({ rid }) => chosen.has(rid));
+		return toSearchIndexRooms(Subscriptions.state.records.values(), chosen).filter(({ rid }) => chosen.has(rid));
 	},
 	getSubscribedRids: () => getSubscribedChosenRids(),
 	whenRoomsReady: () =>
