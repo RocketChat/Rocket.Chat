@@ -485,6 +485,23 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('tries the room again when the body of a 400 does not arrive in time, and skips no room', async () => {
+			const { scheduler, failures, onError, roomsOf } = await setup({ rooms: twoRooms });
+			const stalled = {
+				...httpError(400),
+				clone: () => ({ json: () => Promise.reject(new DOMException('This operation was aborted', 'AbortError')) }),
+			};
+			failures.push(stalled);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(roomsOf().slice(0, 2)).toEqual(['recent', 'recent']);
+			expect(onError).not.toHaveBeenCalled();
+			expect(scheduler.getProgress().roomsSkipped).toBe(0);
+			await scheduler.stop();
+		});
+
 		it('indexes a room that was skipped while the client was offline once the connection is back', async () => {
 			const { scheduler, failures, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
 			failures.push(...Array.from({ length: 3 }, () => new TypeError('Failed to fetch')));
