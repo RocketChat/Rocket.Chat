@@ -23,7 +23,8 @@ and that native federation replaces it; the bridge keeps working.
 [intents/interop-certification.md](../intents/interop-certification.md). The suite runs only
 against Openfire and only on an engineer's machine, so a pull request is merged on its
 author's word, results per peer are recorded nowhere, and nothing tells an administrator that
-the bridge is not the production path. Openfire is proven first, Prosody after it.
+the bridge is not the production path. Openfire is the peer federation must work with, so
+CI runs the suite against it; Prosody is proven by hand.
 
 ## Behaviour
 
@@ -48,7 +49,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   a service does not come up or when a test fails, and with zero otherwise. With several
   peers the suite MUST run against each of them even when a test failed against an earlier
   one, and the status is non-zero when any of those runs failed. The options listed in
-  [operations.md](../operations.md#the-openfire-stack) MUST work with either peer.
+  [operations.md](../operations.md#the-openfire-stack) MUST work whichever peers `--peer`
+  names.
 - **R4** Inside the stack each server's domain and its `conference.` subdomain MUST be
   network aliases of the container that listens for S2S connections to it,
   `xmpp-server-service` for Rocket.Chat, with no SRV records, so each side reaches the other
@@ -98,9 +100,10 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   its image digest, the Rocket.Chat commit, the date, and one row per test: every
   end-to-end test of the run against that peer, and every unit and integration test of the
   package. A row has the test's name, which carries the requirement it proves, and its
-  result, `passed` or `skipped`; a skipped test that pins a defect also has its `D` entry.
-  When a test fails, against either peer or among the unit and integration tests, no file
-  is written.
+  result, `passed`, `failed` or `skipped`; a skipped test that pins a defect also has its
+  `D` entry. A failed test keeps no file from being written, against either peer or among
+  the unit and integration tests: each file records what ran, failures included, so anyone
+  can read them (Q1).
 - **R14** `yarn test:e2e:results` MUST produce the results files, and no other command
   does. It takes no option. It builds the images from the working tree, starts the stack of
   R1 with both peers, runs the whole end-to-end suite against each and tears the stack
@@ -113,7 +116,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   file. CI MUST NOT write or update one.
 - **R16** [compliance.md](../compliance.md) MUST have an Interop section that links each
   peer's results file and nothing else: the version and the date are in the results file
-  only, so producing results never edits the matrix.
+  only, so producing results never edits the matrix. The section is added with the first
+  results files (Q1).
 - **R17** The results files SHOULD be produced again before every Rocket.Chat release. A
   person does it, so a file can be older than the release; the commit and the peer version
   it records (R13) say what it stands for.
@@ -172,6 +176,8 @@ Decided in the plan.
   requirements of [s2s-connectivity](s2s-connectivity.md) are proven by unit and
   integration tests only.
 - Results from runs against servers the suite did not set up.
+- Producing the first results files. This spec says which files are produced and what they
+  hold; they are created after it is implemented, in their own pull request (Q1).
 - An automated check that every requirement is named by a test. That rule is the project's,
   held by review and by each plan's Proof table; the results command lists the tests that
   ran and does not compare them with the specs.
@@ -188,7 +194,40 @@ None; not implemented.
 
 ## Open questions
 
-None.
+- **Q1** ~~Does a test that fails against Prosody keep Openfire's results file from being
+  written, and is this spec implemented only once the results files exist?~~ No to both: a
+  failed test is recorded as `failed` and blocks nothing, see R13; the files are created
+  after the spec is implemented, see Out of scope and R16.
+- **Q2** Which commits may a results file record? R14 only asks for a clean working tree,
+  so a run on a pull request's branch records a commit that a squash merge removes.
+  Proposed: the command exits with a non-zero status unless `HEAD` is on `develop` or is a
+  release tag.
+- **Q3** Which image is the Prosody peer? `prosodyim/prosody` publishes one tag per branch
+  (`13.0`) and none per release, so R7's 13.0.9 can only be pinned by digest, and R6's
+  default configuration is that image's, which is driven by environment variables.
+  Proposed: `prosodyim/prosody:13.0` pinned to the digest that reports 13.0.9, and "default
+  configuration" means what that image runs with only R6's list set.
+- **Q4** Against which peers must a test pass before a defect counts as fixed or a pull
+  request is merged? CI runs Openfire only (R12), and R18 says the documents "account for"
+  the peers without saying what they then ask of an engineer. Proposed: a fix and a new or
+  changed end-to-end test are run against both peers by hand, and the pull request says
+  so; other pull requests rely on CI.
+- **Q5** Does a failed run block anything on a merge queue run or a published release, such
+  as publishing the release's build? R11 names pull requests only. Proposed: it blocks
+  nothing on any event.
+- **Q6** For R21: is the warning also logged when `Federation_XMPP_Enabled` is turned on
+  while the server runs, and is the alert shown while the bridge is off? Proposed: logged
+  on every change to on, and the alert is on `Federation_XMPP_Enabled` and always shown.
+- **Q7** Where is R17 written for the person who releases? As it stands nothing outside a
+  person's memory can show it holds. Proposed: [operations.md](../operations.md) says it
+  next to the command, and R17 requires that text.
+- **Q8** Two cases of R1 and R3: `--peer` given twice for the same peer, and one of several
+  peers not coming up. Proposed: a repeated peer runs once; when any service does not come
+  up the suite runs against no peer.
+- **Q9** With failures recorded (R13), what is the exit status of `yarn test:e2e:results`
+  when a test failed, and what happens to a peer's file when the stack does not come up, so
+  nothing ran against it? Proposed: the files are written and the status is non-zero; when
+  the stack does not come up no file is touched.
 
 ## References
 
