@@ -14,6 +14,7 @@ export class NotificationQueueRaw extends BaseRaw<INotification> implements INot
 			{ key: { uid: 1 } },
 			{ key: { ts: 1 }, expireAfterSeconds: 2 * 60 * 60 },
 			{ key: { schedule: 1 }, sparse: true },
+			{ key: { notBefore: 1 }, sparse: true },
 			{ key: { sending: 1 }, sparse: true },
 			{ key: { error: 1 }, sparse: true },
 		];
@@ -79,6 +80,9 @@ export class NotificationQueueRaw extends BaseRaw<INotification> implements INot
 					},
 					{
 						$or: [{ schedule: { $exists: false } }, { schedule: { $lte: now } }],
+					},
+					{
+						$or: [{ notBefore: { $exists: false } }, { notBefore: { $lte: now } }],
 					},
 					{
 						error: { $exists: false },
