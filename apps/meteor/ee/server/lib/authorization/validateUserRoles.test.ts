@@ -29,7 +29,7 @@ describe('validateUserRoles', () => {
 	});
 
 	beforeEach(async () => {
-		const license = new MockedLicenseBuilder();
+		const license = new MockedLicenseBuilder().withGrantedTo({ name: crypto.randomUUID() });
 		await License.setWorkspaceUrl('http://localhost:3000');
 		License.setLicenseLimitCounter('activeUsers', () => 0);
 		License.setLicenseLimitCounter('guestUsers', () => 0);
