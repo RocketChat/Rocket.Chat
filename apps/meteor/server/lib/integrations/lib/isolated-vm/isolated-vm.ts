@@ -12,6 +12,8 @@ const DISABLE_INTEGRATION_SCRIPTS = ['yes', 'true', 'ivm'].includes(String(proce
 export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends IntegrationScriptEngine<IsIncoming> {
 	declare protected compiledScripts: Record<IIntegration['_id'], CompiledScript & { isolate: ivm.Isolate }>;
 
+	private pendingScripts = new Map<string, Promise<Partial<IScriptClass>>>();
+
 	protected isDisabled(): boolean {
 		return DISABLE_INTEGRATION_SCRIPTS;
 	}
@@ -55,6 +57,15 @@ export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends Integrat
 			return compiledScript.script;
 		}
 
+		const build = `${integration._id}:${+integration._updatedAt}`;
+		const pendingScript =
+			this.pendingScripts.get(build) ?? this.evaluateIntegrationScript(integration).finally(() => this.pendingScripts.delete(build));
+		this.pendingScripts.set(build, pendingScript);
+
+		return pendingScript;
+	}
+
+	private async evaluateIntegrationScript(integration: IIntegration): Promise<Partial<IScriptClass>> {
 		const script = integration.scriptCompiled;
 		try {
 			this.logger.info({ msg: 'Will evaluate the integration script', integration: pick(integration, 'name', '_id') });
