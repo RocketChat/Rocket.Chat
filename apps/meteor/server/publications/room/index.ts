@@ -1,14 +1,14 @@
 import { ClientSafeError, Room } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom, IRoom, IUser, RoomType } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Rooms } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
+import { Rooms, Users } from '@rocket.chat/models';
 import _ from 'underscore';
 
 import { roomFields } from '../../../lib/publishFields';
 import { canAccessRoomAsync } from '../../lib/authorization';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { settings } from '../../settings';
 
@@ -83,9 +83,9 @@ export const getRoomByTypeAndName = async (user: IUser | null | undefined, type:
 	return roomMap(room);
 };
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async 'rooms/get'(updatedAt) {
-		return roomsGetMethod(Meteor.userId(), updatedAt);
+		return roomsGetMethod(this.userId, updatedAt);
 	},
 
 	async 'getRoomByTypeAndName'(type, name) {
@@ -96,6 +96,6 @@ Meteor.methods<ServerMethods>({
 			});
 		}
 
-		return getRoomByTypeAndName(await Meteor.userAsync(), type, name);
+		return getRoomByTypeAndName(this.userId ? await Users.findOneById(this.userId) : null, type, name);
 	},
 });

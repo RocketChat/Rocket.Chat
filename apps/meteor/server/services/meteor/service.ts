@@ -6,13 +6,11 @@ import type { ILivechatAgent, LoginServiceConfiguration } from '@rocket.chat/cor
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Users } from '@rocket.chat/models';
 import { ListenersModule, invalidatePublicationUserCache } from '@rocket.chat/streamer';
-import { DDP } from 'meteor/ddp';
-import { DDPCommon } from 'meteor/ddp-common';
-import { Meteor } from 'meteor/meteor';
 
 import { configureEmailInboxes } from '../../features/EmailInbox/EmailInbox';
 import { isOutgoingIntegration } from '../../lib/integrations/lib/definition';
 import { triggerHandler } from '../../lib/integrations/lib/triggerHandler';
+import { invokeMethod } from '../../lib/methods/invokeMethod';
 import { metrics } from '../../lib/metrics';
 import notifications from '../../lib/notifications/core/lib/Notifications';
 import { notifyGuestStatusChanged } from '../../lib/omnichannel/guests';
@@ -156,15 +154,8 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		const user = await Users.findOneByIdAndLoginHashedToken(userId, token, {
 			projection: { _id: 1 },
 		});
-		if (!user) {
-			return {
-				result: await Meteor.callAsync(method, ...args),
-			};
-		}
-
-		const invocation = new DDPCommon.MethodInvocation({ connection: null, isSimulation: false, userId });
 		return {
-			result: await DDP._CurrentInvocation.withValue(invocation as any, () => Meteor.callAsync(method, ...args)),
+			result: await invokeMethod({ userId: user ? userId : undefined, connection: null }, method, args),
 		};
 	}
 
