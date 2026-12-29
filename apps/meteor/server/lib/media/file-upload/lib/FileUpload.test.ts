@@ -102,7 +102,10 @@ describe('FileUpload', () => {
 
 	it('expires an undelivered upload when lease release fails after insertion', async () => {
 		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
-		Object.assign(fileStore, { _validateFile: sinon.stub().resolves(), _doInsert: sinon.stub().resolves({ _id: 'guest-upload' }) });
+		Object.assign(fileStore, {
+			_validateFile: sinon.stub().resolves(),
+			_doInsert: sinon.stub().callsArgWith(3, 'guest-upload').resolves({ _id: 'guest-upload' }),
+		});
 		withGuestHistoryWriteLeaseStub.callsFake(async (_token, operation) => {
 			await operation();
 			throw new Error('lease release failed');
@@ -110,6 +113,19 @@ describe('FileUpload', () => {
 
 		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith(
 			'lease release failed',
+		);
+		expect(expireUpload.calledOnceWithExactly('guest-upload')).to.be.true;
+	});
+
+	it('expires a guest upload if insertion fails after creating the record', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		Object.assign(fileStore, {
+			_validateFile: sinon.stub().resolves(),
+			_doInsert: sinon.stub().callsArgWith(3, 'guest-upload').rejects(new Error('metadata update failed')),
+		});
+
+		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith(
+			'metadata update failed',
 		);
 		expect(expireUpload.calledOnceWithExactly('guest-upload')).to.be.true;
 	});

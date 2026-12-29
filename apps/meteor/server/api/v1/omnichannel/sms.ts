@@ -9,7 +9,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { LivechatVisitors, LivechatRooms, LivechatDepartment, Uploads } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, LivechatDepartment, Messages, Uploads } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
 import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
@@ -332,8 +332,24 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 			},
 		};
 
+		const expireUnreferencedUpload = async () => {
+			if (!file) {
+				return;
+			}
+			try {
+				if (!(await Messages.getMessageByFileId(file._id))) {
+					await Uploads.expireById(file._id);
+				}
+			} catch (err) {
+				logger.error({ msg: 'Failed to check or expire SMS upload', err });
+			}
+		};
+
 		try {
-			await sendMessage(messageToSend);
+			const sent = await sendMessage(messageToSend);
+			if (!sent?._id) {
+				await expireUnreferencedUpload();
+			}
 			const msg = SMSService.response();
 			setImmediate(async () => {
 				if (sms.extra) {
@@ -354,6 +370,7 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 
 			return msg;
 		} catch (e: any) {
+			await expireUnreferencedUpload();
 			return SMSService.error(e);
 		}
 	},

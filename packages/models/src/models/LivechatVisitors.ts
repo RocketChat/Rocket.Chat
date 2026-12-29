@@ -1,4 +1,10 @@
-import type { DeepWritable, IVisitorExternalIdentifier, ILivechatVisitor, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
+import type {
+	DeepWritable,
+	IGuestHistoryLease,
+	IVisitorExternalIdentifier,
+	ILivechatVisitor,
+	RocketChatRecordDeleted,
+} from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatVisitorsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
@@ -463,10 +469,10 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		);
 	}
 
-	async acquireGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean> {
+	async acquireGuestHistoryWriteLeaseByToken(token: string, lease: IGuestHistoryLease): Promise<boolean> {
 		const result = await this.updateOne(
 			{ token, 'disabled': { $ne: true }, '__guestHistoryCleanup.active': { $ne: true } },
-			{ $push: { '__guestHistoryCleanup.leases': { id: leaseId, expiresAt } } },
+			{ $push: { '__guestHistoryCleanup.leases': lease } },
 		);
 
 		return result.modifiedCount > 0;
@@ -485,7 +491,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		await this.updateOne({ token }, { $pull: { '__guestHistoryCleanup.leases': { id: leaseId } } });
 	}
 
-	async beginGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date, now: Date): Promise<boolean> {
+	async beginGuestHistoryCleanupById(_id: string, owner: IGuestHistoryLease, now: Date, abandonedOwnerId?: string): Promise<boolean> {
 		const result = await this.updateOne(
 			{
 				_id,
@@ -494,12 +500,15 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 					{ '__guestHistoryCleanup.active': { $ne: true } },
 					{ '__guestHistoryCleanup.owner': { $exists: false } },
 					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now }, '__guestHistoryCleanup.owner.sweeping': { $ne: true } },
+					...(abandonedOwnerId
+						? [{ '__guestHistoryCleanup.owner.id': abandonedOwnerId, '__guestHistoryCleanup.owner.expiresAt': { $lte: now } }]
+						: []),
 				],
 			},
 			{
 				$set: {
 					'__guestHistoryCleanup.active': true,
-					'__guestHistoryCleanup.owner': { id: ownerId, expiresAt },
+					'__guestHistoryCleanup.owner': owner,
 				},
 			},
 		);
@@ -508,7 +517,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 	}
 
 	async startGuestHistorySweepById(_id: string, ownerId: string): Promise<boolean> {
-		// Once destructive work starts, only its completion or explicit release can permit another sweep.
+		// Once destructive work starts, renewal timeout alone cannot permit another sweep.
 		const result = await this.updateOne(
 			{ _id, '__guestHistoryCleanup.owner.id': ownerId, '__guestHistoryCleanup.leases.0': { $exists: false } },
 			{ $set: { '__guestHistoryCleanup.owner.sweeping': true } },
@@ -529,21 +538,12 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { '__guestHistoryCleanup.owner': 1 } });
 	}
 
-	async hasExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<boolean> {
-		return Boolean(await this.findOne({ _id, '__guestHistoryCleanup.leases.expiresAt': { $lte: now } }, { projection: { _id: 1 } }));
-	}
-
-	async hasGuestHistoryWriteLeasesById(_id: string): Promise<boolean> {
-		return Boolean(
-			await this.findOne(
-				{
-					_id,
-					'__guestHistoryCleanup.active': true,
-					'__guestHistoryCleanup.leases.0': { $exists: true },
-				},
-				{ projection: { _id: 1 } },
-			),
+	async releaseAbandonedGuestHistoryWritersById(_id: string, ownerId: string, leaseIds: string[], now: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId },
+			{ $pull: { '__guestHistoryCleanup.leases': { id: { $in: leaseIds }, expiresAt: { $lte: now } } } },
 		);
+		return result.matchedCount > 0;
 	}
 
 	disableById(_id: string, ownerId: string): Promise<UpdateResult> {

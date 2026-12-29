@@ -51,15 +51,40 @@ describe('sendFileLivechatMessage', () => {
 		sendMessageLivechat.reset();
 		getVisitorByToken.resolves({ _id: 'visitor-one', token: 'visitor-token' });
 		findOneOpenByRoomIdAndVisitorToken.resolves({ _id: 'room-one' });
-		sendMessageLivechat.resolves(true);
+		sendMessageLivechat.resolves({ _id: 'saved-message', newRoom: false, showConnecting: false });
 	});
 
 	it('sends the file message and keeps the upload when the room is still open', async () => {
-		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.true;
+		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.have.property(
+			'_id',
+			'saved-message',
+		);
+		expect(getMessageByFileId.notCalled).to.be.true;
 
 		expect(findOneOpenByRoomIdAndVisitorToken.calledOnceWithExactly('room-one', 'visitor-token')).to.be.true;
 		expect(sendMessageLivechat.calledOnce).to.be.true;
 		expect(sendMessageLivechat.firstCall.args[0].message.file._id).to.equal('upload-one');
+		expect(expireUpload.notCalled).to.be.true;
+	});
+
+	it('reports a prevented send and expires the upload when only room flags were returned', async () => {
+		sendMessageLivechat.resolves({ newRoom: false, showConnecting: false });
+		getMessageByFileId.resolves(null);
+
+		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.false;
+		expect(getMessageByFileId.calledOnceWithExactly(file._id)).to.be.true;
+		expect(expireUpload.calledOnceWithExactly(file._id)).to.be.true;
+	});
+
+	it('keeps a saved attachment if the sender omitted the message id', async () => {
+		sendMessageLivechat.resolves({ newRoom: true, showConnecting: false });
+		getMessageByFileId.resolves({ _id: 'saved-message' });
+
+		expect(await sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.deep.equal({
+			_id: 'saved-message',
+			newRoom: true,
+			showConnecting: false,
+		});
 		expect(expireUpload.notCalled).to.be.true;
 	});
 

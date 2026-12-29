@@ -14,7 +14,7 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 		const updateOne = jest.fn().mockResolvedValue({ acknowledged: true, modifiedCount: 0 });
 		const model = makeModel(updateOne);
 
-		expect(await model.acquireGuestHistoryWriteLeaseByToken('visitor-token', 'lease-one', new Date(1000))).toBe(false);
+		expect(await model.acquireGuestHistoryWriteLeaseByToken('visitor-token', { id: 'lease-one', expiresAt: new Date(1000) })).toBe(false);
 		expect(updateOne).toHaveBeenCalledWith(
 			{ 'token': 'visitor-token', 'disabled': { $ne: true }, '__guestHistoryCleanup.active': { $ne: true } },
 			{ $push: { '__guestHistoryCleanup.leases': { id: 'lease-one', expiresAt: new Date(1000) } } },
@@ -27,7 +27,7 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 		const expiresAt = new Date(2000);
 		const now = new Date(1000);
 
-		expect(await model.beginGuestHistoryCleanupById('visitor-one', 'owner-one', expiresAt, now)).toBe(true);
+		expect(await model.beginGuestHistoryCleanupById('visitor-one', { id: 'owner-one', expiresAt }, now)).toBe(true);
 		expect(updateOne).toHaveBeenCalledWith(
 			{
 				_id: 'visitor-one',
@@ -57,18 +57,28 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 		);
 	});
 
-	it('detects expired writers without discarding their leases', async () => {
-		const updateOne = jest.fn();
-		const findOne = jest.fn().mockResolvedValue({ _id: 'visitor-one' });
-		const model = makeModel(updateOne, findOne);
+	it('only releases confirmed abandoned leases that are still expired under the same cleanup owner', async () => {
+		const updateOne = jest.fn().mockResolvedValue({ matchedCount: 1 });
+		const model = makeModel(updateOne);
 		const now = new Date(1000);
 
-		expect(await model.hasExpiredGuestHistoryWriteLeasesById('visitor-one', now)).toBe(true);
-		expect(findOne).toHaveBeenCalledWith(
-			{ '_id': 'visitor-one', '__guestHistoryCleanup.leases.expiresAt': { $lte: now } },
-			{ projection: { _id: 1 } },
+		expect(await model.releaseAbandonedGuestHistoryWritersById('visitor-one', 'owner-one', ['writer-one'], now)).toBe(true);
+		expect(updateOne).toHaveBeenCalledWith(
+			{ '_id': 'visitor-one', '__guestHistoryCleanup.owner.id': 'owner-one' },
+			{ $pull: { '__guestHistoryCleanup.leases': { id: { $in: ['writer-one'] }, expiresAt: { $lte: now } } } },
 		);
-		expect(updateOne).not.toHaveBeenCalled();
+	});
+
+	it('checks the old owner id and expiry again when replacing a dead sweep owner', async () => {
+		const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 0 });
+		const model = makeModel(updateOne);
+		const now = new Date(1000);
+		const owner = { id: 'new-owner', expiresAt: new Date(2000) };
+		expect(await model.beginGuestHistoryCleanupById('visitor-one', owner, now, 'old-owner')).toBe(false);
+		expect(updateOne.mock.calls[0][0].$or).toContainEqual({
+			'__guestHistoryCleanup.owner.id': 'old-owner',
+			'__guestHistoryCleanup.owner.expiresAt': { $lte: now },
+		});
 	});
 
 	it('only lets the current cleanup owner disable a visitor with no remaining writers', async () => {

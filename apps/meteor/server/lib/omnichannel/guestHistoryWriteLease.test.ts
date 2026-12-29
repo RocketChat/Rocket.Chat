@@ -11,9 +11,12 @@ const beginCleanup = sinon.stub();
 const startSweep = sinon.stub();
 const renewCleanup = sinon.stub();
 const releaseCleanupOwner = sinon.stub();
-const hasExpiredLeases = sinon.stub();
+const releaseAbandonedWriters = sinon.stub();
+const hasWorkerExited = sinon.stub();
+const localWorker = { scope: 'local', pid: 1 };
+const expired = { id: 'previous-lease', expiresAt: new Date(0), worker: { scope: 'local', pid: 2 } };
+const writing = { __guestHistoryCleanup: { leases: [{ id: 'active', expiresAt: new Date(Date.now() + 60_000) }] } };
 const findVisitor = sinon.stub();
-const hasWriteLeases = sinon.stub();
 const finishCleanup = sinon.stub();
 
 let leases: typeof import('./guestHistoryWriteLease');
@@ -21,6 +24,7 @@ let leases: typeof import('./guestHistoryWriteLease');
 describe('guest history write leases', () => {
 	before(async () => {
 		mock.module('@rocket.chat/random', { exports: { Random: { id: sinon.stub().returns('lease-one') } } });
+		mock.module('./guestHistoryWorker', { exports: { localWorker, hasWorkerExited } });
 		leases = await import('./guestHistoryWriteLease');
 		mockModel('LivechatVisitors', {
 			acquireGuestHistoryWriteLeaseByToken: acquireWriteLease,
@@ -30,9 +34,8 @@ describe('guest history write leases', () => {
 			startGuestHistorySweepById: startSweep,
 			renewGuestHistoryCleanupById: renewCleanup,
 			releaseGuestHistoryCleanupOwnerById: releaseCleanupOwner,
-			hasExpiredGuestHistoryWriteLeasesById: hasExpiredLeases,
+			releaseAbandonedGuestHistoryWritersById: releaseAbandonedWriters,
 			findOneById: findVisitor,
-			hasGuestHistoryWriteLeasesById: hasWriteLeases,
 			disableById: finishCleanup,
 		});
 	});
@@ -54,11 +57,12 @@ describe('guest history write leases', () => {
 		renewCleanup.resolves(true);
 		releaseCleanupOwner.reset();
 		releaseCleanupOwner.resolves();
-		hasExpiredLeases.reset();
-		hasExpiredLeases.resolves(false);
+		releaseAbandonedWriters.reset();
+		releaseAbandonedWriters.resolves(true);
+		hasWorkerExited.reset();
+		hasWorkerExited.returns(false);
 		findVisitor.reset();
-		hasWriteLeases.reset();
-		hasWriteLeases.resolves(false);
+		findVisitor.resolves({});
 		finishCleanup.reset();
 		finishCleanup.resolves({ matchedCount: 1 });
 	});
@@ -78,6 +82,7 @@ describe('guest history write leases', () => {
 		await new Promise<void>((resolve) => setImmediate(resolve));
 
 		expect(acquireWriteLease.calledOnce).to.be.true;
+		expect(acquireWriteLease.firstCall.args[1].worker).to.equal(localWorker);
 		expect(releaseWriteLease.notCalled).to.be.true;
 		expect(settled).to.be.false;
 
@@ -98,13 +103,13 @@ describe('guest history write leases', () => {
 	});
 
 	it('waits for accepted writes to finish before cleanup proceeds', async () => {
-		hasWriteLeases.onFirstCall().resolves(true);
-		hasWriteLeases.onSecondCall().resolves(false);
+		findVisitor.onFirstCall().resolves(writing);
 
 		await leases.withGuestHistoryCleanupLease('visitor-one', async () => undefined);
 
 		expect(beginCleanup.calledOnce).to.be.true;
-		expect(hasExpiredLeases.calledOnce).to.be.true;
+		expect(findVisitor.calledTwice).to.be.true;
+		expect(hasWorkerExited.notCalled).to.be.true;
 		expect(finishCleanup.calledOnceWithExactly('visitor-one', 'lease-one')).to.be.true;
 	});
 
@@ -131,8 +136,7 @@ describe('guest history write leases', () => {
 	});
 
 	it('does not sweep history when a writer has expired but has not released its lease', async () => {
-		hasWriteLeases.resolves(true);
-		hasExpiredLeases.resolves(true);
+		findVisitor.resolves({ __guestHistoryCleanup: { leases: [expired] } });
 		const sweep = sinon.stub().resolves();
 		const cleanup = () => leases.withGuestHistoryCleanupLease('visitor-one', sweep);
 
@@ -141,10 +145,41 @@ describe('guest history write leases', () => {
 		expect(finishCleanup.notCalled).to.be.true;
 		expect(releaseCleanupOwner.calledOnce).to.be.true;
 
-		hasWriteLeases.resolves(false);
+		expect(releaseAbandonedWriters.notCalled).to.be.true;
+		findVisitor.resolves({});
 		await cleanup();
 		expect(sweep.calledOnce).to.be.true;
 		expect(finishCleanup.calledOnce).to.be.true;
+	});
+
+	it('reclaims an expired writer after confirming its process exited and checks the remaining writers again', async () => {
+		findVisitor.onFirstCall().resolves({ __guestHistoryCleanup: { leases: [expired] } });
+		hasWorkerExited.withArgs(expired.worker).returns(true);
+		const sweep = sinon.stub().resolves();
+		await leases.withGuestHistoryCleanupLease('visitor-one', sweep);
+
+		expect(releaseAbandonedWriters.calledOnceWithExactly('visitor-one', 'lease-one', ['previous-lease'], sinon.match.date)).to.be.true;
+		expect(findVisitor.calledTwice).to.be.true;
+		expect(sweep.calledOnce).to.be.true;
+	});
+
+	it('does not replace an expired sweep while the old worker may resume', async () => {
+		beginCleanup.resolves(false);
+		findVisitor.resolves({ __guestHistoryCleanup: { owner: { ...expired, sweeping: true } } });
+		const sweep = sinon.stub().resolves();
+		await expect(leases.withGuestHistoryCleanupLease('visitor-one', sweep)).to.be.rejectedWith('error-guest-history-cleanup-in-progress');
+		expect(beginCleanup.calledOnce).to.be.true;
+		expect(sweep.notCalled).to.be.true;
+	});
+
+	it('takes over only the expired sweep whose worker has exited', async () => {
+		beginCleanup.onFirstCall().resolves(false);
+		findVisitor.onFirstCall().resolves({ __guestHistoryCleanup: { owner: { ...expired, sweeping: true } } });
+		hasWorkerExited.withArgs(expired.worker).returns(true);
+		const sweep = sinon.stub().resolves();
+		await leases.withGuestHistoryCleanupLease('visitor-one', sweep);
+		expect(beginCleanup.secondCall.args[3]).to.equal(expired.id);
+		expect(sweep.calledOnce).to.be.true;
 	});
 
 	it('does not start deleting records if another owner took over while waiting for writers', async () => {
@@ -197,7 +232,7 @@ describe('guest history write leases', () => {
 		releaseWriteLease.callsFake(async () => {
 			activeWrites--;
 		});
-		hasWriteLeases.callsFake(async () => activeWrites > 0);
+		findVisitor.callsFake(async () => (activeWrites > 0 ? writing : {}));
 		let finishUpload!: () => void;
 		const uploadGate = new Promise<void>((resolve) => {
 			finishUpload = resolve;

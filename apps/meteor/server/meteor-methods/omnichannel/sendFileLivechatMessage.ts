@@ -40,8 +40,7 @@ export const sendFileLivechatMessage = async ({
 	file,
 	msgData = {},
 }: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
-	let sendAttempted = false;
-	let sent = false;
+	let expireUpload = true;
 	try {
 		return await withGuestHistoryWriteLease(visitorToken, async () => {
 			const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
@@ -111,14 +110,24 @@ export const sendFileLivechatMessage = async ({
 				msgData,
 			);
 
-			sendAttempted = true;
-			const result = await sendMessageLivechat({ message: msg, guestHistoryWriteLeaseHeld: true });
-			sent = true;
-			return result;
+			// Once the send starts, keep the upload unless we can confirm no message owns it.
+			expireUpload = false;
+			const result = await sendMessageLivechat({ message: msg, guestHistoryWriteLeaseHeld: true }).catch(async (error: unknown) => {
+				// A post-save hook can reject after insertion.
+				expireUpload = !(await Messages.getMessageByFileId(file._id));
+				throw error;
+			});
+			if (result._id) {
+				return result;
+			}
+
+			// A pre-send hook can prevent insertion while the wrapper still returns room flags.
+			const saved = await Messages.getMessageByFileId(file._id);
+			expireUpload = !saved;
+			return saved ? { ...result, _id: saved._id } : false;
 		});
 	} finally {
-		// A post-save hook can throw after the message has already been inserted.
-		if (!sent && (!sendAttempted || !(await Messages.getMessageByFileId(file._id)))) {
+		if (expireUpload) {
 			await Uploads.expireById(file._id);
 		}
 	}

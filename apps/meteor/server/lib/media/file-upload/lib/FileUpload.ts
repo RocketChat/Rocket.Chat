@@ -934,8 +934,10 @@ export class FileUploadClass {
 		fileData: Omit<OptionalId<IUpload>, '_updatedAt'>,
 		content: stream.Readable | Buffer | string,
 		options?: { session?: ClientSession },
+		onCreated?: (id: string) => void,
 	): Promise<IUpload> {
 		const fileId = await this.store.create(fileData, { session: options?.session });
+		onCreated?.(fileId);
 		const tmpFile = UploadFS.getTempFilePath(fileId);
 
 		if (typeof content === 'string') {
@@ -988,25 +990,26 @@ export class FileUploadClass {
 		streamOrBuffer: stream.Readable | Buffer | string,
 		options?: { session?: ClientSession },
 	): Promise<IUpload> {
-		const insert = async () => {
+		const insert = async (onCreated?: (id: string) => void) => {
 			streamOrBuffer = await this._validateFile(fileData, streamOrBuffer);
-			return this._doInsert(fileData, streamOrBuffer, options);
+			return this._doInsert(fileData, streamOrBuffer, options, onCreated);
 		};
 
 		if (!fileData.visitorToken) {
 			return insert();
 		}
 
-		let uploadedFile: IUpload | undefined;
+		let uploadId: string | undefined;
 		try {
-			return await withGuestHistoryWriteLease(fileData.visitorToken, async () => {
-				uploadedFile = await insert();
-				return uploadedFile;
-			});
+			return await withGuestHistoryWriteLease(fileData.visitorToken, () =>
+				insert((id) => {
+					uploadId = id;
+				}),
+			);
 		} catch (error) {
-			// Lease finalization can fail after storage succeeds, before the caller gets the upload.
-			if (uploadedFile) {
-				await Uploads.expireById(uploadedFile._id).catch((err) => SystemLogger.error({ err }));
+			// Storage may have created a record before metadata updates or lease finalization failed.
+			if (uploadId) {
+				await Uploads.expireById(uploadId).catch((err) => SystemLogger.error({ err }));
 			}
 			throw error;
 		}

@@ -10,7 +10,7 @@ const modelsMock = {
 		beginGuestHistoryCleanupById: sinon.stub().resolves(true),
 		startGuestHistorySweepById: sinon.stub().resolves(true),
 		releaseGuestHistoryCleanupOwnerById: sinon.stub().resolves(),
-		hasGuestHistoryWriteLeasesById: sinon.stub(),
+		findOneById: sinon.stub(),
 		disableById: sinon.stub(),
 	},
 	LivechatInquiry: { findByVisitorIds: sinon.stub(), removeByIds: sinon.stub() },
@@ -68,8 +68,8 @@ describe('removeGuest', () => {
 	let remainingUploads: { _id: string }[];
 
 	beforeEach(() => {
-		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.reset();
-		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.resolves(false);
+		modelsMock.LivechatVisitors.findOneById.reset();
+		modelsMock.LivechatVisitors.findOneById.resolves({});
 		rooms = [];
 		inquiries = [];
 		subscriptions = [];
@@ -178,12 +178,12 @@ describe('removeGuest', () => {
 
 	it('waits for accepted writes before looking up rooms', async () => {
 		const { promise, resolve } = Promise.withResolvers<void>();
-		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.returns(promise);
+		modelsMock.LivechatVisitors.findOneById.returns(promise);
 
 		const cleanup = removeGuest({ _id: 'visitor-id' });
 		try {
 			await new Promise<void>((done) => setImmediate(done));
-			expect(modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.calledOnceWithExactly('visitor-id')).to.be.true;
+			expect(modelsMock.LivechatVisitors.findOneById.calledOnceWith('visitor-id')).to.be.true;
 			expect(modelsMock.LivechatRooms.findByVisitorId.notCalled).to.be.true;
 		} finally {
 			resolve();

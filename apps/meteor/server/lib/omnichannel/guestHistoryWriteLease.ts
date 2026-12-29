@@ -2,13 +2,19 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import { LivechatVisitors } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
+import { hasWorkerExited, localWorker } from './guestHistoryWorker';
+
 const LEASE_TTL_MS = 5 * 60 * 1000;
 const LEASE_HEARTBEAT_MS = 60 * 1000;
 const CLEANUP_POLL_MS = 100;
 
 export async function withGuestHistoryWriteLease<T>(visitorToken: string, operation: () => Promise<T>): Promise<T> {
 	const leaseId = Random.id();
-	const acquired = await LivechatVisitors.acquireGuestHistoryWriteLeaseByToken(visitorToken, leaseId, new Date(Date.now() + LEASE_TTL_MS));
+	const acquired = await LivechatVisitors.acquireGuestHistoryWriteLeaseByToken(visitorToken, {
+		id: leaseId,
+		expiresAt: new Date(Date.now() + LEASE_TTL_MS),
+		worker: localWorker,
+	});
 
 	if (!acquired) {
 		throw new ClientSafeError('invalid-token');
@@ -23,20 +29,29 @@ export async function withGuestHistoryWriteLease<T>(visitorToken: string, operat
 
 export async function withGuestHistoryCleanupLease(_id: string, operation: () => Promise<void>): Promise<void> {
 	const ownerId = Random.id();
-	const acquired = await LivechatVisitors.beginGuestHistoryCleanupById(_id, ownerId, new Date(Date.now() + LEASE_TTL_MS), new Date());
-
-	if (!acquired) {
+	const now = new Date();
+	const owner = { id: ownerId, expiresAt: new Date(now.getTime() + LEASE_TTL_MS), worker: localWorker };
+	if (!(await LivechatVisitors.beginGuestHistoryCleanupById(_id, owner, now))) {
+		const visitor = await LivechatVisitors.findOneById(_id, { projection: { disabled: 1, __guestHistoryCleanup: 1 } });
 		// A contact deletion may retry channels that a previous attempt already removed.
-		if ((await LivechatVisitors.findOneById(_id, { projection: { disabled: 1 } }))?.disabled) {
+		if (visitor?.disabled) {
 			return;
 		}
-		throw new ClientSafeError('error-guest-history-cleanup-in-progress');
+		const previous = visitor?.__guestHistoryCleanup?.owner;
+		if (
+			!previous?.sweeping ||
+			previous.expiresAt > now ||
+			!hasWorkerExited(previous.worker) ||
+			!(await LivechatVisitors.beginGuestHistoryCleanupById(_id, owner, now, previous.id))
+		) {
+			throw new ClientSafeError('error-guest-history-cleanup-in-progress');
+		}
 	}
 
 	return withHeartbeat(
 		() => LivechatVisitors.renewGuestHistoryCleanupById(_id, ownerId, new Date(Date.now() + LEASE_TTL_MS)),
 		async () => {
-			await waitForGuestHistoryWritesToFinish(_id);
+			await waitForGuestHistoryWritesToFinish(_id, ownerId);
 			if (!(await LivechatVisitors.startGuestHistorySweepById(_id, ownerId))) {
 				throw new Error('Guest history lease was lost');
 			}
@@ -62,11 +77,30 @@ export async function withGuestHistoryCleanupLease(_id: string, operation: () =>
 	);
 }
 
-async function waitForGuestHistoryWritesToFinish(_id: string): Promise<void> {
-	while (await LivechatVisitors.hasGuestHistoryWriteLeasesById(_id)) {
-		// A stalled writer can still resume. Only its explicit release proves it has stopped.
-		if (await LivechatVisitors.hasExpiredGuestHistoryWriteLeasesById(_id, new Date())) {
-			throw new ClientSafeError('error-guest-history-cleanup-in-progress');
+async function waitForGuestHistoryWritesToFinish(_id: string, ownerId: string): Promise<void> {
+	while (true) {
+		const visitor = await LivechatVisitors.findOneById(_id, { projection: { __guestHistoryCleanup: 1 } });
+		const writers = visitor?.__guestHistoryCleanup?.leases;
+		if (!writers?.length) {
+			return;
+		}
+		const now = new Date();
+		const expired = writers.filter(({ expiresAt }) => expiresAt <= now);
+		if (expired.length) {
+			if (!expired.every(({ worker }) => hasWorkerExited(worker))) {
+				throw new ClientSafeError('error-guest-history-cleanup-in-progress');
+			}
+			if (
+				!(await LivechatVisitors.releaseAbandonedGuestHistoryWritersById(
+					_id,
+					ownerId,
+					expired.map(({ id }) => id),
+					now,
+				))
+			) {
+				throw new Error('Guest history lease was lost');
+			}
+			continue;
 		}
 		await new Promise<void>((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
 	}
