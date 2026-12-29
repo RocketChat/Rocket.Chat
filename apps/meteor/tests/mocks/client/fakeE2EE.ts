@@ -1,11 +1,20 @@
-import type { E2EEContextValue } from '@rocket.chat/ui-contexts';
+import type { E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
+import type { E2EEContextValue, E2EERoom } from '@rocket.chat/ui-contexts';
 import { E2EEContext } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
 
+export const fakeE2EEStore = <T>(state: T) => ({ get: () => state, subscribe: () => () => undefined });
+
+export const fakeE2EERoom = (state: E2ERoomState): E2EERoom => ({
+	state: fakeE2EEStore<E2ERoomState | undefined>(state),
+	resetKey: async () => undefined,
+	decryptContent: async () => ({}),
+});
+
 export const withE2EE = (overrides: Partial<E2EEContextValue>) => {
 	const value: E2EEContextValue = {
-		state: { get: () => 'READY', subscribe: () => () => undefined },
+		state: fakeE2EEStore('READY'),
 		getRoom: async () => null,
 		decryptMessage: async (message) => message,
 		decryptFile: async (file) => file,
