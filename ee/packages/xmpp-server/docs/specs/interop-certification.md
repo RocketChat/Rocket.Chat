@@ -132,8 +132,10 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   it MUST exit with a non-zero status before building anything. It MUST do the same when
   the working tree has an untracked file that is not ignored, since the images are built
   from the working tree and the commit a file records would not have it (Q14). It MUST do
-  the same when `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
-  outlives a squash merge (Q2).
+  the same when `HEAD` is neither reachable from `origin/develop` nor the commit a tag
+  points at, so the commit a file records outlives a squash merge (Q2). It reads
+  `origin/develop` as the repository last fetched it and does not fetch, and any tag
+  counts, whatever its name (Q16).
 - **R15** A run against servers the suite did not set up (R8) MUST NOT produce a results
   file. CI MUST NOT write or update one.
 - **R16** [compliance.md](../compliance.md) MUST have an Interop section that links each
@@ -221,6 +223,10 @@ Decided in the plan.
 - Skipping a defect's test against one peer only. A defect stays one `it.skip` test, as
   [README.md](../README.md#the-loop) describes it, so a requirement that fails against one
   peer shows as `skipped` in both results files and is not run by CI until it is fixed.
+- Skipping any other test against one peer only. No test looks at which peer it runs
+  against to skip itself, so one that a peer cannot satisfy, with no defect of Rocket.Chat
+  involved, shows as `failed` in that peer's results file until the test or Rocket.Chat
+  changes (Q15).
 - Capacity and load figures: [scale-and-availability](../intents/scale-and-availability.md).
 
 ## Known defects
@@ -235,7 +241,7 @@ None; not implemented.
   after the spec is implemented, see Out of scope and R16.
 - **Q2** ~~Which commits may a results file record? R14 only asks for a clean working tree,
   so a run on a pull request's branch records a commit that a squash merge removes.~~ A
-  commit of `develop` or a release tag: see R14.
+  commit of `develop` or a tagged commit: see R14 and Q16.
 - **Q3** ~~Which version is the Prosody peer pinned to, when `prosodyim/prosody` publishes
   one tag per branch and none per release?~~ None: each peer is the latest stable version
   and the results file records the exact one, see R7 and R13. ~~What is R6's "default
@@ -280,6 +286,12 @@ None; not implemented.
   person interrupting it?~~ Nothing, for any peer, and the status is non-zero: see R14.
 - **Q14** ~~For R14: does an untracked file that is not ignored stop the command, as an
   uncommitted change to a tracked file does?~~ Yes: see R14.
+- **Q15** ~~May an end-to-end test skip itself against one peer when that peer cannot
+  produce what the test needs and no defect of Rocket.Chat is involved, such as a feature
+  Prosody does not have?~~ No, the test fails against that peer: see Out of scope.
+- **Q16** ~~For R14: which ref says that `HEAD` is "a commit of `develop`", and what counts
+  as a release tag?~~ Any commit reachable from `origin/develop` as last fetched, or the
+  commit any tag points at: see R14.
 
 ## References
 
