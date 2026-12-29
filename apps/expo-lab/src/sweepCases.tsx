@@ -26,6 +26,7 @@ const options = [
 export const cases: Record<string, SweepCase> = {
 	ButtonGroup: { children: <Button>One</Button> },
 	Field: { children: <FieldLabel>Label</FieldLabel> },
+	FuselageProvider: { children: <Button>Inside</Button> },
 	ItemContent: { children: <ItemTitle>Title</ItemTitle> },
 	Table: {
 		children: (

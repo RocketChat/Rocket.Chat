@@ -1,3 +1,3 @@
-// What a React Native app imports: the web entry without its stylesheet, plus the Tamagui config the app registers
+// What a React Native app imports: the web entry without its stylesheet, plus the provider that sets the theme
 export * from './exports';
-export { tamaguiConfig } from './tamagui.config';
+export { FuselageProvider, type FuselageProviderProps } from './FuselageProvider';

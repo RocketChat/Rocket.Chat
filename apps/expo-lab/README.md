@@ -36,7 +36,7 @@ The lab imports `@rocket.chat/fuselage` as any React Native app does: Metro foll
 - `*.css` and `*.scss` imports resolve to an empty module (`stubs/empty.js`): gazzodown's sources still import stylesheets.
 - `react`, `react-dom`, `react-native` and `scheduler` always resolve from the lab, so the monorepo's hoisted React and Expo's pinned React never both load.
 - `@tamagui/core` and `@tamagui/web`, subpaths included, and `expo`, `expo-audio` and `expo-video` also always resolve from the lab, so each loads once: Fuselage's build imports them from the repository root, where the monorepo hoists other copies.
-- `src/FuselageHost.tsx` passes Fuselage's exported `tamaguiConfig` to its `TamaguiProvider`, and imports the icon font from `packages/icons/dist/font/rocketchat.ttf`, so `@rocket.chat/icons` must be built.
+- `src/FuselageHost.tsx` wraps every screen in Fuselage's `FuselageProvider`, in the system's light or dark theme, and imports the icon font from `packages/icons/dist/font/rocketchat.ttf`, so `@rocket.chat/icons` must be built.
 
 `src/pressProps.d.ts` adds `onPress` to React's `HTMLAttributes` for this app only. Components that are still web-only type their props from the DOM and would otherwise reject the native press handler the gallery passes; once a component declares `onPress` itself the augmentation is harmless.
 

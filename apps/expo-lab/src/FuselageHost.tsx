@@ -1,5 +1,4 @@
-import { tamaguiConfig } from '@rocket.chat/fuselage';
-import { TamaguiProvider } from '@tamagui/core';
+import { FuselageProvider } from '@rocket.chat/fuselage';
 import { useFonts } from 'expo-font';
 import type { ReactNode } from 'react';
 import { LogBox, Pressable, Text, View, useColorScheme } from 'react-native';
@@ -15,12 +14,11 @@ export function FuselageHost({ title, onBack, children }: Props) {
 	const [fontsReady] = useFonts({ RocketChat: iconFont });
 	const scheme = useColorScheme();
 	const theme = useTheme();
-	const tamaguiTheme = scheme === 'dark' ? 'dark' : 'light';
 
 	if (!fontsReady) return null;
 
 	return (
-		<TamaguiProvider config={tamaguiConfig} defaultTheme={tamaguiTheme}>
+		<FuselageProvider theme={scheme === 'dark' ? 'dark' : 'light'}>
 			<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16 }}>
 				{onBack ? (
 					<Pressable onPress={onBack} testID='back'>
@@ -31,6 +29,6 @@ export function FuselageHost({ title, onBack, children }: Props) {
 				)}
 				{children}
 			</View>
-		</TamaguiProvider>
+		</FuselageProvider>
 	);
 }
