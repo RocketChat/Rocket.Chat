@@ -131,6 +131,10 @@ jobs:
         if: matrix.check == 'lint'
         run: yarn workspace @rocket.chat/fuselage verify:selectors:check
 
+      - name: Fuselage frame values
+        if: matrix.check == 'lint'
+        run: yarn workspace @rocket.chat/fuselage generate:frame-values --check
+
       - name: i18n check
         if: matrix.check == 'lint'
         run: yarn workspace @rocket.chat/i18n run check
