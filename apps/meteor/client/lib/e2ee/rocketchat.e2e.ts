@@ -1204,7 +1204,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 	}),
 	// The index leaves quotes out, so the crawler follows no quoted message links.
 	decryptMessage: (message) => e2e.decryptMessage(message, { quoteDepth: 0, depthChecked: true }),
-	hasRoomKey: async (rid) => !!(await e2e.getInstanceByRoomId(rid))?.hasSessionKey(),
+	hasRoomKey: async (rid) => !!(await e2e.getInstanceByRoomId(rid))?.hasAllRoomKeys(),
 	getRooms: () => {
 		const chosen = getChosenRids();
 		return toSearchIndexRooms(Subscriptions.state.records.values(), chosen).filter(({ rid }) => chosen.has(rid));

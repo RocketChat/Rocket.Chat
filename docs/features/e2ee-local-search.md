@@ -79,7 +79,8 @@ changes them in the desktop app's settings window, not in the web client. The se
 - `enabled`: the opt-in. The local search is off until the user turns it on. Each device decides for itself.
 - `rooms`: the rooms to index. The device indexes only the encrypted rooms that the user chose. The search of another
   encrypted room asks the user to index it (`indexRoom`), or opens the desktop settings (`openSettings`).
-- `backfillMonths`: how many months of history to index. 0 indexes only new messages.
+- `backfillMonths`: how many months of history to index. Less than 1 counts as 1, because the first history page of a
+  room must be able to rebuild the rows that it removes (see the deletes below).
 - `maxMessagesPerRoom`: a limit of messages for each room. 0 sets no limit. It counts the encrypted messages that the
   backfill indexed or keeps until their room key arrives. A message that cannot be decrypted at all, a system message and
   a deleted message do not count. The count is saved with the backfill cursor, so it holds after a restart. A message
@@ -183,7 +184,8 @@ from `chat.syncMessages`, page by page, like the Seshat crawler. It has two kind
   inside the depth limit.
 
 A chosen room whose encryption was turned off keeps its index rows, and the search still finds them. That room gets
-its catch-up only, so a message deleted in it leaves the index. It gets no backfill, and its new messages are plain text,
+its catch-up only, so a message deleted in it leaves the index. It gets no backfill. When it has no first page
+yet, its catch-up starts 30 days back, at the oldest delete that the server still has. Its new messages are plain text,
 which the index does not take.
 
 The crawler saves the room state only after the page is decrypted and the writer flushed it. An interrupted page is
@@ -202,8 +204,8 @@ The scheduler needs the status and the rate-limit headers to back off or to remo
 key. The page is read again after the key arrives, also after a restart. At last, only the waiting rooms stay. The crawler then
 indexes their pages as they are, because the key may never come: a key of the room's history can be lost. The messages that
 do not decrypt stay pending in memory, up to a limit, and the crawler tries them again when the room key arrives. When
-the room has its current key and a message still fails, that message needs an old key that does not come back. The
-crawler then saves the progress, so the next login does not read that history again. A page where only some messages
+the room has its current key and its old keys, and a message still fails, that message needs a key that the user does not
+have. The crawler then saves the progress, so the next login does not read that history again. A page where only some messages
 decrypt does not wait for the key. But while the room has no key, the crawler does not save the progress past that page,
 so a restart reads it again.
 
@@ -235,8 +237,8 @@ The next full pause repays them, so the average pace stays the same.
 - A network failure, or a 400 whose body does not arrive in time, gets a few retries.
 - 403, or 400 with `error-not-allowed`, means the user can no longer read the room. The scheduler removes the room from
   the index.
-- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back or the
-  scheduler starts again.
+- Any other error, or a network failure that goes on, skips the room until the connection to the server comes back, the
+  scheduler starts again, or the index fails to remove a message of the room that was deleted live.
 
 When no work is left, the scheduler waits and then reads the room list again. Thus it catches up the rooms with new
 activity and starts the rooms that the user joined, or joined again.
@@ -271,17 +273,18 @@ in another tab. A sync after a reload also reports the rooms that the user left 
 **Out-of-date index.** The server keeps deletion records for 30 days. A catch-up older than that cannot see every
 delete. The runtime saves the time of the last full catch-up of every room. If that time is older than 25 days, or
 unknown for an index with rows, the runtime empties every room before the backfill starts. Thus a message deleted in
-between does not stay searchable. A skipped room was not caught up, so its time is not saved. A time in the future came
-from a clock that was ahead, so the real age is unknown and the index is emptied. The local search is off
-from the time that the index is known to be out of date until its rooms are empty, and the search panel says that
-the index is being updated. If a room could not be emptied, the next
-reconnect or open tries again.
+between does not stay searchable. A skipped room was not caught up, so it keeps its own older time. If the room is
+caught up only when that time is older than 25 days, it keeps the time, and the next reconnect or open empties the room.
+A time in the future came from a clock that was ahead, so the real age is unknown and the index is emptied. The local
+search is off from the reconnect or open that finds the index out of date until its rooms are empty, and the search
+panel says that the index is being updated. If a room could not be emptied, the next reconnect or open tries again.
 
 While the client is connected and caught up, the runtime also moves this time forward, because the delete streams remove
 deleted messages live. It stops when a chosen room gets no delete stream (more than 50 rooms), and starts again only
 after the next catch-up of every room: a stream that comes back does not send the deletes that the room missed. When the
-index fails to remove a message that was deleted live, the room is caught up again first, and that catch-up reads the
-delete again.
+index fails to remove a message that was deleted live, or the document of a message whose files were pruned, the room is
+caught up again first, also when an error skipped it. That catch-up reads the delete, or the message without its files,
+again.
 
 **Lost rows.** A `lost` event starts a new crawler and scheduler. They read the room states again and catch up every
 room. The room of the last request starts over, because its page can have saved its position after the loss.
@@ -305,8 +308,12 @@ A delete reaches the index by one of these paths:
   arrives as an update. The decrypt and the crawler remove its document.
 - An edit that leaves a message with no text removes the document of its old text.
 - A catch-up reads the deletes of the room since its `lastUpdate`.
+- The first backfill page of a room sets its `lastUpdate`, so no catch-up reads an older delete. That page first removes the
+  rows that are in the index already (indexed live before it, or left when the desktop app lost the room states), and the
+  backfill indexes them again if they still exist.
 - A removed subscription removes every row of the room. The subscription store publishes the removals of a sync on
-  `subscriptionRemovals`, for the same reason as above.
+  `subscriptionRemovals`, for the same reason as above. A removal that failed is tried again, also after a restart of the
+  scheduler. A room that is chosen again meanwhile is indexed only after its old rows are gone.
 
 ## The query
 

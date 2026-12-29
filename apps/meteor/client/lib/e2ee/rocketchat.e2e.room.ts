@@ -17,6 +17,7 @@ import EJSON from 'ejson';
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
 import { t } from '../../../lib/i18n';
 import { Messages, Rooms, Subscriptions } from '../../stores';
+import { isDecryptFailed } from '../e2eeSearch/toSearchDoc';
 import { roomCoordinator } from '../rooms/roomCoordinator';
 import { sdk } from '../SDKClient';
 import { Binary } from './binary';
@@ -124,6 +125,9 @@ export class E2ERoom extends Emitter {
 	/** Counts the resets by other members, so a load of old room keys that started before one does not write its keys. */
 	private roomKeyResets = 0;
 
+	/** True once the load of the old room keys of the current room key ended. */
+	private hasOldRoomKeys = false;
+
 	constructor(userId: string, room: IRoom) {
 		super();
 
@@ -136,7 +140,7 @@ export class E2ERoom extends Emitter {
 		this.on('READY', () => {
 			this.oldRoomKeysLoaded ??= this.decryptOldRoomKeys();
 		});
-		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
+		this.on('READY', () => this.decryptPendingMessagesOnceKeyed());
 		this.once('READY', () => this.decryptSubscription());
 		this.on('STATE_CHANGED', () => this.handshake());
 
@@ -150,6 +154,11 @@ export class E2ERoom extends Emitter {
 
 	hasSessionKey() {
 		return !!this.groupSessionKey;
+	}
+
+	/** Whether the current and the old room keys are in memory: a message that still fails then needs a key that this user does not have. */
+	hasAllRoomKeys() {
+		return this.hasSessionKey() && this.hasOldRoomKeys;
 	}
 
 	getState() {
@@ -288,6 +297,7 @@ export class E2ERoom extends Emitter {
 
 		if (!sub?.oldRoomKeys || sub?.oldRoomKeys.length === 0) {
 			span.info('Nothing to do');
+			this.hasOldRoomKeys = true;
 			return;
 		}
 
@@ -311,6 +321,7 @@ export class E2ERoom extends Emitter {
 
 		if (resets !== this.roomKeyResets) return;
 		this.oldKeys = keys;
+		this.hasOldRoomKeys = true;
 	}
 
 	async exportOldRoomKeys(oldKeys: ISubscription['oldRoomKeys']) {
@@ -344,20 +355,40 @@ export class E2ERoom extends Emitter {
 		return keys;
 	}
 
-	/** Decrypts the pending messages with the old room keys loaded. A reset during the load takes the keys away: they wait for the next ones. */
+	/** Decrypts the pending messages with the old room keys loaded. After a reset during the load, the next `READY` does it. */
 	private async decryptPendingMessagesOnceKeyed(): Promise<void> {
 		const resets = this.roomKeyResets;
 		await this.oldRoomKeysLoaded;
-		if (resets === this.roomKeyResets) return this.decryptPendingMessages();
-		if (this.isReady()) return this.decryptPendingMessagesOnceKeyed();
-		this.once('READY', () => this.decryptPendingMessagesOnceKeyed());
+		if (resets === this.roomKeyResets) await this.decryptPendingMessages();
 	}
 
+	/**
+	 * A message that fails because a room key reset took the keys away stays pending: marked as failed, it would never be
+	 * decrypted. A message that changed meanwhile is decrypted again with its change.
+	 */
 	async decryptPendingMessages() {
-		await Messages.state.updateAsync(
-			(record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending',
-			(record) => this.decryptMessage(record as IE2EEMessage),
-		);
+		const resets = this.roomKeyResets;
+		const tried = new Set<IMessage>();
+		const untriedPending = () =>
+			Messages.state.filter((record) => record.rid === this.roomId && record.t === 'e2e' && record.e2e === 'pending' && !tried.has(record));
+
+		let keysTaken = false;
+		for (let records = untriedPending(); records.length && !keysTaken; records = untriedPending()) {
+			const results: { record: IMessage; decrypted: IMessage }[] = [];
+			for (const record of records) {
+				tried.add(record);
+				try {
+					const decrypted = await this.decryptMessage(record);
+					keysTaken = resets !== this.roomKeyResets && isDecryptFailed(decrypted);
+					if (keysTaken) break;
+					results.push({ record, decrypted });
+				} catch (error) {
+					log.span('decryptPendingMessages').set('mid', record._id).error('Cannot decrypt a malformed message', error);
+				}
+			}
+			const unchanged = results.filter(({ record }) => Messages.state.get(record._id) === record);
+			if (unchanged.length) Messages.state.storeMany(unchanged.map(({ decrypted }) => decrypted));
+		}
 	}
 
 	// Initiates E2E Encryption
@@ -562,6 +593,7 @@ export class E2ERoom extends Emitter {
 		this.sessionKeyExported = undefined;
 		this.oldKeys = undefined;
 		this.oldRoomKeysLoaded = undefined;
+		this.hasOldRoomKeys = false;
 		this.roomKeyResets++;
 	}
 

@@ -52,6 +52,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	getRoomBackfill: jest.fn(),
 	isCaughtUp: jest.fn(() => false),
 	getSkippedRooms: jest.fn(() => []),
+	getUnremovedRooms: jest.fn(() => []),
 	subscribe: jest.fn((_listener: () => void) => jest.fn()),
 });
 
@@ -73,7 +74,7 @@ const withIndexEvents = <T extends ISearchIndexBackend>(backend: T) => {
 	};
 };
 
-const stubRuntime = (initial?: ISearchIndexBackend) => {
+const stubRuntime = (initial?: ISearchIndexBackend, options: Partial<Parameters<typeof createSearchIndexRuntime>[0]> = {}) => {
 	const session = createSessionStub(initial);
 	const schedulers: { backend: ISearchIndexBackend; scheduler: jest.Mocked<SearchIndexScheduler> }[] = [];
 	const runtime = createSearchIndexRuntime({
@@ -87,6 +88,7 @@ const stubRuntime = (initial?: ISearchIndexBackend) => {
 			schedulers.push({ backend, scheduler });
 			return scheduler;
 		},
+		...options,
 	});
 	return { session, schedulers, runtime };
 };
@@ -311,6 +313,32 @@ describe('createSearchIndexRuntime', () => {
 
 		session.set(undefined);
 		expect(listenerCount()).toBe(0);
+	});
+
+	it('forgets the old time of the room that it empties after a loss, so the next reconnect does not empty the room again', async () => {
+		const removeRoom = jest.fn(async (_rid: string) => undefined);
+		const { backend, emit } = withIndexEvents({ name: 'A', removeRoom } as unknown as ISearchIndexBackend);
+		let savedRooms: Record<string, number> = { r1: NOW - 1000, r2: NOW - 1000 };
+		const { schedulers, runtime } = stubRuntime(backend, {
+			now: () => NOW,
+			syncTime: {
+				read: () => NOW,
+				write: () => undefined,
+				readRooms: () => ({ ...savedRooms }),
+				writeRooms: (rooms) => {
+					savedRooms = rooms;
+					return true;
+				},
+			},
+		});
+		await runtime.whenSettled();
+		schedulers[0].scheduler.stop.mockResolvedValue('r1');
+
+		emit({ type: 'lost' });
+		await runtime.whenSettled();
+
+		expect(removeRoom).toHaveBeenCalledWith('r1');
+		expect(savedRooms).toEqual({ r2: NOW - 1000 });
 	});
 
 	it('empties the room of the last request again before the new scheduler starts, when the first try after the loss failed', async () => {
@@ -861,6 +889,125 @@ describe('createSearchIndexRuntime after the server dropped old deletion records
 		expect(savedRooms()).toEqual({ r1: NOW - DAY });
 	});
 
+	it('empties a room at the next reconnect when it was caught up only after its deletion records could be gone', async () => {
+		const { backend, runtime, setNow, savedRooms, report } = await setup(NOW - DAY, { skippedRooms: { r1: NOW - 2 * DAY } });
+		report({ skipped: ['r1'] });
+		setNow(NOW + REINDEX_AFTER_MS - DAY);
+		report();
+		expect(savedRooms()).toEqual({ r1: NOW - 2 * DAY });
+		expect(await backend.listRooms()).toEqual(['r1']);
+
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(await backend.listRooms()).toEqual([]);
+	});
+
+	it('gives the removals that the stopped scheduler did not finish to the new one, after a reconnect', async () => {
+		let savedRooms: Record<string, number> = {};
+		const { schedulers, runtime } = stubRuntime({ name: 'A', removeRoom: async () => undefined } as unknown as ISearchIndexBackend, {
+			now: () => NOW,
+			syncTime: {
+				read: () => NOW,
+				write: () => undefined,
+				readRooms: () => ({ ...savedRooms }),
+				writeRooms: (rooms) => {
+					savedRooms = rooms;
+					return true;
+				},
+			},
+		});
+		await runtime.whenSettled();
+		schedulers[0].scheduler.getUnremovedRooms.mockReturnValue(['left']);
+		savedRooms = { stale: 0 };
+
+		runtime.onReconnect();
+		await runtime.whenSettled();
+
+		expect(schedulers).toHaveLength(2);
+		expect(schedulers[1].scheduler.removeRoom.mock.calls).toEqual([['left', { absent: true }]]);
+	});
+
+	it('does not bring back the time of a room that was removed while an out-of-date room is emptied', async () => {
+		const tooOld = NOW - REINDEX_AFTER_MS - DAY;
+		let savedRooms: Record<string, number> = { r1: tooOld, r2: NOW - DAY };
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		jest.spyOn(backend, 'removeRoom').mockImplementation(async () => {
+			savedRooms = { r1: tooOld };
+		});
+		const writeRooms = jest.fn((rooms: Record<string, number>) => {
+			savedRooms = rooms;
+			return true;
+		});
+		const runtime = createSearchIndexRuntime({
+			session: createSessionStub(backend),
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			syncTime: { read: () => NOW, write: () => undefined, readRooms: () => ({ ...savedRooms }), writeRooms },
+			now: () => NOW,
+		});
+		await runtime.whenSettled();
+
+		expect(writeRooms).toHaveBeenNthCalledWith(1, { r1: NOW });
+		runtime.dispose();
+	});
+
+	describe('when the user removes a skipped room from the index', () => {
+		const removeSkippedRoom = async ({ failRemove = false } = {}) => {
+			const backend = createFakeSearchIndexBackend();
+			await backend.open({ userId: 'u1' });
+			// The live messages of a room are indexed before its first history page saves a state.
+			await backend.upsert([{ id: 'm1', rid: 'r1', uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'live' }]);
+			const removeRoom = jest.spyOn(backend, 'removeRoom');
+			if (failRemove) removeRoom.mockRejectedValue(new Error('disk full'));
+			let savedRooms: Record<string, number> = { r1: NOW - DAY };
+			const runtime = createSearchIndexRuntime({
+				session: createSessionStub(backend),
+				writer: { remove: async () => undefined, flush: async () => undefined },
+				syncMessages: jest.fn(),
+				decryptMessage: async (message) => message,
+				getRooms: () => [],
+				syncTime: {
+					read: () => NOW,
+					write: () => undefined,
+					readRooms: () => ({ ...savedRooms }),
+					writeRooms: (rooms) => {
+						savedRooms = rooms;
+						return true;
+					},
+				},
+				now: () => NOW,
+			});
+			await runtime.whenSettled();
+			await runtime.onRoomRemoved('r1');
+			return { runtime, removeRoom, savedRooms: () => savedRooms };
+		};
+
+		it('forgets its old time, so the room is not emptied again after the user chooses it again', async () => {
+			const { runtime, savedRooms } = await removeSkippedRoom();
+
+			expect(savedRooms()).toEqual({});
+			runtime.dispose();
+		});
+
+		it('keeps its old time until a later try removes the rows, also when the room has no saved state', async () => {
+			const { runtime, removeRoom, savedRooms } = await removeSkippedRoom({ failRemove: true });
+			expect(savedRooms()).toEqual({ r1: NOW - DAY });
+
+			const schedulerIsIdle = () => new Promise((resolve) => setTimeout(resolve, 0));
+			await schedulerIsIdle();
+			removeRoom.mockRestore();
+			runtime.requestRoomCatchUp('r1');
+			await schedulerIsIdle();
+
+			expect(savedRooms()).toEqual({});
+			runtime.dispose();
+		});
+	});
+
 	it('keeps the local search off while the rooms of an out-of-date index could not be emptied', async () => {
 		const { backend, runtime } = await setup(undefined, { failRemove: true });
 
@@ -1235,12 +1382,14 @@ describe('searchIndexTuningFromPreferences', () => {
 });
 
 describe('backfillMonthsToMaxAgeMs', () => {
-	it('turns months into milliseconds, and 0, negative or invalid values into 0 (no backfill)', () => {
+	it('turns months into milliseconds, and 0, negative or invalid values into 1 month', () => {
+		const oneMonth = backfillMonthsToMaxAgeMs(1);
 		expect(backfillMonthsToMaxAgeMs(12)).toBe(YEAR + 6 * 60 * 60 * 1000);
-		expect(backfillMonthsToMaxAgeMs(0)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(-3)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(Number.NaN)).toBe(0);
-		expect(backfillMonthsToMaxAgeMs(undefined)).toBe(0);
+		expect(oneMonth).toBe(backfillMonthsToMaxAgeMs(12) / 12);
+		expect(backfillMonthsToMaxAgeMs(0)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(-3)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(Number.NaN)).toBe(oneMonth);
+		expect(backfillMonthsToMaxAgeMs(undefined)).toBe(oneMonth);
 	});
 });
 

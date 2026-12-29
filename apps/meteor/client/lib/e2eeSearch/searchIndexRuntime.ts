@@ -1,11 +1,17 @@
 import type { IMessage, Serialized } from '@rocket.chat/core-typings';
-import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchRoomState, E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
 import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams, SyncMessagesRateLimit } from './searchIndexCrawler';
-import { createSearchIndexScheduler, DEFAULT_BACKOFF_BASE_MS, DEFAULT_BACKOFF_MAX_MS, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
+import {
+	createSearchIndexScheduler,
+	DEFAULT_BACKOFF_BASE_MS,
+	DEFAULT_BACKOFF_MAX_MS,
+	DEFAULT_PAUSE_MS,
+	DELETION_RECORDS_KEPT_MS,
+} from './searchIndexScheduler';
 import type { SearchIndexProgress, SearchIndexRoom, SearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexSession } from './searchIndexSession';
 import type { SearchIndexWriter } from './searchIndexWriter';
@@ -107,9 +113,12 @@ export const toSearchIndexRooms = (subscriptions: Iterable<RoomLike>, retained: 
 
 const AVERAGE_MONTH_MS = (365.25 / 12) * 24 * 60 * 60 * 1000;
 
-/** The backfill depth for the user's preference in months. 0, a negative or an invalid value gives 0: no backfill. */
+/**
+ * The backfill depth for the user's preference in months, at least 1 month: the first history page of a room rebuilds the
+ * rows that were indexed live before it, so that none of them stays after its message was deleted.
+ */
 export const backfillMonthsToMaxAgeMs = (months: number | undefined): number =>
-	typeof months === 'number' && Number.isFinite(months) && months > 0 ? months * AVERAGE_MONTH_MS : 0;
+	(typeof months === 'number' && Number.isFinite(months) && months > 1 ? months : 1) * AVERAGE_MONTH_MS;
 
 /** The pacing and the limits of the crawler. */
 export type SearchIndexTuning = {
@@ -166,14 +175,13 @@ export const searchIndexTuningFromPreferences = (
 export type SearchIndexSyncTime = {
 	read(): number | undefined;
 	write(at: number): void;
-	/** The time of the last catch-up of each room that an error skipped in the catch-ups after it. */
+	/** The own catch-up time of each room that an error skipped, or that was caught up only after its deletion records expired. */
 	readRooms(): Record<string, number>;
 	/** Returns false when the times were not saved. */
 	writeRooms(rooms: Record<string, number>): boolean;
 };
 
-/** The server keeps deletion records (`rocketchat__trash`) for 30 days. Some days of margin cover a client clock that is wrong. */
-export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+/** Some days of margin cover a client clock that is wrong. */
 export const REINDEX_AFTER_MS = DELETION_RECORDS_KEPT_MS - 5 * 24 * 60 * 60 * 1000;
 /** How often a connected index that is caught up saves the time again. */
 const CONNECTED_SYNC_INTERVAL_MS = 60 * 60 * 1000;
@@ -222,7 +230,10 @@ export type SearchIndexRuntime = {
 	onReconnect(): void;
 	/** Saves the time up to which the index is caught up, after the connection to the server dropped. */
 	onDisconnect(): void;
-	/** Catches up the room when the removal of messages that were deleted live failed: the catch-up reads the deletes again. */
+	/**
+	 * Catches up the room when the index did not remove messages that were deleted live or lost their files: the catch-up
+	 * reads that change again.
+	 */
 	followLiveDelete(rid: string, removal: Promise<void>): Promise<void>;
 	/** Catches up the room before the next backfill page, and moves its backfill first. */
 	requestRoomCatchUp(rid: string): void;
@@ -270,8 +281,13 @@ export const createSearchIndexRuntime = ({
 		createScheduler ??
 		((backend: ISearchIndexBackend) => {
 			const { pauseMs, pageSize, maxBackfillMessagesPerRoom, backoffBaseMs, backoffMaxMs } = getTuning();
+			const roomBackend = {
+				getRoomState: (rid: string) => backend.getRoomState(rid),
+				setRoomState: (rid: string, state: E2EESearchRoomState) => backend.setRoomState(rid, state),
+				removeRoom: (rid: string) => removeRoom(backend, rid),
+			};
 			const crawler: SearchIndexCrawler = createSearchIndexCrawler({
-				backend,
+				backend: roomBackend,
 				syncMessages,
 				decryptMessage,
 				hasRoomKey,
@@ -281,7 +297,15 @@ export const createSearchIndexRuntime = ({
 				maxBackfillMessagesPerRoom,
 				onError,
 			});
-			return createSearchIndexScheduler({ crawler, backend, getRooms, pauseMs, backoffBaseMs, backoffMaxMs, onError });
+			return createSearchIndexScheduler({
+				crawler,
+				backend: roomBackend,
+				getRooms,
+				pauseMs,
+				backoffBaseMs,
+				backoffMaxMs,
+				onError,
+			});
 		});
 
 	let backend: ISearchIndexBackend | undefined;
@@ -327,13 +351,16 @@ export const createSearchIndexRuntime = ({
 	};
 
 	/**
-	 * Saves the time of a catch-up of every room. A room that an error skipped keeps the time of its own last catch-up,
-	 * so its deletions are not taken as read: the open after its deletion records expired empties it.
+	 * Saves the time of a catch-up of every room. A room that was not caught up keeps the time of its own last catch-up, so
+	 * its deletions are not taken as read: the next open or reconnect after its deletion records expired empties it. A room
+	 * caught up only after they expired keeps that time too.
 	 */
 	const saveCatchUp = (at: number, skipped: string[]) => {
 		if (!syncTime) return;
 		const listed = new Set(getRooms().map(({ rid }) => rid));
-		const rooms = Object.fromEntries(Object.entries(syncTime.readRooms()).filter(([rid]) => !listed.has(rid) || skipped.includes(rid)));
+		const rooms = Object.fromEntries(
+			Object.entries(syncTime.readRooms()).filter(([rid, savedAt]) => !listed.has(rid) || skipped.includes(rid) || !isRecent(savedAt)),
+		);
 		for (const rid of skipped) rooms[rid] ??= syncedAt ?? at;
 		// Without the times of the skipped rooms, the time of every room is not saved either.
 		if (!syncTime.writeRooms(rooms)) return;
@@ -380,15 +407,14 @@ export const createSearchIndexRuntime = ({
 		if (!syncTime) return;
 		syncedAt = syncTime.read();
 		if (isRecent(syncedAt)) {
-			const rooms = syncTime.readRooms();
-			for (const [rid, at] of Object.entries(rooms)) {
+			for (const [rid, at] of Object.entries(syncTime.readRooms())) {
 				if (backend !== opened) return;
 				if (isRecent(at)) continue;
 				await opened.removeRoom(rid);
 				// The next user can be logged in now, and the saved times are theirs.
 				if (backend !== opened) return;
-				rooms[rid] = now();
-				syncTime.writeRooms(rooms);
+				// The user can remove another room meanwhile, which clears its time.
+				syncTime.writeRooms({ ...syncTime.readRooms(), [rid]: now() });
 			}
 			return;
 		}
@@ -402,6 +428,16 @@ export const createSearchIndexRuntime = ({
 		syncTime.writeRooms({});
 	};
 
+	/** Removes the rows of a room, and then its own catch-up time: the room starts over when it is indexed again. */
+	const removeRoom = async (opened: ISearchIndexBackend, rid: string) => {
+		await opened.removeRoom(rid);
+		// The next user can be logged in now, and the saved times are theirs.
+		if (!syncTime || backend !== opened) return;
+		const rooms = syncTime.readRooms();
+		delete rooms[rid];
+		syncTime.writeRooms(rooms);
+	};
+
 	// Removes the rows of the rooms that the user left while the index was closed: no removal event reached it then.
 	const pruneLeftRooms = async (opened: ISearchIndexBackend) => {
 		if (!getSubscribedRids) return;
@@ -413,7 +449,7 @@ export const createSearchIndexRuntime = ({
 			if (backend !== opened) return;
 			// The user can join a room again while the rooms before it are removed.
 			if (getSubscribedRids().has(rid)) continue;
-			await (scheduler ? scheduler.removeRoom(rid) : opened.removeRoom(rid));
+			await (scheduler ? scheduler.removeRoom(rid) : removeRoom(opened, rid));
 		}
 	};
 
@@ -439,6 +475,8 @@ export const createSearchIndexRuntime = ({
 		const created = buildScheduler(opened);
 		setScheduler(created);
 		startScheduler(created, { recordSync: savesSync ?? recordSync });
+		// The new scheduler tries the unfinished removals again. A room chosen again meanwhile is then indexed from the start.
+		for (const rid of stopped.getUnremovedRooms()) void scheduler?.removeRoom(rid, { absent: true });
 	};
 
 	const isOutOfSync = () => !!syncTime && (!isRecent(syncTime.read()) || Object.values(syncTime.readRooms()).some((at) => !isRecent(at)));
@@ -469,7 +507,7 @@ export const createSearchIndexRuntime = ({
 			const { backoffBaseMs = DEFAULT_BACKOFF_BASE_MS, backoffMaxMs = DEFAULT_BACKOFF_MAX_MS } = getTuning();
 			for (let delay = backoffBaseMs; backend === lost; delay = Math.min(delay * 2, backoffMaxMs)) {
 				try {
-					await lost.removeRoom(lastRoom);
+					await removeRoom(lost, lastRoom);
 					return undefined;
 				} catch (error) {
 					onError(error);
@@ -612,12 +650,8 @@ export const createSearchIndexRuntime = ({
 			await restarting;
 			// The index closed or another one opened meanwhile: this removal was for the index that closed.
 			if (backend !== current) return;
-			if (scheduler) {
-				await scheduler.removeRoom(rid, { absent });
-				return;
-			}
 			try {
-				await current.removeRoom(rid);
+				await (scheduler ? scheduler.removeRoom(rid, { absent }) : removeRoom(current, rid));
 			} catch (error) {
 				onError(error);
 			}

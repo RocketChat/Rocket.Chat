@@ -123,6 +123,68 @@ const untilDone = async (step: () => Promise<{ done: boolean; indexed: number }>
 
 describe('createSearchIndexCrawler', () => {
 	describe('backfillRoomPage', () => {
+		describe('rows indexed live before the first page', () => {
+			const setupWithLiveRow = async (options: SetupOptions) => {
+				const context = await setup(options);
+				await context.backend.upsert([
+					{ id: 'live', rid: 'room1', uid: 'u2', username: 'bob', ts: NOW - DAY, updatedAt: NOW - DAY, kind: 'text', body: 'secret' },
+				]);
+				return { ...context, isFound: async () => (await context.backend.search({ text: 'secret' })).length > 0 };
+			};
+			const firstPage = (): SyncMessagesPage => ({
+				updated: [encrypted('m1', NOW - 1000)],
+				deleted: [],
+				cursor: { next: null, previous: null },
+			});
+
+			it('removes them, because no catch-up reads a delete from before that page', async () => {
+				const { backend, crawler, writer, isFound } = await setupWithLiveRow({ pages: [firstPage()] });
+				const removeRoom = jest.spyOn(backend, 'removeRoom');
+
+				await crawler.backfillRoomPage('room1');
+
+				expect(await isFound()).toBe(false);
+				// The queued documents are sent first, so none of them comes back after the removal.
+				expect(writer.flush.mock.invocationCallOrder[0]).toBeLessThan(removeRoom.mock.invocationCallOrder[0]);
+			});
+
+			it('forgets a message that waited for its key and is not in the page anymore, because it was deleted', async () => {
+				const undecryptable = new Set(['deleted', 'm1']);
+				const waiting = { updated: [encrypted('deleted', NOW - 2000)], deleted: [], cursor: { next: null, previous: null } };
+				const { crawler } = await setup({ pages: [waiting, firstPage()], undecryptable });
+
+				await crawler.backfillRoomPage('room1', { waitForKey: true });
+				await crawler.backfillRoomPage('room1');
+
+				expect(crawler.getPendingDecrypt('room1').map(({ _id }) => _id)).toEqual(['m1']);
+			});
+
+			it('keeps them when the server refuses the page', async () => {
+				const { crawler, isFound } = await setupWithLiveRow({ pages: [] });
+
+				await expect(crawler.backfillRoomPage('room1')).rejects.toThrow('no more pages');
+
+				expect(await isFound()).toBe(true);
+			});
+
+			it('keeps them with a depth of 0, as the page does not index them again', async () => {
+				const { crawler, isFound } = await setupWithLiveRow({ pages: [firstPage()], maxAgeMs: 0 });
+
+				await crawler.backfillRoomPage('room1');
+
+				expect(await isFound()).toBe(true);
+			});
+
+			it('keeps the rows of a room that has its first page already', async () => {
+				const { backend, crawler, isFound } = await setupWithLiveRow({ pages: [firstPage()] });
+				await backend.setRoomState('room1', { lastUpdate: NOW - DAY, backfillDone: false });
+
+				await crawler.backfillRoomPage('room1');
+
+				expect(await isFound()).toBe(true);
+			});
+		});
+
 		it('asks for the newest page first, with a compound cursor at the start time', async () => {
 			const { crawler, calls } = await setup({
 				pages: [
@@ -153,7 +215,7 @@ describe('createSearchIndexCrawler', () => {
 			const result = await crawler.backfillRoomPage('room1');
 
 			expect(decryptMessage.mock.calls.map(([message]) => message._id)).toEqual(['m3', 'm2']);
-			expect(writer.flush).toHaveBeenCalledTimes(1);
+			expect(writer.flush.mock.invocationCallOrder.at(-1)).toBeGreaterThan(decryptMessage.mock.invocationCallOrder.at(-1) ?? 0);
 			expect(result).toEqual({ done: false, indexed: 2 });
 		});
 
@@ -1235,6 +1297,25 @@ describe('createSearchIndexCrawler', () => {
 
 				expect(indexed).toEqual(server.liveVersions(ROOM));
 			});
+		});
+
+		it('indexes a message that arrived during the first history request again with the next catch-up', async () => {
+			const server = withHistory();
+			const { backend, crawler, indexed } = await crawlAgainst(server);
+			const { syncMessages } = server;
+			jest.spyOn(server, 'syncMessages').mockImplementationOnce(async (params) => {
+				const page = await syncMessages(params);
+				server.send('live', ROOM);
+				await backend.upsert([
+					{ id: 'live', rid: ROOM, uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'secret' },
+				]);
+				return page;
+			});
+
+			await untilDone(() => crawler.backfillRoomPage(ROOM));
+			await untilDone(() => crawler.catchUpRoomPage(ROOM));
+
+			expect(indexed).toEqual(server.liveVersions(ROOM));
 		});
 
 		it('keeps a message sent after the catch-up read the updates and before it read a later delete', async () => {

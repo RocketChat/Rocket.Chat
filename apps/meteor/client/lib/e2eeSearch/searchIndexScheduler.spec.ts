@@ -113,6 +113,7 @@ const setup = async ({
 	return {
 		server,
 		backend,
+		crawler,
 		removeRoom,
 		failures,
 		requests,
@@ -453,7 +454,7 @@ describe('createSearchIndexScheduler', () => {
 			await jest.advanceTimersByTimeAsync(30_000);
 			await scheduler.stop();
 
-			expect(removeRoom).toHaveBeenCalledTimes(2);
+			expect(removeRoom.mock.calls.filter(([rid]) => rid === 'recent')).toHaveLength(2);
 			expect(await backend.search({ text: 'secret' })).toEqual([]);
 			expect(roomsOf()).not.toContain('recent');
 		});
@@ -570,7 +571,7 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 
 			expect(onError).toHaveBeenCalledWith(error);
-			expect(removeRoom).not.toHaveBeenCalled();
+			expect(removeRoom).not.toHaveBeenCalledWith('recent');
 			expect(roomsOf().filter((rid) => rid === 'recent')).toHaveLength(1);
 			expect(roomsOf().filter((rid) => rid === 'old').length).toBeGreaterThan(1);
 		});
@@ -629,6 +630,25 @@ describe('createSearchIndexScheduler', () => {
 	});
 
 	describe('restart', () => {
+		it('catches up a skipped room again when that room is asked for, and leaves the other skipped rooms', async () => {
+			const { scheduler, server, backend, failures, indexed } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - 200 * HOUR, backfillDone: true });
+			const invalid = httpError(400, {}, { success: false, errorType: 'error-invalid-params' });
+			failures.push(invalid, invalid);
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent', 'old']);
+			indexed.set('recent-m0', 0);
+
+			server.remove('recent-m0');
+			scheduler.requestCatchUpBetweenBackfill(['recent']);
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(indexed.has('recent-m0')).toBe(false);
+			expect(scheduler.getSkippedRooms()).toEqual(['old']);
+			await scheduler.stop();
+		});
+
 		it('tries a room that an error skipped again after a stop and a start', async () => {
 			const { scheduler, failures, roomsOf } = await setup({ rooms: [{ rid: 'recent', lastActivityAt: NOW }] });
 			failures.push(httpError(400, {}, { success: false, errorType: 'error-invalid-params' }));
@@ -928,6 +948,85 @@ describe('createSearchIndexScheduler', () => {
 			scheduler.stop();
 		});
 
+		it('keeps the rows of a room whose encryption was turned off before its first page, and removes the ones that were deleted', async () => {
+			const rooms: SearchIndexRoom[] = [{ rid: 'plain', lastActivityAt: NOW, catchUpOnly: true }];
+			const { scheduler, server, indexed, missingKeys, removeRoom, requests } = await setup({ rooms, messagesPerRoom: 5 });
+			missingKeys.add('plain');
+			for (const id of ['plain-m3', 'plain-m4']) indexed.set(id, NOW - 96 * HOUR);
+			server.remove('plain-m4');
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect([...indexed.keys()]).toEqual(['plain-m3']);
+			// The first read waits for the room key once.
+			expect(requests.map(({ params }) => params.type)).toEqual(['UPDATED', 'UPDATED', 'DELETED']);
+
+			delete rooms[0].catchUpOnly;
+			missingKeys.clear();
+			scheduler.retryPendingDecrypt('plain');
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect([...indexed.keys()].sort()).toEqual(['plain-m0', 'plain-m1', 'plain-m2', 'plain-m3']);
+			expect(removeRoom).not.toHaveBeenCalled();
+			await scheduler.stop();
+		});
+
+		it('reads the deletes of a room whose encryption is turned off while the scheduler runs, before its first page', async () => {
+			const rooms: SearchIndexRoom[] = [
+				{ rid: 'other', lastActivityAt: NOW },
+				{ rid: 'plain', lastActivityAt: NOW - HOUR },
+			];
+			const { scheduler, server, indexed, missingKeys, roomsOf } = await setup({ rooms, messagesPerRoom: 5 });
+			missingKeys.add('plain');
+			for (const id of ['plain-m3', 'plain-m4']) indexed.set(id, NOW - 96 * HOUR);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			expect(roomsOf()).toEqual(['other']);
+			rooms[1].catchUpOnly = true;
+			server.remove('plain-m4');
+			scheduler.requestCatchUpBetweenBackfill();
+			await jest.advanceTimersByTimeAsync(120_000);
+
+			expect([...indexed.keys()].filter((id) => id.startsWith('plain'))).toEqual(['plain-m3']);
+			await scheduler.stop();
+		});
+
+		it('indexes the waiting messages of a room whose key arrives while the scheduler looks for its next job', async () => {
+			const { scheduler, backend, crawler } = await setup({ rooms: twoRooms, messagesPerRoom: 0 });
+			const retry = jest.spyOn(crawler, 'retryPendingDecrypt');
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			let answer: () => void = () => undefined;
+			const getRoomState = backend.getRoomState.bind(backend);
+			jest.spyOn(backend, 'getRoomState').mockImplementationOnce(async (rid) => {
+				await new Promise<void>((resolve) => {
+					answer = resolve;
+				});
+				return { ...(await getRoomState(rid)), lastUpdate: undefined } as never;
+			});
+			scheduler.requestCatchUp(['old']);
+			await jest.advanceTimersByTimeAsync(0);
+			scheduler.retryPendingDecrypt('recent');
+			answer();
+			await jest.advanceTimersByTimeAsync(1_000);
+
+			expect(retry).toHaveBeenCalledWith('recent');
+			await scheduler.stop();
+		});
+
+		it('indexes a room that was chosen again only after its old rows are gone, also when a start comes between', async () => {
+			const { scheduler, backend, removeRoom } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
+			removeRoom.mockRejectedValueOnce(new Error('index full')).mockRejectedValueOnce(new Error('index full'));
+
+			await scheduler.removeRoom('recent', { absent: true });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			await scheduler.stop();
+
+			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: true });
+		});
+
 		it('catches up only the requested room', async () => {
 			const { scheduler, requests } = await setup({ rooms: twoRooms, messagesPerRoom: 5 });
 
@@ -1111,6 +1210,23 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('names a room that is chosen again before the index removed its rows, until they are gone', async () => {
+			const { scheduler, removeRoom } = await setup({ rooms: twoRooms });
+			removeRoom.mockRejectedValueOnce(new Error('index busy'));
+
+			await scheduler.removeRoom('recent', { absent: true });
+
+			expect(scheduler.getUnremovedRooms()).toEqual(['recent']);
+			expect(scheduler.getSkippedRooms()).toEqual(['recent']);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(30_000);
+
+			expect(scheduler.getUnremovedRooms()).toEqual([]);
+			expect(scheduler.getSkippedRooms()).toEqual([]);
+			await scheduler.stop();
+		});
+
 		it('is caught up when the other rooms are, after an error skipped the catch-up of a room, and names that room', async () => {
 			const { scheduler, backend, failures } = await setup({ rooms: twoRooms });
 			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - HOUR, backfillDone: true });
@@ -1225,7 +1341,7 @@ describe('createSearchIndexScheduler and the rate limit that devices at one addr
 				isBackfillDone: (state) => state?.backfillDone === true,
 				forgetRoom: () => undefined,
 			},
-			backend: { getRoomState: async () => undefined, removeRoom: async () => undefined },
+			backend: { getRoomState: async () => undefined, setRoomState: async () => undefined, removeRoom: async () => undefined },
 			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW }],
 			random: () => 0.5,
 			...options,

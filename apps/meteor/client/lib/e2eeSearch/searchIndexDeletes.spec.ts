@@ -60,7 +60,7 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 		);
 
 		expect(writer.index).toHaveBeenCalledWith(loaded);
-		expect(writer.remove).toHaveBeenCalledWith(['m1', 'not-loaded'], { deleted: false });
+		expect(writer.remove).toHaveBeenCalledWith(['m1', 'not-loaded'], { deleted: false, throwOnError: true });
 	});
 
 	it('removes the old document of a message older than the depth limit whose files were pruned', async () => {
@@ -91,6 +91,17 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 		expect((await backend.search({ text: 'stays' })).map(({ id }) => id)).toEqual(['m1']);
 	});
 
+	it('rejects when the index did not remove the document of a message whose files were pruned, so the room is caught up again', async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		jest.spyOn(backend, 'remove').mockRejectedValue(new Error('index busy'));
+		const writer = createSearchIndexWriter({ getBackend: () => backend });
+
+		await expect(
+			applyDeleteMessageBulkToSearchIndex({ rid: 'room1', ids: ['m1'], filesOnly: true }, { writer, findMessage: () => undefined }),
+		).rejects.toThrow('index busy');
+	});
+
 	it('removes a loaded message that has no text left after its files were pruned', async () => {
 		const writer = createWriter();
 		const fileOnly = { ...decrypted('m1'), msg: '', attachments: [], files: [] } as IMessage;
@@ -98,7 +109,7 @@ describe('applyDeleteMessageBulkToSearchIndex', () => {
 		await applyDeleteMessageBulkToSearchIndex({ rid: 'room1', ids: ['m1'], filesOnly: true }, { writer, findMessage: () => fileOnly });
 
 		expect(writer.index).not.toHaveBeenCalled();
-		expect(writer.remove).toHaveBeenCalledWith(['m1'], { deleted: false });
+		expect(writer.remove).toHaveBeenCalledWith(['m1'], { deleted: false, throwOnError: true });
 	});
 
 	it('does nothing for an event with no message ids', async () => {

@@ -5,6 +5,9 @@ import type { E2EESearchRoomBackfill } from '@rocket.chat/ui-contexts';
 import type { SearchIndexCrawler, SyncMessagesRateLimit } from './searchIndexCrawler';
 import { isSearchIndexFullError } from './searchIndexWriter';
 
+/** The server keeps deletion records (`rocketchat__trash`) for 30 days. */
+export const DELETION_RECORDS_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** An encrypted room to index, with the time of its last message: the most recent rooms are indexed first. */
 export type SearchIndexRoom = {
 	rid: string;
@@ -37,7 +40,7 @@ type SearchIndexSchedulerOptions = {
 		| 'isBackfillDone'
 		| 'forgetRoom'
 	>;
-	backend: Pick<ISearchIndexBackend, 'getRoomState' | 'removeRoom'>;
+	backend: Pick<ISearchIndexBackend, 'getRoomState' | 'setRoomState' | 'removeRoom'>;
 	getRooms: () => SearchIndexRoom[];
 	pauseMs?: number;
 	backoffBaseMs?: number;
@@ -62,7 +65,7 @@ export type SearchIndexScheduler = {
 	/**
 	 * Catches up every room again, taking turns with the backfill pages, after a reconnect. A reconnect can come many
 	 * times a day, and with many rooms the catch-ups alone take hours. Skipped rooms are tried again: the lost connection
-	 * can be why they failed. With `rids`, it catches up only those rooms, and a skipped room stays skipped.
+	 * can be why they failed. With `rids`, it catches up only those rooms, and tries them again if an error skipped them.
 	 */
 	requestCatchUpBetweenBackfill(rids?: string[]): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
@@ -89,8 +92,10 @@ export type SearchIndexScheduler = {
 	 * A room that an error skipped does not wait.
 	 */
 	isCaughtUp(): boolean;
-	/** The listed rooms that an error skipped in this run: they were not caught up. */
+	/** The listed rooms that are not caught up: an error skipped them in this run, or their old rows are not removed yet. */
 	getSkippedRooms(): string[];
+	/** The removed rooms whose rows are still in the index: their removal runs, or failed. */
+	getUnremovedRooms(): string[];
 	/** Calls the listener each time `getProgress` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 };
@@ -251,6 +256,7 @@ export const createSearchIndexScheduler = ({
 
 	const listeners = new Set<() => void>();
 	let wakeUp: (() => void) | undefined;
+	let wakes = 0;
 	let cancelSleep: (() => void) | undefined;
 	// Pauses that the opened room's catch-up skipped. The next full pause repays them, so the rate limit holds.
 	let owedPauses = 0;
@@ -263,6 +269,8 @@ export const createSearchIndexScheduler = ({
 		getRooms()
 			.filter(({ rid }) => !removedRooms.has(rid))
 			.sort((a, b) => b.lastActivityAt - a.lastActivityAt);
+
+	const unremovedRooms = () => new Set([...removing, ...purging.keys(), ...purgeFailed]);
 
 	const computeProgress = (): SearchIndexProgress => {
 		const current = rooms();
@@ -290,6 +298,7 @@ export const createSearchIndexScheduler = ({
 	};
 
 	const wake = () => {
+		wakes++;
 		const resolve = wakeUp;
 		wakeUp = undefined;
 		resolve?.();
@@ -335,14 +344,21 @@ export const createSearchIndexScheduler = ({
 		return Math.round(Math.max(pauseMs, Math.min(untilReset, backoffMaxMs)));
 	};
 
+	/** A room that gets no first page has no start for its catch-up: it starts at the oldest delete that the server still has. */
 	const loadBackfillStates = async () => {
-		for (const { rid } of rooms()) {
-			if (backfillDone.has(rid)) continue;
-			backfillDone.set(rid, crawler.isBackfillDone(await backend.getRoomState(rid)));
+		for (const { rid, catchUpOnly } of rooms()) {
+			if (backfillDone.get(rid) || (backfillDone.has(rid) && !catchUpOnly)) continue;
+			const state = await backend.getRoomState(rid);
+			if (catchUpOnly && state?.lastUpdate === undefined) {
+				await backend.setRoomState(rid, { backfillDone: false, ...state, lastUpdate: now() - DELETION_RECORDS_KEPT_MS });
+			}
+			backfillDone.set(rid, crawler.isBackfillDone(state));
 		}
 	};
 
-	const refreshRooms = (markActivity: (rid: string) => void = (rid) => catchUpPending.add(rid)) => {
+	const markActivity = (rid: string) => activityPending.set(rid, ++activityMarks);
+
+	const refreshRooms = (mark: (rid: string) => void = (rid) => catchUpPending.add(rid)) => {
 		const listed = getRooms();
 		const present = new Set(listed.map(({ rid }) => rid));
 		for (const rid of removedRooms) {
@@ -360,7 +376,7 @@ export const createSearchIndexScheduler = ({
 			if (removedRooms.has(rid)) continue;
 			const seen = seenActivity.get(rid);
 			seenActivity.set(rid, lastActivityAt);
-			if (seen === undefined || lastActivityAt > seen) markActivity(rid);
+			if (seen === undefined || lastActivityAt > seen) mark(rid);
 		}
 	};
 
@@ -571,8 +587,13 @@ export const createSearchIndexScheduler = ({
 
 	const runLoop = async (run: number) => {
 		while (run === generation) {
+			const wakesBefore = wakes;
 			try {
-				for (const rid of [...purgeFailed]) await purge(rid);
+				if (purgeFailed.size) {
+					for (const rid of [...purgeFailed]) await purge(rid);
+					// A room that was chosen again meanwhile is indexed once its old rows are gone.
+					refreshRooms(markActivity);
+				}
 				await indexRoomsWithNewKeys();
 				if (run !== generation) return;
 
@@ -580,8 +601,10 @@ export const createSearchIndexScheduler = ({
 				if (run !== generation) return;
 
 				if (!job) {
+					// What woke the loop during its search for a job is not in that search, so the loop looks again.
+					const wokenMeanwhile = wakes !== wakesBefore;
 					setStatus(run, 'done');
-					await waitForSignal(refreshMs);
+					if (!wokenMeanwhile) await waitForSignal(refreshMs);
 					if (run !== generation) return;
 					refreshRooms();
 					continue;
@@ -647,6 +670,11 @@ export const createSearchIndexScheduler = ({
 		noKeyWait.clear();
 		seenActivity.clear();
 		absentAfterRemoval.clear();
+		// These rooms are indexed only after their old rows are gone: the removal would take the new rows too.
+		for (const rid of unremovedRooms()) {
+			removedRooms.add(rid);
+			absentAfterRemoval.add(rid);
+		}
 		activityPending.clear();
 		reconnectCatchUp.clear();
 		lastJobFromActivity = false;
@@ -675,6 +703,7 @@ export const createSearchIndexScheduler = ({
 			if (!rids) skippedRooms.clear();
 			for (const { rid } of rooms()) {
 				if (rids && !rids.includes(rid)) continue;
+				skippedRooms.delete(rid);
 				activityPending.set(rid, ++activityMarks);
 				reconnectCatchUp.add(rid);
 			}
@@ -687,7 +716,7 @@ export const createSearchIndexScheduler = ({
 
 		noteRoomActivity() {
 			if (!started) return;
-			refreshRooms((rid) => activityPending.set(rid, ++activityMarks));
+			refreshRooms(markActivity);
 			if (activityPending.size) wake();
 		},
 
@@ -738,7 +767,14 @@ export const createSearchIndexScheduler = ({
 
 		isCaughtUp: () => !rooms().some(({ rid }) => !skippedRooms.has(rid) && (catchUpPending.has(rid) || reconnectCatchUp.has(rid))),
 
-		getSkippedRooms: () => rooms().flatMap(({ rid }) => (skippedRooms.has(rid) ? [rid] : [])),
+		getUnremovedRooms: () => [...unremovedRooms()],
+
+		getSkippedRooms: () => {
+			const unremoved = unremovedRooms();
+			return [...rooms().filter(({ rid }) => skippedRooms.has(rid)), ...getRooms().filter(({ rid }) => unremoved.has(rid))].map(
+				({ rid }) => rid,
+			);
+		},
 
 		subscribe(listener) {
 			listeners.add(listener);

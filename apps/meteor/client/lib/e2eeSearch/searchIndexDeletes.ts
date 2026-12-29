@@ -33,7 +33,7 @@ export const applyDeleteMessageBulkToSearchIndex = async (
 	}
 
 	// The old documents hold the removed file names: they go also when the writer does not index the message again.
-	const removing = writer.remove(ids, { deleted: false });
+	const removing = writer.remove(ids, { deleted: false, throwOnError: true });
 	for (const id of ids) {
 		const message = findMessage(id);
 		if (message && toSearchDoc(message)) writer.index(message);
