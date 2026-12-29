@@ -40,7 +40,7 @@ const stopTree = (child) => {
 };
 
 // The client compiles workspace packages from source, so against a remote server only the packages it reads from
-// dist are built; the local Meteor server still loads every package from dist.
+// dist are built; the local server needs every package it depends on built.
 const buildFilters = remoteServerUrl
 	? [...distOnlyWorkspacePackages, ...publicAssetWorkspacePackages].map((name) => `--filter=${name}...`)
 	: ['--filter=@rocket.chat/meteor^...'];

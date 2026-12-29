@@ -1,97 +1,27 @@
-import type { SpawnOptions } from 'child_process';
-import { spawn } from 'child_process';
-import * as path from 'path';
+// Runs two instances of the server against one database. `main` runs `yarn dev`; `instance` runs the server it builds
+// on `PORT` (default 3030), against the database `yarn dev` started.
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 
-enum ModeParam {
-	MAIN = 'main',
-	INSTANCE = 'instance',
-}
+const appRoot = join(__dirname, '..');
+const serverPort = Number(process.env.SERVER_PORT || 3100);
+const env = { INSTANCE_IP: '127.0.0.1', ...process.env };
 
-interface IConfig extends SpawnOptions {
-	customEnv: typeof process.env;
-	parentEnv: typeof process.env;
-}
-
-function isMode(value: any): value is ModeParam {
-	return Object.values(ModeParam).includes(value);
-}
-
-function buildConfig(cwd: string): IConfig {
-	const customEnv: IConfig['customEnv'] = {
-		INSTANCE_IP: '127.0.0.1',
-		MONGO_URL: 'mongodb://localhost:3001/meteor',
-	};
-
-	return {
-		cwd,
-		stdio: 'inherit',
-		shell: true,
-		customEnv,
-		parentEnv: process.env,
-		env: {
-			...customEnv,
-			...process.env,
-		},
-	};
-}
-
-async function runMain(config: IConfig): Promise<void> {
-	const {
-		customEnv: { INSTANCE_IP },
-		parentEnv,
-		...mainConfig
-	} = config;
-
-	const spawnConfig = {
-		...mainConfig,
-		env: {
-			INSTANCE_IP,
-			...parentEnv,
-		},
-	};
-
-	spawn('meteor', spawnConfig);
-}
-
-async function runInstance(config: IConfig): Promise<void> {
-	// Desctructuring the unused variables allows us to omit them in the `mainConfig`
-
-	const { customEnv, parentEnv, ...mainConfig } = config;
-
-	const env = {
-		PORT: '3030',
-		ROOT_URL: '',
-		...mainConfig.env,
-	};
-
-	env.ROOT_URL = `http://localhost:${env.PORT}`;
-
-	const spawnConfig = {
-		...mainConfig,
-		env,
-	};
-
-	spawn('node', ['.meteor/local/build/main.js'], spawnConfig);
-}
-
-async function main(mode: any): Promise<void> {
-	if (!isMode(mode)) {
-		mode = 'main';
-	}
-
-	const config = buildConfig(path.resolve(__dirname, '..'));
-
-	switch (mode) {
-		case ModeParam.MAIN:
-			void runMain(config);
-			break;
-		case ModeParam.INSTANCE:
-			void runInstance(config);
-			break;
-	}
-}
-
-// First two parameters are the executable and the path to this script
 const [, , mode] = process.argv;
 
-void main(mode);
+if (mode === 'instance') {
+	const port = process.env.INSTANCE_PORT || '3030';
+	spawn(process.execPath, ['--enable-source-maps', 'dist/server/start.js'], {
+		cwd: appRoot,
+		stdio: 'inherit',
+		env: {
+			NODE_ENV: 'development',
+			MONGO_URL: `mongodb://127.0.0.1:${serverPort + 1}/meteor`,
+			...env,
+			PORT: port,
+			ROOT_URL: `http://localhost:${port}`,
+		},
+	});
+} else {
+	spawn('yarn', ['dev'], { cwd: appRoot, stdio: 'inherit', env });
+}

@@ -1,4 +1,4 @@
-// What the server's modules need, once transpiled, to run on Node the way they ran on Meteor's module system.
+// What the server's modules need, once transpiled, to run as Node ES modules.
 import { readFileSync } from 'node:fs';
 import { findPackageJSON, isBuiltin } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +51,7 @@ const rewriteCommonJsImport = (clause, specifier, local) => {
 	return lines.join('\n');
 };
 
-// Meteor gave every module CommonJS's `require`, `__dirname` and `__filename`
+// Server modules still use CommonJS's `require`, `__dirname` and `__filename`
 const commonJsGlobals = (code) =>
 	[
 		/\brequire\s*[(.]/.test(code) &&

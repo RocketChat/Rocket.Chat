@@ -1,5 +1,5 @@
-// Starts the development database the way Meteor's `mongo-dev-server` did: same mongod version, single-member replica
-// set `meteor` and data directory, so existing development data keeps working.
+// Starts the development database as a single-member replica set, which the server needs for transactions and change
+// streams.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';

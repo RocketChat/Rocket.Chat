@@ -266,7 +266,7 @@ if (process.argv.includes('--watch')) {
 	const rebuild = (_event, file) => {
 		if (
 			!file ||
-			/(^|\/)(node_modules|dist|\.meteor|tests|client|_public|private)(\/|$)/.test(file) ||
+			/(^|\/)(node_modules|dist|\.local|tests|client|_public|private)(\/|$)/.test(file) ||
 			!/\.(tsx?|m?js|info|json)$/.test(file)
 		)
 			return;
