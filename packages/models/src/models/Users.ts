@@ -62,6 +62,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{ key: { __rooms: 1 }, sparse: true },
 			{ key: { roles: 1 }, sparse: true },
 			{ key: { name: 1 } },
+			{ key: { name: 1 }, name: 'name_insensitive', collation: { locale: 'en', strength: 2, caseLevel: false } },
 			{ key: { bio: 1 }, sparse: true },
 			{ key: { nickname: 1 }, sparse: true },
 			{ key: { createdAt: 1 } },
