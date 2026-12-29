@@ -1,5 +1,5 @@
-import { ExchangeError } from '../errors';
-import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient';
+import { ExchangeError } from '../errors.js';
+import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient.js';
 
 const serverFetch = jest.fn();
 

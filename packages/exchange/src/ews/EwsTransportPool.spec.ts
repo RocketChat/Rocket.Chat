@@ -1,4 +1,4 @@
-import { EwsTransportPool } from './EwsTransportPool';
+import { EwsTransportPool } from './EwsTransportPool.js';
 
 type Pending = { resolve: (body: string) => void; reject: (err: Error) => void };
 

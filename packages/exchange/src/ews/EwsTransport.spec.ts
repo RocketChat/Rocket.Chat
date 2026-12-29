@@ -4,8 +4,8 @@ import type { ClientRequest, IncomingMessage } from 'http';
 import { Agent, request } from 'https';
 import type { TLSSocket } from 'tls';
 
-import type { EwsTransportConfig } from './EwsTransport';
-import { AllowlistedAgent, captureCertificate, EwsTransport } from './EwsTransport';
+import type { EwsTransportConfig } from './EwsTransport.js';
+import { AllowlistedAgent, captureCertificate, EwsTransport } from './EwsTransport.js';
 
 jest.mock('@rocket.chat/ntlm', () => ({
 	createType1Message: () => 'negotiate',

@@ -1,4 +1,4 @@
-import { REDACTED, scrubForLog, scrubText } from './scrub';
+import { REDACTED, scrubForLog, scrubText } from './scrub.js';
 
 describe('scrubText', () => {
 	describe('authorization schemes', () => {

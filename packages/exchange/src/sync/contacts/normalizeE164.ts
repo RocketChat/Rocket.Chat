@@ -1,5 +1,6 @@
-import { PhoneNumberFormat, PhoneNumberUtil } from 'google-libphonenumber';
+import libphonenumber from 'google-libphonenumber';
 
+const { PhoneNumberFormat, PhoneNumberUtil } = libphonenumber;
 const phoneUtil = PhoneNumberUtil.getInstance();
 
 // libphonenumber's own marker for "no region given". An international number parses under it; a local one does not.

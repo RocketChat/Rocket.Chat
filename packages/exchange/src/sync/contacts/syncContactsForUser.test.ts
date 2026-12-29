@@ -5,7 +5,7 @@ import { expect } from 'chai';
 import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
-import type { UserContactSyncOutcome } from './syncUserContacts';
+import type { UserContactSyncOutcome } from './syncUserContacts.js';
 
 const findOneById = sinon.stub();
 const syncUserContacts = sinon.stub<[unknown, string, ...unknown[]], Promise<UserContactSyncOutcome>>();
@@ -40,7 +40,7 @@ const deferred = () => {
 };
 
 describe('syncContactsForUser', () => {
-	let syncContactsForUser: (typeof import('./syncContactsForUser'))['syncContactsForUser'];
+	let syncContactsForUser: (typeof import('./syncContactsForUser.js'))['syncContactsForUser'];
 
 	before(async () => {
 		mockModel('Users', { findOneById });
@@ -48,11 +48,11 @@ describe('syncContactsForUser', () => {
 			acquireLease,
 			releaseLease,
 		});
-		mock.module('./syncUserContacts', { exports: { syncUserContacts } });
+		mock.module('./syncUserContacts.js', { exports: { syncUserContacts } });
 		mock.module('@rocket.chat/core-services', { exports: { Settings: { get: settingsGet } } });
-		mock.module('../resolveMailboxes', { exports: { resolveMailbox } });
-		mock.module('../../registry', { exports: { getExchangeProvider } });
-		({ syncContactsForUser } = await import('./syncContactsForUser'));
+		mock.module('../resolveMailboxes.js', { exports: { resolveMailbox } });
+		mock.module('../../registry.js', { exports: { getExchangeProvider } });
+		({ syncContactsForUser } = await import('./syncContactsForUser.js'));
 	});
 
 	after(() => {

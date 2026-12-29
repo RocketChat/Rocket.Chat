@@ -1,6 +1,6 @@
 import { MongoServerError } from 'mongodb';
 
-import { acquireSyncLease, whenSyncsIdle } from './syncLease';
+import { acquireSyncLease, whenSyncsIdle } from './syncLease.js';
 
 const acquireLease = jest.fn();
 const renewLease = jest.fn();
@@ -16,8 +16,8 @@ jest.mock('@rocket.chat/models', () => ({
 		countActiveLeases: (...args: unknown[]) => countActiveLeases(...args),
 	},
 }));
-jest.mock('../sleep', () => ({ sleep: (...args: unknown[]) => sleep(...args) }));
-jest.mock('../logger', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('../sleep.js', () => ({ sleep: (...args: unknown[]) => sleep(...args) }));
+jest.mock('../logger.js', () => ({ logger: { warn: jest.fn() } }));
 
 describe('acquireSyncLease', () => {
 	beforeEach(() => {

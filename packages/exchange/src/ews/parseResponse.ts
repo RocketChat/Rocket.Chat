@@ -1,7 +1,7 @@
 import { DOMParser } from '@xmldom/xmldom';
 
-import type { ExchangeErrorCode } from '../errors';
-import { ExchangeError } from '../errors';
+import type { ExchangeErrorCode } from '../errors.js';
+import { ExchangeError } from '../errors.js';
 
 export const TYPES_NS = 'http://schemas.microsoft.com/exchange/services/2006/types';
 export const MESSAGES_NS = 'http://schemas.microsoft.com/exchange/services/2006/messages';

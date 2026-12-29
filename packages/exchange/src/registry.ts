@@ -1,8 +1,8 @@
 import { startOfDayAt } from '@rocket.chat/tools';
 
-import type { IExchangeProvider } from './definition/IExchangeProvider';
-import type { DateRange } from './definition/types';
-import { ExchangeError } from './errors';
+import type { IExchangeProvider } from './definition/IExchangeProvider.js';
+import type { DateRange } from './definition/types.js';
+import { ExchangeError } from './errors.js';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_WINDOW_DAYS = 2;

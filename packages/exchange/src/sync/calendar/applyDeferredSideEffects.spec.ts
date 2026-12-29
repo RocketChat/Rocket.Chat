@@ -1,5 +1,5 @@
-import { PRESENCE_REFRESH_CONCURRENCY } from '../limits';
-import { applyDeferredSideEffects } from './applyDeferredSideEffects';
+import { PRESENCE_REFRESH_CONCURRENCY } from '../limits.js';
+import { applyDeferredSideEffects } from './applyDeferredSideEffects.js';
 
 const refreshBusyPresence = jest.fn();
 const setupNextNotification = jest.fn();

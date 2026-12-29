@@ -1,14 +1,14 @@
-export type { IExchangeProvider } from './definition/IExchangeProvider';
-export type * from './definition/types';
-export { ExchangeError, isExchangeError } from './errors';
-export type { ExchangeErrorCode } from './errors';
-export { logger } from './logger';
-export { scrubForLog } from './scrub';
-export { EwsTransport } from './ews/EwsTransport';
-export type { EwsTransportConfig } from './ews/EwsTransport';
-export { EwsTransportPool } from './ews/EwsTransportPool';
-export { ExchangeEwsProvider } from './ews/ExchangeEwsProvider';
-export { MicrosoftGraphProvider } from './graph/MicrosoftGraphProvider';
+export type { IExchangeProvider } from './definition/IExchangeProvider.js';
+export type * from './definition/types.js';
+export { ExchangeError, isExchangeError } from './errors.js';
+export type { ExchangeErrorCode } from './errors.js';
+export { logger } from './logger.js';
+export { scrubForLog } from './scrub.js';
+export { EwsTransport } from './ews/EwsTransport.js';
+export type { EwsTransportConfig } from './ews/EwsTransport.js';
+export { EwsTransportPool } from './ews/EwsTransportPool.js';
+export { ExchangeEwsProvider } from './ews/ExchangeEwsProvider.js';
+export { MicrosoftGraphProvider } from './graph/MicrosoftGraphProvider.js';
 export {
 	detachExchangeProvider,
 	getCalendarSyncWindow,
@@ -16,14 +16,14 @@ export {
 	isServerSyncEnabled,
 	setCalendarSyncWindowDays,
 	setExchangeProvider,
-} from './registry';
-export { MAILBOX_CONCURRENCY } from './sync/limits';
-export { runCalendarSync } from './sync/calendar/runCalendarSync';
-export type { CalendarSyncRunSummary } from './sync/calendar/runCalendarSync';
-export { syncCalendarForUser } from './sync/calendar/syncCalendarForUser';
-export { runContactSync } from './sync/contacts/runContactSync';
-export type { ContactSyncRunSummary } from './sync/contacts/runContactSync';
-export { syncContactsForUser } from './sync/contacts/syncContactsForUser';
-export { whenSyncsIdle } from './sync/syncLease';
-export { deleteUserContactAvatars } from './sync/contacts/contactAvatars';
-export { normalizeE164 } from './sync/contacts/normalizeE164';
+} from './registry.js';
+export { MAILBOX_CONCURRENCY } from './sync/limits.js';
+export { runCalendarSync } from './sync/calendar/runCalendarSync.js';
+export type { CalendarSyncRunSummary } from './sync/calendar/runCalendarSync.js';
+export { syncCalendarForUser } from './sync/calendar/syncCalendarForUser.js';
+export { runContactSync } from './sync/contacts/runContactSync.js';
+export type { ContactSyncRunSummary } from './sync/contacts/runContactSync.js';
+export { syncContactsForUser } from './sync/contacts/syncContactsForUser.js';
+export { whenSyncsIdle } from './sync/syncLease.js';
+export { deleteUserContactAvatars } from './sync/contacts/contactAvatars.js';
+export { normalizeE164 } from './sync/contacts/normalizeE164.js';

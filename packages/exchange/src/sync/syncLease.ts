@@ -3,8 +3,8 @@ import { ExchangeSyncLease } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { MongoServerError } from 'mongodb';
 
-import { logger } from '../logger';
-import { sleep } from '../sleep';
+import { logger } from '../logger.js';
+import { sleep } from '../sleep.js';
 
 /** A lease left behind by an instance that died frees itself after it */
 const LEASE_MS = 15 * 60 * 1000;

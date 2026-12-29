@@ -1,6 +1,6 @@
 import { Logger } from '@rocket.chat/logger';
 
-import { scrubForLog } from './scrub';
+import { scrubForLog } from './scrub.js';
 
 const base = new Logger('Exchange');
 
