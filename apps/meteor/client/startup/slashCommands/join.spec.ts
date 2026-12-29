@@ -23,7 +23,7 @@ describe('/join slash command', () => {
 			userId: 'user-id',
 		};
 
-		result({ error: 'error-user-already-in-room' }, undefined, params);
+		result({ errorType: 'error-user-already-in-room' }, undefined, params);
 
 		expect(params.cmd).toBe('open');
 		expect(params.msg.msg).toBe('/open general');
@@ -38,7 +38,7 @@ describe('/join slash command', () => {
 
 	it.each([
 		['a successful result', undefined],
-		['an unrelated structured error', { error: 'error-not-allowed' }],
+		['an unrelated structured error', { errorType: 'error-not-allowed' }],
 		['a generic error', new Error('Unexpected error')],
 	])('does not redirect to /open for %s', (_case, error) => {
 		const result = getResultHandler();
