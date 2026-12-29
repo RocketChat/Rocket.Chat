@@ -40,12 +40,33 @@ const status = (name: 'info' | 'success' | 'warning' | 'danger', owner: Kind) =>
 		disabledColor: kindColors(owner).disabledBackground,
 	});
 
+/** A share of white over whatever is under the button. */
+const veil = (share: number) => `color-mix(in srgb, ${themed('font-pure-white')} ${share}%, transparent)`;
+
+// Drawn over a scrim that is dark in every theme, so nothing here follows the secondary Button
+const inverted: Colors = {
+	color: themed('font-pure-white'),
+	background: 'transparent',
+	border: 'transparent',
+	hoverBackground: veil(16),
+	hoverBorder: 'transparent',
+	activeBackground: veil(28),
+	activeBorder: 'transparent',
+	focusBackground: 'transparent',
+	focusBorder: themed('stroke-highlight'),
+	focusShadow: themed('stroke-extra-light-highlight'),
+	disabledBackground: 'transparent',
+	disabledBorder: 'transparent',
+	disabledColor: veil(50),
+};
+
 const barePalettes = {
 	icon: bare(secondary),
 	info: status('info', 'primary'),
 	success: status('success', 'success'),
 	warning: status('warning', 'warning'),
 	danger: status('danger', 'danger'),
+	inverted,
 };
 
 // The filled variants take the palette of the Button kind their name drops the `secondary` from
@@ -57,8 +78,8 @@ const filledPalettes = {
 	'secondary-danger': kindColors('danger'),
 };
 
-/** Pressed shows the secondary Button's press colors at rest: hover, press and focus still win over it. */
-const pressedStyle = (colors: Colors) => paintStyle({ ...colors, background: secondary.activeBackground, border: secondary.activeBorder });
+/** Pressed shows the palette's press colors at rest: hover, press and focus still win over it. */
+const pressedStyle = (colors: Colors) => paintStyle({ ...colors, background: colors.activeBackground, border: colors.activeBorder });
 
 const ghostTones = { default: 'secondary', danger: 'danger', warning: 'warning', success: 'success', primary: 'primary' } as const;
 
