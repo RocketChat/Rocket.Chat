@@ -2,9 +2,7 @@ import type { IUser } from '@rocket.chat/core-typings';
 
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { Messages, Rooms } from '../../../stores';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
 import { getUser, getUserId } from '../../user';
 import type { ChatAPI } from '../ChatAPI';
@@ -15,8 +13,7 @@ import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 import { sendMessage } from './sendMessage';
 
-jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
-jest.mock('../../onClientBeforeSendMessage', () => ({ onClientBeforeSendMessage: jest.fn() }));
+jest.mock('../../SDKClient', () => ({ sdk: {} }));
 jest.mock('../../onClientMessageReceived', () => ({ onClientMessageReceived: jest.fn() }));
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
 jest.mock('../../user', () => ({ getUser: jest.fn(), getUserId: jest.fn() }));
@@ -33,8 +30,7 @@ jest.mock('./processSetReaction', () => ({ processSetReaction: jest.fn() }));
 jest.mock('./processSlashCommand', () => ({ processSlashCommand: jest.fn() }));
 jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }));
 
-const mockedPost = jest.mocked(sdk.rest.post);
-const mockedOnClientBeforeSendMessage = jest.mocked(onClientBeforeSendMessage);
+const delivery = { prepare: jest.fn(), send: jest.fn() };
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
 const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
 const mockedGetUser = jest.mocked(getUser);
@@ -58,6 +54,7 @@ const createChat = () => {
 			uploads: { get: () => [] },
 			quotedMessages: { get: () => [] },
 		},
+		delivery,
 		currentEditingMessage: { getMID: () => undefined },
 		readStateManager: { clearUnreadMark: jest.fn() },
 		data: {
@@ -77,7 +74,7 @@ beforeEach(() => {
 	mockedProcessSlashCommand.mockResolvedValue(false);
 	mockedProcessMessageUploads.mockResolvedValue(false);
 	mockedProcessMessageEditing.mockResolvedValue(false);
-	mockedOnClientBeforeSendMessage.mockImplementation(async (message) => message);
+	delivery.prepare.mockImplementation(async (message) => message);
 	mockedOnClientMessageReceived.mockImplementation(async (message) => message);
 	mockedGetUserId.mockReturnValue('john.doe');
 	mockedGetUser.mockReturnValue({ _id: 'john.doe', username: 'john.doe', name: 'John Doe' } as IUser);
@@ -102,7 +99,7 @@ describe('sendMessage', () => {
 
 		const [clearOrder] = clear.mock.invocationCallOrder;
 		const [optimisticOrder] = mockedStoreMessage.mock.invocationCallOrder;
-		const [postOrder] = mockedPost.mock.invocationCallOrder;
+		const [postOrder] = delivery.send.mock.invocationCallOrder;
 
 		expect(clearOrder).toBeLessThan(optimisticOrder);
 		expect(optimisticOrder).toBeLessThan(postOrder);
@@ -115,17 +112,17 @@ describe('sendMessage', () => {
 		await sendMessage(chat, { text: 'hello' });
 
 		expect(clear).toHaveBeenCalledTimes(1);
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should leave the composer intact when the flow fails before committing', async () => {
 		const { chat, clear } = createChat();
-		mockedOnClientBeforeSendMessage.mockRejectedValue(new Error('encryption failed'));
+		delivery.prepare.mockRejectedValue(new Error('encryption failed'));
 
 		await sendMessage(chat, { text: 'hello' });
 
 		expect(clear).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 	});
 
@@ -157,6 +154,6 @@ describe('sendMessage', () => {
 		await sendMessage(chat, { text: '/help', isSlashCommandAllowed: true });
 
 		expect(clear).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 });

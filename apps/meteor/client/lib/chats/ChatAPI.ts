@@ -1,4 +1,6 @@
-import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized } from '@rocket.chat/core-typings';
+import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
+import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
@@ -128,12 +130,25 @@ export type UploadsAPI = {
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
+export type FileEncryption = Pick<E2ERoom, 'isReady' | 'shouldConvertSentMessages' | 'encryptMessageContent'>;
+
+/** How what the user writes and attaches leaves the client. */
+export type MessageDelivery = {
+	/** The message as it goes to the server, encrypted when the room asks for it. Rejects when it must not be sent. */
+	prepare(message: IMessage): Promise<IMessage>;
+	send(message: IMessage, previewUrls?: string[]): Promise<Serialized<IMessage>>;
+	/** Resolves to `null` when the files of the room go unencrypted, and rejects when that cannot be told. */
+	getFileEncryption(rid: IRoom['_id']): Promise<FileEncryption | null>;
+	confirmFile(rid: IRoom['_id'], fileId: string, message: RoomsMediaConfirmProps): Promise<void>;
+};
+
 export type ChatAPI = {
 	readonly uid: string | undefined;
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
 	readonly data: DataAPI;
+	readonly delivery: MessageDelivery;
 	readonly readStateManager: ReadStateManager;
 	readonly messageEditing: {
 		toPreviousMessage(): Promise<void>;
