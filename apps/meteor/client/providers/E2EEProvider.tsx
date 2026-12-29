@@ -1,5 +1,5 @@
 import type { IUploadWithUser } from '@rocket.chat/core-typings';
-import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
+import type { E2EEUserAction, E2ERoom } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EEContextValue, E2EERoom } from '@rocket.chat/ui-contexts';
 import { E2EEContext } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
@@ -45,6 +45,11 @@ const decryptFile = async (file: IUploadWithUser): Promise<IUploadWithUser> => {
 	return { ...decrypted, path: getDecryptedFileUrl(path, { encryption, name, type }) };
 };
 
+const userActions: Record<E2EEUserAction, () => void> = {
+	'enter-password': () => e2ePasswordPrompts.openEnterPasswordModal(),
+	'save-password': () => void e2ePasswordPrompts.openSavePasswordModal(),
+};
+
 const value: E2EEContextValue = {
 	state: {
 		get: () => e2e.getState(),
@@ -56,8 +61,7 @@ const value: E2EEContextValue = {
 	},
 	decryptMessage: (message) => e2e.decryptMessage(message),
 	decryptFile,
-	enterPassword: () => e2ePasswordPrompts.openEnterPasswordModal(),
-	savePassword: () => void e2ePasswordPrompts.openSavePasswordModal(),
+	resolve: (action) => userActions[action](),
 	changePassword: (newPassword) => e2e.changePassword(newPassword),
 };
 

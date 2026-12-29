@@ -43,6 +43,14 @@ export type E2EDependencies = {
 	supportsRoomType(type: string): boolean;
 	/** The text shown in place of content that could not be decrypted. */
 	describeFailure(failure: DecryptFailure): string;
+	/**
+	 * `depth` is how many levels of quotes to follow, by default as many as the client shows. `decrypt` reads a quoted message,
+	 * with the depth left for its own quotes.
+	 */
+	resolveQuotes?(
+		message: IE2EEMessage,
+		options: { depth?: number; decrypt: (quoted: IMessage, depth: number) => Promise<IMessage> },
+	): Promise<IE2EEMessage>;
 	/** Defaults to no logs. */
 	createLogger?(title: string): E2ELogger;
 };

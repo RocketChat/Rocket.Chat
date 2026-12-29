@@ -1,14 +1,12 @@
 import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
-import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
+import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
-import { e2e } from '../../e2ee/rocketchat.e2e';
-import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
-import type { ChatAPI, UploadsAPI } from '../ChatAPI';
+import type { ChatAPI, MessageDelivery, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
 
 const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProps => {
@@ -49,7 +47,7 @@ const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProp
 	};
 };
 
-const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2eRoom: E2ERoom, msg: string) => {
+const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], encryption: FileEncryption, msg: string) => {
 	const attachments: FileAttachmentProps[] = [];
 
 	const arrayOfFiles = await Promise.all(
@@ -68,7 +66,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 		}),
 	);
 
-	return e2eRoom.encryptMessageContent({
+	return encryption.encryptMessageContent({
 		attachments,
 		files: arrayOfFiles,
 		file: arrayOfFiles[0],
@@ -76,10 +74,10 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 	});
 };
 
-async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
+async function continueSendingMessage(delivery: MessageDelivery, store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
-	const e2eRoom = await e2e.getInstanceToSend(rid);
-	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
+	const encryption = await delivery.getFileEncryption(rid);
+	const shouldConvertSentMessages = await encryption?.shouldConvertSentMessages({ msg });
 	const filesToUpload = store.get();
 
 	const confirmFilesQueue: (IUploadToConfirm & {
@@ -100,7 +98,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		const currentMsg = upload === validFiles[0] ? msg : '';
 
 		let content;
-		if (!e2eRoom || !isEncryptedUpload(upload)) {
+		if (!encryption || !isEncryptedUpload(upload)) {
 			confirmFilesQueue.push({
 				_id: upload.id,
 				name: upload.file.name,
@@ -109,10 +107,10 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 			continue;
 		}
 
-		const fileContent = await e2eRoom.encryptMessageContent(upload.metadataForEncryption);
+		const fileContent = await encryption.encryptMessageContent(upload.metadataForEncryption);
 
 		if (shouldConvertSentMessages) {
-			content = await getEncryptedContent([upload], e2eRoom, currentMsg);
+			content = await getEncryptedContent([upload], encryption, currentMsg);
 		}
 
 		const composedMessage = {
@@ -129,7 +127,7 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	try {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
-			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage);
+			await delivery.confirmFile(rid, fileToConfirm._id, fileToConfirm.composedMessage);
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {
@@ -157,7 +155,7 @@ export const processMessageUploads = async (chat: ChatAPI, message: IMessage): P
 	const failedUploads = filesToUpload.filter((upload) => upload.error);
 
 	if (!failedUploads.length) {
-		return continueSendingMessage(store, message);
+		return continueSendingMessage(chat.delivery, store, message);
 	}
 
 	const allUploadsFailed = failedUploads.length === filesToUpload.length;
@@ -185,7 +183,7 @@ export const processMessageUploads = async (chat: ChatAPI, message: IMessage): P
 					onConfirm: () => {
 						imperativeModal.close();
 						failedUploads.forEach((upload) => store.removeUpload(upload.id));
-						resolve(continueSendingMessage(store, message));
+						resolve(continueSendingMessage(chat.delivery, store, message));
 					},
 					onCancel: () => {
 						imperativeModal.close();

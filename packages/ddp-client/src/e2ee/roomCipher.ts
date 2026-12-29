@@ -24,6 +24,10 @@ export type OldRoomKey = Omit<WrappedOldKey, 'E2EKey'> & { E2EKey: Aes.Key | nul
  */
 export type DecryptFailure = 'malformed' | 'missing-key' | 'wrong-key';
 
+export type WithDecryptFailure = { decryptFailure?: DecryptFailure };
+
+export const getDecryptFailure = (message: IMessage): DecryptFailure | undefined => (message as WithDecryptFailure).decryptFailure;
+
 export type DecryptResult = { content: DecryptedContent; failure?: undefined } | { content?: undefined; failure: DecryptFailure };
 
 type EncryptedContentV2 = Extract<EncryptedContent, { algorithm: 'rc.v2.aes-sha2' }>;

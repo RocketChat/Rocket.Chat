@@ -6,7 +6,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import { Rooms, Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
-import { e2e } from './rocketchat.e2e';
+import { e2e, startE2EE } from './rocketchat.e2e';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
@@ -144,7 +144,7 @@ describe('E2E.observeSubscriptions', () => {
 	});
 });
 
-describe('E2E.startClient', () => {
+describe('startE2EE', () => {
 	afterEach(() => {
 		Reflect.deleteProperty(window, 'isSecureContext');
 	});
@@ -152,7 +152,7 @@ describe('E2E.startClient', () => {
 	it('should refuse to start on a page that is not served over HTTPS', async () => {
 		Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
 
-		await expect(e2e.startClient('user-1')).rejects.toThrow('secure contexts');
+		await expect(startE2EE('user-1')).rejects.toThrow('secure contexts');
 	});
 });
 

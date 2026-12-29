@@ -1,5 +1,6 @@
 import { isFileAttachment, isQuoteAttachment, isRemovedFileAttachment } from '@rocket.chat/core-typings';
 import type { IMessage, MessageAttachment } from '@rocket.chat/core-typings';
+import { getDecryptFailure } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchDoc, E2EESearchDocKind } from '@rocket.chat/desktop-api';
 
 /** The longest `body` that the desktop index accepts (`MAX_BODY_LENGTH` in the desktop `validate.ts`). */
@@ -54,7 +55,7 @@ const fileTitle = (attachment: MessageAttachment): string | undefined =>
 	isFileAttachment(attachment) && typeof attachment.title === 'string' ? attachment.title : undefined;
 
 /** True when the E2EE decrypt could not read the message. `e2e` is still `done`, but `msg` is a placeholder. */
-export const isDecryptFailed = (message: IMessage): boolean => (message as IMessage & { decryptFailed?: true }).decryptFailed === true;
+export const isDecryptFailed = (message: IMessage): boolean => getDecryptFailure(message) !== undefined;
 
 /** True for a "message deleted" placeholder, which arrives as an update, not as a delete. */
 export const isDeletionPlaceholder = (message: IMessage): boolean => message.t === 'rm';

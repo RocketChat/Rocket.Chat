@@ -1,17 +1,16 @@
-import { e2e } from '../../e2ee';
 import { dispatchToastMessage } from '../../toast';
-import type { ChatAPI } from '../ChatAPI';
+import type { ChatAPI, MessageDelivery } from '../ChatAPI';
 import { uploadFiles } from './uploadFiles';
 
-jest.mock('../../e2ee', () => ({ e2e: { getInstanceToSend: jest.fn() } }));
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
 jest.mock('../../settings', () => ({ settings: { peek: () => true } }));
 
-const createChat = () => {
+const createChat = (getFileEncryption: MessageDelivery['getFileEncryption']) => {
 	const send = jest.fn();
 	const chat = {
 		composer: { uploads: { get: () => [], send }, focus: jest.fn() },
 		data: { getRoom: async () => ({ _id: 'room-1', encrypted: true }) },
+		delivery: { getFileEncryption },
 		action: { performContinuously: jest.fn() },
 	} as unknown as ChatAPI;
 	return { chat, send };
@@ -23,8 +22,9 @@ describe('uploadFiles', () => {
 	beforeEach(() => jest.clearAllMocks());
 
 	it('does not send the file when the encryption session ends before the room is known', async () => {
-		jest.mocked(e2e.getInstanceToSend).mockRejectedValue(new Error('ended'));
-		const { chat, send } = createChat();
+		const { chat, send } = createChat(async () => {
+			throw new Error('ended');
+		});
 
 		await uploadFiles(chat, { files: [file] });
 
@@ -33,8 +33,7 @@ describe('uploadFiles', () => {
 	});
 
 	it('sends the file as it is to a room without encryption', async () => {
-		jest.mocked(e2e.getInstanceToSend).mockResolvedValue(null);
-		const { chat, send } = createChat();
+		const { chat, send } = createChat(async () => null);
 
 		await uploadFiles(chat, { files: [file] });
 

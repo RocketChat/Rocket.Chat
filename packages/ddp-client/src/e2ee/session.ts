@@ -897,10 +897,9 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return e2eRoom.decryptContent(file);
 	}
 
-	/** `complete` finishes the decrypted message before the observers and the caller get it. */
 	async decryptMessage(
 		message: IMessage | IE2EEMessage,
-		{ source = 'message', complete }: { source?: DecryptSource; complete?: (decrypted: IE2EEMessage) => Promise<IE2EEMessage> } = {},
+		{ source = 'message', quoteDepth }: { source?: DecryptSource; quoteDepth?: number } = {},
 	): Promise<IMessage> {
 		// A deleted message arrives as an update that turns it into a system message.
 		if (message.t === 'rm') {
@@ -920,11 +919,16 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		}
 
 		const decrypted = (await e2eRoom.decryptMessage(message)) as IE2EEMessage;
-		const completed = complete ? await complete(decrypted) : decrypted;
+		const completed = quoteDepth === 0 ? decrypted : await this.resolveQuotes(decrypted, quoteDepth);
 
 		finishDecrypt(completed, message);
 
 		return completed;
+	}
+
+	private async resolveQuotes(message: IE2EEMessage, depth?: number): Promise<IE2EEMessage> {
+		const decrypt = (quoted: IMessage, quoteDepth: number) => this.decryptMessage(quoted, { quoteDepth });
+		return this.dependencies.resolveQuotes?.(message, { depth, decrypt }) ?? message;
 	}
 
 	/** Calls the observer when the decryption of a message starts. */
