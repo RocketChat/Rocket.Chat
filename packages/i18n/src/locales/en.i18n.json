@@ -5501,6 +5501,7 @@
     "one": "You can add up to {{count}} phone",
     "other": "You can add up to {{count}} phones"
   },
+  "Picture_in_picture": "Picture in picture",
   "PID": "PID",
   "Pin": "Pin",
   "Pin_Message": "Pin message",
@@ -7657,6 +7658,7 @@
   "Video_call": "Video call",
   "Video_call_manager": "Video call manager",
   "Video_Call_unavailable_for_this_type_of_room": "Video call is unavailable for this type of room",
+  "Video_cannot_be_played_here": "This video can't be played here",
   "Video_Chat_Window": "Video chat",
   "Video_Conference": "Conference call",
   "Video_Conference_Description": "Configure conferencing calls for your workspace.",
@@ -7675,6 +7677,7 @@
   "video_livechat_missed": "_Started a video call that wasn't answered._",
   "video_livechat_started": "_Started a video call._",
   "Video_message": "Video message",
+  "Video_playback_position": "Video playback position",
   "Video_quality": "Send resolution (maximum)",
   "Video_quality_1080p": "1080p",
   "Video_quality_180p": "180p",
