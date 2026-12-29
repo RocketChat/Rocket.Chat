@@ -40,6 +40,12 @@ The component contract is platform-neutral, and the web is one renderer of it.
 | L3 Behaviour | Headless hooks: press, selection, disclosure, list navigation, focus management; `measure(ref)` | Interface shared; react-aria on web, React Native accessibility and gestures on native |
 | L4 Containers | `Page`, `Contextualbar`, `FilterBar`, sheets, in `ui-client` or the app | Per platform, same names where the role exists on both |
 
+A primitive hides how something is drawn or handled, so nothing above it has to know. That can be Tamagui, a platform
+API, or whether an icon is a font character or an SVG.
+
+A frameable primitive is one that `styled` can declare a frame from: `View`, `Text`, `Image` and `TextField`. A frame is a
+frameable primitive, or another frame, with a look of its own: styles and variants.
+
 A component imports L0, L1 and L3, never a platform API. A module is platform-independent whenever it can be, one file
 for both platforms. Where it can't, in L1, L3 and the few L2 components that differ structurally, the unsuffixed module
 (`*.tsx`) holds the web implementation and `*.native.tsx` beside it holds the native one. There is no `*.web.tsx`.
