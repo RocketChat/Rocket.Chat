@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { bold, emoji, italic, link, mentionChannel, mentionUser, paragraph, plain, spoiler, strike } from './helpers';
+import { parse } from '../src/index.js';
+import { bold, emoji, italic, link, mentionChannel, mentionUser, paragraph, plain, spoiler, strike } from './helpers.js';
 
 describe('spoiler parsing', () => {
 	test.each([

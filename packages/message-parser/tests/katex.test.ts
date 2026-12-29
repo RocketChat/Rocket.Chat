@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { inlineKatex, katex, paragraph, plain } from './helpers';
+import { parse } from '../src/index.js';
+import { inlineKatex, katex, paragraph, plain } from './helpers.js';
 
 test.each([
 	[

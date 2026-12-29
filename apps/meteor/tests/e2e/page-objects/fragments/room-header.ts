@@ -13,7 +13,7 @@ export class RoomHeader {
 		this.createCategoryModal = new CreateNewCategoryModal(this.root.page());
 	}
 
-	private get btnSelectCategory(): Locator {
+	get btnSelectCategory(): Locator {
 		return this.root.getByRole('button', { name: 'Move to', exact: true });
 	}
 
@@ -27,9 +27,11 @@ export class RoomHeader {
 		await this.menuMoveTo.selectMenuItem(name);
 	}
 
-	async checkRoomBelongsToGroup(optionName: string): Promise<boolean> {
+	async checkRoomBelongsToGroup(optionName: string, belongs: boolean): Promise<boolean> {
 		await this.openCategorySelector();
-		const exists = await this.menuMoveTo.getMenuItem(optionName).isVisible();
+		const option = this.menuMoveTo.getMenuItem(optionName);
+		await option.waitFor({ state: belongs ? 'visible' : 'hidden' });
+		const exists = await option.isVisible();
 		await this.root.page().keyboard.press('Escape');
 		return exists;
 	}

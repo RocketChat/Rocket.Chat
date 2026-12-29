@@ -1,4 +1,5 @@
 import type { IEmailDescriptor, IPreEmailSentContext } from '@rocket.chat/apps-engine/definition/email';
+import type { MarkedEventResult } from '@rocket.chat/apps-engine/definition/eventResult';
 import { EssentialAppDisabledException } from '@rocket.chat/apps-engine/definition/exceptions';
 import type { IExternalComponent } from '@rocket.chat/apps-engine/definition/externalComponent';
 import type {
@@ -8,6 +9,7 @@ import type {
 	IVisitor,
 } from '@rocket.chat/apps-engine/definition/livechat';
 import type { ILivechatDepartmentEventContext } from '@rocket.chat/apps-engine/definition/livechat/ILivechatEventContext';
+import type { IPreMediaCallCreatedContext } from '@rocket.chat/apps-engine/definition/mediaCalls';
 import type {
 	IMessage,
 	IMessageDeleteContext,
@@ -21,19 +23,29 @@ import { AppInterface, AppMethod } from '@rocket.chat/apps-engine/definition/met
 import type { IRoom, IRoomUserJoinedContext, IRoomUserLeaveContext } from '@rocket.chat/apps-engine/definition/rooms';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import { UIActionButtonContext } from '@rocket.chat/apps-engine/definition/ui';
-import type { IUIKitResponse, IUIKitSurface, UIKitIncomingInteraction } from '@rocket.chat/apps-engine/definition/uikit';
+import type {
+	IUIKitBlockSuggestionResponse,
+	IUIKitResponse,
+	IUIKitSurface,
+	UIKitIncomingInteraction,
+} from '@rocket.chat/apps-engine/definition/uikit';
 import { UIKitIncomingInteractionType } from '@rocket.chat/apps-engine/definition/uikit';
 import { isUIKitIncomingInteractionActionButtonMessageBox } from '@rocket.chat/apps-engine/definition/uikit/IUIKitIncomingInteractionActionButton';
 import type {
 	IUIKitLivechatBlockIncomingInteraction,
 	IUIKitLivechatIncomingInteraction,
+	IUIKitLivechatViewCloseIncomingInteraction,
+	IUIKitLivechatViewSubmitIncomingInteraction,
 } from '@rocket.chat/apps-engine/definition/uikit/livechat';
 import type { IFileUploadInternalContext } from '@rocket.chat/apps-engine/definition/uploads/IFileUploadContext';
 import type { IUser, IUserContext, IUserStatusContext, IUserUpdateContext } from '@rocket.chat/apps-engine/definition/users';
 
 import type { AppManager } from '../AppManager';
-import type { ProxiedApp } from '../ProxiedApp';
+import { isEventResult, makeHostEventResult } from '../eventResult';
+import type { MediaCallEvent, PreMediaCallCreatedOutcome } from '../mediaCalls';
+import { getMediaCallCreatePatch } from '../mediaCalls';
 import { Utilities } from '../misc/Utilities';
+import type { ProxiedApp } from '../ProxiedApp';
 import { JSONRPC_METHOD_NOT_FOUND } from '../runtime/base/BaseRuntimeSubprocessController';
 
 export interface IListenerExecutor {
@@ -153,7 +165,7 @@ export interface IListenerExecutor {
 	};
 	[AppInterface.IUIKitInteractionHandler]: {
 		args: [UIKitIncomingInteraction];
-		result: IUIKitResponse;
+		result: IUIKitResponse | IUIKitBlockSuggestionResponse;
 	};
 	[AppInterface.IUIKitLivechatInteractionHandler]: {
 		args: [IUIKitLivechatIncomingInteraction];
@@ -242,6 +254,11 @@ export interface IListenerExecutor {
 		args: [IUserStatusContext];
 		result: void;
 	};
+	// Media calls
+	[AppInterface.IMediaCallHandler]: {
+		args: [MediaCallEvent];
+		result: PreMediaCallCreatedOutcome | void;
+	};
 }
 
 // type EventReturn = void | boolean | IMessage | IRoom | IUser | IUIKitResponse | ILivechatRoom | IEmailDescriptor;
@@ -249,7 +266,7 @@ export interface IListenerExecutor {
 export class AppListenerManager {
 	private listeners: Map<string, Array<string>>;
 
-	private defaultHandlers = new Map<string, any>();
+	private defaultHandlers = new Map<string, IUIKitResponse | IUIKitBlockSuggestionResponse>();
 
 	/**
 	 * Locked events are those who are listed in an app's
@@ -269,6 +286,7 @@ export class AppListenerManager {
 		});
 
 		this.defaultHandlers.set('executeViewClosedHandler', { success: true });
+		this.defaultHandlers.set('executeBlockSuggestionHandler', { options: [] });
 	}
 
 	public registerListeners(app: ProxiedApp): void {
@@ -340,7 +358,7 @@ export class AppListenerManager {
 		return !!lockedEventList?.size;
 	}
 
-	/* eslint-disable-next-line complexity */
+	/* oxlint-disable-next-line complexity */
 	public async executeListener<I extends keyof IListenerExecutor>(
 		int: I,
 		data: IListenerExecutor[I]['args'][0],
@@ -466,6 +484,9 @@ export class AppListenerManager {
 				return this.executePostUserLoggedOut(data as IUser);
 			case AppInterface.IPostUserStatusChanged:
 				return this.executePostUserStatusChanged(data as IUserStatusContext);
+			// Media calls
+			case AppInterface.IMediaCallHandler:
+				return this.executeMediaCallEvent(data as MediaCallEvent);
 			default:
 				console.warn('An invalid listener was called');
 		}
@@ -934,7 +955,7 @@ export class AppListenerManager {
 		}
 	}
 
-	private async executeUIKitInteraction(data: UIKitIncomingInteraction): Promise<IUIKitResponse> {
+	private async executeUIKitInteraction(data: UIKitIncomingInteraction): Promise<IUIKitResponse | IUIKitBlockSuggestionResponse> {
 		const { appId } = data;
 
 		const app = this.manager.getOneById(appId);
@@ -959,12 +980,12 @@ export class AppListenerManager {
 		const { actionId, user, triggerId } = data;
 
 		switch (data.type) {
-			case UIKitIncomingInteractionType.BLOCK: {
+			case 'blockAction': {
 				const method = 'executeBlockActionHandler';
 				const { value, blockId } = data.payload as { value: string; blockId: string };
 
 				return app
-					.call(method, {
+					.call<IUIKitResponse>(method, {
 						appId,
 						actionId,
 						blockId,
@@ -977,12 +998,29 @@ export class AppListenerManager {
 					})
 					.catch(handleError(method));
 			}
-			case UIKitIncomingInteractionType.VIEW_SUBMIT: {
+			case 'blockSuggestion': {
+				const method = 'executeBlockSuggestionHandler';
+
+				return app
+					.call<IUIKitBlockSuggestionResponse>(method, {
+						appId,
+						actionId,
+						blockId: data.blockId,
+						value: data.value,
+						user,
+						room: data.room,
+						triggerId,
+						message: data.message,
+						container: data.container,
+					})
+					.catch(handleError(method));
+			}
+			case 'viewSubmit': {
 				const method = 'executeViewSubmitHandler';
 				const { view } = data.payload as { view: IUIKitSurface };
 
 				return app
-					.call(method, {
+					.call<IUIKitResponse>(method, {
 						appId,
 						actionId,
 						view,
@@ -992,12 +1030,12 @@ export class AppListenerManager {
 					})
 					.catch(handleError(method));
 			}
-			case UIKitIncomingInteractionType.VIEW_CLOSED: {
+			case 'viewClosed': {
 				const method = 'executeViewClosedHandler';
 				const { view, isCleared } = data.payload as { view: IUIKitSurface; isCleared: boolean };
 
 				return app
-					.call(method, {
+					.call<IUIKitResponse>(method, {
 						appId,
 						actionId,
 						view,
@@ -1012,7 +1050,7 @@ export class AppListenerManager {
 
 				if (isUIKitIncomingInteractionActionButtonMessageBox(data)) {
 					return app
-						.call(method, {
+						.call<IUIKitResponse>(method, {
 							appId,
 							actionId,
 							buttonContext: UIActionButtonContext.MESSAGE_BOX_ACTION,
@@ -1026,7 +1064,7 @@ export class AppListenerManager {
 				}
 
 				return app
-					.call(method, {
+					.call<IUIKitResponse>(method, {
 						appId,
 						actionId,
 						triggerId,
@@ -1043,10 +1081,14 @@ export class AppListenerManager {
 	private async executeUIKitLivechatInteraction(data: IUIKitLivechatIncomingInteraction): Promise<IUIKitResponse> {
 		const { appId, type } = data;
 
-		const method = ((interactionType: string) => {
+		const method = ((interactionType: UIKitIncomingInteractionType) => {
 			switch (interactionType) {
 				case UIKitIncomingInteractionType.BLOCK:
 					return AppMethod.UIKIT_LIVECHAT_BLOCK_ACTION;
+				case UIKitIncomingInteractionType.VIEW_SUBMIT:
+					return AppMethod.UIKIT_LIVECHAT_VIEW_SUBMIT;
+				case UIKitIncomingInteractionType.VIEW_CLOSED:
+					return AppMethod.UIKIT_LIVECHAT_VIEW_CLOSE;
 			}
 		})(type);
 
@@ -1055,7 +1097,10 @@ export class AppListenerManager {
 		const interactionData = ((
 			interactionType: UIKitIncomingInteractionType,
 			interaction: IUIKitLivechatIncomingInteraction,
-		): IUIKitLivechatBlockIncomingInteraction => {
+		):
+			| IUIKitLivechatBlockIncomingInteraction
+			| IUIKitLivechatViewSubmitIncomingInteraction
+			| IUIKitLivechatViewCloseIncomingInteraction => {
 			const { actionId, message, visitor, room, triggerId, container } = interaction;
 
 			switch (interactionType) {
@@ -1074,10 +1119,20 @@ export class AppListenerManager {
 						container,
 					};
 				}
+				case UIKitIncomingInteractionType.VIEW_SUBMIT: {
+					const { view } = interaction.payload as { view: IUIKitSurface };
+
+					return { appId, actionId, view, visitor, room, triggerId };
+				}
+				case UIKitIncomingInteractionType.VIEW_CLOSED: {
+					const { view, isCleared } = interaction.payload as { view: IUIKitSurface; isCleared: boolean };
+
+					return { appId, actionId, view, visitor, room, isCleared };
+				}
 			}
 		})(type, data);
 
-		return app.call(method, interactionData);
+		return app.call<IUIKitResponse>(method, interactionData);
 	}
 
 	// Livechat
@@ -1279,5 +1334,80 @@ export class AppListenerManager {
 
 			await app.call(AppMethod.EXECUTE_POST_USER_STATUS_CHANGED, data);
 		}
+	}
+
+	// Media calls
+	private async executeMediaCallEvent(event: MediaCallEvent): Promise<PreMediaCallCreatedOutcome | void> {
+		if (event.method === AppMethod.EXECUTE_PRE_MEDIA_CALL_CREATED) {
+			return this.executePreMediaCallCreated(event.context);
+		}
+
+		void this.executePostMediaCallEvent(event);
+	}
+
+	private async executePreMediaCallCreated(data: IPreMediaCallCreatedContext): Promise<PreMediaCallCreatedOutcome> {
+		let patchAccumulator = data;
+		let outcome: PreMediaCallCreatedOutcome = { type: 'pass' };
+
+		for (const appId of this.listeners.get(AppInterface.IMediaCallHandler)) {
+			const app = this.manager.getOneById(appId);
+
+			const result = await app.call(AppMethod.EXECUTE_PRE_MEDIA_CALL_CREATED, patchAccumulator).catch((error) => {
+				if (error?.code === JSONRPC_METHOD_NOT_FOUND) {
+					return undefined;
+				}
+
+				throw error;
+			});
+
+			if (!isEventResult(result)) {
+				continue;
+			}
+
+			switch (result.type) {
+				case 'prevent':
+					return makeHostEventResult(app, result);
+				case 'patch':
+					patchAccumulator = { ...patchAccumulator, ...getMediaCallCreatePatch(appId, result.patch) };
+
+					outcome = { type: 'patch', patch: patchAccumulator };
+					break;
+				case 'pass':
+					break;
+				default:
+					// Unreachable for a well-formed app: the cases above cover every variant
+					// the type declares. It still has to fail open, because what arrives here
+					// is a JSON-RPC payload the types never got to check.
+					console.warn(
+						`App ${appId} returned an unsupported EventResult from ${AppMethod.EXECUTE_PRE_MEDIA_CALL_CREATED}: ${
+							(result as MarkedEventResult).type
+						}`,
+					);
+			}
+		}
+
+		return outcome;
+	}
+
+	private async executePostMediaCallEvent(
+		event: Exclude<MediaCallEvent, { method: AppMethod.EXECUTE_PRE_MEDIA_CALL_CREATED }>,
+	): Promise<void> {
+		const dispatched: Promise<void>[] = [];
+
+		for (const appId of this.listeners.get(AppInterface.IMediaCallHandler)) {
+			const app = this.manager.getOneById(appId);
+
+			dispatched.push(
+				app.call(event.method, event.context).catch((error) => {
+					if (error?.code === JSONRPC_METHOD_NOT_FOUND) {
+						return;
+					}
+
+					console.error(`App ${appId} failed to handle ${event.method}`, error);
+				}),
+			);
+		}
+
+		await Promise.all(dispatched);
 	}
 }

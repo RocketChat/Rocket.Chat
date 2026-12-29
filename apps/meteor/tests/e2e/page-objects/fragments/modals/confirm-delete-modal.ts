@@ -34,11 +34,13 @@ export class ConfirmDeleteRoomModal extends Modal {
 
 export class ConfirmDeleteDepartmentModal extends ConfirmDeleteModal {
 	constructor(page: Page) {
-		super(page.getByRole('dialog', { name: 'Delete Department?' }));
+		super(page.getByRole('dialog', { name: 'Delete department?' }));
 	}
 
 	get inputConfirmDepartmentName() {
-		return this.root.getByRole('textbox', { name: 'Department name' });
+		return this.root.getByRole('textbox', {
+			name: 'Are you sure you want to delete this department? This action cannot be undone. Please enter the department name to confirm.',
+		});
 	}
 
 	async deleteDepartment(departmentName: string) {

@@ -1,13 +1,14 @@
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { renderHook, act } from '@testing-library/react';
 
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 import { useMoveCategoryPosition } from './useMoveCategoryPosition';
 import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
 import { useUserSidebarCategories } from './useUserSidebarCategories';
-import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserPreference: jest.fn(),
+	useToastMessageDispatch: () => jest.fn(),
 }));
 
 jest.mock('./usePersistCategoriesMutation', () => ({

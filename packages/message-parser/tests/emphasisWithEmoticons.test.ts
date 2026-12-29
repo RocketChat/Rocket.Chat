@@ -1,5 +1,5 @@
-import { parse } from '../src';
-import { paragraph, plain, bold, italic, emoticon } from './helpers';
+import { parse } from '../src/index.js';
+import { paragraph, plain, bold, italic, emoticon } from './helpers.js';
 
 test.each([
 	['*test:*', [paragraph([bold([plain('test:')])])]],

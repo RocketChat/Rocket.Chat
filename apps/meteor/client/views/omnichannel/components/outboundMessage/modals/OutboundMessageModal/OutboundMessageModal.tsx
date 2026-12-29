@@ -5,8 +5,8 @@ import { useEffect, useId, useState } from 'react';
 import type { KeyboardEvent, ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import OutboundMessageCloseConfirmationModal from './OutboundMessageCloseConfirmationModal';
 import OutboundMessageWizard from '../../components/OutboundMessageWizard';
+import OutboundMessageCloseConfirmationModal from './OutboundMessageCloseConfirmationModal';
 
 export type OutboundMessageModalProps = {
 	defaultValues?: ComponentProps<typeof OutboundMessageWizard>['defaultValues'];
@@ -45,19 +45,14 @@ const OutboundMessageModal = ({ defaultValues, onClose }: OutboundMessageModalPr
 	});
 
 	return (
-		<ModalBackdrop
-			backgroundColor='transparent'
-			onClick={(e) => e.stopPropagation()}
-			onMouseDown={(e) => e.stopPropagation()}
-			onKeyDown={handleKeyDown}
-		>
-			<Modal aria-labelledby={modalId} display={isClosing ? 'none' : undefined}>
+		<ModalBackdrop transparent onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onKeyDown={handleKeyDown}>
+			<Modal aria-labelledby={modalId} hidden={isClosing}>
 				<ModalHeader>
 					<ModalTitle id={modalId}>{t('Outbound_message')}</ModalTitle>
 					<ModalClose aria-label={t('Close')} onClick={() => setClosingConfirmation(true)} />
 				</ModalHeader>
 
-				<ModalContent paddingBlockEnd={16} height='100%'>
+				<ModalContent fill>
 					<OutboundMessageWizard defaultValues={defaultValues} onSuccess={onClose} onError={onClose} />
 				</ModalContent>
 			</Modal>

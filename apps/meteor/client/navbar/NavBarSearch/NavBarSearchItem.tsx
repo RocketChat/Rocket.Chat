@@ -1,5 +1,7 @@
-import { SidebarV2Item, SidebarV2ItemAvatarWrapper, SidebarV2ItemTitle } from '@rocket.chat/fuselage';
-import type { HTMLAttributes, ReactNode } from 'react';
+import { SidebarItem, SidebarItemAvatarWrapper, SidebarItemTitle } from '@rocket.chat/fuselage';
+import type { ComponentProps, ReactNode } from 'react';
+
+import { useSearchOptionProps } from './hooks/useSearchActiveOption';
 
 export type NavBarSearchItemProps = {
 	title: string;
@@ -11,17 +13,19 @@ export type NavBarSearchItemProps = {
 	selected?: boolean;
 	badges?: ReactNode;
 	clickable?: boolean;
-} & Omit<HTMLAttributes<HTMLAnchorElement>, 'is'>;
+} & Omit<ComponentProps<typeof SidebarItem>, 'title' | 'children' | 'highlighted'>;
 
 const NavBarSearchItem = ({ icon, title, avatar, actions, unread, badges, ...props }: NavBarSearchItemProps) => {
+	const optionProps = useSearchOptionProps(props.id);
+
 	return (
-		<SidebarV2Item role='option' {...props}>
-			{avatar && <SidebarV2ItemAvatarWrapper>{avatar}</SidebarV2ItemAvatarWrapper>}
+		<SidebarItem role='option' {...props} {...optionProps} highlighted={unread}>
+			{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 			{icon && icon}
-			<SidebarV2ItemTitle unread={unread}>{title}</SidebarV2ItemTitle>
+			<SidebarItemTitle>{title}</SidebarItemTitle>
 			{badges && badges}
 			{actions && actions}
-		</SidebarV2Item>
+		</SidebarItem>
 	);
 };
 

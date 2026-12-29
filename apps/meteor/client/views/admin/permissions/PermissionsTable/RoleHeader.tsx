@@ -22,8 +22,8 @@ const RoleHeader = ({ _id, name, description }: RoleHeaderProps) => {
 	});
 
 	return (
-		<GenericTableHeaderCell paddingInline={4} padding={8}>
-			<Button small icon='edit' secondary onClick={handleEditRole}>
+		<GenericTableHeaderCell>
+			<Button size='small' icon='edit' variant='secondary' onClick={handleEditRole}>
 				{description || name}
 			</Button>
 		</GenericTableHeaderCell>

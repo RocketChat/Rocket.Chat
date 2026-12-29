@@ -1,13 +1,13 @@
 import type { IUserSession, IUserSessionConnection } from '@rocket.chat/core-typings';
 import type { FindCursor, Document } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export interface IUsersSessionsModel extends IBaseModel<IUserSession> {
 	updateConnectionStatusById(uid: string, connectionId: string, status: string): ReturnType<IBaseModel<IUserSession>['updateOne']>;
 	removeConnectionsFromInstanceId(instanceId: string): ReturnType<IBaseModel<IUserSession>['updateMany']>;
-	removeConnectionByConnectionId(connectionId: string): ReturnType<IBaseModel<IUserSession>['updateMany']>;
+	removeConnectionById(uid: string, connectionId: string): ReturnType<IBaseModel<IUserSession>['updateOne']>;
 	findByInstanceId(instanceId: string): FindCursor<IUserSession>;
 	addConnectionById(
 		userId: string,

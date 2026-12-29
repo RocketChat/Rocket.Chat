@@ -1,5 +1,5 @@
 import type { CallHistoryItem, IInternalMediaCallHistoryItem, IMediaCall, Serialized } from '@rocket.chat/core-typings';
-import { CallHistoryContextualBar, type CallHistoryInternalContact } from '@rocket.chat/ui-voip';
+import { CallHistoryContextualBar, type CallHistoryInternalContact } from '@rocket.chat/ui-voip/views';
 import { useMemo } from 'react';
 
 import { useMediaCallInternalHistoryActions } from './useMediaCallInternalHistoryActions';
@@ -44,6 +44,7 @@ const MediaCallHistoryInternal = ({ data, onClose, openUserInfo, openRoomId, mes
 			duration: data.item.duration,
 			startedAt: new Date(data.item.ts),
 			state: data.item.state,
+			preventedBy: data.call.preventedBy,
 		};
 	}, [data]);
 

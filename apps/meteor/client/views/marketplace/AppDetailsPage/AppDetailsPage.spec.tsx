@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import AppDetailsPage from './AppDetailsPage';
-import { AppClientOrchestratorInstance } from '../../../apps/orchestrator';
+import { AppClientOrchestratorInstance } from '../../../lib/apps/orchestrator';
 import { useAppInfo } from '../hooks/useAppInfo';
+import AppDetailsPage from './AppDetailsPage';
 
 jest.mock('../hooks/useAppInfo', () => ({
 	useAppInfo: jest.fn(),
@@ -36,7 +36,7 @@ jest.mock('./AppDetailsPageHeader', () => ({
 	default: () => <div>AppDetailsPageHeader</div>,
 }));
 
-jest.mock('../../../apps/orchestrator', () => ({
+jest.mock('../../../lib/apps/orchestrator', () => ({
 	AppClientOrchestratorInstance: {
 		setAppSettings: jest.fn(),
 	},

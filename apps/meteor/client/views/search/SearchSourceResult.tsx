@@ -1,8 +1,7 @@
 import { MAX_SOURCE_MESSAGE_LENGTH } from '@rocket.chat/ai-search';
 import type { IRoom } from '@rocket.chat/core-typings';
+import type { Icon } from '@rocket.chat/fuselage';
 import {
-	Box,
-	Icon,
 	Message,
 	MessageBody,
 	MessageContainer,
@@ -13,14 +12,20 @@ import {
 	MessageRole,
 	MessageTimestamp,
 	MessageUsername,
+	MessageNameContainer,
 } from '@rocket.chat/fuselage';
 import type { AISearchResult } from '@rocket.chat/rest-typings';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
+import { useUserPreference, useLayout } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, ReactElement } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../components/MarkdownText';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import SearchSourceItem from './layout/SearchSourceItem';
+import SearchSourceItemOverlay from './layout/SearchSourceItemOverlay';
+import SearchSourceRoom from './layout/SearchSourceRoom';
 
 const formatMessageTime = (ts: string | undefined): string => {
 	if (!ts) {
@@ -72,41 +77,34 @@ const SearchSourceResult = ({ item }: SearchSourceResultProps): ReactElement => 
 	const { t } = useTranslation();
 	const roomLabel = item.room?.fname || item.room?.name;
 	const href = getMessageHref(item);
+	const messageLinkRef = useRef<HTMLAnchorElement>(null);
 	const username = item.u?.username || item.u?.name || t('Unknown_User');
 	const displayName = item.u?.name || username;
 	const messageTime = formatMessageTime(item.ts);
 	const relevanceScore = typeof item.score === 'number' ? Math.max(0, Math.min(100, Math.round(item.score * 100))) : undefined;
+	const { isMobile } = useLayout();
+	const showUsername = Boolean(!useUserPreference<boolean>('hideUsernames') && !isMobile);
 
 	return (
-		<Box
-			is='article'
-			role='listitem'
-			position='relative'
-			borderBlockEndWidth={1}
-			borderBlockEndStyle='solid'
-			borderBlockEndColor='extra-light'
-			paddingBlockStart={16}
-			paddingBlockEnd={16}
-		>
+		<SearchSourceItem href={href} linkLabel={t('Jump_to_message')} linkRef={messageLinkRef}>
 			<Message clickable={Boolean(href)}>
 				<MessageLeftContainer>
 					<MessageAvatar username={username} size='x36' />
 				</MessageLeftContainer>
 				<MessageContainer>
 					<MessageHeader>
-						<MessageName title={displayName}>{displayName}</MessageName>
-						{item.u?.username && (
-							<>
-								{' '}
-								<MessageUsername>@{item.u.username}</MessageUsername>
-							</>
-						)}
+						<MessageNameContainer>
+							<MessageName title={displayName}>{displayName}</MessageName>
+							{showUsername && item.u?.username && (
+								<>
+									{' '}
+									<MessageUsername>@{item.u.username}</MessageUsername>
+								</>
+							)}
+						</MessageNameContainer>
 						{roomLabel && (
 							<MessageRole>
-								<Box display='flex' alignItems='center' gap={4}>
-									<Icon name={getRoomIcon(item.room?.t)} size='x12' />
-									{roomLabel}
-								</Box>
+								<SearchSourceRoom icon={getRoomIcon(item.room?.t)}>{roomLabel}</SearchSourceRoom>
 							</MessageRole>
 						)}
 						{messageTime && <MessageTimestamp title={item.ts}>{messageTime}</MessageTimestamp>}
@@ -122,23 +120,13 @@ const SearchSourceResult = ({ item }: SearchSourceResultProps): ReactElement => 
 				</MessageContainer>
 				{typeof relevanceScore === 'number' && (
 					<MessageContainerFixed>
-						<MessageRole title={`${relevanceScore}%`}>{relevanceScore}%</MessageRole>
+						<SearchSourceItemOverlay onClick={() => messageLinkRef.current?.click()}>
+							<MessageRole title={t('Semantic_match_score')}>{relevanceScore}%</MessageRole>
+						</SearchSourceItemOverlay>
 					</MessageContainerFixed>
 				)}
 			</Message>
-			{href && (
-				<Box
-					is='a'
-					href={href}
-					aria-label={t('Jump_to_message')}
-					position='absolute'
-					insetBlockStart={0}
-					insetBlockEnd={0}
-					insetInlineStart={0}
-					insetInlineEnd={0}
-				/>
-			)}
-		</Box>
+		</SearchSourceItem>
 	);
 };
 

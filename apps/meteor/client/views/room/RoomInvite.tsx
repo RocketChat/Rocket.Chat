@@ -1,18 +1,18 @@
 import { isRoomFederated } from '@rocket.chat/core-typings';
 import type { IUser, IInviteSubscription } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { links } from '@rocket.chat/ui-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Header from './Header';
-import RoomInviteBody from './body/RoomInviteBody';
+import { roomsQueryKeys, subscriptionsQueryKeys } from '../../lib/queryKeys';
 import { useGoToHomeOnRemoved } from './body/hooks/useGoToHomeOnRemoved';
+import RoomInviteBody from './body/RoomInviteBody';
 import type { IRoomWithFederationOriginalName } from './contexts/RoomContext';
+import Header from './Header';
 import { useRoomInvitation } from './hooks/useRoomInvitation';
 import RoomLayout from './layout/RoomLayout';
-import { links } from '../../lib/links';
-import { roomsQueryKeys, subscriptionsQueryKeys } from '../../lib/queryKeys';
 
 export type RoomInviteProps = Omit<ComponentProps<typeof RoomLayout>, 'header' | 'body' | 'aside'> & {
 	userId?: IUser['_id'];

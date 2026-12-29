@@ -1,4 +1,4 @@
-import type { IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IRoom } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
@@ -7,35 +7,8 @@ const READ_BATCH_SIZE = 1000;
 
 const SYNC_VERSION = 2;
 
-async function assignRoomRolePrioritiesFromMap(userIdAndRoomRolePrioritiesMap: Map<IUser['_id'], IUser['roomRolePriorities']>) {
-	const bulk = Users.col.initializeUnorderedBulkOp();
-
-	userIdAndRoomRolePrioritiesMap.forEach((roomRolePriorities, userId) => {
-		userIdAndRoomRolePrioritiesMap.delete(userId);
-
-		if (roomRolePriorities) {
-			const updateFields = Object.entries(roomRolePriorities).reduce(
-				(operations, rolePriorityData) => {
-					const [rid, rolePriority] = rolePriorityData;
-					operations[`roomRolePriorities.${rid}`] = rolePriority;
-					return operations;
-				},
-				{} as Record<string, number>,
-			);
-
-			bulk.find({ _id: userId }).updateOne({
-				$set: updateFields,
-			});
-		}
-	});
-
-	if (bulk.length > 0) {
-		await bulk.execute();
-	}
-}
-
 export const syncRolePrioritiesForRoomIfRequired = async (rid: IRoom['_id']) => {
-	const userIdAndRoomRolePrioritiesMap = new Map<IUser['_id'], IUser['roomRolePriorities']>();
+	const priorities = new Map<string, number>();
 
 	if (await Rooms.hasCreatedRolePrioritiesForRoom(rid, SYNC_VERSION)) {
 		return;
@@ -54,17 +27,10 @@ export const syncRolePrioritiesForRoomIfRequired = async (rid: IRoom['_id']) => 
 			continue;
 		}
 
-		const userId = sub.u._id;
-		const roomId = sub.rid;
-		const priority = calculateRoomRolePriorityFromRoles(sub.roles);
-
-		const existingPriorities = userIdAndRoomRolePrioritiesMap.get(userId) || {};
-		existingPriorities[roomId] = priority;
-		userIdAndRoomRolePrioritiesMap.set(userId, existingPriorities);
+		priorities.set(sub.u._id, calculateRoomRolePriorityFromRoles(sub.roles));
 	}
 
-	// Flush any remaining priorities in the map
-	await assignRoomRolePrioritiesFromMap(userIdAndRoomRolePrioritiesMap);
+	await Users.assignRoomRolePrioritiesByUserIdPriorityMap(Object.fromEntries(priorities), rid);
 
 	await Rooms.markRolePrioritesCreatedForRoom(rid, SYNC_VERSION);
 };

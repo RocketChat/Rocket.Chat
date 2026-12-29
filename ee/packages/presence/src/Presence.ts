@@ -1,16 +1,16 @@
 import { setTimeout, clearTimeout } from 'node:timers';
 
 import type { IPresence, IBrokerNode } from '@rocket.chat/core-services';
-import { License, ServiceClass, Settings } from '@rocket.chat/core-services';
+import { License, ClientSafeError, ServiceClass, Settings, StatusVisibility } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { Logger } from '@rocket.chat/logger';
 import { Users, UsersSessions } from '@rocket.chat/models';
 
-import { PresenceReaper } from './lib/PresenceReaper';
 import { normalizeStatusText } from './lib/normalizeStatusText';
 import { type ClaimUpdate, processPresence } from './lib/presenceEngine';
+import { PresenceReaper } from './lib/PresenceReaper';
 
 const logger = new Logger('Presence');
 
@@ -251,7 +251,7 @@ export class Presence extends ServiceClass implements IPresence {
 		if (!uid || !session) {
 			return;
 		}
-		await UsersSessions.removeConnectionByConnectionId(session);
+		await UsersSessions.removeConnectionById(uid, session);
 
 		await this.updateUserPresence(uid);
 
@@ -301,6 +301,10 @@ export class Presence extends ServiceClass implements IPresence {
 	}
 
 	async setStatus(userId: string, statusDefault: UserStatus, statusText?: string, statusExpiresAt?: Date): Promise<boolean> {
+		if (this.hasPresenceLicense && (await StatusVisibility.isPresenceDisabledFor(userId))) {
+			throw new ClientSafeError('error-presence-disabled', 'Presence is disabled for this user', { method: 'setStatus' });
+		}
+
 		// Selecting 'online' without a status message clears any manual claim
 		// and reverts to connection-driven presence.
 		if (statusDefault === UserStatus.ONLINE && !statusText) {
@@ -313,6 +317,31 @@ export class Presence extends ServiceClass implements IPresence {
 			...(statusText != null && { statusText: normalizeStatusText(statusText) }),
 			...(statusExpiresAt && { statusExpiresAt }),
 		});
+	}
+
+	/**
+	 * Changes the status a user chose for themselves, within what the workspace allows users to choose.
+	 */
+	async setOwnStatus(userId: string, status?: UserStatus, statusText?: string): Promise<boolean> {
+		if ((status != null && !Object.values(UserStatus).includes(status)) || (statusText != null && typeof statusText !== 'string')) {
+			throw new ClientSafeError('error-invalid-status', 'Invalid status', { method: 'setUserStatus' });
+		}
+
+		if (statusText != null && !(await Settings.get<boolean>('Accounts_AllowUserStatusMessageChange'))) {
+			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'setUserStatus' });
+		}
+
+		const user = await Users.findOneById(userId, { projection: { statusDefault: 1 } });
+		if (!user) {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user', { method: 'setUserStatus' });
+		}
+
+		const effectiveStatus = status || user.statusDefault || UserStatus.ONLINE;
+		if (effectiveStatus === UserStatus.OFFLINE && !(await Settings.get<boolean>('Accounts_AllowInvisibleStatusOption'))) {
+			throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', { method: 'setUserStatus' });
+		}
+
+		return this.setStatus(userId, effectiveStatus, statusText);
 	}
 
 	/**

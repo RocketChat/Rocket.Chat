@@ -1,22 +1,29 @@
-import { useRouter, useToastMessageDispatch, useSearchParameter, useSetting } from '@rocket.chat/ui-contexts';
-import { Meteor } from 'meteor/meteor';
-import { useEffect } from 'react';
+import { useLoginWithSamlToken, useRouter, useToastMessageDispatch, useSearchParameter } from '@rocket.chat/ui-contexts';
+import { useEffect, useRef } from 'react';
 
 import { buildSamlDeepLinkURL } from '../../lib/buildAuthDeeplinkURL';
 import { useSamlInviteToken } from '../invite/hooks/useSamlInviteToken';
 
 const SAMLLoginRoute = () => {
 	const router = useRouter();
+	const loginWithSamlToken = useLoginWithSamlToken();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const [inviteToken] = useSamlInviteToken();
 	const loginClient = useSearchParameter('loginClient');
-	const enableModernOAuthFlow = useSetting('Accounts_OAuth_Use_Modern_Flow', true);
+
+	// The credential token is single-use, so the login handoff must fire only once
+	const sentLoginRequest = useRef(false);
 
 	useEffect(() => {
+		if (sentLoginRequest.current) {
+			return;
+		}
+		sentLoginRequest.current = true;
+
 		const { token } = router.getRouteParameters();
 
 		//SAML token handoff to the native client (mobile/desktop)
-		if (enableModernOAuthFlow && (loginClient === 'desktop' || loginClient === 'mobile')) {
+		if (loginClient === 'desktop' || loginClient === 'mobile') {
 			window.location.href = buildSamlDeepLinkURL(token);
 			const timeout = setTimeout(() => {
 				router.navigate('/home', { replace: true });
@@ -24,7 +31,7 @@ const SAMLLoginRoute = () => {
 			return () => clearTimeout(timeout);
 		}
 
-		Meteor.loginWithSamlToken(token, (error?: unknown) => {
+		void loginWithSamlToken(token, (error?: unknown) => {
 			if (error) {
 				dispatchToastMessage({ type: 'error', message: error });
 			}
@@ -45,7 +52,7 @@ const SAMLLoginRoute = () => {
 				);
 			}
 		});
-	}, [dispatchToastMessage, enableModernOAuthFlow, inviteToken, loginClient, router]);
+	}, [dispatchToastMessage, inviteToken, loginClient, loginWithSamlToken, router]);
 
 	return null;
 };

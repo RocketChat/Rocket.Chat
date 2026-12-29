@@ -4,8 +4,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import AppReleasesItem from './AppReleasesItem';
 import AccordionLoading from '../../../components/AccordionLoading';
+import AppReleasesItem from './AppReleasesItem';
 
 export type AppReleasesProps = { id: App['id'] };
 
@@ -30,9 +30,15 @@ const AppReleases = ({ id }: AppReleasesProps) => {
 
 	return (
 		<>
-			<Accordion width='100%' alignSelf='center'>
+			<Accordion>
 				{isLoading && <AccordionLoading />}
-				{isFetched && <>{data?.map((release) => <AppReleasesItem release={release} key={release.version} />)}</>}
+				{isFetched && (
+					<>
+						{data?.map((release) => (
+							<AppReleasesItem release={release} key={release.version} />
+						))}
+					</>
+				)}
 			</Accordion>
 		</>
 	);

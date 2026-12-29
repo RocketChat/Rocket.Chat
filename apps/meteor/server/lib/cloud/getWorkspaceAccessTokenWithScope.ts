@@ -1,13 +1,13 @@
 import { License } from '@rocket.chat/license';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
+import { settings } from '../../settings';
+import { SystemLogger } from '../logger/system';
 import { getRedirectUri } from './getRedirectUri';
-import { CloudWorkspaceAccessTokenError } from './getWorkspaceAccessToken';
+import { CloudWorkspaceAccessTokenError, isCloudConnectionError } from './getWorkspaceAccessToken';
 import { workspaceScopes } from './oauthScopes';
 import { removeWorkspaceRegistrationInfo } from './removeWorkspaceRegistrationInfo';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { settings } from '../../settings';
-import { SystemLogger } from '../logger/system';
 
 type WorkspaceAccessTokenWithScope = {
 	token: string;
@@ -18,11 +18,13 @@ type WorkspaceAccessTokenWithScope = {
 type GetWorkspaceAccessTokenWithScopeParams = {
 	scope?: string;
 	throwOnError?: boolean;
+	ignoreOfflineLicense?: boolean;
 };
 
 export async function getWorkspaceAccessTokenWithScope({
 	scope = '',
 	throwOnError = false,
+	ignoreOfflineLicense = false,
 }: GetWorkspaceAccessTokenWithScopeParams): Promise<WorkspaceAccessTokenWithScope> {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();
 
@@ -32,11 +34,10 @@ export async function getWorkspaceAccessTokenWithScope({
 		return tokenResponse;
 	}
 
-	if (License.hasOfflineLicense()) {
+	if (License.hasOfflineLicense() && !ignoreOfflineLicense) {
 		return tokenResponse;
 	}
 
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	const client_id = settings.get<string>('Cloud_Workspace_Client_Id');
 	if (!client_id) {
 		return tokenResponse;
@@ -46,7 +47,6 @@ export async function getWorkspaceAccessTokenWithScope({
 		scope = workspaceScopes.join(' ');
 	}
 
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	const client_secret = settings.get<string>('Cloud_Workspace_Client_Secret');
 	const redirectUri = getRedirectUri();
 
@@ -92,6 +92,10 @@ export async function getWorkspaceAccessTokenWithScope({
 			if (throwOnError) {
 				throw err;
 			}
+		}
+		// A caller that reaches past an offline license needs to tell an unreachable cloud apart from a refusal.
+		if (ignoreOfflineLicense && isCloudConnectionError(err)) {
+			throw err;
 		}
 	}
 	return tokenResponse;

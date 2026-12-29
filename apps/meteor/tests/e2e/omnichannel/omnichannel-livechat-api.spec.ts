@@ -8,7 +8,10 @@ import { Users } from '../fixtures/userStates';
 import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChatEmbedded } from '../page-objects/omnichannel';
 import { createAgent } from '../utils/omnichannel/agents';
+import { createCustomField } from '../utils/omnichannel/custom-field';
 import { addAgentToDepartment, createDepartment } from '../utils/omnichannel/departments';
+import { createMonitor } from '../utils/omnichannel/monitors';
+import { createOrUpdateUnit } from '../utils/omnichannel/units';
 import { test, expect } from '../utils/test';
 
 // TODO: Use official widget typing once that is merged
@@ -34,7 +37,7 @@ declare const window: Window & {
 			registerGuest: (visitor: { name: string; email: string; token: string }) => void;
 			setAgent: (agent: { username: string; _id: string }) => void;
 			setBusinessUnit: (businessUnit?: string) => void;
-			setCustomField: (field: { key: string; value: string }) => void;
+			setCustomField: (key: string, value: string, overwrite?: boolean) => void;
 			setDepartment: (dep: string) => void;
 			setGuestEmail: (email: string) => void;
 			setGuestName: (name: string) => void;
@@ -92,7 +95,7 @@ test.describe('OC - Livechat API', () => {
 			const { page: pageCtx } = await createAuxContext(browser, Users.user1);
 			poAuxContext = { page: pageCtx, poHomeOmnichannel: new HomeOmnichannel(pageCtx) };
 
-			await page.goto('/packages/rocketchat_livechat/assets/demo.html');
+			await poLiveChat.goto();
 		});
 
 		test.afterAll(async () => {
@@ -103,13 +106,13 @@ test.describe('OC - Livechat API', () => {
 			await test.step('Expect widget to be visible after maximizeWidget()', async () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 			});
 
 			await test.step('Expect widget not be visible after minimizeWidget()', async () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.minimizeWidget());
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 			});
 		});
 
@@ -124,15 +127,6 @@ test.describe('OC - Livechat API', () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.showWidget());
 
 				await expect(page.frameLocator('#rocketchat-iframe').getByRole('button', { name: 'Rocket.Chat' })).toBeVisible();
-			});
-		});
-
-		test.skip('OC - Livechat API - setAgent', async () => {
-			// Set agent does not actually set the agent, it just sets the default agent on the widget state
-			// Maybe that is used in an integration? Since as it is now, when the user starts a chat, the agent will be overriden
-			// TODO: Find the use case of the setAgent method
-			await test.step('Expect setAgent to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.setAgent({ username: 'user1', _id: 'user1' }));
 			});
 		});
 
@@ -222,28 +216,21 @@ test.describe('OC - Livechat API', () => {
 			// 	await expect(page.frameLocator('#rocketchat-iframe').getByText('CustomTitle')).toBeVisible();
 			// });
 		});
-
-		test.skip('OC - Livechat API - setParentUrl', async () => {
-			// TODO: check how to test this, not sure there is a clear indication of parent url changes
-			await test.step('Expect setParentUrl to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.setParentUrl('http://localhost:3000'));
-			});
-		});
 	});
 
 	test.describe('Complex Widget Interactions', () => {
 		// Needs Departments to test this, so needs an EE license for multiple deps
 		test.skip(!IS_EE, 'Enterprise Only');
 		// Tests that requires interaction from an agent or more
-		let poAuxContext: { page: Page; poHomeOmnichannel: HomeOmnichannel };
+		let poAgent: HomeOmnichannel;
 		let poLiveChat: OmnichannelLiveChatEmbedded;
 		let page: Page;
 		let agent: Awaited<ReturnType<typeof createAgent>>;
 		let agent2: Awaited<ReturnType<typeof createAgent>>;
 		let departments: Awaited<ReturnType<typeof createDepartment>>[];
-		let pageContext: Page;
+		let pageContext: Page | undefined;
 
-		test.beforeAll(async ({ api }) => {
+		test.beforeAll(async ({ api, browser }) => {
 			agent = await createAgent(api, 'user1');
 			agent2 = await createAgent(api, 'user2');
 
@@ -254,31 +241,28 @@ test.describe('OC - Livechat API', () => {
 			await addAgentToDepartment(api, { department: departmentB, agentId: agent2.data._id });
 			expect((await api.post('/settings/Livechat_offline_email', { value: 'test@testing.com' })).status()).toBe(200);
 			await api.post('/settings/Livechat_enabled_when_agent_idle', { value: false });
+
+			// Keep one agent online while each visitor gets a fresh, isolated widget.
+			const { page: agentPage } = await createAuxContext(browser, Users.user1);
+			poAgent = new HomeOmnichannel(agentPage);
+			await poAgent.navbar.changeUserStatus('online');
 		});
 
-		test.beforeEach(async ({ browser }, testInfo) => {
+		test.beforeEach(async ({ browser }) => {
 			page = await browser.newPage();
-
 			poLiveChat = new OmnichannelLiveChatEmbedded(page);
-
-			const { page: pageCtx } = await createAuxContext(browser, Users.user1);
-			poAuxContext = { page: pageCtx, poHomeOmnichannel: new HomeOmnichannel(pageCtx) };
-
-			// This is needed since the livechat will not react to online/offline status changes if already loaded in a page
-			if (testInfo.title === 'Expect onOfflineFormSubmit to trigger callback') {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('offline');
-			} else {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('online');
-			}
-
-			await page.goto('/packages/rocketchat_livechat/assets/demo.html');
+			await poLiveChat.goto();
 		});
 
 		test.afterEach(async () => {
-			await Promise.all([poAuxContext.page.close(), page.close(), pageContext?.close()]);
+			await Promise.all([page.close(), pageContext?.close()]);
+			pageContext = undefined;
+			await poAgent.navbar.btnHome.click();
+			await poAgent.waitForReady();
 		});
 
 		test.afterAll(async ({ api }) => {
+			await poAgent?.page.close();
 			await agent.delete();
 			await agent2.delete();
 
@@ -305,32 +289,161 @@ test.describe('OC - Livechat API', () => {
 		// setParentUrl
 		// setTheme
 
-		test.skip('OC - Livechat API - clearBusinessUnit', async () => {
-			// TODO: check how to test this, and if this is working as intended
-			await test.step('Expect clearBusinessUnit to do something', async () => {
+		test.describe('OC - Livechat API - business unit', () => {
+			let unitDepartment: Awaited<ReturnType<typeof createDepartment>>;
+			let otherDepartment: Awaited<ReturnType<typeof createDepartment>>;
+			let unit: Awaited<ReturnType<typeof createOrUpdateUnit>>;
+			let monitor: Awaited<ReturnType<typeof createMonitor>>;
+
+			test.beforeAll(async ({ api }) => {
+				[unitDepartment, otherDepartment] = await Promise.all([
+					createDepartment(api, { showOnRegistration: true }),
+					createDepartment(api, { showOnRegistration: true }),
+				]);
+				await Promise.all(
+					[unitDepartment, otherDepartment].map(({ data }) => addAgentToDepartment(api, { department: data, agentId: agent.data._id })),
+				);
+				monitor = await createMonitor(api, 'user2');
+				unit = await createOrUpdateUnit(api, {
+					monitors: [{ monitorId: 'user2', username: 'user2' }],
+					departments: [{ departmentId: unitDepartment.data._id }],
+				});
+			});
+
+			test.afterAll(async ({ api }) => {
+				await unit?.delete();
+				await monitor?.delete();
+				await api.post('/settings/Omnichannel_enable_department_removal', { value: true });
+				await Promise.all([unitDepartment?.delete(), otherDepartment?.delete()]);
+				await api.post('/settings/Omnichannel_enable_department_removal', { value: false });
+			});
+
+			test('OC - Livechat API - setBusinessUnit', async () => {
+				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: otherDepartment.data.name })).toHaveCount(1);
+
+				await poLiveChat.page.evaluate((unitId) => window.RocketChat.livechat.setBusinessUnit(unitId), unit.data._id);
+
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: otherDepartment.data.name })).toHaveCount(0);
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: unitDepartment.data.name })).toHaveCount(1);
+			});
+
+			test('OC - Livechat API - clearBusinessUnit', async () => {
+				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: otherDepartment.data.name })).toHaveCount(1);
+				await poLiveChat.page.evaluate((unitId) => window.RocketChat.livechat.setBusinessUnit(unitId), unit.data._id);
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: otherDepartment.data.name })).toHaveCount(0);
+
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.clearBusinessUnit());
+
+				await expect(poLiveChat.selectDepartment.getByRole('option', { name: otherDepartment.data.name })).toHaveCount(1);
 			});
 		});
 
-		test.skip('OC - Livechat API - setBusinessUnit', async () => {
-			// TODO
-			await test.step('Expect setBusinessUnit to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.setBusinessUnit());
+		test('OC - Livechat API - setAgent', async ({ browser }) => {
+			const { page: agent2Page } = await createAuxContext(browser, Users.user2);
+			pageContext = agent2Page;
+			const poAgent2 = new HomeOmnichannel(agent2Page);
+			const visitor = createFakeVisitor();
+			const departmentA = departments[0].data;
+
+			await poLiveChat.page.evaluate((depId) => window.RocketChat.livechat.setDepartment(depId), departmentA._id);
+			await poLiveChat.page.evaluate(({ _id, username }) => window.RocketChat.livechat.setAgent({ _id, username }), {
+				_id: agent2.data._id,
+				username: agent2.data.username,
+			});
+			await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
+			await poLiveChat.sendMessage(visitor, false);
+			await poLiveChat.onlineAgentMessage.fill('this_a_test_message_from_visitor');
+			await poLiveChat.btnSendMessageToOnlineAgent.click();
+
+			await test.step('Expect the chat to go to the agent that was set', async () => {
+				await poAgent2.navbar.openChat(visitor.name);
+				await expect(poAgent2.content.channelHeader).toContainText(visitor.name);
+			});
+
+			await test.step('Expect the department agent not to get the chat', async () => {
+				await poAgent.navbar.typeSearch(visitor.name);
+				await expect(poAgent.navbar.getSearchRoomByName(visitor.name)).not.toBeVisible();
+				await poAgent.navbar.searchInput.press('Escape');
 			});
 		});
 
-		test.skip('OC - Livechat API - setCustomField', async () => {
-			// TODO
-			await test.step('Expect setCustomField to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.setCustomField({ key: 'test', value: 'test' }));
-			});
+		test('OC - Livechat API - setCustomField', async ({ api }) => {
+			const { customField, delete: deleteCustomField } = await createCustomField(api, { field: `field_${faker.string.alpha(8)}` });
+			const registerGuestVisitor = createFakeVisitorRegistration();
+
+			try {
+				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
+				await poLiveChat.page.evaluate(
+					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
+					registerGuestVisitor,
+				);
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
+
+				const customFieldResponse = page.waitForResponse('**/api/v1/livechat/custom.field');
+				await poLiveChat.page.evaluate((key) => window.RocketChat.livechat.setCustomField(key, 'custom-value'), customField._id);
+				await customFieldResponse;
+
+				const response = await api.get(`/livechat/visitor/${registerGuestVisitor.token}`);
+				const { visitor } = await response.json();
+				expect(visitor.livechatData?.[customField._id]).toBe('custom-value');
+			} finally {
+				await deleteCustomField();
+			}
 		});
 
-		test.skip('OC - Livechat API - clearDepartment', async () => {
-			// TODO
-			await test.step('Expect clearDepartment to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.clearDepartment());
+		test('OC - Livechat API - setParentUrl', async ({ api }) => {
+			const triggerMessage = `Trigger for ${faker.string.uuid()}`;
+			const triggerResponse = await api.post('/livechat/triggers', {
+				name: triggerMessage,
+				description: '',
+				enabled: true,
+				runOnce: false,
+				conditions: [{ name: 'page-url', value: 'integration-page' }],
+				actions: [{ name: 'send-message', params: { name: '', msg: triggerMessage, sender: 'queue' } }],
 			});
+			expect(triggerResponse.status()).toBe(200);
+			const { triggers } = await (await api.get('/livechat/triggers')).json();
+			const trigger = triggers.find(({ name }: { name: string }) => name === triggerMessage);
+			expect(trigger).toBeDefined();
+
+			try {
+				await poLiveChat.goto();
+				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.setParentUrl('http://localhost/integration-page'));
+
+				await expect(page.frameLocator('#rocketchat-iframe').getByText(triggerMessage)).toBeVisible();
+			} finally {
+				await api.delete(`/livechat/triggers/${trigger._id}`);
+			}
+		});
+
+		test('OC - Livechat API - clearDepartment keeps the department of a registered guest', async ({ api, browser }) => {
+			const { page: agent2Page } = await createAuxContext(browser, Users.user2);
+			pageContext = agent2Page;
+			const departmentB = departments[1].data;
+			const registerGuestVisitor = createFakeVisitorRegistration({ department: departmentB._id });
+
+			await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
+			await poLiveChat.page.evaluate(
+				(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
+				registerGuestVisitor,
+			);
+			await expect(poLiveChat.onlineAgentMessage).toBeVisible();
+
+			const visitorResponse = page.waitForResponse(
+				(response) => response.url().endsWith('/api/v1/livechat/visitor') && response.request().postDataJSON()?.visitor?.department === '',
+			);
+			await poLiveChat.page.evaluate(() => window.RocketChat.livechat.clearDepartment());
+			await visitorResponse;
+
+			await poLiveChat.onlineAgentMessage.fill('this_a_test_message_from_visitor');
+			await poLiveChat.btnSendMessageToOnlineAgent.click();
+			await expect(poLiveChat.txtChatMessage('this_a_test_message_from_visitor')).toBeVisible();
+
+			const response = await api.get('/livechat/rooms', { roomName: registerGuestVisitor.name });
+			const { rooms } = await response.json();
+			expect(rooms[0]?.departmentId).toBe(departmentB._id);
 		});
 
 		test.describe('OC - Livechat API - setDepartment', () => {
@@ -351,23 +464,23 @@ test.describe('OC - Livechat API', () => {
 					department: departmentA._id,
 				});
 
-				// Start Chat
+				// Start chat
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 					registerGuestVisitor,
 				);
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await test.step('Expect registered guest to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 
 				const depId = departmentB._id;
@@ -381,8 +494,8 @@ test.describe('OC - Livechat API', () => {
 				});
 
 				await test.step('Expect registered guest to still be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 			});
 
@@ -395,7 +508,7 @@ test.describe('OC - Livechat API', () => {
 				await poLiveChat.page.evaluate((depId) => window.RocketChat.livechat.setDepartment(depId), depId);
 
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.sendMessage(registerGuestVisitor, false);
 
@@ -412,8 +525,9 @@ test.describe('OC - Livechat API', () => {
 				});
 
 				await test.step('Expect registered guest not to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.typeSearch(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.navbar.getSearchRoomByName(registerGuestVisitor.name)).not.toBeVisible();
+					await poAgent.navbar.typeSearch(registerGuestVisitor.name);
+					await expect(poAgent.navbar.getSearchRoomByName(registerGuestVisitor.name)).not.toBeVisible();
+					await poAgent.navbar.searchInput.press('Escape');
 				});
 			});
 		});
@@ -436,23 +550,23 @@ test.describe('OC - Livechat API', () => {
 					department: departmentA._id,
 				});
 
-				// Start Chat
+				// Start chat
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 					registerGuestVisitor,
 				);
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await test.step('Expect registered guest to be in dep1', async () => {
-					await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
-					await expect(poAuxContext.poHomeOmnichannel.content.channelHeader).toContainText(registerGuestVisitor.name);
+					await poAgent.navbar.openChat(registerGuestVisitor.name);
+					await expect(poAgent.content.channelHeader).toContainText(registerGuestVisitor.name);
 				});
 
 				const depId = departmentB._id;
@@ -472,43 +586,41 @@ test.describe('OC - Livechat API', () => {
 
 			await test.step('Expect registerGuest to create a valid guest', async () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 					registerGuestVisitor,
 				);
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 			});
 
 			await test.step('Expect registered guest to have valid info', async () => {
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+				await poAgent.navbar.openChat(registerGuestVisitor.name);
 
-				await poAuxContext.poHomeOmnichannel.roomToolbar.openContactInfo();
+				await poAgent.roomToolbar.openContactInfo();
 				// For some reason the guest info email information is being set to lowercase
-				await expect(poAuxContext.poHomeOmnichannel.contacts.contactInfo.infoContactEmail).toHaveText(
-					registerGuestVisitor.email.toLowerCase(),
-				);
+				await expect(poAgent.contacts.contactInfo.infoContactEmail).toHaveText(registerGuestVisitor.email.toLowerCase());
 			});
 
 			await test.step('Expect registerGuest to log in an existing guest and load chat history', async () => {
-				({ page: pageContext } = await createAuxContext(browser, Users.user1));
+				pageContext = await browser.newPage({ storageState: Users.user1.state });
 
-				await pageContext.goto('/packages/rocketchat_livechat/assets/demo.html');
+				await new OmnichannelLiveChatEmbedded(pageContext).goto();
 
 				await pageContext.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await pageContext.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 					registerGuestVisitor,
 				);
 
-				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('this_a_test_message_from_visitor')).toBeVisible();
 			});
 		});
@@ -520,22 +632,22 @@ test.describe('OC - Livechat API', () => {
 
 			await test.step('Expect registerGuest to create guest 1', async () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor1) => window.RocketChat.livechat.registerGuest(registerGuestVisitor1),
 					registerGuestVisitor1,
 				);
 
-				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor_1');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await expect(poLiveChat.txtChatMessage('this_a_test_message_from_visitor_1')).toBeVisible();
 
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor1.name);
-				await poAuxContext.poHomeOmnichannel.content.sendMessage('this_is_a_test_message_from_agent');
+				await poAgent.navbar.openChat(registerGuestVisitor1.name);
+				await poAgent.content.sendMessage('this_is_a_test_message_from_agent');
 				await expect(poLiveChat.txtChatMessage('this_is_a_test_message_from_agent')).toBeVisible();
 			});
 
@@ -553,7 +665,7 @@ test.describe('OC - Livechat API', () => {
 					.getByText('this_a_test_message_from_visitor_1')
 					.waitFor({ state: 'hidden' });
 
-				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(poLiveChat.page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor_2');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
@@ -568,26 +680,28 @@ test.describe('OC - Livechat API', () => {
 
 			await test.step('Expect registerGuest work with the same token, multiple times', async () => {
 				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 					registerGuestVisitor,
 				);
 
-				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 				await poLiveChat.onlineAgentMessage.fill('this_a_test_message_from_visitor');
 				await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 				await expect(poLiveChat.txtChatMessage('this_a_test_message_from_visitor')).toBeVisible();
 
+				const visitorResponse = page.waitForResponse('**/api/v1/livechat/visitor');
+
 				await poLiveChat.page.evaluate((registerGuestVisitor) => {
 					window.RocketChat.livechat.registerGuest(registerGuestVisitor);
 					window.RocketChat.livechat.registerGuest(registerGuestVisitor);
 				}, registerGuestVisitor);
 
-				await page.waitForResponse('**/api/v1/livechat/visitor');
+				await visitorResponse;
 				await page.waitForTimeout(500); // NOTE: timeout is necessary to allow websocket unsubscribes to happen
 
 				await poLiveChat.onlineAgentMessage.fill('this_a_new_test_message_from_visitor');
@@ -598,57 +712,60 @@ test.describe('OC - Livechat API', () => {
 			});
 		});
 
-		test.skip('OC - Livechat API - setGuestEmail', async () => {
+		test('OC - Livechat API - setGuestEmail', async () => {
 			const registerGuestVisitor = createFakeVisitorRegistration();
-			// Start Chat
+			// Start chat
 			await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 			await poLiveChat.page.evaluate(
 				(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 				registerGuestVisitor,
 			);
 
-			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
-			await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
+			await poLiveChat.onlineAgentMessage.fill('this_a_test_message_from_visitor');
 			await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 			await test.step('Expect setGuestEmail to change a guest email', async () => {
+				const visitorResponse = page.waitForResponse(
+					(response) =>
+						response.url().endsWith('/api/v1/livechat/visitor') &&
+						response.request().postDataJSON()?.visitor?.email === `changed${registerGuestVisitor.email}`,
+				);
 				await poLiveChat.page.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.setGuestEmail(`changed${registerGuestVisitor.email}`),
 					registerGuestVisitor,
 				);
+				await visitorResponse;
 			});
 
-			await test.step('Expect registered guest to have valid info', async () => {
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+			await test.step('Expect the agent to see the new email in the contact info', async () => {
+				await poAgent.navbar.openChat(registerGuestVisitor.name);
 
-				await poAuxContext.poHomeOmnichannel.roomToolbar.openContactInfo();
-				// For some reason the guest info email information is being set to lowercase
-				await expect(poAuxContext.poHomeOmnichannel.contacts.contactInfo.infoContactEmail).toHaveText(
-					`changed${registerGuestVisitor.email}`.toLowerCase(),
-				);
+				await poAgent.roomToolbar.openContactInfo();
+				await expect(poAgent.contacts.contactInfo.textContactEmails).toContainText(`changed${registerGuestVisitor.email}`.toLowerCase());
 			});
 		});
 
 		test('OC - Livechat API - setGuestName', async () => {
 			const registerGuestVisitor = createFakeVisitorRegistration();
-			// Start Chat
+			// Start chat
 			await poLiveChat.page.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 			await poLiveChat.page.evaluate(
 				(registerGuestVisitor) => window.RocketChat.livechat.registerGuest(registerGuestVisitor),
 				registerGuestVisitor,
 			);
 
-			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 			await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 			await poLiveChat.btnSendMessageToOnlineAgent.click();
 
-			await poAuxContext.poHomeOmnichannel.navbar.openChat(registerGuestVisitor.name);
+			await poAgent.navbar.openChat(registerGuestVisitor.name);
 
 			await test.step('Expect setGuestEmail to change a guest email', async () => {
 				await poLiveChat.page.evaluate(
@@ -658,7 +775,7 @@ test.describe('OC - Livechat API', () => {
 			});
 
 			await test.step('Expect registered guest to have valid info', async () => {
-				await expect(poAuxContext.poHomeOmnichannel.content.infoHeaderName).toContainText(`changed${registerGuestVisitor.name}`);
+				await expect(poAgent.content.infoHeaderName).toContainText(`changed${registerGuestVisitor.name}`);
 			});
 		});
 
@@ -673,25 +790,25 @@ test.describe('OC - Livechat API', () => {
 				registerGuestVisitor,
 			);
 
-			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+			await expect(page.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 
 			await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
 			await poLiveChat.btnSendMessageToOnlineAgent.click();
 
 			await test.step('Expect setGuestToken to log in an existing guest and load chat history', async () => {
-				({ page: pageContext } = await createAuxContext(browser, Users.user1));
+				pageContext = await browser.newPage({ storageState: Users.user1.state });
 
-				await pageContext.goto('/packages/rocketchat_livechat/assets/demo.html');
+				await new OmnichannelLiveChatEmbedded(pageContext).goto();
 
 				await pageContext.evaluate(() => window.RocketChat.livechat.maximizeWidget());
-				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start Chat')).toBeVisible();
+				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start chat')).toBeVisible();
 
 				await pageContext.evaluate(
 					(registerGuestVisitor) => window.RocketChat.livechat.setGuestToken(registerGuestVisitor.token),
 					registerGuestVisitor,
 				);
 
-				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start Chat')).not.toBeVisible();
+				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('Start chat')).not.toBeVisible();
 				await expect(pageContext.frameLocator('#rocketchat-iframe').getByText('this_a_test_message_from_visitor')).toBeVisible();
 			});
 		});
@@ -726,7 +843,7 @@ test.describe('OC - Livechat API', () => {
 				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('online');
 			}
 
-			await page.goto('/packages/rocketchat_livechat/assets/demo.html');
+			await poLiveChat.goto();
 		});
 
 		test.afterEach(async () => {
@@ -907,20 +1024,6 @@ test.describe('OC - Livechat API', () => {
 							window.RocketChat.livechat.showWidget();
 						}),
 				);
-			});
-		});
-
-		test.skip('OC - Livechat API - onServiceOffline', async () => {
-			// TODO: Not sure how to test this, need to check if playwright has a way to mock a server disconnect
-			await test.step('Expect onServiceOffline to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.onServiceOffline(() => console.log('onServiceOffline')));
-			});
-		});
-
-		test.skip('OC - Livechat API - onQueuePositionChange', async () => {
-			// TODO
-			await test.step('Expect onQueuePositionChange to do something', async () => {
-				await poLiveChat.page.evaluate(() => window.RocketChat.livechat.onQueuePositionChange(() => console.log('onQueuePositionChange')));
 			});
 		});
 	});

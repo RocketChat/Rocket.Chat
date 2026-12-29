@@ -7,7 +7,7 @@ notes below, including the messages/threads deviation in Phase 4.
 
 ## Problem
 
-`apps/meteor/app/apps/server/converters/` translates data between two models in both
+`apps/meteor/server/modules/apps/converters/` translates data between two models in both
 directions:
 
 - **Rocket.Chat → Apps-Engine** ("to app"): Mongo documents (`IUser`, `IRoom`, `IMessage`, …)
@@ -91,7 +91,7 @@ implementation detail those methods delegate to.
    returning a closure-bound codec. DB-free converters export a static codec constant.
 
 3. **Preserve the `_unmappedProperties_` contract — do not drop it.** It is load-bearing: the reverse
-   converters merge it back, the EE redactor (`ee/server/apps/lib/redactor.ts`) references the path,
+   converters merge it back, the EE redactor (`ee/server/lib/apps/redactor.ts`) references the path,
    and `RoomBridge` reads it. A plain `z.object` strips unknown keys; `z.looseObject` keeps them
    inline but *without* the bucket. We will build a small reusable helper (working name
    `mappedCodec`) that reproduces `transformMappedData`'s bucket semantics exactly, so output is
@@ -202,12 +202,15 @@ extended with the nested `{ from, map, list }` branch so it fully reproduces `tr
 two were migrated by swapping their `transformMappedData` calls for the shared `mappedDecodeAsync`
 helper *in place*, rather than being wrapped in `create*Codec` factories. Reasons:
 
-1. **Test harness.** `messages.tests.js` uses `proxyquire` to stub `@rocket.chat/models`,
-   `@rocket.chat/random` and `@rocket.chat/core-typings` (`isMessageFromVisitor`) on the `messages.ts`
-   module. `proxyquire` only replaces a module's *own* `require`s, so moving `convertAppMessage`'s
-   model/`Random` usage into a separate `codecs/messages.ts` module would bypass the stubs and break
-   the test (real `Rooms.findOneById` → no `GENERAL` room → the "proper schema"/"invalid room" cases
-   fail). Keeping that usage in the class preserves the harness without editing it.
+1. **Test harness (no longer applies).** At the time, `messages.test.js` used `proxyquire` to stub
+   `@rocket.chat/models`, `@rocket.chat/random` and `@rocket.chat/core-typings`
+   (`isMessageFromVisitor`) on the `messages.ts` module. `proxyquire` only replaces a module's *own*
+   `require`s, so moving `convertAppMessage`'s model/`Random` usage into a separate
+   `codecs/messages.ts` module would have bypassed the stubs and broken the test (real
+   `Rooms.findOneById` → no `GENERAL` room → the "proper schema"/"invalid room" cases fail). The test
+   now registers its model mocks with `mockModel`, which every module reads, and mocks
+   `@rocket.chat/random` and `@rocket.chat/core-typings` with `mock.module`, which applies to every
+   module loaded with `messages.ts`, so a codec module would see the same mocks.
 2. **Poor fit for the codec shape.** `convertMessage` builds its field map per call, closing over a
    per-message memoization cache (`WeakMap` + `cachedFunction`), the source `msgObj`
    (`isMessageFromVisitor`) and `mainFile`; `convertAppMessage` adds an `isPartial` flag and
@@ -218,13 +221,13 @@ The migration goal for these two is therefore narrower but still met: the `trans
 dependency is removed and the mapping logic is the shared, tested `mappedDecodeAsync`. The
 attachment sub-maps stayed per-converter because messages' and threads' variants differ (threads has
 extra `author`/`timestamp`/`fileId` guards) — sharing them would change behaviour. Wrapping messages
-in a codec later remains possible (e.g. via `proxyquire`'s `@global` stubs) if desired.
+in a codec later remains possible if desired; the test harness no longer stands in the way.
 
 ### Phase 5 — Cleanup (done)
 
 Every converter is off `transformMappedData`, so `transformMappedData.ts` was deleted and its
 (previously importer-located) spec was retired — its coverage now lives in the `mappedDecodeAsync`
-tests under `tests/unit/app/apps/server/codecs/`. `cachedFunction` stays: it is still used by the
+tests under `tests/unit/server/modules/apps/codecs/`. `cachedFunction` stays: it is still used by the
 messages and threads memoization, which remained in the class layer (see the Phase 4 deviation).
 
 ## Testing strategy
@@ -234,7 +237,7 @@ messages and threads memoization, which remained in the class layer (see the Pha
   normalise to ISO strings and `undefined` fields drop — matching how payloads cross the app bridge.
 - **Enum-codec unit tests** assert `decode`/`encode` match the legacy `_convert*` helpers for every
   input, including fallbacks.
-- The existing `rooms.tests.ts` and `messages.tests.js` remain the oracle for the two hardest
+- The existing `rooms.test.ts` and `messages.test.js` remain the oracle for the two hardest
   converters.
 - New codecs get their own focused tests as they are introduced.
 
@@ -246,8 +249,8 @@ messages and threads memoization, which remained in the class layer (see the Pha
   during the migration.
 - **Async codec ergonomics** — de-risked in Phase 0, but the factory wiring for rooms/messages should
   still be spiked before committing to Phase 3.
-- **Test rewrite** — the existing tests use `proxyquire.noCallThru()` against module paths; codec-ing
-  each converter means updating those loaders.
+- **Test rewrite** — the existing tests load converters by module path, with `mock.module`;
+  codec-ing each converter means updating those loaders.
 
 ## Type strategy for the mapping helpers
 

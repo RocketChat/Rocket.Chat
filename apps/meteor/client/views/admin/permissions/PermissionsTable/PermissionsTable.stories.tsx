@@ -1,20 +1,13 @@
 import type { IPermission, IRole } from '@rocket.chat/core-typings';
-import { Margins } from '@rocket.chat/fuselage';
 import { PageContent } from '@rocket.chat/ui-client';
 import type { Meta } from '@storybook/react';
 
-import PermissionsTable from './PermissionsTable';
 import { createMockedPagination } from '../../../../../tests/mocks/data';
+import PermissionsTable from './PermissionsTable';
 
 export default {
 	component: PermissionsTable,
-	decorators: [
-		(fn) => (
-			<PageContent marginBlock='neg-x8'>
-				<Margins block={8}>{fn()}</Margins>
-			</PageContent>
-		),
-	],
+	decorators: [(fn) => <PageContent gap='x16'>{fn()}</PageContent>],
 } satisfies Meta<typeof PermissionsTable>;
 
 const roles: IRole[] = [

@@ -51,6 +51,7 @@ const CloudConfirmationPollSchema = {
 		deviceCode: {
 			type: 'string',
 			minLength: 1,
+			description: 'Device code returned when the workspace registration was started, used to poll its confirmation.',
 		},
 	},
 	required: ['deviceCode'],
@@ -96,6 +97,9 @@ export type CloudEndpoints = {
 	};
 	'/v1/cloud.registrationStatus': {
 		GET: () => { registrationStatus: CloudRegistrationStatus };
+	};
+	'/v1/cloud.workspaceRegisterData': {
+		GET: () => { registerData: string };
 	};
 	'/v1/cloud.syncWorkspace': {
 		POST: () => { success: boolean };

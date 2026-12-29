@@ -15,7 +15,7 @@ test.describe.serial('admin-rooms', () => {
 
 	test.beforeEach(async ({ page }) => {
 		adminRooms = new AdminRooms(page);
-		await page.goto('/admin/rooms');
+		await adminRooms.goto();
 	});
 
 	test.beforeAll(async ({ api }) => {
@@ -30,7 +30,7 @@ test.describe.serial('admin-rooms', () => {
 	test('should filter room by name', async ({ page }) => {
 		await adminRooms.inputSearchRooms.fill(channel);
 
-		await expect(page.locator(`[qa-room-name="${channel}"]`)).toBeVisible();
+		await expect(page.getByRole('main').getByRole('table').getByText(channel, { exact: true })).toBeVisible();
 	});
 
 	test('should filter rooms by type', async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe.serial('admin-rooms', () => {
 		const selectedDropdown = await adminRooms.dropdownFilterRoomType('Rooms (1)');
 		await expect(selectedDropdown).toBeVisible();
 
-		await expect(page.locator('text=Private Channel').first()).toBeVisible();
+		await expect(page.locator('text=Private channel').first()).toBeVisible();
 	});
 
 	test('should filter rooms by type and name', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe.serial('admin-rooms', () => {
 
 		await page.locator('text=Private channels').click();
 
-		await expect(page.locator(`[qa-room-name="${privateRoom}"]`)).toBeVisible();
+		await expect(page.getByRole('main').getByRole('table').getByText(privateRoom, { exact: true })).toBeVisible();
 	});
 
 	test('should be empty in case of the search does not find any room', async ({ page }) => {
@@ -81,11 +81,11 @@ test.describe.serial('admin-rooms', () => {
 
 		await page.locator('text=Private channels').click();
 
-		const workspaceButton = await adminRooms.adminSectionButton(AdminSectionsHref.Workspace);
+		const workspaceButton = await adminRooms.adminSectionButton(AdminSectionsHref.workspace);
 		await workspaceButton.click();
-		await expect(adminInfo.adminPageContent).toBeVisible();
+		await expect(adminInfo.pageContent).toBeVisible();
 
-		const roomsButton = await adminRooms.adminSectionButton(AdminSectionsHref.Rooms);
+		const roomsButton = await adminRooms.adminSectionButton(AdminSectionsHref.rooms);
 		await roomsButton.click();
 
 		const selectDropdown = await adminRooms.dropdownFilterRoomType('All rooms');

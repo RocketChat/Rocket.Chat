@@ -1,10 +1,34 @@
 import type { IMessage, IRoom, MessageAttachment, IReadReceiptWithUser, MessageUrl, IThreadMainMessage } from '@rocket.chat/core-typings';
 
-import { ajv, ajvQuery } from './Ajv';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
+
+type ChatSendMessageFields = Partial<
+	Pick<
+		IMessage,
+		| '_id'
+		| 'rid'
+		| 'tmid'
+		| 'tshow'
+		| 'msg'
+		| 'alias'
+		| 'emoji'
+		| 'avatar'
+		| 'attachments'
+		| 'blocks'
+		| 'customFields'
+		| 'location'
+		| 'groupable'
+		| 't'
+		| 'e2e'
+		| 'e2eMentions'
+		| 'content'
+	>
+> & { parseUrls?: boolean; text?: string };
 
 type ChatSendMessage = {
-	message: Partial<IMessage>;
+	message: ChatSendMessageFields;
 	previewUrls?: string[];
 };
 
@@ -56,10 +80,56 @@ const chatSendMessageSchema = {
 					type: 'array',
 					items: {
 						type: 'object',
+						allOf: [
+							{
+								if: { properties: { type: { enum: ['actions', 'context'] } }, required: ['type'] },
+								then: { properties: { elements: { type: 'array', items: { type: 'object' } } }, required: ['elements'] },
+							},
+							{
+								if: { properties: { type: { const: 'section' } }, required: ['type'] },
+								then: { properties: { fields: { type: 'array', items: { type: 'object' } } } },
+							},
+							{
+								if: { properties: { type: { const: 'input' } }, required: ['type'] },
+								then: { properties: { element: { type: 'object' } }, required: ['element'] },
+							},
+						],
 					},
 					nullable: true,
 				},
 				customFields: {
+					type: 'object',
+					nullable: true,
+				},
+				location: {
+					type: 'object',
+					nullable: true,
+				},
+				parseUrls: {
+					type: 'boolean',
+					nullable: true,
+				},
+				text: {
+					type: 'string',
+					nullable: true,
+				},
+				groupable: {
+					type: 'boolean',
+					nullable: true,
+				},
+				t: {
+					type: 'string',
+					nullable: true,
+				},
+				e2e: {
+					type: 'string',
+					nullable: true,
+				},
+				e2eMentions: {
+					type: 'object',
+					nullable: true,
+				},
+				content: {
 					type: 'object',
 					nullable: true,
 				},
@@ -78,6 +148,8 @@ const chatSendMessageSchema = {
 };
 
 export const isChatSendMessageProps = ajv.compile<ChatSendMessage>(chatSendMessageSchema);
+
+export const chatSendMessageFieldNames: readonly string[] = Object.keys(chatSendMessageSchema.properties.message.properties);
 
 type ChatGetMessage = {
 	msgId: IMessage['_id'];
@@ -99,6 +171,31 @@ const ChatGetMessageSchema = {
 
 export const isChatGetMessageProps = ajv.compile<ChatGetMessage>(ChatGetMessageSchema);
 
+type ChatGetMessages = {
+	messageIds: IMessage['_id'][];
+};
+
+const ChatGetMessagesSchema = {
+	type: 'object',
+	description: 'Fetch several messages at once, possibly spanning different rooms.',
+	properties: {
+		messageIds: {
+			type: 'array',
+			items: {
+				type: 'string',
+				minLength: 1,
+			},
+			minItems: 1,
+			maxItems: 100,
+			description: 'The message ids to fetch.',
+		},
+	},
+	required: ['messageIds'],
+	additionalProperties: false,
+};
+
+export const isChatGetMessagesProps = ajv.compile<ChatGetMessages>(ChatGetMessagesSchema);
+
 type ChatGetDiscussions = PaginatedRequest<{
 	roomId: IRoom['_id'];
 	text?: string;
@@ -110,16 +207,13 @@ const ChatGetDiscussionsSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		text: {
 			type: 'string',
+			description: 'Filter the thread list by search term.',
 		},
-		offset: {
-			type: 'number',
-		},
-		count: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 	},
 	required: ['roomId'],
 	additionalProperties: false,
@@ -152,7 +246,6 @@ type ChatGetThreadsList = PaginatedRequest<{
 	rid: IRoom['_id'];
 	type?: 'unread' | 'following';
 	text?: string;
-	fields?: string;
 }>;
 
 const ChatGetThreadsListSchema = {
@@ -160,35 +253,27 @@ const ChatGetThreadsListSchema = {
 	properties: {
 		rid: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 		type: {
 			type: 'string',
 			enum: ['following', 'unread'],
 			nullable: true,
+			description: `Filter the thread by type. It can either be: 
+- \`unread\`: returns the threads you follow which has unread messages. 
+- \`following\`: returns all the thread you follow.`,
 		},
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the thread list by search term.',
 		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
-		},
-		fields: {
-			type: 'string',
-			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['rid'],
@@ -208,10 +293,13 @@ const ChatSyncThreadsListSchema = {
 		rid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'Date as an ISO string. When you provide the `updatedSince` query parameter, then the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
 		},
 	},
 	required: ['rid', 'updatedSince'],
@@ -317,14 +405,17 @@ const ChatIgnoreUserSchema = {
 		rid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		userId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The user ID.',
 		},
 		ignore: {
 			type: 'string',
 			minLength: 1,
+			description: 'If the user is to be ignored or not, default is true.',
 		},
 	},
 	required: ['rid', 'userId', 'ignore'],
@@ -334,7 +425,7 @@ const ChatIgnoreUserSchema = {
 export const isChatIgnoreUserProps = ajv.compile<ChatIgnoreUser>(ChatIgnoreUserSchema);
 
 type ChatSearch = PaginatedRequest<{
-	roomId: IRoom['_id'];
+	roomId?: IRoom['_id'];
 	searchText: string;
 }>;
 
@@ -343,20 +434,16 @@ const ChatSearchSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			minLength: 1,
+			description: 'The room ID. Without it, the search covers every room the user is subscribed to.',
 		},
 		searchText: {
 			type: 'string',
+			description: 'The text to search for in messages.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 	},
-	required: ['roomId', 'searchText'],
+	required: ['searchText'],
 	additionalProperties: false,
 };
 
@@ -498,6 +585,7 @@ const ChatGetMessageReadReceiptsSchema = {
 	properties: {
 		messageId: {
 			type: 'string',
+			description: 'The message id',
 		},
 	},
 	required: ['messageId'],
@@ -519,18 +607,14 @@ const GetStarredMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId'],
@@ -552,18 +636,13 @@ const GetPinnedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['roomId'],
@@ -585,18 +664,14 @@ const GetMentionedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId'],
@@ -620,31 +695,41 @@ const ChatSyncMessagesSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 		lastUpdate: {
 			type: 'string',
 			nullable: true,
+			description: 'The date and time after which message updates and deletions should be returned.',
 		},
 		fromTs: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'The inclusive date and time boundary for the original message timestamp. Only messages originally sent at or after this date are considered. You must use this parameter together with `lastUpdate`.',
 		},
 		count: {
 			type: 'number',
 			nullable: true,
+			description:
+				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		next: {
 			type: 'string',
 			nullable: true,
+			description: 'The cursor returned in `result.cursor.next` to retrieve the next page. Use either `next` or `previous`.',
 		},
 		previous: {
 			type: 'string',
 			nullable: true,
+			description: 'The cursor returned in `result.cursor.previous` to retrieve the previous page. Use either `next` or `previous`.',
 		},
 		type: {
 			type: 'string',
 			enum: ['UPDATED', 'DELETED'],
 			nullable: true,
+			description:
+				'The message change type to retrieve when using cursor pagination. This parameter is required with `next` or `previous`.',
 		},
 	},
 	required: ['roomId'],
@@ -664,22 +749,20 @@ const ChatSyncThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: "Thread's message ID.",
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description:
+				'Date as an ISO string. When you provide the `updatedSince` query parameter, the `update` and `remove` parameters in the response will contain only those updated and removed since this date and time.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['tmid', 'updatedSince'],
@@ -699,23 +782,21 @@ const ChatGetThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The thread message ID.',
 		},
 		aroundId: {
 			type: 'string',
 			minLength: 1,
 			nullable: true,
+			description:
+				"The ID of the thread's main message or one of its replies. The endpoint returns a page of replies surrounding this message. When you provide this parameter, the server calculates the page offset and ignores the requested `offset` value. The message must belong to the thread specified by `tmid`.",
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['tmid'],
@@ -735,23 +816,20 @@ const ChatGetDeletedMessagesSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		since: {
 			type: 'string',
 			minLength: 1,
 			format: 'iso-date-time',
+			description: 'A valid ISO date format from which you want to search the deleted messages.',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['roomId', 'since'],
@@ -917,9 +995,11 @@ const ChatGetURLPreviewSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'Enter the room ID where you want to send or update the message.',
 		},
 		url: {
 			type: 'string',
+			description: 'Enter the URL that you want to preview.',
 		},
 	},
 	required: ['roomId', 'url'],
@@ -928,39 +1008,39 @@ const ChatGetURLPreviewSchema = {
 
 export const isChatGetURLPreviewProps = ajv.compile<ChatGetURLPreview>(ChatGetURLPreviewSchema);
 
+// Public mirror of the implementation-derived routes (apps/meteor/server/api/v1/chat.ts,
+// `ExtractRoutesFromAPI<typeof chatEndpoints>`). Kept identical so the two declarations merge
+// without TS2320, and so SDK/external consumers that don't compile apps/meteor keep these routes.
 export type ChatEndpoints = {
-	'/v1/chat.sendMessage': {
-		POST: (params: ChatSendMessage) => {
-			message: IMessage;
-		};
+	'/v1/chat.pinMessage': {
+		POST: (params: { messageId: IMessage['_id'] }) => { message: IMessage };
 	};
-	'/v1/chat.getMessage': {
-		GET: (params: ChatGetMessage) => {
-			message: IMessage;
-		};
+	'/v1/chat.unPinMessage': {
+		POST: (params: { messageId: IMessage['_id'] }) => void;
+	};
+	'/v1/chat.readThread': {
+		POST: (params: { tmid: IMessage['_id'] }) => void;
+	};
+	'/v1/chat.update': {
+		POST: (params: ChatUpdate) => { message: IMessage };
+	};
+	'/v1/chat.starMessage': {
+		POST: (params: { messageId: IMessage['_id'] }) => void;
+	};
+	'/v1/chat.unStarMessage': {
+		POST: (params: { messageId: IMessage['_id'] }) => void;
+	};
+	'/v1/chat.followMessage': {
+		POST: (params: { mid: string }) => void;
+	};
+	'/v1/chat.unfollowMessage': {
+		POST: (params: { mid: string }) => void;
+	};
+	'/v1/chat.react': {
+		POST: (params: ChatReact) => void;
 	};
 	'/v1/chat.reportMessage': {
 		POST: (params: ChatReportMessage) => void;
-	};
-	'/v1/chat.getDiscussions': {
-		GET: (params: ChatGetDiscussions) => {
-			messages: IMessage[];
-			total: number;
-		};
-	};
-	'/v1/chat.getThreadsList': {
-		GET: (params: ChatGetThreadsList) => {
-			threads: IThreadMainMessage[];
-			total: number;
-		};
-	};
-	'/v1/chat.syncThreadsList': {
-		GET: (params: ChatSyncThreadsList) => {
-			threads: {
-				update: IMessage[];
-				remove: IMessage[];
-			};
-		};
 	};
 	'/v1/chat.delete': {
 		POST: (params: ChatDelete) => {
@@ -969,28 +1049,37 @@ export type ChatEndpoints = {
 			message?: Pick<IMessage, '_id' | 'rid' | 'u'>;
 		};
 	};
-	'/v1/chat.react': {
-		POST: (params: ChatReact) => void;
+	'/v1/chat.syncMessages': {
+		GET: (params: ChatSyncMessages) => {
+			result: {
+				updated: IMessage[];
+				deleted: { _id: string; _deletedAt: string }[];
+				cursor?: { next: string | null; previous: string | null };
+			};
+		};
+	};
+	'/v1/chat.getMessage': {
+		GET: (params: ChatGetMessage) => { message: IMessage };
+	};
+	'/v1/chat.postMessage': {
+		POST: (params: ChatPostMessage) => {
+			ts: number;
+			channel: string;
+			message: IMessage;
+		};
+	};
+	'/v1/chat.search': {
+		GET: (params: ChatSearch) => { messages: IMessage[] };
+	};
+	'/v1/chat.sendMessage': {
+		POST: (params: ChatSendMessage) => { message: IMessage };
 	};
 	'/v1/chat.ignoreUser': {
 		GET: (params: ChatIgnoreUser) => void;
 	};
-	'/v1/chat.search': {
-		GET: (params: ChatSearch) => {
-			messages: IMessage[];
-		};
-	};
-	'/v1/chat.update': {
-		POST: (params: ChatUpdate) => {
-			message: IMessage;
-		};
-	};
-	'/v1/chat.getMessageReadReceipts': {
-		GET: (params: ChatGetMessageReadReceipts) => { receipts: IReadReceiptWithUser[] };
-	};
-	'/v1/chat.getStarredMessages': {
-		GET: (params: GetStarredMessages) => {
-			messages: IMessage[];
+	'/v1/chat.getDeletedMessages': {
+		GET: (params: ChatGetDeletedMessages) => {
+			messages: Pick<IMessage, '_id'>[];
 			count: number;
 			offset: number;
 			total: number;
@@ -1004,39 +1093,17 @@ export type ChatEndpoints = {
 			total: number;
 		};
 	};
-	'/v1/chat.getMentionedMessages': {
-		GET: (params: GetMentionedMessages) => {
-			messages: IMessage[];
+	'/v1/chat.getThreadsList': {
+		GET: (params: ChatGetThreadsList) => {
+			threads: IThreadMainMessage[];
 			count: number;
 			offset: number;
 			total: number;
 		};
 	};
-	'/v1/chat.syncMessages': {
-		GET: (params: ChatSyncMessages) => {
-			result: {
-				updated: IMessage[];
-				deleted: { _id: IMessage['_id']; _deletedAt: string }[];
-				cursor: {
-					next: string | null;
-					previous: string | null;
-				};
-			};
-		};
-	};
-	'/v1/chat.postMessage': {
-		POST: (params: ChatPostMessage) => {
-			ts: number;
-			channel: IRoom;
-			message: IMessage;
-		};
-	};
-	'/v1/chat.syncThreadMessages': {
-		GET: (params: ChatSyncThreadMessages) => {
-			messages: {
-				update: IMessage[];
-				remove: IMessage[];
-			};
+	'/v1/chat.syncThreadsList': {
+		GET: (params: ChatSyncThreadsList) => {
+			threads: { update: IMessage[]; remove: IMessage[] };
 		};
 	};
 	'/v1/chat.getThreadMessages': {
@@ -1047,15 +1114,41 @@ export type ChatEndpoints = {
 			total: number;
 		};
 	};
-	'/v1/chat.getDeletedMessages': {
-		GET: (params: ChatGetDeletedMessages) => {
+	'/v1/chat.syncThreadMessages': {
+		GET: (params: ChatSyncThreadMessages) => {
+			messages: { update: IMessage[]; remove: IMessage[] };
+		};
+	};
+	'/v1/chat.getMentionedMessages': {
+		GET: (params: GetMentionedMessages) => {
 			messages: IMessage[];
 			count: number;
 			offset: number;
 			total: number;
 		};
 	};
+	'/v1/chat.getStarredMessages': {
+		GET: (params: GetStarredMessages) => {
+			messages: IMessage[];
+			count: number;
+			offset: number;
+			total: number;
+		};
+	};
+	'/v1/chat.getDiscussions': {
+		GET: (params: ChatGetDiscussions) => {
+			messages: IMessage[];
+			total: number;
+		};
+	};
 	'/v1/chat.getURLPreview': {
 		GET: (params: ChatGetURLPreview) => { urlPreview: MessageUrl };
+	};
+	'/v1/chat.getMessages': {
+		POST: (params: ChatGetMessages) => { messages: IMessage[] };
+	};
+	// Not migrated to the validated API builder; declared only here, so no impl augmentation collides.
+	'/v1/chat.getMessageReadReceipts': {
+		GET: (params: ChatGetMessageReadReceipts) => { receipts: IReadReceiptWithUser[] };
 	};
 };

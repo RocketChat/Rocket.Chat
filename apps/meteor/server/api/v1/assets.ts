@@ -24,6 +24,43 @@ const successResponseSchema = ajv.compile<void>({
 API.v1.post(
 	'assets.setAsset',
 	{
+		summary: 'Set Asset',
+		tags: ['Assets'],
+		description: `Upload an <a href="https://docs.rocket.chat/docs/assets" target="_blank"> asset</a> by name. Permissions required: \`manage-assets\`. Make sure that the workspace's <a href='https://docs.rocket.chat/docs/file-upload' target='_blank'>file upload settings</a> are configured as required. The allowed file size and type depend on the file upload settings.
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|0.69.0           | Added       |`,
+		examples: {
+			response: {
+				400: {
+					'No asset name': {
+						value: {
+							success: false,
+							error: 'Invalid asset',
+						},
+					},
+					'Example 1': {
+						value: {
+							success: false,
+							error: '[No file uploaded]',
+							errorType: 'No file uploaded',
+						},
+					},
+				},
+			},
+		},
+		bodyContentType: 'multipart/form-data',
+		bodySchema: {
+			type: 'object',
+			properties: {
+				asset: { type: 'string', contentMediaType: 'application/octet-stream' },
+				assetName: { type: 'string' },
+				refreshAllClients: { type: 'boolean' },
+			},
+			required: ['asset'],
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-assets'],
 		response: {
@@ -77,6 +114,35 @@ API.v1.post(
 API.v1.post(
 	'assets.unsetAsset',
 	{
+		summary: 'Unset Asset',
+		tags: ['Assets'],
+		description: `Remove an asset by name. Permissions required: \`manage-assets\` .
+
+### Changelog
+| Version      | Description | 
+| ---------------- | ------------|
+|0.69.0           | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						assetName: 'logo',
+						refreshAllClients: true,
+					},
+				},
+			},
+			response: {
+				400: {
+					'Example 1': {
+						value: {
+							success: false,
+							error: "must have required property 'assetName' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		body: isAssetsUnsetAssetProps,
 		permissionsRequired: ['manage-assets'],

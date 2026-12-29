@@ -3,8 +3,8 @@ import type { IOmnichannelRoom, IRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
-import { projectionAllowsAttribute } from './projectionAllowsAttribute';
 import { migrateVisitorIfMissingContact } from '../../lib/omnichannel/contacts/migrateVisitorIfMissingContact';
+import { projectionAllowsAttribute } from './projectionAllowsAttribute';
 
 /**
  * If the room is a livechat room and it doesn't yet have a contact, trigger the migration for its visitor and source

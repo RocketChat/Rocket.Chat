@@ -1,4 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Box, ButtonGroup } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
 import AttachmentDownload from './content/attachments/structure/AttachmentDownload';
@@ -13,20 +13,23 @@ export type MessageCollapsibleProps = {
 	link?: string;
 	size?: number;
 	isCollapsed?: boolean;
+	collapseKey?: string;
 };
 
-const MessageCollapsible = ({ children, title, hasDownload, link, size, isCollapsed }: MessageCollapsibleProps) => {
-	const [collapsed, toggleCollapse] = useCollapse(isCollapsed);
+const MessageCollapsible = ({ children, title, hasDownload, link, size, isCollapsed, collapseKey }: MessageCollapsibleProps) => {
+	const [collapsed, toggleCollapse] = useCollapse(isCollapsed, collapseKey);
 
 	return (
 		<>
-			<Box display='flex' flexDirection='row' color='hint' fontScale='c1' alignItems='center'>
+			<Box display='flex' flexDirection='row' color='hint' fontScale='c1' alignItems='center' gap='x4'>
 				<Box withTruncatedText title={title}>
 					{title}
 				</Box>
-				{size && <AttachmentSize size={size} />}{' '}
-				<CollapsibleContent key='collapsible-content-action' collapsed={collapsed} onClick={toggleCollapse} />
-				{hasDownload && link && <AttachmentDownload title={title} href={link} />}
+				{size && <AttachmentSize size={size} />}
+				<ButtonGroup small>
+					<CollapsibleContent key='collapsible-content-action' collapsed={collapsed} onClick={toggleCollapse} />
+					{hasDownload && link && <AttachmentDownload title={title} href={link} />}
+				</ButtonGroup>
 			</Box>
 			{!collapsed && children}
 		</>

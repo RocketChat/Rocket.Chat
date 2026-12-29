@@ -1,5 +1,5 @@
-import type { LameInternalFlags } from './LameInternalFlags';
-import { BLKSIZE, BLKSIZE_s } from './constants';
+import { BLKSIZE, BLKSIZE_s } from './constants.js';
+import type { LameInternalFlags } from './LameInternalFlags.js';
 
 export class FFT {
 	private window: Float32Array = new Float32Array(BLKSIZE);

@@ -14,6 +14,7 @@ const readLocalDraft = (rid: string, tmid?: string) => localStorage.getItem(stor
 type RenderUseDraftProps = {
 	serverDraft?: string;
 	threadExists?: boolean;
+	draftPending?: boolean;
 };
 
 const renderUseDraft = ({
@@ -21,25 +22,27 @@ const renderUseDraft = ({
 	serverDraft,
 	tmid,
 	threadExists,
+	draftPending,
 	endpointHandler = jest.fn(() => null),
 }: {
 	rid?: string;
 	tmid?: string;
 	endpointHandler?: jest.Mock;
 } & RenderUseDraftProps = {}) => {
-	const { result, rerender } = renderHook<ReturnType<typeof useDraft>, RenderUseDraftProps>(
-		({ serverDraft, threadExists }) => useDraft(rid, serverDraft, tmid, threadExists),
+	const { result, rerender, unmount } = renderHook<ReturnType<typeof useDraft>, RenderUseDraftProps>(
+		({ serverDraft, threadExists, draftPending }) => useDraft(rid, serverDraft, tmid, threadExists, draftPending),
 		{
-			initialProps: { serverDraft, threadExists },
+			initialProps: { serverDraft, threadExists, draftPending },
 			wrapper: mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', endpointHandler).build(),
 		},
 	);
 
-	return { result, rerender, endpointHandler };
+	return { result, rerender, unmount, endpointHandler };
 };
 
 afterEach(() => {
 	localStorage.clear();
+	jest.restoreAllMocks();
 });
 
 describe('initialValue', () => {
@@ -369,6 +372,155 @@ describe('flushDraft', () => {
 		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
 		expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'typed message' });
 	});
+
+	it('should flush the given value instead of the persisted draft', async () => {
+		const { result, endpointHandler } = renderUseDraft();
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('edited message');
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
+		expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'edited message' });
+	});
+
+	it('should clear the server draft when flushed with an empty value', async () => {
+		const { result, endpointHandler } = renderUseDraft({ serverDraft: 'server draft' });
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('');
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
+		expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: '' });
+	});
+
+	it('should clear the server thread draft when flushed with an empty value', async () => {
+		const { result, endpointHandler } = renderUseDraft({ tmid: 'tmid', serverDraft: 'server draft' });
+
+		act(() => {
+			result.current.persistLocal('typed in thread');
+			result.current.flushDraft('');
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
+		expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: '', tmid: 'tmid' });
+	});
+
+	it('should remove the local copy once the draft is cleared on the server', async () => {
+		const { result } = renderUseDraft({ serverDraft: 'server draft' });
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('');
+		});
+
+		await waitFor(() => expect(readLocalDraft('rid')).toBe(null));
+	});
+
+	it('should not call the endpoint when flushing an empty value with no server draft', () => {
+		const { result, endpointHandler } = renderUseDraft();
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('');
+			result.current.flushDraft('');
+		});
+
+		expect(endpointHandler).not.toHaveBeenCalled();
+		expect(readLocalDraft('rid')).toBe(null);
+	});
+
+	it('should remove the local copy when the flushed value already matches the server draft', () => {
+		const { result, endpointHandler } = renderUseDraft({ serverDraft: 'server draft' });
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('server draft');
+		});
+
+		expect(endpointHandler).not.toHaveBeenCalled();
+		expect(readLocalDraft('rid')).toBe(null);
+	});
+
+	it('should keep a draft persisted while the previous save is still in flight', async () => {
+		let resolveSave: (() => void) | undefined;
+		const endpointHandler = jest.fn(
+			() =>
+				new Promise<null>((resolve) => {
+					resolveSave = () => resolve(null);
+				}),
+		);
+		const { result } = renderUseDraft({ serverDraft: 'server draft', endpointHandler });
+
+		act(() => {
+			result.current.flushDraft('');
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
+
+		act(() => {
+			result.current.persistLocal('typed while sending');
+		});
+
+		await act(async () => {
+			resolveSave?.();
+		});
+
+		expect(readLocalDraft('rid')).toBe('typed while sending');
+	});
+
+	it('should keep the local copy when the save fails', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const endpointHandler = jest.fn(() => Promise.reject(new Error('save failed')) as unknown as null);
+		const { result } = renderUseDraft({ endpointHandler });
+
+		await act(async () => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft();
+		});
+
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(readLocalDraft('rid')).toBe('typed message');
+	});
+
+	it('should retry a draft whose save failed and drop the local copy once it lands', async () => {
+		const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const endpointHandler = jest.fn().mockRejectedValueOnce(new Error('save failed')).mockResolvedValueOnce(null);
+		const { result } = renderUseDraft({ endpointHandler });
+
+		await act(async () => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft();
+		});
+
+		expect(readLocalDraft('rid')).toBe('typed message');
+
+		await act(async () => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft();
+		});
+
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(endpointHandler).toHaveBeenCalledTimes(2);
+		expect(endpointHandler).toHaveBeenNthCalledWith(2, { rid: 'rid', draft: 'typed message' });
+		expect(readLocalDraft('rid')).toBe(null);
+	});
+
+	it('should not flush the persisted draft after it was superseded by an explicit flush', async () => {
+		const { result, endpointHandler } = renderUseDraft();
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft('sent message');
+			result.current.flushDraft();
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledTimes(1));
+		expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'sent message' });
+	});
 });
 
 describe('referential stability', () => {
@@ -381,5 +533,128 @@ describe('referential stability', () => {
 
 		expect(result.current.persistLocal).toBe(persistLocal);
 		expect(result.current.flushDraft).toBe(flushDraft);
+	});
+});
+
+describe('while the draft of the room is still being fetched', () => {
+	it('should not save an empty or new draft over the server draft', () => {
+		const { result, endpointHandler } = renderUseDraft({ draftPending: true });
+
+		act(() => {
+			result.current.persistLocal('typed message');
+			result.current.flushDraft();
+			result.current.discardDraft();
+		});
+
+		expect(endpointHandler).not.toHaveBeenCalled();
+	});
+
+	it('should expose the draft that arrives, and keep the initial value stable', () => {
+		const { result, rerender } = renderUseDraft({ draftPending: true });
+
+		rerender({ serverDraft: 'fetched draft', draftPending: false });
+
+		expect(result.current.lateDraft).toBe('fetched draft');
+		expect(result.current.initialValue).toBe('');
+	});
+
+	it('should not expose a draft when the fetch finds none', () => {
+		const { result, rerender } = renderUseDraft({ draftPending: true });
+
+		rerender({ draftPending: false });
+
+		expect(result.current.lateDraft).toBeUndefined();
+	});
+
+	it('should not re-save the draft that arrived and was not edited', () => {
+		const { result, rerender, endpointHandler } = renderUseDraft({ draftPending: true });
+
+		rerender({ serverDraft: 'fetched draft', draftPending: false });
+		act(() => {
+			result.current.persistLocal('fetched draft');
+			result.current.flushDraft();
+		});
+
+		expect(endpointHandler).not.toHaveBeenCalled();
+	});
+
+	it('should save what the user typed once the draft is known', async () => {
+		const { result, rerender, endpointHandler } = renderUseDraft({ draftPending: true });
+
+		act(() => {
+			result.current.persistLocal('typed message');
+		});
+		rerender({ serverDraft: 'fetched draft', draftPending: false });
+		act(() => {
+			result.current.flushDraft();
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'typed message' }));
+	});
+
+	it('should not wipe the draft that arrives after a send emptied the composer', () => {
+		const { result, rerender, endpointHandler } = renderUseDraft({ draftPending: true });
+
+		act(() => {
+			result.current.discardDraft();
+		});
+		rerender({ serverDraft: 'fetched draft', draftPending: false });
+		act(() => {
+			result.current.flushDraft();
+		});
+
+		expect(result.current.lateDraft).toBe('fetched draft');
+		expect(endpointHandler).not.toHaveBeenCalled();
+	});
+
+	it('should prefer the text typed while the draft was pending over the stale server draft on a later visit', () => {
+		const view = renderUseDraft({ draftPending: true });
+		act(() => {
+			view.result.current.persistLocal('typed while pending');
+		});
+		view.unmount();
+
+		const { result } = renderUseDraft({ serverDraft: 'stale server draft' });
+
+		expect(result.current.initialValue).toBe('typed while pending');
+	});
+
+	it('should prefer the server draft over text typed after it was known', () => {
+		const view = renderUseDraft({ draftPending: true });
+		act(() => {
+			view.result.current.persistLocal('typed while pending');
+		});
+		view.rerender({ serverDraft: 'server draft', draftPending: false });
+		act(() => {
+			view.result.current.persistLocal('typed after');
+		});
+		view.unmount();
+
+		const { result } = renderUseDraft({ serverDraft: 'server draft' });
+
+		expect(result.current.initialValue).toBe('server draft');
+	});
+
+	it('should save the text kept from a pending visit when the user leaves without typing, and clear its marker', async () => {
+		localStorage.setItem(storageKey('rid'), 'typed while pending');
+		localStorage.setItem(`${storageKey('rid')}_pending`, '1');
+		const { result, endpointHandler } = renderUseDraft({ serverDraft: 'stale server draft' });
+
+		act(() => {
+			result.current.flushDraft();
+		});
+
+		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'typed while pending' }));
+		await waitFor(() => expect(readLocalDraft('rid')).toBeNull());
+		expect(localStorage.getItem(`${storageKey('rid')}_pending`)).toBeNull();
+	});
+
+	it('should expose the draft that arrives after the draft became pending following the mount', () => {
+		const { result, rerender } = renderUseDraft();
+
+		rerender({ draftPending: true });
+		rerender({ serverDraft: 'fetched draft', draftPending: false });
+
+		expect(result.current.lateDraft).toBe('fetched draft');
 	});
 });

@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import AbacEnabledToggle from './AbacEnabledToggle';
 import EditableSettingsProvider from '../../settings/EditableSettingsProvider';
+import AbacEnabledToggle from './AbacEnabledToggle';
 
 const meta: Meta<typeof AbacEnabledToggle> = {
 	component: AbacEnabledToggle,

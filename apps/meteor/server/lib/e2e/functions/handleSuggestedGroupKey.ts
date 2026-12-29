@@ -1,5 +1,5 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { Rooms, Subscriptions } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { notifyOnSubscriptionChangedById, notifyOnRoomChangedById } from '../../notifyListener';
 
@@ -10,38 +10,47 @@ export async function handleSuggestedGroupKey(
 	method: string,
 ): Promise<void> {
 	if (!userId) {
-		throw new Meteor.Error('error-invalid-user', 'Invalid user', { method });
+		throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method });
 	}
 
 	const sub = await Subscriptions.findOneByRoomIdAndUserId(rid, userId);
 	if (!sub) {
-		throw new Meteor.Error('error-subscription-not-found', 'Subscription not found', { method });
+		throw new ClientSafeError('error-subscription-not-found', 'Subscription not found', { method });
 	}
 
-	const suggestedKey = String(sub.E2ESuggestedKey ?? '').trim();
-	if (!suggestedKey) {
-		throw new Meteor.Error('error-no-suggested-key-available', 'No suggested key available', { method });
+	const { E2ESuggestedKey: suggestedKey } = sub;
+	if (!suggestedKey?.trim()) {
+		throw new ClientSafeError('error-no-suggested-key-available', 'No suggested key available', { method });
 	}
+
+	// A member with the room key keeps it: the suggestion is only discarded.
+	const needsKey = !sub.E2EKey;
 
 	if (handle === 'accept') {
-		// A merging process can happen here, but we're not doing that for now
-		// If a user already has oldRoomKeys, we will ignore the suggested ones
-		const oldKeys = sub.oldRoomKeys ? undefined : sub.suggestedOldRoomKeys;
-		await Subscriptions.setGroupE2EKeyAndOldRoomKeys(sub._id, suggestedKey, oldKeys);
+		if (needsKey) {
+			// A merging process can happen here, but we're not doing that for now
+			// If a user already has oldRoomKeys, we will ignore the suggested ones
+			const oldKeys = sub.oldRoomKeys ? undefined : sub.suggestedOldRoomKeys;
+			const accepted = await Subscriptions.acceptGroupE2ESuggestedKey(sub._id, suggestedKey, oldKeys);
+			if (!accepted.modifiedCount) {
+				throw new ClientSafeError('error-no-suggested-key-available', 'No suggested key available', { method });
+			}
+		}
+
 		const { modifiedCount } = await Rooms.removeUsersFromE2EEQueueByRoomId(sub.rid, [userId]);
 		if (modifiedCount) {
 			void notifyOnRoomChangedById(sub.rid);
 		}
 	}
 
-	if (handle === 'reject') {
+	if (needsKey && handle === 'reject') {
 		const { modifiedCount } = await Rooms.addUserIdToE2EEQueueByRoomIds([sub.rid], userId);
 		if (modifiedCount) {
 			void notifyOnRoomChangedById(sub.rid);
 		}
 	}
 
-	const { modifiedCount } = await Subscriptions.unsetGroupE2ESuggestedKeyAndOldRoomKeys(sub._id);
+	const { modifiedCount } = await Subscriptions.unsetGroupE2ESuggestedKeyAndOldRoomKeys(sub._id, suggestedKey);
 	if (modifiedCount) {
 		void notifyOnSubscriptionChangedById(sub._id);
 	}

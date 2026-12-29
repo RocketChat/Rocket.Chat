@@ -1,14 +1,14 @@
 import { URL } from 'node:url';
 
-import type { App } from '../App';
 import type { IConfigurationExtend, IHttp, IModify, IPersistence, IRead } from '../accessors';
 import { HttpStatusCode } from '../accessors';
 import type { IApiEndpointInfo, IApiRequest, IApiResponse } from '../api';
 import { ApiSecurity, ApiVisibility } from '../api';
+import type { App } from '../App';
 import { RocketChatAssociationModel, RocketChatAssociationRecord } from '../metadata';
-import type { IAuthData, IOAuth2Client, IOAuth2ClientOptions } from './IOAuth2';
 import { SettingType } from '../settings';
 import type { IUser } from '../users';
+import type { IAuthData, IOAuth2Client, IOAuth2ClientOptions } from './IOAuth2';
 
 export enum GrantType {
 	RefreshToken = 'refresh_token',
@@ -208,7 +208,11 @@ export class OAuth2Client implements IOAuth2Client {
 
 	private async getBaseURLWithoutTrailingSlash(): Promise<string> {
 		const SITE_URL = 'Site_Url';
-		const url = await this.app.getAccessors().environmentReader.getServerSettings().getValueById(SITE_URL);
+		const url: unknown = await this.app.getAccessors().environmentReader.getServerSettings().getValueById(SITE_URL);
+
+		if (typeof url !== 'string') {
+			throw new Error(`Setting ${SITE_URL} is not a string`);
+		}
 
 		if (url.endsWith('/')) {
 			return url.substr(0, url.length - 1);

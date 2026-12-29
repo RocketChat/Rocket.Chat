@@ -2,8 +2,8 @@ import type { IDirectMessageRoom, IRoom } from '@rocket.chat/core-typings';
 import { Analytics } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { convertDateToInt, diffBetweenDaysInclusive } from './date';
 import { roomCoordinator } from '../../../../server/lib/rooms/roomCoordinator';
+import { convertDateToInt, diffBetweenDaysInclusive } from './date';
 
 export const findChannelsWithNumberOfMessages = async ({
 	start,
@@ -20,7 +20,7 @@ export const findChannelsWithNumberOfMessages = async ({
 	channels: {
 		room: {
 			_id: IRoom['_id'];
-			name: IRoom['name'] | IRoom['fname'];
+			name: IRoom['name'];
 			ts: IRoom['ts'];
 			t: IRoom['t'];
 			_updatedAt: IRoom['_updatedAt'];

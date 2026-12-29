@@ -10,6 +10,7 @@ const videoConfInfoPropsSchema: JSONSchemaType<VideoConfInfoProps> = {
 		callId: {
 			type: 'string',
 			nullable: false,
+			description: 'Enter the call ID.',
 		},
 	},
 	required: ['callId'],

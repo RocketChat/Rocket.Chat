@@ -15,7 +15,17 @@ import {
 	isUserNativeFederated,
 	UserStatus,
 } from '@rocket.chat/core-typings';
-import type { MessageQuoteAttachment, IMessage, IRoom, IUser, IRoomNativeFederated, ISubscription } from '@rocket.chat/core-typings';
+import type {
+	MessageQuoteAttachment,
+	IMatrixRTCMembership,
+	IMessage,
+	IRoom,
+	IUser,
+	IRoomNativeFederated,
+	ISubscription,
+	IVideoConference,
+	VideoConferenceFederation,
+} from '@rocket.chat/core-typings';
 import { eventIdSchema, roomIdSchema, userIdSchema, federationSDK, FederationRequestError } from '@rocket.chat/federation-sdk';
 import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
@@ -32,6 +42,16 @@ import {
 	toInternalQuoteMessageFormat,
 } from './helpers/message.parsers';
 import { validateFederatedUsername } from './helpers/validateFederatedUsername';
+import {
+	declineRTCSession,
+	getRemoteLiveKitToken,
+	joinRTCSession,
+	leaveRTCSession,
+	closeRTCMediaRoom,
+	notifyRTCSession,
+	sendRTCHand,
+	sendRTCReaction,
+} from './matrixrtc';
 import { MatrixMediaService } from './services/MatrixMediaService';
 import { shortnameToUnicode } from './utils/emojiConverter';
 
@@ -46,6 +66,8 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	protected name = 'federation-matrix';
 
 	private serverName: string;
+
+	private serviceEnabled: boolean;
 
 	private processEDUTyping: boolean;
 
@@ -62,6 +84,13 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			const { value } = setting;
 			if (typeof value === 'string') {
 				this.serverName = value;
+			}
+		});
+
+		this.onSettingChanged('Federation_Service_Enabled', async ({ setting }): Promise<void> => {
+			const { value } = setting;
+			if (typeof value === 'boolean') {
+				this.serviceEnabled = value;
 			}
 		});
 
@@ -103,12 +132,10 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				if (!user.username || !user.status || user.username.includes(':')) {
 					return;
 				}
-				const localUser = await Users.findOneByUsername(user.username, { projection: { _id: 1, federated: 1, federation: 1 } });
-				if (!localUser) {
-					return;
-				}
-
-				if (!isUserNativeFederated(localUser)) {
+				const localUser = await Users.findOneByUsername(user.username, {
+					projection: { _id: 1, username: 1, federated: 1, federation: 1 },
+				});
+				if (!localUser?.username) {
 					return;
 				}
 
@@ -121,10 +148,12 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 					[UserStatus.BUSY]: 'unavailable',
 					[UserStatus.DISABLED]: 'offline',
 				};
+				const userMui = isUserNativeFederated(localUser) ? localUser.federation.mui : `@${localUser.username}:${this.serverName}`;
+
 				void federationSDK.sendPresenceUpdateToRooms(
 					[
 						{
-							user_id: localUser.federation.mui,
+							user_id: userMui,
 							presence: statusMap[user.status] || 'offline',
 						},
 					],
@@ -132,6 +161,14 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				);
 			},
 		);
+
+		this.onEvent('room.user-activity', async ({ rid, uid, activities }): Promise<void> => {
+			try {
+				await this.notifyUserTyping(rid, uid, activities.includes('user-typing'));
+			} catch (err) {
+				this.logger.error({ msg: 'Failed to forward typing activity to federation', rid, err });
+			}
+		});
 
 		this.onEvent('user.avatarUpdate', async ({ username, avatarETag }): Promise<void> => {
 			if (!username || username.includes(':')) {
@@ -158,7 +195,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			// if no avatarETag is provided, it means the user removed his avatar, so we need to send an empty string to Matrix to remove the avatar from their side as well
 			const avatarUrl = avatarETag ? `mxc://${this.serverName}/${avatarETag}` : null;
 
-			const roomsUserIsMemberOf = await Subscriptions.findUserFederatedRoomIds(localUser._id);
+			const roomsUserIsMemberOf = Subscriptions.findUserFederatedRoomIds(localUser._id);
 
 			// TODO add user avatar update events to a fanout queue
 			for await (const { externalRoomId } of roomsUserIsMemberOf) {
@@ -181,6 +218,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 
 	override async started(): Promise<void> {
 		this.serverName = (await Settings.get<string>('Federation_Service_Domain')) || '';
+		this.serviceEnabled = (await Settings.get<boolean>('Federation_Service_Enabled')) || false;
 		this.processEDUTyping = (await Settings.get<boolean>('Federation_Service_EDU_Process_Typing')) || false;
 		this.processEDUPresence = (await Settings.get<boolean>('Federation_Service_EDU_Process_Presence')) || false;
 		this.processEDUReceipt = (await Settings.get<boolean>('Federation_Service_EDU_Process_Receipt')) || false;
@@ -838,19 +876,20 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		);
 	}
 
-	async notifyUserTyping(rid: string, user: string, isTyping: boolean) {
-		if (!this.processEDUTyping) {
+	private async notifyUserTyping(rid: string, uid: IUser['_id'], isTyping: boolean) {
+		if (!this.serviceEnabled || !this.processEDUTyping) {
 			return;
 		}
 
-		if (!rid || !user) {
+		if (!rid || !uid) {
 			return;
 		}
 		const room = await Rooms.findOneById(rid, { projection: { _id: 1, federation: 1, federated: 1 } });
 		if (!room || !isRoomNativeFederated(room)) {
 			return;
 		}
-		const localUser = await Users.findOneByUsername<Pick<IUser, '_id' | 'username' | 'federation' | 'federated'>>(user, {
+
+		const localUser = await Users.findOneById(uid, {
 			projection: { _id: 1, username: 1, federation: 1, federated: 1 },
 		});
 
@@ -865,13 +904,13 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 
 		const userMui = isUserNativeFederated(localUser) ? localUser.federation.mui : `@${localUser.username}:${this.serverName}`;
 
-		void federationSDK.sendTypingNotification(room.federation.mrid, userMui, isTyping);
+		await federationSDK.sendTypingNotification(room.federation.mrid, userMui, isTyping);
 	}
 
 	async verifyMatrixIds(matrixIds: string[]): Promise<{ [key: string]: string }> {
 		const results = Object.fromEntries(
 			await Promise.all(
-				matrixIds.map(async (matrixId) => {
+				matrixIds.map(async (matrixId): Promise<[string, string]> => {
 					// Split only on the first ':' (after the leading '@') so we keep any port in the homeserver
 					const separatorIndex = matrixId.indexOf(':', 1);
 					if (separatorIndex === -1) {
@@ -1116,7 +1155,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			}
 
 			if (quoteMessageEventId) {
-				const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t as string, room._id, originalMessage._id);
+				const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t, room._id, originalMessage._id);
 				const formatted = await toInternalQuoteMessageFormat({
 					messageToReplyToUrl,
 					formattedMessage: event.content.formatted_body || '',
@@ -1178,7 +1217,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				this.logger.error({ quoteMessageEventId, msg: 'Original message not found for quote' });
 				return;
 			}
-			const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t as string, room._id, originalMessage._id);
+			const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t, room._id, originalMessage._id);
 			const formatted = await toInternalQuoteMessageFormat({
 				messageToReplyToUrl,
 				formattedMessage: event.content.formatted_body || '',
@@ -1212,5 +1251,42 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			thread,
 			ts: new Date(event.origin_server_ts),
 		});
+	}
+
+	async joinRTCSession(call: IVideoConference, user: IUser): Promise<IMatrixRTCMembership> {
+		return joinRTCSession(call, user);
+	}
+
+	async leaveRTCSession(call: IVideoConference, uid: IUser['_id']): Promise<void> {
+		return leaveRTCSession(call, uid);
+	}
+
+	async closeRTCMediaRoom(session: VideoConferenceFederation): Promise<void> {
+		return closeRTCMediaRoom(session);
+	}
+
+	async notifyRTCSession(call: IVideoConference, caller: IUser, targets: IUser[], kind: 'ring' | 'notification'): Promise<void> {
+		return notifyRTCSession(call, caller, targets, kind);
+	}
+
+	async declineRTCSession(call: IVideoConference, user: IUser): Promise<void> {
+		return declineRTCSession(call, user);
+	}
+
+	async sendRTCHand(call: IVideoConference, user: IUser, raised: boolean): Promise<void> {
+		return sendRTCHand(call, user, raised);
+	}
+
+	async sendRTCReaction(call: IVideoConference, user: IUser, emoji: string): Promise<void> {
+		return sendRTCReaction(call, user, emoji);
+	}
+
+	async getRemoteLiveKitToken(
+		call: IVideoConference,
+		user: IUser,
+		serverName: string,
+		transport: string,
+	): Promise<{ serverUrl: string; token: string }> {
+		return getRemoteLiveKitToken(call, user, serverName, transport);
 	}
 }

@@ -1,5 +1,6 @@
-import { getURLWithoutSettings } from '../../../app/utils/lib/getURL';
+import { getURLWithoutSettings } from '../../../lib/getURL';
 import { settings } from '../../settings';
+import { getRootUrlPathPrefix } from '../rootUrl';
 
 export const getURL = function (
 	path: string,
@@ -15,5 +16,7 @@ export const getURL = function (
 	const cdnPrefix = settings.get<string>('CDN_PREFIX') || '';
 	const siteUrl = settings.get<string>('Site_Url') || '';
 
-	return getURLWithoutSettings(path, params, cdnPrefix, siteUrl, cloudDeepLinkUrl);
+	return getURLWithoutSettings(path, params, cdnPrefix, siteUrl, getRootUrlPathPrefix(), cloudDeepLinkUrl);
 };
+
+export const getWorkspaceURL = (path = ''): string => getURL(path, { full: true, cdn: false });

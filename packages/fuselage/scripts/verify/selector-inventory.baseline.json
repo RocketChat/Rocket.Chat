@@ -1,0 +1,68 @@
+{
+	"rcx-item": [
+		"apps/meteor/client/hooks/useItemListNavigation.ts: rowSelector = '.rcx-item, .rcx-item-group-header',",
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
+	],
+	"rcx-message": [
+		"apps/meteor/client/hooks/useMessageRowListNavigation.ts: export const messageRowSelector = '.rcx-message[tabindex=\"0\"], .rcx-message-system[tabindex=\"0\"], .rcx-message-thread[tabindex=\"0\"]';",
+		"apps/uikit-playground/src/Components/PrototypeRender/PrototypeRender.scss: .rcx-message{",
+		"packages/ui-conference/src/lib/panelStyles.ts: & .rcx-message,"
+	],
+	"rcx-message-system": [
+		"apps/meteor/client/hooks/useMessageRowListNavigation.ts: export const messageRowSelector = '.rcx-message[tabindex=\"0\"], .rcx-message-system[tabindex=\"0\"], .rcx-message-thread[tabindex=\"0\"]';",
+		"packages/ui-conference/src/lib/panelStyles.ts: & .rcx-message-system,"
+	],
+	"rcx-sidebar": [
+		"apps/meteor/client/sidebar/SidebarRegion.tsx: &:not(:has(.rcx-sidebar__fixed-width)) {",
+		"apps/meteor/client/styles/imports/general/variables.css: .rcx-sidebar {",
+		"apps/meteor/client/views/root/MainLayout/MainLayoutStyleTags.tsx: <PaletteStyleTag theme='dark' selector='.rcx-sidebar--main, .rcx-sidebar-rail, .rcx-sidepanel, .rcx-navbar' tagId='sidebar-palette' />"
+	],
+	"rcx-button": [
+		"apps/meteor/client/styles/imports/components/emoji.css: .rcx-button {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-button {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-button--primary {",
+		"packages/fuselage/src/components/ButtonGroup/ButtonGroup.styles.scss: > .rcx-button--square {",
+		"packages/fuselage/src/styles/mixins/button.scss: .rcx-button--content {",
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {",
+		"packages/ui-conference/src/preflight/PreflightDeviceMenuButton.tsx: & > .rcx-button--content {",
+		"packages/ui-voip/src/components/Keypad/Key.tsx: > .rcx-button--content {"
+	],
+	"rcx-box": [
+		"apps/meteor/client/styles/imports/general/base.css: &--full.rcx-box {",
+		"apps/meteor/client/styles/imports/general/base.css: .rcx-box {",
+		"apps/meteor/client/views/root/lib/codeBlockStyles.ts: div.rcx-box span.hljs-name,",
+		"apps/meteor/client/views/root/lib/codeBlockStyles.ts: div.rcx-box span.hljs-title {",
+		"apps/meteor/client/views/root/lib/codeBlockStyles.ts: div.rcx-box span.hljs-title.function_,",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box, .rcx-box::before, .rcx-box::after {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box--text-color-alternative {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box--text-color-primary {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box--text-style-headline {",
+		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box.rcx-\\@s6mi60{margin:0.75rem !important;}.rcx-box.rcx-\\@19aubzx{margin:2rem !important;}.rcx-box.rcx-\\@1kgm1vs{-webkit-align-items:c",
+		"packages/fuselage/src/components/Margins/Margins.tsx: &:not(.rcx-box--full) {"
+	],
+	"rcx-bubble": [
+		"apps/meteor/client/views/room/body/UploadProgress/UploadProgressIndicator.tsx: & .rcx-bubble__item {"
+	],
+	"rcx-tile": [
+		"apps/meteor/client/views/root/MainLayout/MainLayoutStyleTags.tsx: <PaletteStyleTag theme={theme} selector='.rcx-content--main, .rcx-tile' tagId={`main-palette-${theme}`} />"
+	],
+	"rcx-navbar": [
+		"apps/meteor/client/views/root/MainLayout/MainLayoutStyleTags.tsx: <PaletteStyleTag theme='dark' selector='.rcx-sidebar--main, .rcx-sidebar-rail, .rcx-sidepanel, .rcx-navbar' tagId='sidebar-palette' />"
+	],
+	"rcx-sidepanel": [
+		"apps/meteor/client/views/root/MainLayout/MainLayoutStyleTags.tsx: <PaletteStyleTag theme='dark' selector='.rcx-sidebar--main, .rcx-sidebar-rail, .rcx-sidepanel, .rcx-navbar' tagId='sidebar-palette' />"
+	],
+	"rcx-modal": [
+		"apps/uikit-playground/src/_global.css: .rcx-modal:has(.uiKitWrapper){",
+		"apps/uikit-playground/src/_global.css: .rcx-modal__content:has(.uiKitWrapper){"
+	],
+	"rcx-icon": [
+		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {"
+	],
+	"rcx-message-generic-preview": [
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
+	],
+	"rcx-tag": [
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
+	]
+}

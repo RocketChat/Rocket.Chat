@@ -2,12 +2,12 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import type { RefObject } from 'react';
 
+import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createUploadsAPI } from './chats/uploads';
 import type { FormattingButton } from './messageBoxFormatting';
 import { formattingButtons } from './messageBoxFormatting';
 import { settings } from './settings';
-import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 
 export type SetText = (
 	text: string,
@@ -22,7 +22,7 @@ export type SetText = (
 export const triggerEvent = (input: HTMLElement, evt: string): void => {
 	const event = new Event(evt, { bubbles: true });
 	// TODO: Remove this hack for react to trigger onChange
-	const tracker = (input as any)._valueTracker;
+	const tracker = (input as HTMLElement & { _valueTracker?: { setValue(value: string): void } })._valueTracker;
 	if (tracker) {
 		tracker.setValue(new Date().toString());
 	}
@@ -35,6 +35,7 @@ type ComposerAPICoreParams = {
 	room: { rid: string; tmid?: string };
 	initialValue: string;
 	save: () => void;
+	discardDraft: () => void;
 	setText: SetText;
 	focus: ComposerAPI['focus'];
 	prepareQuotedMessage?: (message: IMessage) => IMessage;
@@ -71,6 +72,7 @@ export const createComposerAPICore = ({
 	room: { rid, tmid },
 	initialValue,
 	save,
+	discardDraft,
 	setText,
 	focus,
 	prepareQuotedMessage = (message) => message,
@@ -86,23 +88,22 @@ export const createComposerAPICore = ({
 
 	let _quotedMessages: IMessage[] = [];
 
-	const persist = withDebouncing({ wait: 300 })(save);
-
 	const notifyQuotedMessagesUpdate = (): void => {
 		emitter.emit('quotedMessagesUpdate');
 	};
 
 	const insertText = (text: string): void => {
 		setText(text, {
-			selection: ({ start, end }) => ({
+			selection: ({ start }) => ({
 				start: start + text.length,
-				end: end + text.length,
+				end: start + text.length,
 			}),
 		});
 	};
 
 	const clear = (): void => {
 		setText('');
+		discardDraft();
 	};
 
 	const insertNewLine = (): void => insertText('\n');
@@ -144,6 +145,14 @@ export const createComposerAPICore = ({
 			},
 		] as const;
 	})();
+
+	const persist = withDebouncing({ wait: 300 })(() => {
+		if (editing.get()) {
+			return;
+		}
+
+		save();
+	});
 
 	const [recording, setRecordingMode] = (() => {
 		let recording = false;
@@ -198,7 +207,7 @@ export const createComposerAPICore = ({
 		let actions: FormattingButton[] = [];
 
 		const recompute = (): void => {
-			actions = formattingButtons.filter(({ condition }) => !condition || condition());
+			actions = formattingButtons.filter((button) => !button.condition || button.condition());
 			emitter.emit('formatting');
 		};
 		recompute();

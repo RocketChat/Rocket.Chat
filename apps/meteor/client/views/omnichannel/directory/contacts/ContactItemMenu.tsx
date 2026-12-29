@@ -5,8 +5,8 @@ import { GenericMenu } from '@rocket.chat/ui-client';
 import { useSetModal, usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RemoveContactModal from './RemoveContactModal';
 import { useOmnichannelDirectoryRouter } from '../hooks/useOmnichannelDirectoryRouter';
+import RemoveContactModal from './RemoveContactModal';
 
 export type ContactItemMenuProps = {
 	_id: string;

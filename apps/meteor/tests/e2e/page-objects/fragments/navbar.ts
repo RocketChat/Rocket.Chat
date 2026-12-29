@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '../../utils/test';
 import {
 	EditStatusModal,
 	CreateNewChannelModal,
@@ -8,7 +9,6 @@ import {
 	CreateNewTeamModal,
 	CreateNewCategoryModal,
 } from './modals';
-import { expect } from '../../utils/test';
 
 export class Navbar {
 	readonly modals: {
@@ -48,7 +48,7 @@ export class Navbar {
 	}
 
 	get btnContactCenter(): Locator {
-		return this.omnichannelGroup.getByRole('button', { name: 'Contact Center' });
+		return this.omnichannelGroup.getByRole('button', { name: 'Contact center' });
 	}
 
 	get voiceCallGroup(): Locator {
@@ -277,7 +277,9 @@ export class Navbar {
 		await this.modals.Discussion.inputParentRoom.pressSequentially(parentRoom);
 		await this.modals.Discussion.getParentRoomListItem(parentRoom).click();
 		await this.modals.Discussion.inputName.fill(name);
-		message && (await this.modals.Discussion.inputMessage.fill(message));
+		if (message) {
+			await this.modals.Discussion.inputMessage.fill(message);
+		}
 		await this.modals.Discussion.btnCreate.click();
 	}
 

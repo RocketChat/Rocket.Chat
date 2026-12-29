@@ -1,13 +1,24 @@
 import { faker } from '@faker-js/faker';
-import type { Locator } from 'playwright-core';
+import type { Locator, Page } from 'playwright-core';
 
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { deleteChannel } from './utils';
+import { sendFillerMessages } from './utils/sendMessage';
 import type { BaseTest } from './utils/test';
 import { expect, test } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
+
+const delayRoomMessageEvents = (page: Page) =>
+	page.routeWebSocket(/\/websocket/, (ws) => {
+		const server = ws.connectToServer();
+		server.onMessage((message) => {
+			const isRoomMessageEvent = typeof message === 'string' && message.includes('stream-room-messages');
+			setTimeout(() => ws.send(message), isRoomMessageEvent ? 1500 : 0);
+		});
+	});
+
 test.describe.serial('Messaging scroll to bottom', () => {
 	let targetChannel: { name: string; _id: string };
 	let poHomeChannel: HomeChannel;
@@ -66,9 +77,7 @@ test.describe.serial('Messaging scroll to bottom', () => {
 
 	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
-		await page.goto(`/channel/${targetChannel._id}/thread/${mainMessage._id}`);
-		await poHomeChannel.content.waitForChannel();
-		await poHomeChannel.content.waitForThread();
+		await poHomeChannel.gotoChannelThread(targetChannel._id, mainMessage._id);
 	});
 
 	test.afterAll(async ({ api }) => {
@@ -83,6 +92,18 @@ test.describe.serial('Messaging scroll to bottom', () => {
 		await poHomeChannel.content.sendMessage('main channel message');
 
 		await expectScrolledToBottom(poHomeChannel.content.mainMessageListScroller);
+	});
+
+	test('should scroll the main message list to bottom when the message event arrives after the send response', async ({ page }) => {
+		await page.setViewportSize({ width: 1023, height: 700 });
+		await delayRoomMessageEvents(page);
+		await poHomeChannel.gotoChannel(targetChannel.name);
+		await expectScrolledToBottom(poHomeChannel.content.mainMessageList);
+
+		await scrollToTop(poHomeChannel.content.mainMessageList);
+		await poHomeChannel.content.sendMessage('message sent while scrolled up', false);
+
+		await expectScrolledToBottom(poHomeChannel.content.mainMessageList);
 	});
 
 	test('should scroll the thread message list to bottom when sending a message in the thread', async ({ page }) => {
@@ -117,5 +138,36 @@ test.describe.serial('Messaging scroll to bottom', () => {
 
 		await expectScrolledToBottom(poHomeChannel.content.mainMessageListScroller);
 		await expect(poHomeChannel.content.threadMessageListScroller).toHaveJSProperty('scrollTop', 0);
+	});
+});
+
+test.describe('Messaging jump to recent messages on send', () => {
+	let targetChannel: { name: string; _id: string };
+	let oldMessageId: string;
+
+	test.beforeAll(async ({ api }) => {
+		targetChannel = (await (await api.post('/channels.create', { name: faker.string.uuid() })).json()).channel;
+		const { message } = await (await api.post('/chat.postMessage', { roomId: targetChannel._id, text: 'old message' })).json();
+		oldMessageId = message._id;
+		await sendFillerMessages(api, targetChannel._id);
+	});
+
+	test.afterAll(async ({ api }) => {
+		await deleteChannel(api, targetChannel.name);
+	});
+
+	test('should jump to recent messages when sending from an old message and the message event arrives after the send response', async ({
+		page,
+	}) => {
+		const poHomeChannel = new HomeChannel(page);
+		await delayRoomMessageEvents(page);
+		await poHomeChannel.gotoChannelMessage(targetChannel.name, oldMessageId);
+		await expect(poHomeChannel.content.btnJumpToRecentMessages).toBeVisible();
+
+		await poHomeChannel.content.sendMessage('message sent from old history', false);
+
+		await expect(poHomeChannel.content.btnJumpToRecentMessages).toBeHidden();
+		await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('message sent from old history');
+		await expect(poHomeChannel.content.lastUserMessageBody).toBeInViewport();
 	});
 });

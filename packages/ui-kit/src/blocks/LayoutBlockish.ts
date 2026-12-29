@@ -1,4 +1,6 @@
-export type LayoutBlockish<Block> = Block & {
-	appId?: string;
-	blockId?: string;
+import * as z from 'zod';
+
+export const layoutBlockishShape = {
+	appId: z.string().optional(),
+	blockId: z.string().optional(),
 };

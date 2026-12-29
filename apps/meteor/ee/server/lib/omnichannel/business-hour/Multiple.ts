@@ -4,19 +4,19 @@ import { LivechatDepartment, LivechatDepartmentAgents, Users } from '@rocket.cha
 import { isTruthy } from '@rocket.chat/tools';
 import moment from 'moment';
 
-import { openBusinessHour, removeBusinessHourByAgentIds } from './Helper';
 import { businessHourManager } from '../../../../../server/lib/omnichannel/business-hour';
 import type { IBusinessHourBehavior } from '../../../../../server/lib/omnichannel/business-hour/AbstractBusinessHour';
 import { AbstractBusinessHourBehavior } from '../../../../../server/lib/omnichannel/business-hour/AbstractBusinessHour';
+import { closeBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/closeBusinessHour';
 import {
 	filterBusinessHoursThatMustBeOpened,
 	filterBusinessHoursThatMustBeOpenedByDay,
 	makeOnlineAgentsAvailable,
 	makeAgentsUnavailableBasedOnBusinessHour,
 } from '../../../../../server/lib/omnichannel/business-hour/Helper';
-import { closeBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/closeBusinessHour';
 import { settings } from '../../../../../server/settings';
 import { bhLogger } from '../logger';
+import { openBusinessHour, removeBusinessHourByAgentIds } from './Helper';
 
 export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior implements IBusinessHourBehavior {
 	constructor() {
@@ -213,7 +213,7 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 		}
 
 		const businessHourToOpen = await filterBusinessHoursThatMustBeOpened([businessHour, defaultBH]);
-		for await (const bh of businessHourToOpen) {
+		for (const bh of businessHourToOpen) {
 			await openBusinessHour(bh, false);
 		}
 

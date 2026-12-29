@@ -2,10 +2,10 @@ import { EventEmitter } from 'node:events';
 
 import type { ISetting } from '@rocket.chat/core-typings';
 
-import type { IApiService } from './IApiService';
-import type { IBroker, IBrokerNode } from './IBroker';
 import type { ClientAction, EventSignatures } from '../events/Events';
 import { asyncLocalStorage } from '../lib/asyncLocalStorage';
+import type { IApiService } from './IApiService';
+import type { IBroker, IBrokerNode } from './IBroker';
 
 export interface IServiceContext {
 	id: string; // Context ID
@@ -24,7 +24,7 @@ export interface IServiceContext {
 	// locals: any; // Local data.
 	// level: Number; // Request level (in nested-calls). The first level is 1.
 	// span: Span; // Current active span.
-	ctx?: any;
+	ctx?: { call(method: string, params: unknown, options?: object): Promise<unknown> };
 }
 
 export interface IServiceClass {

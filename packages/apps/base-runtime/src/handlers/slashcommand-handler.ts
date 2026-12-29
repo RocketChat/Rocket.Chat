@@ -1,12 +1,11 @@
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms/IRoom';
 import type { ISlashCommand } from '@rocket.chat/apps-engine/definition/slashcommands/ISlashCommand';
 import { SlashCommandContext } from '@rocket.chat/apps-engine/definition/slashcommands/SlashCommandContext';
-import type { Defined } from 'jsonrpc-lite';
-import { JsonRpcError } from 'jsonrpc-lite';
 
 import { AppObjectRegistry } from '../AppObjectRegistry';
 import type { AppAccessors } from '../lib/accessors/mod';
 import { AppAccessorsInstance } from '../lib/accessors/mod';
+import { JsonRpcError, SERVER_ERROR, type Defined } from '../lib/jsonrpc';
 import type { RequestContext } from '../lib/requestContext';
 import createRoom from '../lib/roomFactory';
 import { wrapComposedApp } from '../lib/wrapAppForRequest';
@@ -20,12 +19,12 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 	const command = AppObjectRegistry.get<ISlashCommand>(`slashcommand:${commandName}`);
 
 	if (!command) {
-		return new JsonRpcError(`Slashcommand ${commandName} not found`, -32000);
+		return new JsonRpcError(`Slashcommand ${commandName} not found`, SERVER_ERROR);
 	}
 
 	let result: Awaited<ReturnType<typeof handleExecutor>>;
 
-	logger.debug({ msg: `Command is being executed...`, commandName, method, params });
+	logger.debug({ msg: `Command is being executed...`, commandName, method });
 
 	try {
 		if (method === 'executor' || method === 'previewer') {
@@ -33,16 +32,17 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 		} else if (method === 'executePreviewItem') {
 			result = await handlePreviewItem({ AppAccessorsInstance, request }, command, params);
 		} else {
-			return new JsonRpcError(`Method ${method} not found on slashcommand ${commandName}`, -32000);
+			return new JsonRpcError(`Method ${method} not found on slashcommand ${commandName}`, SERVER_ERROR);
 		}
 
 		logger.debug({ msg: `Command was successfully executed.`, commandName, method });
 	} catch (error) {
-		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, err: error });
+		logger.debug({ msg: `Command was unsuccessful.`, commandName, method, errorMessage: error?.message });
 
-		return new JsonRpcError(error.message, -32000);
+		return new JsonRpcError(error.message, SERVER_ERROR);
 	}
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- result of the app's slashcommand method, untyped because handleExecutor/handlePreviewItem invoke it via call/apply
 	return result;
 }
 
@@ -78,6 +78,7 @@ export function handleExecutor(deps: Deps, command: ISlashCommand, method: 'exec
 		triggerId as SlashCommandContext['triggerId'],
 	);
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- Function.prototype.apply returns any because strictBindCallApply is off in this package; the value is the app's executor/previewer result
 	return executor.apply(wrapComposedApp(command, deps.request), [
 		context,
 		deps.AppAccessorsInstance.getReader(),
@@ -111,6 +112,7 @@ export function handlePreviewItem(deps: Deps, command: ISlashCommand, params: un
 		triggerId as SlashCommandContext['triggerId'],
 	);
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- Function.prototype.call returns any because strictBindCallApply is off in this package; the value is the app's executePreviewItem result
 	return command.executePreviewItem.call(
 		wrapComposedApp(command, deps.request),
 		previewItem,
