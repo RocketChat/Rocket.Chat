@@ -9,8 +9,7 @@ import RoomE2EESetup from './RoomE2EESetup';
 
 jest.mock('../body/RoomBody', () => ({ __esModule: true, default: () => <div>room body</div> }));
 
-const enterPassword = jest.fn();
-const savePassword = jest.fn();
+const resolve = jest.fn();
 
 const renderSetup = async (state: E2EEState, roomState?: E2ERoomState) => {
 	const e2eeRoom = roomState ? fakeE2EERoom(roomState) : null;
@@ -32,8 +31,7 @@ const renderSetup = async (state: E2EEState, roomState?: E2ERoomState) => {
 					withE2EE({
 						state: fakeE2EEStore(state),
 						getRoom,
-						enterPassword,
-						savePassword,
+						resolve,
 					}),
 				)
 				.build(),
@@ -49,8 +47,7 @@ it.each(['WAITING_KEYS', undefined] as const)('asks to save the password when th
 	await renderSetup('SAVE_PASSWORD', roomState);
 
 	await userEvent.click(await screen.findByRole('button', { name: 'Save E2EE password' }));
-	expect(savePassword).toHaveBeenCalledTimes(1);
-	expect(enterPassword).not.toHaveBeenCalled();
+	expect(resolve.mock.calls).toEqual([['save-password']]);
 	expect(screen.queryByText('room body')).not.toBeInTheDocument();
 });
 
@@ -58,8 +55,7 @@ it('asks for the password that opens the keys', async () => {
 	await renderSetup('ENTER_PASSWORD');
 
 	await userEvent.click(await screen.findByRole('button', { name: 'Enter E2EE password' }));
-	expect(enterPassword).toHaveBeenCalledTimes(1);
-	expect(savePassword).not.toHaveBeenCalled();
+	expect(resolve.mock.calls).toEqual([['enter-password']]);
 	expect(screen.queryByText('room body')).not.toBeInTheDocument();
 });
 

@@ -53,7 +53,7 @@ const defaultValues = {
 export const ChangePassphrase = () => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const { enterPassword } = useE2EE();
+	const { resolve } = useE2EE();
 
 	const uniqueId = useId();
 	const passphraseId = `passphrase-${uniqueId}`;
@@ -146,7 +146,7 @@ export const ChangePassphrase = () => {
 							<FieldHint id={passphraseHintId}>
 								<Trans i18nKey='Enter_current_E2EE_password_to_set_new'>
 									To set a new password, first
-									<LinkButton onClick={enterPassword}>enter your current E2EE password.</LinkButton>
+									<LinkButton onClick={() => resolve('enter-password')}>enter your current E2EE password.</LinkButton>
 								</Trans>
 							</FieldHint>
 						)}

@@ -1,5 +1,5 @@
 import type { IMessage, IUploadWithUser } from '@rocket.chat/core-typings';
-import type { E2EEState, E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
+import type { E2EEState, E2EEUserAction, E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
 import { createContext } from 'react';
 
 type Store<T> = {
@@ -18,8 +18,7 @@ export type E2EEContextValue = {
 	getRoom(rid: string): Promise<E2EERoom | null>;
 	decryptMessage(message: IMessage): Promise<IMessage>;
 	decryptFile(file: IUploadWithUser): Promise<IUploadWithUser>;
-	enterPassword(): void;
-	savePassword(): void;
+	resolve(action: E2EEUserAction): void;
 	changePassword(newPassword: string): Promise<void>;
 };
 
@@ -28,8 +27,7 @@ export const E2EEContext = createContext<E2EEContextValue>({
 	getRoom: async () => null,
 	decryptMessage: async (message) => message,
 	decryptFile: async (file) => file,
-	enterPassword: () => undefined,
-	savePassword: () => undefined,
+	resolve: () => undefined,
 	changePassword: async () => {
 		throw new Error('changePassword not implemented');
 	},

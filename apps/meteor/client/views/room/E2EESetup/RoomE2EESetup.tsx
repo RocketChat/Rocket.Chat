@@ -1,56 +1,48 @@
+import type { E2EEBlockReason } from '@rocket.chat/ddp-client/e2ee';
 import { useE2EE } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import RoomBody from '../body/RoomBody';
 import { useRoom } from '../contexts/RoomContext';
-import { useE2EERoomState } from '../hooks/useE2EERoomState';
-import { useE2EEState } from '../hooks/useE2EEState';
+import { useE2EERoomStatus } from '../hooks/useE2EERoomStatus';
+import type { RoomE2EENotAllowedProps } from './RoomE2EENotAllowed';
 import RoomE2EENotAllowed from './RoomE2EENotAllowed';
 
 const RoomE2EESetup = () => {
-	const room = useRoom();
-	const { enterPassword, savePassword } = useE2EE();
-
-	const e2eeState = useE2EEState();
-	const e2eRoomState = useE2EERoomState(room._id);
-
 	const { t } = useTranslation();
+	const room = useRoom();
+	const { resolve } = useE2EE();
+	const { blockedBy } = useE2EERoomStatus(room._id);
 
-	if (e2eeState === 'SAVE_PASSWORD') {
-		return (
-			<RoomE2EENotAllowed
-				title={t('__roomName__is_encrypted', { roomName: room.name })}
-				subTitle={t('Save_your_encryption_password_to_access')}
-				icon='key'
-				action={savePassword}
-				btnText={t('Save_E2EE_password')}
-			/>
-		);
+	if (!blockedBy) {
+		return <RoomBody />;
 	}
 
-	if (e2eeState === 'ENTER_PASSWORD') {
-		return (
-			<RoomE2EENotAllowed
-				title={t('__roomName__is_encrypted', { roomName: room.name })}
-				subTitle={t('Enter_your_E2E_password_to_access')}
-				icon='key'
-				action={enterPassword}
-				btnText={t('Enter_your_E2E_password')}
-			/>
-		);
-	}
+	const screens: Record<E2EEBlockReason, RoomE2EENotAllowedProps> = {
+		'save-password': {
+			title: t('__roomName__is_encrypted', { roomName: room.name }),
+			subTitle: t('Save_your_encryption_password_to_access'),
+			icon: 'key',
+			action: () => resolve('save-password'),
+			btnText: t('Save_E2EE_password'),
+		},
+		'enter-password': {
+			title: t('__roomName__is_encrypted', { roomName: room.name }),
+			subTitle: t('Enter_your_E2E_password_to_access'),
+			icon: 'key',
+			action: () => resolve('enter-password'),
+			btnText: t('Enter_your_E2E_password'),
+		},
+		'waiting-keys': {
+			title: t('Check_back_later'),
+			subTitle: t('__roomName__encryption_keys_need_to_be_updated', { roomName: room.name }),
+			icon: 'clock',
+		},
+	};
 
-	if (e2eRoomState === 'WAITING_KEYS') {
-		return (
-			<RoomE2EENotAllowed
-				title={t('Check_back_later')}
-				subTitle={t('__roomName__encryption_keys_need_to_be_updated', { roomName: room.name })}
-				icon='clock'
-			/>
-		);
-	}
+	const { title, subTitle, icon, action, btnText } = screens[blockedBy];
 
-	return <RoomBody />;
+	return <RoomE2EENotAllowed title={title} subTitle={subTitle} icon={icon} action={action} btnText={btnText} />;
 };
 
 export default RoomE2EESetup;

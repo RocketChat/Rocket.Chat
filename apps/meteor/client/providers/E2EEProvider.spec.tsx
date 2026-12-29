@@ -113,13 +113,13 @@ describe('E2EEProvider', () => {
 	});
 
 	it('asks for the password of the user, and shows the one to be saved', () => {
-		const { enterPassword, savePassword } = renderE2EE();
+		const { resolve } = renderE2EE();
 
-		enterPassword();
+		resolve('enter-password');
 		expect(mockPasswordPrompts.openEnterPasswordModal).toHaveBeenCalledTimes(1);
 		expect(mockPasswordPrompts.openSavePasswordModal).not.toHaveBeenCalled();
 
-		savePassword();
+		resolve('save-password');
 		expect(mockPasswordPrompts.openSavePasswordModal).toHaveBeenCalledTimes(1);
 	});
 

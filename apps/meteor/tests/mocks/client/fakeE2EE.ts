@@ -18,8 +18,7 @@ export const withE2EE = (overrides: Partial<E2EEContextValue>) => {
 		getRoom: async () => null,
 		decryptMessage: async (message) => message,
 		decryptFile: async (file) => file,
-		enterPassword: () => undefined,
-		savePassword: () => undefined,
+		resolve: () => undefined,
 		changePassword: async () => undefined,
 		...overrides,
 	};

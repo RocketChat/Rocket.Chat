@@ -21,5 +21,5 @@ export { RoomCipher } from './roomCipher';
 export type { DecryptFailure, DecryptResult, ExportedOldKey, OldRoomKey, RoomCipherOptions } from './roomCipher';
 export { E2ESession } from './session';
 export type { DecryptObserver, DecryptSource } from './session';
-export { isE2EEReady } from './states';
-export type { E2EEState, E2ERoomState } from './states';
+export { canResetE2ERoomKey, getE2EEBlockReason, isE2EEReady, isE2ERoomKeyPending } from './states';
+export type { E2EEBlockReason, E2EEState, E2EEUserAction, E2ERoomState } from './states';
