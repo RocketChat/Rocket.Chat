@@ -20,7 +20,7 @@ describe('HistoryItem', () => {
 		render(<HistoryItem data={data} />, {
 			wrapper: mockAppRoot()
 				.withEndpoint('POST', '/v1/integrations.replayOutgoing', () => {
-					throw error;
+					return Promise.reject(error);
 				})
 				.withToastMessageDispatch(dispatchToast)
 				.build(),
