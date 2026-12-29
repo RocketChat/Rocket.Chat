@@ -397,6 +397,18 @@ describe('E2ERoom key distribution', () => {
 		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);
 	});
 
+	it('uses only the public key of the type of the room key from the key list of a waiting user', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
+		const otherKey = { type: 'other', public_key: 'other' };
+
+		const keys = await room.encryptGroupKeyForParticipantsWaitingForTheKeys([
+			{ _id: 'u1', keys: [otherKey] },
+			{ _id: 'u2', keys: [otherKey, { type: 'rsa', public_key: 'valid' }] },
+		]);
+
+		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);
+	});
+
 	it('shares a new room key with the other members when one has an invalid public key', async () => {
 		const room = makeRoomSharingWithAllBut('invalid');
 		(sdk.rest.get as jest.Mock).mockResolvedValue({
