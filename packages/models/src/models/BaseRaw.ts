@@ -302,7 +302,7 @@ export abstract class BaseRaw<
 		const optionsDef = this.doNotMixInclusionAndExclusionFields(options);
 
 		const cursor = optionsDef ? this.#col.find(query, optionsDef) : this.#col.find(query);
-		const totalCount = this.#col.countDocuments(query);
+		const totalCount = this.#col.countDocuments(query, options?.collation ? { collation: options.collation } : undefined);
 
 		return {
 			cursor: cursor as unknown as FindCursor<DocumentWithProjection<P, O>>,
