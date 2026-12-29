@@ -7,6 +7,7 @@ import { canSetVolume } from '../../helpers/canSetVolume';
 import { openStyle } from '../../helpers/openStyle';
 import type { WebVideoElement } from '../../types/WebElementProps';
 import { IconButton } from '../Button';
+import VideoPlayerThumb from './VideoPlayerThumb';
 
 type VideoPlayerVolumeProps = {
 	videoRef: RefObject<WebVideoElement | null>;
@@ -46,7 +47,7 @@ const videoPlayerVolumeSlot = {
 const videoPlayerVolumeSlotExpanded = {
 	true: {
 		width: 'x64',
-		marginInline: 'x4',
+		marginInline: 'x8',
 		opacity: 1,
 	},
 	false: {
@@ -102,7 +103,7 @@ const videoPlayerVolumeFill = {
 	bottom: 0,
 	start: 0,
 	borderRadius: 'full',
-	backgroundColor: 'rcx-font-pure-white',
+	backgroundColor: 'rcx-stroke-highlight',
 } as const;
 
 const videoPlayerVolumeFocusRing = {
@@ -135,10 +136,9 @@ const videoPlayerVolumeInput = {
 	render: 'input',
 	position: 'absolute',
 	top: 0,
-	right: 0,
 	bottom: 0,
-	left: 0,
-	width: '100%',
+	start: -8,
+	width: 'calc(100% + 16px)',
 	height: '100%',
 	margin: 0,
 	opacity: 0,
@@ -220,6 +220,7 @@ const VideoPlayerVolume = ({ videoRef, volume, muted, alwaysExpanded, muteLabel,
 					<LineFrame className='rcx-box rcx-box--full'>
 						<BaseFrame className='rcx-box rcx-box--full' />
 						<FillFrame className='rcx-box rcx-box--full' render={<div {...openStyle({ width: percentage })} />} />
+						<VideoPlayerThumb position={Math.round(level * 100)} />
 					</LineFrame>
 					{sliderFocusVisible && <FocusRingFrame className='rcx-box rcx-box--full' render={<div aria-hidden />} />}
 					<InputFrame

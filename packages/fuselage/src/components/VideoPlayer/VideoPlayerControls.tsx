@@ -8,6 +8,7 @@ import type { WebButtonElement, WebVideoElement } from '../../types/WebElementPr
 import { IconButton } from '../Button';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
+import VideoPlayerThumb from './VideoPlayerThumb';
 import VideoPlayerVolume from './VideoPlayerVolume';
 
 type VideoPlayerControlsProps = {
@@ -126,13 +127,13 @@ const videoPlayerSeekInput = {
 	render: 'input',
 	position: 'absolute',
 	top: 0,
-	right: 0,
 	bottom: 0,
-	left: 0,
-	width: '100%',
+	start: -8,
+	width: 'calc(100% + 16px)',
 	height: '100%',
 	margin: 0,
 	opacity: 0,
+	cursor: 'pointer',
 } as const;
 
 const videoPlayerButtons = {
@@ -218,6 +219,7 @@ const VideoPlayerControls = ({
 			<SeekFrame className='rcx-box rcx-box--full'>
 				<SeekLineFrame className='rcx-box rcx-box--full'>
 					<VideoPlayerSeekTrack buffered={buffered} progress={progress} />
+					<VideoPlayerThumb position={progress} />
 				</SeekLineFrame>
 				{focusVisible && <SeekFocusRingFrame className='rcx-box rcx-box--full' render={<div aria-hidden />} />}
 				<SeekInputFrame

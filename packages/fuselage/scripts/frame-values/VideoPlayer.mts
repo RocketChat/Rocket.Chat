@@ -31,11 +31,15 @@ const focusRing = webDefaults({
 const seekInput = webDefaults({
 	render: 'input',
 	position: 'absolute',
-	...fill,
-	width: percent(100),
+	top: 0,
+	bottom: 0,
+	// Half the browser's own thumb past each end, so the drawn thumb stays under the pointer all the way
+	start: -8,
+	width: 'calc(100% + 16px)',
 	height: percent(100),
 	margin: 0,
 	opacity: 0,
+	cursor: 'pointer',
 });
 
 // The same feedback as the inverted IconButton beside the speed button
@@ -148,15 +152,28 @@ const parts: Record<string, Record<string, Value>> = {
 		videoPlayerSeekFill: webDefaults({ render: 'div', position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius('full') }),
 		videoPlayerSeekFillTones: {
 			buffered: { backgroundColor: themed('badge-background-level-1') },
-			played: { backgroundColor: themed('badge-background-level-2') },
+			played: { backgroundColor: themed('stroke-highlight') },
 		},
+	},
+	VideoPlayerThumb: {
+		videoPlayerThumb: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			top: -4,
+			width: size('x12'),
+			height: size('x12'),
+			marginInlineStart: -6,
+			borderRadius: radius('full'),
+			backgroundColor: themed('stroke-highlight'),
+			pointerEvents: 'none',
+		}),
 	},
 	VideoPlayerVolume: {
 		// Keeps the mute button whole when the row runs out of room: the slider and the time give way
 		videoPlayerVolume: webDefaults({ render: 'div', display: 'flex', alignItems: 'center', minWidth: size('x32') }),
 		videoPlayerVolumeSlot: webDefaults({ render: 'div', position: 'relative', minWidth: 0, height: size('x16') }),
 		videoPlayerVolumeSlotExpanded: {
-			true: { width: size('x64'), marginInline: space('x4'), opacity: 1 },
+			true: { width: size('x64'), marginInline: space('x8'), opacity: 1 },
 			false: { width: 0, opacity: 0, overflow: 'hidden' },
 		},
 		videoPlayerVolumeLine: webDefaults({ render: 'div', position: 'absolute', start: 0, end: 0, top: 6, height: size('x4') }),
@@ -175,10 +192,10 @@ const parts: Record<string, Record<string, Value>> = {
 			bottom: 0,
 			start: 0,
 			borderRadius: radius('full'),
-			backgroundColor: themed('font-pure-white'),
+			backgroundColor: themed('stroke-highlight'),
 		}),
 		videoPlayerVolumeFocusRing: focusRing,
-		videoPlayerVolumeInput: { ...seekInput, cursor: 'pointer' },
+		videoPlayerVolumeInput: seekInput,
 	},
 	VideoPlayerButton: {
 		// Text-based: the speed button holds its label as text
