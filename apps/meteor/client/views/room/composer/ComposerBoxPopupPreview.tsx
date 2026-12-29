@@ -46,7 +46,7 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 		ref,
 		() => ({
 			getFilter: () => {
-				const value = chat?.composer?.substring(0, chat?.composer?.selection.start);
+				const value = chat?.composer?.text.substring(0, chat.composer.selection.start);
 				if (!value) {
 					throw new Error('No value');
 				}
@@ -63,7 +63,7 @@ const ComposerBoxPopupPreview = forwardRef(function ComposerBoxPopupPreview(
 			},
 			...(!suspended && {
 				select: (item) => {
-					const value = chat?.composer?.substring(0, chat?.composer?.selection.start);
+					const value = chat?.composer?.text.substring(0, chat.composer.selection.start);
 					if (!value) {
 						throw new Error('No value');
 					}

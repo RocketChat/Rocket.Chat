@@ -221,12 +221,6 @@ export const createRichTextComposerAPI = (
 		wrapSelection,
 		replaceText,
 		replyWith,
-		substring: (start: number, end?: number) => {
-			return getText().substring(start, end);
-		},
-		getCursorPosition: () => {
-			return getSelectionRange(input).selectionStart;
-		},
 		setCursorToEnd: () => {
 			const end = getContentEndOffset(input);
 			focus();

@@ -48,7 +48,6 @@ type ComposerAPICore = Pick<
 	| 'insertNewLine'
 	| 'clear'
 	| 'focus'
-	| 'blur'
 	| 'quoteMessage'
 	| 'dismissQuotedMessage'
 	| 'dismissAllQuotedMessages'
@@ -107,8 +106,6 @@ export const createComposerAPICore = ({
 	};
 
 	const insertNewLine = (): void => insertText('\n');
-
-	const blur = (): void => input.blur();
 
 	const quoteMessage = async (message: IMessage): Promise<void> => {
 		_quotedMessages = [..._quotedMessages.filter((_message) => _message._id !== message._id), prepareQuotedMessage(message)];
@@ -242,7 +239,6 @@ export const createComposerAPICore = ({
 		insertNewLine,
 		clear,
 		focus,
-		blur,
 		quoteMessage,
 		dismissQuotedMessage,
 		dismissAllQuotedMessages,

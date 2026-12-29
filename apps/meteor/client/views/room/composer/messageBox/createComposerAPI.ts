@@ -151,12 +151,6 @@ export const createComposerAPI = (
 		wrapSelection,
 		replaceText,
 		replyWith,
-		substring: (start: number, end?: number) => {
-			return input.value.substring(start, end);
-		},
-		getCursorPosition: () => {
-			return input.selectionStart;
-		},
 		setCursorToEnd: () => {
 			input.selectionEnd = input.value.length;
 			input.selectionStart = input.selectionEnd;

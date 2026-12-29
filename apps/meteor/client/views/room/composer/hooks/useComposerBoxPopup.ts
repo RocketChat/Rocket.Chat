@@ -100,7 +100,7 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 		if (commandsRef.current?.select) {
 			commandsRef.current.select(item);
 		} else {
-			const value = chat?.composer?.substring(0, chat?.composer?.selection.start);
+			const value = chat?.composer?.text.substring(0, chat.composer.selection.start);
 			const selector =
 				option.matchSelectorRegex ??
 				(option.triggerAnywhere ? new RegExp(`(?:^|\\s)(${option.trigger})([^\\s]*$)`) : new RegExp(`(?:^)(${option.trigger})([^\\s]*$)`));
@@ -120,7 +120,7 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 	});
 
 	const setOptionByInput = useStableCallback((): ComposerBoxPopupOptions<T> | undefined => {
-		const value = chat?.composer?.substring(0, chat?.composer?.selection.start);
+		const value = chat?.composer?.text.substring(0, chat.composer.selection.start);
 
 		if (!value) {
 			setOptionIndex(-1);

@@ -84,7 +84,7 @@ export const formattingButtons: ReadonlyArray<FormattingButton> = [
 		prompt: (composerApi: ComposerAPI) => {
 			const { selection } = composerApi;
 
-			const selectedText = composerApi.substring(selection.start, selection.end);
+			const selectedText = composerApi.text.substring(selection.start, selection.end);
 
 			const onClose = () => {
 				imperativeModal.close();
