@@ -1,16 +1,19 @@
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo } from 'react';
 
 import { AudioRecorder } from '../../../../../../lib/AudioRecorder';
-import { useChat } from '../../../../contexts/ChatContext';
 import { useMediaActionTitle } from '../../hooks/useMediaActionTitle';
 import { useMediaPermissions } from '../../hooks/useMediaPermissions';
+import type { Recording } from '../../Recording';
 
 const audioRecorder = new AudioRecorder();
 
-export const useAudioMessageAction = (disabled: boolean): GenericMenuItemProps => {
+export const useAudioMessageAction = (
+	disabled: boolean,
+	recording: Recording,
+	onRecordingChange: (recording: Recording) => void,
+): GenericMenuItemProps => {
 	const isFileUploadEnabled = useSetting('FileUpload_Enabled', true);
 	const isAudioRecorderEnabled = useSetting('Message_AudioRecorderEnabled', true);
 	const fileUploadMediaTypeBlackList = useSetting('FileUpload_MediaTypeBlackList', '');
@@ -32,21 +35,13 @@ export const useAudioMessageAction = (disabled: boolean): GenericMenuItemProps =
 
 	const getMediaActionTitle = useMediaActionTitle('audio', isPermissionDenied, isFileUploadEnabled, isAudioRecorderEnabled, isAllowed);
 
-	const chat = useChat();
-
-	const stopRecording = useStableCallback(() => {
-		chat?.action.stop('recording');
-
-		chat?.composer?.setRecordingMode(false);
-	});
-
 	useEffect(() => {
-		if (isPermissionDenied) {
-			stopRecording();
+		if (isPermissionDenied && recording === 'audio') {
+			onRecordingChange(undefined);
 		}
-	}, [stopRecording, isPermissionDenied]);
+	}, [isPermissionDenied, onRecordingChange, recording]);
 
-	const handleRecordButtonClick = () => chat?.composer?.setRecordingMode(true);
+	const handleRecordButtonClick = () => onRecordingChange('audio');
 
 	return {
 		id: 'audio-message',

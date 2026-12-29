@@ -1,5 +1,3 @@
-import type { RefObject } from 'react';
-
 import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
 import { createComposerAPICore, triggerEvent, type SetText } from '../../../../lib/createComposerAPICore';
 import { limitQuoteChain } from '../../../../lib/limitQuoteChain';
@@ -10,7 +8,6 @@ export const createComposerAPI = (
 	discardDraft: () => void,
 	initialDraft: string,
 	quoteChainLimit: number,
-	composerRef: RefObject<HTMLElement | null>,
 	{ rid, tmid }: { rid: string; tmid?: string },
 ): ComposerAPI => {
 	const focus = (): void => {
@@ -53,7 +50,6 @@ export const createComposerAPI = (
 
 	const core = createComposerAPICore({
 		input,
-		composerRef,
 		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(input.value),

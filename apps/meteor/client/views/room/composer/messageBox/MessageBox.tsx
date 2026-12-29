@@ -6,7 +6,7 @@ import { MessageComposerInputExpandable } from '@rocket.chat/ui-composer';
 import { useUserPreference, useLayout, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import type { MouseEvent, ClipboardEvent, ChangeEvent } from 'react';
-import { memo, useRef, useReducer, useCallback, useSyncExternalStore } from 'react';
+import { memo, useRef, useReducer, useCallback, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getImageExtensionFromMime } from '../../../../../lib/getImageExtensionFromMime';
@@ -31,6 +31,7 @@ import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
 import MessageBoxBase from './MessageBoxBase';
 import { emptySubscribe, getEmptyFalse, handleFormattingShortcut } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
+import type { Recording } from './Recording';
 import { handleSelectionWrapping } from './wrapSelection';
 
 const reducer = (_: unknown, event: ChangeEvent<HTMLInputElement>): boolean => {
@@ -106,7 +107,7 @@ const MessageBox = ({
 		(node: HTMLTextAreaElement) => {
 			if (!chat.composer) {
 				chat.setComposerAPI(
-					createComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, messageComposerRef, {
+					createComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, {
 						rid: room._id,
 						tmid,
 					}),
@@ -254,17 +255,9 @@ const MessageBox = ({
 
 	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
 
-	const isRecordingAudio = useSyncExternalStore(
-		chat.composer?.recording.subscribe ?? emptySubscribe,
-		chat.composer?.recording.get ?? getEmptyFalse,
-	);
-
-	const isRecordingVideo = useSyncExternalStore(
-		chat.composer?.recordingVideo.subscribe ?? emptySubscribe,
-		chat.composer?.recordingVideo.get ?? getEmptyFalse,
-	);
-
-	const isRecording = isRecordingAudio || isRecordingVideo;
+	const [recording, setRecording] = useState<Recording>();
+	const isRecording = recording !== undefined;
+	const isRecordingAudio = recording === 'audio';
 
 	const { autoGrowRef, textAreaStyle } = useAutoGrow(isRecordingAudio);
 
@@ -391,9 +384,8 @@ const MessageBox = ({
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}
 			isEditing={isEditing}
-			isRecording={isRecording}
-			isRecordingAudio={isRecordingAudio}
-			isRecordingVideo={isRecordingVideo}
+			recording={recording}
+			onRecordingChange={setRecording}
 			canSend={canSend}
 			useEmojis={useEmojis}
 			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}

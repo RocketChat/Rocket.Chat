@@ -24,6 +24,7 @@ import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
 import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
 import MessageBoxHint from './MessageBoxHint';
 import MessageBoxReplies from './MessageBoxReplies';
+import type { Recording } from './Recording';
 
 type MessageBoxBaseProps = {
 	rid: IRoom['_id'];
@@ -36,9 +37,8 @@ type MessageBoxBaseProps = {
 	popup: ReturnType<typeof useComposerBoxPopup>;
 	shouldPopupPreview?: boolean;
 	isEditing: boolean;
-	isRecording: boolean;
-	isRecordingAudio: boolean;
-	isRecordingVideo: boolean;
+	recording: Recording;
+	onRecordingChange: (recording: Recording) => void;
 	canSend: boolean;
 	useEmojis?: boolean;
 	sendEnabled: boolean;
@@ -65,9 +65,8 @@ const MessageBoxBase = ({
 	popup,
 	shouldPopupPreview,
 	isEditing,
-	isRecording,
-	isRecordingAudio,
-	isRecordingVideo,
+	recording,
+	onRecordingChange,
 	canSend,
 	useEmojis,
 	sendEnabled,
@@ -84,6 +83,9 @@ const MessageBoxBase = ({
 }: MessageBoxBaseProps) => {
 	const { t } = useTranslation();
 	const formatters = useFormattingButtons();
+
+	const isRecording = recording !== undefined;
+	const handleRecordingEnd = () => onRecordingChange(undefined);
 
 	const variant = inlineSize < 480 ? 'small' : 'large';
 
@@ -130,9 +132,9 @@ const MessageBoxBase = ({
 				unencryptedMessagesAllowed={unencryptedMessagesAllowed}
 				isMobile={isMobile}
 			/>
-			{isRecordingVideo && <VideoMessageRecorder reference={messageComposerRef} rid={rid} tmid={tmid} />}
+			{recording === 'video' && <VideoMessageRecorder reference={messageComposerRef} rid={rid} tmid={tmid} onEnd={handleRecordingEnd} />}
 			<MessageComposer ref={messageComposerRef} variant={isEditing ? 'editing' : undefined}>
-				{isRecordingAudio && <AudioMessageRecorder rid={rid} />}
+				{recording === 'audio' && <AudioMessageRecorder rid={rid} onEnd={handleRecordingEnd} />}
 				{input}
 				{files}
 				<MessageComposerToolbar>
@@ -151,7 +153,9 @@ const MessageBoxBase = ({
 							canSend={canSend}
 							rid={rid}
 							tmid={tmid}
-							isRecording={isRecording}
+							recording={recording}
+							onRecordingChange={onRecordingChange}
+							messageComposerRef={messageComposerRef}
 							variant={variant}
 							isEditing={isEditing}
 						/>

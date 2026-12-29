@@ -1,6 +1,5 @@
 import type { Options } from '@rocket.chat/message-parser';
 import { escapeHTML } from '@rocket.chat/tools';
-import type { RefObject } from 'react';
 
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createComposerAPICore, triggerEvent, type SetText } from './createComposerAPICore';
@@ -16,7 +15,6 @@ export const createRichTextComposerAPI = (
 	initialDraft: string,
 	quoteChainLimit: number,
 	parseOptions: Options,
-	composerRef: RefObject<HTMLElement | null>,
 	{ rid, tmid }: { rid: string; tmid?: string },
 ): ComposerAPI => {
 	const focus = (): void => {
@@ -81,7 +79,6 @@ export const createRichTextComposerAPI = (
 
 	const core = createComposerAPICore({
 		input,
-		composerRef,
 		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(getText()),

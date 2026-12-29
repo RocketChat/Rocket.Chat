@@ -11,7 +11,7 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 
 	const persistDraft = jest.fn();
 	const discardDraft = jest.fn();
-	const composer = createComposerAPI(input, persistDraft, discardDraft, '', Number.MAX_SAFE_INTEGER, { current: null }, { rid: 'GENERAL' });
+	const composer = createComposerAPI(input, persistDraft, discardDraft, '', Number.MAX_SAFE_INTEGER, { rid: 'GENERAL' });
 
 	input.value = initialValue;
 	input.setSelectionRange(cursor.start, cursor.end);

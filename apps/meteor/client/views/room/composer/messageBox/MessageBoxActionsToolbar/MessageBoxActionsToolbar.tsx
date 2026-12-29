@@ -3,13 +3,14 @@ import { isTruthy } from '@rocket.chat/tools';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { MessageComposerAction, MessageComposerActionsDivider } from '@rocket.chat/ui-composer';
 import { useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, RefObject } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { messageBox } from '../../../../../lib/messageBox';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom } from '../../../contexts/RoomContext';
+import type { Recording } from '../Recording';
 import { useAudioMessageAction } from './hooks/useAudioMessageAction';
 import { useCreateDiscussionAction } from './hooks/useCreateDiscussionAction';
 import { useFileUploadAction } from './hooks/useFileUploadAction';
@@ -21,7 +22,9 @@ import { useVideoMessageAction } from './hooks/useVideoMessageAction';
 export type MessageBoxActionsToolbarProps = {
 	canSend: boolean;
 	variant: 'small' | 'large';
-	isRecording: boolean;
+	recording: Recording;
+	onRecordingChange: (recording: Recording) => void;
+	messageComposerRef: RefObject<HTMLElement | null>;
 	rid: IRoom['_id'];
 	tmid?: IMessage['_id'];
 	isEditing: boolean;
@@ -36,7 +39,9 @@ const isHidden = (hiddenActions: Array<string>, action: GenericMenuItemProps) =>
 
 const MessageBoxActionsToolbar = ({
 	canSend,
-	isRecording,
+	recording,
+	onRecordingChange,
+	messageComposerRef,
 	rid,
 	tmid,
 	variant = 'large',
@@ -51,11 +56,12 @@ const MessageBoxActionsToolbar = ({
 
 	const room = useRoom();
 
+	const isRecording = recording !== undefined;
 	const disableBasicActions = !canSend || isRecording || isEditing;
 
-	const audioMessageAction = useAudioMessageAction(disableBasicActions);
-	const videoMessageAction = useVideoMessageAction(disableBasicActions);
-	const fileUploadAction = useFileUploadAction(disableBasicActions);
+	const audioMessageAction = useAudioMessageAction(disableBasicActions, recording, onRecordingChange);
+	const videoMessageAction = useVideoMessageAction(disableBasicActions, recording, onRecordingChange);
+	const fileUploadAction = useFileUploadAction(disableBasicActions, messageComposerRef);
 	const createDiscussionAction = useCreateDiscussionAction(disableBasicActions, room);
 	const shareLocationAction = useShareLocationAction(disableBasicActions, room, tmid);
 	const timestampAction = useTimestampAction(!canSend || isRecording, chatContext.composer);

@@ -1,6 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import type { RefObject } from 'react';
 
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import type { ComposerAPI } from './chats/ChatAPI';
@@ -28,7 +27,6 @@ export const triggerEvent = (input: HTMLElement, evt: string): void => {
 
 type ComposerAPICoreParams = {
 	input: HTMLElement;
-	composerRef: RefObject<HTMLElement | null>;
 	room: { rid: string; tmid?: string };
 	initialValue: string;
 	save: () => void;
@@ -51,17 +49,11 @@ type ComposerAPICore = Pick<
 	| 'quotedMessages'
 	| 'setEditingMode'
 	| 'editing'
-	| 'setRecordingMode'
-	| 'recording'
-	| 'setRecordingVideo'
-	| 'recordingVideo'
-	| 'composerRef'
 	| 'uploads'
 >;
 
 export const createComposerAPICore = ({
 	input,
-	composerRef,
 	room: { rid, tmid },
 	initialValue,
 	save,
@@ -73,8 +65,6 @@ export const createComposerAPICore = ({
 	const emitter = new Emitter<{
 		quotedMessagesUpdate: void;
 		editing: void;
-		recording: void;
-		recordingVideo: void;
 	}>();
 
 	let _quotedMessages: IMessage[] = [];
@@ -143,36 +133,6 @@ export const createComposerAPICore = ({
 		save();
 	});
 
-	const [recording, setRecordingMode] = (() => {
-		let recording = false;
-
-		return [
-			{
-				get: () => recording,
-				subscribe: (callback: () => void) => emitter.on('recording', callback),
-			},
-			(value: boolean) => {
-				recording = value;
-				emitter.emit('recording');
-			},
-		] as const;
-	})();
-
-	const [recordingVideo, setRecordingVideo] = (() => {
-		let recordingVideo = false;
-
-		return [
-			{
-				get: () => recordingVideo,
-				subscribe: (callback: () => void) => emitter.on('recordingVideo', callback),
-			},
-			(value: boolean) => {
-				recordingVideo = value;
-				emitter.emit('recordingVideo');
-			},
-		] as const;
-	})();
-
 	const setEditingMode = (editing: boolean): void => {
 		setEditing(editing);
 	};
@@ -199,11 +159,6 @@ export const createComposerAPICore = ({
 		quotedMessages,
 		setEditingMode,
 		editing,
-		setRecordingMode,
-		recording,
-		setRecordingVideo,
-		recordingVideo,
-		composerRef,
 		uploads: createUploadsAPI({ rid, tmid }),
 	};
 };

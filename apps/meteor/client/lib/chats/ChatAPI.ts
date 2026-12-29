@@ -2,7 +2,6 @@ import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized 
 import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
-import type { RefObject } from 'react';
 
 import type { ReadStateManager } from './readStateManager';
 import type { Upload, EncryptedFile } from './Upload';
@@ -53,14 +52,6 @@ export type ComposerAPI = {
 
 	setEditingMode(editing: boolean): void;
 	readonly editing: Subscribable<boolean>;
-
-	setRecordingMode(recording: boolean): void;
-	readonly recording: Subscribable<boolean>;
-
-	setRecordingVideo(recording: boolean): void;
-	readonly recordingVideo: Subscribable<boolean>;
-
-	readonly composerRef: RefObject<HTMLElement | null>;
 
 	readonly uploads: UploadsAPI;
 };

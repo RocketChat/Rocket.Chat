@@ -44,6 +44,7 @@ import {
 	isCmdOrCtrlPressed,
 } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
+import type { Recording } from './Recording';
 import { handleRichTextSelectionWrapping } from './wrapSelection';
 
 // The first boolean will be used to enable/disable the send button
@@ -173,7 +174,7 @@ const RichTextMessageBox = ({
 		(node: HTMLDivElement) => {
 			if (!chat.composer) {
 				chat.setComposerAPI(
-					createRichTextComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, parseOptions, messageComposerRef, {
+					createRichTextComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, parseOptions, {
 						rid: room._id,
 						tmid,
 					}),
@@ -263,17 +264,9 @@ const RichTextMessageBox = ({
 
 	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
 
-	const isRecordingAudio = useSyncExternalStore(
-		chat.composer?.recording.subscribe ?? emptySubscribe,
-		chat.composer?.recording.get ?? getEmptyFalse,
-	);
-
-	const isRecordingVideo = useSyncExternalStore(
-		chat.composer?.recordingVideo.subscribe ?? emptySubscribe,
-		chat.composer?.recordingVideo.get ?? getEmptyFalse,
-	);
-
-	const isRecording = isRecordingAudio || isRecordingVideo;
+	const [recording, setRecording] = useState<Recording>();
+	const isRecording = recording !== undefined;
+	const isRecordingAudio = recording === 'audio';
 
 	const federationMatrixEnabled = useIsFederationEnabled();
 	const subscribeSubscriptions = useCallback((onStoreChange: () => void) => Subscriptions.useStore.subscribe(onStoreChange), []);
@@ -489,9 +482,8 @@ const RichTextMessageBox = ({
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}
 			isEditing={isEditing}
-			isRecording={isRecording}
-			isRecordingAudio={isRecordingAudio}
-			isRecordingVideo={isRecordingVideo}
+			recording={recording}
+			onRecordingChange={setRecording}
 			canSend={canSend}
 			useEmojis={useEmojis}
 			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}

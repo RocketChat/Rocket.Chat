@@ -1,15 +1,12 @@
 import { useRef, useEffect } from 'react';
-import type { AllHTMLAttributes } from 'react';
+import type { AllHTMLAttributes, RefObject } from 'react';
 
-import { useChat } from '../../../../contexts/ChatContext';
-
-export const useFileInput = (props: AllHTMLAttributes<HTMLInputElement>) => {
+export const useFileInput = (containerRef: RefObject<HTMLElement | null>, props: AllHTMLAttributes<HTMLInputElement>) => {
 	const fileInputRef = useRef<HTMLInputElement>(undefined);
-	const chatContext = useChat();
 
 	useEffect(() => {
-		const { current: composerNode } = chatContext?.composer?.composerRef || {};
-		if (!composerNode) {
+		const { current: container } = containerRef;
+		if (!container) {
 			return;
 		}
 
@@ -19,15 +16,14 @@ export const useFileInput = (props: AllHTMLAttributes<HTMLInputElement>) => {
 			fileInput.setAttribute(key, value);
 		});
 
-		composerNode.appendChild(fileInput);
+		container.appendChild(fileInput);
 		fileInputRef.current = fileInput;
 
 		return (): void => {
 			fileInputRef.current = undefined;
 			fileInput.remove();
 		};
-		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [props]);
+	}, [containerRef, props]);
 
 	return fileInputRef;
 };

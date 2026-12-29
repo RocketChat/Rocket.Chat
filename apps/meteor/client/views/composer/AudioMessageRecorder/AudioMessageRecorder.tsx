@@ -13,9 +13,10 @@ const audioRecorder = new AudioRecorder();
 
 export type AudioMessageRecorderProps = {
 	rid: IRoom['_id'];
+	onEnd: () => void;
 };
 
-const AudioMessageRecorder = ({ rid }: AudioMessageRecorderProps) => {
+const AudioMessageRecorder = ({ rid, onEnd }: AudioMessageRecorderProps) => {
 	const { t } = useTranslation();
 	const chat = useChat();
 	const [isMicrophoneDenied] = useMediaPermissions('microphone');
@@ -36,7 +37,7 @@ const AudioMessageRecorder = ({ rid }: AudioMessageRecorderProps) => {
 
 		chat?.action.stop('recording');
 
-		chat?.composer?.setRecordingMode(false);
+		onEnd();
 
 		const blob = await new Promise<Blob>((resolve) => audioRecorder.stop(resolve));
 
@@ -50,8 +51,6 @@ const AudioMessageRecorder = ({ rid }: AudioMessageRecorderProps) => {
 	});
 
 	const handleRecord = useStableCallback(async () => {
-		chat?.composer?.setRecordingMode(true);
-
 		if (recordingRoomId && recordingRoomId !== rid) {
 			return;
 		}
@@ -72,7 +71,7 @@ const AudioMessageRecorder = ({ rid }: AudioMessageRecorderProps) => {
 			setRecordingRoomId(rid);
 		} catch (error) {
 			console.log(error);
-			chat?.composer?.setRecordingMode(false);
+			onEnd();
 		}
 	});
 
