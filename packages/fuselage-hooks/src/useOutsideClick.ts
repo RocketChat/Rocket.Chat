@@ -11,7 +11,11 @@ import { useStableCallback } from './useStableCallback.js';
  */
 export function useOutsideClick<T extends Element>(elements: RefObject<T | null>[], cb: (e: MouseEvent) => void): void {
 	const handleClickOutside = useStableCallback(function handleClickOutside(event: MouseEvent): void {
-		const mountedElements = elements.map((ref) => ref.current).filter((element): element is T => element !== null);
+		if (!event) {
+			return;
+		}
+
+		const mountedElements = elements.map((ref) => ref.current).filter((element): element is T => element != null);
 
 		if (
 			(elements.length === 0 || mountedElements.length > 0) &&

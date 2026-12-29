@@ -166,3 +166,33 @@ it('should preserve callback behavior when no refs are provided', async () => {
 
 	expect(cb).toHaveBeenCalledTimes(1);
 });
+
+it('ignores an undefined ref value alongside a mounted element', async () => {
+	const element = document.createElement('div');
+	const ref: RefObject<HTMLElement | null> = { current: null };
+	const cb = jest.fn();
+
+	renderHook(() => useOutsideClick([{ current: element }, ref], cb));
+	// A JavaScript caller can leave current undefined.
+	Reflect.set(ref, 'current', undefined);
+	await userEvent.click(document.body);
+
+	expect(cb).toHaveBeenCalledTimes(1);
+});
+
+it('ignores a missing event even when no refs are provided', () => {
+	const spy = jest.spyOn(document, 'addEventListener');
+	const cb = jest.fn();
+
+	try {
+		renderHook(() => useOutsideClick([], cb));
+		const listener = spy.mock.calls.find(([type]) => type === 'mousedown')?.[1];
+		if (typeof listener !== 'function') {
+			throw new Error('Expected a mousedown listener');
+		}
+		Reflect.apply(listener, document, []);
+		expect(cb).not.toHaveBeenCalled();
+	} finally {
+		spy.mockRestore();
+	}
+});
