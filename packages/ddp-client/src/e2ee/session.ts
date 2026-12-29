@@ -202,7 +202,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return;
 		}
 
-		if (sub.E2EKey && e2eRoom.isWaitingKeys() && e2eRoom.isCurrentRoomKey(sub.E2EKey)) {
+		if (sub.E2EKey && e2eRoom.isWaitingKeys() && e2eRoom.isCurrentRoomKey(sub.E2EKey) && (await e2eRoom.importGroupKey(sub.E2EKey))) {
 			e2eRoom.keyReceived();
 			return;
 		}
