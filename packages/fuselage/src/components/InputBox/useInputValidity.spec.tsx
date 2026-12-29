@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useInputValidity } from './useInputValidity';
@@ -164,4 +164,32 @@ it('should keep the character that makes a controlled field valid', async () => 
 
 	expect(screen.getByRole('textbox')).toHaveValue('a@gmail.com');
 	expect(state()).toHaveAttribute('data-invalid', 'false');
+});
+
+it('should follow its props while an async action runs', async () => {
+	let finish = () => undefined as void;
+	const saving = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const SavingField = () => {
+		const [pending, startSaving] = useTransition();
+		const [validity, ref] = useInputValidity(undefined);
+
+		return (
+			<div data-testid='state' data-disabled={validity.disabled}>
+				<input aria-label='field' disabled={pending} ref={ref} />
+				<button onClick={() => startSaving(() => saving)}>Save</button>
+			</div>
+		);
+	};
+	render(<SavingField />);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+	expect(screen.getByRole('textbox')).toBeDisabled();
+	// React holds every transition back until the action ends
+	expect(state()).toHaveAttribute('data-disabled', 'true');
+
+	finish();
+	await waitFor(() => expect(state()).toHaveAttribute('data-disabled', 'false'));
 });
