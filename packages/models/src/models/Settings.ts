@@ -63,6 +63,25 @@ export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
 		options?: UpdateOptions,
 	): Promise<UpdateResult> {
 		const query = {
+			value: { $ne: value },
+			_id,
+		};
+
+		const update = {
+			$set: {
+				value,
+			},
+		};
+
+		return this.updateOne(query, update, options);
+	}
+
+	updateValueNotBlockedById(
+		_id: string,
+		value: (ISetting['value'] extends undefined ? never : ISetting['value']) | null,
+		options?: UpdateOptions,
+	): Promise<UpdateResult> {
+		const query = {
 			blocked: { $ne: true },
 			value: { $ne: value },
 			_id,
@@ -97,6 +116,24 @@ export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
 	}
 
 	async incrementValueById(
+		_id: ISetting['_id'],
+		value?: ISetting['value'],
+		options?: FindOneAndUpdateOptions,
+	): Promise<null | WithId<ISetting>> {
+		return this.findOneAndUpdate(
+			{
+				_id,
+			},
+			{
+				$inc: {
+					value: value || 1,
+				},
+			} as unknown as UpdateFilter<ISetting>,
+			options,
+		);
+	}
+
+	async incrementValueNotBlockedById(
 		_id: ISetting['_id'],
 		value?: ISetting['value'],
 		options?: FindOneAndUpdateOptions,
@@ -200,7 +237,6 @@ export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
 
 	addOptionValueById(_id: ISetting['_id'], option: ISettingSelectOption): Promise<Document | UpdateResult> {
 		const query = {
-			blocked: { $ne: true },
 			_id,
 		};
 

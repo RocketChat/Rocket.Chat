@@ -75,4 +75,15 @@ describe('SettingField', () => {
 
 		expect(dispatchMock).toHaveBeenCalledWith([{ _id: 'Test_Setting', value: true }]);
 	});
+
+	it('should show a blocked setting as read-only', () => {
+		render(<SettingField settingId='Test_Setting' />, {
+			wrapper: mockAppRoot()
+				.wrap((children) => <EditableSettingsProvider>{children}</EditableSettingsProvider>)
+				.withSetting('Test_Setting', false, { ...settingStructure, blocked: true })
+				.build(),
+		});
+
+		expect(screen.getByRole('checkbox')).toBeDisabled();
+	});
 });

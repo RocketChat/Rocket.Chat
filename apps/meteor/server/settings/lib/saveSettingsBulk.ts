@@ -124,7 +124,7 @@ export const saveSettingsBulk = async (
 	});
 
 	const promises = params.map(async ({ _id, value, editor }) => {
-		const valueResult = await auditSettingOperation(Settings.updateValueById, _id, value);
+		const valueResult = await auditSettingOperation(Settings.updateValueNotBlockedById, _id, value);
 
 		if (!editor) {
 			return Boolean(valueResult?.modifiedCount);

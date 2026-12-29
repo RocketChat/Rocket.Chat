@@ -6,27 +6,13 @@ import { isEqual } from 'underscore';
 
 import { SystemLogger } from '../lib/logger/system';
 import type { ICachedSettings } from './CachedSettings';
+import type { SettingMatcher } from './functions/createSettingMatcher';
+import { createSettingMatcher } from './functions/createSettingMatcher';
 import { getSettingDefaults } from './functions/getSettingDefaults';
 import { overrideSetting } from './functions/overrideSetting';
 import { overwriteSetting } from './functions/overwriteSetting';
 import { registerSettingSchema } from './functions/settingSchemas';
 import { validateSetting } from './functions/validateSetting';
-
-const blockedSettings = new Set<string>();
-const hiddenSettings = new Set<string>();
-const wizardRequiredSettings = new Set<string>();
-
-if (process.env.SETTINGS_BLOCKED) {
-	process.env.SETTINGS_BLOCKED.split(',').forEach((settingId) => blockedSettings.add(settingId.trim()));
-}
-
-if (process.env.SETTINGS_HIDDEN) {
-	process.env.SETTINGS_HIDDEN.split(',').forEach((settingId) => hiddenSettings.add(settingId.trim()));
-}
-
-if (process.env.SETTINGS_REQUIRED_ON_WIZARD) {
-	process.env.SETTINGS_REQUIRED_ON_WIZARD.split(',').forEach((settingId) => wizardRequiredSettings.add(settingId.trim()));
-}
 
 const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
 
@@ -43,7 +29,12 @@ export const SettingsEvents = new Emitter<{
 	'remove-setting-value': ISetting;
 }>();
 
-const getGroupDefaults = (_id: string, options: ISettingAddGroupOptions = {}): ISettingGroup => ({
+const getGroupDefaults = (
+	_id: string,
+	options: ISettingAddGroupOptions,
+	blockedSettings: SettingMatcher,
+	hiddenSettings: SettingMatcher,
+): ISettingGroup => ({
 	_id,
 	i18nLabel: _id,
 	i18nDescription: `${_id}_Description`,
@@ -99,6 +90,12 @@ export class SettingsRegistry {
 
 	private _sorter: { [key: string]: number } = {};
 
+	private blockedSettings = createSettingMatcher(process.env.SETTINGS_BLOCKED);
+
+	private hiddenSettings = createSettingMatcher(process.env.SETTINGS_HIDDEN);
+
+	private wizardRequiredSettings = createSettingMatcher(process.env.SETTINGS_REQUIRED_ON_WIZARD);
+
 	constructor({ store, model }: { store: ICachedSettings; model: ISettingsModel }) {
 		this.store = store;
 		this.model = model;
@@ -143,9 +140,9 @@ export class SettingsRegistry {
 				section,
 				...options,
 			},
-			blockedSettings,
-			hiddenSettings,
-			wizardRequiredSettings,
+			this.blockedSettings,
+			this.hiddenSettings,
+			this.wizardRequiredSettings,
 		);
 
 		if (isSettingEnterprise(settingFromCode) && !('invalidValue' in settingFromCode)) {
@@ -241,10 +238,12 @@ export class SettingsRegistry {
 
 		const callback = groupOptions instanceof Function ? groupOptions : cb;
 
-		const options =
-			groupOptions instanceof Function
-				? getGroupDefaults(_id, { sorter: this._sorter[_id] })
-				: getGroupDefaults(_id, { sorter: this._sorter[_id], ...groupOptions });
+		const options = getGroupDefaults(
+			_id,
+			groupOptions instanceof Function ? { sorter: this._sorter[_id] } : { sorter: this._sorter[_id], ...groupOptions },
+			this.blockedSettings,
+			this.hiddenSettings,
+		);
 
 		if (!this.store.has(_id)) {
 			options.ts = new Date();

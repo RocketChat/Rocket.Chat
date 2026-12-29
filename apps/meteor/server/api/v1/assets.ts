@@ -97,7 +97,7 @@ API.v1.post(
 			username: this.user.username ?? '',
 			ip: this.requestIp ?? '',
 			useragent: this.request.headers.get('user-agent') ?? '',
-		})(Settings.updateValueById, key, value);
+		})(Settings.updateValueNotBlockedById, key, value);
 
 		if (modifiedCount) {
 			void notifyOnSettingChangedById(key);
@@ -167,7 +167,7 @@ API.v1.post(
 			username: this.user.username ?? '',
 			ip: this.requestIp ?? '',
 			useragent: this.request.headers.get('user-agent') ?? '',
-		})(Settings.updateValueById, key, value);
+		})(Settings.updateValueNotBlockedById, key, value);
 
 		if (modifiedCount) {
 			void notifyOnSettingChangedById(key);

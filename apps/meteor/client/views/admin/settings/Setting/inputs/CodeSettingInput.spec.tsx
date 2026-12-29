@@ -3,6 +3,16 @@ import { render, screen } from '@testing-library/react';
 
 import CodeSettingInput from './CodeSettingInput';
 
+const codeMirror = jest.fn();
+
+jest.mock('./CodeMirror', () => ({
+	__esModule: true,
+	default: (props: { readOnly: boolean }) => {
+		codeMirror(props);
+		return null;
+	},
+}));
+
 const appRoot = mockAppRoot()
 	.withTranslations('en', 'core', {
 		Invalid_JSON: 'Invalid JSON',
@@ -37,5 +47,14 @@ describe('CodeSettingInput', () => {
 	it('does not render an error when the value is valid JSON', () => {
 		render(<CodeSettingInput {...baseProps} value='{}' />, { wrapper: appRoot });
 		expect(screen.queryByText('Invalid JSON')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		{ readonly: false, disabled: false, readOnly: false },
+		{ readonly: true, disabled: false, readOnly: true },
+		{ readonly: false, disabled: true, readOnly: true },
+	])('makes the editor read-only=$readOnly when readonly=$readonly and disabled=$disabled', ({ readonly, disabled, readOnly }) => {
+		render(<CodeSettingInput {...baseProps} readonly={readonly} disabled={disabled} value='{}' />, { wrapper: appRoot });
+		expect(codeMirror).toHaveBeenLastCalledWith(expect.objectContaining({ readOnly }));
 	});
 });

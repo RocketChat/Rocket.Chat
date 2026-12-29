@@ -16,7 +16,15 @@ export interface ISettingsModel extends IBaseModel<ISetting> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
+	/** Also writes a blocked setting: for values the server sets on its own. */
 	updateValueById(
+		_id: string,
+		value: (ISetting['value'] extends undefined ? never : ISetting['value']) | null,
+		options?: UpdateOptions,
+	): Promise<UpdateResult>;
+
+	/** Leaves a blocked setting untouched: for values an admin, an API client or an app asks for. */
+	updateValueNotBlockedById(
 		_id: string,
 		value: (ISetting['value'] extends undefined ? never : ISetting['value']) | null,
 		options?: UpdateOptions,
@@ -27,7 +35,15 @@ export interface ISettingsModel extends IBaseModel<ISetting> {
 		value?: (ISetting['value'] extends undefined ? never : ISetting['value']) | null,
 	): Promise<Document | UpdateResult | undefined>;
 
+	/** Also increments a blocked setting: for counters the server keeps on its own. */
 	incrementValueById(_id: ISetting['_id'], value?: ISetting['value'], options?: FindOneAndUpdateOptions): Promise<null | WithId<ISetting>>;
+
+	/** Leaves a blocked setting untouched: for increments an app asks for. */
+	incrementValueNotBlockedById(
+		_id: ISetting['_id'],
+		value?: ISetting['value'],
+		options?: FindOneAndUpdateOptions,
+	): Promise<null | WithId<ISetting>>;
 
 	updateOptionsById<T extends ISetting = ISetting>(
 		_id: ISetting['_id'],

@@ -1,11 +1,14 @@
 import type { ISetting, ISettingColor } from '@rocket.chat/core-typings';
 import { isSettingColor, isSettingRange } from '@rocket.chat/core-typings';
 
+import type { SettingMatcher } from './createSettingMatcher';
+import { createSettingMatcher } from './createSettingMatcher';
+
 export const getSettingDefaults = (
 	setting: Partial<ISetting> & Pick<ISetting, '_id' | 'value' | 'type'>,
-	blockedSettings: Set<string> = new Set(),
-	hiddenSettings: Set<string> = new Set(),
-	wizardRequiredSettings: Set<string> = new Set(),
+	blockedSettings: SettingMatcher = createSettingMatcher(),
+	hiddenSettings: SettingMatcher = createSettingMatcher(),
+	wizardRequiredSettings: SettingMatcher = createSettingMatcher(),
 ): ISetting => {
 	const { _id, value, sorter, ...data } = setting;
 

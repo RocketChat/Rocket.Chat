@@ -80,7 +80,7 @@ describe('Importer', () => {
 	before(() => {
 		mockModel('Settings', {
 			findOneById: async (_id: string) => (settings.has(_id) ? { _id, value: settings.get(_id) } : null),
-			updateValueById: async (_id: string, value: unknown) => {
+			updateValueNotBlockedById: async (_id: string, value: unknown) => {
 				settings.set(_id, value);
 				return { modifiedCount: 1 };
 			},
