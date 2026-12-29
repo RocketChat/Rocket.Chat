@@ -6,6 +6,7 @@ import type { e2eSetUserPublicAndPrivateKeysParamsPOST } from './e2e/e2eSetUserP
 type E2eSetRoomKeyIdProps = {
 	rid: string;
 	keyID: string;
+	key?: string;
 };
 
 const E2eSetRoomKeyIdSchema = {
@@ -15,6 +16,9 @@ const E2eSetRoomKeyIdSchema = {
 			type: 'string',
 		},
 		keyID: {
+			type: 'string',
+		},
+		key: {
 			type: 'string',
 		},
 	},

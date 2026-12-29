@@ -53,12 +53,19 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Set Room E2E Key',
 			tags: ['E2E'],
+			description: `Sets the ID of the E2E key of a room that has no key. With \`key\`, the room key encrypted for the authenticated user, the same request also stores that key for the user.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Added \`key\`. |`,
 			examples: {
 				body: {
 					Example: {
 						value: {
 							rid: 'wCiXndNp5NqNY3uCc',
 							keyID: 'my-UniQu3_ke4_Id',
+							key: 'M4-Ubd4T3d-k39',
 						},
 					},
 				},
@@ -96,9 +103,12 @@ const e2eEndpoints = API.v1
 		},
 
 		async function action() {
-			const { rid, keyID } = this.bodyParams;
+			const { rid, keyID, key } = this.bodyParams;
 
 			await setRoomKeyIDMethod(this.userId, rid, keyID);
+			if (key) {
+				await updateGroupKey(rid, this.userId, key, this.userId);
+			}
 
 			return API.v1.success();
 		},

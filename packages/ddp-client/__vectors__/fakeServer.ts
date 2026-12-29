@@ -92,10 +92,8 @@ export class FakeServer {
 			case 'setRoomKeyID':
 				if (this.room.e2eKeyId) throw new Error('the room has a key');
 				this.room.e2eKeyId = params.keyID;
-				return {};
-			case 'updateGroupKey':
-				this.subscriptions[params.uid].E2EKey = params.key;
-				this.stopWaiting(params.uid);
+				subscription.E2EKey = params.key;
+				this.stopWaiting(caller);
 				return {};
 			case 'getUsersOfRoomWithoutKey':
 				return { users: this.withoutKey(caller).map(({ _id, public_key }) => ({ _id, e2e: { public_key } })) };

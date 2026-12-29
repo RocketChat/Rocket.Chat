@@ -358,10 +358,16 @@ export class E2ERoom extends Emitter {
 
 	async createGroupKey(): Promise<boolean> {
 		const span = this.session.roomLog.span('createGroupKey');
-		const keyID = await this.cipher.createKey(this.session.getOwnKey().type);
+		const { type, publicKey } = this.session.getOwnKey();
+		const keyID = await this.cipher.createKey(type);
+
+		const key = publicKey && (await this.encryptGroupKeyForParticipant(publicKey));
+		if (!key) {
+			throw new Error('Could not encrypt the room key for the user');
+		}
 
 		try {
-			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
+			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID, key });
 		} catch (error) {
 			if (error instanceof Response && (await isRoomKeyAlreadyExistsError(error))) {
 				span.info('Room key already established by another member; discarding local key');
@@ -370,20 +376,7 @@ export class E2ERoom extends Emitter {
 			}
 			throw error;
 		}
-		const { publicKey } = this.session.getOwnKey();
-		if (!publicKey) {
-			span.error('No public key found');
-			return true;
-		}
-		const myKey = await this.encryptGroupKeyForParticipant(publicKey);
-		if (myKey) {
-			await this.session.dependencies.rest.post('/v1/e2e.updateGroupKey', {
-				rid: this.roomId,
-				uid: this.userId,
-				key: myKey,
-			});
-			await this.encryptKeyForOtherParticipants();
-		}
+		await this.encryptKeyForOtherParticipants();
 		return true;
 	}
 

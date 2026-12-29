@@ -56,6 +56,8 @@ describe('E2ERoom.createGroupKey', () => {
 		(sdk.rest.post as jest.Mock).mockRejectedValueOnce(
 			new (global as any).Response({ success: false, errorType: 'error-room-e2e-key-already-exists' }),
 		);
+		jest.replaceProperty(e2e, 'publicKey', '{"kty":"RSA"}');
+		jest.spyOn(E2ERoom.prototype as any, 'encryptGroupKeyForParticipant').mockResolvedValue('mykey');
 
 		const e2eRoom = makeRoom();
 		const result = await e2eRoom.createGroupKey();
@@ -64,7 +66,11 @@ describe('E2ERoom.createGroupKey', () => {
 		expect(e2eRoom.hasSessionKey()).toBe(false);
 		expect(e2eRoom.keyID).toBeUndefined();
 		expect(sdk.rest.post).toHaveBeenCalledTimes(1); // only setRoomKeyID was called
-		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.setRoomKeyID', { rid: e2eRoom.roomId, keyID: expect.any(String) });
+		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.setRoomKeyID', {
+			rid: e2eRoom.roomId,
+			keyID: expect.any(String),
+			key: 'mykey',
+		});
 	});
 
 	it('should return true and distribute the key when it wins the race', async () => {
@@ -82,15 +88,19 @@ describe('E2ERoom.createGroupKey', () => {
 		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.setRoomKeyID', {
 			rid: e2eRoom.roomId,
 			keyID: expect.any(String),
-		});
-		expect(sdk.rest.post).toHaveBeenCalledWith('/v1/e2e.updateGroupKey', {
-			rid: e2eRoom.roomId,
-			uid: e2eRoom.userId,
 			key: 'mykey',
 		});
 
 		expect(encryptForOthersSpy).toHaveBeenCalledTimes(1);
-		expect(sdk.rest.post).toHaveBeenCalledTimes(2); // both setRoomKeyID and updateGroupKey are called
+		expect(sdk.rest.post).toHaveBeenCalledTimes(1);
+	});
+
+	it('should not set the key ID of the room when the user has no key to receive the room key', async () => {
+		jest.replaceProperty(e2e, 'publicKey', undefined);
+
+		await expect(makeRoom().createGroupKey()).rejects.toThrow('Could not encrypt the room key');
+
+		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
 });
 

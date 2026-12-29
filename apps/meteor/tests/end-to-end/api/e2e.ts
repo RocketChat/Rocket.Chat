@@ -128,11 +128,33 @@ describe('[E2E]', () => {
 			const res = await request
 				.post(api('e2e.setRoomKeyID'))
 				.set(memberCredentials)
-				.send({ rid: room._id, keyID: 'second-key-id' })
+				.send({ rid: room._id, keyID: 'second-key-id', key: 'second-key' })
 				.expect(400);
 
 			expect(res.body).to.have.property('errorType', 'error-room-e2e-key-already-exists');
 			expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'first-key-id');
+			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.not.have.property('E2EKey');
+		});
+
+		it('should store the key ID and the key of the caller in one request', async () => {
+			const { group } = (
+				await createRoom({
+					type: 'p',
+					name: `e2e-one-request-${Date.now()}`,
+					extraData: { encrypted: true },
+					credentials: ownerCredentials,
+				})
+			).body;
+
+			await request
+				.post(api('e2e.setRoomKeyID'))
+				.set(ownerCredentials)
+				.send({ rid: group._id, keyID: 'key-id', key: 'owner-key' })
+				.expect(200);
+
+			expect((await getRoomInfo(group._id)).room).to.have.property('e2eKeyId', 'key-id');
+			expect(await getSubscriptionByRoomId(group._id, ownerCredentials)).to.have.property('E2EKey', 'owner-key');
+			await actionRoom({ action: 'delete', type: 'p', roomId: group._id, overrideCredentials: ownerCredentials });
 		});
 
 		it('should fail if the user is not in the room', async () => {
