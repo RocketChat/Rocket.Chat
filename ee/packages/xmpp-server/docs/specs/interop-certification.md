@@ -163,8 +163,11 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   Rocket.Chat 10.0, and that native federation replaces it. The note MUST appear in three
   places: as the alert of the `Federation_XMPP_Bridge_URL` setting in the admin UI, in the
   release notes of the release that deprecates the bridge, and as a warning in the server
-  log when the server starts with `Federation_XMPP_Enabled` on and again each time the
-  federation settings change while it is on (Q6).
+  log each time Rocket.Chat configures the Matrix federation service with
+  `Federation_XMPP_Enabled` on: when the server starts and again each time a federation
+  setting changes (Q6). That service is configured only while the license has the
+  `federation` module and `Federation_Service_Enabled` is on, so a server without either
+  logs no warning, whatever `Federation_XMPP_Enabled` holds (Q12).
 
 ## Design
 
@@ -260,11 +263,11 @@ None; not implemented.
   is named `(R1)`, without the slug, so the name alone does not say which spec's `R1` it
   proves.~~ Rows are grouped under the test file they come from, in the order the reporter
   gives them: see R13.
-- **Q12** For R21: is the warning logged when `Federation_XMPP_Enabled` is on but the bridge
-  is not running, because `Federation_Service_Enabled` is off or the license lacks the
-  `federation` module? R21 says yes as written; the settings watch Q6 names for the plan
-  returns before it configures the bridge in both cases. Suggested: no, the warning is for
-  a bridge that is configured.
+- **Q12** ~~For R21: is the warning logged when `Federation_XMPP_Enabled` is on but the
+  bridge is not running, because `Federation_Service_Enabled` is off or the license lacks
+  the `federation` module?~~ No: see R21. For the plan: the warning is logged where the
+  code reads `Federation_XMPP_Enabled` to configure the bridge, which runs only when the
+  service is enabled.
 
 ## References
 
