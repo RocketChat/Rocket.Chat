@@ -20,24 +20,7 @@ WORKDIR /app/apps/meteor
 # The root workspace provides node-gyp to the native packages without a prebuilt binary for the image's platform.
 RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus rocket.chat @rocket.chat/meteor --production
 
-# Keeps what the server runs: the app's `dist`, the production dependencies, and the `dist` of the workspace packages
-# the install linked (the server build compiles the app and the packages built by tsc alone into the app's `dist`).
-RUN set -eu; cd /app; \
-    keep="$(find node_modules/@rocket.chat apps/meteor/node_modules/@rocket.chat -maxdepth 1 -type l -exec readlink -f {} \; 2>/dev/null | sed 's#^/app/##')"; \
-    [ -n "$keep" ] || { echo 'trim: no linked workspace packages found, aborting'; exit 1; }; \
-    for d in packages/* ee/packages/*; do \
-      if printf '%s\n' "$keep" | grep -qxF "$d"; then \
-        [ -d "$d/dist" ] && rm -rf "$d/src" || true; \
-      else \
-        rm -rf "$d"; \
-      fi; \
-    done; \
-    find apps/meteor -mindepth 1 -maxdepth 1 ! -name dist ! -name node_modules ! -name package.json -exec rm -rf {} +; \
-    rm -rf .yarn/cache node_modules/typescript node_modules/@typescript node_modules/@rocket.chat/fuselage/test; \
-    find node_modules apps/meteor/node_modules packages ee/packages \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -type f -delete; \
-    find apps/meteor/dist/_public -name '*.map' -type f -delete; \
-    # The install builds native modules from source where they have no prebuilt binary; only the binaries are needed.
-    find node_modules apps/meteor/node_modules packages ee/packages -path '*/build/Release/obj.target' -type d -prune -exec rm -rf {} +
+RUN sh /app/apps/meteor/.docker/trim.sh /app && find /app/apps/meteor/dist/_public -name '*.map' -type f -delete
 
 FROM node:26.15.1-bookworm-slim
 
