@@ -8,7 +8,7 @@ import type {
 	MediaCallSignedContact,
 	MediaCallNegotiationStream,
 } from '@rocket.chat/core-typings';
-import type { CallFeature, CallHangupReason, CallRole } from '@rocket.chat/media-signaling';
+import type { CallFeature, CallHangupReason, CallRejectedReason, CallRole } from '@rocket.chat/media-signaling';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 
@@ -366,6 +366,28 @@ class MediaCallDirector {
 		logger.debug({ msg: 'MediaCallDirector.cancelTransferById', callId });
 
 		await MediaCalls.cancelTransferById(callId);
+	}
+
+	public async rejectTransferById(callId: string, reason: CallRejectedReason): Promise<void> {
+		logger.debug({ msg: 'MediaCallDirector.rejectTransferById', callId, reason });
+
+		const call = await MediaCalls.findOneById(callId);
+		if (!call?.transferredBy || call.ended) {
+			return;
+		}
+
+		await MediaCalls.cancelTransferById(callId);
+
+		if (call.transferredBy.type !== 'user') {
+			return;
+		}
+
+		getMediaCallServer().sendSignal(call.transferredBy.id, {
+			type: 'rejected-call-request',
+			callId,
+			toContractId: call.transferredBy.contractId,
+			reason,
+		});
 	}
 
 	public async hangupTransferredCallById(callId: string): Promise<boolean> {

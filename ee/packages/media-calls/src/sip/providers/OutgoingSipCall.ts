@@ -1,5 +1,5 @@
 import type { IMediaCall, MediaCallSignedContact } from '@rocket.chat/core-typings';
-import { isBusyState, type ClientMediaSignalBody, type CallHangupReason } from '@rocket.chat/media-signaling';
+import { isBusyState, type ClientMediaSignalBody, type CallHangupReason, type CallRejectedReason } from '@rocket.chat/media-signaling';
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 import type { SrfRequest } from 'drachtio-srf';
 
@@ -15,6 +15,8 @@ import { BaseSipCall } from './BaseSipCall';
 export class OutgoingSipCall extends BaseSipCall {
 	private sipDialogReq: SrfRequest | null;
 
+	private transferSettled: boolean;
+
 	constructor(
 		session: SipServerSession,
 		call: IMediaCall,
@@ -22,6 +24,7 @@ export class OutgoingSipCall extends BaseSipCall {
 	) {
 		super(session, call, agent);
 		this.sipDialogReq = null;
+		this.transferSettled = false;
 	}
 
 	public static async createCall(session: SipServerSession, params: InternalCallParams): Promise<IMediaCall> {
@@ -113,6 +116,7 @@ export class OutgoingSipCall extends BaseSipCall {
 		const referredBy = call.parentCallId && this.session.geContactUri(call.createdBy);
 
 		let hangupReason: CallHangupReason | null = null;
+		let errorCode: number | null = null;
 		try {
 			this.sipDialog = await this.session.createSipDialog(
 				this.call.callee.id,
@@ -132,6 +136,9 @@ export class OutgoingSipCall extends BaseSipCall {
 							msg: 'OutgoingSipCall.createDialog - got provisional response',
 							provRes: provRes && this.session.stripDrachtioServerDetails(provRes),
 						});
+						if (provRes?.status === 180 || provRes?.status === 183) {
+							this.completeTransfer(call);
+						}
 					},
 					cbRequest: (err: unknown, req: SrfRequest) => {
 						if (err) {
@@ -168,7 +175,7 @@ export class OutgoingSipCall extends BaseSipCall {
 			}
 		} catch (error) {
 			this.sipDialog = null;
-			const errorCode = this.getSipErrorCode(error);
+			errorCode = this.getSipErrorCode(error);
 			hangupReason = this.getHangupReasonForSipErrorCode(errorCode);
 
 			if (!hangupReason || hangupReason.includes('error')) {
@@ -180,9 +187,12 @@ export class OutgoingSipCall extends BaseSipCall {
 
 		if (!this.sipDialog) {
 			this.cancelAnyPendingRequest();
+			this.failTransfer(call, errorCode);
 			this.hangupCall(hangupReason || 'signaling-error');
 			return;
 		}
+
+		this.completeTransfer(call);
 
 		logger.debug({ msg: 'OutgoingSipCall.createDialog - dialog created', callId: this.sipDialog.sip?.callId });
 		this.sipDialog.on('destroy', () => this.onDialogDestroyed());
@@ -286,6 +296,39 @@ export class OutgoingSipCall extends BaseSipCall {
 		}
 
 		return error.status;
+	}
+
+	private completeTransfer(call: IMediaCall): void {
+		if (!call.parentCallId || this.transferSettled) {
+			return;
+		}
+
+		this.transferSettled = true;
+		mediaCallDirector.hangupTransferredCallById(call.parentCallId).catch(() => null);
+	}
+
+	private failTransfer(call: IMediaCall, errorCode: number | null): void {
+		if (!call.parentCallId || this.transferSettled) {
+			return;
+		}
+
+		this.transferSettled = true;
+		mediaCallDirector.rejectTransferById(call.parentCallId, this.getRejectedReasonForSipErrorCode(errorCode)).catch(() => null);
+	}
+
+	private getRejectedReasonForSipErrorCode(errorCode: number | null): CallRejectedReason {
+		switch (errorCode) {
+			case SipErrorCodes.NOT_FOUND:
+			case SipErrorCodes.ADDRESS_INCOMPLETE:
+			case SipErrorCodes.AMBIGUOUS:
+				return 'invalid-call-params';
+			case SipErrorCodes.BUSY_HERE:
+				return 'busy';
+			case SipErrorCodes.FORBIDDEN:
+				return 'forbidden';
+		}
+
+		return 'unavailable';
 	}
 
 	private getHangupReasonForSipErrorCode(errorCode: number | null): CallHangupReason | null {
