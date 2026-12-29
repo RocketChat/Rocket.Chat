@@ -1,10 +1,12 @@
 import type { BackgroundEffect } from '@rocket.chat/ui-conference/window';
 import { act, renderHook } from '@testing-library/react';
+import type { LocalVideoTrack } from 'livekit-client';
 
 import { useBackgroundEffect } from './useBackgroundEffect.js';
 
 const selectBackgroundEffect = jest.fn();
 const mockAddImage = jest.fn();
+const mockProcessedTrack = jest.fn<MediaStreamTrack | undefined, []>();
 
 const BLUR: BackgroundEffect = { kind: 'blur', level: 'medium' };
 const PRESET: BackgroundEffect = { kind: 'preset', id: 'dusk-light' };
@@ -32,13 +34,14 @@ jest.mock('@rocket.chat/ui-contexts', () => ({ useToastMessageDispatch: () => je
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('./useBackgroundEffectAssets.js', () => ({ useBackgroundEffectAssets: () => ({ assets: undefined, load: jest.fn() }) }));
 jest.mock('./effectProcessor.js', () => ({ applyEffect: jest.fn(), supportsBackgroundEffects: () => true }));
-jest.mock('./useEffectProcessor.js', () => ({ useEffectProcessor: () => ({}), useProcessedTrack: () => undefined }));
+jest.mock('./useEffectProcessor.js', () => ({ useEffectProcessor: () => ({}), useProcessedTrack: () => mockProcessedTrack() }));
 jest.mock('./useBlurFollowsFrameHeight.js', () => ({ useBlurFollowsFrameHeight: () => undefined }));
 jest.mock('./useEffectStallWatchdog.js', () => ({ useEffectStallWatchdog: () => undefined }));
 
 beforeEach(() => {
 	selectBackgroundEffect.mockReset();
 	mockAddImage.mockReset();
+	mockProcessedTrack.mockReset();
 });
 
 const PICTURE = { id: 'mine', name: 'room.png', url: 'blob:mine' };
@@ -195,4 +198,77 @@ it('holds every choice while a camera starts with the effect chosen', async () =
 	expect(result.current.selection.applying).toBeUndefined();
 	act(() => result.current.selection.select(PRESET));
 	expect(selectBackgroundEffect).toHaveBeenCalledWith(PRESET);
+});
+
+describe('self-view', () => {
+	const originalMediaStream = globalThis.MediaStream;
+
+	beforeAll(() => {
+		globalThis.MediaStream = class {
+			constructor(private readonly tracks: MediaStreamTrack[]) {}
+
+			getVideoTracks() {
+				return this.tracks;
+			}
+		} as unknown as typeof MediaStream;
+	});
+
+	afterAll(() => {
+		globalThis.MediaStream = originalMediaStream;
+	});
+
+	const makeMediaTrack = (id: string) => ({ id }) as MediaStreamTrack;
+
+	/** A camera in a call, whose capture is replaced as a change of resolution or device does. */
+	const showCamera = async () => {
+		const track = { mediaStream: new MediaStream([makeMediaTrack('first')]) } as LocalVideoTrack;
+		const { result, rerender } = renderHook(() => useBackgroundEffect({ track }));
+		await act(async () => undefined);
+
+		return {
+			result,
+			track,
+			restartCamera: () => {
+				track.mediaStream = new MediaStream([makeMediaTrack('restarted')]);
+				rerender();
+			},
+		};
+	};
+
+	it('shows the new capture each time the camera restarts without an effect', async () => {
+		const { result, track, restartCamera } = await showCamera();
+		const first = result.current.selfViewStream;
+		expect(first).toBe(track.mediaStream);
+
+		restartCamera();
+		const second = result.current.selfViewStream;
+		expect(second).toBe(track.mediaStream);
+		expect(second).not.toBe(first);
+
+		restartCamera();
+		expect(result.current.selfViewStream).toBe(track.mediaStream);
+		expect(result.current.selfViewStream).not.toBe(second);
+	});
+
+	it('keeps showing the same processed stream when the camera restarts under an effect', async () => {
+		const processed = makeMediaTrack('processed');
+		mockProcessedTrack.mockReturnValue(processed);
+		const { result, restartCamera } = await showCamera();
+		const shown = result.current.selfViewStream;
+		expect(shown?.getVideoTracks()).toEqual([processed]);
+
+		restartCamera();
+
+		expect(result.current.selfViewStream).toBe(shown);
+	});
+
+	it('goes back to the camera when the effect is removed', async () => {
+		mockProcessedTrack.mockReturnValue(makeMediaTrack('processed'));
+		const { result, track, restartCamera } = await showCamera();
+
+		mockProcessedTrack.mockReturnValue(undefined);
+		restartCamera();
+
+		expect(result.current.selfViewStream).toBe(track.mediaStream);
+	});
 });
