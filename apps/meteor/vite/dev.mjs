@@ -3,7 +3,7 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,6 +57,62 @@ if (!remoteServerUrl) {
 let server;
 let stopping = false;
 
+const exitCode = (child) => new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+
+// A change to a package the server depends on rebuilds it (its dependencies come from turbo's cache); the server bundle
+// picks up its new `dist` and restarts the server.
+const watchServerPackages = (onRebuilt) => {
+	const dryRun = spawnSync('yarn', ['turbo', 'run', 'build', '--filter=@rocket.chat/meteor^...', '--dry=json'], {
+		cwd: workspaceRoot,
+		encoding: 'utf8',
+		shell: isWindows,
+		maxBuffer: 64 * 1024 * 1024,
+	});
+	const serverPackages = new Set(JSON.parse(dryRun.stdout).packages);
+
+	const changed = new Set();
+	let timer;
+	let building = Promise.resolve();
+	const rebuild = () => {
+		const names = [...changed];
+		changed.clear();
+		building = building.then(async () => {
+			const started = Date.now();
+			const filters = names.map((name) => `--filter=${name}`);
+			const code = await exitCode(
+				spawn('yarn', ['turbo', 'run', 'build', ...filters, '--output-logs=errors-only'], {
+					cwd: workspaceRoot,
+					stdio: 'inherit',
+					shell: isWindows,
+				}),
+			);
+			if (code !== 0) {
+				console.error(`Building ${names.join(', ')} failed; the server keeps running the previous build.`);
+				return;
+			}
+			console.log(`Rebuilt ${names.join(', ')} in ${Date.now() - started} ms.`);
+			onRebuilt();
+		});
+	};
+
+	['packages', 'ee/packages'].forEach((root) => {
+		watch(join(workspaceRoot, root), { recursive: true }, (_event, file) => {
+			const [dir, sourceDir] = file?.split(/[\\/]/) ?? [];
+			if (sourceDir !== 'src' || /\.(test|spec|stories)\.[jt]sx?$/.test(file)) return;
+			let name;
+			try {
+				({ name } = JSON.parse(readFileSync(join(workspaceRoot, root, dir, 'package.json'), 'utf8')));
+			} catch {
+				return;
+			}
+			if (!serverPackages.has(name)) return;
+			changed.add(name);
+			clearTimeout(timer);
+			timer = setTimeout(rebuild, 300);
+		});
+	});
+};
+
 const startServer = async () => {
 	const serverBundle = join(appRoot, 'vite/serverBundle.mjs');
 	const env = { NODE_ENV: 'development' };
@@ -109,6 +165,7 @@ const startServer = async () => {
 		}, 300);
 	};
 	const watcher = run(process.execPath, [serverBundle, '--watch'], env, ['inherit', 'inherit', 'inherit', 'ipc']);
+	watchServerPackages(() => watcher.send('rebuild'));
 	// The bundler cleans `dist/server` on every build, so the server starts only once the first build is written.
 	watcher.on('message', (message) => message === 'built' && (server ? restartServer() : startServerProcess()));
 	return [...processes, watcher];
