@@ -172,13 +172,19 @@ const coverageInstrumentation = {
 	},
 };
 
-const startModule = `import { join } from 'node:path';
+const startModule = `import { constants } from 'node:os';
+import { join } from 'node:path';
 
 // A built server is a production one unless told otherwise, as Meteor's bundle was.
 process.env.NODE_ENV ??= 'production';
 
 // The server reads private/ and _public/ from the directory it runs in, as Meteor ran its bundle from programs/server.
 process.chdir(join(import.meta.dirname, '..'));
+
+// Node ignores SIGINT and SIGTERM in a container's PID 1 unless they are handled, and exiting also runs the exit handlers.
+for (const signal of ['SIGINT', 'SIGTERM']) {
+	process.once(signal, () => process.exit(128 + constants.signals[signal]));
+}
 
 await import('./main.js');
 `;
