@@ -223,7 +223,9 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 	);
 
 	const processedTrack = useProcessedTrack(track);
-	const selfViewStream = useMemo(() => (processedTrack ? new MediaStream([processedTrack]) : track?.mediaStream), [processedTrack, track]);
+	const processedStream = useMemo(() => processedTrack && new MediaStream([processedTrack]), [processedTrack]);
+	// Read on every render: LiveKit replaces the stream of a track that restarts, but keeps the track.
+	const selfViewStream = processedStream ?? track?.mediaStream;
 
 	const reportStartFailure = useStableCallback(() => {
 		setFailure('unconfirmed');
