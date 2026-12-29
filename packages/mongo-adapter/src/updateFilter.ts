@@ -348,6 +348,8 @@ const $pull = <TField extends string, TDocument extends object>(
 		const predicate = createPredicateFromValueSelector(arg);
 
 		out = toPull.filter((element) => !predicate(element));
+	} else if ((arg as any) instanceof Date) {
+		out = toPull.filter((element) => !(element instanceof Date && equals(element, arg as any)));
 	} else {
 		out = toPull.filter((element) => !equals(element, arg as any));
 	}

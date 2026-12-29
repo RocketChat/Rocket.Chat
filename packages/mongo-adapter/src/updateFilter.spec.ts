@@ -585,6 +585,16 @@ describe('createTransformFromUpdateFilter', () => {
 				expect(result.dates).toEqual([d2]);
 			});
 
+			it('should keep non-date elements such as empty objects when pulling a date value', () => {
+				type DocType = { _id: string; values: unknown[] };
+				const d1 = new Date(1);
+				const d2 = new Date(2);
+				const doc = { _id: 'test', values: [new Date(1), {}, d2] };
+				const updater = createTransformFromUpdateFilter<DocType>({ $pull: { values: d1 as any } });
+				const result = updater(doc);
+				expect(result.values).toEqual([{}, d2]);
+			});
+
 			it('should remove elements matching a document condition with a diff field', () => {
 				type DocType = { _id: string; items: { diff: number }[] };
 				const doc = { _id: 'test', items: [{ diff: 1 }, { diff: 2 }] };
