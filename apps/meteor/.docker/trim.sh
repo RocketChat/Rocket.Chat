@@ -1,8 +1,7 @@
 #!/bin/sh
 # Trims a production install of the workspace (`yarn workspaces focus rocket.chat @rocket.chat/meteor --production`) in
 # the given directory to what the server runs: the app's `dist`, the production dependencies, and the `dist` of the
-# workspace packages the install linked (the server build compiles the app and the packages built by tsc alone into the
-# app's `dist`).
+# workspace packages the install linked.
 set -eu
 root="$(cd "$1" && pwd -P)"
 cd "$root"
