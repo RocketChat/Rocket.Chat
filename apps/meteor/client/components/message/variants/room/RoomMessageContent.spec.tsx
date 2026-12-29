@@ -2,9 +2,11 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { downloadMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { AttachmentContext } from '@rocket.chat/ui-contexts';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { isLocalFileUrl } from '../../../../lib/utils/isLocalFileUrl';
 import ThreadMessageContent from '../thread/ThreadMessageContent';
 import RoomMessageContent from './RoomMessageContent';
 
@@ -42,7 +44,29 @@ const content = (overrides: Partial<IMessage> & { matrixMedia?: unknown } = {}) 
 	<RoomMessageContent message={{ ...message, ...overrides }} unread={false} mention={false} all={false} />
 );
 
-const wrapper = mockAppRoot().build();
+// Images open by themselves unless the person turned that off.
+const withAutoLoad = (autoLoadEmbedMedias: boolean) =>
+	mockAppRoot()
+		.wrap((children) => (
+			<AttachmentContext.Provider
+				value={{
+					getURL: (url) => (isLocalFileUrl(url) ? url : `https://chat.example${url}`),
+					dimensions: { width: 368, height: 368 },
+					collapsedByDefault: false,
+					autoLoadEmbedMedias,
+				}}
+			>
+				{children}
+			</AttachmentContext.Provider>
+		))
+		.build();
+
+const wrapper = withAutoLoad(false);
+const openButton = () => screen.getByRole('button', { name: 'Open' });
+const queryFile = () => screen.queryByRole('button', { name: 'Open' });
+// oxlint-disable-next-line testing-library/no-node-access -- audio, video and source elements have no role to query them by
+const queryMedia = (selector: 'audio' | 'video' | 'video > source') => document.querySelector(selector);
+const findDownload = () => screen.findByTitle('Download');
 const download = jest.mocked(downloadMatrixMedia);
 const createUrl = jest.fn(() => 'blob:local');
 const revokeUrl = jest.fn();
@@ -52,6 +76,7 @@ const originalRevoke = URL.revokeObjectURL;
 beforeEach(() => {
 	URL.createObjectURL = createUrl;
 	URL.revokeObjectURL = revokeUrl;
+	globalThis.createImageBitmap = jest.fn().mockResolvedValue({ width: 640, height: 320, close: jest.fn() });
 });
 
 afterEach(() => {
@@ -65,24 +90,23 @@ it('offers encrypted media in a thread only after the key arrives', async () => 
 	download.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
 	const reply = { ...message, tmid: 'root', msg: 'private caption' };
 	const { rerender } = render(<ThreadMessageContent message={{ ...reply, e2e: 'pending' }} />, { wrapper });
-	expect(screen.queryByTestId('matrix-media')).not.toBeInTheDocument();
+	expect(queryFile()).not.toBeInTheDocument();
 	expect(screen.queryByText('private caption')).not.toBeInTheDocument();
 	rerender(<ThreadMessageContent message={reply} />);
-	expect(screen.getByTestId('matrix-media')).toHaveTextContent('private caption');
-	await userEvent.click(screen.getByRole('button'));
-	expect(await screen.findByTestId('matrix-media-download')).toHaveAttribute('download', media.filename);
+	expect(screen.getByText('private caption')).toBeVisible();
+	await userEvent.click(openButton());
+	expect(await findDownload()).toHaveAttribute('download', media.filename);
 });
 
 it('opens an image only on request, shows the filename once and revokes its local download on unmount', async () => {
 	download.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
 	const { container, unmount } = render(content(), { wrapper });
-	expect(screen.getByTestId('matrix-media')).toHaveTextContent(media.filename);
 	expect(screen.getAllByText(media.filename)).toHaveLength(1);
 	expect(screen.queryByRole('img', { hidden: true })).not.toBeInTheDocument();
 	expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument();
 	expect(download).not.toHaveBeenCalled();
-	await userEvent.click(screen.getByRole('button'));
-	const link = await screen.findByTestId('matrix-media-download');
+	await userEvent.click(openButton());
+	const link = await findDownload();
 	expect(download).toHaveBeenCalledWith(message.rid, expect.objectContaining({ filename: media.filename }));
 	expect(link).toHaveAttribute('href', 'blob:local');
 	expect(link).toHaveAttribute('download', media.filename);
@@ -105,14 +129,12 @@ it('plays a voice clip locally without autoplay, retaining its caption', async (
 	download.mockResolvedValue(new Blob(['wav'], { type: 'audio/wav' }));
 	render(content({ matrixMedia: audio, msg: audio.body }), { wrapper });
 	expect(screen.getByText(audio.body)).toBeInTheDocument();
-	await userEvent.click(screen.getByRole('button'));
-	expect(await screen.findByTestId('matrix-media-download')).toHaveAttribute('download', audio.filename);
-	const player = screen.getByLabelText(audio.filename);
-	expect(player).toBeInstanceOf(HTMLAudioElement);
-	expect(player).toHaveAccessibleDescription(audio.body);
+	await userEvent.click(openButton());
+	expect(await findDownload()).toHaveAttribute('download', audio.filename);
+	const player = queryMedia('audio');
 	expect(player).toHaveAttribute('src', 'blob:local');
-	expect(player).toHaveAttribute('controls');
 	expect(player).not.toHaveAttribute('autoplay');
+	expect(screen.getByText(audio.body)).toBeInTheDocument();
 });
 
 it('only plays verified WebM video on demand and never fetches a poster', async () => {
@@ -126,20 +148,19 @@ it('only plays verified WebM video on demand and never fetches a poster', async 
 	download.mockRejectedValueOnce(new Error('integrity failure')).mockResolvedValueOnce(new Blob(['vid'], { type: 'video/webm' }));
 	const { unmount } = render(content({ matrixMedia: video, msg: video.body }), { wrapper });
 	expect(download).not.toHaveBeenCalled();
-	await userEvent.click(screen.getByRole('button'));
+	await userEvent.click(openButton());
 	expect(await screen.findByRole('alert')).toHaveTextContent('Federation_Matrix_Media_open_failed');
-	expect(screen.queryByLabelText(video.filename)).not.toBeInTheDocument();
+	expect(queryMedia('video')).not.toBeInTheDocument();
 	expect(screen.queryByRole('link')).not.toBeInTheDocument();
 	expect(createUrl).not.toHaveBeenCalled();
 	await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-	expect(await screen.findByRole('link')).toHaveAttribute('download', video.filename);
-	const player = screen.getByLabelText(video.filename);
-	expect(player).toBeInstanceOf(HTMLVideoElement);
-	expect(player).toHaveAccessibleDescription(video.body);
-	expect(player).toHaveAttribute('src', 'blob:local');
-	expect(player).toHaveAttribute('controls');
+	expect(await findDownload()).toHaveAttribute('download', video.filename);
+	const player = queryMedia('video');
+	expect(queryMedia('video > source')).toHaveAttribute('src', 'blob:local');
+	expect(screen.getAllByRole('button', { name: 'Play' })[0]).toBeVisible();
 	expect(player).not.toHaveAttribute('poster');
 	expect(player).not.toHaveAttribute('autoplay');
+	expect(screen.getByText(video.body)).toBeInTheDocument();
 	unmount();
 	expect(revokeUrl).toHaveBeenCalledWith('blob:local');
 });
@@ -152,8 +173,8 @@ it.each([
 	const file = { ...media, msgtype: 'm.file', body: filename, filename, info: { mimetype, size: 3 } };
 	download.mockResolvedValue(new Blob(['doc'], { type: mimetype }));
 	const { container } = render(content({ matrixMedia: file, msg: file.filename }), { wrapper });
-	await userEvent.click(screen.getByRole('button'));
-	expect(await screen.findByRole('link')).toHaveAttribute('download', file.filename);
+	await userEvent.click(openButton());
+	expect(await findDownload()).toHaveAttribute('download', file.filename);
 	expect(createUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/octet-stream', size: 3 }));
 	expect(container.innerHTML).not.toMatch(/<(img|audio|video|object|iframe|embed)\b/i);
 });
@@ -181,7 +202,7 @@ it.each([
 	expect(container.innerHTML).not.toContain(media.filename);
 	rerender(content());
 	expect(screen.queryByText(label)).not.toBeInTheDocument();
-	expect(screen.getByTestId('matrix-media')).toHaveTextContent(media.filename);
+	expect(screen.getByText(media.filename)).toBeVisible();
 });
 
 it.each<[NonNullable<MatrixMessage['matrixError']>, string]>([
@@ -192,20 +213,20 @@ it.each<[NonNullable<MatrixMessage['matrixError']>, string]>([
 	const { rerender } = render(<ThreadMessageContent message={{ ...reply, e2e: 'pending' }} />, { wrapper });
 	expect(screen.getByText(label)).toBeInTheDocument();
 	expect(screen.queryByRole('link')).not.toBeInTheDocument();
-	expect(screen.queryByTestId('matrix-media')).not.toBeInTheDocument();
+	expect(queryFile()).not.toBeInTheDocument();
 	rerender(<ThreadMessageContent message={reply} />);
 	expect(screen.queryByText(label)).not.toBeInTheDocument();
-	expect(screen.getByTestId('matrix-media')).toHaveTextContent(media.filename);
+	expect(screen.getByText(media.filename)).toBeVisible();
 });
 
 it('does not expose media on pending, native E2EE or unencrypted messages', () => {
 	const { rerender } = render(content({ e2e: 'pending' }), { wrapper });
 	expect(screen.getByText('Encrypted_message')).toBeInTheDocument();
-	expect(screen.queryByTestId('matrix-media')).not.toBeInTheDocument();
+	expect(queryFile()).not.toBeInTheDocument();
 	rerender(content({ content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' } }));
-	expect(screen.queryByTestId('matrix-media')).not.toBeInTheDocument();
+	expect(queryFile()).not.toBeInTheDocument();
 	rerender(content({ t: undefined }));
-	expect(screen.queryByTestId('matrix-media')).not.toBeInTheDocument();
+	expect(queryFile()).not.toBeInTheDocument();
 	expect(download).not.toHaveBeenCalled();
 });
 
@@ -232,7 +253,7 @@ it.each([
 it('keeps failure details private and allows a second attempt', async () => {
 	download.mockRejectedValueOnce(new Error(media.file.url)).mockResolvedValueOnce(new Blob(['png'], { type: 'image/png' }));
 	const { container } = render(content(), { wrapper });
-	await userEvent.click(screen.getByRole('button'));
+	await userEvent.click(openButton());
 	expect(await screen.findByRole('alert')).toHaveTextContent('Federation_Matrix_Media_open_failed');
 	expect(container.innerHTML).not.toContain(media.file.url);
 	expect(createUrl).not.toHaveBeenCalled();
@@ -241,22 +262,52 @@ it('keeps failure details private and allows a second attempt', async () => {
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('removes a broken preview, retries on the file and gives guidance after a second failure', async () => {
-	download.mockResolvedValueOnce(new Blob(['bad'], { type: 'image/png' })).mockRejectedValueOnce(new Error(media.file.url));
-	const { container, unmount } = render(content(), { wrapper });
-	await userEvent.click(screen.getByRole('button'));
-	fireEvent.error(await screen.findByRole('img'));
-	expect(screen.queryByRole('img')).not.toBeInTheDocument();
-	expect(screen.queryByRole('link')).not.toBeInTheDocument();
-	expect(revokeUrl).toHaveBeenCalledWith('blob:local');
-	await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-	expect(await screen.findByRole('alert')).toHaveTextContent('Federation_Matrix_Media_retry_failed');
-	expect(container.innerHTML).not.toContain(media.file.url);
-	expect(screen.getByText(media.filename)).toBeInTheDocument();
-	expect(screen.queryByRole('link')).not.toBeInTheDocument();
-	expect(download).toHaveBeenCalledTimes(2);
-	unmount();
-	expect(revokeUrl).toHaveBeenCalledTimes(1);
+it('opens an image by itself when the person loads images automatically', async () => {
+	download.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
+	render(content({ msg: 'private caption' }), { wrapper: withAutoLoad(true) });
+	const image = await screen.findByRole('img', { name: media.filename });
+	expect(image).toHaveAttribute('src', 'blob:local');
+	expect(image).toHaveAttribute('width', '368');
+	expect(image).toHaveAttribute('height', '184');
+	expect(screen.getByText('private caption')).toBeVisible();
+	expect(download).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+	['m.audio', 'note.wav', 'audio/wav'],
+	['m.video', 'meeting.webm', 'video/webm'],
+	['m.file', 'notes.pdf', 'application/pdf'],
+])('waits for a request to open %s even then', (msgtype, filename, mimetype) => {
+	render(content({ msg: filename, matrixMedia: { ...media, msgtype, body: filename, filename, info: { mimetype, size: 3 } } }), {
+		wrapper: withAutoLoad(true),
+	});
+	expect(openButton()).toBeEnabled();
+	expect(download).not.toHaveBeenCalled();
+});
+
+it.each([
+	['the room', (fields: object) => content(fields)],
+	['a thread', (fields: object) => <ThreadMessageContent message={{ ...message, tmid: 'root', ...fields }} />],
+])('shows reactions in %s but no field the encryption does not protect', (_, element) => {
+	render(
+		element({
+			reactions: { ':smile:': { usernames: ['user'] } },
+			attachments: [{ title: 'server attachment', text: 'server attachment' }],
+			urls: [{ url: 'https://example.test/server', meta: { pageTitle: 'server page' } }],
+			actionLinks: [{ method_id: 'server', i18nLabel: 'server action' }],
+		}),
+		{ wrapper },
+	);
+	expect(openButton()).toBeVisible();
+	expect(screen.getByRole('button', { name: /React_with/ })).toBeInTheDocument();
+	expect(screen.queryByText(/server/)).not.toBeInTheDocument();
+});
+
+it('ignores a deferred file named by the server in an ordinary message', async () => {
+	const attachments = [{ type: 'file', title: 'x', deferred: null }] as unknown as IMessage['attachments'];
+	render(content({ t: undefined, content: undefined, matrixMedia: undefined, attachments }), { wrapper });
+	expect(queryFile()).not.toBeInTheDocument();
+	expect(download).not.toHaveBeenCalled();
 });
 
 it('keeps Retry on the same PDF through message refreshes and never exposes a failed download', async () => {
@@ -286,7 +337,7 @@ it('keeps Retry on the same PDF through message refreshes and never exposes a fa
 	expect(container.innerHTML).not.toContain(media.file.key.k);
 	expect(container.innerHTML).not.toContain(media.file.url);
 	await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-	expect(await screen.findByRole('link')).toHaveAttribute('download', filename);
+	expect(await findDownload()).toHaveAttribute('download', filename);
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	expect(download).toHaveBeenCalledTimes(3);
 });
@@ -312,14 +363,23 @@ it('discards late results and releases previews when a message changes', async (
 	const blob = new Blob(['png'], { type: 'image/png' });
 	download.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(blob);
 	const { rerender } = render(content(), { wrapper });
-	await userEvent.click(screen.getByRole('button'));
+	await userEvent.click(openButton());
 	expect(screen.getByRole('button')).toBeDisabled();
 	rerender(content({ _id: 'replacement' }));
 	await act(async () => pending.resolve(blob));
 	expect(createUrl).not.toHaveBeenCalled();
-	await userEvent.click(screen.getByRole('button'));
+	await userEvent.click(openButton());
 	expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:local');
 	rerender(content({ _id: 'replacement', matrixMedia: { ...media, filename: 'other.png' } }));
 	expect(screen.queryByRole('link')).not.toBeInTheDocument();
 	expect(revokeUrl).toHaveBeenCalledWith('blob:local');
+});
+
+it('offers a picture the browser cannot decode as a download', async () => {
+	jest.mocked(globalThis.createImageBitmap).mockRejectedValueOnce(new Error('broken'));
+	download.mockResolvedValue(new Blob(['bad'], { type: 'image/png' }));
+	render(content(), { wrapper });
+	await userEvent.click(openButton());
+	expect(await findDownload()).toHaveAttribute('download', media.filename);
+	expect(screen.queryByRole('img', { name: media.filename })).not.toBeInTheDocument();
 });

@@ -10,6 +10,7 @@ import type { Options } from '@rocket.chat/message-parser';
 
 import type { AutoTranslateOptions } from '../views/room/MessageList/hooks/useAutoTranslate';
 import { getDecryptedFileUrl } from './e2ee/getDecryptedFileUrl';
+import { hasMatrixMedia, normalizeMatrixMedia } from './e2ee/normalizeMatrixMedia';
 import type { MessageWithMdEnforced } from './parseMessageTextToAstMarkdown';
 import { parseMessageTextToAstMarkdown } from './parseMessageTextToAstMarkdown';
 
@@ -50,6 +51,8 @@ export const createMessageNormalizer =
 	(parseOptions: Options, autoTranslateOptions: AutoTranslateOptions) =>
 	<TMessage extends IMessage>(message: TMessage): MessageWithMdEnforced => {
 		const normalizedMessage = parseMessageTextToAstMarkdown(message, parseOptions, autoTranslateOptions);
+
+		if (hasMatrixMedia(message)) return normalizeMatrixMedia(normalizedMessage);
 
 		if (normalizedMessage.attachments) {
 			normalizedMessage.attachments = normalizeAttachments(

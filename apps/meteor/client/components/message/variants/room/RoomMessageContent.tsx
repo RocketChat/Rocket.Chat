@@ -6,9 +6,8 @@ import { memo } from 'react';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
-import { getMatrixContentKind } from '../../content/getMatrixContentKind';
+import { isUnreadMatrixMessage } from '../../content/isUnreadMatrixMessage';
 import Location from '../../content/Location';
-import MatrixMediaAttachment from '../../content/MatrixMediaAttachment';
 import MatrixQuote from '../../content/MatrixQuote';
 import MatrixUnreadableBody from '../../content/MatrixUnreadableBody';
 import Reactions from '../../content/Reactions';
@@ -34,9 +33,8 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 	const chat = useChat();
 
 	const normalizedMessage = useNormalizedMessage(message);
-	const matrixContent = getMatrixContentKind(message);
 
-	if (matrixContent === 'pending') {
+	if (isUnreadMatrixMessage(message)) {
 		return <MatrixUnreadableBody error={message.matrixError} />;
 	}
 
@@ -44,17 +42,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 		<>
 			<MatrixQuote message={message} />
 
-			{matrixContent === 'media' ? (
-				<MatrixMediaAttachment
-					key={`${message.rid}:${message._id}`}
-					id={`${message._id}-content`}
-					rid={message.rid}
-					raw={message.matrixMedia}
-					msg={message.msg}
-				/>
-			) : (
-				<RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />
-			)}
+			<RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />
 
 			{normalizedMessage.reactions && Object.keys(normalizedMessage.reactions).length && <Reactions message={normalizedMessage} />}
 
@@ -81,7 +69,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				/>
 			)}
 
-			{matrixContent !== 'media' && normalizedMessage.location && <Location location={normalizedMessage.location} />}
+			{normalizedMessage.location && <Location location={normalizedMessage.location} />}
 
 			{broadcast && !!messageUser.username && normalizedMessage.u._id !== uid && (
 				<BroadcastMetrics username={messageUser.username} message={normalizedMessage} />

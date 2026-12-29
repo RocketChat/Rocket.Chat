@@ -7,9 +7,8 @@ import { memo } from 'react';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
-import { getMatrixContentKind } from '../../content/getMatrixContentKind';
+import { isUnreadMatrixMessage } from '../../content/isUnreadMatrixMessage';
 import Location from '../../content/Location';
-import MatrixMediaAttachment from '../../content/MatrixMediaAttachment';
 import MatrixQuote from '../../content/MatrixQuote';
 import MatrixUnreadableBody from '../../content/MatrixUnreadableBody';
 import MessageActions from '../../content/MessageActions';
@@ -34,23 +33,8 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 
 	const normalizedMessage = useNormalizedMessage(message);
 
-	const matrixContent = getMatrixContentKind(message);
-	if (matrixContent === 'pending') {
+	if (isUnreadMatrixMessage(message)) {
 		return <MatrixUnreadableBody error={message.matrixError} />;
-	}
-	if (matrixContent === 'media') {
-		return (
-			<>
-				<MatrixQuote message={message} />
-				<MatrixMediaAttachment
-					key={`${message.rid}:${message._id}`}
-					id={`${message._id}-thread-content`}
-					rid={message.rid}
-					raw={message.matrixMedia}
-					msg={message.msg}
-				/>
-			</>
-		);
 	}
 
 	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
