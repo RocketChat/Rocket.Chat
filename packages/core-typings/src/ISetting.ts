@@ -142,7 +142,7 @@ type SettingActionEndpoint = { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: 
 
 interface ISettingAction extends ISettingBase {
 	type: 'action';
-	value: string | SettingActionEndpoint;
+	value: SettingActionEndpoint;
 	actionText?: string;
 }
 
@@ -182,7 +182,7 @@ export const isSettingCode = (setting: ISettingBase): setting is ISettingCode =>
 
 export const isSettingAction = (setting: ISettingBase): setting is ISettingAction => setting.type === 'action';
 
-export const isActionSettingWithEndpoint = (value: ISettingAction['value']): value is SettingActionEndpoint =>
+export const isActionSettingWithEndpoint = (value: unknown): value is SettingActionEndpoint =>
 	typeof value === 'object' && value !== null && 'method' in value && 'path' in value;
 
 export const isSettingRange = (setting: ISettingBase): setting is ISettingRange => setting.type === 'range';

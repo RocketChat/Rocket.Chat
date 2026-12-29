@@ -30,19 +30,23 @@ const CallHistoryListSchema = {
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
 		},
 		filter: {
 			type: 'string',
+			description: 'Search term used to filter the call history entries.',
 		},
 		direction: {
 			type: 'string',
 			enum: ['inbound', 'outbound'],
+			description: 'Only returns calls in this direction, `inbound` or `outbound`.',
 		},
 		state: {
 			type: 'array',
 			items: {
 				$ref: '#/components/schemas/CallHistoryItemState',
 			},
+			description: 'Only returns calls whose state is one of the given values.',
 		},
 	},
 	required: [],
@@ -125,6 +129,7 @@ const CallHistoryInfoSchema = {
 				historyId: {
 					type: 'string',
 					nullable: false,
+					description: 'ID of the call history entry to return; an alternative to `callId`.',
 				},
 			},
 			required: ['historyId'],
@@ -136,6 +141,7 @@ const CallHistoryInfoSchema = {
 				callId: {
 					type: 'string',
 					nullable: false,
+					description: 'ID of the call whose history entry is returned; an alternative to `historyId`.',
 				},
 			},
 			required: ['callId'],

@@ -28,7 +28,7 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
@@ -2118,9 +2118,9 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 		};
 
-		await this.updateMany(query, update);
+		const removed = await this.updateMany(query, update);
 
-		return this.updateMany(
+		await this.updateMany(
 			{
 				'_id': roomId,
 				'usersWaitingForE2EKeys.0': { $exists: false },
@@ -2128,6 +2128,8 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 			{ $unset: { usersWaitingForE2EKeys: 1 } },
 		);
+
+		return removed;
 	}
 
 	async removeUserFromE2EEQueue(uid: IUser['_id']): Promise<Document | UpdateResult> {

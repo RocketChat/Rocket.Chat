@@ -1,9 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Rooms } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
+import { Rooms, Users } from '@rocket.chat/models';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
@@ -12,9 +13,10 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async removeSlackBridgeChannelLinks() {
-		const user = await Meteor.userAsync();
+		methodDeprecationLogger.method('removeSlackBridgeChannelLinks', '10.0.0', '/v1/slackbridgeChannelLinks.remove');
+		const user = this.userId ? await Users.findOneById(this.userId) : null;
 		if (!user) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', {
 				method: 'removeSlackBridgeChannelLinks',

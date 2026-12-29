@@ -127,7 +127,7 @@ Differences from the web client:
 
 ## Validation
 
-Payloads are not validated per type: user interactions reach the server as sent, and app responses reach the client with only the changes listed in [Server interactions](#server-interactions), [View lifecycle](#view-lifecycle) and this section. Only the blocks apps send are checked, by `validateLayoutBlocks` in `@rocket.chat/ui-kit` (a typia validator for `LayoutBlock[]` plus the [size limits](reference.md#size-limits)). The server runs it in `reportInvalidBlocks` for `sendMessage`, `updateMessage`, the `ui.interaction` endpoint response and views pushed through the `uiInteraction` bridge.
+Payloads are not validated per type: user interactions reach the server as sent, and app responses reach the client with only the changes listed in [Server interactions](#server-interactions), [View lifecycle](#view-lifecycle) and this section. Only the blocks apps send are checked, by `validateLayoutBlocks` in `@rocket.chat/ui-kit` (a zod validator for `LayoutBlock[]` plus the [size limits](reference.md#size-limits)). The server runs it in `reportInvalidBlocks` for `sendMessage`, `updateMessage`, the `ui.interaction` endpoint response and views pushed through the `uiInteraction` bridge.
 
 What happens to invalid blocks depends on the admin setting `UiKit_Reject_Invalid_Blocks` (Apps section, default off):
 

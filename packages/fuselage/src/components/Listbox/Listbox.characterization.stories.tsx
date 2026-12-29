@@ -23,7 +23,7 @@ const onSelect = fn();
 
 export const OptionBehavior: Story = {
 	render: () => (
-		<Listbox id='behavior'>
+		<Listbox id='behavior' aria-label='Options'>
 			<ListboxOption id='idle' onActivate={onActivate} onSelect={onSelect}>
 				Idle
 			</ListboxOption>
@@ -98,7 +98,7 @@ const Combobox = () => {
 					if (event.key === 'Enter' && active >= 0) onPick(items[active]);
 				}}
 			/>
-			<Listbox id='combo-list'>
+			<Listbox id='combo-list' aria-label='Options'>
 				{items.map((item, index) => (
 					<ListboxOption key={item} id={`combo-option-${index}`} active={index === active} focusVisible onActivate={() => setActive(index)}>
 						{item}

@@ -1,6 +1,7 @@
 import type { Db } from 'mongodb';
 
 import { registerServiceModels, Subscriptions, SubscriptionsRaw, TrashRaw } from '.';
+import { mockDatabase } from './testing';
 
 it('applies the same trash projection to subscriptions on the main server and in services', async () => {
 	const findOne = jest.fn().mockResolvedValue(null);
@@ -10,7 +11,8 @@ it('applies the same trash projection to subscriptions on the main server and in
 	} as unknown as Db;
 
 	const mainServer = new SubscriptionsRaw(db, new TrashRaw(db));
-	registerServiceModels(db);
+	mockDatabase({ db });
+	registerServiceModels();
 
 	for (const model of [mainServer, Subscriptions]) {
 		findOne.mockClear();

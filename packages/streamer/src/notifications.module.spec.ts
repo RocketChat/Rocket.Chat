@@ -493,6 +493,18 @@ describe('NotificationsModule', () => {
 			it('refuses a call that does not exist', async () => {
 				expect(await canRead(notifications.streamVideoConference, 'bob', 'missing/updated')).toBe(false);
 			});
+
+			it('delivers each event only to a subscriber who can still follow the call', async () => {
+				const deliver = (userId: string, eventName: string) =>
+					(notifications.streamVideoConference as unknown as Streamer<'video-conference'>).isEmitAllowed(publicationOf(userId), eventName, {
+						uid: 'carol',
+						emoji: '🎉',
+						reactionId: 'r1',
+					});
+
+				expect(await deliver('bob', 'call1/reaction')).toBe(true);
+				expect(await deliver('admin', 'call1/reaction')).toBe(false);
+			});
 		});
 
 		describe('user-presence', () => {

@@ -1,8 +1,8 @@
+import { registerLoginHandler } from '@rocket.chat/accounts';
 import { mountNodeHandler } from '@rocket.chat/http-router';
 import debounce from 'lodash.debounce';
-import { Accounts } from 'meteor/accounts-base';
 
-import { loginHandlerCAS } from '../lib/cas/loginHandler';
+import { casLoginHandler } from '../lib/cas/loginHandler';
 import { middlewareCAS } from '../lib/cas/middleware';
 import { updateCasServices } from '../lib/cas/updateCasService';
 import { httpApp } from '../lib/http/httpServer';
@@ -26,16 +26,5 @@ export async function configureCAS(settings: ICachedSettings) {
 		await _updateCasServices();
 	});
 
-	/*
-	 * Register a server-side login handler.
-	 * It is called after Accounts.callLoginMethod() is called from client.
-	 *
-	 */
-	Accounts.registerLoginHandler('cas', (options) => {
-		const promise = loginHandlerCAS(options);
-
-		// Pretend the promise has been awaited so the types will match -
-		// #TODO: Fix registerLoginHandler's type definitions (it accepts promises)
-		return promise as unknown as Awaited<typeof promise>;
-	});
+	registerLoginHandler('cas', casLoginHandler);
 }

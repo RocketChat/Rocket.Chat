@@ -23,6 +23,9 @@ export type WebAttributes<TElement extends Element> = WebDataAttributes & {
 	ref?: Ref<TElement>;
 };
 
+/** What a part that takes no `ref` has on the web: its `id`, its `className` and the `data-*` attributes. */
+export type WebPartAttributes = Omit<WebAttributes<Element>, 'ref'>;
+
 /** The address of a part rendered as a link. */
 export type WebLinkAttributes = Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'rel'>;
 

@@ -13,6 +13,7 @@ type DevicePick = { kind: MediaDeviceKind; deviceId: string; inUse: boolean };
 
 /** One option of a choice about the devices, rather than a device. */
 export type DeviceMenuChoice = {
+	type: 'choice';
 	id: string;
 	name: string;
 	/** Said on its own line, under the name. */
@@ -22,8 +23,45 @@ export type DeviceMenuChoice = {
 	onSelect: () => void;
 };
 
-/** A section of choices about the devices, shown under the devices themselves. */
-export type DeviceMenuChoices = { title: string; choices: DeviceMenuChoice[] };
+/** Opens somewhere outside the menu, such as a settings panel. */
+export type DeviceMenuAction = {
+	type: 'action';
+	id: string;
+	name: string;
+	disabled?: boolean;
+	onAction: () => void;
+};
+
+export type DeviceMenuRow = DeviceMenuChoice | DeviceMenuAction;
+
+export type DeviceMenuChoices = { title: string; choices: DeviceMenuRow[] };
+
+/** Choosing the choice already in use does nothing, rather than restart it. */
+const activate = (row: DeviceMenuRow) => {
+	if (row.disabled) {
+		return;
+	}
+	switch (row.type) {
+		case 'action':
+			row.onAction();
+			return;
+		case 'choice':
+			if (!row.selected) {
+				row.onSelect();
+			}
+	}
+};
+
+const inUse = (row: DeviceMenuRow) => row.type === 'choice' && row.selected;
+
+const rowAddon = (row: DeviceMenuRow) => {
+	switch (row.type) {
+		case 'action':
+			return undefined;
+		case 'choice':
+			return <RadioButton checked={row.selected} disabled={row.disabled} />;
+	}
+};
 
 /** Keeps a choice's id apart from the device ids, which are the browser's to pick. */
 const choiceKey = (sectionIndex: number, id: string) => `choice:${sectionIndex}:${id}`;
@@ -97,21 +135,21 @@ const DeviceMenu = ({ kinds, title, placement, beforeOpen, button, choices = [] 
 
 	const disabled = sections.length === 0;
 
-	const choiceActions = new Map<string, DeviceMenuChoice>();
-	const choiceSections = choices.map(({ title, choices: options }, sectionIndex) => ({
+	const choiceActions = new Map<string, DeviceMenuRow>();
+	const choiceSections = choices.map(({ title, choices: rows }, sectionIndex) => ({
 		title,
-		items: options.map((choice): GenericMenuItemProps => {
-			const id = choiceKey(sectionIndex, choice.id);
-			choiceActions.set(id, choice);
-			if (choice.selected) {
+		items: rows.map((row): GenericMenuItemProps => {
+			const id = choiceKey(sectionIndex, row.id);
+			choiceActions.set(id, row);
+			if (inUse(row)) {
 				selectedKeys.push(id);
 			}
 			return {
 				id,
-				textValue: choice.name,
-				content: rowContent(choice.name, choice.note),
-				disabled: choice.disabled,
-				addon: <RadioButton checked={choice.selected} disabled={choice.disabled} />,
+				textValue: row.name,
+				content: rowContent(row.name, row.type === 'action' ? undefined : row.note),
+				disabled: row.disabled,
+				addon: rowAddon(row),
 			};
 		}),
 	}));
@@ -143,11 +181,9 @@ const DeviceMenu = ({ kinds, title, placement, beforeOpen, button, choices = [] 
 				if (kinds.length === 1) {
 					setIsOpen(false);
 				}
-				const choice = choiceActions.get(String(key));
-				if (choice) {
-					if (!choice.selected && !choice.disabled) {
-						choice.onSelect();
-					}
+				const row = choiceActions.get(String(key));
+				if (row) {
+					activate(row);
 					return;
 				}
 				const pick = picks.get(String(key));

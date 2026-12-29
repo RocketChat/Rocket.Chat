@@ -1,3 +1,5 @@
+import * as z from 'zod';
+
 export enum UserStatus {
 	ONLINE = 'online',
 	AWAY = 'away',
@@ -6,4 +8,8 @@ export enum UserStatus {
 	DISABLED = 'disabled',
 }
 
-export type PresenceSource = 'internal' | 'external' | 'manual';
+export const UserStatusSchema = z.enum(UserStatus);
+
+export const PresenceSourceSchema = z.enum(['internal', 'external', 'manual']);
+
+export type PresenceSource = z.infer<typeof PresenceSourceSchema>;

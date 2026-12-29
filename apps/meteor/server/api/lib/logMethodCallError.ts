@@ -1,4 +1,4 @@
-import { reportException } from '../../lib/error-handler/RocketChat.ErrorHandler';
+import { reportException } from '../../lib/error-handler/reportException';
 import { SystemLogger } from '../../lib/logger/system';
 import { settings } from '../../settings';
 

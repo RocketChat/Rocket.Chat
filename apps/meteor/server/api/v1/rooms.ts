@@ -6,6 +6,7 @@ import {
 	type IUpload,
 	type RequiredField,
 	type RoomAdminFieldsType,
+	type RoomType,
 	isPrivateRoom,
 	isPublicRoom,
 	type IUser,
@@ -49,6 +50,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
+import * as z from 'zod';
 
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
@@ -83,11 +85,12 @@ import { executeUnarchiveRoom } from '../../meteor-methods/rooms/unarchiveRoom';
 import { unmuteUserInRoom } from '../../meteor-methods/rooms/unmuteUserInRoom';
 import { saveNotificationSettingsMethod } from '../../meteor-methods/users/saveNotificationSettings';
 import type { NotificationFieldType } from '../../meteor-methods/users/saveNotificationSettings';
-import { roomsGetMethod } from '../../publications/room';
+import { getRoomByTypeAndName, roomsGetMethod } from '../../publications/room';
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { composeRoomWithLastMessage } from '../lib/composeRoomWithLastMessage';
+import { documentedParameters, paginationQuery } from '../lib/documentedParameters';
 import { getPaginationItems } from '../lib/getPaginationItems';
 import { getRoomClassificationBanner } from '../lib/getRoomClassificationBanner';
 import { getUserFromParams } from '../lib/getUserFromParams';
@@ -171,9 +174,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomName: 'Enter the room name that you want to check.',
 		},
 		authRequired: true,
 		query: isGETRoomsNameExists,
@@ -480,10 +480,14 @@ https://github.com/RocketChat/Rocket.Chat/releases/tag/6.10.0`,
 				},
 			},
 		},
-		parameterDescriptions: {
-			updatedSince:
-				'A date as an ISO string. When you provide the `updatedSince` query parameter, then the update and remove in the response will contain only those updated and removed since the specified date and time.',
-		},
+		querySchema: documentedParameters({
+			updatedSince: z
+				.string()
+				.optional()
+				.describe(
+					'A date as an ISO string. When you provide the `updatedSince` query parameter, then the update and remove in the response will contain only those updated and removed since the specified date and time.',
+				),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ update: IRoom[]; remove: IRoom[] }>({
@@ -1009,10 +1013,10 @@ The endpoint ignores the removed \`fields\` and \`query\` parameters and returns
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-		},
+		querySchema: documentedParameters({
+			roomId: z.string().optional().describe('The room ID. It is required if the `roomName` is not provided.'),
+			roomName: z.string().optional().describe('The room name.  It is required if the `roomId` is not provided.'),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ room: IRoom | null }>({
@@ -1259,18 +1263,16 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
+		querySchema: documentedParameters({
+			roomId: z.string().optional().describe('The room ID. It is required if the `roomName` is not provided.'),
+			roomName: z.string().optional().describe('The room name.  It is required if the `roomId` is not provided.'),
+			...paginationQuery,
+			sort: z.string().optional()
+				.describe(`Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
  * \`fname\`: Sort by discussion name. For example, \`sort={"fname":1}\` (this is the default sorting mechanism).
  * \`ts\`: Sort by creation timestamp. For example, \`sort={"ts":-1}\`
- * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\``,
-		},
+ * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\``),
+		}),
 		authRequired: true,
 		response: {
 			200: ajv.compile<{ discussions: IRoom[]; count: number; offset: number; total: number }>({
@@ -1406,14 +1408,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID.',
-			startingFromId: 'Filter images using the file ID.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isRoomsImagesProps,
 		response: {
@@ -1537,25 +1531,6 @@ Permission required: \`view-room-administration\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			types: `The room types. The possible room types are:
- - \`d\`: Direct messages
- - \`c\`: Public channel
- - \`p\`: Private channel
- - \`discussions\`: Team or channel discussions
- - \`teams\`: Workspace teams
- - \`l\`: Livechat
- - \`v\`: Omnichannel VoIP rooms`,
-			filter: 'The rooms name',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
- * \`ts\`: Sort by creation timestamp. For example, \`sort={"ts":-1}\`
- * \`usersCount\`: Sort by number of users. For example, \`sort={"usersCount":1}\`
- * \`name\`: Sort by the room name. For example, \`sort={"name":1}\``,
-		},
 		authRequired: true,
 		query: isRoomsAdminRoomsProps,
 		response: {
@@ -1649,9 +1624,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			selector: 'The term to be completed. It applies to room name and display name.',
-		},
 		authRequired: true,
 		query: isRoomsAutocompleteAdminRoomsPayload,
 		response: {
@@ -1724,9 +1696,6 @@ Permission required: \`view-room-administration\`
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			rid: 'The room ID.',
 		},
 		authRequired: true,
 		query: isRoomsAdminRoomsGetRoomProps,
@@ -1812,9 +1781,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			selector: 'The term to be completed. It only applies to room name.',
-		},
 		authRequired: true,
 		query: isRoomsAutoCompleteChannelAndPrivateProps,
 		response: {
@@ -1889,14 +1855,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			selector: 'The search term to be completed. It only applies to the room name.',
-		},
 		authRequired: true,
 		query: isRoomsAutocompleteChannelAndPrivateWithPaginationProps,
 		response: {
@@ -1960,9 +1918,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			name: 'The name of the room',
 		},
 		authRequired: true,
 		query: isRoomsAutocompleteAvailableForTeamsProps,
@@ -2331,11 +2286,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'Enter the room ID in which you want to check for the user.',
-			userId:
-				'Enter the user ID that you want to check. Alternatively, you can use the `username` parameter and provide the user name instead of the user ID.',
-		},
 		authRequired: true,
 		query: isRoomsIsMemberProps,
 		response: {
@@ -2454,19 +2404,6 @@ If the room is a broadcast room, you need the \`view-broadcast-member-list\` per
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'Enter the room ID.',
-			roomName: 'Instead of using the room ID, you can enter the room name.',
-			filter: 'Filter the results by using the text that you want to view.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the rooms in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON string. The options are as follows:
- * \`rolePriority\`: Sort by priority of role (\`Owners\` > \`Moderators\` > all other members). For example, \`sort={"rolePriority":-1}\`
- * \`username\`: Sort by usernames. For example, \`sort={"username":-1}\``,
-			status: 'Enter the user status for which you want the results. For example, `online`, `away`, `offline`.',
 		},
 		authRequired: true,
 		query: isRoomsMembersOrderedByRoleProps,
@@ -2892,7 +2829,7 @@ type RoomsLeave =
 const isRoomGetRolesPropsSchema = {
 	type: 'object',
 	properties: {
-		rid: { type: 'string' },
+		rid: { type: 'string', description: 'Enter the room ID for which you want to view the room roles.' },
 	},
 	additionalProperties: false,
 	required: ['rid'],
@@ -3059,9 +2996,7 @@ export const roomEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The ID of the room where the file will be uploaded.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The ID of the room where the file will be uploaded.') }),
 			authRequired: true,
 			description: 'Attach a file to a room using a required multipart file field and optional content metadata.',
 			bodyContentType: 'multipart/form-data',
@@ -3219,11 +3154,14 @@ Call it within 24 hours of the upload, using the same user account and room that
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The ID of the room where the file will be sent.',
-				fileId:
-					"The file ID you get from the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Files to a Room</a> endpoint.",
-			},
+			params: documentedParameters({
+				rid: z.string().describe('The ID of the room where the file will be sent.'),
+				fileId: z
+					.string()
+					.describe(
+						"The file ID you get from the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Files to a Room</a> endpoint.",
+					),
+			}),
 			authRequired: true,
 			body: mediaConfirmBody,
 			response: { 200: mediaConfirmResponse, ...mediaErrors },
@@ -3343,9 +3281,6 @@ Call it within 24 hours of the upload, using the same user account and room that
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'Enter the room ID for which you want to view the room roles.',
-			},
 			authRequired: true,
 			query: ajvQuery.compile<{
 				rid: string;
@@ -3404,9 +3339,13 @@ Call it within 24 hours of the upload, using the same user account and room that
 			}>({
 				type: 'object',
 				properties: {
-					filter: { type: 'string' },
+					filter: { type: 'string', description: 'Text used to filter the rooms by name.' },
 					...paginationQueryProperties,
-					sort: { type: 'string' },
+					sort: {
+						type: 'string',
+						description:
+							'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`; defaults to `{"default": -1, "name": 1}`.',
+					},
 				},
 				additionalProperties: true,
 			}),
@@ -3788,19 +3727,6 @@ Permission required: \`preview-c-room\` (only to read a public channel you have 
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID. You must have access to the room.',
-				count:
-					'The number of messages to return. The default is 20. The value is capped by the **Max Record Amount** (`API_Upper_Count_Limit`) setting.',
-				previous:
-					'The `cursor.previous` value from a previous response. Returns the messages older than that position. If `cursor.previous` is `null`, there are no older messages. Cannot be combined with `next` or `aroundId`.',
-				next: 'The `cursor.next` value from a previous response. Returns the messages newer than that position. If `cursor.next` is `null`, there are no newer messages. Cannot be combined with `previous` or `aroundId`.',
-				aroundId:
-					'The ID of a message in the room. It loads messages centered around that message, including the message itself. Use it to jump to a specific message, such as a quoted message or a search result. Cannot be combined with `next` or `previous`.',
-				lastSeen:
-					"An ISO 8601 date-time for the user's last-read position. It does not limit the returned messages. When the oldest returned message is newer than this value, the response includes `firstUnread` and `unreadNotLoaded`.",
-				showThreadMessages: 'Whether to include thread replies that were not also sent to the room. The default is `true`.',
-			},
 			authOrAnonRequired: true,
 			query: isRoomsHistoryProps,
 			response: {
@@ -3867,6 +3793,97 @@ Permission required: \`preview-c-room\` (only to read a public channel you have 
 			});
 
 			return API.v1.success(result);
+		},
+	)
+	.get(
+		'rooms.getByTypeAndName',
+		{
+			summary: 'Get Room by Type and Name',
+			tags: ['Rooms'],
+			description: `Gets the room that a room URL points to, from the room type and the name in the URL. The web client uses it to open a room.
+
+A direct message is found by the room ID or by the username of the other user. Without a session, only public channels can be read, and only when **Accounts** → **Allow Anonymous Read** is on. An auth token that is no longer valid returns 401, also while anonymous read is on.
+
+A room that does not exist returns \`error-invalid-room\`, and a room the user cannot access returns \`error-no-permission\`. The last message is left out for users without the \`preview-c-room\` permission when **Store Last Message** is on.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Added. Replaces the \`getRoomByTypeAndName\` method. |`,
+			examples: {
+				query: {
+					type: 'c',
+					name: 'general',
+				},
+				response: {
+					200: {
+						Success: {
+							value: {
+								room: {
+									_id: 'GENERAL',
+									t: 'c',
+									name: 'general',
+									fname: 'general',
+									u: { _id: 'rocket.cat', username: 'rocket.cat' },
+									ts: '2024-02-14T14:34:49.365Z',
+									_updatedAt: '2024-07-16T08:49:34.732Z',
+									usersCount: 36,
+									msgs: 55,
+									default: true,
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Room Not Found': {
+							value: {
+								success: false,
+								error: 'Invalid room [error-invalid-room]',
+								errorType: 'error-invalid-room',
+							},
+						},
+					},
+				},
+			},
+			authOrAnonRequired: true,
+			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
+			query: ajvQuery.compile<{ type: RoomType; name: string }>({
+				type: 'object',
+				properties: {
+					type: { type: 'string', enum: ['c', 'd', 'p', 'l'], description: 'The room type in the URL.' },
+					name: {
+						type: 'string',
+						minLength: 1,
+						description: 'The room name in the URL. For a direct message, the room ID or the username of the other user.',
+					},
+				},
+				required: ['type', 'name'],
+				additionalProperties: false,
+			}),
+			response: {
+				200: ajv.compile<{ room: IRoom }>({
+					type: 'object',
+					properties: {
+						room: { type: 'object' }, // relaxed: IRoomSchema requires `u`, which direct messages lack
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['room', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+			},
+		},
+		async function action() {
+			// An invalid token is a rejected session, not an anonymous visitor.
+			if (!this.user && this.request.headers.get('x-auth-token')) {
+				return API.v1.unauthorized('You must be logged in to do this.');
+			}
+
+			const { type, name } = this.queryParams;
+
+			return API.v1.success({ room: await getRoomByTypeAndName(this.user, type, name) });
 		},
 	);
 type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &

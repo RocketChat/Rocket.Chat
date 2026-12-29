@@ -10,9 +10,11 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { i18n } from '../../../../../server/lib/i18n';
 import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
@@ -189,9 +191,7 @@ Permission required: \`view-l-room\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			authRequired: true,
 			body: isPOSTLivechatRoomPriorityParams,
 			permissionsRequired: ['view-l-room'],
@@ -239,9 +239,7 @@ Permission required: \`view-l-room\`
 | Version | Description  |
 | ------- |--------------|
 | 6.0.0  | Added         |`,
-			parameterDescriptions: {
-				rid: 'The room ID.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			license: ['livechat-enterprise'],

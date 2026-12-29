@@ -88,7 +88,6 @@ describe('Webhooks API', () => {
 		const httpApp = createRootApp();
 		mock.module('../lib/http/httpServer', { exports: { httpApp } });
 		mock.module('../lib/rateLimiting/RateLimiter', { exports: { RateLimiter: MockRateLimiter } });
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {
@@ -121,6 +120,7 @@ describe('Webhooks API', () => {
 			},
 		});
 		mock.module('../lib/metrics', { exports: { metrics } });
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mockModel('Integrations', mockIntegrations);
 		mockModel('Users', mockUsers);
 		await import('./api');

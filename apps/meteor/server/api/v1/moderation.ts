@@ -256,15 +256,6 @@ Permission required: \`view-moderation-console\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			oldest: 'It represents the oldest point in time for which you want to retrieve moderation reports.',
-			latest: 'It represents the oldest point in time for which you want to retrieve moderation reports.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		permissionsRequired: ['view-moderation-console'],
 		query: isReportHistoryProps,
@@ -503,14 +494,6 @@ Permission required: \`view-moderation-console\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			userId: 'The id of the user whose reported messages should be retrieved.',
-		},
 		authRequired: true,
 		permissionsRequired: ['view-moderation-console'],
 		query: isGetUserReportsParams,
@@ -633,10 +616,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			userId:
-				'Enter the user ID for which you want to retrieve the reports. Make sure that the user ID belongs to the user whose reports you want to retrieve. Entering a user ID with no reports returns the user details, and an incorrect ID returns null results.',
 		},
 		authRequired: true,
 		permissionsRequired: ['view-moderation-console'],
@@ -928,14 +907,6 @@ Permission required: \`view-moderation-console\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			msgId: 'The ID of the message to fetch reports for.',
-		},
 		authRequired: true,
 		permissionsRequired: ['view-moderation-console'],
 		query: isReportsByMsgIdParams,
@@ -979,9 +950,6 @@ Permission required: \`view-moderation-console\`
 | Version      | Description |
 | ---------------- | ------------|
 |6.2.0            | Added       |`,
-		parameterDescriptions: {
-			reportId: 'The ID of the report to fetch details for.',
-		},
 		authRequired: true,
 		permissionsRequired: ['view-moderation-console'],
 		query: isReportInfoParams,

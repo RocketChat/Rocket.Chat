@@ -49,7 +49,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `cron/` | Scheduled jobs. |
 | `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
-| `database/` | Mongo connection utilities (`trash`, `readSecondaryPreferred`, transaction helpers). |
+| `database/` | The main app's `trash` store. The Mongo connection is opened by `@rocket.chat/models` (`rocketchat:mongo-config` hands it to Meteor's collections), and `getDb`, `getMongoClient`, `readSecondaryPreferred` and the transaction helpers live there too. |
 | `modules/` | Larger self-contained subsystems: `apps/` (the Apps-Engine host: bridges and converters) and `core-apps/`. |
 | `features/` | Feature-flag style subsystems (e.g. `EmailInbox/`). |
 | `configuration/` | Runtime configuration glue (OAuth, CAS, LDAP wiring). |

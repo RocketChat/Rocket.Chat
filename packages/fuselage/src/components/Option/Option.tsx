@@ -73,7 +73,7 @@ function Option<TLabel = ReactNode>({
 			disabled={disabled}
 			variant={variant}
 			align={description ? 'start' : undefined}
-			aria-selected={!!selected}
+			aria-selected={props.role ? !!selected : undefined}
 			aria-disabled={!!disabled}
 			onClickCapture={disabled ? prevent : undefined}
 			onClick={(event: MouseEvent<HTMLElement>) => onClick?.(event)}

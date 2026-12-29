@@ -19,4 +19,5 @@ export type OEmbedPreviewMetadata = Partial<{
 	url: string;
 	type: PreviewType;
 	html?: string; // for embedded OembedType
+	collapseKey: string;
 }>;

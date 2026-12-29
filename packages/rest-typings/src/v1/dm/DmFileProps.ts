@@ -16,26 +16,39 @@ const dmFilesListPropsSchema = {
 		roomId: {
 			type: 'string',
 			nullable: true,
+			description: 'The roomId of the DM. It is required if `username` is not provided.',
 		},
 		username: {
 			type: 'string',
 			nullable: true,
+			description: 'The username of the user in the DM. It is required if `roomId` is not provided.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, `{ "value": -1, "_id": 1 }`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		name: {
 			type: 'string',
 			nullable: true,
+			description: 'The name of the file to search for.',
 		},
 		typeGroup: {
 			type: 'string',
 			nullable: true,
+			description: `Filter results by the type of file. Available options:
+- \`all\`: Return all file types.
+- \`image\`: Filter by image files.
+- \`video\`: Filter by video files.
+- \`audio\`: Filter by audio files.
+- \`text\`: Filter by text documents.
+- \`application\`: Filter by other file types.`,
 		},
 		onlyConfirmed: {
 			type: 'boolean',
+			description: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
 		},
 	},
 	oneOf: [

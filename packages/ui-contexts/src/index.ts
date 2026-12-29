@@ -24,6 +24,17 @@ export { UserContext, type UserContextValue, type Fields, type FindOptions } fro
 export { UserCardContext, type UserCardContextValue } from './UserCardContext';
 export { UserPresenceContext, type UserPresenceContextValue } from './UserPresenceContext';
 export { DeviceContext, type Device, type DeviceContextValue } from './DeviceContext';
+export {
+	E2EESearchContext,
+	type E2EESearchContextValue,
+	type E2EESearchHit,
+	type E2EESearchIndex,
+	type E2EESearchParams,
+	type E2EESearchProgress,
+	type E2EESearchRoomCoverage,
+	type E2EESearchSettings,
+	type E2EESearchStatus,
+} from './E2EESearchContext';
 export { ActionManagerContext, type IActionManager } from './ActionManagerContext';
 
 export { useAbsoluteUrl } from './hooks/useAbsoluteUrl';
@@ -112,6 +123,13 @@ export { useIsDeviceManagementEnabled } from './hooks/useIsDeviceManagementEnabl
 export { useSetOutputMediaDevice } from './hooks/useSetOutputMediaDevice';
 export { useSetInputMediaDevice } from './hooks/useSetInputMediaDevice';
 export { useAccountsCustomFields } from './hooks/useAccountsCustomFields';
+export { useE2EESearchActions } from './hooks/useE2EESearchActions';
+export { useE2EESearchIndex } from './hooks/useE2EESearchIndex';
+export { useE2EESearchIndexVersion } from './hooks/useE2EESearchIndexVersion';
+export { useE2EESearchMessageAuthor } from './hooks/useE2EESearchMessageAuthor';
+export { useE2EESearchProgress } from './hooks/useE2EESearchProgress';
+export { useE2EESearchSettings } from './hooks/useE2EESearchSettings';
+export { useE2EESearchStatus } from './hooks/useE2EESearchStatus';
 export { useUserPresence } from './hooks/useUserPresence';
 export { useUnstoreLoginToken } from './hooks/useUnstoreLoginToken';
 export { useLoginToken } from './hooks/useLoginToken';

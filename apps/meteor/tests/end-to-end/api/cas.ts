@@ -74,9 +74,18 @@ describe('[CAS]', () => {
 		expect(res.text).to.equal(closePopupPage);
 	});
 
-	it('should answer 404 for a /_cas path the ticket callback does not serve', async () => {
-		await request.get(`/_cas/${randomUUID()}`).expect(404);
-		await request.get('/_cas').expect(404);
+	it('should close the login popup without a credential when the ticket is missing', async () => {
+		await request
+			.get(`/_cas/${randomUUID()}`)
+			.expect('Content-Type', /text\/html/)
+			.expect(200, closePopupPage);
+	});
+
+	it('should close the login popup without a credential when the service token is missing', async () => {
+		await request
+			.get('/_cas')
+			.expect('Content-Type', /text\/html/)
+			.expect(200, closePopupPage);
 	});
 
 	describe('POST /api/v1/login with a CAS credential token', () => {

@@ -12,6 +12,8 @@ import { PressTarget } from '../PressTarget';
 import type { ItemContract } from './Item.contract';
 import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
+import ItemDisclosure from './ItemDisclosure';
+import { useItemGroupContext } from './ItemGroupContext';
 import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
 import { countLines, forEachSlot } from './lines';
 import type { ItemAttributes } from './types';
@@ -87,6 +89,14 @@ const rowClasses = (states: RowClassStates, className?: string) => {
 };
 
 const skipRegistration = () => () => undefined;
+
+const leadsWithDisclosure = (children: ReactNode) => {
+	let leads = false;
+	forEachSlot(children, (child) => {
+		leads ||= isValidElement(child) && child.type === ItemDisclosure;
+	});
+	return leads;
+};
 
 /**
  * Whether the content among the slots of a row holds more than one line. A component that renders an `ItemContent` for
@@ -256,6 +266,102 @@ const itemInsets = {
 			pointerCoarse: 'x20',
 		},
 	},
+} as const;
+
+const itemIndentFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	height: 'x20',
+} as const;
+
+const itemIndents = {
+	'compact-1-narrow': {
+		width: 'x20',
+		marginInlineEnd: -4,
+	},
+	'compact-1-wide': {
+		width: 'x20',
+		marginInlineEnd: -8,
+	},
+	'compact-2-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'compact-2-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'compact-3-narrow': {
+		width: 'x44',
+		marginInlineEnd: -4,
+	},
+	'compact-3-wide': {
+		width: 'x44',
+		marginInlineEnd: -8,
+	},
+	'compact-4-narrow': {
+		width: 'x56',
+		marginInlineEnd: -4,
+	},
+	'compact-4-wide': {
+		width: 'x56',
+		marginInlineEnd: -8,
+	},
+	'extended-1-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'extended-1-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'extended-2-narrow': {
+		width: 'x48',
+		marginInlineEnd: -4,
+	},
+	'extended-2-wide': {
+		width: 'x48',
+		marginInlineEnd: -8,
+	},
+	'extended-3-narrow': {
+		width: 'x64',
+		marginInlineEnd: -4,
+	},
+	'extended-3-wide': {
+		width: 'x64',
+		marginInlineEnd: -8,
+	},
+	'extended-4-narrow': {
+		width: '5rem',
+		marginInlineEnd: -4,
+	},
+	'extended-4-wide': {
+		width: '5rem',
+		marginInlineEnd: -8,
+	},
+} as const;
+
+const itemDisclosureSpacerFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	width: 'x16',
+	height: 'x20',
 } as const;
 
 const itemGutters = {
@@ -436,6 +542,10 @@ const itemRings = {
 
 // end of generated
 
+const ItemIndentFrame = styled(View, { ...itemIndentFrame, variants: { indent: itemIndents } });
+
+const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
+
 const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',
@@ -555,6 +665,8 @@ const Item = (props: ItemProps) => {
 	const surface = useItemSurface();
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
+	const group = useItemGroupContext();
+	const keepsDisclosureColumn = group.disclosures && !leadsWithDisclosure(children);
 
 	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
 	const isMenuItem = !!props.role?.startsWith('menuitem');
@@ -566,6 +678,7 @@ const Item = (props: ItemProps) => {
 	// reports itself after the first render, which the row then repeats
 	const heldLines = multiline ?? holdsLines(children);
 	const wide = heldLines || wideReports > 0;
+	const indent = `${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}` as keyof typeof itemIndents;
 
 	const reportLines = useCallback((lines: boolean) => {
 		if (!lines) {
@@ -687,6 +800,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -726,6 +841,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -761,6 +878,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -795,6 +914,8 @@ const Item = (props: ItemProps) => {
 					/>
 				}
 			>
+				{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+				{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 				{children}
 			</ItemFrame>
 		);

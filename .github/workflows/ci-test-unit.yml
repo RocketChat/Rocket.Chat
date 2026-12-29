@@ -49,6 +49,31 @@ jobs:
 
       - uses: ./.github/actions/restore-packages
 
+      - name: Resolve MongoDB test binary
+        id: mongodb
+        working-directory: apps/meteor
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          import { DryMongoBinary } from 'mongodb-memory-server-core';
+          const { version, downloadDir } = await DryMongoBinary.generateOptions();
+          console.log(`version=${version}`);
+          console.log(`directory=${downloadDir}`);
+          NODE
+
+      - name: Cache MongoDB test binary
+        id: mongodb-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.mongodb.outputs.directory }}
+          key: mongoms-${{ runner.os }}-${{ runner.arch }}-${{ steps.mongodb.outputs.version }}
+
+      - name: Download MongoDB before parallel tests start
+        if: steps.mongodb-cache.outputs.cache-hit != 'true'
+        working-directory: apps/meteor
+        env:
+          npm_config_strict_ssl: 'true'
+        run: node -e "require('mongodb-memory-server-core').MongoBinary.getPath().then(console.log)"
+
       - name: Unit Test
         run: yarn testunit --concurrency=1
 

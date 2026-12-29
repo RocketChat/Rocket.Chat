@@ -97,6 +97,7 @@ const oauthAppsGetParamsSchema = {
 			properties: {
 				_id: {
 					type: 'string',
+					description: 'The app ID. This value is required if `clientId` is not used.',
 				},
 			},
 			required: ['_id'],
@@ -107,6 +108,7 @@ const oauthAppsGetParamsSchema = {
 			properties: {
 				clientId: {
 					type: 'string',
+					description: 'The client ID. This value is required if `_id` is not used.',
 				},
 			},
 			required: ['clientId'],
@@ -161,6 +163,7 @@ const oauthAppsEndpoints = API.v1
 				properties: {
 					uid: {
 						type: 'string',
+						description: 'Accepted for compatibility; not used by this endpoint.',
 					},
 				},
 				additionalProperties: false,
@@ -502,10 +505,6 @@ Permission required: \`manage-oauth-apps\`. The endpoint can be accessed even wi
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				clientId: 'The client ID. This value is required if `_id` is not used.',
-				_id: 'The app ID. This value is required if `clientId` is not used.',
 			},
 			authRequired: true,
 			query: isOauthAppsGetParams,

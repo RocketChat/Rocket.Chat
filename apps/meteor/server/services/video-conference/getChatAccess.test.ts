@@ -4,7 +4,7 @@ import type { IRoom, VideoConference } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { buildGroupCall, buildMember, cloneFixture, createService, resetAll } from './testHarness';
+import { buildGroupCall, buildMember, cloneFixture, createService, resetAll, settingValues } from './testHarness';
 
 // `getChatAccess` reads the conference once, then decides per room whether it can answer from a single
 // `Subscriptions` read or has to fall back to asking `canAccessRoomIdAsync` once per member — so each test
@@ -46,6 +46,10 @@ describe('VideoConfService.getChatAccess', () => {
 			},
 			overrides: {
 				'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: canAccessRoomIdAsyncStub },
+				'../../../lib/videoConference/chatAccess': {
+					resolveChatAccessMode: ({ mode, canInvite }: { mode: string; canInvite: boolean }) =>
+						mode === 'invite' && !canInvite ? null : mode,
+				},
 				'../../lib/rooms/roomCoordinator': {
 					roomCoordinator: { getRoomDirectives: () => ({ allowMemberAction: allowMemberActionStub, getDiscussionType: () => 'p' }) },
 				},
@@ -143,5 +147,33 @@ describe('VideoConfService.getChatAccess', () => {
 		// exists for them, which must read the same as an explicitly denied one.
 		expect(result.membersWithoutAccess).to.deep.equal(['neverJoinedRoom']);
 		expect(result.canInvite).to.be.false;
+	});
+
+	describe('shareChatWithMembers, moving the chat to a discussion', () => {
+		const privateGroupWithAStranger = (overrides: Partial<VideoConference> = {}) => {
+			fixture = { ...buildGroupCall([buildMember({ _id: 'member' }), buildMember({ _id: 'stranger' })]), ...overrides } as VideoConference;
+			room = { _id: 'room1', t: 'p', name: 'private-group', fname: 'private-group' };
+			findByRoomIdAndUserIdsStub.returns({ toArray: sinon.stub().resolves([{ u: { _id: 'member' }, status: undefined }]) });
+		};
+
+		beforeEach(() => {
+			settingValues.Discussion_enabled = true;
+		});
+
+		// A discussion lives only on this server: the members on other servers would be left in the room.
+		it('refuses it for a federated call', async () => {
+			privateGroupWithAStranger({ federation: { mrid: '!room:rc1', slotId: 'm.call#ROOM' } } as Partial<VideoConference>);
+
+			await expect(service.shareChatWithMembers('caller', 'call1', 'discussion')).to.be.rejectedWith(
+				'error-videoconf-federated-discussion',
+			);
+		});
+
+		it('leaves the rules for a call that is not federated as they were', async () => {
+			privateGroupWithAStranger();
+			settingValues.Discussion_enabled = false;
+
+			await expect(service.shareChatWithMembers('caller', 'call1', 'discussion')).to.be.rejectedWith('error-not-allowed');
+		});
 	});
 });
