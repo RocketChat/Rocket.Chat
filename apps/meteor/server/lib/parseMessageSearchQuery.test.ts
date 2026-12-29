@@ -37,6 +37,30 @@ describe('parseMessageSearchQuery', () => {
 		expect(options.sort).to.deep.equal({ ts: -1 });
 	});
 
+	it('should preserve sorting keywords inside a quoted phrase', () => {
+		const { query, options } = parseMessageSearchQuery('"foo ORDER:ASCENDING bar"', params);
+		expect(query).to.deep.equal({ $text: { $search: '"foo ORDER:ASCENDING bar"' } });
+		expect(options.sort).to.deep.equal({ ts: -1 });
+	});
+
+	it('should apply sorting keywords outside a quoted phrase', () => {
+		const { query, options } = parseMessageSearchQuery('sort:asc "foo SORT:DESCENDING bar"', params);
+		expect(query).to.deep.equal({ $text: { $search: '"foo SORT:DESCENDING bar"' } });
+		expect(options.sort).to.deep.equal({ ts: 1 });
+	});
+
+	it('should apply a sorting keyword after a quoted phrase', () => {
+		const { query, options } = parseMessageSearchQuery('"foo ORDER:ASCENDING bar" sort:asc', params);
+		expect(query).to.deep.equal({ $text: { $search: '"foo ORDER:ASCENDING bar"' } });
+		expect(options.sort).to.deep.equal({ ts: 1 });
+	});
+
+	it('should preserve sorting keywords inside a regex literal', () => {
+		const { query, options } = parseMessageSearchQuery('/foo order:asc bar/i', params);
+		expect(query).to.deep.equal({ msg: { $regex: 'foo order:asc bar', $options: 'i' } });
+		expect(options.sort).to.deep.equal({ ts: -1 });
+	});
+
 	for (const filter of ['order:ascendingfoo', 'sort:descendingfoo', 'disorder:asc', 'resort:desc']) {
 		it(`should leave ${filter} as search text`, () => {
 			const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);
