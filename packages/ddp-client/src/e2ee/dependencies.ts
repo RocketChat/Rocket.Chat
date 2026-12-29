@@ -44,8 +44,8 @@ export type E2EDependencies = {
 	/** The text shown in place of content that could not be decrypted. */
 	describeFailure(failure: DecryptFailure): string;
 	/**
-	 * Adds the quoted messages to a decrypted one. `depth` is how many levels of quotes to follow, by default as many as the
-	 * client shows. The quoted messages can be encrypted too: `decrypt` reads them, with the depth left for their own quotes.
+	 * `depth` is how many levels of quotes to follow, by default as many as the client shows. `decrypt` reads a quoted message,
+	 * with the depth left for its own quotes.
 	 */
 	resolveQuotes?(
 		message: IE2EEMessage,

@@ -20,7 +20,6 @@ const unavailableByProtection: Record<E2EEProtection, readonly RestrictedAction[
 
 const unavailableInABACRooms: readonly RestrictedAction[] = ['copy-link', 'forward', 'reply-in-dm'];
 
-/** The translated reason why the message does not offer the action, or `undefined` when it does. */
 export const useUnavailableActionReason = (
 	action: RestrictedAction,
 	message: IMessage,

@@ -15,7 +15,7 @@ const log = createLogger('E2E');
 // limitQuoteChain keeps one quote also when the limit is 0 or 1, so the decrypt resolves at least one level.
 const getQuoteChainLimit = (): number => Math.max(1, settings.peek<number>('Message_QuoteChainLimit') ?? 2);
 
-/** Turns the message links in the text into quotes. Each level is a request. */
+/** Each level is a request. */
 export const resolveQuotes: NonNullable<E2EDependencies['resolveQuotes']> = async (message, { depth = getQuoteChainLimit(), decrypt }) => {
 	if (!message.msg || depth <= 0) {
 		return message;
@@ -41,7 +41,6 @@ export const resolveQuotes: NonNullable<E2EDependencies['resolveQuotes']> = asyn
 
 			const [msgId, ...extraMsgIds] = urlObj.searchParams.getAll('msg');
 
-			// skip if the msg param is missing, empty, or duplicated
 			if (!msgId || extraMsgIds.length) {
 				return;
 			}

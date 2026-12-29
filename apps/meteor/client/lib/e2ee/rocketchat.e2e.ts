@@ -14,7 +14,6 @@ export const e2eeEngines = createE2EEEngines({
 	getRoomAlgorithm: (rid) => (Rooms.state.get(rid) as Partial<IRoomNativeFederated> | undefined)?.federation?.encryption?.algorithm,
 });
 
-/** Browsers offer the crypto API only to secure pages. */
 export const startE2EE = async (userId: string): Promise<void> => {
 	if (!isSecureContext) {
 		throw new Error('E2E encryption can only be enabled in secure contexts (HTTPS)');

@@ -12,12 +12,11 @@ export type E2ERoomState =
 	| 'READY'
 	| 'ERROR';
 
-/** What the user can do about a room that they cannot use yet. */
 export type E2EEUserAction = 'save-password' | 'enter-password';
 
 export type E2EEBlockReason = E2EEUserAction | 'waiting-keys';
 
-/** What keeps the user out of an encrypted room, or `undefined` when it can be shown, even if its key failed to load. */
+/** `undefined` when the room can be shown, even if its key failed to load. */
 export const getE2EEBlockReason = (state: E2EEState, roomState: E2ERoomState | undefined): E2EEBlockReason | undefined => {
 	if (state === 'SAVE_PASSWORD') {
 		return 'save-password';
@@ -36,6 +35,5 @@ export const isE2ERoomKeyPending = (roomState: E2ERoomState | undefined): boolea
 
 const STATES_WITHOUT_ROOM_KEY: readonly (E2ERoomState | undefined)[] = ['NOT_STARTED', 'DISABLED', 'ERROR', 'WAITING_KEYS'];
 
-/** Whether the user can replace the key of a room that they cannot read. */
 export const canResetE2ERoomKey = (state: E2EEState, roomState: E2ERoomState | undefined): boolean =>
 	isE2EEReady(state) && STATES_WITHOUT_ROOM_KEY.includes(roomState);

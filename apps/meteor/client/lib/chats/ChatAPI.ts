@@ -130,11 +130,9 @@ export type UploadsAPI = {
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
-/** How what the user writes and attaches leaves the client. */
 export type MessageDelivery = {
-	/** Throws when the room asks for an encryption that the client does not have. */
 	assertCanSend(rid: IRoom['_id']): void;
-	/** The message as it goes to the server, encrypted when the room asks for it. Rejects when it must not be sent. */
+	/** Encrypts the message when the room asks for it, and rejects when it must not be sent. */
 	prepare(message: IMessage): Promise<IMessage>;
 	send(message: IMessage, previewUrls?: string[]): Promise<Serialized<IMessage>>;
 	/** Resolves to `null` when the files of the room go unencrypted, and rejects when that cannot be told. */

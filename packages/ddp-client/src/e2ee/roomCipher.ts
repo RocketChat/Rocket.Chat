@@ -26,7 +26,6 @@ export type DecryptFailure = 'malformed' | 'missing-key' | 'wrong-key';
 
 export type WithDecryptFailure = { decryptFailure?: DecryptFailure };
 
-/** Why a message marked as decrypted (`e2e: 'done'`) cannot be read. */
 export const getDecryptFailure = (message: IMessage): DecryptFailure | undefined => (message as WithDecryptFailure).decryptFailure;
 
 export type DecryptResult = { content: DecryptedContent; failure?: undefined } | { content?: undefined; failure: DecryptFailure };

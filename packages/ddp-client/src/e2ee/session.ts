@@ -897,7 +897,6 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return e2eRoom.decryptContent(file);
 	}
 
-	/** `quoteDepth` is the `depth` of `resolveQuotes`, and 0 resolves no quotes. */
 	async decryptMessage(
 		message: IMessage | IE2EEMessage,
 		{ source = 'message', quoteDepth }: { source?: DecryptSource; quoteDepth?: number } = {},

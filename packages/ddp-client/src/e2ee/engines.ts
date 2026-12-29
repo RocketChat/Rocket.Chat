@@ -7,7 +7,6 @@ type SendOptions = { mentionPattern?: string };
 
 export type FileEncryption = Pick<E2ERoom, 'isReady' | 'shouldConvertSentMessages' | 'encryptMessageContent'>;
 
-/** One way to encrypt the content of rooms. `E2ESession` is the one of Rocket.Chat's own formats. */
 export type E2EEEngine = {
 	encryptMessageToSend<T extends OutgoingMessage>(message: T, options?: SendOptions): Promise<T | IE2EEMessage>;
 	decryptReceivedMessage(message: IMessage): Promise<IMessage>;
@@ -17,18 +16,16 @@ export type E2EEEngine = {
 export type E2EEEnginesOptions = {
 	/** Takes the content of Rocket.Chat's own formats, and the rooms and messages that name no algorithm. */
 	standard: E2EEEngine;
-	/** The other engines, by the algorithm that they read and write. */
+	/** By algorithm. */
 	others?: ReadonlyMap<string, E2EEEngine>;
-	/** The algorithm that the room asks for, when it asks for one. */
 	getRoomAlgorithm(rid: IRoom['_id']): string | undefined;
 };
 
 const STANDARD_ALGORITHMS: readonly string[] = ['rc.v1.aes-sha2', 'rc.v2.aes-sha2'];
 
 export type E2EEEngines = E2EEEngine & {
-	/** Whether this client can encrypt for the room, or the room takes unencrypted messages. */
 	canSend(rid: IRoom['_id']): boolean;
-	/** Whether a prepared message is fit for its room. The standard engine alone decides when its rooms take unencrypted messages. */
+	/** The standard engine alone decides when its rooms take unencrypted messages. */
 	accepts(message: Pick<IMessage, 'rid' | 'content'>): boolean;
 };
 

@@ -52,7 +52,6 @@ const MessageToolbarStarsActionMenu = ({ message, context, onChangeMenuVisibilit
 		// Add option to the appropriate section
 		section.items.push(transformedOption);
 
-		// Handle the "apps" section if apps are unavailable
 		if (group === 'apps' && appsUnavailableReason) {
 			section.items = [
 				{
