@@ -1,11 +1,16 @@
-import type { IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import {
 	ajv,
-	ajvQuery,
 	validateUnauthorizedErrorResponse,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	isE2eSetRoomKeyIdProps,
+	ise2eGetUsersOfRoomWithoutKeyParamsGET,
+	ise2eUpdateGroupKeyParamsPOST,
+	isE2EFetchUsersWaitingForGroupKeyProps,
+	isE2EProvideUsersGroupKeyProps,
+	isE2EResetRoomKeyProps,
 	ise2eSetUserPublicAndPrivateKeysParamsPOST,
 } from '@rocket.chat/rest-typings';
 import ExpiryMap from 'expiry-map';
@@ -27,155 +32,6 @@ import type { ExtractRoutesFromAPI } from '../ApiClass';
 // After 10s the room lock will expire, meaning that if for some reason the process never completed
 // The next reset will be available 10s after
 const LockMap = new ExpiryMap<string, boolean>(10000);
-
-type E2eSetRoomKeyIdProps = {
-	rid: string;
-	keyID: string;
-};
-
-type e2eGetUsersOfRoomWithoutKeyParamsGET = {
-	rid: string;
-};
-
-type e2eUpdateGroupKeyParamsPOST = {
-	uid: string;
-	rid: string;
-	key: string;
-};
-
-type E2EFetchUsersWaitingForGroupKeyProps = { roomIds: string[] };
-
-type E2EProvideUsersGroupKeyProps = {
-	usersSuggestedGroupKeys: Record<IRoom['_id'], { _id: IUser['_id']; key: string; oldKeys: ISubscription['suggestedOldRoomKeys'] }[]>;
-};
-
-type E2EResetRoomKeyProps = {
-	rid: string;
-	e2eKey: string;
-	e2eKeyId: string;
-};
-
-const E2eSetRoomKeyIdSchema = {
-	type: 'object',
-	properties: {
-		rid: {
-			type: 'string',
-		},
-		keyID: {
-			type: 'string',
-		},
-	},
-	required: ['rid', 'keyID'],
-	additionalProperties: false,
-};
-
-const e2eGetUsersOfRoomWithoutKeyParamsGETSchema = {
-	type: 'object',
-	properties: {
-		rid: {
-			type: 'string',
-			description: 'The room ID.',
-		},
-	},
-	additionalProperties: false,
-	required: ['rid'],
-};
-
-const e2eUpdateGroupKeyParamsPOSTSchema = {
-	type: 'object',
-	properties: {
-		uid: {
-			type: 'string',
-		},
-		rid: {
-			type: 'string',
-		},
-		key: {
-			type: 'string',
-		},
-	},
-	additionalProperties: false,
-	required: ['uid', 'rid', 'key'],
-};
-
-const E2EFetchUsersWaitingForGroupKeySchema = {
-	type: 'object',
-	properties: {
-		roomIds: {
-			type: 'array',
-			items: {
-				type: 'string',
-			},
-			description:
-				'The IDs of the rooms to check. To check several rooms, repeat the parameter, for example `roomIds=wCiXndNp5NqNY3uCc&roomIds=GENERAL`.',
-		},
-	},
-	required: ['roomIds'],
-	additionalProperties: false,
-};
-
-const E2EProvideUsersGroupKeySchema = {
-	type: 'object',
-	properties: {
-		usersSuggestedGroupKeys: {
-			type: 'object',
-			additionalProperties: {
-				type: 'array',
-				items: {
-					type: 'object',
-					properties: {
-						_id: { type: 'string' },
-						key: { type: 'string' },
-						oldKeys: {
-							type: 'array',
-							items: {
-								type: 'object',
-								properties: { e2eKeyId: { type: 'string' }, ts: { type: 'string' }, E2EKey: { type: 'string' } },
-							},
-						},
-					},
-					required: ['_id', 'key'],
-					additionalProperties: false,
-				},
-			},
-		},
-	},
-	required: ['usersSuggestedGroupKeys'],
-	additionalProperties: false,
-};
-
-const E2EResetRoomKeySchema = {
-	type: 'object',
-	properties: {
-		rid: {
-			type: 'string',
-		},
-		e2eKey: {
-			type: 'string',
-		},
-		e2eKeyId: {
-			type: 'string',
-		},
-	},
-	required: ['rid', 'e2eKey', 'e2eKeyId'],
-	additionalProperties: false,
-};
-
-const isE2eSetRoomKeyIdProps = ajv.compile<E2eSetRoomKeyIdProps>(E2eSetRoomKeyIdSchema);
-
-const ise2eGetUsersOfRoomWithoutKeyParamsGET = ajv.compile<e2eGetUsersOfRoomWithoutKeyParamsGET>(
-	e2eGetUsersOfRoomWithoutKeyParamsGETSchema,
-);
-
-const ise2eUpdateGroupKeyParamsPOST = ajv.compile<e2eUpdateGroupKeyParamsPOST>(e2eUpdateGroupKeyParamsPOSTSchema);
-
-const isE2EFetchUsersWaitingForGroupKeyProps = ajvQuery.compile<E2EFetchUsersWaitingForGroupKeyProps>(
-	E2EFetchUsersWaitingForGroupKeySchema,
-);
-
-const isE2EProvideUsersGroupKeyProps = ajv.compile<E2EProvideUsersGroupKeyProps>(E2EProvideUsersGroupKeySchema);
-
-const isE2EResetRoomKeyProps = ajv.compile<E2EResetRoomKeyProps>(E2EResetRoomKeySchema);
 
 const e2eEndpoints = API.v1
 	.post(
