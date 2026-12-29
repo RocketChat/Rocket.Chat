@@ -12,6 +12,9 @@ import type {
 
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
 
+// What the web adds to a component's contract. Every type here is named `Web…`: one that turns a contract into the props
+// its web renderer takes is `Web<Part>Props<TContract>`, and the others name a piece of those props.
+
 /** The `data-*` attributes tests and the app select elements by. */
 export type WebDataAttributes = {
 	[name: `data-${string}`]: string | number | boolean | undefined;
