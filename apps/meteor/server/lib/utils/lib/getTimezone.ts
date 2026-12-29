@@ -7,7 +7,7 @@ export const getTimezone = (user?: { utcOffset?: string | number } | null): stri
 
 	switch (timezone) {
 		case 'custom':
-			return settings.get<string>('Default_Custom_Timezone');
+			return settings.get<string>('Default_Custom_Timezone') || guessTimezone();
 		case 'user':
 			return user?.utcOffset ? guessTimezoneFromOffset(user.utcOffset) : guessTimezone();
 		default:

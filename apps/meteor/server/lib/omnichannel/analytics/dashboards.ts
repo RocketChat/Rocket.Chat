@@ -1,8 +1,8 @@
 import { OmnichannelAnalytics } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { LivechatRooms, Users, LivechatVisitors, LivechatAgentActivity } from '@rocket.chat/models';
+import { format, parseISO } from 'date-fns';
 import mem from 'mem';
-import moment from 'moment';
 
 import { secondsToHHMMSS } from '../../../../lib/utils/secondsToHHMMSS';
 import { settings } from '../../../settings';
@@ -92,7 +92,7 @@ const getAgentsProductivityMetricsAsync = async ({
 	// TODO: check type of date
 	const averageOfAvailableServiceTime = (
 		await LivechatAgentActivity.findAllAverageAvailableServiceTime({
-			date: parseInt(moment(start).format('YYYYMMDD')) as any,
+			date: parseInt(format(parseISO(start), 'yyyyMMdd')) as any,
 			departmentId,
 		})
 	)[0];

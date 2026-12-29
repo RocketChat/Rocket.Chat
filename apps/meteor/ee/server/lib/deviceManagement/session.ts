@@ -1,7 +1,8 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISocketConnection } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { momentFormatToDateFns } from '@rocket.chat/tools';
+import { format } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
 
 import { t } from '../../../../lib/i18n';
@@ -71,7 +72,10 @@ export const listenSessionLogin = () => {
 			}`,
 			ipInfo: clientAddress,
 			userAgent: '',
-			date: moment().format(dateFormat),
+			date: format(new Date(), momentFormatToDateFns(dateFormat), {
+				useAdditionalWeekYearTokens: true,
+				useAdditionalDayOfYearTokens: true,
+			}),
 		};
 
 		switch (device.type) {

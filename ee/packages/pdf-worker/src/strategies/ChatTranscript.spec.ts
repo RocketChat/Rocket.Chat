@@ -1,5 +1,4 @@
 import i18next from 'i18next';
-import moment from 'moment-timezone';
 
 import { invalidData, validData, newDayData, sameDayData } from '../templates/ChatTranscript/ChatTranscript.fixtures';
 import { ChatTranscript } from './ChatTranscript';
@@ -50,7 +49,7 @@ describe('Strategies/ChatTranscript', () => {
 		expect(result.messages[0]).toHaveProperty('divider');
 		expect(result.messages[1]).toHaveProperty(
 			'divider',
-			moment(newDayData.messages[1].ts).tz(newDayData.timezone).format(newDayData.dateFormat),
+			new Intl.DateTimeFormat('en-US', { timeZone: newDayData.timezone, dateStyle: 'medium' }).format(new Date(newDayData.messages[1].ts)),
 		);
 	});
 
