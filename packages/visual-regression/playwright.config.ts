@@ -3,10 +3,9 @@ import { fileURLToPath } from 'url';
 
 import { defineConfig, devices } from '@playwright/test';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+import { packageDir, snapshotDir } from './packageConfig.js';
 
-// The directory of the consuming package (i.e. where playwright is invoked from)
-const packageDir = process.env.PACKAGE_DIR ?? process.cwd();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:6006';
 
@@ -14,7 +13,7 @@ export default defineConfig({
 	testDir: path.join(__dirname, 'test'),
 	fullyParallel: true,
 	workers: process.env.CI ? 2 : 4,
-	snapshotPathTemplate: path.join(packageDir, 'test/snapshots/{arg}-{projectName}.png'),
+	snapshotPathTemplate: path.join(snapshotDir, '{arg}-{projectName}.png'),
 	outputDir: path.join(packageDir, 'test-results'),
 	reporter: process.env.CI ? 'html' : 'dot',
 	use: {
