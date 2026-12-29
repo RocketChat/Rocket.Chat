@@ -4,4 +4,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Adds a volume slider to the custom video player, gives its buttons hover and press feedback, and translates its labels. `IconButton` gains an `inverted` variant for controls drawn over a dark scrim.
+Plays every video attachment with the custom video player, adds a volume slider to it, gives its buttons hover and press feedback, and translates its labels. `IconButton` gains an `inverted` variant for controls drawn over a dark scrim.
