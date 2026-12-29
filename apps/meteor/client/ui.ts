@@ -15,7 +15,6 @@ import { useCleanHistoryRoomAction } from './hooks/roomActions/useCleanHistoryRo
 import { useDiscussionsRoomAction } from './hooks/roomActions/useDiscussionsRoomAction';
 import { useE2EERoomAction } from './hooks/roomActions/useE2EERoomAction';
 import { useExportMessagesRoomAction } from './hooks/roomActions/useExportMessagesRoomAction';
-import { useGameCenterRoomAction } from './hooks/roomActions/useGameCenterRoomAction';
 import { useMediaCallRoomAction } from './hooks/roomActions/useMediaCallRoomAction';
 import { useMembersListRoomAction } from './hooks/roomActions/useMembersListRoomAction';
 import { useMentionsRoomAction } from './hooks/roomActions/useMentionsRoomAction';
@@ -51,7 +50,6 @@ export const roomActionHooks = [
 	useDiscussionsRoomAction,
 	useE2EERoomAction,
 	useExportMessagesRoomAction,
-	useGameCenterRoomAction,
 	useBannedUsersRoomAction,
 	useMembersListRoomAction,
 	useAbacAttributesRoomAction,

@@ -3,6 +3,8 @@ import type { IExternalComponent } from './IExternalComponent';
 
 /**
  * Handler called after an external component is opened.
+ *
+ * @deprecated Rocket.Chat 10.0 no longer displays external components (the Game Center was removed), so the web client no longer triggers this handler. It will be removed in a future major version.
  */
 export interface IPostExternalComponentOpened {
 	/**

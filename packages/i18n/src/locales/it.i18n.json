@@ -348,8 +348,6 @@
   "Apps_Count_Enabled_tooltip": "Gli spazi di lavoro comunitari possono abilitare fino a {{number}} applicazioni {{context}}",
   "Apps_disabled_when_Premium_trial_ended": "App disabilitate al termine della prova del piano Premium",
   "Apps_Framework_enabled": "Abilita l'App Framework",
-  "Apps_Game_Center": "Game center",
-  "Apps_Game_Center_Play_Game_Together": "@qui Giochiamo insieme a {{name}}!",
   "Apps_Logs_TTL_14days": "14 giorni",
   "Apps_Logs_TTL_30days": "30 giorni",
   "Apps_Logs_TTL_7days": "7 giorni",
