@@ -9,7 +9,10 @@ export const splitSendMessageFields = (message: Record<string, unknown>) => {
 
 	for (const [name, value] of Object.entries(message)) {
 		if (supportedFields.has(name)) {
-			supported[name] = value;
+			// Treat explicit null/undefined values on nullable request fields as omitted.
+			if (value != null) {
+				supported[name] = value;
+			}
 		} else {
 			unsupportedNames.push(name);
 		}
