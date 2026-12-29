@@ -219,7 +219,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		this.unsubscribeFromSubscriptions?.();
 
 		const { records } = this.dependencies;
-		this.unsubscribeFromSubscriptions = records.onSubscriptionsChange(() => {
+		const syncSubscriptions = () => {
 			const subscriptions = records.filterSubscriptions((sub) => Boolean(sub.encrypted || sub.E2EKey));
 
 			const subscribed = new Set(subscriptions.map((sub) => sub.rid));
@@ -233,7 +233,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			for (const sub of subscriptions) {
 				this.onSubscriptionChanged(sub).catch((error) => span.set('error', error).error('Error handling a subscription change'));
 			}
-		});
+		};
+
+		this.unsubscribeFromSubscriptions = records.onSubscriptionsChange(syncSubscriptions);
+		syncSubscriptions();
 	}
 
 	setState(nextState: E2EEState) {

@@ -127,6 +127,23 @@ describe('E2E.decryptSubscription', () => {
 	});
 });
 
+describe('E2E.observeSubscriptions', () => {
+	afterEach(() => {
+		e2e.setState('NOT_STARTED');
+		Subscriptions.state.replaceAll([]);
+		jest.restoreAllMocks();
+	});
+
+	it('should apply the encryption state of the subscriptions already loaded', () => {
+		const onSubscriptionChanged = jest.spyOn(e2e, 'onSubscriptionChanged').mockResolvedValue(undefined);
+		Subscriptions.state.store(createFakeSubscription({ rid: 'room-1', encrypted: true }) as never);
+
+		e2e.observeSubscriptions();
+
+		expect(onSubscriptionChanged).toHaveBeenCalledWith(expect.objectContaining({ rid: 'room-1' }));
+	});
+});
+
 describe('E2E.startClient', () => {
 	afterEach(() => {
 		Reflect.deleteProperty(window, 'isSecureContext');
