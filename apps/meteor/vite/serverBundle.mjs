@@ -137,7 +137,8 @@ const sourcesAsEsm = {
 	name: 'sources-as-esm',
 	transform: {
 		filter: { id: { include: /\.tsx?$/, exclude: /node_modules/ } },
-		handler: (code) => `${code}\nexport {};\n`,
+		// Appending moves no code, so the source map stays as it is.
+		handler: (code) => ({ code: `${code}\nexport {};\n`, map: null }),
 	},
 };
 
