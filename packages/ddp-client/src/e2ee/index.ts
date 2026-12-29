@@ -5,6 +5,8 @@ export { createE2EE } from './createE2EE';
 export type { E2EEOptions } from './createE2EE';
 export { decodeEncryptedContent } from './content';
 export type { E2EDependencies, E2ERecords, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
+export { createE2EEEngines } from './engines';
+export type { E2EEEngine, E2EEEngines, E2EEEnginesOptions, FileEncryption } from './engines';
 export { decryptFile, encryptFile } from './file';
 export type { EncryptedFile, FileKey } from './file';
 export { createSha256HashFromText, encryptAESCTR, generateAESCTRKey, generatePassphrase, sha256HashFromArrayBuffer } from './helper';

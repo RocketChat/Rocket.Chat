@@ -2456,6 +2456,7 @@
   "E2E_reset_encryption_keys_success": "Encryption keys reset",
   "E2E_Reset_Other_Key_Warning": "Resetting the E2EE key will log out the user. When the user logs in again, a new key will be generated and access will be restored to any encrypted room with at least one member online. If no members are online, access will be restored as soon as a member comes online.",
   "E2E_unavailable_for_federation": "E2E is unavailable for federated rooms",
+  "E2E_unsupported_room_encryption": "This room uses an encryption that this app does not support, so nothing was sent",
   "E2EE_alert": "<b>Enabling E2EE affects other functionalities</b> <ul><li> - Encrypted content cannot be found by search</li> <li> - Encrypted content cannot be audited</li> <li> - Bot interactions may not work with encrypted messages</li></ul>",
   "E2EE_Composer_Unencrypted_Message": "You're sending an unencrypted message",
   "E2EE_password_reset": "E2EE password reset",

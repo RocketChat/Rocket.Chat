@@ -61,6 +61,9 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 };
 
 const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[], isSlashCommandAllowed?: boolean): Promise<void> => {
+	// Commands and long texts leave through their own flows, so the room is checked before all of them.
+	chat.delivery.assertCanSend(message.rid);
+
 	if (await processSetReaction(chat, message)) {
 		return;
 	}

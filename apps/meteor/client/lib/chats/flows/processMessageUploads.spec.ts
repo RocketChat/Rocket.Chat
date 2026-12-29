@@ -1,5 +1,7 @@
+import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
+
 import { createFakeMessage } from '../../../../tests/mocks/data';
-import type { ChatAPI, FileEncryption } from '../ChatAPI';
+import type { ChatAPI } from '../ChatAPI';
 import type { EncryptedUpload } from '../Upload';
 import { processMessageUploads } from './processMessageUploads';
 

@@ -30,7 +30,7 @@ jest.mock('./processSetReaction', () => ({ processSetReaction: jest.fn() }));
 jest.mock('./processSlashCommand', () => ({ processSlashCommand: jest.fn() }));
 jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }));
 
-const delivery = { prepare: jest.fn(), send: jest.fn() };
+const delivery = { assertCanSend: jest.fn(), prepare: jest.fn(), send: jest.fn() };
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
 const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
 const mockedGetUser = jest.mocked(getUser);
@@ -123,6 +123,21 @@ describe('sendMessage', () => {
 
 		expect(clear).not.toHaveBeenCalled();
 		expect(delivery.send).not.toHaveBeenCalled();
+		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+	});
+
+	it('should send nothing, not even a command or a long text, to a room whose encryption is not supported', async () => {
+		const { chat, clear } = createChat();
+		delivery.assertCanSend.mockImplementationOnce(() => {
+			throw new Error('unsupported');
+		});
+
+		await sendMessage(chat, { text: '/shrug hello', isSlashCommandAllowed: true });
+
+		expect(mockedProcessSlashCommand).not.toHaveBeenCalled();
+		expect(mockedProcessTooLongMessage).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
+		expect(clear).not.toHaveBeenCalled();
 		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 	});
 

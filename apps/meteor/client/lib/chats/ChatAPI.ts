@@ -1,5 +1,5 @@
 import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized } from '@rocket.chat/core-typings';
-import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
+import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
@@ -130,10 +130,10 @@ export type UploadsAPI = {
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
-export type FileEncryption = Pick<E2ERoom, 'isReady' | 'shouldConvertSentMessages' | 'encryptMessageContent'>;
-
 /** How what the user writes and attaches leaves the client. */
 export type MessageDelivery = {
+	/** Throws when the room asks for an encryption that the client does not have. */
+	assertCanSend(rid: IRoom['_id']): void;
 	/** The message as it goes to the server, encrypted when the room asks for it. Rejects when it must not be sent. */
 	prepare(message: IMessage): Promise<IMessage>;
 	send(message: IMessage, previewUrls?: string[]): Promise<Serialized<IMessage>>;
@@ -192,7 +192,7 @@ export type ChatAPI = {
 		readonly processSlashCommand: (message: IMessage, userId: string | null) => Promise<boolean>;
 		readonly processTooLongMessage: (message: IMessage) => Promise<boolean>;
 		readonly processMessageEditing: (
-			message: Pick<IMessage, '_id' | 't'> & Partial<Omit<IMessage, '_id' | 't'>>,
+			message: Pick<IMessage, '_id' | 'rid' | 't'> & Partial<Omit<IMessage, '_id' | 'rid' | 't'>>,
 			previewUrls?: string[],
 		) => Promise<boolean>;
 		readonly processMessageUploads: (message: IMessage) => Promise<boolean>;

@@ -156,6 +156,8 @@ export interface IRoomNativeFederated extends IRoomFederated {
 		// Matrix's room ID. Example: !XqJXqZxXqJXq:matrix.org
 		mrid: string;
 		origin: string;
+		/** The encryption that the Matrix room asks for. */
+		encryption?: { algorithm: string };
 	};
 }
 
