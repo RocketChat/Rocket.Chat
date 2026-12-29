@@ -1,5 +1,5 @@
 import { Message, ClientSafeError } from '@rocket.chat/core-services';
-import type { IMessage, IMessageSearchProvider, IThreadMainMessage, MessageUrl } from '@rocket.chat/core-typings';
+import type { IMessage, IMessageSearchResult, IMessageSyncResult, IMessageSearchProvider, IThreadMainMessage, MessageUrl } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, Users, Rooms, Subscriptions } from '@rocket.chat/models';
 import {
@@ -1390,7 +1390,7 @@ You can also paginate updated or deleted messages with the \`next\`, \`previous\
 			response: {
 				200: ajv.compile<{
 					result: {
-						updated: IMessage[];
+						updated: IMessageSyncResult[];
 						deleted: { _id: string; _deletedAt: string }[];
 						cursor?: { next: string | null; previous: string | null };
 					};
@@ -1400,7 +1400,7 @@ You can also paginate updated or deleted messages with the \`next\`, \`previous\
 						result: {
 							type: 'object',
 							properties: {
-								updated: { type: 'array', items: { $ref: '#/components/schemas/IMessage' } },
+								updated: { type: 'array', items: { $ref: '#/components/schemas/IMessageSyncResult' } },
 								deleted: {
 									type: 'array',
 									items: {
@@ -1587,6 +1587,7 @@ The request body accepts only the top-level properties listed here. Any other pr
 ### Change Log
 | Version | Description |
 | ------- |---------------------------------------------------------------------------- |
+| 9.3.0   | No longer includes the request-only \`parseUrls\` property in the returned message. |
 | 9.0.0   | Stripped \`md\` and \`descriptionMd\` from \`attachments\` before saving the message. |
 | 6.8.0   | Added custom fields to messages.                                             |
 | 6.2.0   | Rejected request body properties that are not listed.                        |
@@ -1647,7 +1648,6 @@ The request body accepts only the top-level properties listed here. Any other pr
 									alias: '',
 									msg: 'This is a test!',
 									attachments: [],
-									parseUrls: true,
 									groupable: false,
 									ts: '2026-11-03T11:40:03.388Z',
 									u: {
@@ -1855,10 +1855,10 @@ The request body accepts only the top-level properties listed here. Any other pr
 			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
 			query: isChatSearchProps,
 			response: {
-				200: ajv.compile<{ messages: IMessage[] }>({
+				200: ajv.compile<{ messages: IMessageSearchResult[] }>({
 					type: 'object',
 					properties: {
-						messages: { type: 'array', items: { $ref: '#/components/schemas/IMessage' } },
+						messages: { type: 'array', items: { $ref: '#/components/schemas/IMessageSearchResult' } },
 						success: { type: 'boolean', enum: [true] },
 					},
 					required: ['messages', 'success'],
@@ -1987,6 +1987,7 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 ### Change Log
 | Version | Description                         |
 | ------- | ----------------------------------- |
+| 9.3.0   | Normalizes the legacy \`message.text\` alias to \`message.msg\` and omits request-only \`text\` and \`parseUrls\` fields from the returned message. |
 | 9.0.0   | Rejected \`message\` fields that are not part of the request body, such as fields that only the server sets, and \`blocks\` with an invalid structure. Stripped \`md\` and \`descriptionMd\` from \`attachments\` before saving the message. |
 | 6.8.0   | Added custom fields to messages.    |
 | 6.4.0   | Added the \`previewUrls\` parameter.  |
@@ -2257,6 +2258,11 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 		},
 		async function action() {
 			const { supported: messageFields, unsupportedNames } = splitSendMessageFields(this.bodyParams.message);
+
+			if (!messageFields.msg && typeof messageFields.text === 'string') {
+				messageFields.msg = messageFields.text;
+			}
+			delete messageFields.text;
 
 			if (unsupportedNames.length) {
 				const names = unsupportedNames
