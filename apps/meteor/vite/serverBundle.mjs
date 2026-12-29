@@ -67,7 +67,8 @@ const supportedVersionsModule = async () => {
 	return `export const supportedVersions = ${JSON.stringify(supportedVersions)};`;
 };
 
-// Packages the server finds on disk at runtime: native addons, files read or spawned by path, and modules loaded by name.
+// Packages the server finds on disk at runtime: native addons, files read or spawned by path, and modules loaded by name;
+// and CommonJS packages that only work in sloppy mode, which the bundle's ES modules would run in strict mode.
 const external = [
 	/^@napi-rs\//,
 	'@kaciras/deasync',
@@ -79,6 +80,7 @@ const external = [
 	'@rocket.chat/apps',
 	'@rocket.chat/pdf-worker',
 	'jsdom',
+	'ldapjs',
 	'moleculer',
 	'pino',
 	'swagger-ui-express',
