@@ -1,7 +1,7 @@
 import type { ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { POSTLivechatBusinessHoursSaveParams } from '@rocket.chat/rest-typings';
-import moment from 'moment';
+import { format, setDay } from 'date-fns';
 
 import { api, credentials, request } from '../api-data';
 import { updateEESetting, updateSetting } from '../permissions.helper';
@@ -197,7 +197,7 @@ export const getWorkHours = (open = true): ISaveBhApiWorkHour['workHours'] => {
 
 	for (let i = 0; i < 7; i++) {
 		workHours.push({
-			day: moment().day(i).format('dddd'),
+			day: format(setDay(new Date(), i), 'EEEE'),
 			start: '00:00',
 			finish: '23:59',
 

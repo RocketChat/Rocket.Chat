@@ -4,7 +4,7 @@ import { faker } from '@faker-js/faker';
 import type { Credentials } from '@rocket.chat/api-client';
 import type { ILivechatDepartment, ILivechatVisitor, IOmnichannelRoom, IUser } from '@rocket.chat/core-typings';
 import { assert, expect } from 'chai';
-import moment from 'moment';
+import { format, subDays } from 'date-fns';
 import type { Response } from 'supertest';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
@@ -26,6 +26,13 @@ import { sleep } from '../../data/livechat/utils';
 import { removePermissionFromAllRoles, restorePermissionToRoles, updateEESetting, updateSetting } from '../../data/permissions.helper';
 import { deleteUser } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
+
+const secondsBetween = (from: Date | string, to: Date | string): number => (new Date(to).getTime() - new Date(from).getTime()) / 1000;
+
+const durationToSeconds = (duration: string): number => {
+	const [hours, minutes, seconds] = duration.split(':').map(Number);
+	return hours * 3600 + minutes * 60 + seconds;
+};
 
 describe('LIVECHAT - dashboards', () => {
 	// This test is expected to take more time since we're simulating real time conversations to verify analytics
@@ -125,7 +132,7 @@ describe('LIVECHAT - dashboards', () => {
 			await closeOmnichannelRoom(chatInfo[5].room._id);
 
 			roomList = await Promise.all(roomList.map(({ _id }) => getLivechatRoomInfo(_id)));
-			closedChatDurations = roomList.flatMap(({ ts, closedAt }) => (closedAt ? [moment(closedAt).diff(ts) / 1000] : []));
+			closedChatDurations = roomList.flatMap(({ ts, closedAt }) => (closedAt ? [secondsBetween(ts, closedAt)] : []));
 			expect(closedChatDurations).to.have.lengthOf(2);
 		},
 		{ timeout: 60000 },
@@ -187,8 +194,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/conversation-totalizers'))
@@ -259,8 +266,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/productivity-totalizers'))
@@ -320,8 +327,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/chats-totalizers'))
@@ -349,7 +356,7 @@ describe('LIVECHAT - dashboards', () => {
 			const resultAverageChatDuration = result.body.totalizers.find((item: any) => item.title === 'Avg_of_chat_duration_time');
 			expect(resultAverageChatDuration).to.not.be.undefined;
 
-			const resultAverageChatDurationValue = moment.duration(resultAverageChatDuration.value).asSeconds();
+			const resultAverageChatDurationValue = durationToSeconds(resultAverageChatDuration.value);
 			expect(resultAverageChatDurationValue).to.equal(Math.ceil(average(closedChatDurations)));
 		});
 	});
@@ -388,8 +395,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/agents-productivity-totalizers'))
@@ -405,9 +412,9 @@ describe('LIVECHAT - dashboards', () => {
 			const avgServiceTime = result.body.totalizers.find((item: any) => item.title === 'Avg_of_service_time');
 
 			expect(avgServiceTime).to.not.be.undefined;
-			const avgServiceTimeValue = moment.duration(avgServiceTime.value).asSeconds();
+			const avgServiceTimeValue = durationToSeconds(avgServiceTime.value);
 			const serviceTimes = roomList.flatMap(({ servedBy, responseBy }) =>
-				servedBy && responseBy ? [moment(responseBy.lastMessageTs).diff(servedBy.ts) / 1000] : [],
+				servedBy && responseBy ? [secondsBetween(servedBy.ts, responseBy.lastMessageTs)] : [],
 			);
 			expect(serviceTimes).to.have.lengthOf(2);
 			expect(avgServiceTimeValue).to.equal(Math.ceil(average(serviceTimes)));
@@ -446,8 +453,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/charts/chats'))
@@ -500,8 +507,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/charts/chats-per-agent'))
@@ -554,8 +561,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			await Promise.all(agents.map((agent) => makeAgentAvailable(agent.credentials)));
 
@@ -611,8 +618,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/charts/chats-per-department'))
@@ -653,11 +660,11 @@ describe('LIVECHAT - dashboards', () => {
 
 				// The server records a reply after accepting it and before the next message or room update.
 				const next = messages[i + 1]?.ts ?? _updatedAt;
-				earliest.push(moment(message.ts).diff(waitingSince) / 1000);
-				latest.push(moment(next).diff(waitingSince) / 1000);
+				earliest.push(secondsBetween(waitingSince, message.ts));
+				latest.push(secondsBetween(waitingSince, next));
 				if (earliest.length === 1) {
 					expect(metrics.response.ft).to.be.within(earliest[0], latest[0]);
-					expect(metrics.reaction.ft).to.be.within(moment(message.ts).diff(servedBy.ts) / 1000, moment(next).diff(servedBy.ts) / 1000);
+					expect(metrics.reaction.ft).to.be.within(secondsBetween(servedBy.ts, message.ts), secondsBetween(servedBy.ts, next));
 				}
 				waitingSince = undefined;
 			}
@@ -707,8 +714,8 @@ describe('LIVECHAT - dashboards', () => {
 				});
 		});
 		(IS_EE ? it : it.skip)('should return data with correct values', { timeout: 60000 }, async () => {
-			const start = moment().subtract(1, 'days').toISOString();
-			const end = moment().toISOString();
+			const start = subDays(new Date(), 1).toISOString();
+			const end = new Date().toISOString();
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/charts/timings'))
@@ -741,8 +748,8 @@ describe('LIVECHAT - dashboards', () => {
 
 	describe('livechat/analytics/dashboards/charts-data', () => {
 		it('should return the correct data structure for the charts', { timeout: 60000 }, async () => {
-			const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+			const today = format(new Date(), 'yyyy-MM-dd');
 
 			const result = await request
 				.get(api('livechat/analytics/dashboards/charts-data'))
@@ -807,8 +814,8 @@ describe('LIVECHAT - dashboards', () => {
 			expect(result.body.data).to.be.an('array');
 		});
 		(IS_EE ? it : it.skip)('should return agent overview data with correct values', { timeout: 60000 }, async () => {
-			const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+			const today = format(new Date(), 'yyyy-MM-dd');
 
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
@@ -836,7 +843,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for total conversations',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -858,7 +865,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for average chat durations',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -880,7 +887,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for total messages',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -902,7 +909,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for average first response times',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -924,7 +931,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for best first response times',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -946,7 +953,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for average response times',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -968,7 +975,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only return results in the provided date interval when searching for average reaction times',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
@@ -1030,7 +1037,7 @@ describe('LIVECHAT - dashboards', () => {
 			roomsToClose.push(room);
 			visitorsToDelete.push(visitor);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
@@ -1055,7 +1062,7 @@ describe('LIVECHAT - dashboards', () => {
 			await sleep(firstDelayInSeconds * 1000);
 			await sendAgentMessage(roomId, 'first response from agent', agent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Avg_first_response_time' })
@@ -1074,7 +1081,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(agentData).to.not.be.undefined;
 			expect(agentData).to.have.property('name', agent.user.username);
 			expect(agentData).to.have.property('value');
-			originalFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+			originalFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 			expect(originalFirstResponseTimeInSeconds).to.be.greaterThanOrEqual(firstDelayInSeconds);
 		});
 
@@ -1089,7 +1096,7 @@ describe('LIVECHAT - dashboards', () => {
 
 			await sendAgentMessage(roomId, 'first response from agent', botAgent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Avg_first_response_time' })
@@ -1132,7 +1139,7 @@ describe('LIVECHAT - dashboards', () => {
 
 			await sendAgentMessage(roomId, 'first response from forwarded agent', agent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Avg_first_response_time' })
@@ -1152,7 +1159,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(agentData).to.not.be.undefined;
 			expect(agentData).to.have.property('name', agent.user.username);
 			expect(agentData).to.have.property('value');
-			const averageFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+			const averageFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 			expect(originalFirstResponseTimeInSeconds).to.be.equal(averageFirstResponseTimeInSeconds);
 
 			// A room's first response time should be attached to the agent who first responded to it even if it has been forwarded
@@ -1162,7 +1169,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(forwardAgentData).to.not.be.undefined;
 			expect(forwardAgentData).to.have.property('name', forwardAgent.user.username);
 			expect(forwardAgentData).to.have.property('value');
-			const forwardAgentAverageFirstResponseTimeInSeconds = moment.duration(forwardAgentData.value).asSeconds();
+			const forwardAgentAverageFirstResponseTimeInSeconds = durationToSeconds(forwardAgentData.value);
 			expect(originalFirstResponseTimeInSeconds).to.be.greaterThan(forwardAgentAverageFirstResponseTimeInSeconds);
 		});
 
@@ -1175,7 +1182,7 @@ describe('LIVECHAT - dashboards', () => {
 			await sleep(secondDelayInSeconds * 1000);
 			await sendAgentMessage(roomId, 'first response from agent', agent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Avg_first_response_time' })
@@ -1194,7 +1201,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(agentData).to.not.be.undefined;
 			expect(agentData).to.have.property('name', agent.user.username);
 			expect(agentData).to.have.property('value');
-			const averageFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+			const averageFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 			expect(averageFirstResponseTimeInSeconds).to.be.greaterThan(originalFirstResponseTimeInSeconds);
 			expect(averageFirstResponseTimeInSeconds).to.be.greaterThanOrEqual((firstDelayInSeconds + secondDelayInSeconds) / 2);
 			expect(averageFirstResponseTimeInSeconds).to.be.lessThan(secondDelayInSeconds);
@@ -1232,7 +1239,7 @@ describe('LIVECHAT - dashboards', () => {
 			roomsToClose.push(room);
 			visitorsToDelete.push(visitor);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
@@ -1259,7 +1266,7 @@ describe('LIVECHAT - dashboards', () => {
 
 			await sendAgentMessage(roomId, 'first response from agent', agent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Best_first_response_time' })
@@ -1278,7 +1285,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(agentData).to.not.be.undefined;
 			expect(agentData).to.have.property('name', agent.user.username);
 			expect(agentData).to.have.property('value');
-			originalBestFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+			originalBestFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 			expect(originalBestFirstResponseTimeInSeconds).to.be.greaterThanOrEqual(delayInSeconds);
 		});
 
@@ -1296,7 +1303,7 @@ describe('LIVECHAT - dashboards', () => {
 
 				await sendAgentMessage(roomId, 'first response from agent', agent.credentials);
 
-				const today = moment().startOf('day').format('YYYY-MM-DD');
+				const today = format(new Date(), 'yyyy-MM-dd');
 				const result = await request
 					.get(api('livechat/analytics/agent-overview'))
 					.query({ from: today, to: today, name: 'Best_first_response_time' })
@@ -1315,7 +1322,7 @@ describe('LIVECHAT - dashboards', () => {
 				expect(agentData).to.not.be.undefined;
 				expect(agentData).to.have.property('name', agent.user.username);
 				expect(agentData).to.have.property('value');
-				const bestFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+				const bestFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 				expect(bestFirstResponseTimeInSeconds).to.be.equal(originalBestFirstResponseTimeInSeconds);
 			},
 		);
@@ -1344,7 +1351,7 @@ describe('LIVECHAT - dashboards', () => {
 
 			await sendAgentMessage(roomId, 'first response from forwarded agent', agent.credentials);
 
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const today = format(new Date(), 'yyyy-MM-dd');
 			const result = await request
 				.get(api('livechat/analytics/agent-overview'))
 				.query({ from: today, to: today, name: 'Best_first_response_time' })
@@ -1364,7 +1371,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(agentData).to.not.be.undefined;
 			expect(agentData).to.have.property('name', agent.user.username);
 			expect(agentData).to.have.property('value');
-			const bestFirstResponseTimeInSeconds = moment.duration(agentData.value).asSeconds();
+			const bestFirstResponseTimeInSeconds = durationToSeconds(agentData.value);
 			expect(bestFirstResponseTimeInSeconds).to.be.equal(originalBestFirstResponseTimeInSeconds);
 
 			// A room's first response time should be attached to the agent who first responded to it even if it has been forwarded
@@ -1374,7 +1381,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(forwardAgentData).to.not.be.undefined;
 			expect(forwardAgentData).to.have.property('name', forwardAgent.user.username);
 			expect(forwardAgentData).to.have.property('value');
-			const forwardAgentBestFirstResponseTimeInSeconds = moment.duration(forwardAgentData.value).asSeconds();
+			const forwardAgentBestFirstResponseTimeInSeconds = durationToSeconds(forwardAgentData.value);
 			expect(forwardAgentBestFirstResponseTimeInSeconds).to.be.lessThan(originalBestFirstResponseTimeInSeconds);
 		});
 	});
@@ -1424,8 +1431,8 @@ describe('LIVECHAT - dashboards', () => {
 			expect(result.body[0]).to.have.property('value', 0);
 		});
 		(IS_EE ? it : it.skip)('should return analytics overview data with correct values', { timeout: 60000 }, async () => {
-			const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
-			const today = moment().startOf('day').format('YYYY-MM-DD');
+			const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+			const today = format(new Date(), 'yyyy-MM-dd');
 
 			const result = await request
 				.get(api('livechat/analytics/overview'))
@@ -1441,7 +1448,7 @@ describe('LIVECHAT - dashboards', () => {
 				{ title: 'Open_conversations', value: 4 },
 				{ title: 'On_Hold_conversations', value: 1 },
 				// { title: 'Total_messages', value: 6 },
-				// { title: 'Busiest_day', value: moment().format('dddd') },
+				// { title: 'Busiest_day', value: format(new Date(), 'EEEE') },
 				{ title: 'Conversations_per_day', value: '3.50' },
 				// { title: 'Busiest_time', value: '' },
 			];
@@ -1463,7 +1470,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only consider conversations in the provided time range when returning analytics conversations overview data',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/overview'))
@@ -1492,7 +1499,7 @@ describe('LIVECHAT - dashboards', () => {
 			'should only consider conversations in the provided time range when returning analytics productivity overview data',
 			{ timeout: 60000 },
 			async () => {
-				const yesterday = moment().subtract(1, 'days').format('YYYY-MM-DD');
+				const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
 				const result = await request
 					.get(api('livechat/analytics/overview'))
