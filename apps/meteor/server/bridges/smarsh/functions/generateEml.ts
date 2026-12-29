@@ -1,7 +1,6 @@
-import { TZDate, tzName } from '@date-fns/tz';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, SmarshHistory, Users, Rooms } from '@rocket.chat/models';
-import { differenceInMinutes, format } from 'date-fns';
+import moment from 'moment-timezone';
 
 import { i18n } from '../../../lib/i18n';
 import { getWorkspaceURL } from '../../../lib/utils/getURL';
@@ -52,7 +51,7 @@ export const generateEml = async (): Promise<void> => {
 				users: [],
 				msgs: 0,
 				files: [],
-				time: differenceInMinutes(date, smarshHistory ? smarshHistory.lastRan : (room.ts ?? date)),
+				time: smarshHistory ? moment(date).diff(moment(smarshHistory.lastRan), 'minutes') : moment(date).diff(moment(room.ts), 'minutes'),
 				room: room.name ? `#${room.name}` : `Direct Message Between: ${room?.usernames?.join(' & ')}`,
 			};
 
@@ -63,7 +62,8 @@ export const generateEml = async (): Promise<void> => {
 
 				// The timestamp
 				rows.push(open20td);
-				rows.push(`${format(new TZDate(message.ts, timeZone), 'yyyy-MM-dd HH-mm-ss')} ${tzName(timeZone, message.ts, 'short')}`);
+				// TODO(10.0.0): drop moment here; Intl shows offsets (GMT+9) where moment shows abbreviations (JST), which changes the archive format
+				rows.push(moment(message.ts).tz(timeZone).format('YYYY-MM-DD HH-mm-ss z'));
 				rows.push(closetd);
 
 				// The sender
