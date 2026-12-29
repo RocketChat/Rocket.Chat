@@ -14,6 +14,7 @@ import { useRoom, useRoomSubscription } from './contexts/RoomContext';
 import RoomE2EESetup from './E2EESetup/RoomE2EESetup';
 import Header from './Header';
 import { useAppsContextualBar } from './hooks/useAppsContextualBar';
+import { useE2EERoomKeyUpgrade } from './hooks/useE2EERoomKeyUpgrade';
 import { useShouldDisplayE2EESetup } from './hooks/useShouldDisplayE2EESetup';
 import RoomLayout from './layout/RoomLayout';
 import MessageHighlightProvider from './MessageList/providers/MessageHighlightProvider';
@@ -36,6 +37,7 @@ const Room = () => {
 		room.t === 'd' ? t('Conversation_with__roomName__', { roomName: room.name }) : t('Channel__roomName__', { roomName: room.name });
 
 	useMediaCallOpenRoomTracker(room._id);
+	useE2EERoomKeyUpgrade(room._id);
 
 	if (subscription && isInviteSubscription(subscription)) {
 		return (

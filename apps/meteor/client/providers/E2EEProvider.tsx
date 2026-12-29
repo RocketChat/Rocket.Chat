@@ -25,6 +25,7 @@ const toRoom = (e2eRoom: E2ERoom): E2EERoom => {
 			const { e2eKey, e2eKeyId } = (await e2eRoom.resetRoomKey()) ?? {};
 			return e2eKey && e2eKeyId ? { e2eKey, e2eKeyId } : undefined;
 		},
+		upgradeKey: () => e2eRoom.upgradeGroupKey(),
 		decryptContent: (content) => e2eRoom.decrypt(content),
 	};
 	rooms.set(e2eRoom, room);

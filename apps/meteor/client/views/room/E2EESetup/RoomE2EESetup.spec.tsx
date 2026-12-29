@@ -59,6 +59,13 @@ it('asks for the password that opens the keys', async () => {
 	expect(screen.queryByText('room body')).not.toBeInTheDocument();
 });
 
+it('asks for the password when the unlocked user misses the key that opens the room key', async () => {
+	await renderSetup('READY', 'WAITING_USER_KEY');
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Enter E2EE password' }));
+	expect(resolve.mock.calls).toEqual([['enter-password']]);
+});
+
 it('asks to come back later while the key of the room has not arrived', async () => {
 	await renderSetup('READY', 'WAITING_KEYS');
 
