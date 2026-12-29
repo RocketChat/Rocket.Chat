@@ -1,7 +1,8 @@
 import { useContext } from 'react';
 
 import { toBoolean } from '../../helpers/mapAccessibilityAttributes';
-import { Image, Pressable, styled } from '../../primitives';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import { Image, Pressable, styled, View } from '../../primitives';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
 
@@ -76,6 +77,12 @@ const AvatarImageFrame = styled(Image, {
 	},
 });
 
+/** Fills the avatar, so that the image keeps its size inside what takes the press. */
+const AvatarPressFrame = styled(View, {
+	width: '100%',
+	height: '100%',
+});
+
 const shapeOf = (size: NonNullable<AvatarContract['size']>) => {
 	if (size === 'x16' || size === 'x18') {
 		return 'small';
@@ -88,21 +95,29 @@ const AvatarImage = (props: AvatarImageProps) => {
 	const { size = 'x36', rounded = false, objectFit, url, alt } = props;
 	const stacked = useContext(AvatarStackContext);
 
+	const image = (
+		<AvatarImageFrame
+			shape={rounded ? 'rounded' : shapeOf(size)}
+			objectFit={objectFit}
+			ring={stacked}
+			interactive={Boolean(props.onPress)}
+			src={url}
+			alt={alt || ''}
+			aria-label={props['aria-label']}
+			aria-hidden={toBoolean(props['aria-hidden'])}
+			role={props.role}
+			testID={props.testID}
+			ref={props.ref}
+		/>
+	);
+
+	if (!Object.keys(mapPressHandlers(props)).length) {
+		return image;
+	}
+
 	return (
-		<Pressable press={props}>
-			<AvatarImageFrame
-				shape={rounded ? 'rounded' : shapeOf(size)}
-				objectFit={objectFit}
-				ring={stacked}
-				interactive={Boolean(props.onPress)}
-				src={url}
-				alt={alt || ''}
-				aria-label={props['aria-label']}
-				aria-hidden={toBoolean(props['aria-hidden'])}
-				role={props.role}
-				testID={props.testID}
-				ref={props.ref}
-			/>
+		<Pressable press={props} frame>
+			<AvatarPressFrame>{image}</AvatarPressFrame>
 		</Pressable>
 	);
 };
