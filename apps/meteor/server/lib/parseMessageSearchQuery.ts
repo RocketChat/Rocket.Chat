@@ -222,8 +222,8 @@ class MessageSearchQueryParser {
 	 * Sort by timestamp.
 	 */
 	consumeOrder(text: string) {
-		return text.replace(/(?:order|sort):(ascending|ascend|asc|descending|descend|desc)/g, (_: string, direction: string) => {
-			if (direction.startsWith('asc')) {
+		return text.replace(/(?<!\S)(?:order|sort):(ascending|ascend|asc|descending|descend|desc)(?!\S)/gi, (_: string, direction: string) => {
+			if (direction.toLowerCase().startsWith('asc')) {
 				this.options.sort = {
 					...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
 					ts: 1,

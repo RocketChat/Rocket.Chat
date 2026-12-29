@@ -23,6 +23,25 @@ describe('parseMessageSearchQuery', () => {
 		}
 	}
 
+	for (const filter of ['ORDER:ASCENDING', 'SORT:DESCENDING', 'OrDeR:AsCeNd']) {
+		it(`should apply case-insensitive ${filter} without adding search terms`, () => {
+			const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);
+			expect(query).to.deep.equal({ 'u.username': { $regex: params.user.username, $options: 'i' } });
+			expect(options.sort).to.deep.equal({ ts: filter.toLowerCase().includes(':asc') ? 1 : -1 });
+		});
+	}
+
+	for (const filter of ['order:ascendingfoo', 'sort:descendingfoo', 'disorder:asc', 'resort:desc']) {
+		it(`should leave ${filter} as search text`, () => {
+			const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);
+			expect(query).to.deep.equal({
+				'u.username': { $regex: params.user.username, $options: 'i' },
+				'$text': { $search: filter },
+			});
+			expect(options.sort).to.deep.equal({ ts: -1 });
+		});
+	}
+
 	[
 		{
 			text: 'from:rodrigo mention:gabriel chat',
