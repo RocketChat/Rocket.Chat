@@ -3,6 +3,7 @@ import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
+import type { ChatServices } from './ChatServices';
 import type { ReadStateManager } from './readStateManager';
 import type { Upload, EncryptedFile } from './Upload';
 
@@ -119,6 +120,7 @@ export type MessageDelivery = {
 
 export type ChatAPI = {
 	readonly uid: string | undefined;
+	readonly services: ChatServices;
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;

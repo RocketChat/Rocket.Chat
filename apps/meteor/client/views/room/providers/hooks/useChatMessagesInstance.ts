@@ -8,6 +8,7 @@ import { ChatMessages } from '../../../../lib/ChatMessages';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { useRoomSubscription } from '../../contexts/RoomContext';
 import { useE2EERoomState } from '../../hooks/useE2EERoomState';
+import { useChatServices } from './useChatServices';
 import { useInstance } from './useInstance';
 
 export function useChatMessagesInstance({
@@ -22,10 +23,11 @@ export function useChatMessagesInstance({
 	const uid = useUserId();
 	const subscription = useRoomSubscription();
 	const actionManager = useUiKitActionManager();
+	const services = useChatServices();
 	const e2eRoomState = useE2EERoomState(rid);
 
 	const chatMessages = useInstance(() => {
-		const instance = new ChatMessages({ rid, tmid, uid, actionManager });
+		const instance = new ChatMessages({ rid, tmid, uid, actionManager, services });
 
 		return [instance, () => instance.release()];
 	}, [rid, tmid, uid, encrypted, e2eRoomState]);

@@ -5,8 +5,9 @@ import type { IActionManager } from '@rocket.chat/ui-contexts';
 
 import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
 import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery } from './chats/ChatAPI';
+import type { ChatServices } from './chats/ChatServices';
 import { createDataAPI } from './chats/data';
-import { messageDelivery } from './chats/delivery';
+import { createMessageDelivery } from './chats/delivery';
 import { processMessageEditing } from './chats/flows/processMessageEditing';
 import { processMessageUploads } from './chats/flows/processMessageUploads';
 import { processSetReaction } from './chats/flows/processSetReaction';
@@ -22,6 +23,8 @@ import { UserAction } from './UserAction';
 
 export class ChatMessages implements ChatAPI {
 	public uid: string | undefined;
+
+	public services: ChatServices;
 
 	public tmid?: IMessage['_id'];
 
@@ -39,7 +42,7 @@ export class ChatMessages implements ChatAPI {
 
 	public data: DataAPI;
 
-	public delivery: MessageDelivery = messageDelivery;
+	public delivery: MessageDelivery;
 
 	public currentEditingMessage: CurrentEditingMessage;
 
@@ -145,11 +148,19 @@ export class ChatMessages implements ChatAPI {
 
 	public flows: DeepWritable<ChatAPI['flows']>;
 
-	public constructor(params: { rid: IRoom['_id']; tmid?: IMessage['_id']; uid: IUser['_id'] | undefined; actionManager: IActionManager }) {
+	public constructor(params: {
+		rid: IRoom['_id'];
+		tmid?: IMessage['_id'];
+		uid: IUser['_id'] | undefined;
+		actionManager: IActionManager;
+		services: ChatServices;
+	}) {
 		const { rid, tmid } = params;
 		this.tmid = tmid;
 		this.uid = params.uid;
-		this.data = createDataAPI({ rid, tmid });
+		this.services = params.services;
+		this.data = createDataAPI({ rid, tmid, uid: params.uid, services: params.services });
+		this.delivery = createMessageDelivery(params.services);
 		this.ActionManager = params.actionManager;
 		this.currentEditingMessage = new CurrentEditingMessage(this);
 

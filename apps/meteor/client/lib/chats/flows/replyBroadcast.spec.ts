@@ -1,5 +1,4 @@
 import { createFakeMessage } from '../../../../tests/mocks/data';
-import { router } from '../../../providers/RouterProvider';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
 import type { ChatAPI } from '../ChatAPI';
 import { replyBroadcast } from './replyBroadcast';
@@ -10,14 +9,9 @@ jest.mock('../../rooms/roomCoordinator', () => ({
 	},
 }));
 
-jest.mock('../../../providers/RouterProvider', () => ({
-	router: {
-		getSearchParameters: jest.fn(),
-	},
-}));
-
 const mockedOpenRouteLink = jest.mocked(roomCoordinator.openRouteLink);
-const mockedGetSearchParameters = jest.mocked(router.getSearchParameters);
+const getSearchParameters = jest.fn();
+const chat = { services: { router: { getSearchParameters } } } as unknown as ChatAPI;
 
 const messageAuthor = {
 	_id: 'author-user-id',
@@ -36,14 +30,14 @@ afterEach(() => {
 
 describe('replyBroadcast', () => {
 	it('should not carry over the msg search parameter when opening a direct message', async () => {
-		mockedGetSearchParameters.mockReturnValue({
+		getSearchParameters.mockReturnValue({
 			msg: 'stale-message-id',
 			layout: 'embedded',
 		});
 
-		await replyBroadcast({} as ChatAPI, message);
+		await replyBroadcast(chat, message);
 
-		expect(mockedGetSearchParameters).toHaveBeenCalled();
+		expect(getSearchParameters).toHaveBeenCalled();
 		expect(mockedOpenRouteLink).toHaveBeenCalledWith(
 			'd',
 			{ name: messageAuthor.username },

@@ -1,12 +1,11 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { t } from '../../../lib/i18n';
 import { e2eeEngines } from '../e2ee';
 import { onClientBeforeSendMessage } from '../onClientBeforeSendMessage';
-import { sdk } from '../SDKClient';
 import type { MessageDelivery } from './ChatAPI';
+import type { ChatServices } from './ChatServices';
 
-export const messageDelivery: MessageDelivery = {
+export const createMessageDelivery = ({ callEndpoint, t }: Pick<ChatServices, 'callEndpoint' | 't'>): MessageDelivery => ({
 	assertCanSend(rid) {
 		if (!e2eeEngines.canSend(rid)) {
 			throw new Error(t('E2E_unsupported_room_encryption'));
@@ -21,11 +20,21 @@ export const messageDelivery: MessageDelivery = {
 		return prepared;
 	},
 	async send(message, previewUrls) {
-		const { message: sent } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+		const { message: sent } = await callEndpoint({
+			method: 'POST',
+			pathPattern: '/v1/chat.sendMessage',
+			keys: undefined,
+			params: { message, previewUrls },
+		});
 		return sent;
 	},
 	getFileEncryption: (rid) => e2eeEngines.getInstanceToSend(rid),
 	async confirmFile(rid, fileId, message) {
-		await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileId}`, message);
+		await callEndpoint<'POST', '/v1/rooms.mediaConfirm/:rid/:fileId'>({
+			method: 'POST',
+			pathPattern: '/v1/rooms.mediaConfirm/:rid/:fileId',
+			keys: { rid, fileId },
+			params: message,
+		});
 	},
-};
+});

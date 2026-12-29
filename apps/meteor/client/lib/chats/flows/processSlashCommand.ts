@@ -2,10 +2,6 @@ import type { IMessage, SlashCommand } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import { t } from '../../../../lib/i18n';
-import { hasAtLeastOnePermission } from '../../authorization';
-import { sdk } from '../../SDKClient';
-import { settings } from '../../settings';
 import { slashCommands } from '../../slashCommand';
 import type { ChatAPI } from '../ChatAPI';
 
@@ -44,6 +40,7 @@ const warnUnrecognizedSlashCommand = async (chat: ChatAPI, message: string): Pro
 };
 
 export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Promise<boolean> => {
+	const { callEndpoint, getSetting, hasAtLeastOnePermission, t } = chat.services;
 	const match = parse(message.msg);
 
 	if (!match) {
@@ -53,7 +50,7 @@ export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Pro
 	const { command, params } = match;
 
 	if (typeof command === 'string') {
-		if (!settings.peek('Message_AllowUnrecognizedSlashCommand')) {
+		if (!getSetting('Message_AllowUnrecognizedSlashCommand', false)) {
 			chat.composer?.clear();
 			await warnUnrecognizedSlashCommand(chat, t('No_such_command', { command: escapeHTML(command) }));
 			return true;
@@ -64,7 +61,7 @@ export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Pro
 
 	const { permission, clientOnly, callback: handleOnClient, result: handleResult, appId, command: commandName } = command;
 
-	if (permission && !hasAtLeastOnePermission(permission, message.rid)) {
+	if (permission && !hasAtLeastOnePermission(Array.isArray(permission) ? permission : [permission], message.rid)) {
 		chat.composer?.clear();
 		await warnUnrecognizedSlashCommand(chat, t('You_do_not_have_permission_to_execute_this_command', { command: escapeHTML(commandName) }));
 		return true;
@@ -76,8 +73,11 @@ export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Pro
 		return true;
 	}
 
-	void sdk.rest.post('/v1/statistics.telemetry', {
-		params: [{ eventName: 'slashCommandsStats', timestamp: Date.now(), command: commandName }],
+	void callEndpoint({
+		method: 'POST',
+		pathPattern: '/v1/statistics.telemetry',
+		keys: undefined,
+		params: { params: [{ eventName: 'slashCommandsStats', timestamp: Date.now(), command: commandName }] },
 	});
 
 	const triggerId = chat.ActionManager.generateTriggerId(appId);
@@ -95,12 +95,17 @@ export const processSlashCommand = async (chat: ChatAPI, message: IMessage): Pro
 		}
 
 		chat.composer?.clear();
-		const { result } = await sdk.rest.post('/v1/commands.run', {
-			command: commandName,
-			params,
-			roomId: message.rid,
-			...(message.tmid && { tmid: message.tmid }),
-			...(triggerId && { triggerId }),
+		const { result } = await callEndpoint({
+			method: 'POST',
+			pathPattern: '/v1/commands.run',
+			keys: undefined,
+			params: {
+				command: commandName,
+				params,
+				roomId: message.rid,
+				...(message.tmid && { tmid: message.tmid }),
+				...(triggerId && { triggerId }),
+			},
 		});
 
 		handleResult?.(undefined, result, data);

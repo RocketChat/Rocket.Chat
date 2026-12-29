@@ -1,7 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 
-import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI } from '../ChatAPI';
 
 export const processMessageEditing = async (
@@ -28,7 +27,7 @@ export const processMessageEditing = async (
 		chat.composer?.clear();
 		await chat.data.updateMessage({ ...message, _id: mid }, previewUrls);
 	} catch (error) {
-		dispatchToastMessage({ type: 'error', message: error });
+		chat.services.dispatchToastMessage({ type: 'error', message: error });
 	}
 
 	chat.currentEditingMessage.stop();

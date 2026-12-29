@@ -1,21 +1,35 @@
-import { isEncryptedMessageContent, type IEditedMessage, type IMessage, type IRoom, type ISubscription } from '@rocket.chat/core-typings';
+import {
+	isEncryptedMessageContent,
+	type IEditedMessage,
+	type IMessage,
+	type IRoom,
+	type ISubscription,
+	type IUser,
+} from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Random } from '@rocket.chat/random';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
 import { Messages, Rooms, Subscriptions } from '../../stores';
-import { hasAtLeastOnePermission, hasPermission } from '../authorization';
 import { queryClient } from '../queryClient';
 import { roomsQueryKeys } from '../queryKeys';
-import { sdk } from '../SDKClient';
-import { settings } from '../settings';
-import { getUserId } from '../user';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { prependReplies } from '../utils/prependReplies';
 import { upsertThreadMessageInCache, type ThreadMessagesInfiniteData } from '../utils/threadMessageUtils';
 import type { DataAPI } from './ChatAPI';
+import type { ChatServices } from './ChatServices';
 
-export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage['_id'] | undefined }): DataAPI => {
+export const createDataAPI = ({
+	rid,
+	tmid,
+	uid,
+	services: { callEndpoint, getSetting, hasPermission, hasAtLeastOnePermission },
+}: {
+	rid: IRoom['_id'];
+	tmid: IMessage['_id'] | undefined;
+	uid: IUser['_id'] | undefined;
+	services: Pick<ChatServices, 'callEndpoint' | 'getSetting' | 'hasPermission' | 'hasAtLeastOnePermission'>;
+}): DataAPI => {
 	const composeMessage = async (
 		text: string,
 		{ sendToChannel, quotedMessages, originalMessage }: { sendToChannel?: boolean; quotedMessages: IMessage[]; originalMessage?: IMessage },
@@ -38,7 +52,9 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 
 	const findMessageByID = async (mid: IMessage['_id']): Promise<IMessage | null> =>
 		Messages.state.find((record) => record._id === mid && record._hidden !== true) ??
-		sdk.rest.get('/v1/chat.getMessage', { msgId: mid }).then((response) => mapMessageFromApi(response.message));
+		callEndpoint({ method: 'GET', pathPattern: '/v1/chat.getMessage', keys: undefined, params: { msgId: mid } }).then((response) =>
+			mapMessageFromApi(response.message),
+		);
 
 	const getMessageByID = async (mid: IMessage['_id']): Promise<IMessage> => {
 		const message = await findMessageByID(mid);
@@ -88,15 +104,15 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			return false;
 		}
 
-		const canEditMessage = hasAtLeastOnePermission('edit-message', message.rid);
-		const editAllowed = settings.peek('Message_AllowEditing') ?? false;
-		const editOwn = message?.u && message.u._id === getUserId();
+		const canEditMessage = hasAtLeastOnePermission(['edit-message'], message.rid);
+		const editAllowed = getSetting('Message_AllowEditing', false);
+		const editOwn = message?.u && message.u._id === uid;
 
 		if (!canEditMessage && (!editAllowed || !editOwn)) {
 			return false;
 		}
 
-		const blockEditInMinutes = settings.peek('Message_AllowEditing_BlockEditInMinutes');
+		const blockEditInMinutes = getSetting('Message_AllowEditing_BlockEditInMinutes', 0);
 		const bypassBlockTimeLimit = hasPermission('bypass-time-limit-edit-and-delete', message.rid);
 
 		const elapsedMinutes = differenceInMinutes(new Date(), message.ts);
@@ -108,8 +124,6 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 	};
 
 	const findPreviousOwnMessage = async (message?: IMessage): Promise<IMessage | undefined> => {
-		const uid = getUserId();
-
 		if (!uid) {
 			return undefined;
 		}
@@ -141,8 +155,6 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 	};
 
 	const findNextOwnMessage = async (message: IMessage): Promise<IMessage | undefined> => {
-		const uid = getUserId();
-
 		if (!uid) {
 			return undefined;
 		}
@@ -198,12 +210,10 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 					text: message.msg,
 				};
 
-		await sdk.rest.post('/v1/chat.update', params);
+		await callEndpoint({ method: 'POST', pathPattern: '/v1/chat.update', keys: undefined, params });
 	};
 
 	const canDeleteMessage = async (message: IMessage): Promise<boolean> => {
-		const uid = getUserId();
-
 		if (!uid) {
 			return false;
 		}
@@ -217,20 +227,20 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			return true;
 		}
 
-		const deletionEnabled = settings.peek('Message_AllowDeleting');
+		const deletionEnabled = getSetting('Message_AllowDeleting', false);
 		if (!deletionEnabled) {
 			return false;
 		}
 
 		const deleteAnyAllowed = hasPermission('delete-message', rid);
 		const deleteOwnAllowed = hasPermission('delete-own-message');
-		const deleteAllowed = deleteAnyAllowed || (deleteOwnAllowed && message?.u && message.u._id === getUserId());
+		const deleteAllowed = deleteAnyAllowed || (deleteOwnAllowed && message?.u && message.u._id === uid);
 
 		if (!deleteAllowed) {
 			return false;
 		}
 
-		const blockDeleteInMinutes = settings.peek('Message_AllowDeleting_BlockDeleteInMinutes');
+		const blockDeleteInMinutes = getSetting('Message_AllowDeleting_BlockDeleteInMinutes', 0);
 		const bypassBlockTimeLimit = hasPermission('bypass-time-limit-edit-and-delete', message.rid);
 		const elapsedMinutes = differenceInMinutes(new Date(), message.ts);
 		const onTimeForDelete = bypassBlockTimeLimit || !blockDeleteInMinutes || !elapsedMinutes || elapsedMinutes <= blockDeleteInMinutes;
@@ -253,7 +263,7 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			roomId = msgIdOrMsg.rid;
 		}
 
-		await sdk.rest.post('/v1/chat.delete', { msgId, roomId });
+		await callEndpoint({ method: 'POST', pathPattern: '/v1/chat.delete', keys: undefined, params: { msgId, roomId } });
 	};
 
 	const drafts = new Map<IMessage['_id'] | undefined, string>();
@@ -283,7 +293,7 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 	const isSubscribedToRoom = async (): Promise<boolean> => !!Subscriptions.state.find((record) => record.rid === rid);
 
 	const joinRoom = async (): Promise<void> => {
-		await sdk.rest.post('/v1/rooms.join', { roomId: rid });
+		await callEndpoint({ method: 'POST', pathPattern: '/v1/rooms.join', keys: undefined, params: { roomId: rid } });
 	};
 
 	const findDiscussionByID = async (drid: IRoom['_id']): Promise<IRoom | undefined> =>
