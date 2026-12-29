@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, Icon, Stack, Text } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, MessageDeliveryStatus as DeliveryStatus } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 export type MessageDeliveryStatusProps =
@@ -13,55 +13,42 @@ const MessageDeliveryStatus = (props: MessageDeliveryStatusProps) => {
 
 	switch (props.status) {
 		case 'sending':
-			return (
-				<Text fontScale='c1' color='hint' role='status'>
-					{t('Sending')}
-				</Text>
-			);
+			return <DeliveryStatus variant='sending'>{t('Sending')}</DeliveryStatus>;
 
 		case 'queued':
-			return (
-				<Stack direction='row' gap='x4' align='center' role='status'>
-					<Icon name='clock' size='x16' color='hint' />
-					<Text fontScale='c1' color='hint'>
-						{t('Message_queued_until_online')}
-					</Text>
-				</Stack>
-			);
+			return <DeliveryStatus variant='queued'>{t('Message_queued_until_online')}</DeliveryStatus>;
 
 		case 'retrying':
 			return (
-				<Stack direction='row' gap='x8' align='center' role='status'>
-					<Stack direction='row' gap='x4' align='center'>
-						<Icon name='refresh' size='x16' color='status-font-on-warning' />
-						<Text fontScale='c1' color='secondary-info'>
-							{t('Message_send_retrying_in', { count: props.retryInSeconds })}
-						</Text>
-					</Stack>
-					<Button size='small' variant='secondary' onClick={props.onRetry}>
-						{t('Retry_now')}
-					</Button>
-				</Stack>
+				<DeliveryStatus
+					variant='retrying'
+					actions={
+						<Button size='small' variant='secondary' onClick={props.onRetry}>
+							{t('Retry_now')}
+						</Button>
+					}
+				>
+					{t('Message_send_retrying_in', { count: props.retryInSeconds })}
+				</DeliveryStatus>
 			);
 
 		case 'failed':
 			return (
-				<Stack direction='row' gap='x8' align='center' role='alert'>
-					<Stack direction='row' gap='x4' align='center'>
-						<Icon name='circle-exclamation' size='x16' color='danger' />
-						<Text fontScale='c1' color='danger'>
-							{t('Message_not_sent')}
-						</Text>
-					</Stack>
-					<ButtonGroup small>
-						<Button size='small' variant='secondary' onClick={props.onRetry}>
-							{t('Retry')}
-						</Button>
-						<Button size='small' variant='secondary-danger' onClick={props.onDelete}>
-							{t('Delete')}
-						</Button>
-					</ButtonGroup>
-				</Stack>
+				<DeliveryStatus
+					variant='failed'
+					actions={
+						<ButtonGroup small>
+							<Button size='small' variant='secondary' onClick={props.onRetry}>
+								{t('Retry')}
+							</Button>
+							<Button size='small' variant='secondary-danger' onClick={props.onDelete}>
+								{t('Delete')}
+							</Button>
+						</ButtonGroup>
+					}
+				>
+					{t('Message_not_sent')}
+				</DeliveryStatus>
 			);
 	}
 };
