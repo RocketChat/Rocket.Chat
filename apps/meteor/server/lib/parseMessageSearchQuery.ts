@@ -2,8 +2,6 @@ import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter, FindOptions } from 'mongodb';
 
-import { consumeMessageSearchOrder, messageRegexLiteral } from '../../lib/consumeMessageSearchOrder';
-
 class MessageSearchQueryParser {
 	private query: Exclude<Filter<IMessage>, Partial<IMessage>> = {};
 
@@ -224,11 +222,19 @@ class MessageSearchQueryParser {
 	 * Sort by timestamp.
 	 */
 	consumeOrder(text: string) {
-		return consumeMessageSearchOrder(text, (direction) => {
-			this.options.sort = {
-				...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
-				ts: direction,
-			};
+		return text.replace(/(?:order|sort):(ascending|ascend|asc|descending|descend|desc)/g, (_: string, direction: string) => {
+			if (direction.startsWith('asc')) {
+				this.options.sort = {
+					...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
+					ts: 1,
+				};
+			} else if (direction.startsWith('desc')) {
+				this.options.sort = {
+					...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
+					ts: -1,
+				};
+			}
+			return '';
 		});
 	}
 
@@ -242,7 +248,7 @@ class MessageSearchQueryParser {
 			return text;
 		}
 
-		if (messageRegexLiteral.test(text)) {
+		if (/^\/.+\/[imxs]*$/.test(text)) {
 			const r = text.split('/');
 
 			// We remove the 'x' flag that JS does not support but Mongo does

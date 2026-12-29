@@ -1,5 +1,3 @@
-import { consumeMessageSearchOrder } from '../../../lib/consumeMessageSearchOrder';
-
 export type LocalSearchQuery = {
 	/** The words to find, without the filters. */
 	text: string;
@@ -20,8 +18,11 @@ const SERVER_ONLY_FILTERS = [
 	/mention:[a-z0-9.\-_]+/i,
 	/has:star|has:url|has:link|is:pinned|has:pin|has:location|has:map|label:*"[^"]*[^\s"][^"]*"|(?:file-desc|file-title):"[^"]*[^\s"][^"]*"|(?:label|file-desc|file-title):"?[^\s"]/,
 ];
+// The order of the server search. The list of an encrypted room is always newest first.
+const ORDER_FILTER = /(?:order|sort):(?:ascending|ascend|asc|descending|descend|desc)/g;
+
 /** The search text without the order filter, so the server search returns the newest hits as the local search does. */
-export const withoutSearchOrder = (searchText: string): string => consumeMessageSearchOrder(searchText).replace(/\s+/g, ' ').trim();
+export const withoutSearchOrder = (searchText: string): string => searchText.replace(ORDER_FILTER, ' ').replace(/\s+/g, ' ').trim();
 
 // Day-month-year, the only date format of the server message search.
 const DATE = String.raw`(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})`;

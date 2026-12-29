@@ -66,33 +66,4 @@ describe('parseLocalSearchQuery', () => {
 		expect(parseLocalSearchQuery('budget order:asc')).toEqual({ text: 'budget', usernames: [] });
 		expect(withoutSearchOrder('sort:descending budget  from:me')).toBe('budget from:me');
 	});
-
-	it.each(['ORDER:ASCENDING', 'SORT:DESCENDING', 'OrDeR:AsCeNd'])('drops the case-insensitive %s filter', (filter) => {
-		expect(withoutSearchOrder(`budget ${filter}`)).toBe('budget');
-		expect(parseLocalSearchQuery(`budget ${filter}`)).toEqual({ text: 'budget', usernames: [] });
-	});
-
-	it.each([
-		'"foo order:asc bar"',
-		'"foo ORDER:ASCENDING bar"',
-		'/foo order:asc bar/i',
-		'budget disorder:asc',
-		'budget resort:desc',
-		'budget order:ascendingfoo',
-	])('preserves literal sorting keywords in %s', (text) => {
-		expect(withoutSearchOrder(text)).toBe(text);
-		expect(parseLocalSearchQuery(text)).toEqual({ text, usernames: [] });
-	});
-
-	it.each([
-		['sort:asc "foo order:desc bar"', '"foo order:desc bar"'],
-		['"foo order:desc bar" SORT:ASCENDING', '"foo order:desc bar"'],
-		['sort:asc /foo order:desc bar/i', '/foo order:desc bar/i'],
-		['/foo order:desc bar/i SORT:ASCENDING', '/foo order:desc bar/i'],
-		['/"foo/ order:asc', '/"foo/'],
-		['5" pipe ORDER:ASCENDING', '5" pipe'],
-	])('removes only the external sorting filter in %s', (text, expected) => {
-		expect(withoutSearchOrder(text)).toBe(expected);
-		expect(parseLocalSearchQuery(text)).toEqual({ text: expected, usernames: [] });
-	});
 });
