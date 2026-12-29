@@ -52,11 +52,10 @@ const createChat = () => {
 		services,
 		composer: {
 			clear,
-			dismissAllQuotedMessages: jest.fn(),
-			uploads: { get: () => [] },
-			quotedMessages: { get: () => [] },
 		},
 		delivery,
+		uploads: { get: () => [] },
+		quotedMessages: { get: () => [], dismissAll: jest.fn() },
 		currentEditingMessage: { getMID: () => undefined },
 		readStateManager: { clearUnreadMark: jest.fn() },
 		data: {
@@ -146,7 +145,7 @@ describe('sendMessage', () => {
 		const processEditing = jest.fn().mockResolvedValue(true);
 		const chat = {
 			services,
-			composer: { uploads: { get: () => [{ id: 'file-1' }] } },
+			uploads: { get: () => [{ id: 'file-1' }] },
 			currentEditingMessage: { getMID: () => original._id, stop: jest.fn() },
 			readStateManager: { clearUnreadMark: jest.fn() },
 			data: {

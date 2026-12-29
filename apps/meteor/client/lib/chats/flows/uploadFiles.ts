@@ -8,10 +8,7 @@ export const uploadFiles = async (
 	{ files, resetFileInput }: { files: readonly File[]; resetFileInput?: () => void },
 ): Promise<void> => {
 	const { dispatchToastMessage, getSetting, t } = chat.services;
-	const uploadsStore = chat.composer?.uploads;
-	if (!uploadsStore) {
-		throw new Error('No uploads store found in composer');
-	}
+	const uploadsStore = chat.uploads;
 
 	const mergedFilesLength = files.length + uploadsStore.get().length;
 	if (mergedFilesLength > MAX_MULTIPLE_UPLOADED_FILES) {

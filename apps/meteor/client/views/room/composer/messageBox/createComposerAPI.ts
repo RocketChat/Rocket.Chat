@@ -1,6 +1,5 @@
 import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
 import { createComposerAPICore, triggerEvent, type SetText } from '../../../../lib/createComposerAPICore';
-import { limitQuoteChain } from '../../../../lib/limitQuoteChain';
 
 export const createComposerAPI = (
 	input: HTMLTextAreaElement,
@@ -8,8 +7,6 @@ export const createComposerAPI = (
 	discardDraft: () => void,
 	isEditing: () => boolean,
 	initialDraft: string,
-	quoteChainLimit: number,
-	{ rid, tmid }: { rid: string; tmid?: string },
 ): ComposerAPI => {
 	const focus = (): void => {
 		input.focus();
@@ -51,14 +48,12 @@ export const createComposerAPI = (
 
 	const core = createComposerAPICore({
 		input,
-		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(input.value),
 		discardDraft,
 		isEditing,
 		setText,
 		focus,
-		prepareQuotedMessage: (message) => limitQuoteChain(message, quoteChainLimit),
 	});
 
 	const { insertText } = core;

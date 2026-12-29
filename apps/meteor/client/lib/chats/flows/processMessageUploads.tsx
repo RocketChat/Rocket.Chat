@@ -138,9 +138,9 @@ async function continueSendingMessage({ delivery, services }: ChatAPI, store: Up
 }
 
 export const processMessageUploads = async (chat: ChatAPI, message: IMessage): Promise<boolean> => {
-	const store = chat.composer?.uploads;
+	const store = chat.uploads;
 
-	if (!store || chat.currentEditingMessage.getMID()) {
+	if (chat.currentEditingMessage.getMID()) {
 		return false;
 	}
 

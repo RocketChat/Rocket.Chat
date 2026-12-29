@@ -12,15 +12,15 @@ const MessageComposerFiles = () => {
 
 	const handleEdit = useCallback(
 		(id: Upload['id'], fileName: string, altText?: string) => {
-			uploadsStore?.editUploadFileName(id, fileName);
+			uploadsStore.editUploadFileName(id, fileName);
 			if (altText !== undefined) {
-				uploadsStore?.editUploadAltText(id, altText);
+				uploadsStore.editUploadAltText(id, altText);
 			}
 		},
 		[uploadsStore],
 	);
 
-	if (!uploadsStore || !hasUploads) {
+	if (!hasUploads) {
 		return null;
 	}
 

@@ -46,12 +46,12 @@ export type ComposerAPI = {
 	setCursorToEnd(): void;
 	setCursorToStart(): void;
 	replyWith(text: string): Promise<void>;
-	quoteMessage(message: IMessage): Promise<void>;
-	dismissQuotedMessage(mid: IMessage['_id']): Promise<void>;
-	dismissAllQuotedMessages(): Promise<void>;
-	readonly quotedMessages: Subscribable<IMessage[]>;
+};
 
-	readonly uploads: UploadsAPI;
+export type QuotedMessagesAPI = Subscribable<IMessage[]> & {
+	add(message: IMessage): void;
+	dismiss(mid: IMessage['_id']): void;
+	dismissAll(): void;
 };
 
 export type DataAPI = {
@@ -124,6 +124,8 @@ export type ChatAPI = {
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
+	readonly quotedMessages: QuotedMessagesAPI;
+	readonly uploads: UploadsAPI;
 	readonly data: DataAPI;
 	readonly delivery: MessageDelivery;
 	readonly readStateManager: ReadStateManager;

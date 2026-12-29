@@ -7,11 +7,11 @@ import MessageBoxReply from './MessageBoxReply';
 const MessageBoxReplies = () => {
 	const chat = useChat();
 
-	if (!chat?.composer?.quotedMessages) {
+	if (!chat) {
 		throw new Error('Chat context not found');
 	}
 
-	const replies = useSyncExternalStore(chat.composer.quotedMessages.subscribe, chat.composer.quotedMessages.get);
+	const replies = useSyncExternalStore(chat.quotedMessages.subscribe, chat.quotedMessages.get);
 
 	if (!replies.length) {
 		return null;

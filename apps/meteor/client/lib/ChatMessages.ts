@@ -4,7 +4,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
 import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
-import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery } from './chats/ChatAPI';
+import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery, QuotedMessagesAPI, UploadsAPI } from './chats/ChatAPI';
 import type { ChatServices } from './chats/ChatServices';
 import { createDataAPI } from './chats/data';
 import { createMessageDelivery } from './chats/delivery';
@@ -17,7 +17,9 @@ import { replyBroadcast } from './chats/flows/replyBroadcast';
 import { requestMessageDeletion } from './chats/flows/requestMessageDeletion';
 import { sendMessage } from './chats/flows/sendMessage';
 import { uploadFiles } from './chats/flows/uploadFiles';
+import { createQuotedMessagesAPI } from './chats/quotedMessages';
 import { ReadStateManager } from './chats/readStateManager';
+import { createUploadsAPI } from './chats/uploads';
 import { CurrentEditingMessage } from './CurrentEditingMessage';
 import { UserAction } from './UserAction';
 
@@ -39,6 +41,18 @@ export class ChatMessages implements ChatAPI {
 	};
 
 	public subscribeToComposer = (callback: () => void): (() => void) => this.composerEvents.on('change', callback);
+
+	public quotedMessages: QuotedMessagesAPI;
+
+	private rid: IRoom['_id'];
+
+	private uploadsStore?: UploadsAPI;
+
+	// Created on first use, as it is kept in memory for its room from then on.
+	public get uploads(): UploadsAPI {
+		this.uploadsStore ??= createUploadsAPI({ rid: this.rid, tmid: this.tmid });
+		return this.uploadsStore;
+	}
 
 	public data: DataAPI;
 
@@ -156,9 +170,11 @@ export class ChatMessages implements ChatAPI {
 		services: ChatServices;
 	}) {
 		const { rid, tmid } = params;
+		this.rid = rid;
 		this.tmid = tmid;
 		this.uid = params.uid;
 		this.services = params.services;
+		this.quotedMessages = createQuotedMessagesAPI(() => params.services.getSetting('Message_QuoteChainLimit', 2));
 		this.data = createDataAPI({ rid, tmid, uid: params.uid, services: params.services });
 		this.delivery = createMessageDelivery(params.services);
 		this.ActionManager = params.actionManager;

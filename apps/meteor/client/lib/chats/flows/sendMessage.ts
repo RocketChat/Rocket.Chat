@@ -128,14 +128,12 @@ export const sendMessage = async (
 
 	chat.readStateManager.clearUnreadMark();
 
-	const uploadsStore = chat.composer?.uploads;
-
 	text = text.trim();
 	text = closeUnclosedCodeBlock(text);
 	const mid = chat.currentEditingMessage.getMID();
 
 	// Uploads wait in the composer while a message is edited, and go with the next new message instead.
-	const hasFiles = !mid && !!uploadsStore && uploadsStore.get().length > 0;
+	const hasFiles = !mid && chat.uploads.get().length > 0;
 	if (!text && !mid && !hasFiles) {
 		// Nothing to do
 		return false;
@@ -144,7 +142,7 @@ export const sendMessage = async (
 	if (text || hasFiles) {
 		const message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
-			quotedMessages: chat.composer?.quotedMessages.get() ?? [],
+			quotedMessages: chat.quotedMessages.get(),
 			originalMessage: mid ? await chat.data.findMessageByID(mid) : null,
 		});
 
@@ -165,7 +163,7 @@ export const sendMessage = async (
 			// regardless of whether the send request resolves. Keeping it coupled to a
 			// resolved request leaves the quote stuck in the composer when the REST call
 			// rejects even though the message was already broadcast over the stream.
-			chat.composer?.dismissAllQuotedMessages();
+			chat.quotedMessages.dismissAll();
 			await process(chat, message, previewUrls, isSlashCommandAllowed);
 			await afterSendMessageCallback(chat, message);
 		} catch (error) {

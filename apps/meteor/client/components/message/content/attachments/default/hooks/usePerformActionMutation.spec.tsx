@@ -8,12 +8,14 @@ import { usePerformActionMutation } from './usePerformActionMutation';
 
 const sendMessage = jest.fn();
 const replyWith = jest.fn();
-const quoteMessage = jest.fn();
+const addQuotedMessage = jest.fn();
+const focus = jest.fn();
 const getMessageByID = jest.fn();
 
 const chat = {
 	flows: { sendMessage },
-	composer: { replyWith, quoteMessage },
+	composer: { replyWith, focus },
+	quotedMessages: { add: addQuotedMessage },
 	data: { getMessageByID },
 } as unknown as ContextType<typeof ChatContext>;
 
@@ -49,7 +51,8 @@ describe('usePerformActionMutation', () => {
 		await renderMutation().mutateAsync({ processingType: 'respondWithQuotedMessage', mid: 'message-id' });
 
 		expect(getMessageByID).toHaveBeenCalledWith('message-id');
-		expect(quoteMessage).toHaveBeenCalledWith(message);
+		expect(addQuotedMessage).toHaveBeenCalledWith(message);
+		expect(focus).toHaveBeenCalled();
 	});
 
 	it.each([

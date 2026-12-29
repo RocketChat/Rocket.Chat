@@ -20,6 +20,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useChatComposer } from '../../hooks/useChatComposer';
 import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
@@ -80,7 +81,6 @@ const MessageBox = ({
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
 	const isSlashCommandAllowed = !e2eEnabled || !room.encrypted || unencryptedMessagesAllowed;
 	const composerPlaceholder = useMessageBoxPlaceholder(t('Message'), room);
-	const quoteChainLimit = useSetting('Message_QuoteChainLimit', 2);
 	const [typing, setTyping] = useReducer(reducer, false);
 
 	const { isMobile } = useLayout();
@@ -109,12 +109,7 @@ const MessageBox = ({
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {
 			if (!chat.composer) {
-				chat.setComposerAPI(
-					createComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, quoteChainLimit, {
-						rid: room._id,
-						tmid,
-					}),
-				);
+				chat.setComposerAPI(createComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue));
 			}
 
 			return () => {
@@ -126,7 +121,7 @@ const MessageBox = ({
 				chat.setComposerAPI();
 			};
 		},
-		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, quoteChainLimit, room._id, tmid],
+		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal],
 	);
 
 	const isTouchDevice = useMediaQuery('(pointer: coarse)');
@@ -257,6 +252,7 @@ const MessageBox = ({
 	});
 
 	const isEditing = useIsEditingMessage();
+	const composer = useChatComposer();
 
 	const [recording, setRecording] = useState<Recording>();
 	const isRecording = recording !== undefined;
@@ -382,7 +378,7 @@ const MessageBox = ({
 		<MessageBoxBase
 			rid={room._id}
 			tmid={tmid}
-			composer={chat.composer}
+			composer={composer}
 			messageComposerRef={messageComposerRef}
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}

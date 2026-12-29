@@ -3,7 +3,6 @@ import { escapeHTML } from '@rocket.chat/tools';
 
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createComposerAPICore, triggerEvent, type SetText } from './createComposerAPICore';
-import { limitQuoteChain } from './limitQuoteChain';
 import { createComposerRenderer, renderComposerContent } from './messageStateHandler';
 import { getContentEndOffset, getSelectionRange, setSelectionRange } from './selectionRange';
 import { bareLinePrefixRange, continueLinePrefix } from './toggleLinePrefix';
@@ -14,9 +13,7 @@ export const createRichTextComposerAPI = (
 	discardDraft: () => void,
 	isEditing: () => boolean,
 	initialDraft: string,
-	quoteChainLimit: number,
 	parseOptions: Options,
-	{ rid, tmid }: { rid: string; tmid?: string },
 ): ComposerAPI => {
 	const focus = (): void => {
 		input.focus();
@@ -80,14 +77,12 @@ export const createRichTextComposerAPI = (
 
 	const core = createComposerAPICore({
 		input,
-		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(getText()),
 		discardDraft,
 		isEditing,
 		setText,
 		focus,
-		prepareQuotedMessage: (message) => limitQuoteChain(message, quoteChainLimit),
 	});
 
 	const wrapSelection = (pattern: string): { selectionStart: number; selectionEnd: number; value: string } => {

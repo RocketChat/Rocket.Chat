@@ -3,10 +3,6 @@ import { formattingButtons } from './messageBoxFormatting';
 import { getSelectionRange, setSelectionRange } from './selectionRange';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX, toggleLinePrefix } from './toggleLinePrefix';
 
-jest.mock('./chats/uploads', () => ({
-	createUploadsAPI: jest.fn(() => ({})),
-}));
-
 let innerTextDescriptor: PropertyDescriptor | undefined;
 let originalExecCommand: typeof document.execCommand | undefined;
 
@@ -60,7 +56,7 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 	input.contentEditable = 'true';
 	document.body.appendChild(input);
 
-	const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', Number.MAX_SAFE_INTEGER, {}, { rid: 'GENERAL' });
+	const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 	input.textContent = initialValue;
 	setSelectionRange(input, cursor.start, cursor.end);
@@ -281,7 +277,7 @@ describe('RichText Composer API - insertText', () => {
 		const input = document.createElement('div');
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
-		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', Number.MAX_SAFE_INTEGER, {}, { rid: 'GENERAL' });
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 		input.innerHTML = '<br>';
 		expect(input.firstChild?.nodeName).toBe('BR');
@@ -384,7 +380,7 @@ describe('RichText Composer API - draft restore', () => {
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		makeComposer(input, jest.fn(), jest.fn(), () => false, '*bold*', Number.MAX_SAFE_INTEGER, {}, { rid: 'GENERAL' });
+		makeComposer(input, jest.fn(), jest.fn(), () => false, '*bold*', {});
 
 		expect(input.querySelector('strong')).not.toBeNull();
 		expect(input.textContent).toBe('*bold*\n');
@@ -395,7 +391,7 @@ describe('RichText Composer API - draft restore', () => {
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', Number.MAX_SAFE_INTEGER, {}, { rid: 'GENERAL' });
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 		expect(input.textContent).toBe('');
 		expect(composer.text).toBe('');
@@ -408,18 +404,7 @@ describe('RichText Composer API - text', () => {
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		const composer = makeComposer(
-			input,
-			jest.fn(),
-			jest.fn(),
-			() => false,
-			'edited *message*',
-			Number.MAX_SAFE_INTEGER,
-			{},
-			{
-				rid: 'GENERAL',
-			},
-		);
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, 'edited *message*', {});
 
 		expect(input.textContent).toBe('edited *message*\n');
 		expect(composer.text).toBe('edited *message*');

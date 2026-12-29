@@ -45,7 +45,7 @@ const MessageBoxReply = ({ reply }: MessageBoxReplyProps) => {
 					className={closeWrapperStyle}
 					data-mid={reply._id}
 					onClick={(): void => {
-						chat?.composer?.dismissQuotedMessage(reply._id);
+						chat?.quotedMessages.dismiss(reply._id);
 					}}
 				>
 					<IconButton size='mini' icon='cross' aria-label={t('Dismiss_quoted_message')} />

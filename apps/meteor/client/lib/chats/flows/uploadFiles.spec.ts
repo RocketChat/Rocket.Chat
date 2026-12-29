@@ -6,7 +6,8 @@ const createChat = (getFileEncryption: MessageDelivery['getFileEncryption']) => 
 	const dispatchToastMessage = jest.fn();
 	const chat = {
 		services: { dispatchToastMessage, getSetting: () => true, t: (key: string) => key },
-		composer: { uploads: { get: () => [], send }, focus: jest.fn() },
+		composer: { focus: jest.fn() },
+		uploads: { get: () => [], send },
 		data: { getRoom: async () => ({ _id: 'room-1', encrypted: true }) },
 		delivery: { getFileEncryption },
 		action: { performContinuously: jest.fn() },

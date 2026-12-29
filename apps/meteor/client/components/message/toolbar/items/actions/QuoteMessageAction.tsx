@@ -48,7 +48,8 @@ const QuoteMessageAction = ({ message, subscription }: QuoteMessageActionProps) 
 							: message.msg;
 				}
 
-				chat?.composer?.quoteMessage(message);
+				chat?.quotedMessages.add(message);
+				chat?.composer?.focus();
 			}}
 		/>
 	);

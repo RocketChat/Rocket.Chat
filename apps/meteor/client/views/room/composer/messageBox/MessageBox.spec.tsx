@@ -1,8 +1,10 @@
+import { Emitter } from '@rocket.chat/emitter';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
+import { createQuotedMessagesAPI } from '../../../../lib/chats/quotedMessages';
 import { CurrentEditingMessage } from '../../../../lib/CurrentEditingMessage';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
@@ -22,12 +24,16 @@ jest.mock('../../contexts/ComposerPopupContext', () => ({ useComposerPopupOption
 jest.mock('../../body/hooks/useFileUpload', () => ({ useFileUpload: jest.fn() }));
 
 const createChatStub = () => {
+	const composerEvents = new Emitter<{ change: void }>();
 	const chat = {
 		composer: undefined as ReturnType<typeof createComposerAPI> | undefined,
 		setComposerAPI: (composer?: ReturnType<typeof createComposerAPI>) => {
 			chat.composer?.release();
 			chat.composer = composer;
+			composerEvents.emit('change');
 		},
+		subscribeToComposer: (callback: () => void) => composerEvents.on('change', callback),
+		quotedMessages: createQuotedMessagesAPI(() => 2),
 		currentEditingMessage: undefined as CurrentEditingMessage | undefined,
 		action: { start: jest.fn(), stop: jest.fn(), performContinuously: jest.fn() },
 		emojiPicker: { open: jest.fn(), close: jest.fn() },
@@ -238,10 +244,10 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
 	});
 
-	it('should not replace the composer while a message is quoted', async () => {
+	it('should not replace the composer while a message is quoted', () => {
 		const view = renderPending();
-		await act(async () => {
-			await view.chat.composer?.quoteMessage({
+		act(() => {
+			view.chat.quotedMessages.add({
 				_id: 'quoted',
 				rid: 'rid',
 				msg: 'quoted',

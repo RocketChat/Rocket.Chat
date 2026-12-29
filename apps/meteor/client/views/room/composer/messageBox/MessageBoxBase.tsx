@@ -91,7 +91,7 @@ const MessageBoxBase = ({
 
 	return (
 		<>
-			{composer?.quotedMessages && <MessageBoxReplies />}
+			<MessageBoxReplies />
 			{shouldPopupPreview && popup.option && (
 				<ComposerBoxPopup
 					select={popup.select}

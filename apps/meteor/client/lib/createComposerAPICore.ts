@@ -1,9 +1,5 @@
-import type { IMessage } from '@rocket.chat/core-typings';
-import { Emitter } from '@rocket.chat/emitter';
-
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import type { ComposerAPI } from './chats/ChatAPI';
-import { createUploadsAPI } from './chats/uploads';
 
 export type SetText = (
 	text: string,
@@ -27,51 +23,25 @@ export const triggerEvent = (input: HTMLElement, evt: string): void => {
 
 type ComposerAPICoreParams = {
 	input: HTMLElement;
-	room: { rid: string; tmid?: string };
 	initialValue: string;
 	save: () => void;
 	discardDraft: () => void;
 	isEditing: () => boolean;
 	setText: SetText;
 	focus: ComposerAPI['focus'];
-	prepareQuotedMessage?: (message: IMessage) => IMessage;
 };
 
-type ComposerAPICore = Pick<
-	ComposerAPI,
-	| 'release'
-	| 'insertText'
-	| 'insertNewLine'
-	| 'clear'
-	| 'focus'
-	| 'quoteMessage'
-	| 'dismissQuotedMessage'
-	| 'dismissAllQuotedMessages'
-	| 'quotedMessages'
-	| 'uploads'
->;
+type ComposerAPICore = Pick<ComposerAPI, 'release' | 'insertText' | 'insertNewLine' | 'clear' | 'focus'>;
 
 export const createComposerAPICore = ({
 	input,
-	room: { rid, tmid },
 	initialValue,
 	save,
 	discardDraft,
 	isEditing,
 	setText,
 	focus,
-	prepareQuotedMessage = (message) => message,
 }: ComposerAPICoreParams): ComposerAPICore => {
-	const emitter = new Emitter<{
-		quotedMessagesUpdate: void;
-	}>();
-
-	let _quotedMessages: IMessage[] = [];
-
-	const notifyQuotedMessagesUpdate = (): void => {
-		emitter.emit('quotedMessagesUpdate');
-	};
-
 	const insertText = (text: string): void => {
 		setText(text, {
 			selection: ({ start }) => ({
@@ -87,27 +57,6 @@ export const createComposerAPICore = ({
 	};
 
 	const insertNewLine = (): void => insertText('\n');
-
-	const quoteMessage = async (message: IMessage): Promise<void> => {
-		_quotedMessages = [..._quotedMessages.filter((_message) => _message._id !== message._id), prepareQuotedMessage(message)];
-		notifyQuotedMessagesUpdate();
-		input.focus();
-	};
-
-	const dismissQuotedMessage = async (mid: IMessage['_id']): Promise<void> => {
-		_quotedMessages = _quotedMessages.filter((message) => message._id !== mid);
-		notifyQuotedMessagesUpdate();
-	};
-
-	const dismissAllQuotedMessages = async (): Promise<void> => {
-		_quotedMessages = [];
-		notifyQuotedMessagesUpdate();
-	};
-
-	const quotedMessages = {
-		get: () => _quotedMessages,
-		subscribe: (callback: () => void) => emitter.on('quotedMessagesUpdate', callback),
-	};
 
 	let leftWhileEditing = false;
 
@@ -137,10 +86,5 @@ export const createComposerAPICore = ({
 		insertNewLine,
 		clear,
 		focus,
-		quoteMessage,
-		dismissQuotedMessage,
-		dismissAllQuotedMessages,
-		quotedMessages,
-		uploads: createUploadsAPI({ rid, tmid }),
 	};
 };

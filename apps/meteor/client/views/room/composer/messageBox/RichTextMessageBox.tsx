@@ -23,6 +23,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useChatComposer } from '../../hooks/useChatComposer';
 import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
@@ -88,7 +89,6 @@ const RichTextMessageBox = ({
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
 	const isSlashCommandAllowed = !e2eEnabled || !room.encrypted || unencryptedMessagesAllowed;
 	const composerPlaceholder = useMessageBoxPlaceholder(t('Message'), room);
-	const quoteChainLimit = useSetting('Message_QuoteChainLimit', 2);
 
 	const [stateTyping, setTyping] = useReducer(reducer, { isTyping: false, hideplaceholder: false });
 	const { isTyping: typing, hideplaceholder } = stateTyping;
@@ -174,12 +174,7 @@ const RichTextMessageBox = ({
 	const callbackRef = useCallback(
 		(node: HTMLDivElement) => {
 			if (!chat.composer) {
-				chat.setComposerAPI(
-					createRichTextComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, quoteChainLimit, parseOptions, {
-						rid: room._id,
-						tmid,
-					}),
-				);
+				chat.setComposerAPI(createRichTextComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, parseOptions));
 			}
 
 			return () => {
@@ -191,7 +186,7 @@ const RichTextMessageBox = ({
 				chat.setComposerAPI();
 			};
 		},
-		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, quoteChainLimit, parseOptions, room._id, tmid],
+		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, parseOptions],
 	);
 
 	const isTouchDevice = useMediaQuery('(pointer: coarse)');
@@ -264,6 +259,7 @@ const RichTextMessageBox = ({
 	};
 
 	const isEditing = useIsEditingMessage();
+	const composer = useChatComposer();
 
 	const [recording, setRecording] = useState<Recording>();
 	const isRecording = recording !== undefined;
@@ -478,7 +474,7 @@ const RichTextMessageBox = ({
 		<MessageBoxBase
 			rid={room._id}
 			tmid={tmid}
-			composer={chat.composer}
+			composer={composer}
 			messageComposerRef={messageComposerRef}
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}

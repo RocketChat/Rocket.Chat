@@ -1,10 +1,6 @@
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX, toggleLinePrefix } from '../../../../lib/toggleLinePrefix';
 import { createComposerAPI } from './createComposerAPI';
 
-jest.mock('../../../../lib/chats/uploads', () => ({
-	createUploadsAPI: () => ({}),
-}));
-
 const setupComposer = (initialValue: string, cursor: { start: number; end: number }) => {
 	const input = document.createElement('textarea');
 	document.body.appendChild(input);
@@ -12,7 +8,7 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 	const persistDraft = jest.fn();
 	const discardDraft = jest.fn();
 	const isEditing = jest.fn(() => false);
-	const composer = createComposerAPI(input, persistDraft, discardDraft, isEditing, '', Number.MAX_SAFE_INTEGER, { rid: 'GENERAL' });
+	const composer = createComposerAPI(input, persistDraft, discardDraft, isEditing, '');
 
 	input.value = initialValue;
 	input.setSelectionRange(cursor.start, cursor.end);

@@ -21,7 +21,7 @@ const createChat = (encryption: FileEncryption | null) => {
 	const confirmFile = jest.fn();
 	const chat = {
 		services: { dispatchToastMessage: jest.fn() },
-		composer: { uploads: { get: () => [upload], setProcessingUploads: jest.fn(), removeUpload: jest.fn() } },
+		uploads: { get: () => [upload], setProcessingUploads: jest.fn(), removeUpload: jest.fn() },
 		currentEditingMessage: { getMID: () => undefined },
 		delivery: { getFileEncryption: async () => encryption, confirmFile },
 	} as unknown as ChatAPI;
