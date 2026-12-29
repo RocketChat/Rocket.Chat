@@ -14,6 +14,8 @@ import { useTranslation } from 'react-i18next';
 
 import { getFileExtension } from '../../../../../../lib/utils/getFileExtension';
 import { forAttachmentDownload, registerDownloadForUid } from '../../../../../hooks/useDownloadFromServiceWorker';
+import { download } from '../../../../../lib/download';
+import { isLocalFileUrl } from '../../../../../lib/utils/isLocalFileUrl';
 import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
@@ -46,6 +48,12 @@ const GenericFileAttachment = ({
 
 	const handleTitleClick = async (event: UIEvent): Promise<void> => {
 		if (!link) {
+			return;
+		}
+
+		if (isLocalFileUrl(link)) {
+			event.preventDefault();
+			download(link, title ?? '');
 			return;
 		}
 
@@ -89,7 +97,7 @@ const GenericFileAttachment = ({
 	const getExternalUrl = () => {
 		if (!hasDownload || !link) return undefined;
 
-		if (openDocumentViewer) {
+		if (openDocumentViewer && !isLocalFileUrl(link)) {
 			const url = new URL(getURL(link), window.location.origin);
 			url.searchParams.set('download', '');
 			return url.toString();

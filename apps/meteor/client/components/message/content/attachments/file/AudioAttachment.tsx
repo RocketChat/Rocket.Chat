@@ -1,9 +1,11 @@
 import type { AudioAttachmentProps } from '@rocket.chat/core-typings';
 import { AudioPlayerControls, Box } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useAudioPlayerLabels } from '../../../../../hooks/useAudioPlayerLabels';
+import { isLocalFileUrl } from '../../../../../lib/utils/isLocalFileUrl';
 import { useMediaPlayer } from '../../../../../providers/MediaPlayerProvider';
 import type { PersistentAudioTrack } from '../../../../../providers/MediaPlayerProvider';
 import MarkdownText from '../../../../MarkdownText';
@@ -39,8 +41,21 @@ const AudioAttachment = ({
 	const getURL = useMediaUrl();
 	const src = useMemo(() => getURL(url), [getURL, url]);
 
-	const { play, toggle, seek, cyclePlaybackRate, retry, activeTrackId, playing, currentTime, duration, playbackRate, loading, error } =
-		useMediaPlayer();
+	const {
+		play,
+		toggle,
+		seek,
+		close,
+		cyclePlaybackRate,
+		retry,
+		activeTrackId,
+		playing,
+		currentTime,
+		duration,
+		playbackRate,
+		loading,
+		error,
+	} = useMediaPlayer();
 
 	const track = useMemo<PersistentAudioTrack>(
 		() => ({
@@ -58,6 +73,11 @@ const AudioAttachment = ({
 	);
 
 	const active = activeTrackId === track.id;
+	const closeActive = useStableCallback(() => {
+		if (active) close();
+	});
+	// The URL of a local file ends with the message that opened it.
+	useEffect(() => (isLocalFileUrl(src) ? closeActive : undefined), [src, closeActive]);
 	const [previewDuration, setPreviewDuration] = useState(0);
 	const waveform = useAudioWaveform(src, size);
 	const [inactiveSeek, setInactiveSeek] = useState<{ trackId: string; time: number }>();

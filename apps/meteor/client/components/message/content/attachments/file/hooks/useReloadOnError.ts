@@ -1,6 +1,8 @@
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useCallback, useRef, useState } from 'react';
 
+import { isLocalFileUrl } from '../../../../../../lib/utils/isLocalFileUrl';
+
 const events = ['error', 'stalled', 'play'];
 
 function toURL(urlString: string): URL {
@@ -53,6 +55,8 @@ export const useReloadOnError = (url: string, type: 'video' | 'audio') => {
 	const firstRecoveryAttempted = useRef(false);
 
 	const handleMediaURLRecovery = useStableCallback(async (event: Event) => {
+		if (isLocalFileUrl(url)) return;
+
 		if (isRecovering.current) {
 			console.debug(`Media URL recovery already in progress, skipping ${event.type} event`);
 			return;

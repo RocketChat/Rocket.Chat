@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import { getURL } from '../lib/getURL';
+import { isLocalFileUrl } from '../lib/utils/isLocalFileUrl';
 
 export type AttachmentProviderProps = {
 	children?: ReactNode;
@@ -21,7 +22,7 @@ const AttachmentProvider = ({ children, width = 360, height = 360 }: AttachmentP
 
 	const contextValue: AttachmentContextValue = useMemo(
 		() => ({
-			getURL: (url: string): string => getURL(url, { full: true }),
+			getURL: (url: string): string => (isLocalFileUrl(url) ? url : getURL(url, { full: true })),
 			collapsedByDefault,
 			autoLoadEmbedMedias: !reducedData && autoLoadEmbedMedias && (!saveMobileBandwidth || !isMobile),
 			dimensions: {
