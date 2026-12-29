@@ -3,7 +3,7 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, symlinkSync, watch } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,22 +95,35 @@ const watchServerPackages = (onRebuilt) => {
 		});
 	};
 
-	['packages', 'ee/packages'].forEach((root) => {
-		watch(join(workspaceRoot, root), { recursive: true }, (_event, file) => {
-			const [dir, sourceDir] = file?.split(/[\\/]/) ?? [];
-			if (sourceDir !== 'src' || /\.(test|spec|stories)\.[jt]sx?$/.test(file)) return;
+	const onSourceChange = (name) => (_event, file) => {
+		if (!file || /\.(test|spec|stories)\.[jt]sx?$/.test(file)) return;
+		changed.add(name);
+		clearTimeout(timer);
+		timer = setTimeout(rebuild, 300);
+	};
+
+	// Only the source directories are watched: on Linux a recursive watch holds one inotify watch per directory, and a
+	// package's node_modules alone can use up the system's limit.
+	for (const root of ['packages', 'ee/packages']) {
+		for (const dir of readdirSync(join(workspaceRoot, root))) {
+			const packageDir = join(workspaceRoot, root, dir);
 			let name;
 			try {
-				({ name } = JSON.parse(readFileSync(join(workspaceRoot, root, dir, 'package.json'), 'utf8')));
+				({ name } = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')));
 			} catch {
-				return;
+				continue;
 			}
-			if (!serverPackages.has(name)) return;
-			changed.add(name);
-			clearTimeout(timer);
-			timer = setTimeout(rebuild, 300);
-		});
-	});
+			if (!serverPackages.has(name)) continue;
+			const sourceDirs = ['src', ...readdirSync(packageDir).map((entry) => join(entry, 'src'))]
+				.map((sourceDir) => join(packageDir, sourceDir))
+				.filter((sourceDir) => existsSync(sourceDir));
+			for (const sourceDir of sourceDirs) {
+				watch(sourceDir, { recursive: true }, onSourceChange(name)).on('error', (err) =>
+					console.error(`Stopped watching ${sourceDir}: ${err.message}`),
+				);
+			}
+		}
+	}
 };
 
 const startServer = async () => {

@@ -1,8 +1,8 @@
 // Starts the development database as a single-member replica set, which the server needs for transactions and change
 // streams.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { MongoClient } from 'mongodb';
@@ -40,16 +40,12 @@ const initiateReplicaSet = async (admin, host) => {
 };
 
 /**
- * Starts mongod on `port` with its data in `.local/db`, and resolves once it accepts writes.
+ * Starts mongod on `port` with its data in `.local/db`, or in the database a Meteor checkout left in `.meteor/local/db`, and
+ * resolves once it accepts writes.
  */
 export const startDevMongo = async ({ appRoot, port, spawnOptions }) => {
-	const dbPath = join(appRoot, '.local/db');
 	const meteorDbPath = join(appRoot, '.meteor/local/db');
-	if (!existsSync(dbPath) && existsSync(meteorDbPath)) {
-		mkdirSync(dirname(dbPath), { recursive: true });
-		renameSync(meteorDbPath, dbPath);
-		console.log(`Moved the development database from ${meteorDbPath} to ${dbPath}.`);
-	}
+	const dbPath = !existsSync(join(appRoot, '.local/db')) && existsSync(meteorDbPath) ? meteorDbPath : join(appRoot, '.local/db');
 	mkdirSync(dbPath, { recursive: true });
 
 	const mongod = spawn(
