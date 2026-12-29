@@ -109,7 +109,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   end-to-end test of the run against that peer, and every unit and integration test of the
   package. A row has the test's name, which carries the requirement it proves, and its
   result, `passed`, `failed` or `skipped`; a skipped test that pins a defect also has its
-  `D` entry. A failed test keeps no file from being written, against either peer or among
+  `D` entry. Rows are grouped under the path of the test file they come from, in the order
+  the test reporter gives them, so a name that ends in `(R1)` without a slug is read
+  against its file (Q11). A failed test keeps no file from being written, against either peer or among
   the unit and integration tests: each file records what ran, failures included, so anyone
   can read them (Q1).
 - **R14** `yarn test:e2e:results` MUST produce the results files, and no other command
@@ -254,10 +256,10 @@ None; not implemented.
   see R7, R14 and Out of scope. For the plan: `prosodyim/prosody` has one tag per branch
   and none per release, so how the compose setup names an exact Prosody version, such as by
   digest, and how the results command finds the latest stable version of each server.
-- **Q11** For R13: does a row say which spec its test belongs to? A test of its own spec is
-  named `(R1)`, without the slug, so the name alone does not say which spec's `R1` it
-  proves. Suggested: rows are grouped under the test file they come from, in the order the
-  reporter gives them.
+- **Q11** ~~For R13: does a row say which spec its test belongs to? A test of its own spec
+  is named `(R1)`, without the slug, so the name alone does not say which spec's `R1` it
+  proves.~~ Rows are grouped under the test file they come from, in the order the reporter
+  gives them: see R13.
 - **Q12** For R21: is the warning logged when `Federation_XMPP_Enabled` is on but the bridge
   is not running, because `Federation_Service_Enabled` is off or the license lacks the
   `federation` module? R21 says yes as written; the settings watch Q6 names for the plan
