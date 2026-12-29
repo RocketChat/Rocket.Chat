@@ -18,6 +18,10 @@ const LEGACY_TO_CANONICAL: Record<string, string> = {
 	'Atlantic/Faeroe': 'Atlantic/Faroe',
 	'Europe/Kiev': 'Europe/Kyiv',
 	'Pacific/Enderbury': 'Pacific/Kanton',
+	'CST6CDT': 'America/Chicago',
+	'EST5EDT': 'America/New_York',
+	'MST7MDT': 'America/Denver',
+	'PST8PDT': 'America/Los_Angeles',
 };
 
 export const canonicalizeTimezone = (name: string): string => {
@@ -32,7 +36,7 @@ export const canonicalizeTimezone = (name: string): string => {
 export const getTimezoneNames = (): string[] => {
 	const intl = Intl as typeof Intl & { supportedValuesOf?(key: 'timeZone'): string[] };
 	const zones = typeof intl.supportedValuesOf === 'function' ? intl.supportedValuesOf('timeZone') : [];
-	return zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name).sort();
+	return [...new Set(zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name))].sort();
 };
 
 export const guessTimezoneFromOffset = (offset: string | number): string => {

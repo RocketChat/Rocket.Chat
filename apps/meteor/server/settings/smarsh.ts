@@ -1,6 +1,5 @@
-import moment from 'moment-timezone';
-
 import { settingsRegistry } from '.';
+import { getSmarshTimezones } from '../bridges/smarsh/timezone';
 
 export const smarshIntervalValuesToCronMap: Record<string, string> = {
 	every_30_seconds: '*/30 * * * * *',
@@ -34,7 +33,7 @@ export const createSmarshSettings = () =>
 			placeholder: 'no-email@example.com',
 		});
 
-		const zoneValues = moment.tz.names().map(function _timeZonesToSettings(name) {
+		const zoneValues = getSmarshTimezones().map(function _timeZonesToSettings(name) {
 			return {
 				key: name,
 				i18nLabel: name,
