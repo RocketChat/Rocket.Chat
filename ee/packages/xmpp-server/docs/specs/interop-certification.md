@@ -75,9 +75,12 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 
 **Peer versions**
 
-- **R7** The Openfire peer and the Prosody peer MUST each be the latest stable version of
-  its server. This spec names no version, so it does not go stale; the version a run used
-  is in the results file (R13, Q3).
+- **R7** The compose setup MUST name an exact version of the Openfire peer and of the
+  Prosody peer, so `yarn test:e2e:stack`, in CI and on an engineer's machine, runs against
+  the same peer until a pull request changes that version. `yarn test:e2e:results` MUST
+  instead run against the latest stable version of each server at the time it runs, pulled
+  then, whatever version the compose setup names (Q10). This spec names no version, so it
+  does not go stale; the version a results run used is in the results file (R13, Q3).
 
 **Servers the suite did not set up**
 
@@ -111,7 +114,7 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   can read them (Q1).
 - **R14** `yarn test:e2e:results` MUST produce the results files, and no other command
   does. It takes no option. It builds the images from the working tree, starts the stack of
-  R1 with both peers, runs the whole end-to-end suite against each and tears the stack
+  R1 with both peers, each at its latest stable version (R7), runs the whole end-to-end suite against each and tears the stack
   down; it runs the package's unit and integration tests once; and it writes each peer's
   file from the test reporter output of those runs. Nothing in the file is typed by hand. A
   person runs the command and opens the pull request that updates the files. Its exit
@@ -175,9 +178,13 @@ Decided in the plan.
   nothing migrates them, and the migration note does not mention them.
 - Proprietary servers: Isode M-Link, MindLink and JChat, which cannot be freely obtained to
   test against. JChat is checked later through a partner.
-- Any other peer, such as ejabberd, and any version of Openfire or Prosody but the latest
-  (R7). The list grows when needed, such as when a customer runs a specific version.
-  Prosody 0.12 is out of support since June 2026 and is not tested.
+- Any other peer, such as ejabberd, and any version of Openfire or Prosody but the one the
+  compose setup names and the latest (R7). The list grows when needed, such as when a
+  customer runs a specific version. Prosody 0.12 is out of support since June 2026 and is
+  not tested.
+- Keeping the version the compose setup names current. A person changes it in a pull
+  request and nothing requires it, so CI can run against an older peer than the results
+  files record (Q10).
 - Prosody in CI: it would add too much CI time, so it is proven by running the stack by hand.
 - Making the CI run a required check.
 - Notifying anyone of a failed CI run. It is a failed check and nothing more, so a failure
@@ -241,15 +248,12 @@ None; not implemented.
   when a test failed?~~ Zero, since the results were recorded: see R14. `yarn
   test:e2e:stack` stays non-zero on a failed test (R3). When the stack does not come up
   nothing ran (R3), so the command writes nothing and exits with a non-zero status.
-- **Q10** For R7: when is "the latest stable version" decided? The compose file can name a
-  tag that moves, so every start runs whatever was published last and a new peer release
-  can turn CI red on a pull request that changed nothing; or it can name a version that a
-  person bumps, which nothing requires, as with R17 before Q7. `prosodyim/prosody` has one
-  tag per branch, so a new Prosody branch needs an edit either way. A local image of a
-  moving tag is also not pulled again unless the stack asks for it. Suggested: a moving tag
-  where the registry has one, pulled at every start that does not run on a stack already
-  running, and for Prosody the tag of the newest stable branch, edited when a branch is
-  released.
+- **Q10** ~~For R7: when is "the latest stable version" decided, by a tag that moves or by
+  a version a person bumps?~~ Both, by command: the compose setup names a version, which CI
+  and `yarn test:e2e:stack` run, and `yarn test:e2e:results` runs the latest stable ones,
+  see R7, R14 and Out of scope. For the plan: `prosodyim/prosody` has one tag per branch
+  and none per release, so how the compose setup names an exact Prosody version, such as by
+  digest, and how the results command finds the latest stable version of each server.
 - **Q11** For R13: does a row say which spec its test belongs to? A test of its own spec is
   named `(R1)`, without the slug, so the name alone does not say which spec's `R1` it
   proves. Suggested: rows are grouped under the test file they come from, in the order the
