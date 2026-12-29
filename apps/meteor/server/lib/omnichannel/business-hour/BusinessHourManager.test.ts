@@ -177,6 +177,23 @@ describe('[OC] BusinessHourManager', () => {
 			expect(onStart.calledBefore(close)).to.be.true;
 		});
 
+		it('should close the business hours whose corrected close falls in a minute that passed during the run', async () => {
+			setTime('07:00:59');
+			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
+			sinon.stub(manager.behavior, 'onStartBusinessHours').callsFake(async () => {
+				clock?.tick(62_000);
+			});
+			sinon
+				.stub(manager.behavior, 'findHoursToCreateJobs')
+				.resolves([{ start: [], finish: [{ day: 'Sunday', times: ['06:59', '07:00', '07:02', '07:03'] }] }]);
+			const close = sinon.stub(manager.behavior, 'closeBusinessHoursByDayAndHour').resolves();
+			await manager.verifyDaylightSavingTimeOnSchedule();
+			expect(close.args).to.deep.equal([
+				['Sunday', '07:00'],
+				['Sunday', '07:02'],
+			]);
+		});
+
 		it('should NOT close any business hours when no corrected close falls in the current minute', async () => {
 			setTime('07:00:00');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);

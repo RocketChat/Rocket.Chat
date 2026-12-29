@@ -2,7 +2,7 @@ import type { ILivechatBusinessHour, IBusinessHourTimezone } from '@rocket.chat/
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AgendaCronJobs } from '@rocket.chat/cron';
 import { LivechatBusinessHours, LivechatDepartment, Users } from '@rocket.chat/models';
-import { format } from 'date-fns';
+import { addMinutes, format, startOfMinute } from 'date-fns';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -272,19 +272,23 @@ export class BusinessHourManager {
 	}
 
 	async verifyDaylightSavingTimeOnSchedule(): Promise<void> {
+		const firstMinute = startOfMinute(new Date());
 		// A corrected opening or closing can fall at a time that has already passed today.
 		if (!(await this.startDaylightSavingTimeVerifier())) {
 			return;
 		}
 		await this.behavior.onStartBusinessHours();
 
-		// The recreated close job for this minute first runs next week, and the window is open through its finish minute.
+		// A close job recreated during its own minute first runs next week, and the window is open through its finish minute.
+		// Correcting and re-evaluating can end in a later minute, so run every close since the start.
 		const now = new Date();
-		const day = format(now, 'EEEE');
-		const hour = format(now, 'HH:mm');
 		const [workHours] = await this.behavior.findHoursToCreateJobs();
-		if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
-			await this.closeWorkHoursCallback(day, hour);
+		for (let minute = firstMinute; minute <= now; minute = addMinutes(minute, 1)) {
+			const day = format(minute, 'EEEE');
+			const hour = format(minute, 'HH:mm');
+			if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
+				await this.closeWorkHoursCallback(day, hour);
+			}
 		}
 	}
 
