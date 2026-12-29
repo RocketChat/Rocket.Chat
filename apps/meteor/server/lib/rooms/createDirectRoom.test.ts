@@ -452,6 +452,7 @@ describe('createDirectRoom', () => {
 			expect(usernamesSeenByApps).to.deep.equal(['bob', '@zed:remote.org']);
 			expect(triggerEvent.withArgs('IPreRoomCreatePrevent').firstCall.calledBefore(FederationMatrix.createDirectMessageRoom.firstCall)).to
 				.be.true;
+			expect(Users.findUsersByUsernames.secondCall.calledAfter(FederationMatrix.createDirectMessageRoom.firstCall)).to.be.true;
 			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include({ uids: ['u1', 'u9'], usernames: ['@zed:remote.org', 'bob'] });
 			expect(Subscriptions.updateOne.callCount).to.equal(2);
 			expect(result.usernames).to.deep.equal(['@zed:remote.org', 'bob']);
@@ -543,10 +544,13 @@ describe('createDirectRoom', () => {
 
 		it('still reuses an existing room when a member of a non-federated DM is unknown', async () => {
 			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...bob }, { ...alice }] });
+			Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'existing', t: 'd' });
 
-			await createDirectRoom(['bob', 'alice', 'ghost'], {}, { creator: 'u1' });
+			const result = await createDirectRoom(['bob', 'alice', 'ghost'], {}, { creator: 'u1' });
 
 			expect(Rooms.findOneDirectRoomContainingAllUserIDs.calledOnce).to.be.true;
+			expect(result._id).to.equal('existing');
+			expect(Rooms.insertOne.called).to.be.false;
 		});
 	});
 });
