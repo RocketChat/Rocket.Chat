@@ -2,12 +2,12 @@ import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
 import { LivechatAgentActivity, Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { differenceInSeconds, endOfDay, format, startOfDay } from 'date-fns';
 
 import { callbacks } from '../../callbacks';
 
 const formatDate = (dateTime = new Date()): { date: number } => ({
-	date: parseInt(moment(dateTime).format('YYYYMMDD')),
+	date: parseInt(format(dateTime, 'yyyyMMdd')),
 });
 
 export class LivechatAgentActivityMonitor {
@@ -63,13 +63,13 @@ export class LivechatAgentActivityMonitor {
 	async _updateActiveSessions(): Promise<void> {
 		const openLivechatAgentSessions = LivechatAgentActivity.findOpenSessions();
 
-		const today = moment(new Date());
-		const startedAt = new Date(today.year(), today.month(), today.date());
+		const startedAt = startOfDay(new Date());
 		for await (const session of openLivechatAgentSessions) {
-			const startDate = moment(session.lastStartedAt);
-			const stoppedAt = new Date(startDate.year(), startDate.month(), startDate.date(), 23, 59, 59);
-			const data = { ...formatDate(startDate.toDate()), agentId: session.agentId };
-			const availableTime = moment(stoppedAt).diff(moment(new Date(session.lastStartedAt)), 'seconds');
+			const startDate = new Date(session.lastStartedAt);
+			const stoppedAt = endOfDay(startDate);
+			stoppedAt.setMilliseconds(0);
+			const data = { ...formatDate(startDate), agentId: session.agentId };
+			const availableTime = differenceInSeconds(stoppedAt, startDate);
 
 			await Promise.all([
 				LivechatAgentActivity.updateLastStoppedAt({ ...data, availableTime, lastStoppedAt: stoppedAt }),
@@ -128,7 +128,7 @@ export class LivechatAgentActivityMonitor {
 		}
 
 		const stoppedAt = new Date();
-		const availableTime = moment(stoppedAt).diff(moment(new Date(livechatSession.lastStartedAt)), 'seconds');
+		const availableTime = differenceInSeconds(stoppedAt, new Date(livechatSession.lastStartedAt));
 
 		await Promise.all([
 			LivechatAgentActivity.updateLastStoppedAt({ agentId, date, availableTime, lastStoppedAt: stoppedAt }),
