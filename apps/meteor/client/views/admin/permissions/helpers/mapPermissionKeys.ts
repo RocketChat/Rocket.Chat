@@ -1,5 +1,4 @@
 import type { IPermission } from '@rocket.chat/core-typings';
-import { escapeRegExp } from '@rocket.chat/tools';
 import type { TFunction } from 'i18next';
 
 export const mapPermissionKeys = ({ t, permissions }: { t: TFunction; permissions: IPermission[] }) =>
@@ -9,7 +8,7 @@ export const mapPermissionKeys = ({ t, permissions }: { t: TFunction; permission
 	}));
 
 export const filterPermissionKeys = (permissionKeys: { _id: string; i18nLabels: string[] }[], filter: string): string[] => {
-	const words = escapeRegExp(filter).split(' ').filter(Boolean);
+	const words = filter.split(' ').filter(Boolean);
 	return permissionKeys
 		.filter(({ _id, i18nLabels }) =>
 			words.every(
