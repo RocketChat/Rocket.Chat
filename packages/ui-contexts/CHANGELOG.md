@@ -1,5 +1,18 @@
 # @rocket.chat/ui-contexts
 
+## 38.0.0-rc.1
+
+### Patch Changes
+
+- ([#44629](https://github.com/RocketChat/Rocket.Chat/pull/44629)) Keeps the notice that the results of an encrypted room are incomplete in the desktop app's local search when indexing ends but the room could not be fully indexed.
+
+- <details><summary>Updated dependencies [d5ca3d0b5ec444a9ff032302e638c77c1b813826]:</summary>
+  - @rocket.chat/i18n@6.1.0-rc.1
+  - @rocket.chat/core-typings@9.2.0-rc.1
+  - @rocket.chat/rest-typings@9.2.0-rc.1
+
+  </details>
+
 ## 38.0.0-rc.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @rocket.chat/desktop-api
 
+## 1.7.0-rc.1
+
+### Patch Changes
+
+- ([#44629](https://github.com/RocketChat/Rocket.Chat/pull/44629)) Lists every encrypted message that matches a local search in the desktop app when more than one page of matches has the same timestamp. Adds the optional `searchRecentPage` method to the desktop search index types.
+
 ## 1.7.0-rc.0
 
 ### Minor Changes

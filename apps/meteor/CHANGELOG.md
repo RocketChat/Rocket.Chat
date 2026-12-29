@@ -1,5 +1,33 @@
 # @rocket.chat/meteor
 
+## 9.2.0-rc.1
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- ([#44931](https://github.com/RocketChat/Rocket.Chat/pull/44931)) Fixes messages of an encrypted room that stayed encrypted until a reload when they arrived after another member reset the room key and before the new key. A message that arrives, changes or is deleted while the client decrypts the waiting messages is no longer lost, undone or shown again.
+
+- ([#44629](https://github.com/RocketChat/Rocket.Chat/pull/44629)) Keeps the notice that the results of an encrypted room are incomplete in the desktop app's local search when indexing ends but the room could not be fully indexed.
+
+- ([#44630](https://github.com/RocketChat/Rocket.Chat/pull/44630)) Fixes `chat.syncMessages` pages that skipped messages updated or deleted in the same millisecond: the endpoint accepts compound `<ms>_<_id>` cursors, and orders deleted messages by deletion time. In the desktop app's local search of encrypted rooms, deleted messages and the names of removed files leave the index.
+
+- ([#44629](https://github.com/RocketChat/Rocket.Chat/pull/44629)) Lists every encrypted message that matches a local search in the desktop app when more than one page of matches has the same timestamp. Adds the optional `searchRecentPage` method to the desktop search index types.
+
+- ([#44631](https://github.com/RocketChat/Rocket.Chat/pull/44631)) Fixes cases where the desktop app's local search of encrypted rooms kept an old version of a message, applied search settings from before a logout, or missed messages after another member reset the room key, a quick change of the chosen rooms, or a restart before a room key arrived.
+
+  After a room key reset, the other members of an encrypted room now load the old room keys again when they get the new key, also without local search, so messages from before the reset can be decrypted without a reload. The member who resets the key still needs a reload for that.
+
+- <details><summary>Updated dependencies [d5ca3d0b5ec444a9ff032302e638c77c1b813826, 7eec1adf7454af10038d5d3fa6ab5ae24c3a9b7f]:</summary>
+  - @rocket.chat/i18n@6.1.0-rc.1
+  - @rocket.chat/ui-contexts@38.0.0-rc.1
+  - @rocket.chat/models@3.2.0-rc.1
+  - @rocket.chat/model-typings@3.2.0-rc.1
+  - @rocket.chat/core-typings@9.2.0-rc.1
+  - @rocket.chat/rest-typings@9.2.0-rc.1
+
+  </details>
+
 ## 9.2.0-rc.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @rocket.chat/model-typings
 
+## 3.2.0-rc.1
+
+### Patch Changes
+
+- ([#44630](https://github.com/RocketChat/Rocket.Chat/pull/44630)) Fixes `chat.syncMessages` pages that skipped messages updated or deleted in the same millisecond: the endpoint accepts compound `<ms>_<_id>` cursors, and orders deleted messages by deletion time. In the desktop app's local search of encrypted rooms, deleted messages and the names of removed files leave the index.
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.2.0-rc.1
+
+  </details>
+
 ## 3.2.0-rc.0
 
 ### Minor Changes
