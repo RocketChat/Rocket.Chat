@@ -57,11 +57,12 @@ const parts: Record<string, Record<string, Value>> = {
 			alignItems: 'center',
 			justifyContent: 'center',
 			width: percent(100),
+			// Room for the controls over a video much wider than it is tall
+			minHeight: rem(160),
 			borderRadius: radius('medium'),
 			backgroundColor: themed('surface-overlay'),
 			color: themed('font-pure-white'),
 		}),
-		videoPlayerFailed: { true: { minHeight: rem(160) }, false: {} },
 		// In full screen the box is as tall as the screen, so the video may be as tall as the box
 		videoPlayerVideo: webDefaults({ render: 'video', display: 'block', width: percent(100), objectFit: 'contain' }),
 		videoPlayerVideoFullScreen: { true: { maxHeight: percent(100) }, false: { maxHeight: rem(368) } },

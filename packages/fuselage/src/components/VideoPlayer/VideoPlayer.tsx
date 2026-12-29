@@ -47,7 +47,7 @@ const videoPlayerFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: 'auto',
+	minHeight: '10rem',
 	render: 'div',
 	position: 'relative',
 	overflow: 'hidden',
@@ -56,13 +56,6 @@ const videoPlayerFrame = {
 	borderRadius: 'medium',
 	backgroundColor: 'rcx-surface-overlay',
 	color: 'rcx-font-pure-white',
-} as const;
-
-const videoPlayerFailed = {
-	true: {
-		minHeight: '10rem',
-	},
-	false: {},
 } as const;
 
 const videoPlayerVideo = {
@@ -201,12 +194,7 @@ const videoPlayerProgressLine = {
 
 // end of generated
 
-const VideoPlayerFrame = styled(View, {
-	...videoPlayerFrame,
-	variants: {
-		failed: videoPlayerFailed,
-	},
-});
+const VideoPlayerFrame = styled(View, videoPlayerFrame);
 const VideoFrame = styled(View, {
 	...videoPlayerVideo,
 	variants: {
@@ -350,7 +338,6 @@ const VideoPlayer = ({
 
 	return (
 		<VideoPlayerFrame
-			failed={error}
 			className='rcx-box rcx-box--full'
 			render={
 				<div
