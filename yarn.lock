@@ -10156,6 +10156,7 @@ __metadata:
     esbuild: "npm:~0.28.2"
     jose: "npm:^4.15.9"
     lodash.clonedeep: "npm:^4.5.0"
+    mem: "npm:^8.1.1"
     npm-run-all: "npm:^4.1.5"
     semver: "npm:^7.6.3"
     stack-trace: "npm:0.0.10"
