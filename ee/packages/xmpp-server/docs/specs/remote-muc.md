@@ -9,6 +9,7 @@ code:
     src/muc/stanzas.ts,
     src/jid/normalize.ts,
     src/XMPPServer.ts,
+    src/xml/caps.ts,
     src/service/XMPPServerService.ts,
     src/service/helpers/remoteRoom.ts,
     src/service/helpers/xmppUser.ts,
@@ -23,8 +24,10 @@ tests:
     src/jid/normalize.spec.ts,
     src/service/helpers/remoteRoom.spec.ts,
     tests/integration/muc.spec.ts,
+    tests/integration/chat-states.spec.ts,
     tests/integration/service-invites.spec.ts,
     tests/end-to-end/remote-muc.spec.ts,
+    tests/end-to-end/chat-states.spec.ts,
   ]
 ---
 
@@ -77,17 +80,26 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   JID names a room this server hosts, whose members only Rocket.Chat decides
   ([hosted-muc](hosted-muc.md)), or no room at all. Only a channel that mirrors a remote room
   gains members through an invitation.
+- **R15** `jabber:x:conference` is advertised in the `disco#info` the server answers on a
+  local user's behalf ([chat-states R6](chat-states.md)), since R1 accepts the direct
+  invitations sent to them (XEP-0249 §3).
 - **R2** The invitee is then joined into the remote room with their own session: occupant
   JID `<username>@<domain>/rocketchat`, nick `<username>`
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)).
 - **R3** Every local member added to the mirrored channel later is joined the same way; a
-  member who leaves or is removed leaves the remote room.
+  member who leaves, is removed or is banned leaves the remote room.
 - **R4** Stopping the server ends every session; on service start every member of every
-  mirrored channel is rejoined.
+  mirrored channel is rejoined, except those banned from it.
 - **R5** A join the room refuses (an error presence while joining) drops the session and
   emits `muc.remoteJoinFailed` with the error condition. Nothing is retried. A join that
   cannot be sent at all (the server is stopped, the domain unreachable or not allowed)
   leaves no session either, so the member's next message joins again.
+- **R16** When the room sends the session's own occupant `unavailable` that is not a nick
+  change (status 303), such as a kick (307), a ban (301), a removal from a members-only
+  room (321, 322) or the room's destruction, no message or chat state from that member MUST
+  go to the room afterwards (XEP-0045 §7.14, §8.2, §9.1, §10.9). Whether the member joins
+  again, and whether they stay in the mirrored channel, is for
+  [connection-recovery](../intents/connection-recovery.md) to settle (Q3).
 
 **Messages**
 
@@ -106,8 +118,13 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   stored message `_id` follows
   [ADR 0014](../adr/0014-inbound-message-id-is-derived-from-room-author-and-sender-id.md).
 - **R8** A message saved by a local member is sent to the room as a `groupchat` from their
-  occupant JID with the message `_id` as id, after joining when the member has no session.
-  Edits are sent as corrections ([message-corrections](message-corrections.md)).
+  occupant JID with the message `_id` as id, after joining when the member has no session,
+  carrying `<active/>` unless chat states are off ([chat-states R11, R12](chat-states.md)).
+  Edits are sent as corrections ([message-corrections](message-corrections.md)), carrying
+  `<active/>` the same way. A member's typing goes to the room from their session as a
+  `groupchat` without a body; a member without a session sends none and is not joined for
+  it ([chat-states R7](chat-states.md)). A chat state the room reflects from any of our
+  members' nicks is ignored ([chat-states R10](chat-states.md)).
 - **R9** The room's reflection of our own message is not stored again: the session skips its
   own nick, and the service skips a message whose replace id or sender-given id is a stored
   Rocket.Chat message id ([message-deduplication R3](message-deduplication.md)).
@@ -167,6 +184,18 @@ the winner created (R12).
 - Unescaping XEP-0106 localparts (`team\20room`) for the displayed name.
 
 ## Known defects
+
+### D2 A member banned in Rocket.Chat stays in the remote room
+
+A ban keeps the member's subscription with status `BANNED` and runs `afterBanFromRoomCallback`,
+not the removal callbacks, so the member's session never leaves the remote room: the room
+keeps listing them as an occupant and sending them its messages, which are stored in the
+mirrored channel they can no longer open. On the next service start their session joins the
+room again, because the rejoin reads every subscription of the channel, banned ones
+included. Where: the XMPP hooks in `apps/meteor/ee/server/hooks/xmpp/index.ts` act on a ban
+only for hosted rooms, and `XMPPServerService.rejoinRemoteMucRooms` reads
+`Subscriptions.findByRoomId`. Test: `remote-muc.spec.ts`, "leaves the room for a member
+banned in Rocket.Chat".
 
 Defects that show in remote rooms but are owned elsewhere:
 

@@ -6,10 +6,10 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import UserAndRoomAutoCompleteMultiple from '../../components/UserAndRoomAutoCompleteMultiple';
 import { useCategoryRoomIds } from './hooks/useCategoryRoomIds';
 import { useUpdateCategory } from './hooks/useUpdateCategory';
 import { useValidateCategoryName } from './hooks/useValidateCategoryName';
-import UserAndRoomAutoCompleteMultiple from '../../components/UserAndRoomAutoCompleteMultiple';
 
 type ManageCategoryModalProps = {
 	category: ISidebarCategory;

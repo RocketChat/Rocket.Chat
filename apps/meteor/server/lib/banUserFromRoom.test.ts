@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -33,24 +33,26 @@ const RoomMemberActions = {
 
 let banUserFromRoomMethod: typeof import('./banUserFromRoom').banUserFromRoomMethod;
 
-before(async () => {
-	mock.module('@rocket.chat/core-typings', {
-		exports: {
-			isBannedSubscription: (sub: { status?: string } | null) => sub?.status === 'BANNED',
-		},
-	});
-	mock.module('./authorization', { exports: { canAccessRoomAsync: canAccessRoomAsyncMock } });
-	mock.module('./authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
-	mock.module('@rocket.chat/core-services', {
-		exports: { Authorization: { hasAnyRole: hasAnyRoleMock, countUsersInRole: countUsersInRoleMock } },
-	});
-	mock.module('./rooms/banUserFromRoom', { exports: { banUserFromRoom: banUserFromRoomMock } });
-	mock.module('../../definition/IRoomTypeConfig', { exports: { RoomMemberActions } });
-	mock.module('./rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorMock } });
-	({ banUserFromRoomMethod } = await import('./banUserFromRoom'));
-});
-
 describe('banUserFromRoomMethod', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-typings', {
+			exports: {
+				isBannedSubscription: (sub: { status?: string } | null) => sub?.status === 'BANNED',
+			},
+		});
+		mock.module('./authorization', { exports: { canAccessRoomAsync: canAccessRoomAsyncMock } });
+		mock.module('./authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { Authorization: { hasAnyRole: hasAnyRoleMock, countUsersInRole: countUsersInRoleMock } },
+		});
+		mock.module('./rooms/banUserFromRoom', { exports: { banUserFromRoom: banUserFromRoomMock } });
+		mock.module('../../definition/IRoomTypeConfig', { exports: { RoomMemberActions } });
+		mock.module('./rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorMock } });
+		({ banUserFromRoomMethod } = await import('./banUserFromRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Rooms', modelsMock.Rooms);
 		mockModel('Subscriptions', modelsMock.Subscriptions);

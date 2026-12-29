@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useContext } from 'react';
 
+import { render } from '../../testing';
+import { SegmentContext } from '../Button/SegmentContext';
 import Stepper from './Stepper';
 import * as stories from './Stepper.stories';
 import StepperButton from './StepperButton';
 import StepperValue from './StepperValue';
-import { render } from '../../testing';
-import { SegmentContext } from '../Button/SegmentContext';
 
 const { Default, Sizes, AtTheLimits, Pagination } = composeStories(stories);
 
@@ -120,6 +120,26 @@ describe('[Stepper Component]', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('Page 1 of 12');
 		expect(previous).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
+	});
+
+	it('hands the focus to a button that mounts as the focused one disables', async () => {
+		const { rerender } = render(
+			<Stepper aria-label='Zoom'>
+				<StepperButton icon='h-bar' aria-label='Zoom out' />
+				<StepperValue>50%</StepperValue>
+			</Stepper>,
+		);
+
+		await userEvent.tab();
+		rerender(
+			<Stepper aria-label='Zoom'>
+				<StepperButton icon='h-bar' aria-label='Zoom out' disabled />
+				<StepperValue>25%</StepperValue>
+				<StepperButton icon='plus' aria-label='Zoom in' />
+			</Stepper>,
+		);
+
+		expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveFocus();
 	});
 
 	it('leaves the focus alone when a button it is not on disables', async () => {

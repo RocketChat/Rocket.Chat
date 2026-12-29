@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -28,18 +28,20 @@ const parseMessageTextPerUserStub = sinon.stub();
 
 let notifyAuthorOnReaction: typeof import('./notifyAuthorOnReaction').notifyAuthorOnReaction;
 
-before(async () => {
-	mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
-	mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
-	mock.module('../message', { exports: { parseMessageTextPerUser: parseMessageTextPerUserStub } });
-	mock.module('../message/desktop', {
-		exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
-	});
-	mock.module('../../../settings', { exports: { settings: { get: settingsGetStub } } });
-	({ notifyAuthorOnReaction } = await import('./notifyAuthorOnReaction'));
-});
-
 describe('notifyAuthorOnReaction', () => {
+	before(async () => {
+		mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
+		mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
+		mock.module('../message', { exports: { parseMessageTextPerUser: parseMessageTextPerUserStub } });
+		mock.module('../message/desktop', {
+			exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
+		});
+		mock.module('../../../settings', { exports: { settings: { get: settingsGetStub } } });
+		({ notifyAuthorOnReaction } = await import('./notifyAuthorOnReaction'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('Subscriptions', modelsMock.Subscriptions);
@@ -173,6 +175,19 @@ describe('notifyAuthorOnReaction', () => {
 
 		expect(parseMessageTextPerUserStub.calledWith('', imageMessage, sinon.match({ _id: 'author' }))).to.be.true;
 		expect(i18nTStub.calledWith('Reaction_Notification', sinon.match({ message: 'User_uploaded_image' }))).to.be.true;
+	});
+
+	it('keeps the message text unescaped, since the notification body is plain text', async () => {
+		parseMessageTextPerUserStub.resolves("I'll merge <this> & that");
+
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+
+		expect(
+			i18nTStub.calledWith(
+				'Reaction_Notification',
+				sinon.match({ message: "I'll merge <this> & that", interpolation: { escapeValue: false } }),
+			),
+		).to.be.true;
 	});
 
 	it('presents the reactor as the sender of the notification', async () => {

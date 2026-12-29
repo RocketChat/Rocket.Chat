@@ -81,6 +81,7 @@ export const useCollapse = ({
 		'aria-disabled': 'true',
 		'aria-expanded': 'true',
 		'aria-labelledby': titleId,
+		tabIndex,
 	} as const;
 
 	const barProps: CollapseBarProps = noncollapsible ? nonCollapsibleProps : collapsibleProps;

@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import EmailInboxPage from './EmailInboxPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import EmailInboxPage from './EmailInboxPage';
 
 const EmailInboxRoute = () => {
 	const canViewEmailInbox = usePermission('manage-email-inbox');

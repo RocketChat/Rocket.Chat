@@ -22,7 +22,7 @@
 		"lint": "yarn run -T oxlint"
 	},
 	"dependencies": {
-		"vite": "~8.2.2"
+		"vite": "~8.2.6"
 	},
 	"engines": {
 		"node": ">=22.12.0"

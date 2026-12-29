@@ -2,8 +2,8 @@ import type { ILivechatMonitor, Serialized } from '@rocket.chat/core-typings';
 import { MockedAppRootBuilder } from '@rocket.chat/mock-providers/dist/MockedAppRootBuilder';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useMonitorsList } from './useMonitorsList';
 import { createFakeMonitor } from '../../../../tests/mocks/data';
+import { useMonitorsList } from './useMonitorsList';
 
 const formatMonitorItem = (monitor: Serialized<ILivechatMonitor>) => ({
 	_id: monitor._id,

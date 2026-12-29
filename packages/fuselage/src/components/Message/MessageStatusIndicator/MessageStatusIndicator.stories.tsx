@@ -14,10 +14,10 @@ import MessageReactions, { MessageReaction, MessageReactionAction, MessageReacti
 import MessageRole from '../MessageRole';
 import MessageTimestamp from '../MessageTimestamp';
 import { MessageToolbar, MessageToolbarItem } from '../MessageToolbar';
+import RevealedMessageToolbarWrapper from '../MessageToolbar/RevealedMessageToolbarWrapper';
 import MessageUsername from '../MessageUsername';
 import MessageStatusIndicator from './MessageStatusIndicator';
 import MessageStatusIndicatorItem from './MessageStatusIndicatorItem';
-import RevealedMessageToolbarWrapper from '../MessageToolbar/RevealedMessageToolbarWrapper';
 
 export default {
 	title: 'Message/MessageStatusIndicator',

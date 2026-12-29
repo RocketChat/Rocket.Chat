@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/instance-status",
-	"version": "0.1.63-rc.0",
+	"version": "0.1.63",
 	"private": true,
 	"type": "module",
 	"exports": {

@@ -2,11 +2,11 @@ import { LDAP } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { insertUser } from './insertUser';
-import type { InsertUserOptions } from './insertUser';
 import { settings } from '../../settings';
 import { isCustomOAuthServiceAllowed, processCustomOAuthUser } from '../auth-providers/custom-oauth/customOAuth';
 import { callbacks } from '../callbacks';
+import { insertUser } from './insertUser';
+import type { InsertUserOptions } from './insertUser';
 
 export type ExternalServiceLoginResult = { type: string; userId: IUser['_id'] };
 

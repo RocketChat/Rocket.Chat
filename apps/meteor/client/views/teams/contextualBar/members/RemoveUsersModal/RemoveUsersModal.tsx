@@ -3,8 +3,8 @@ import { GenericModalSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import BaseRemoveUsersModal from './BaseRemoveUsersModal';
 import { teamsQueryKeys, usersQueryKeys } from '../../../../../lib/queryKeys';
+import BaseRemoveUsersModal from './BaseRemoveUsersModal';
 
 export type RemoveUsersModalProps = {
 	onClose: () => void;

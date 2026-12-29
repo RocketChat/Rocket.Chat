@@ -18,11 +18,11 @@ import type { ComponentProps, ReactNode } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ThreadListMetrics from './ThreadListMetrics';
 import Emoji from '../../../../../components/Emoji';
 import ThreadMetricsFollow from '../../../../../components/message/content/ThreadMetricsFollow';
 import ThreadMetricsUnreadBadge from '../../../../../components/message/content/ThreadMetricsUnreadBadge';
 import { activateWithKeyboard } from '../../../../../lib/clickableItem';
+import ThreadListMetrics from './ThreadListMetrics';
 
 export type ThreadListMessageProps = {
 	_id: IMessage['_id'];

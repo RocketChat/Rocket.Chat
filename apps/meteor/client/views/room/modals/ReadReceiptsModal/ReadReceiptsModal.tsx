@@ -6,8 +6,8 @@ import type { ReactElement } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ReadReceiptRow from './ReadReceiptRow';
 import { mapReadReceiptFromApi } from '../../../../lib/utils/mapReadReceiptFromApi';
+import ReadReceiptRow from './ReadReceiptRow';
 
 type ReadReceiptsModalProps = {
 	messageId: IMessage['_id'];

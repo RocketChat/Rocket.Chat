@@ -64,6 +64,11 @@ The Meteor app loads the other workspace packages from their `dist` folders, so
 `yarn build` must finish before the first start. Run it again after a pull that
 changes packages.
 
+`yarn build` needs the network once: `@rocket.chat/background-effects-assets` downloads the segmentation model for
+background effects in native video calls (about 250 KB) and checks it against a pinned SHA-256. The download is kept in
+`~/.cache/rocketchat-background-effects`, or in `BACKGROUND_EFFECTS_CACHE_DIR` when set, so later builds and other
+worktrees work offline.
+
 ---
 
 ## 3. Run the app
@@ -158,7 +163,8 @@ with no `yarn dev` in the package. These rules apply:
 ### How production serves the client
 
 In production the server serves the client itself: `yarn build:client` builds
-it into `public/bundle`, and `yarn build:ci` runs it before `meteor build`. See
+it into `vite/dist`, and `yarn build:ci` copies `apps/meteor/_public/` and the
+chunks in `vite/dist/bundle` into `bundle/programs/client`. See
 [features/web-client-hosting.md](features/web-client-hosting.md) for how the
 server loads it and how to serve the client from another host.
 

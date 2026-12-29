@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -13,21 +13,23 @@ const airgappedModule = {
 	},
 };
 
-before(async () => {
-	mock.module('@rocket.chat/license', {
-		exports: {
-			AirGappedRestriction: airgappedModule,
-		},
-	});
-	mock.module('../../../server/lib/cloud/license/airGappedRestrictionsWrapper', {
-		exports: {
-			applyAirGappedRestrictionsValidation,
-		},
-	});
-	await import('./airGappedRestrictionsWrapper');
-});
-
 describe('#airGappedRestrictionsWrapper()', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', {
+			exports: {
+				AirGappedRestriction: airgappedModule,
+			},
+		});
+		mock.module('../../../server/lib/cloud/license/airGappedRestrictionsWrapper', {
+			exports: {
+				applyAirGappedRestrictionsValidation,
+			},
+		});
+		await import('./airGappedRestrictionsWrapper');
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should throw an error when the workspace is restricted', async () => {
 		await expect(applyAirGappedRestrictionsValidation(sinon.stub())).to.be.rejectedWith('restricted-workspace');
 	});

@@ -14,9 +14,6 @@ import { useToastMessageDispatch, useRoute, useUserSubscription, usePermission, 
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ChatTimingFields from './ChatTimingFields';
-import DepartmentField from './DepartmentField';
-import VisitorClientInfo from './VisitorClientInfo';
 import MarkdownText from '../../../../../components/MarkdownText';
 import TagList from '../../../../../components/TagList';
 import { useFormattedRelativeTime } from '../../../../../hooks/useFormattedRelativeTime';
@@ -26,6 +23,9 @@ import { AgentField, SlaField, ContactField, SourceField } from '../../component
 import PriorityField from '../../components/PriorityField';
 import { useOmnichannelRoomInfo } from '../../hooks/useOmnichannelRoomInfo';
 import { formatQueuedAt } from '../../utils/formatQueuedAt';
+import ChatTimingFields from './ChatTimingFields';
+import DepartmentField from './DepartmentField';
+import VisitorClientInfo from './VisitorClientInfo';
 
 export type ChatInfoProps = {
 	id: string;

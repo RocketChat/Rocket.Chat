@@ -209,6 +209,3 @@ $split-button-primary-color: theme('split-button-primary-color', colors.button(o
 $button-ghost-primary-hover-background-color: theme('button-ghost-primary-hover-background-color', -translucent(primary-hover));
 $button-ghost-primary-active-background-color: theme('button-ghost-primary-active-background-color', -translucent(primary-press));
 $button-ghost-primary-focus-background-color: theme('button-ghost-primary-focus-background-color', -translucent(primary-focus));
-
-// stepper (the split button's secondary surface, behind the value and disabled buttons)
-$stepper-background-color: theme('stepper-background-color', -translucent(secondary-default));

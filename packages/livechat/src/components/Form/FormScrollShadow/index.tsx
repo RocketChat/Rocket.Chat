@@ -1,8 +1,8 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export const FormScrollShadow = ({
 	topRef,

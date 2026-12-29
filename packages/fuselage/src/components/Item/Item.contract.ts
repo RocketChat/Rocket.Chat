@@ -4,6 +4,8 @@ import type { ActionAccessibilityAttributes, CommonAttributes, PressEvents } fro
 
 export type ItemInset = 'none' | 'sm' | 'md' | 'lg';
 
+export type ItemDensity = 'compact' | 'extended';
+
 /** What every part of an `Item` takes besides its own variations. */
 export type ItemPartContract = CommonAttributes &
 	ActionAccessibilityAttributes &
@@ -65,6 +67,10 @@ export type ItemContract = ItemPartContract & {
 	 */
 	multiline?: boolean;
 	/**
+	 * Lets the slots wrap onto more lines, for a row whose last slot takes its full width, such as a menu item's description.
+	 */
+	wrap?: boolean;
+	/**
 	 * Declares that the row reacts to the pointer: set it for a row that holds an `ItemLink`, a button or any other target.
 	 * A row with `onPress`, a link row, an option and a menu item already do.
 	 */
@@ -109,6 +115,17 @@ export type ItemActionsContract = ItemPartContract & {
 };
 
 export type ItemContentContract = ItemPartContract;
+
+export type ItemDisclosureContract = Omit<ItemPartContract, 'children' | 'aria-label' | 'aria-expanded'> & {
+	/**
+	 * Whether the sub-list is shown.
+	 */
+	expanded: boolean;
+	/**
+	 * Names the sub-list the button shows and hides, such as "Engineering rooms".
+	 */
+	label: string;
+};
 
 export type ItemDescriptionContract = ItemPartContract & {
 	/**
@@ -157,6 +174,16 @@ export type ItemGroupContract = ItemPartContract & {
 	 * Adds space above the first row and below the last, as a list that sits flush against a header.
 	 */
 	insetBlock?: ItemInset;
+	/**
+	 * Sets the indent steps of nested groups: `compact` for rows led by a 20px icon or avatar,
+	 * `extended` for rows led by a 36px avatar whose sub-rows use a 28px one. Nested groups inherit it.
+	 */
+	density?: ItemDensity;
+	/**
+	 * Draws a line from the parent row's `ItemDisclosure` down the nested rows. Applies to nested groups only.
+	 * The parent row must lead with an `ItemDisclosure`, and rows with `inset` are not tracked.
+	 */
+	guide?: boolean;
 	/**
 	 * Dims the whole group while it is being dragged.
 	 */

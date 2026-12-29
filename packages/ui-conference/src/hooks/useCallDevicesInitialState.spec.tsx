@@ -1,13 +1,13 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
+import { embeddedCapabilities } from '../fixtures/storyFixtures.js';
 import {
 	callPreferencesStorageKey,
 	useCallDevicesInitialState,
 	useNoiseSuppressionPreference,
 	useVideoQualityPreference,
 } from './useCallDevicesInitialState.js';
-import { embeddedCapabilities } from '../fixtures/storyFixtures.js';
 
 const preferencesKey = callPreferencesStorageKey('john.doe');
 

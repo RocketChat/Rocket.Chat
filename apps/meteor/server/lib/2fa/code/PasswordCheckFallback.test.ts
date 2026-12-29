@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,16 +8,18 @@ const checkPassword = sinon.stub();
 
 let PasswordCheckFallback: any;
 
-before(async () => {
-	mock.module('../../compareUserPassword', { exports: { compareUserPassword: checkPassword } });
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	({ PasswordCheckFallback } = await import('./PasswordCheckFallback'));
-});
-
 const userWithPassword = { _id: 'user-id', services: { password: { bcrypt: 'hashed' } } };
 const userWithoutPassword = { _id: 'sso-user-id', services: {} };
 
 describe('PasswordCheckFallback', () => {
+	before(async () => {
+		mock.module('../../compareUserPassword', { exports: { compareUserPassword: checkPassword } });
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		({ PasswordCheckFallback } = await import('./PasswordCheckFallback'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsGet.reset();
 		settingsGet.withArgs('Accounts_TwoFactorAuthentication_Enforce_Password_Fallback').returns(true);

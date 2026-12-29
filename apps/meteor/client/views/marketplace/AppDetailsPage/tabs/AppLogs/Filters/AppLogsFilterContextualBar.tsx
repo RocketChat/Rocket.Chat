@@ -11,11 +11,11 @@ import {
 import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 import DateTimeFilter from './DateTimeFilter';
 import { InstanceFilterSelect } from './InstanceFilterSelect';
 import { SeverityFilterSelect } from './SeverityFilterSelect';
 import { TimeFilterSelect } from './TimeFilterSelect';
-import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 
 export type AppLogsFilterContextualBarProps = {
 	appId: string;

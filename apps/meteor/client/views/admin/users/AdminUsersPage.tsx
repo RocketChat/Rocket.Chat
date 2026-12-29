@@ -1,5 +1,5 @@
 import type { LicenseInfo } from '@rocket.chat/core-typings';
-import { Box, Callout, Skeleton } from '@rocket.chat/fuselage';
+import { Badge, Callout, Skeleton } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { UsersListStatusParamsGET } from '@rocket.chat/rest-typings';
 import type { OptionProp } from '@rocket.chat/ui-client';
@@ -20,22 +20,23 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import PageHeaderNotice from '../../../components/PageHeaderNotice';
+import { PageTabs } from '../../../components/PageTabs';
+import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
+import { useLicenseLimitsByBehavior } from '../../../hooks/useLicenseLimitsByBehavior';
+import { useShouldPreventAction } from '../../../hooks/useShouldPreventAction';
+import { useCheckoutUrl } from '../subscription/hooks/useCheckoutUrl';
 import AdminInviteUsers from './AdminInviteUsers';
 import AdminUserCreated from './AdminUserCreated';
 import AdminUserForm from './AdminUserForm';
 import AdminUserFormWithData from './AdminUserFormWithData';
 import AdminUserInfoWithData from './AdminUserInfoWithData';
 import AdminUserUpgrade from './AdminUserUpgrade';
-import UsersPageHeaderContent from './UsersPageHeaderContent';
-import UsersTable from './UsersTable';
 import useFilteredUsers from './hooks/useFilteredUsers';
 import usePendingUsersCount from './hooks/usePendingUsersCount';
+import UsersPageHeaderContent from './UsersPageHeaderContent';
+import UsersTable from './UsersTable';
 import { useSeatsCap } from './useSeatsCap';
-import { PageTabs } from '../../../components/PageTabs';
-import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
-import { useLicenseLimitsByBehavior } from '../../../hooks/useLicenseLimitsByBehavior';
-import { useShouldPreventAction } from '../../../hooks/useShouldPreventAction';
-import { useCheckoutUrl } from '../subscription/hooks/useCheckoutUrl';
 
 export type UsersFilters = {
 	text: string;
@@ -53,7 +54,7 @@ const getPendingUsersCounter = ({ isLoading, isSuccess, data }: ReturnType<typeo
 	}
 
 	if (isSuccess) {
-		return `(${data})`;
+		return <Badge>{data}</Badge>;
 	}
 };
 
@@ -126,7 +127,7 @@ const AdminUsersPage = () => {
 					<UsersPageHeaderContent isSeatsCapExceeded={isSeatsCapExceeded} seatsCap={seatsCap} />
 				</PageHeader>
 				{preventAction?.includes('activeUsers') && (
-					<Box paddingInline='x24' paddingBlockEnd='x20'>
+					<PageHeaderNotice>
 						<Callout type='danger' title={t('subscription.callout.servicesDisruptionsOccurring')}>
 							<Trans
 								i18nKey='subscription.callout.description.limitsExceeded'
@@ -146,7 +147,7 @@ const AdminUsersPage = () => {
 								to increase limits.
 							</Trans>
 						</Callout>
-					</Box>
+					</PageHeaderNotice>
 				)}
 				<PageTabs
 					items={[

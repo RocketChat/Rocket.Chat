@@ -7,10 +7,10 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import qrcode from 'yaqrcode';
 
-import BackupCodesModal from './BackupCodesModal';
-import TotpQrCode from './layout/TotpQrCode';
 import TextCopy from '../../../components/TextCopy';
 import TwoFactorTotpModal from '../../../components/TwoFactorModal/TwoFactorTotpModal';
+import BackupCodesModal from './BackupCodesModal';
+import TotpQrCode from './layout/TotpQrCode';
 
 type TwoFactorTOTPFormData = {
 	authCode: string;

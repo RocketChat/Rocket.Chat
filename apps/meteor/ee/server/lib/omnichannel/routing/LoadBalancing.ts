@@ -1,10 +1,10 @@
 import { Users } from '@rocket.chat/models';
 
-import type { IRoutingManagerConfig } from './IRoutingManagerConfig';
 import { RoutingManager } from '../../../../../server/lib/omnichannel/RoutingManager';
 import { settings } from '../../../../../server/settings';
 import { getChatLimitsQuery } from '../../../hooks/omnichannel/applySimultaneousChatsRestrictions';
 import { logger } from '../logger';
+import type { IRoutingManagerConfig } from './IRoutingManagerConfig';
 
 /* Load Balancing Queuing method:
  *

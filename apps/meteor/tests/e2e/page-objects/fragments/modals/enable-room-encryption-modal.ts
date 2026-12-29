@@ -1,7 +1,7 @@
 import type { Page } from 'playwright-core';
 
-import { Modal } from './modal';
 import { ToastMessages } from '../toast-messages';
+import { Modal } from './modal';
 
 export class EnableRoomEncryptionModal extends Modal {
 	private readonly toastMessages: ToastMessages;

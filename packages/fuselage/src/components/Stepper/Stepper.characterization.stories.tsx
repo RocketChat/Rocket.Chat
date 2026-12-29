@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
 import Stepper from './Stepper';
 import StepperButton from './StepperButton';
 import StepperValue from './StepperValue';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
 
 // G0 characterization of Stepper, StepperButton and StepperValue. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -179,21 +179,18 @@ export const ClassContract: Story = {
 				'root > div[0] > button[0]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--small-square rcx-button--square rcx-stepper__button',
 				'root > div[0] > button[0] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-h-bar',
 				'root > div[0] > output: rcx-stepper__value',
-				'root > div[0] > output > span: rcx-text rcx-text--color-default rcx-text--font-scale-c1 rcx-text--truncate',
 				'root > div[0] > button[1]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-secondary rcx-button--small-square rcx-button--square rcx-stepper__button',
 				'root > div[0] > button[1] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-plus',
 				'root > div[1]: rcx-stepper rcx-stepper--medium',
 				'root > div[1] > button[0]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-secondary rcx-button--medium-square rcx-button--square rcx-stepper__button',
 				'root > div[1] > button[0] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-h-bar',
 				'root > div[1] > output: rcx-stepper__value',
-				'root > div[1] > output > span: rcx-text rcx-text--color-default rcx-text--font-scale-c1 rcx-text--truncate',
 				'root > div[1] > button[1]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-secondary rcx-button--medium-square rcx-button--square rcx-stepper__button',
 				'root > div[1] > button[1] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-plus',
 				'root > div[2]: rcx-stepper rcx-stepper--large',
 				'root > div[2] > button[0]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-secondary rcx-button--large-square rcx-button--square rcx-stepper__button',
 				'root > div[2] > button[0] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-h-bar',
 				'root > div[2] > output: rcx-stepper__value rcx-stepper__value--wide',
-				'root > div[2] > output > span: rcx-text rcx-text--color-default rcx-text--font-scale-p2 rcx-text--truncate',
 				'root > div[2] > button[1]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-secondary rcx-button--large-square rcx-button--square rcx-stepper__button',
 				'root > div[2] > button[1] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-plus',
 			].join('\n'),

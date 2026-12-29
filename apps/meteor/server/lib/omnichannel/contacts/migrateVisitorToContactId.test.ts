@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,30 +19,32 @@ const mergeVisitorIntoContact = sinon.stub();
 
 let migrateVisitorToContactId: any;
 
-before(async () => {
-	mock.module('./createContactFromVisitor', {
-		exports: {
-			createContactFromVisitor,
-		},
-	});
-	mock.module('./ContactMerger', {
-		exports: {
-			ContactMerger: {
-				mergeVisitorIntoContact,
-			},
-		},
-	});
-	mock.module('../logger', {
-		exports: {
-			livechatContactsLogger: {
-				debug: sinon.stub(),
-			},
-		},
-	});
-	({ migrateVisitorToContactId } = await import('./migrateVisitorToContactId'));
-});
-
 describe('migrateVisitorToContactId', () => {
+	before(async () => {
+		mock.module('./createContactFromVisitor', {
+			exports: {
+				createContactFromVisitor,
+			},
+		});
+		mock.module('./ContactMerger', {
+			exports: {
+				ContactMerger: {
+					mergeVisitorIntoContact,
+				},
+			},
+		});
+		mock.module('../logger', {
+			exports: {
+				livechatContactsLogger: {
+					debug: sinon.stub(),
+				},
+			},
+		});
+		({ migrateVisitorToContactId } = await import('./migrateVisitorToContactId'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatContacts', modelsMock.LivechatContacts);
 		mockModel('LivechatRooms', modelsMock.LivechatRooms);

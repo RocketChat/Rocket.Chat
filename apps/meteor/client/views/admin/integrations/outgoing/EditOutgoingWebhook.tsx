@@ -6,11 +6,11 @@ import { useId, useCallback } from 'react';
 import { FormProvider, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import OutgoingWebhookForm from './OutgoingWebhookForm';
 import { triggerWordsToArray, triggerWordsToString } from '../helpers/triggerWords';
 import { useCreateIntegration } from '../hooks/useCreateIntegration';
 import { useDeleteIntegration } from '../hooks/useDeleteIntegration';
 import { useUpdateIntegration } from '../hooks/useUpdateIntegration';
+import OutgoingWebhookForm from './OutgoingWebhookForm';
 
 type EditOutgoingWebhookFormData = {
 	enabled: boolean;

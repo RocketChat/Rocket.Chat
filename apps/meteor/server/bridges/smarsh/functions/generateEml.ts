@@ -2,10 +2,10 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, SmarshHistory, Users, Rooms } from '@rocket.chat/models';
 import moment from 'moment-timezone';
 
-import { sendEmail } from './sendEmail';
 import { i18n } from '../../../lib/i18n';
 import { getWorkspaceURL } from '../../../lib/utils/getURL';
 import { settings } from '../../../settings';
+import { sendEmail } from './sendEmail';
 
 const start =
 	'<table style="width: 100%; border: 1px solid; border-collapse: collapse; table-layout: fixed; margin-top: 10px; font-size: 12px; word-break: break-word;"><tbody>';
@@ -62,6 +62,7 @@ export const generateEml = async (): Promise<void> => {
 
 				// The timestamp
 				rows.push(open20td);
+				// TODO(10.0.0): drop moment here; Intl shows offsets (GMT+9) where moment shows abbreviations (JST), which changes the archive format
 				rows.push(moment(message.ts).tz(timeZone).format('YYYY-MM-DD HH-mm-ss z'));
 				rows.push(closetd);
 

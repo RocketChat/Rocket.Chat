@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -7,17 +7,15 @@ const sandbox = sinon.createSandbox();
 
 const settingsGetMock = sandbox.stub();
 const initMock = sandbox.stub();
-const BridgeMock = sandbox.stub().callsFake(function (this: { init: typeof initMock }) {
+const bridges: Record<'init' | 'stop' | 'remove', sinon.SinonStub>[] = [];
+const BridgeMock = sandbox.stub().callsFake(function (this: Record<'init' | 'stop' | 'remove', sinon.SinonStub>) {
 	this.init = initMock;
+	this.stop = sandbox.stub();
+	this.remove = sandbox.stub();
+	bridges.push(this);
 });
 
 let startIrcBridge: typeof import('./startIrcBridge').startIrcBridge;
-
-before(async () => {
-	mock.module('./irc-bridge', { exports: { default: { __esModule: true, default: BridgeMock } } });
-	mock.module('../../settings/cached', { exports: { settings: { get: settingsGetMock } } });
-	({ startIrcBridge } = await import('./startIrcBridge'));
-});
 
 const settingValues: Record<string, unknown> = {
 	IRC_Protocol: 'RFC2813',
@@ -30,6 +28,14 @@ const settingValues: Record<string, unknown> = {
 };
 
 describe('startIrcBridge', () => {
+	before(async () => {
+		mock.module('./irc-bridge', { exports: { default: { __esModule: true, default: BridgeMock } } });
+		mock.module('../../settings/cached', { exports: { settings: { get: settingsGetMock } } });
+		({ startIrcBridge } = await import('./startIrcBridge'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 		initMock.resolves();
@@ -76,5 +82,16 @@ describe('startIrcBridge', () => {
 		resolveInit();
 		await starting;
 		expect(started).to.be.true;
+	});
+
+	it('should stop and remove the previous bridge before starting a new one', async () => {
+		await startIrcBridge();
+		const previous = bridges[bridges.length - 1];
+
+		await startIrcBridge();
+
+		expect(previous.stop.calledOnce).to.be.true;
+		expect(previous.remove.calledOnce).to.be.true;
+		expect(previous.remove.calledBefore(BridgeMock)).to.be.true;
 	});
 });

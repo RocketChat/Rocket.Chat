@@ -2,8 +2,8 @@ import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
 import { ejsonStringify, ejsonParse } from '@rocket.chat/tools';
 import WebSocket from 'ws';
 
-import type { IPacket } from './IPacket';
 import { DDP_EVENTS } from './constants';
+import type { IPacket } from './IPacket';
 
 export const SERVER_ID = ejsonStringify({ msg: 'server_id', server_id: '0' });
 

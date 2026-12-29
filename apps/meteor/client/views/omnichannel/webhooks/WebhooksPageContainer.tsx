@@ -5,8 +5,8 @@ import { useEndpoint, usePermission } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import WebhooksPage from './WebhooksPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import WebhooksPage from './WebhooksPage';
 
 const reduceSettings = (settings: Serialized<ISetting>[]) =>
 	settings.reduce<Record<string, SettingValue>>((acc, { _id, value }) => {
@@ -23,8 +23,8 @@ const WebhooksPageContainer = () => {
 		queryKey: ['/v1/livechat/integrations.settings'],
 
 		queryFn: async () => {
-			const { settings, success } = await getIntegrationsSettings();
-			return { settings: reduceSettings(settings), success };
+			const { settings } = await getIntegrationsSettings();
+			return { settings: reduceSettings(settings), success: true };
 		},
 	});
 

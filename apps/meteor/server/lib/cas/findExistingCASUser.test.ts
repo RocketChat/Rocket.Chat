@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -11,14 +11,16 @@ const Users = { findOne: sandbox.stub(), setCasExternalIdByUsername: sandbox.stu
 
 let findExistingCASUser: typeof import('./findExistingCASUser').findExistingCASUser;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	({ findExistingCASUser } = await import('./findExistingCASUser'));
-});
-
 const localAlice = { _id: 'local-alice', username: 'alice' };
 
 describe('findExistingCASUser', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		({ findExistingCASUser } = await import('./findExistingCASUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 	});

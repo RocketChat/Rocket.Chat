@@ -1,31 +1,9 @@
-@use '../../styles/lengths.scss';
-@use '../../styles/variables/button-colors.scss';
-@use '../../styles/mixins/button.scss';
+@use '../../styles/typography.scss' as *;
 
-// The group and the value only; the buttons take their corners and states from the segment they sit in.
-.rcx-stepper {
-	display: inline-flex;
+// Web only. The font family, which the Tamagui config has no token for, and the font smoothing.
+.rcx-stepper__value {
+	font-family: font-family('sans');
 
-	flex-flow: row nowrap;
-	align-items: stretch;
-
-	border-radius: button.$button-border-radius;
-
-	// The SplitButton fill, behind the value
-	background-color: button-colors.$stepper-background-color;
-
-	&__value {
-		display: flex;
-
-		justify-content: center;
-		align-items: center;
-
-		box-sizing: border-box;
-		padding-inline: lengths.padding(8);
-		inline-size: lengths.size(64);
-
-		&--wide {
-			inline-size: lengths.size(128);
-		}
-	}
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
 }

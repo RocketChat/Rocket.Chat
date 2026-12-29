@@ -4,22 +4,17 @@ import * as path from 'node:path';
 
 import type { AppBridges, AppEvents, IAppConvertersMap, IAppServerNotifier, IAppServerOrchestrator } from '@rocket.chat/apps';
 import { registerOrchestrator } from '@rocket.chat/apps';
-import { AppManager } from '@rocket.chat/apps/dist/server/AppManager';
-import type { IGetAppsFilter } from '@rocket.chat/apps/dist/server/IGetAppsFilter';
-import type { ProxiedApp } from '@rocket.chat/apps/dist/server/ProxiedApp';
-import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
-import { AppInstallationSource } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import { EssentialAppDisabledException } from '@rocket.chat/apps-engine/definition/exceptions';
 import type { IExternalComponent } from '@rocket.chat/apps-engine/definition/externalComponent';
+import { AppManager } from '@rocket.chat/apps/dist/server/AppManager';
+import type { IGetAppsFilter } from '@rocket.chat/apps/dist/server/IGetAppsFilter';
+import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
+import type { ProxiedApp } from '@rocket.chat/apps/dist/server/ProxiedApp';
+import { AppInstallationSource } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
 import { AppLogs, Apps as AppsModel, AppsPersistence, Statistics } from '@rocket.chat/models';
 
-import { MarketplaceAPIClient } from './marketplace/MarketplaceAPIClient';
-import { isTesting } from './marketplace/isTesting';
-import { redactionFieldPaths } from './redactor';
-import { AppRealLogStorage, AppRealStorage, ConfigurableAppSourceStorage } from './storage';
-import { AppServerNotifier } from './websockets';
 import { RealAppBridges } from '../../../../server/modules/apps/bridges';
 import type { HandleEvent } from '../../../../server/modules/apps/bridges/listeners';
 import {
@@ -39,6 +34,11 @@ import { settings } from '../../../../server/settings';
 import { AppsRestApi } from '../../api/apps/rest';
 import { AppUIKitInteractionApi } from '../../api/apps/uikit';
 import { canEnableApp } from '../license/canEnableApp';
+import { isTesting } from './marketplace/isTesting';
+import { MarketplaceAPIClient } from './marketplace/MarketplaceAPIClient';
+import { redactionFieldPaths } from './redactor';
+import { AppRealLogStorage, AppRealStorage, ConfigurableAppSourceStorage } from './storage';
+import { AppServerNotifier } from './websockets';
 
 const DISABLED_PRIVATE_APP_INSTALLATION = ['yes', 'true'].includes(String(process.env.DISABLE_PRIVATE_APP_INSTALLATION).toLowerCase());
 
@@ -181,10 +181,7 @@ export class AppServerOrchestrator implements IAppServerOrchestrator {
 	}
 
 	getBridges(): AppBridges {
-		// `RealAppBridges` does extend `AppBridges`, but its listener bridge takes a single event object
-		// instead of the positional arguments `IListenerBridge` declares, so the structural check on the
-		// bridge collection has to be bypassed. Internal callers use `this._bridges` to keep the real types.
-		return this._bridges as unknown as AppBridges;
+		return this._bridges;
 	}
 
 	getNotifier(): IAppServerNotifier {

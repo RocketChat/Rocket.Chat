@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
@@ -13,17 +13,17 @@ export type SidebarMediaProps = WebDivProps<SidebarMediaContract>;
 const mediaFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x8',
-	color: '$rcx-font-titles-labels',
+	paddingBlock: 'x8',
+	color: 'rcx-font-titles-labels',
 	borderBlockEndStyle: 'solid',
-	borderBlockEndColor: '$rcx-stroke-light',
+	borderBlockEndColor: 'rcx-stroke-light',
 	borderBlockEndWidth: 1,
-	backgroundColor: '$rcx-surface-sidebar',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 // end of generated

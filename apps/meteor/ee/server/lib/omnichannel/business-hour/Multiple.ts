@@ -2,21 +2,21 @@ import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AtLeast, ILivechatDepartment, ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatDepartmentAgents, Users } from '@rocket.chat/models';
 import { isTruthy } from '@rocket.chat/tools';
-import moment from 'moment';
 
-import { openBusinessHour, removeBusinessHourByAgentIds } from './Helper';
 import { businessHourManager } from '../../../../../server/lib/omnichannel/business-hour';
 import type { IBusinessHourBehavior } from '../../../../../server/lib/omnichannel/business-hour/AbstractBusinessHour';
 import { AbstractBusinessHourBehavior } from '../../../../../server/lib/omnichannel/business-hour/AbstractBusinessHour';
+import { closeBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/closeBusinessHour';
 import {
 	filterBusinessHoursThatMustBeOpened,
 	filterBusinessHoursThatMustBeOpenedByDay,
 	makeOnlineAgentsAvailable,
 	makeAgentsUnavailableBasedOnBusinessHour,
 } from '../../../../../server/lib/omnichannel/business-hour/Helper';
-import { closeBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/closeBusinessHour';
+import { formatInUtc } from '../../../../../server/lib/omnichannel/business-hour/weekDayTime';
 import { settings } from '../../../../../server/settings';
 import { bhLogger } from '../logger';
+import { openBusinessHour, removeBusinessHourByAgentIds } from './Helper';
 
 export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior implements IBusinessHourBehavior {
 	constructor() {
@@ -36,8 +36,7 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 			// TODO is this required? since we're calling `this.openBusinessHour(businessHour)` later on, which will call this again (kinda)
 			await makeAgentsUnavailableBasedOnBusinessHour();
 
-			const currentTime = moment.utc(moment().utc().format('dddd:HH:mm'), 'dddd:HH:mm');
-			const day = currentTime.format('dddd');
+			const day = formatInUtc(new Date(), 'EEEE');
 			const activeBusinessHours = await this.BusinessHourRepository.findActiveAndOpenBusinessHoursByDay(day, {
 				projection: {
 					workHours: 1,
@@ -237,8 +236,7 @@ export class MultipleBusinessHoursBehavior extends AbstractBusinessHourBehavior 
 	}
 
 	private async applyAnyOpenBusinessHourToAgent(agentId: string): Promise<void> {
-		const currentTime = moment().utc();
-		const day = currentTime.format('dddd');
+		const day = formatInUtc(new Date(), 'EEEE');
 		const allActiveBusinessHoursForEntireWeek = await this.BusinessHourRepository.findActiveBusinessHours({
 			projection: {
 				workHours: 1,

@@ -13,8 +13,6 @@ import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { App as SlackApp } from '@slack/bolt';
 import { RTMClient } from '@slack/rtm-api';
 
-import { SlackAPI } from './SlackAPI';
-import { slackLogger } from './logger';
 import { FileUpload } from '../../lib/media/file-upload';
 import { deleteMessage } from '../../lib/messages/deleteMessage';
 import { sendMessage } from '../../lib/messages/sendMessage';
@@ -28,6 +26,8 @@ import { unarchiveRoom } from '../../lib/rooms/unarchiveRoom';
 import { getWorkspaceURL } from '../../lib/utils/getURL';
 import { getUserAvatarURL } from '../../lib/utils/getUserAvatarURL';
 import { settings } from '../../settings';
+import { slackLogger } from './logger';
+import { SlackAPI } from './SlackAPI';
 
 export default class SlackAdapter {
 	constructor(slackBridge) {

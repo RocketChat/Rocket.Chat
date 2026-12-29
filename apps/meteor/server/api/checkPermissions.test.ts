@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import Sinon from 'sinon';
@@ -7,18 +7,20 @@ import type { PermissionsPayload } from './api.helpers';
 
 let checkPermissions: any;
 
-before(async () => {
-	mock.module('../lib/deprecationWarningLogger', {
-		exports: {
-			apiDeprecationLogger: {
-				endpoint: Sinon.stub(),
-			},
-		},
-	});
-	({ checkPermissions } = await import('./api.helpers'));
-});
-
 describe('checkPermissions', () => {
+	before(async () => {
+		mock.module('../lib/deprecationWarningLogger', {
+			exports: {
+				apiDeprecationLogger: {
+					endpoint: Sinon.stub(),
+				},
+			},
+		});
+		({ checkPermissions } = await import('./api.helpers'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should return false when no options.permissionsRequired key is present', () => {
 		const options = {};
 		expect(checkPermissions(options)).to.be.false;

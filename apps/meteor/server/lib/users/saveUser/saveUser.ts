@@ -3,17 +3,9 @@ import { ClientSafeError, Presence, StatusVisibility } from '@rocket.chat/core-s
 import { isUserFederated, UserStatus } from '@rocket.chat/core-typings';
 import type { IUser, IRole, IUserSettings, RequiredField } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/model-typings';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users, wrapInSessionTransaction } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
-import { handleBio } from './handleBio';
-import { handleNickname } from './handleNickname';
-import { saveNewUser } from './saveNewUser';
-import { sendPasswordEmail } from './sendUserEmail';
-import { setPasswordUpdater } from './setPasswordUpdater';
-import { validateUserData } from './validateUserData';
-import { validateUserEditing } from './validateUserEditing';
-import { wrapInSessionTransaction, onceTransactionCommitedSuccessfully } from '../../../database/utils';
 import type { UserChangedAuditStore } from '../../auditServerEvents/userChanged';
 import { generatePassword } from '../../auth/generatePassword';
 import { passwordPolicy } from '../../auth/passwordPolicy';
@@ -25,6 +17,13 @@ import { resolveUsersByUsernames } from '../../statusVisibility/resolveUsers';
 import { saveCustomFields } from '../saveCustomFields';
 import { saveUserIdentity } from '../saveUserIdentity';
 import { setEmail } from '../setEmail';
+import { handleBio } from './handleBio';
+import { handleNickname } from './handleNickname';
+import { saveNewUser } from './saveNewUser';
+import { sendPasswordEmail } from './sendUserEmail';
+import { setPasswordUpdater } from './setPasswordUpdater';
+import { validateUserData } from './validateUserData';
+import { validateUserEditing } from './validateUserEditing';
 
 const isBroken = shouldBreakInVersion('9.0.0');
 

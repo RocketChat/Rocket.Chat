@@ -3,9 +3,9 @@ import { LivechatVisitors, LivechatContacts, LivechatInquiry, LivechatRooms, Use
 
 import { callbacks } from '../../../../server/lib/callbacks';
 import { notifyOnLivechatInquiryChanged } from '../../../../server/lib/notifyListener';
-import { RoutingManager } from '../../../../server/lib/omnichannel/RoutingManager';
 import { migrateVisitorIfMissingContact } from '../../../../server/lib/omnichannel/contacts/migrateVisitorIfMissingContact';
 import { checkDefaultAgentOnNewRoom } from '../../../../server/lib/omnichannel/hooks';
+import { RoutingManager } from '../../../../server/lib/omnichannel/RoutingManager';
 import { settings } from '../../../../server/settings';
 
 const normalizeDefaultAgent = (agent?: Pick<IUser, '_id' | 'username'> | null): SelectedAgent | undefined => {

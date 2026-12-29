@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
@@ -9,12 +9,14 @@ const notifyOnLoginServiceConfigurationChanged = sandbox.stub();
 
 let removeOAuthService: any;
 
-before(async () => {
-	mock.module('../notifyListener', { exports: { notifyOnLoginServiceConfigurationChanged } });
-	({ removeOAuthService } = await import('./removeOAuthService'));
-});
-
 describe('removeOAuthService', () => {
+	before(async () => {
+		mock.module('../notifyListener', { exports: { notifyOnLoginServiceConfigurationChanged } });
+		({ removeOAuthService } = await import('./removeOAuthService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LoginServiceConfiguration', LoginServiceConfiguration);
 	});

@@ -16,6 +16,6 @@
 		"declaration": false,
 		"declarationMap": false
 	},
-	"include": ["./src", "./vite.config.mts", "./vite.widget.config.mts", ".storybook/**/*.ts"],
+	"include": ["./src", "./reactCompat.mts", "./vite.config.mts", "./vite.widget.config.mts", ".storybook/**/*.ts"],
 	"exclude": ["./node_modules", "./dist"]
 }

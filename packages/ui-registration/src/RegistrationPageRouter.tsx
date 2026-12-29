@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import GuestForm from './GuestForm.js';
+import { useLoginRouter } from './hooks/useLoginRouter.js';
+import type { LoginRoutes } from './hooks/useLoginRouter.js';
 import { LoginForm } from './LoginForm.js';
 import RegisterSecretPageRouter from './RegisterSecretPageRouter.js';
 import RegisterTemplate from './RegisterTemplate.js';
 import ResetPasswordForm from './ResetPasswordForm.js';
-import { useLoginRouter } from './hooks/useLoginRouter.js';
-import type { LoginRoutes } from './hooks/useLoginRouter.js';
 
 export type RegistrationPageRouterProps = { defaultRoute?: LoginRoutes; children?: ReactNode };
 

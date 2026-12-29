@@ -1,11 +1,11 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebInteractiveListItemProps } from '../../types/WebAttributes';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionListItemProps = WebInteractiveListItemProps<StatesPartContract>;
 
@@ -38,9 +38,7 @@ const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
 		tabIndex={props.tabIndex}
 		className={prependClassName(props.className, 'rcx-states__list-item')}
 	>
-		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper' render={<span />}>
-			{props.children}
-		</StatesSuggestionListItemFrame>
+		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemFrame>
 	</li>
 );
 

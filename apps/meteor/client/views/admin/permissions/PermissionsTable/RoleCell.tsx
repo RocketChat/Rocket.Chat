@@ -1,6 +1,6 @@
 import { AuthorizationUtils } from '@rocket.chat/authorization/dist/AuthorizationUtils';
 import type { IRole } from '@rocket.chat/core-typings';
-import { Box, CheckBox, Throbber } from '@rocket.chat/fuselage';
+import { CheckBox } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal, GenericTableCell } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
@@ -8,6 +8,7 @@ import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { confirmationRequiredPermissions } from '../../../../../lib/authorization';
+import RoleToggle from '../layout/RoleToggle';
 
 export type RoleCellProps = {
 	_id: IRole['_id'];
@@ -57,15 +58,11 @@ const RoleCell = ({ _id, name, description, onChange, permissionId, permissionNa
 
 	return (
 		<GenericTableCell truncate>
-			<Box display='flex' alignItems='center' gap='x4'>
-				<CheckBox aria-label={checkboxLabel} checked={granted} onChange={handleChange} disabled={isDisabled} />
-				{!loading && (
-					<Box display='inline' color='hint' invisible>
-						{description || name}
-					</Box>
-				)}
-				{loading && <Throbber size='x12' />}
-			</Box>
+			<RoleToggle
+				control={<CheckBox aria-label={checkboxLabel} checked={granted} onChange={handleChange} disabled={isDisabled} />}
+				label={description || name}
+				busy={!!loading}
+			/>
 		</GenericTableCell>
 	);
 };

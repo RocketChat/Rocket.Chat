@@ -1,17 +1,22 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import { schemas } from '@rocket.chat/core-typings';
 import type { Route } from '@rocket.chat/http-router';
-import { getSharedSchemas, openAPIErrorComponents, withOperationIds } from '@rocket.chat/http-router';
+import { getSharedSchemas, mountNodeHandler, openAPIErrorComponents, withOperationIds } from '@rocket.chat/http-router';
 import { ajv, isOpenAPIJSONEndpoint } from '@rocket.chat/rest-typings';
 import express from 'express';
-import { WebApp } from 'meteor/webapp';
 import swaggerUi from 'swagger-ui-express';
 
+import { httpApp } from '../../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../../lib/rootUrl';
 import { settings } from '../../settings';
 import { API } from '../api';
 import type { SuccessResult } from '../definition';
 import { getTrimmedServerVersion } from '../lib/getTrimmedServerVersion';
+import { Api as HooksAPI } from '../webhooks';
 
 const app = express();
+app.disable('x-powered-by');
 
 const getTypedRoutes = (
 	typedRoutes: Record<string, Record<string, Route>>,
@@ -118,6 +123,8 @@ const openApiResponseSchema = ajv.compile<Record<string, unknown>>({
 API.default.get(
 	'docs/json',
 	{
+		summary: 'Get the OpenAPI Document',
+		tags: ['Miscellaneous'],
 		authRequired: false,
 		query: isOpenAPIJSONEndpoint,
 		response: {
@@ -132,7 +139,7 @@ API.default.get(
 		// 2xx body is typed as `{ success: true } & T`, and this one is the exception.
 		return {
 			statusCode: 200 as const,
-			body: makeOpenAPIResponse(getTypedRoutes(API.api.typedRoutes, { withUndocumented })),
+			body: makeOpenAPIResponse(getTypedRoutes({ ...API.api.typedRoutes, ...HooksAPI.router.typedRoutes }, { withUndocumented })),
 		} as unknown as SuccessResult<Record<string, unknown>>;
 	},
 );
@@ -149,4 +156,14 @@ app.use(
 		},
 	}),
 );
-WebApp.connectHandlers.use(app);
+
+const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = app;
+
+mountNodeHandler(
+	httpApp,
+	(req, res, next) => {
+		res.setHeader('Access-Control-Allow-Origin', '*');
+		return handle(req, res, next);
+	},
+	{ prefix: getRootUrlPathPrefix(), paths: ['/api-docs'] },
+);

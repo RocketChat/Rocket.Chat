@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
+import { Avatar } from '../Avatar';
+import { ItemDescription, ItemLink, ItemMedia, ItemTitle } from '../Item';
+import { leterAvatarUrls } from '../Sidebar/helpers';
 import ToastBarClose from './ToastBarClose';
 import ToastBarIcon from './ToastBarIcon';
 import ToastBarMessage from './ToastBarMessage';
 import ToastBarProgress from './ToastBarProgress';
 import ToastBarSurface from './ToastBarSurface';
-import { Avatar } from '../Avatar';
-import { ItemDescription, ItemLink, ItemMedia, ItemTitle } from '../Item';
-import { leterAvatarUrls } from '../Sidebar/helpers';
 
 export default {
 	title: 'Feedback/ToastBar Composition',

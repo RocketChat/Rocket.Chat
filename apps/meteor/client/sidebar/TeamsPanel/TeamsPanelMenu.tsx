@@ -5,10 +5,10 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { TeamUnreadOptions } from './hooks/useSidebarTeams';
-import type { SidebarTeam } from './hooks/useTeamsList';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { useLeaveTeam } from '../../views/teams/contextualBar/info/useLeaveTeam';
+import type { TeamUnreadOptions } from './hooks/useSidebarTeams';
+import type { SidebarTeam } from './hooks/useTeamsList';
 
 type TeamsPanelMenuProps = {
 	team: SidebarTeam;
@@ -25,7 +25,7 @@ const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, on
 	const close = () => toggleOpen(false);
 
 	const { main, key: teamId, unreadOptions } = team;
-	const leaveTeam = useLeaveTeam({ teamId });
+	const leaveTeam = useLeaveTeam({ _id: main.rid, teamId });
 
 	const openTab = (tab: string) => {
 		close();

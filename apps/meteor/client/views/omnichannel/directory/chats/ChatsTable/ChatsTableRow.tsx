@@ -6,10 +6,9 @@ import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import RemoveChatButton from './RemoveChatButton';
+import IdentityCell from '../../../../../components/IdentityCell';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
 import TableIconLabel from '../../../../../components/TableCells/TableIconLabel';
-import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import TableTimestamp from '../../../../../components/TableCells/TableTimestamp';
 import TagList from '../../../../../components/TagList';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
@@ -20,6 +19,7 @@ import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPrioritie
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import { PriorityIcon } from '../../../priorities/PriorityIcon';
 import { useOmnichannelDirectoryRouter } from '../../hooks/useOmnichannelDirectoryRouter';
+import RemoveChatButton from './RemoveChatButton';
 
 /**
  * TODO: We should have a variant for aligning row cell instead of using custom CSS
@@ -65,7 +65,7 @@ const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
 	return (
 		<GenericTableRow className={customAlignTopClassName} key={_id} tabIndex={0} onClick={() => onRowClick(_id)} action>
 			<GenericTableCell truncate>
-				<TableIdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} disabled />}</TableIdentityCell>
+				<IdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} disabled />}</IdentityCell>
 			</GenericTableCell>
 			{isPriorityEnabled && (
 				<GenericTableCell>

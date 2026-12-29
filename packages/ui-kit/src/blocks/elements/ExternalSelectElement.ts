@@ -1,13 +1,18 @@
-import type { Actionable } from '../Actionable.js';
-import type { Option } from '../Option.js';
-import type { PlainText } from '../text/PlainText.js';
+import * as z from 'zod';
 
-export type ExternalSelectElement = Actionable<{
-	type: 'external_select';
-	placeholder?: PlainText;
+import { actionableShape } from '../Actionable.js';
+import { OptionSchema } from '../Option.js';
+import { PlainTextSchema } from '../text/PlainText.js';
+
+export const ExternalSelectElementSchema = z.object({
+	type: z.literal('external_select'),
+	placeholder: PlainTextSchema.optional(),
 	/** Option selected when the view opens. */
-	initial_option?: Option;
+	initial_option: OptionSchema.optional().describe('Option selected when the view opens.'),
 	/** Characters the user types before the app is asked for options. Defaults to 3. */
-	min_query_length?: number;
-	focus_on_load?: boolean;
-}>;
+	min_query_length: z.number().optional().describe('Characters the user types before the app is asked for options. Defaults to 3.'),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type ExternalSelectElement = z.infer<typeof ExternalSelectElementSchema>;

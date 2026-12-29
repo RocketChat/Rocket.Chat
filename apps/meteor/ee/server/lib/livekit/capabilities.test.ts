@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -14,14 +14,16 @@ import { LIVEKIT_CAPABILITIES } from './capabilities';
 let videoConfProviders: typeof import('../../../../server/lib/videoConfProviders').videoConfProviders;
 let CORE_PROVIDER_APP_ID: typeof import('../../../../server/lib/videoConfProviders').CORE_PROVIDER_APP_ID;
 
-before(async () => {
-	mock.module('../../../../server/settings', { exports: { settings: { get: () => undefined } } });
-	({ videoConfProviders, CORE_PROVIDER_APP_ID } = await import('../../../../server/lib/videoConfProviders'));
-});
-
 const registered = (): VideoConferenceCapabilities | undefined => videoConfProviders.getProviderCapabilities('livekit');
 
 describe('the LiveKit provider registration', () => {
+	before(async () => {
+		mock.module('../../../../server/settings', { exports: { settings: { get: () => undefined } } });
+		({ videoConfProviders, CORE_PROVIDER_APP_ID } = await import('../../../../server/lib/videoConfProviders'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		videoConfProviders.registerProvider('livekit', LIVEKIT_CAPABILITIES, CORE_PROVIDER_APP_ID);
 	});

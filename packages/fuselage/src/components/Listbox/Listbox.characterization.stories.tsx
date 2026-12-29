@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
+import { expectCombobox } from '../../testing/g0';
 import Listbox from './Listbox';
 import ListboxOption from './ListboxOption';
-import { expectCombobox } from '../../testing/g0';
 
 // G0 characterization of Listbox and ListboxOption on their develop implementation, driven by a combobox that keeps the
 // focus and moves `aria-activedescendant`. A rewrite passes these unedited, in jest and in the compiled zero-runtime
@@ -23,7 +23,7 @@ const onSelect = fn();
 
 export const OptionBehavior: Story = {
 	render: () => (
-		<Listbox id='behavior'>
+		<Listbox id='behavior' aria-label='Options'>
 			<ListboxOption id='idle' onActivate={onActivate} onSelect={onSelect}>
 				Idle
 			</ListboxOption>
@@ -98,7 +98,7 @@ const Combobox = () => {
 					if (event.key === 'Enter' && active >= 0) onPick(items[active]);
 				}}
 			/>
-			<Listbox id='combo-list'>
+			<Listbox id='combo-list' aria-label='Options'>
 				{items.map((item, index) => (
 					<ListboxOption key={item} id={`combo-option-${index}`} active={index === active} focusVisible onActivate={() => setActive(index)}>
 						{item}

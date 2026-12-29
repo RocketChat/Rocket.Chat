@@ -4,12 +4,12 @@ import type { LivechatDepartmentDTO, ILivechatDepartment, ILivechatDepartmentAge
 import { LivechatDepartment, LivechatDepartmentAgents, LivechatVisitors, LivechatRooms, Users } from '@rocket.chat/models';
 import { getDepartmentAgentUsernames, isDepartmentCreationAvailable } from '@rocket.chat/omni-core';
 
-import { updateDepartmentAgents } from './Helper';
-import { afterDepartmentArchived, afterDepartmentUnarchived } from './hooks';
-import { livechatLogger } from './logger';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { notifyOnLivechatDepartmentAgentChangedByDepartmentId, notifyOnLivechatDepartmentAgentChanged } from '../notifyListener';
+import { updateDepartmentAgents } from './Helper';
+import { afterDepartmentArchived, afterDepartmentUnarchived } from './hooks';
+import { livechatLogger } from './logger';
 
 async function ensureUnitKeepsADepartment(
 	departmentUnit: { _id?: string } | undefined,
@@ -102,6 +102,9 @@ export async function saveDepartment(
 	}
 
 	const departmentDB = await LivechatDepartment.createOrUpdateDepartment(_id, departmentData);
+	if (department?.enabled !== departmentData.enabled) {
+		await LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId(departmentDB._id, departmentData.enabled);
+	}
 	if (departmentDB && departmentAgents) {
 		await updateDepartmentAgents(departmentDB._id, departmentAgents, departmentDB.enabled);
 	}

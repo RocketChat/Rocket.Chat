@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -17,13 +17,15 @@ const mockHasAnyRole = sinon.stub();
 
 let conditionalLockAgent: typeof import('./conditionalLockAgent').conditionalLockAgent;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { Authorization: { hasAnyRole: mockHasAnyRole } } });
-	mock.module('../../settings', { exports: { settings: mockSettings } });
-	({ conditionalLockAgent } = await import('./conditionalLockAgent'));
-});
-
 describe('conditionalLockAgent', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { Authorization: { hasAnyRole: mockHasAnyRole } } });
+		mock.module('../../settings', { exports: { settings: mockSettings } });
+		({ conditionalLockAgent } = await import('./conditionalLockAgent'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', mockUsers);
 	});

@@ -1,11 +1,8 @@
 import { Skeleton } from '@rocket.chat/fuselage';
+import { InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import AuditModalField from './AuditModalField';
-import AuditModalLabel from './AuditModalLabel';
-import AuditModalText from './AuditModalText';
 
 export type AppInfoFieldProps = {
 	appId: string;
@@ -27,15 +24,19 @@ export const AppInfoField = ({ appId }: AppInfoFieldProps) => {
 
 	return (
 		<>
-			<AuditModalField>
-				<AuditModalLabel>{t('Actor')}</AuditModalLabel>
-				<AuditModalText>{t('App')}</AuditModalText>
-			</AuditModalField>
-			<AuditModalField>
-				<AuditModalLabel>{isSuccess && data ? t('App_name') : t('App_id')}</AuditModalLabel>
-				{isLoading && <Skeleton />}
-				{isSuccess && data ? <AuditModalText>{data.app.name}</AuditModalText> : <AuditModalText>{appId}</AuditModalText>}
-			</AuditModalField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{t('Actor')}</InfoPanelLabel>
+				<InfoPanelText is='dd'>{t('App')}</InfoPanelText>
+			</InfoPanelField>
+			<InfoPanelField is='dl'>
+				<InfoPanelLabel is='dt'>{isSuccess && data ? t('App_name') : t('App_id')}</InfoPanelLabel>
+				{isLoading && (
+					<InfoPanelText is='dd'>
+						<Skeleton />
+					</InfoPanelText>
+				)}
+				{isSuccess && data ? <InfoPanelText is='dd'>{data.app.name}</InfoPanelText> : <InfoPanelText is='dd'>{appId}</InfoPanelText>}
+			</InfoPanelField>
 		</>
 	);
 };

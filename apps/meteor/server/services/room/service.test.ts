@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoomService } from '@rocket.chat/core-services';
@@ -16,16 +16,32 @@ const Message = { saveSystemMessage: sandbox.stub() };
 const FederationMatrix = { canUserAccessFederation: sandbox.stub() };
 const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 
-const Rooms = { findOneByJoinCodeAndId: sandbox.stub() };
+const Rooms = {
+	findOneByJoinCodeAndId: sandbox.stub(),
+	incUsersCountById: sandbox.stub(),
+	incUsersCountByIds: sandbox.stub(),
+	incUsersCountNotDMsByIds: sandbox.stub(),
+};
 const Subscriptions = {
 	findByRoomId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
 	updateOne: sandbox.stub(),
 	createWithRoomAndUser: sandbox.stub(),
+	removeByRoomIdAndUserId: sandbox.stub(),
+	removeByRoomId: sandbox.stub(),
+	findByUserId: sandbox.stub(),
+	removeByUserId: sandbox.stub(),
 	removeInvitedByRoomIdAndUserId: sandbox.stub(),
 	unbanToInvitedById: sandbox.stub(),
 };
-const Users = { findOneById: sandbox.stub(), findUsersByIds: sandbox.stub() };
+const Users = {
+	findOneById: sandbox.stub(),
+	findUsersByIds: sandbox.stub(),
+	addRoomByUserId: sandbox.stub(),
+	removeRoomByUserId: sandbox.stub(),
+	removeRoomByRoomId: sandbox.stub(),
+	removeAllRoomsByUserId: sandbox.stub(),
+};
 
 const notifyOnSubscriptionChanged = sandbox.stub();
 const notifyOnSubscriptionChangedById = sandbox.stub();
@@ -52,47 +68,6 @@ const roleMethods = {
 
 let RoomService: typeof import('./service').RoomService;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			ServiceClassInternal: class {},
-			Authorization,
-			Message,
-			ClientSafeError,
-			FederationMatrix,
-		},
-	});
-	mock.module('./hooks/BeforeFederationActions', { exports: { FederationActions } });
-	mock.module('../../lib/getSubscriptionAutotranslateDefaultConfig', {
-		exports: { getSubscriptionAutotranslateDefaultConfig: () => undefined },
-	});
-	mock.module('../../lib/messaging/threads/functions', { exports: { readThread } });
-	mock.module('../../lib/notifyListener', {
-		exports: {
-			notifyOnSubscriptionChanged,
-			notifyOnSubscriptionChangedById,
-			notifyOnSubscriptionChangedByRoomIdAndUserId,
-		},
-	});
-	mock.module('../../lib/readMessages', { exports: { readMessages } });
-	mock.module('../../lib/rooms/acceptRoomInvite', { exports: {} });
-	mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
-	mock.module('../../lib/rooms/createRoom', { exports: { createRoom } });
-	mock.module('../../lib/rooms/removeUserFromRoom', { exports: {} });
-	mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator } });
-	mock.module('../../lib/rooms/settings', { exports: { saveRoomName } });
-	mock.module('../../lib/rooms/settings/saveRoomTopic', { exports: {} });
-	mock.module('../../lib/utils/lib/getValidRoomName', { exports: {} });
-	mock.module('../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
-	mock.module('../../meteor-methods/rooms/addRoomLeader', { exports: { addRoomLeader: roleMethods.addRoomLeader } });
-	mock.module('../../meteor-methods/rooms/addRoomModerator', { exports: { addRoomModerator: roleMethods.addRoomModerator } });
-	mock.module('../../meteor-methods/rooms/addRoomOwner', { exports: { addRoomOwner: roleMethods.addRoomOwner } });
-	mock.module('../../meteor-methods/rooms/removeRoomLeader', { exports: { removeRoomLeader: roleMethods.removeRoomLeader } });
-	mock.module('../../meteor-methods/rooms/removeRoomModerator', { exports: { removeRoomModerator: roleMethods.removeRoomModerator } });
-	mock.module('../../meteor-methods/rooms/removeRoomOwner', { exports: { removeRoomOwner: roleMethods.removeRoomOwner } });
-	({ RoomService } = await import('./service'));
-});
-
 const cursorOf = <T>(docs: T[]) => ({ toArray: async () => docs });
 
 const renamedTo = (_id: string, fname: string, name: string) => [{ _id }, { $set: { fname, name } }] as const;
@@ -104,6 +79,49 @@ const createDirectMessageSubscription = (_id: string, user: Pick<IUser, '_id'>, 
 });
 
 describe('RoomService', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				ServiceClassInternal: class {},
+				Authorization,
+				Message,
+				ClientSafeError,
+				FederationMatrix,
+			},
+		});
+		mock.module('./hooks/BeforeFederationActions', { exports: { FederationActions } });
+		mock.module('../../lib/getSubscriptionAutotranslateDefaultConfig', {
+			exports: { getSubscriptionAutotranslateDefaultConfig: () => undefined },
+		});
+		mock.module('../../lib/messaging/threads/functions', { exports: { readThread } });
+		mock.module('../../lib/notifyListener', {
+			exports: {
+				notifyOnSubscriptionChanged,
+				notifyOnSubscriptionChangedById,
+				notifyOnSubscriptionChangedByRoomIdAndUserId,
+			},
+		});
+		mock.module('../../lib/readMessages', { exports: { readMessages } });
+		mock.module('../../lib/rooms/acceptRoomInvite', { exports: {} });
+		mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
+		mock.module('../../lib/rooms/createRoom', { exports: { createRoom } });
+		mock.module('../../lib/rooms/removeUserFromRoom', { exports: {} });
+		mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator } });
+		mock.module('../../lib/rooms/settings', { exports: { saveRoomName } });
+		mock.module('../../lib/rooms/settings/saveRoomTopic', { exports: {} });
+		mock.module('../../lib/utils/lib/getValidRoomName', { exports: {} });
+		mock.module('../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
+		mock.module('../../meteor-methods/rooms/addRoomLeader', { exports: { addRoomLeader: roleMethods.addRoomLeader } });
+		mock.module('../../meteor-methods/rooms/addRoomModerator', { exports: { addRoomModerator: roleMethods.addRoomModerator } });
+		mock.module('../../meteor-methods/rooms/addRoomOwner', { exports: { addRoomOwner: roleMethods.addRoomOwner } });
+		mock.module('../../meteor-methods/rooms/removeRoomLeader', { exports: { removeRoomLeader: roleMethods.removeRoomLeader } });
+		mock.module('../../meteor-methods/rooms/removeRoomModerator', { exports: { removeRoomModerator: roleMethods.removeRoomModerator } });
+		mock.module('../../meteor-methods/rooms/removeRoomOwner', { exports: { removeRoomOwner: roleMethods.removeRoomOwner } });
+		({ RoomService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let service: IRoomService;
 
 	before(() => {
@@ -564,6 +582,92 @@ describe('RoomService', () => {
 
 				expectOnlyRoleChange(method);
 			});
+		});
+	});
+
+	describe('addSubscription', () => {
+		const user = createFakeUser({ _id: 'u1' });
+
+		(['c', 'p'] as const).forEach((t) => {
+			it(`counts the member and links the room to the user in a '${t}' room`, async () => {
+				await service.addSubscription(createFakeRoom({ _id: 'r1', t }), user);
+
+				expect(Rooms.incUsersCountById.calledOnceWithExactly('r1', 1)).to.be.true;
+				expect(Users.addRoomByUserId.calledOnceWithExactly('u1', 'r1')).to.be.true;
+			});
+		});
+
+		(['d', 'l'] as const).forEach((t) => {
+			it(`counts the member but does not link the room to the user in a '${t}' room`, async () => {
+				await service.addSubscription(createFakeRoom({ _id: 'r1', t }), user);
+
+				expect(Rooms.incUsersCountById.calledOnceWithExactly('r1', 1)).to.be.true;
+				expect(Users.addRoomByUserId.called).to.be.false;
+			});
+		});
+	});
+
+	describe('removeSubscription', () => {
+		it('decrements the member count when a subscription was deleted', async () => {
+			const deleted = createFakeSubscription({ _id: 's1' });
+			Subscriptions.removeByRoomIdAndUserId.resolves(deleted);
+
+			expect(await service.removeSubscription('r1', 'u1')).to.equal(deleted);
+			expect(Rooms.incUsersCountById.calledOnceWithExactly('r1', -1)).to.be.true;
+			expect(Users.removeRoomByUserId.calledOnceWithExactly('u1', 'r1')).to.be.true;
+		});
+
+		it('keeps the member count but still unlinks the room when nothing was deleted', async () => {
+			Subscriptions.removeByRoomIdAndUserId.resolves(null);
+
+			expect(await service.removeSubscription('r1', 'u1')).to.be.null;
+			expect(Rooms.incUsersCountById.called).to.be.false;
+			expect(Users.removeRoomByUserId.calledOnceWithExactly('u1', 'r1')).to.be.true;
+		});
+	});
+
+	describe('removeUserSubscriptions', () => {
+		beforeEach(() => {
+			Subscriptions.findByUserId.returns({ map: () => ({ toArray: async () => ['r1', 'r2'] }) });
+		});
+
+		it('decrements the member count of every room the user was subscribed to', async () => {
+			Subscriptions.removeByUserId.resolves(2);
+
+			await service.removeUserSubscriptions('u1');
+
+			expect(Rooms.incUsersCountNotDMsByIds.calledOnceWithExactly(['r1', 'r2'], -1)).to.be.true;
+			expect(Users.removeAllRoomsByUserId.calledOnceWithExactly('u1')).to.be.true;
+		});
+
+		it('keeps the member counts but still clears the room list when nothing was deleted', async () => {
+			Subscriptions.removeByUserId.resolves(0);
+
+			await service.removeUserSubscriptions('u1');
+
+			expect(Rooms.incUsersCountNotDMsByIds.called).to.be.false;
+			expect(Users.removeAllRoomsByUserId.calledOnceWithExactly('u1')).to.be.true;
+		});
+	});
+
+	describe('removeRoomSubscriptions', () => {
+		it('decrements the member count by the deleted subscriptions inside the given session', async () => {
+			const session = {} as any;
+			Subscriptions.removeByRoomId.resolves({ deletedCount: 3 });
+
+			await service.removeRoomSubscriptions('r1', { session, onTrash: sandbox.stub() });
+
+			expect(Rooms.incUsersCountByIds.calledOnceWithExactly(['r1'], -3, { session })).to.be.true;
+			expect(Users.removeRoomByRoomId.calledOnceWithExactly('r1', { session })).to.be.true;
+		});
+
+		it('keeps the member count but still unlinks the room when nothing was deleted', async () => {
+			Subscriptions.removeByRoomId.resolves({ deletedCount: 0 });
+
+			await service.removeRoomSubscriptions('r1');
+
+			expect(Rooms.incUsersCountByIds.called).to.be.false;
+			expect(Users.removeRoomByRoomId.calledOnceWithExactly('r1', { session: undefined })).to.be.true;
 		});
 	});
 

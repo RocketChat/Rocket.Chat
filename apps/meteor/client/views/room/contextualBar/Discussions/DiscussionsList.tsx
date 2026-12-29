@@ -18,12 +18,12 @@ import type { ChangeEvent, MouseEvent, RefObject } from 'react';
 import { useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DiscussionsListRow from './DiscussionsListRow';
 import ListViewport from '../../../../components/ListViewport';
 import { PaginatedVirtualList } from '../../../../components/PaginatedVirtualList';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
+import DiscussionsListRow from './DiscussionsListRow';
 
 export type DiscussionsListProps = {
 	itemCount: number;

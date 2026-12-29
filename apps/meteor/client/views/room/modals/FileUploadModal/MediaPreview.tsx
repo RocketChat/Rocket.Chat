@@ -2,11 +2,11 @@ import { AudioPlayer, Box, Icon } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETypeFallback';
+import { useFileAsDataURL } from '../../hooks/useFileAsDataURL';
 import { FilePreviewType } from './FilePreview';
 import ImagePreview from './ImagePreview';
 import PreviewSkeleton from './PreviewSkeleton';
-import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETypeFallback';
-import { useFileAsDataURL } from '../../hooks/useFileAsDataURL';
 
 export type MediaPreviewProps = {
 	file: File;

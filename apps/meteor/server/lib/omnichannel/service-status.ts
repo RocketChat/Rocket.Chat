@@ -3,9 +3,9 @@ import { Users, LivechatDepartment } from '@rocket.chat/models';
 import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import type { FindCursor } from 'mongodb';
 
+import { settings } from '../../settings';
 import { checkOnlineForDepartment, getOnlineForDepartment } from './departmentsLib';
 import { livechatLogger } from './logger';
-import { settings } from '../../settings';
 
 export async function getOnlineAgents(department?: string, agent?: SelectedAgent | null): Promise<FindCursor<ILivechatAgent> | undefined> {
 	if (agent?.agentId) {

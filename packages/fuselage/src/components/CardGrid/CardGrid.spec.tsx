@@ -3,9 +3,9 @@ import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { createRef } from 'react';
 
+import { render } from '../../testing';
 import CardGrid from './CardGrid';
 import * as stories from './CardGrid.stories';
-import { render } from '../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -29,7 +29,8 @@ describe('[CardGrid Props]', () => {
 
 		const grid = screen.getByTestId('grid');
 		expect(grid).toHaveClass('rcx-card-grid', 'custom');
-		expect(grid.style.getPropertyValue('--rcx-card-grid-min-row-height')).toBe('120px');
+		// oxlint-disable-next-line testing-library/no-node-access -- the cell CardGrid wraps a card in has no role or text of its own to query by
+		expect(grid.firstElementChild).toHaveStyle({ minHeight: '120px' });
 		expect(ref.current).toBe(grid);
 	});
 });

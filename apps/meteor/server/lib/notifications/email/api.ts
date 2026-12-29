@@ -7,12 +7,12 @@ import juice from 'juice';
 import { stripHtml } from 'string-strip-html';
 import _ from 'underscore';
 
-import { replaceVariables } from './replaceVariables';
-import { sendMail } from './transport';
 import { strLeft, strRightBack } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { i18n } from '../../i18n';
 import { notifyOnSettingChanged } from '../../notifyListener';
+import { replaceVariables } from './replaceVariables';
+import { sendMail } from './transport';
 
 let contentHeader: string | undefined;
 let contentFooter: string | undefined;

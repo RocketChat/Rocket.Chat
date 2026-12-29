@@ -1,7 +1,8 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISocketConnection } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { momentFormatToDateFns } from '@rocket.chat/tools';
+import { format } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
 
 import { t } from '../../../../lib/i18n';
@@ -18,17 +19,20 @@ Mailer.getTemplate('Device_Management_Email_Body', (template) => {
 	mailTemplates = template;
 });
 
-const uaParser = async (
-	uaString: ISocketConnection['httpHeaders']['user-agent'],
-): Promise<UAParser.IResult & { app?: { name: string; version: string; bundle: string } }> => {
+const uaParser = (uaString: ISocketConnection['httpHeaders']['user-agent']) => {
 	const ua = new UAParser(uaString);
-	const result: UAParser.IResult & { app?: { name: string; version: string; bundle: string } } = {
+	return {
 		...ua.getResult(),
 		...(uaString && UAParserMobile.isMobileApp(uaString) && UAParserMobile.uaObject(uaString)),
 		...(uaString && UAParserDesktop.isDesktopApp(uaString) && UAParserDesktop.uaObject(uaString)),
 	};
-	return result;
 };
+
+const formatLoginDate = (dateFormat: string): string =>
+	format(new Date(), momentFormatToDateFns(dateFormat) || "yyyy-MM-dd'T'HH:mm:ssxxx", {
+		useAdditionalWeekYearTokens: true,
+		useAdditionalDayOfYearTokens: true,
+	});
 
 export const listenSessionLogin = () => {
 	return deviceManagementEvents.on('device-login', async ({ userId, userAgent, clientAddress }) => {
@@ -62,7 +66,7 @@ export const listenSessionLogin = () => {
 			emails: [{ address: email }],
 		} = user;
 
-		const { browser, os, device, cpu, app } = await uaParser(userAgent);
+		const { browser, os, device, cpu, app } = uaParser(userAgent);
 
 		const mailData = {
 			name,
@@ -74,7 +78,7 @@ export const listenSessionLogin = () => {
 			}`,
 			ipInfo: clientAddress,
 			userAgent: '',
-			date: moment().format(dateFormat),
+			date: formatLoginDate(dateFormat),
 		};
 
 		switch (device.type) {

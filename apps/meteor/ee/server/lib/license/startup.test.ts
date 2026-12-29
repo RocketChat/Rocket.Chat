@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,19 +14,21 @@ const notifyOnSettingChangedById = sinon.stub();
 
 let startLicense: () => Promise<void>;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { api: {} } });
-	mock.module('@rocket.chat/license', { exports: { License } });
-	mock.module('./lib/getAppCount', { exports: {} });
-	mock.module('../../../../server/lib/callbacks', { exports: {} });
-	mock.module('../../../../server/lib/cloud/syncWorkspace', { exports: {} });
-	mock.module('../../../../server/lib/logger/system', { exports: {} });
-	mock.module('../../../../server/lib/notifyListener', { exports: { notifyOnSettingChangedById } });
-	mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), onReady: sinon.stub() } } });
-	({ startLicense } = await import('./startup'));
-});
-
 describe('startLicense', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: {} } });
+		mock.module('@rocket.chat/license', { exports: { License } });
+		mock.module('./lib/getAppCount', { exports: {} });
+		mock.module('../../../../server/lib/callbacks', { exports: {} });
+		mock.module('../../../../server/lib/cloud/syncWorkspace', { exports: {} });
+		mock.module('../../../../server/lib/logger/system', { exports: {} });
+		mock.module('../../../../server/lib/notifyListener', { exports: { notifyOnSettingChangedById } });
+		mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), onReady: sinon.stub() } } });
+		({ startLicense } = await import('./startup'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Settings', { updateValueById: sinon.stub().resolves({ modifiedCount: 1 }) });
 	});

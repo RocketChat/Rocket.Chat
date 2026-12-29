@@ -3,12 +3,12 @@ import { AudioPlayerControls, Box } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 
-import { useAudioWaveform } from './hooks/useAudioWaveform';
 import { useMediaPlayer } from '../../../../../providers/MediaPlayerProvider';
 import type { PersistentAudioTrack } from '../../../../../providers/MediaPlayerProvider';
 import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
+import { useAudioWaveform } from './hooks/useAudioWaveform';
 
 /** Extra context about the message that owns this audio, used by the shared player. */
 export type AudioAttachmentSource = {

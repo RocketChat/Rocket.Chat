@@ -17,7 +17,7 @@ import {
 	ModalThumb,
 	ModalTitle,
 } from '.';
-import { ariaSnapshot, atViewport, computed, expectForwards, isJsdom } from '../../testing/g0';
+import { ariaSnapshot, atViewport, computed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0';
 import { Button } from '../Button';
 
 // G0 characterization of the Modal family on its develop implementation. A rewrite passes these unedited, in jest and in the
@@ -80,6 +80,8 @@ export const DialogAriaOverride: Story = {
 };
 
 export const BackdropForwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<>
 			<ModalBackdrop className='backdrop-class' {...forwarded('backdrop')} onClick={onClick} onKeyDown={onKeyDown} />
@@ -330,7 +332,10 @@ export const ContentScroll: Story = {
 				<ModalTitle>Title</ModalTitle>
 			</ModalHeader>
 			<ModalContent>
-				<div style={{ height: 800 }}>Tall content</div>
+				{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the scrolling content must be keyboard focusable */}
+				<div style={{ height: 800 }} tabIndex={0}>
+					Tall content
+				</div>
 			</ModalContent>
 			<ModalFooter>
 				<Button>Done</Button>
@@ -363,7 +368,10 @@ export const ScrollCallback: Story = {
 	render: () => (
 		<Modal height={200}>
 			<ModalContent onScrollContent={onScrollContent}>
-				<div style={{ height: 800 }}>Tall content</div>
+				{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the scrolling content must be keyboard focusable */}
+				<div style={{ height: 800 }} tabIndex={0}>
+					Tall content
+				</div>
 			</ModalContent>
 		</Modal>
 	),

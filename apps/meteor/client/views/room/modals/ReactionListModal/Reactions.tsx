@@ -2,8 +2,8 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { Box } from '@rocket.chat/fuselage';
 import { useSetting } from '@rocket.chat/ui-contexts';
 
-import ReactionUserTag from './ReactionUserTag';
 import Emoji from '../../../../components/Emoji';
+import ReactionUserTag from './ReactionUserTag';
 
 export type ReactionsProps = { reactions: Required<IMessage>['reactions'] };
 

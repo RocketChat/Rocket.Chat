@@ -6,8 +6,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 import { userEvent } from 'storybook/test';
 
-import RepliesStep from './RepliesStep';
 import { createFakeAgent, createFakeDepartment } from '../../../../../../../../tests/mocks/data';
+import RepliesStep from './RepliesStep';
 
 const steps = new StepsLinkedList([
 	{ id: 'test-step-1', title: 'Test Step 1' },

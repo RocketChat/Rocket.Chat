@@ -3,8 +3,7 @@ import { after, before, describe, it } from 'node:test';
 import { faker } from '@faker-js/faker';
 import type { Credentials } from '@rocket.chat/api-client';
 import type { ILivechatDepartment, ILivechatVisitor, IOmnichannelRoom, IUser } from '@rocket.chat/core-typings';
-import { Random } from '@rocket.chat/random';
-import { expect } from 'chai';
+import { assert, expect } from 'chai';
 import moment from 'moment';
 import type { Response } from 'supertest';
 
@@ -14,6 +13,8 @@ import {
 	closeOmnichannelRoom,
 	closeOpenRoomsServedBy,
 	deleteVisitor,
+	fetchMessages,
+	getLivechatRoomInfo,
 	makeAgentAvailable,
 	placeRoomOnHold,
 	sendAgentMessage,
@@ -47,48 +48,35 @@ describe('LIVECHAT - dashboards', () => {
 		credentials: Credentials;
 		user: IUser & { username: string };
 	}[] = [];
-	let avgClosedRoomChatDuration = 0;
+	let closedChatDurations: number[];
 
 	const inactivityTimeout = 3;
-
-	const TOTAL_MESSAGES = {
-		min: 5,
-		max: 10,
-	};
-	const DELAY_BETWEEN_MESSAGES = {
-		min: 1000,
-		max: (inactivityTimeout - 1) * 1000,
-	};
 	const TOTAL_ROOMS = 7;
+	const MIN_MESSAGES_PER_ROOM = 5;
 
-	const simulateRealtimeConversation = async (chatInfo: Awaited<ReturnType<typeof startANewLivechatRoomAndTakeIt>>[]) => {
-		const promises = chatInfo.map(async (info) => {
-			const { room, visitor } = info;
+	const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-			// send a few messages
-			const numberOfMessages = Random.between(TOTAL_MESSAGES.min, TOTAL_MESSAGES.max);
+	const simulateRealtimeConversation = async (
+		{ room, visitor }: Awaited<ReturnType<typeof startANewLivechatRoomAndTakeIt>>,
+		index: number,
+	) => {
+		// A second visitor message must not restart the wait for the first reply.
+		if (index % 2 === 0) {
+			await sleep(500);
+			await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
+		}
 
-			// oxlint-disable-next-line @typescript-eslint/no-unused-vars
-			for await (const _ of Array(numberOfMessages - 1).keys()) {
-				// flip a coin to decide who will send the message
-				const willSendFromAgent = Random.between(0, 1) === 1;
-
-				if (willSendFromAgent) {
-					await sendAgentMessage(room._id);
-				} else {
-					await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
-				}
-
-				const delay = Random.between(DELAY_BETWEEN_MESSAGES.min, DELAY_BETWEEN_MESSAGES.max);
-				await sleep(delay);
+		const exchanges = 2 + (index % 3);
+		for (let i = 0; i < exchanges; i++) {
+			await sleep(i === 0 ? 1000 : 500);
+			await sendAgentMessage(room._id);
+			if (i === 0 && index % 2 === 1) {
+				await sendAgentMessage(room._id);
 			}
 
-			// Last message is always from visitor so that the chat doesn't get abandoned due to
-			// "Livechat_visitor_inactivity_timeout" setting
+			// Leave the visitor waiting so only the deliberately abandoned chat times out.
 			await sendMessage(room._id, faker.lorem.sentence(), visitor.token);
-		});
-
-		await Promise.all(promises);
+		}
 	};
 
 	before(
@@ -109,7 +97,6 @@ describe('LIVECHAT - dashboards', () => {
 			agents.push(agent1);
 			agents.push(agent2);
 
-			const roomCreationStart = moment();
 			// start a few chats
 			const promises = Array.from(Array(TOTAL_ROOMS).keys()).map((i) => {
 				// 2 rooms by agent 1
@@ -125,21 +112,21 @@ describe('LIVECHAT - dashboards', () => {
 			visitorList = chatInfo.map((info) => info.visitor);
 
 			// simulate messages being exchanged between agents and visitors
-			await simulateRealtimeConversation(chatInfo);
+			await Promise.all(chatInfo.map(simulateRealtimeConversation));
 
 			// put a chat on hold
 			await sendAgentMessage(chatInfo[1].room._id);
 			await placeRoomOnHold(chatInfo[1].room._id);
 			// close a chat
 			await closeOmnichannelRoom(chatInfo[4].room._id);
-			const room5ChatDuration = moment().diff(roomCreationStart, 'seconds');
 			// close an abandoned chat
 			await sendAgentMessage(chatInfo[5].room._id);
 			await sleep(inactivityTimeout * 1000); // wait for the chat to be considered abandoned
 			await closeOmnichannelRoom(chatInfo[5].room._id);
-			const room6ChatDuration = moment().diff(roomCreationStart, 'seconds');
 
-			avgClosedRoomChatDuration = (room5ChatDuration + room6ChatDuration) / 2;
+			roomList = await Promise.all(roomList.map(({ _id }) => getLivechatRoomInfo(_id)));
+			closedChatDurations = roomList.flatMap(({ ts, closedAt }) => (closedAt ? [moment(closedAt).diff(ts) / 1000] : []));
+			expect(closedChatDurations).to.have.lengthOf(2);
 		},
 		{ timeout: 60000 },
 	);
@@ -229,7 +216,7 @@ describe('LIVECHAT - dashboards', () => {
 				expect(resultItem).to.have.property('value', expected.value);
 			});
 
-			const minMessages = TOTAL_MESSAGES.min * TOTAL_ROOMS;
+			const minMessages = MIN_MESSAGES_PER_ROOM * TOTAL_ROOMS;
 
 			const totalMessages = result.body.totalizers.find((item: any) => item.title === 'Total_messages');
 			expect(totalMessages).to.not.be.undefined;
@@ -296,9 +283,6 @@ describe('LIVECHAT - dashboards', () => {
 
 			const avgWaitingTime = result.body.totalizers.find((item: any) => item.title === 'Avg_of_waiting_time');
 			expect(avgWaitingTime).to.not.be.undefined;
-
-			/* const avgWaitingTimeValue = moment.duration(avgWaitingTime.value).asSeconds();
-			expect(avgWaitingTimeValue).to.be.closeTo(DELAY_BETWEEN_MESSAGES.max / 1000, 5); */
 		});
 	});
 
@@ -366,7 +350,7 @@ describe('LIVECHAT - dashboards', () => {
 			expect(resultAverageChatDuration).to.not.be.undefined;
 
 			const resultAverageChatDurationValue = moment.duration(resultAverageChatDuration.value).asSeconds();
-			expect(resultAverageChatDurationValue).to.be.closeTo(avgClosedRoomChatDuration, 5); // Keep a margin of 3 seconds
+			expect(resultAverageChatDurationValue).to.equal(Math.ceil(average(closedChatDurations)));
 		});
 	});
 
@@ -414,12 +398,6 @@ describe('LIVECHAT - dashboards', () => {
 				.expect('Content-Type', 'application/json')
 				.expect(200);
 
-			// [
-			//     { title: 'Busiest_time', value: '- -' },
-			//     { title: 'Avg_of_available_service_time', value: '00:00:00' },
-			//     { title: 'Avg_of_service_time', value: '00:00:16' } approx 17, 6 delta
-			//   ],
-
 			expect(result.body).to.have.property('success', true);
 			expect(result.body).to.have.property('totalizers');
 			expect(result.body.totalizers).to.be.an('array');
@@ -428,9 +406,11 @@ describe('LIVECHAT - dashboards', () => {
 
 			expect(avgServiceTime).to.not.be.undefined;
 			const avgServiceTimeValue = moment.duration(avgServiceTime.value).asSeconds();
-			const minChatDuration = (DELAY_BETWEEN_MESSAGES.min * TOTAL_MESSAGES.min) / 1000;
-			const maxChatDuration = (DELAY_BETWEEN_MESSAGES.max * TOTAL_MESSAGES.max) / 1000;
-			expect(avgServiceTimeValue).to.be.closeTo((minChatDuration + maxChatDuration) / 2, 10);
+			const serviceTimes = roomList.flatMap(({ servedBy, responseBy }) =>
+				servedBy && responseBy ? [moment(responseBy.lastMessageTs).diff(servedBy.ts) / 1000] : [],
+			);
+			expect(serviceTimes).to.have.lengthOf(2);
+			expect(avgServiceTimeValue).to.equal(Math.ceil(average(serviceTimes)));
 		});
 	});
 
@@ -656,6 +636,40 @@ describe('LIVECHAT - dashboards', () => {
 	});
 
 	describe('livechat/analytics/dashboards/charts/timings', () => {
+		const checkRoomTimings = async ({ _id, v, servedBy, metrics, _updatedAt }: IOmnichannelRoom, index: number) => {
+			assert(servedBy && metrics?.response && metrics.reaction);
+			const messages = (await fetchMessages(_id, visitorList[index].token)).filter((message) => !message.t).reverse();
+			const earliest: number[] = [];
+			const latest: number[] = [];
+			let waitingSince: Date | undefined;
+			for (const [i, message] of messages.entries()) {
+				if (message.u._id === v._id) {
+					waitingSince ??= message.ts;
+					continue;
+				}
+				if (!waitingSince) {
+					continue;
+				}
+
+				// The server records a reply after accepting it and before the next message or room update.
+				const next = messages[i + 1]?.ts ?? _updatedAt;
+				earliest.push(moment(message.ts).diff(waitingSince) / 1000);
+				latest.push(moment(next).diff(waitingSince) / 1000);
+				if (earliest.length === 1) {
+					expect(metrics.response.ft).to.be.within(earliest[0], latest[0]);
+					expect(metrics.reaction.ft).to.be.within(moment(message.ts).diff(servedBy.ts) / 1000, moment(next).diff(servedBy.ts) / 1000);
+				}
+				waitingSince = undefined;
+			}
+			expect(earliest.length).to.be.at.least(2);
+			expect(metrics.response.total).to.equal(earliest.length);
+			expect(metrics.response.avg).to.be.within(average(earliest), average(latest));
+		};
+
+		(IS_EE ? it : it.skip)('should measure response and reaction times from message history and agent assignment', async () => {
+			await Promise.all(roomList.map(checkRoomTimings));
+		});
+
 		it('should return an "unauthorized error" when the user does not have the necessary permission', { timeout: 60000 }, async () => {
 			await removePermissionFromAllRoles('view-livechat-manager');
 			await request
@@ -705,33 +719,23 @@ describe('LIVECHAT - dashboards', () => {
 
 			expect(result.body).to.have.property('success', true);
 
-			// const expected = {
-			// 	response: { avg: 0, longest: 0.207 }, // avg between delayBetweenMessage.min and delayBetweenMessage.max
-			// 	reaction: { avg: 0, longest: 0.221 }, // avg between delayBetweenMessage.min and delayBetweenMessage.max
-			// 	chatDuration: { avg: 0, longest: 0.18 }, // avg should be about avgClosedRoomChatDuration, and longest should be greater than avgClosedRoomChatDuration and within delta of 20
-			// 	success: true,
-			// };
+			const timings = roomList.map(({ metrics }) => {
+				assert(metrics?.response && metrics.reaction);
+				return { response: metrics.response, reaction: metrics.reaction };
+			});
 
-			const maxChatDuration = (DELAY_BETWEEN_MESSAGES.max * TOTAL_MESSAGES.max) / 1000;
-
-			const responseValues = result.body.response;
-			expect(responseValues).to.have.property('avg');
-			expect(responseValues).to.have.property('longest');
-			expect(responseValues.avg).to.be.closeTo((DELAY_BETWEEN_MESSAGES.min + DELAY_BETWEEN_MESSAGES.max) / 2000, 5);
-			expect(responseValues.longest).to.be.lessThan(maxChatDuration);
-
-			const reactionValues = result.body.reaction;
-			expect(reactionValues).to.have.property('avg');
-			expect(reactionValues).to.have.property('longest');
-			expect(reactionValues.avg).to.be.closeTo((DELAY_BETWEEN_MESSAGES.min + DELAY_BETWEEN_MESSAGES.max) / 2000, 5);
-			expect(reactionValues.longest).to.be.lessThan(maxChatDuration);
-
-			const chatDurationValues = result.body.chatDuration;
-			expect(chatDurationValues).to.have.property('avg');
-			expect(chatDurationValues).to.have.property('longest');
-			expect(chatDurationValues.avg).to.be.closeTo(avgClosedRoomChatDuration, 5);
-			expect(chatDurationValues.longest).to.be.greaterThan(avgClosedRoomChatDuration);
-			expect(chatDurationValues.longest).to.be.lessThan(avgClosedRoomChatDuration + 20);
+			expect(result.body.response).to.deep.equal({
+				avg: Math.trunc(average(timings.map(({ response }) => response.avg))),
+				longest: Math.max(...timings.map(({ response }) => response.ft)),
+			});
+			expect(result.body.reaction).to.deep.equal({
+				avg: Math.trunc(average(timings.map(({ reaction }) => reaction.ft))),
+				longest: Math.max(...timings.map(({ reaction }) => reaction.ft)),
+			});
+			expect(result.body.chatDuration).to.deep.equal({
+				avg: Math.trunc(average(closedChatDurations)),
+				longest: Math.max(...closedChatDurations),
+			});
 		});
 	});
 
@@ -1448,7 +1452,7 @@ describe('LIVECHAT - dashboards', () => {
 				expect(resultItem).to.have.property('value', expected.value);
 			});
 
-			const minMessages = TOTAL_MESSAGES.min * TOTAL_ROOMS;
+			const minMessages = MIN_MESSAGES_PER_ROOM * TOTAL_ROOMS;
 
 			const totalMessages = result.body.find((item: any) => item.title === 'Total_messages');
 			expect(totalMessages).to.not.be.undefined;
