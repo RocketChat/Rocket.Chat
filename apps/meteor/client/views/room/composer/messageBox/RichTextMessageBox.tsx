@@ -23,6 +23,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
@@ -34,8 +35,6 @@ import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
 import type { MessageBoxProps } from './MessageBox';
 import MessageBoxBase from './MessageBoxBase';
 import {
-	emptySubscribe,
-	getEmptyFalse,
 	handleFormattingShortcut,
 	extractImageFilesFromClipboard,
 	extractPastedPlainText,
@@ -170,11 +169,13 @@ const RichTextMessageBox = ({
 		[customDomains],
 	);
 
+	const isEditingMessage = useCallback(() => Boolean(chat.currentEditingMessage.getMID()), [chat]);
+
 	const callbackRef = useCallback(
 		(node: HTMLDivElement) => {
 			if (!chat.composer) {
 				chat.setComposerAPI(
-					createRichTextComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, parseOptions, {
+					createRichTextComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, quoteChainLimit, parseOptions, {
 						rid: room._id,
 						tmid,
 					}),
@@ -190,7 +191,7 @@ const RichTextMessageBox = ({
 				chat.setComposerAPI();
 			};
 		},
-		[chat, discardDraft, flushDraft, initialValue, persistLocal, quoteChainLimit, parseOptions, room._id, tmid],
+		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, quoteChainLimit, parseOptions, room._id, tmid],
 	);
 
 	const isTouchDevice = useMediaQuery('(pointer: coarse)');
@@ -262,7 +263,7 @@ const RichTextMessageBox = ({
 		input.focus();
 	};
 
-	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
+	const isEditing = useIsEditingMessage();
 
 	const [recording, setRecording] = useState<Recording>();
 	const isRecording = recording !== undefined;

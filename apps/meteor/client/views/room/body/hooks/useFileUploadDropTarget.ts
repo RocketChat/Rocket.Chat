@@ -1,13 +1,14 @@
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { usePermission, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import type { DragEvent, ReactNode } from 'react';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { useIsRoomOverMacLimit } from '../../../omnichannel/hooks/useIsRoomOverMacLimit';
 import { useChat } from '../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { useDropTarget } from './useDropTarget';
 
 export const useFileUploadDropTarget = (): readonly [
@@ -41,10 +42,7 @@ export const useFileUploadDropTarget = (): readonly [
 	const chat = useChat();
 	const subscription = useRoomSubscription();
 
-	const isEditing = useSyncExternalStore(
-		chat?.composer?.editing.subscribe ?? (() => () => undefined),
-		chat?.composer?.editing.get ?? (() => false),
-	);
+	const isEditing = useIsEditingMessage();
 
 	const onFileDrop = useStableCallback(async (files: File[]) => {
 		const { getMimeType } = await import('../../../../../lib/mimeTypes');

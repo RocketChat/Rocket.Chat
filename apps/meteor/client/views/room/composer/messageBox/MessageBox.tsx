@@ -20,6 +20,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
@@ -29,7 +30,7 @@ import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
 import MessageBoxBase from './MessageBoxBase';
-import { emptySubscribe, getEmptyFalse, handleFormattingShortcut } from './messageBoxHelpers';
+import { handleFormattingShortcut } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
 import type { Recording } from './Recording';
 import { handleSelectionWrapping } from './wrapSelection';
@@ -103,11 +104,13 @@ const MessageBox = ({
 	);
 	useApplyLateDraft(chat, initialValue, lateDraft);
 
+	const isEditingMessage = useCallback(() => Boolean(chat.currentEditingMessage.getMID()), [chat]);
+
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {
 			if (!chat.composer) {
 				chat.setComposerAPI(
-					createComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, {
+					createComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, quoteChainLimit, {
 						rid: room._id,
 						tmid,
 					}),
@@ -123,7 +126,7 @@ const MessageBox = ({
 				chat.setComposerAPI();
 			};
 		},
-		[chat, discardDraft, flushDraft, initialValue, persistLocal, quoteChainLimit, room._id, tmid],
+		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, quoteChainLimit, room._id, tmid],
 	);
 
 	const isTouchDevice = useMediaQuery('(pointer: coarse)');
@@ -253,7 +256,7 @@ const MessageBox = ({
 		onTyping?.();
 	});
 
-	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
+	const isEditing = useIsEditingMessage();
 
 	const [recording, setRecording] = useState<Recording>();
 	const isRecording = recording !== undefined;

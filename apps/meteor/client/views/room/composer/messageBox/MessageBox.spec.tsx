@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
+import { CurrentEditingMessage } from '../../../../lib/CurrentEditingMessage';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
@@ -27,11 +28,13 @@ const createChatStub = () => {
 			chat.composer?.release();
 			chat.composer = composer;
 		},
-		currentEditingMessage: { getMID: jest.fn(() => undefined) },
+		currentEditingMessage: undefined as CurrentEditingMessage | undefined,
 		action: { start: jest.fn(), stop: jest.fn(), performContinuously: jest.fn() },
 		emojiPicker: { open: jest.fn(), close: jest.fn() },
 		flows: {},
 	};
+
+	chat.currentEditingMessage = new CurrentEditingMessage(chat as unknown as ChatAPI);
 
 	return chat as unknown as ChatAPI & { composer?: ReturnType<typeof createComposerAPI> };
 };
@@ -183,7 +186,7 @@ describe('MessageBox paste', () => {
 		);
 		const { handleUploadFiles } = (useFileUpload as jest.Mock).mock.results[0].value;
 
-		act(() => chat.composer?.setEditingMode(true));
+		act(() => chat.currentEditingMessage.setMID('edited-message'));
 
 		await user.click(screen.getByRole('textbox', { name: 'Message #general' }));
 		const image = new File(['image'], 'image.png', { type: 'image/png' });
@@ -226,18 +229,9 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('typed');
 	});
 
-	it('should not replace the text of a message that is being edited', () => {
-		const view = renderPending();
-		view.chat.composer?.setEditingMode(true);
-
-		arrive(view);
-
-		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
-	});
-
 	it('should not replace the composer while an edit of a message is current', () => {
 		const view = renderPending();
-		(view.chat.currentEditingMessage.getMID as jest.Mock).mockReturnValue('edited-message');
+		act(() => view.chat.currentEditingMessage.setMID('edited-message'));
 
 		arrive(view);
 

@@ -11,12 +11,13 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 
 	const persistDraft = jest.fn();
 	const discardDraft = jest.fn();
-	const composer = createComposerAPI(input, persistDraft, discardDraft, '', Number.MAX_SAFE_INTEGER, { rid: 'GENERAL' });
+	const isEditing = jest.fn(() => false);
+	const composer = createComposerAPI(input, persistDraft, discardDraft, isEditing, '', Number.MAX_SAFE_INTEGER, { rid: 'GENERAL' });
 
 	input.value = initialValue;
 	input.setSelectionRange(cursor.start, cursor.end);
 
-	return { composer, input, persistDraft, discardDraft };
+	return { composer, input, persistDraft, discardDraft, isEditing };
 };
 
 describe('ChatMessages Composer API - replaceText', () => {
@@ -85,10 +86,23 @@ describe('ChatMessages Composer API - draft', () => {
 
 	it('should not store the text of a message being edited as the room draft', () => {
 		jest.useFakeTimers();
-		const { composer, persistDraft } = setupComposer('', { start: 0, end: 0 });
+		const { composer, persistDraft, isEditing } = setupComposer('', { start: 0, end: 0 });
 
-		composer.setEditingMode(true);
+		isEditing.mockReturnValue(true);
 		composer.setText('edited message');
+		jest.runAllTimers();
+
+		expect(persistDraft).not.toHaveBeenCalled();
+	});
+
+	it('should not store the text of a message being edited when the edit ends after the composer is left', () => {
+		jest.useFakeTimers();
+		const { composer, persistDraft, isEditing } = setupComposer('', { start: 0, end: 0 });
+
+		isEditing.mockReturnValue(true);
+		composer.setText('edited message');
+		composer.release();
+		isEditing.mockReturnValue(false);
 		jest.runAllTimers();
 
 		expect(persistDraft).not.toHaveBeenCalled();

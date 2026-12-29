@@ -1,3 +1,5 @@
+import { Emitter } from '@rocket.chat/emitter';
+
 import { clearHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
 import type { ChatAPI } from './chats/ChatAPI';
 
@@ -5,6 +7,8 @@ export class CurrentEditingMessage {
 	private lock = false;
 
 	private mid?: string;
+
+	private events = new Emitter<{ change: void }>();
 
 	private queue: {
 		resolve: (release: () => void) => void;
@@ -48,11 +52,10 @@ export class CurrentEditingMessage {
 				} else {
 					await this.chat.data.saveDraft(this.mid, (await this.chat.data.getDraft(this.mid)) || draft);
 				}
-
-				this.chat.composer.setEditingMode(false);
 			}
 
 			this.mid = undefined;
+			this.events.emit('change');
 			clearHighlightMessage();
 		});
 	};
@@ -103,7 +106,10 @@ export class CurrentEditingMessage {
 
 	public setMID(mid: string) {
 		this.mid = mid;
+		this.events.emit('change');
 	}
+
+	public subscribe = (callback: () => void): (() => void) => this.events.on('change', callback);
 
 	private async runExclusive<T>(callback: () => Promise<T>) {
 		const release = await this.acquire();

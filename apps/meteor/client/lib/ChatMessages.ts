@@ -132,7 +132,6 @@ export class ChatMessages implements ChatAPI {
 
 			this.currentEditingMessage.setMID(message._id);
 			setHighlightMessage(message._id);
-			this.composer.setEditingMode(true);
 
 			this.composer.setText(text);
 			if (cursorAtStart) {

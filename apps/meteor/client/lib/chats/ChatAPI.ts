@@ -50,9 +50,6 @@ export type ComposerAPI = {
 	dismissAllQuotedMessages(): Promise<void>;
 	readonly quotedMessages: Subscribable<IMessage[]>;
 
-	setEditingMode(editing: boolean): void;
-	readonly editing: Subscribable<boolean>;
-
 	readonly uploads: UploadsAPI;
 };
 
@@ -137,6 +134,7 @@ export type ChatAPI = {
 	readonly currentEditingMessage: {
 		setMID(mid: IMessage['_id']): void;
 		getMID(): string | undefined;
+		subscribe(callback: () => void): () => void;
 		reset(): Promise<boolean>;
 		stop(): Promise<void>;
 		cancel(): Promise<void>;

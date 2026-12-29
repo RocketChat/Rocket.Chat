@@ -31,6 +31,7 @@ type ComposerAPICoreParams = {
 	initialValue: string;
 	save: () => void;
 	discardDraft: () => void;
+	isEditing: () => boolean;
 	setText: SetText;
 	focus: ComposerAPI['focus'];
 	prepareQuotedMessage?: (message: IMessage) => IMessage;
@@ -47,8 +48,6 @@ type ComposerAPICore = Pick<
 	| 'dismissQuotedMessage'
 	| 'dismissAllQuotedMessages'
 	| 'quotedMessages'
-	| 'setEditingMode'
-	| 'editing'
 	| 'uploads'
 >;
 
@@ -58,13 +57,13 @@ export const createComposerAPICore = ({
 	initialValue,
 	save,
 	discardDraft,
+	isEditing,
 	setText,
 	focus,
 	prepareQuotedMessage = (message) => message,
 }: ComposerAPICoreParams): ComposerAPICore => {
 	const emitter = new Emitter<{
 		quotedMessagesUpdate: void;
-		editing: void;
 	}>();
 
 	let _quotedMessages: IMessage[] = [];
@@ -110,34 +109,19 @@ export const createComposerAPICore = ({
 		subscribe: (callback: () => void) => emitter.on('quotedMessagesUpdate', callback),
 	};
 
-	const [editing, setEditing] = (() => {
-		let editing = false;
-
-		return [
-			{
-				get: () => editing,
-				subscribe: (callback: () => void) => emitter.on('editing', callback),
-			},
-			(value: boolean) => {
-				editing = value;
-				emitter.emit('editing');
-			},
-		] as const;
-	})();
+	let leftWhileEditing = false;
 
 	const persist = withDebouncing({ wait: 300 })(() => {
-		if (editing.get()) {
+		if (leftWhileEditing || isEditing()) {
 			return;
 		}
 
 		save();
 	});
 
-	const setEditingMode = (editing: boolean): void => {
-		setEditing(editing);
-	};
-
+	// The edit ends right after the composer is left, before the pending save runs.
 	const release = (): void => {
+		leftWhileEditing = isEditing();
 		input.removeEventListener('input', persist);
 	};
 
@@ -157,8 +141,6 @@ export const createComposerAPICore = ({
 		dismissQuotedMessage,
 		dismissAllQuotedMessages,
 		quotedMessages,
-		setEditingMode,
-		editing,
 		uploads: createUploadsAPI({ rid, tmid }),
 	};
 };

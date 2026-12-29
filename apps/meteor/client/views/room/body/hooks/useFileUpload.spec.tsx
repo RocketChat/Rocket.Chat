@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import type { ChatAPI, ComposerAPI, UploadsAPI } from '../../../../lib/chats/ChatAPI';
 import type { Upload } from '../../../../lib/chats/Upload';
+import { CurrentEditingMessage } from '../../../../lib/CurrentEditingMessage';
 import { ChatContext } from '../../contexts/ChatContext';
 import { useFileUpload } from './useFileUpload';
 
@@ -18,20 +19,10 @@ const createChat = () => {
 		},
 		subscribeToComposer: (callback: () => void) => events.on('change', callback),
 	};
-	return chat;
-};
-
-const createEditing = () => {
-	const events = new Emitter<{ change: void }>();
-	let editing = false;
-	return {
-		get: () => editing,
-		subscribe: (callback: () => void) => events.on('change', callback),
-		set: (value: boolean) => {
-			editing = value;
-			events.emit('change');
-		},
-	};
+	return Object.assign(chat, {
+		data: { findMessageByID: async () => null, discardDraft: async () => undefined },
+		currentEditingMessage: new CurrentEditingMessage(chat as unknown as ChatAPI),
+	});
 };
 
 const renderUseFileUpload = (chat: ReturnType<typeof createChat>) =>
@@ -62,7 +53,7 @@ it('attaches the uploads of a composer set up after it mounts', () => {
 
 	expect(result.current.uploads).toHaveLength(0);
 
-	act(() => chat.setComposerAPI({ uploads: store, editing: createEditing() } as unknown as ComposerAPI));
+	act(() => chat.setComposerAPI({ uploads: store } as unknown as ComposerAPI));
 
 	expect(store.attach).toHaveBeenCalledTimes(1);
 	expect(result.current.uploads).toEqual([upload]);
@@ -72,19 +63,18 @@ it('attaches the uploads of a composer set up after it mounts', () => {
 	expect(store.detach).toHaveBeenCalledTimes(1);
 });
 
-it('puts the uploads aside while a message is edited, and brings them back once the edit ends', () => {
+it('puts the uploads aside while a message is edited, and brings them back once the edit ends', async () => {
 	const chat = createChat();
 	const upload: Upload = { id: 'file-1', file: new File([], 'photo.png'), percentage: 40 };
-	const editing = createEditing();
-	chat.setComposerAPI({ uploads: createStore([upload]), editing } as unknown as ComposerAPI);
+	chat.setComposerAPI({ uploads: createStore([upload]) } as unknown as ComposerAPI);
 
 	const { result } = renderUseFileUpload(chat);
 	expect(result.current).toMatchObject({ uploads: [upload], hasUploads: true, isUploading: true });
 
-	act(() => editing.set(true));
+	act(() => chat.currentEditingMessage.setMID('edited-message'));
 	expect(result.current).toMatchObject({ uploads: [], hasUploads: false, isUploading: false });
 
-	act(() => editing.set(false));
+	await act(() => chat.currentEditingMessage.stop());
 	expect(result.current.uploads).toEqual([upload]);
 });
 
@@ -93,7 +83,6 @@ describe('isUploading', () => {
 		const chat = createChat();
 		chat.setComposerAPI({
 			uploads: createStore([{ id: 'upload-id', file: new File([], 'file.txt'), ...upload }]),
-			editing: createEditing(),
 		} as unknown as ComposerAPI);
 
 		return renderUseFileUpload(chat).result;

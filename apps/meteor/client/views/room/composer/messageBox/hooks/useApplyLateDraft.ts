@@ -10,11 +10,7 @@ export const useApplyLateDraft = (chat: ChatAPI | undefined, initialValue: strin
 			return;
 		}
 
-		const untouched =
-			composer.text === initialValue &&
-			!composer.editing.get() &&
-			!chat.currentEditingMessage.getMID() &&
-			composer.quotedMessages.get().length === 0;
+		const untouched = composer.text === initialValue && !chat.currentEditingMessage.getMID() && composer.quotedMessages.get().length === 0;
 
 		if (untouched) {
 			composer.setText(lateDraft, { skipFocus: true });

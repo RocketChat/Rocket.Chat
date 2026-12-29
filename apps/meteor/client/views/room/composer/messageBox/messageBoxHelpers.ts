@@ -6,9 +6,6 @@ import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
 import type { FormattingButton } from '../../../../lib/messageBoxFormatting';
 import { isMacOS } from '../../../../lib/utils/isMacOS';
 
-export const emptySubscribe = () => () => undefined;
-export const getEmptyFalse = () => false;
-
 export const isCmdOrCtrlPressed = (event: { metaKey: boolean; ctrlKey: boolean }) => {
 	return isMacOS() ? event.metaKey : event.ctrlKey;
 };

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import type { Upload } from '../../../../lib/chats/Upload';
 import { useChat } from '../../contexts/ChatContext';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 
 const emptySubscribe = () => () => undefined;
 const emptyUploads: readonly Upload[] = [];
@@ -21,7 +22,7 @@ export const useFileUpload = () => {
 	const getComposer = useCallback(() => chat.composer, [chat]);
 	const composer = useSyncExternalStore(chat.subscribeToComposer, getComposer);
 	const store = composer?.uploads;
-	const isEditing = useSyncExternalStore(composer?.editing.subscribe ?? emptySubscribe, composer?.editing.get ?? getEmptyBool);
+	const isEditing = useIsEditingMessage();
 
 	// Uploads are put aside while a message is edited, and come back as they are once the edit ends.
 	const storedUploads = useSyncExternalStore(store?.subscribe ?? emptySubscribe, store?.get ?? getEmptyUploads);
