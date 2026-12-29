@@ -16,7 +16,9 @@ What a screen may still import from `@rocket.chat/e2ee-matrix` is light and need
 There is no index. Import each module by its path, for example `@rocket.chat/ui-e2ee/devices/MatrixDevices`, so that a
 lazy screen does not bring the others with it.
 
-## Tests
+## Tests and stories
 
 - Specs use `mockMatrixClient()` from `src/testing`, whose operations are jest mocks.
+- Stories use `FakeMatrixClientProvider`, which answers from the data in `src/testing/fixtures.ts`.
+- `yarn visual-regression` compares the stories with the snapshots in `test/snapshots`.
 - `yarn test:browser` checks the verification QR code in Chromium.
