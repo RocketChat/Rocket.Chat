@@ -87,7 +87,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 			'Auto_Selection',
 		);
 		if (modifiedCount) {
-			void notifyOnSettingChangedById('Livechat_Routing_Method');
+			await notifyOnSettingChangedById('Livechat_Routing_Method');
 		}
 	}
 
