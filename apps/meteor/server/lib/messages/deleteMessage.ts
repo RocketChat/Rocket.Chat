@@ -145,27 +145,13 @@ async function decrementUnreadDirectMessage(message: IMessage, recipientId: stri
 	const { toAll, toHere, userIds } = await getMessageRecipients(message.rid, message);
 	const recipientMentioned = userIds.includes(recipientId);
 	const groupMentioned = !recipientMentioned && (toAll || toHere);
-	// Check the read boundary in the same write, in case the recipient just opened the DM.
-	const { modifiedCount } = await Subscriptions.updateManyWithoutTimestamp(
-		{
-			'rid': message.rid,
-			't': 'd',
-			'u._id': recipientId,
-			'ignored': { $ne: message.u._id },
-			'unread': { $gt: 0 },
-			'$or': [{ ls: { $exists: false } }, { ls: { $lt: message.ts } }],
-		},
-		[
-			{
-				$set: {
-					unread: { $subtract: ['$unread', 1] },
-					...(recipientMentioned && { userMentions: { $max: [0, { $subtract: [{ $ifNull: ['$userMentions', 0] }, 1] }] } }),
-					...(groupMentioned && { groupMentions: { $max: [0, { $subtract: [{ $ifNull: ['$groupMentions', 0] }, 1] }] } }),
-					alert: { $cond: [{ $and: [{ $eq: ['$unread', 1] }, { $eq: [{ $size: { $ifNull: ['$tunread', []] } }, 0] }] }, false, '$alert'] },
-					_updatedAt: '$$NOW',
-				},
-			},
-		],
+	const { modifiedCount } = await Subscriptions.decrementUnreadDMByRoomIdAndUserId(
+		message.rid,
+		recipientId,
+		message.u._id,
+		message.ts,
+		recipientMentioned,
+		groupMentioned,
 	);
 
 	if (modifiedCount) {

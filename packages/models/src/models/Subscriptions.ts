@@ -537,6 +537,40 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		).toArray();
 	}
 
+	decrementUnreadDMByRoomIdAndUserId(
+		roomId: IRoom['_id'],
+		recipientId: IUser['_id'],
+		senderId: IUser['_id'],
+		sentAt: Date,
+		recipientMentioned: boolean,
+		groupMentioned: boolean,
+	): Promise<UpdateResult> {
+		// Check the read boundary in the same write, in case the recipient just opened the DM.
+		return this.updateManyWithoutTimestamp(
+			{
+				'rid': roomId,
+				't': 'd',
+				'u._id': recipientId,
+				'ignored': { $ne: senderId },
+				'unread': { $gt: 0 },
+				'$or': [{ ls: { $exists: false } }, { ls: { $lt: sentAt } }],
+			},
+			[
+				{
+					$set: {
+						unread: { $subtract: ['$unread', 1] },
+						...(recipientMentioned && { userMentions: { $max: [0, { $subtract: [{ $ifNull: ['$userMentions', 0] }, 1] }] } }),
+						...(groupMentioned && { groupMentions: { $max: [0, { $subtract: [{ $ifNull: ['$groupMentions', 0] }, 1] }] } }),
+						alert: {
+							$cond: [{ $and: [{ $eq: ['$unread', 1] }, { $eq: [{ $size: { $ifNull: ['$tunread', []] } }, 0] }] }, false, '$alert'],
+						},
+						_updatedAt: '$$NOW',
+					},
+				},
+			],
+		);
+	}
+
 	incUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
 		userIds: IUser['_id'][],

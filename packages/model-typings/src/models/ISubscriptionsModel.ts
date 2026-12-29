@@ -137,6 +137,15 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: AggregateOptions,
 	): Promise<SpotlightUser[]>;
 
+	decrementUnreadDMByRoomIdAndUserId(
+		roomId: IRoom['_id'],
+		recipientId: IUser['_id'],
+		senderId: IUser['_id'],
+		sentAt: Date,
+		recipientMentioned: boolean,
+		groupMentioned: boolean,
+	): Promise<UpdateResult>;
+
 	incUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
 		userIds: IUser['_id'][],
