@@ -91,8 +91,9 @@ spoof check, domain lists) and the authentication (STARTTLS, SASL EXTERNAL, dial
   the peer offers it (abort when TLS is required and the peer offers none), SASL EXTERNAL
   when we hold a certificate and the peer offers the mechanism, otherwise dialback.
 - **R10** There is one route per remote domain holding at most one outbound session. Stanzas
-  sent while the session is not ready are queued, up to 256 per domain; beyond that the new
-  send rejects with `QueueOverflowError` and the stanzas already queued are kept. A failed connection is retried with exponential backoff
+  sent while the session is not ready are queued, up to 2000 per domain, the default
+  Openfire uses; beyond that the new send rejects with `QueueOverflowError` and the stanzas
+  already queued are kept. A failed connection is retried with exponential backoff
   and full jitter from 1 s up to 5 min; `connection.failed` reports the attempt count. A
   route idle for 10 min is closed.
 - **R11** Replies the server generates (IQ results, stanza errors) are routed by their `to`
@@ -105,7 +106,8 @@ spoof check, domain lists) and the authentication (STARTTLS, SASL EXTERNAL, dial
   `connection.failed`. The limit is a Rocket.Chat choice, not a protocol rule.
 - **R18** Stopping the server ends each outbound stream with the closing
   `</stream:stream>` (RFC 6120 §4.4), after everything already written to it, so a stanza
-  whose send resolved is not lost to the stop.
+  whose send resolved is not lost to the stop. It waits up to 2 seconds for each stream to
+  close; a stream still open after that, such as one whose peer stopped reading, is dropped.
 - **R19** While it negotiates, an outbound stream holds at most 4 stream, TLS, SASL or
   dialback elements that no negotiation step has taken yet. One more MUST close the stream
   with `policy-violation`, which fails the connection or, for a dialback verification, gives
@@ -162,24 +164,7 @@ The dialback secret is generated at start and never persisted
 
 ## Known defects
 
-### D1 An XML declaration split across reads closes the stream
-
-A peer whose `<?xml ...?>` declaration arrives in two reads gets `not-well-formed` and loses
-the stream. The parser strips the declaration only when all of it is in the first read, and
-takes a partial one for a processing instruction (R7). Servers send the declaration and the
-stream header in one write, so only a slow or hand-typed connection hits it. Where:
-`StanzaParser.write`. Test: `tests/integration/inbound-addressing.spec.ts`, "opens a stream
-whose XML declaration arrives split across reads"; no XMPP server can be made to split its
-declaration, so this one is an integration test.
-
-### D2 Stopping the server drops stanzas not yet written out
-
-A send resolves once the stanza is handed to the socket. Stopping the server destroys
-outbound sockets instead of closing their streams, so stanzas still buffered are lost
-although their send resolved (R18). Where: `S2SManager.stopAll` calls `destroy()` on outbound
-sessions. Test: `tests/integration/s2s.spec.ts`, "delivers every stanza already sent when
-the server stops"; the end-to-end harness cannot stop the service between a send and its
-delivery, so this one is an integration test.
+None.
 
 ## Open questions
 

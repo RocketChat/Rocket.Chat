@@ -1,8 +1,8 @@
 import * as uikit from '@rocket.chat/ui-kit';
 import type { ComponentChild } from 'preact';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type Parser = uikit.SurfaceRenderer<ComponentChild>;
 

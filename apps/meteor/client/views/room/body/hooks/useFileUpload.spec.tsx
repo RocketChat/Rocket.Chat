@@ -2,10 +2,10 @@ import { Emitter } from '@rocket.chat/emitter';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useFileUpload } from './useFileUpload';
 import type { ChatAPI, ComposerAPI, UploadsAPI } from '../../../../lib/chats/ChatAPI';
 import type { Upload } from '../../../../lib/chats/Upload';
 import { ChatContext } from '../../contexts/ChatContext';
+import { useFileUpload } from './useFileUpload';
 
 const createChat = () => {
 	const events = new Emitter<{ change: void }>();

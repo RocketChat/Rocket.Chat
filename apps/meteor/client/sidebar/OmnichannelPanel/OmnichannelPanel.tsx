@@ -1,10 +1,10 @@
 import { IconButton, SidepanelHeader, SidepanelHeaderActions, SidepanelHeaderTitle } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import OmnichannelPanelEmpty from './OmnichannelPanelEmpty';
 import { useOmnichannelLivechatToggle } from '../../navbar/NavBarOmnichannelGroup/hooks/useOmnichannelLivechatToggle';
 import { useOmnichannelQueueAction } from '../../navbar/NavBarOmnichannelGroup/hooks/useOmnichannelQueueAction';
 import SidebarRoomList from '../RoomList';
+import OmnichannelPanelEmpty from './OmnichannelPanelEmpty';
 
 const omnichannelCategories = ['Incoming_Livechats', 'Open_Livechats', 'On_Hold_Chats'];
 

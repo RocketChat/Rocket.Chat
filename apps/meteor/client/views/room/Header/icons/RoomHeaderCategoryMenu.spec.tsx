@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import RoomHeaderCategoryMenu from './RoomHeaderCategoryMenu';
 import { useCategoryModals } from '../../../../sidebar/categories/hooks/useCategoryModals';
 import { useMoveRoomCategory } from '../../../../sidebar/categories/hooks/useMoveRoomCategory';
+import RoomHeaderCategoryMenu from './RoomHeaderCategoryMenu';
 
 jest.mock('../../../../sidebar/categories/hooks/useMoveRoomCategory', () => ({ useMoveRoomCategory: jest.fn() }));
 jest.mock('../../../../sidebar/categories/hooks/useCategoryModals', () => ({ useCategoryModals: jest.fn() }));

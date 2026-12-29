@@ -32,6 +32,26 @@ describe('config', () => {
 			expect(isLiveKitFullyConfigured()).to.be.true;
 		});
 
+		describe("the server API's address", () => {
+			// What existing setups get: LiveKit serves its server API from the address browsers use.
+			it('is the LiveKit URL over HTTPS when no address of its own is set', () => {
+				expect(getLiveKitConfig().apiUrl).to.equal('https://livekit.example.com');
+			});
+
+			it('is the LiveKit URL over plain HTTP for a LiveKit served without TLS', () => {
+				values.VideoConf_LiveKit_Url = 'ws://livekit:7880/';
+
+				expect(getLiveKitConfig().apiUrl).to.equal('http://livekit:7880');
+			});
+
+			// In Docker, the address browsers use is often this server's own localhost.
+			it('is the address set for it when there is one, whatever browsers use', () => {
+				values.VideoConf_LiveKit_Api_Url = ' http://livekit:7880/ ';
+
+				expect(getLiveKitConfig()).to.deep.include({ url: 'wss://livekit.example.com', apiUrl: 'http://livekit:7880' });
+			});
+		});
+
 		it('ignores the whitespace around a pasted value', () => {
 			values.VideoConf_LiveKit_Url = '  wss://livekit.example.com\n';
 

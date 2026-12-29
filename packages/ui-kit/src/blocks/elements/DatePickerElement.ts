@@ -1,9 +1,14 @@
-import type { Actionable } from '../Actionable.js';
-import type { TextObject } from '../TextObject.js';
+import * as z from 'zod';
 
-export type DatePickerElement = Actionable<{
-	type: 'datepicker';
-	placeholder?: TextObject;
-	initialDate?: string;
-	focus_on_load?: boolean;
-}>;
+import { actionableShape } from '../Actionable.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const DatePickerElementSchema = z.object({
+	type: z.literal('datepicker'),
+	placeholder: TextObjectSchema.optional(),
+	initialDate: z.string().optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type DatePickerElement = z.infer<typeof DatePickerElementSchema>;

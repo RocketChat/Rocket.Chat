@@ -1,3 +1,11 @@
+import * as z from 'zod';
+
+import { ActionsBlockSchema } from '../../blocks/layout/ActionsBlock.js';
+import { CalloutBlockSchema } from '../../blocks/layout/CalloutBlock.js';
+import { ContextBlockSchema } from '../../blocks/layout/ContextBlock.js';
+import { DividerBlockSchema } from '../../blocks/layout/DividerBlock.js';
+import { ImageBlockSchema } from '../../blocks/layout/ImageBlock.js';
+import { SectionBlockSchema } from '../../blocks/layout/SectionBlock.js';
 import type { RenderableLayoutBlock } from '../../blocks/RenderableLayoutBlock.js';
 import { SurfaceRenderer } from '../../rendering/SurfaceRenderer.js';
 
@@ -18,5 +26,16 @@ export abstract class UiKitParserAttachment<T> extends SurfaceRenderer<T, Attach
 		super(attachmentSurfaceLayoutBlockTypes);
 	}
 }
+
+export const AttachmentSurfaceLayoutSchema: z.ZodType<AttachmentSurfaceLayout> = z.array(
+	z.discriminatedUnion('type', [
+		ActionsBlockSchema,
+		CalloutBlockSchema,
+		ContextBlockSchema,
+		DividerBlockSchema,
+		ImageBlockSchema,
+		SectionBlockSchema,
+	]),
+);
 
 export type AttachmentSurfaceLayout = AttachmentSurfaceLayoutBlock[];

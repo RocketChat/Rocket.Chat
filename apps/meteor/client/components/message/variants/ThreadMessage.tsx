@@ -15,8 +15,8 @@ import MessageContentFallback from '../MessageContentFallback';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
-import ThreadMessageContent from './thread/ThreadMessageContent';
 import { messageToolbarScope } from '../toolbar/MessageToolbarReveal';
+import ThreadMessageContent from './thread/ThreadMessageContent';
 
 export type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;

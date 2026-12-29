@@ -4,10 +4,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { composeStories } from '@storybook/react';
 import { render, screen, waitFor } from '@testing-library/react';
 
-import TeamsChannels from './TeamsChannels';
-import * as stories from './TeamsChannels.stories';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
 import { expectListKeyboard, listWrapper } from '../../../../../tests/mocks/utils/listContract';
+import TeamsChannels from './TeamsChannels';
+import * as stories from './TeamsChannels.stories';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

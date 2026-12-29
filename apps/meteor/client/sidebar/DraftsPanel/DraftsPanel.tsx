@@ -4,14 +4,14 @@ import { useUserId, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DraftRow from './DraftRow';
-import DraftsListWrapper from './DraftsListWrapper';
-import { useDrafts } from './useDrafts';
-import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
+import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
+import DraftRow from './DraftRow';
+import DraftsListWrapper from './DraftsListWrapper';
+import { useDrafts } from './useDrafts';
 
 const DraftsPanel = () => {
 	const { t } = useTranslation();

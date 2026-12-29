@@ -2,11 +2,11 @@ import type { ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatDepartmentAgents, Users } from '@rocket.chat/models';
 
+import { getAgentIdsForBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/getAgentIdsForBusinessHour';
 import {
 	makeAgentsUnavailableBasedOnBusinessHour,
 	makeOnlineAgentsAvailable,
 } from '../../../../../server/lib/omnichannel/business-hour/Helper';
-import { getAgentIdsForBusinessHour } from '../../../../../server/lib/omnichannel/business-hour/getAgentIdsForBusinessHour';
 import { businessHourLogger } from '../../../../../server/lib/omnichannel/logger';
 
 export const getAgentIdsToHandle = async (businessHour: Pick<ILivechatBusinessHour, '_id' | 'type'>): Promise<string[]> => {

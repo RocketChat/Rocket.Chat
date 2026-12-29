@@ -6,8 +6,8 @@ import type { KeyboardEvent } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import DeviceIcon from '../../../../components/deviceManagement/DeviceIcon';
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 
 type DeviceRowProps = {

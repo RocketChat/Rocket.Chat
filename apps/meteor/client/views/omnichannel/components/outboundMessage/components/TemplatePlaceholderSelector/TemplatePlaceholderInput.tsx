@@ -3,8 +3,8 @@ import { Icon, Stack, TextInput } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useRef, type ChangeEventHandler, type ChangeEvent, type ComponentProps } from 'react';
 
-import PlaceholderSelector from './TemplatePlaceholderSelector';
 import type { TemplateParameter } from '../../types/template';
+import PlaceholderSelector from './TemplatePlaceholderSelector';
 
 export type TemplatePlaceholderInputProps = Omit<ComponentProps<typeof TextInput>, 'value' | 'onChange'> & {
 	type?: TemplateParameter['type'];

@@ -7,11 +7,11 @@ import { useUserPreference } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCreateNewItems } from '../../navbar/NavBarPagesGroup/hooks/useCreateNewItems';
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
 import { useCategoryModals } from './hooks/useCategoryModals';
 import { useMoveRoomCategory } from './hooks/useMoveRoomCategory';
 import { useToggleUnreads } from './hooks/useToggleUnreads';
-import { useCreateNewItems } from '../../navbar/NavBarPagesGroup/hooks/useCreateNewItems';
-import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
 
 type CategoryMenuProps = {
 	category?: ISidebarCategory;

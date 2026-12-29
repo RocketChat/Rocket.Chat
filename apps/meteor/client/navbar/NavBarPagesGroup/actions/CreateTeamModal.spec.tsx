@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { mockAbacRoomCreationRoot } from '../../../../tests/mocks/client/mockAbacRoomCreationRoot';
 import CreateTeamModal from './CreateTeamModal';
 import CreateTeamModalWithData from './CreateTeamModalWithData';
-import { mockAbacRoomCreationRoot } from '../../../../tests/mocks/client/mockAbacRoomCreationRoot';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({}));
 

@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { memo, useContext } from 'react';
 
-import type { MessageBodyContract } from './Message.contract';
-import { MessagePendingContext } from './MessageContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { MessageBodyContract } from './Message.contract';
+import { MessagePendingContext } from './MessageContext';
 
 export type MessageBodyProps = WebInteractiveDivProps<MessageBodyContract> & {
 	dir?: 'ltr' | 'rtl' | 'auto';
@@ -23,7 +23,7 @@ const messageBodyFrame = {
 	overflow: 'hidden',
 	paddingBlock: 2,
 	wordBreak: 'break-word',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

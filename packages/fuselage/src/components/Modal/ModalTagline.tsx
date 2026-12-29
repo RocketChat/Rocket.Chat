@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalTaglineProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalTaglineProps } from './ModalWebProps';
 
 export type { ModalTaglineProps } from './ModalWebProps';
 
@@ -14,7 +14,7 @@ const taglineFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -27,10 +27,10 @@ const taglineFrame = {
 
 const taglineTones = {
 	default: {
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 	},
 	subtle: {
-		color: '$rcx-font-annotation',
+		color: 'rcx-font-annotation',
 	},
 } as const;
 

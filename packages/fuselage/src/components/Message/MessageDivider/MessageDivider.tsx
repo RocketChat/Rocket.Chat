@@ -1,12 +1,12 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { MessageDividerContract } from './MessageDivider.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
+import type { MessageDividerContract } from './MessageDivider.contract';
 
 export type MessageDividerProps = WebInteractiveDivProps<MessageDividerContract>;
 
@@ -21,9 +21,9 @@ const messageDividerFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	marginBottom: -1,
-	paddingInline: '$space.x20',
+	paddingInline: 'x20',
 } as const;
 const messageDividerBar = {
 	display: 'flex',
@@ -39,9 +39,9 @@ const messageDividerWrapper = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	display: 'block',
-	marginBlock: '$space.x8',
-	paddingInline: '$space.x8',
-	color: '$rcx-font-default',
+	marginBlock: 'x8',
+	paddingInline: 'x8',
+	color: 'rcx-font-default',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',
@@ -53,8 +53,8 @@ const messageDividerUnreadLabel = {
 	display: 'block',
 	order: 1,
 	marginBlock: -8,
-	paddingInlineStart: '$space.x8',
-	color: '$rcx-font-danger',
+	paddingInlineStart: 'x8',
+	color: 'rcx-font-danger',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',

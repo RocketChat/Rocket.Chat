@@ -7,10 +7,10 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { RoomManager } from '../../lib/RoomManager';
-import { useTeamSubscriptions, useTeamsUnreadInfo } from '../TeamsPanel/hooks/useTeamsList';
-import { useTeamsPanelStore } from '../TeamsPanel/teamsPanelStore';
 import { useSidebarRailSection } from '../hooks/useSidebarRailSection';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
+import { useTeamSubscriptions, useTeamsUnreadInfo } from '../TeamsPanel/hooks/useTeamsList';
+import { useTeamsPanelStore } from '../TeamsPanel/teamsPanelStore';
 
 type SidebarRailTeamsProps = Omit<HTMLAttributes<HTMLElement>, 'is' | 'color'>;
 

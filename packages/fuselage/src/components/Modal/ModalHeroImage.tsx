@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { modalSizes, type ModalHeroImageProps } from './ModalWebProps';
 
 export type { ModalHeroImageProps } from './ModalWebProps';
 
@@ -12,20 +12,20 @@ export type { ModalHeroImageProps } from './ModalWebProps';
 const heroWrapperFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'figure',
 	margin: 0,
-	marginBottom: '$space.x24',
+	marginBottom: 'x24',
 	marginInline: -24,
 } as const;
 
 const heroImageFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

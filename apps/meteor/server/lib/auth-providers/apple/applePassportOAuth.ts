@@ -1,22 +1,22 @@
 import { createPrivateKey } from 'node:crypto';
 
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { LoginCancelledError } from '@rocket.chat/accounts';
 import { LoginServiceConfiguration, Users } from '@rocket.chat/models';
 import express from 'express';
-import { Accounts } from 'meteor/accounts-base';
 import passport from 'passport';
 import { Strategy as AppleStrategy } from 'passport-apple';
 import type { Profile } from 'passport-apple';
 
-import { handleIdentityToken } from './handleIdentityToken';
 import { oAuthRouter } from '../../../configuration/configurePassport';
 import { settings } from '../../../settings';
 import { updateOrCreateUserFromExternalService } from '../../auth/updateOrCreateUserFromExternalService';
 import { SystemLogger } from '../../logger/system';
 import { notifyOnLoginServiceConfigurationChanged, notifyOnLoginServiceConfigurationChangedByService } from '../../notifyListener';
 import { allowPassportOAuthMiddleware } from '../../oauth/allowPassportOAuthMiddleware';
+import { ensureServiceIdIndex } from '../../oauth/ensureServiceIdIndex';
 import { passportOAuthCallback } from '../../oauth/passportOAuthCallback';
 import { removeOAuthRoutes } from '../../oauth/removeOAuthRoutes';
+import { handleIdentityToken } from './handleIdentityToken';
 
 type RequestWithAppleProfile = {
 	appleProfile?: {
@@ -81,6 +81,8 @@ export const configureAppleOAuth = (): void => {
 				}
 				return;
 			}
+
+			void ensureServiceIdIndex('apple');
 
 			const [normalizedClientId, normalizedServerSecret, normalizedIss, normalizedKid] = [clientId, serverSecret, iss, kid].map((value) =>
 				typeof value === 'string' ? value.trim() : '',
@@ -147,7 +149,7 @@ export const configureAppleOAuth = (): void => {
 							done(error);
 							return {
 								type: 'apple',
-								error: new ClientSafeError(Accounts.LoginCancelledError.numericError, error.message),
+								error: new LoginCancelledError(error.message),
 							};
 						}
 					},

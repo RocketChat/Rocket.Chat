@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesSubtitleProps = WebInteractiveDivProps<StatesPartContract>;
 
@@ -24,7 +24,7 @@ const statesSubtitleFrame = {
 	margin: 0,
 	padding: 0,
 	textAlign: 'center',
-	marginBlockEnd: '$space.x24',
+	marginBlockEnd: 'x24',
 	fontSize: '1rem',
 	lineHeight: '1.5rem',
 	fontWeight: '400',

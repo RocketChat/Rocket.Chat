@@ -15,7 +15,6 @@ import { useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import OutlookEventItem from './OutlookEventItem';
 import {
 	getCalendarSyncIntervalHours,
 	getCalendarSyncWindowDays,
@@ -29,6 +28,7 @@ import { getErrorMessage } from '../../../lib/errorHandling';
 import { useOutlookAuthentication } from '../hooks/useOutlookAuthentication';
 import { useMutationOutlookCalendarSync, useOutlookCalendarListForToday } from '../hooks/useOutlookCalendarList';
 import { NotOnDesktopError } from '../lib/NotOnDesktopError';
+import OutlookEventItem from './OutlookEventItem';
 
 export type OutlookEventsListProps = {
 	onClose: () => void;

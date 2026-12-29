@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 const audioPlayerRange = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',

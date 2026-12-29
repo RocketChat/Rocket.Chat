@@ -184,7 +184,7 @@ describe('LayoutWithSidebar - sidebarRail feature preview', () => {
 		expect(screen.getByText('Sidebar')).toBeInTheDocument();
 	});
 
-	it('leaves the secondary sidebar in view on the Directory page when the secondarySidebar feature preview is on too', () => {
+	it('collapses the room list instead of showing the secondary sidebar on the Directory page when both feature previews are on', () => {
 		mockedUseCurrentRoutePath.mockReturnValue('/directory/teams' as any);
 		const setOverlayed = jest.fn();
 
@@ -199,7 +199,8 @@ describe('LayoutWithSidebar - sidebarRail feature preview', () => {
 				.build(),
 		});
 
-		expect(screen.getByText('Navigationprovider')).toBeInTheDocument();
-		expect(setOverlayed).not.toHaveBeenCalled();
+		expect(screen.getByText('Sidebar collapsed')).toBeInTheDocument();
+		expect(screen.queryByText('Navigationprovider')).not.toBeInTheDocument();
+		expect(setOverlayed).toHaveBeenCalledWith(true);
 	});
 });

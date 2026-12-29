@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesProps = WebInteractiveDivProps<StatesPartContract>;
 
@@ -21,8 +21,8 @@ const statesFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	justifyContent: 'center',
-	padding: '$space.x16',
-	color: '$rcx-font-secondary-info',
+	padding: 'x16',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 // end of generated

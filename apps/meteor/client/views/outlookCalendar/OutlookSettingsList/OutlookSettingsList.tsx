@@ -12,8 +12,8 @@ import { useUserPreference, useEndpoint, useToastMessageDispatch } from '@rocket
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import OutlookSettingItem from './OutlookSettingItem';
 import { useOutlookAuthentication, useOutlookAuthenticationMutationLogout } from '../hooks/useOutlookAuthentication';
+import OutlookSettingItem from './OutlookSettingItem';
 
 export type OutlookSettingsListProps = {
 	onClose: () => void;

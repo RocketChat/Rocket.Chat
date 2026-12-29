@@ -1,10 +1,10 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 
-import Stack from './Stack';
-import * as stories from './Stack.stories';
 import { render } from '../../testing';
 import { FlexContainer } from '../Flex';
+import Stack from './Stack';
+import * as stories from './Stack.stories';
 
 const { Default, Row, List, Form, Inline } = composeStories(stories);
 

@@ -2,8 +2,8 @@ import type { IRole } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useUserRolesByScope } from './useUserRolesByScope';
 import { Roles } from '../stores';
+import { useUserRolesByScope } from './useUserRolesByScope';
 
 const rid = 'room-1';
 const uid = 'member-id';

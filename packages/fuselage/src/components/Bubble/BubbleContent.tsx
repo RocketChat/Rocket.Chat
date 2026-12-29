@@ -34,7 +34,7 @@ const bubbleGlyphPlaces = {
 		},
 	},
 	item: {
-		marginInlineEnd: '$space.x8',
+		marginInlineEnd: 'x8',
 	},
 } as const;
 

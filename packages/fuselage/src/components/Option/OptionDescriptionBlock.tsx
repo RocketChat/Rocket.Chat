@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { OptionDescriptionBlockContract } from './Option.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { OptionDescriptionBlockContract } from './Option.contract';
 
 export type OptionDescriptionBlockProps = WebDivProps<OptionDescriptionBlockContract>;
 
@@ -15,15 +15,15 @@ const optionDescriptionBlockFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	padding: '$space.x4',
+	padding: 'x4',
 	whiteSpace: 'normal',
 	wordBreak: 'break-word',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',

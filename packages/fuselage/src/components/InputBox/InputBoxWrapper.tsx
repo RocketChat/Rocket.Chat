@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { InputValidity } from './useInputValidity';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebLabelAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
 import { LabelContext } from '../Label/LabelBase';
+import type { InputValidity } from './useInputValidity';
 
 export type InputBoxWrapperProps = WebLabelAttributes & {
 	invisible?: boolean;
@@ -33,12 +33,12 @@ const inputBoxWrapperFrame = {
 	margin: 0,
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	verticalAlign: 'baseline',
 	wordBreak: 'break-all',
 	outlineWidth: 0,
 	cursor: 'default',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -48,72 +48,72 @@ const inputBoxWrapperLayouts = {
 	'regular': {
 		alignItems: 'center',
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x8',
+		minHeight: 'x40',
+		paddingBlock: 'x8',
 		paddingInline: 15,
 	},
 	'flush': {
 		alignItems: 'center',
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x4',
+		minHeight: 'x40',
+		paddingBlock: 'x4',
 		paddingInlineStart: 15,
-		paddingInlineEnd: '$space.x4',
+		paddingInlineEnd: 'x4',
 	},
 	'textarea': {
 		alignItems: 'flex-start',
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x8',
+		minHeight: 'x40',
+		paddingBlock: 'x8',
 		paddingInline: 15,
 	},
 	'textarea-flush': {
 		alignItems: 'flex-start',
 		minWidth: '9rem',
-		minHeight: '$size.x40',
-		paddingBlock: '$space.x4',
+		minHeight: 'x40',
+		paddingBlock: 'x4',
 		paddingInlineStart: 15,
-		paddingInlineEnd: '$space.x4',
+		paddingInlineEnd: 'x4',
 	},
 	'small': {
 		alignItems: 'center',
 		minWidth: '7rem',
-		minHeight: '$size.x28',
-		maxHeight: '$size.x28',
-		paddingBlock: '$space.x4',
-		paddingInline: '$space.x8',
+		minHeight: 'x28',
+		maxHeight: 'x28',
+		paddingBlock: 'x4',
+		paddingInline: 'x8',
 	},
 } as const;
 const inputBoxWrapperPaints = {
 	default: {
 		borderColor: {
-			'default': '$rcx-stroke-light',
-			'hover': '$rcx-stroke-dark',
-			'focus-within': '$rcx-stroke-highlight',
-			'focus': '$rcx-stroke-highlight',
-			'press': '$rcx-stroke-dark',
+			'default': 'rcx-stroke-light',
+			'hover': 'rcx-stroke-dark',
+			'focus-within': 'rcx-stroke-highlight',
+			'focus': 'rcx-stroke-highlight',
+			'press': 'rcx-stroke-dark',
 		},
-		backgroundColor: '$rcx-surface-light',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-highlight',
-			'focus': '0 0 0 2px $rcx-shadow-highlight',
+			'focus-within': '0 0 0 2px rcx-shadow-highlight',
+			'focus': '0 0 0 2px rcx-shadow-highlight',
 			'press': 'none',
 		},
 	},
 	invalid: {
-		borderColor: '$rcx-stroke-error',
-		backgroundColor: '$rcx-surface-light',
+		borderColor: 'rcx-stroke-error',
+		backgroundColor: 'rcx-surface-light',
 		boxShadow: {
 			'default': 'none',
-			'focus-within': '0 0 0 2px $rcx-shadow-danger',
-			'focus': '0 0 0 2px $rcx-shadow-danger',
+			'focus-within': '0 0 0 2px rcx-shadow-danger',
+			'focus': '0 0 0 2px rcx-shadow-danger',
 			'press': 'none',
 		},
 	},
 	disabled: {
-		borderColor: '$rcx-stroke-light',
-		backgroundColor: '$rcx-surface-disabled',
+		borderColor: 'rcx-stroke-light',
+		backgroundColor: 'rcx-surface-disabled',
 		boxShadow: {
 			'default': 'none',
 			'focus-within': 'none',

@@ -4,7 +4,6 @@ import { License } from '@rocket.chat/license';
 import { LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
 import { tracerSpan } from '@rocket.chat/tracing';
 
-import { queueLogger } from './logger';
 import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
 import { metrics } from '../../lib/metrics';
 import { notifyOnLivechatInquiryChangedByRoom } from '../../lib/notifyListener';
@@ -12,6 +11,7 @@ import { dispatchAgentDelegated } from '../../lib/omnichannel/Helper';
 import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { getInquirySortMechanismSetting } from '../../lib/omnichannel/settings';
 import { settings } from '../../settings';
+import { queueLogger } from './logger';
 
 const DEFAULT_RACE_TIMEOUT = 5000;
 

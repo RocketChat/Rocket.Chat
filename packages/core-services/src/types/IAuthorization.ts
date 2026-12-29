@@ -17,6 +17,7 @@ export interface IAuthorization {
 	canReadRoom: RoomAccessValidator;
 	canAccessRoomId(rid: IRoom['_id'], uid?: IUser['_id']): Promise<boolean>;
 	canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean>;
+	filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]>;
 	canAccessConference(call: Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>, uid?: IUser['_id']): Promise<boolean>;
 	getUsersFromPublicRoles(): Promise<Pick<Required<IUser>, '_id' | 'username' | 'roles'>[]>;
 	hasAnyRole(userId: IUser['_id'], roleIds: IRole['_id'][], scope?: IRoom['_id']): Promise<boolean>;

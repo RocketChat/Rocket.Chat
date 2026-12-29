@@ -1,9 +1,9 @@
 import { useShortcut } from '@rocket.chat/ui-client';
 
-import { usePushToTalk } from './usePushToTalk.js';
 import { useControlAltShortcut } from '../../hooks/useControlAltShortcut.js';
 import { onShortcut } from '../../lib/shortcuts.js';
 import { useCallActions } from '../context.js';
+import { usePushToTalk } from './usePushToTalk.js';
 
 /** The keyboard shortcuts of a call running in this window: microphone, camera, hand and push to talk. */
 export const useCallShortcuts = (): void => {

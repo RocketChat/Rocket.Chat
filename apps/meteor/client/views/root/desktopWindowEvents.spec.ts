@@ -14,10 +14,10 @@ import type { DesktopWindowEvent } from '@rocket.chat/desktop-api';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useCustomScript } from './MainLayout/useCustomScript';
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import { useUnread } from './hooks/loggedIn/useUnread';
 import { useStartupEvent } from './hooks/useStartupEvent';
-import { createFakeSubscription } from '../../../tests/mocks/data';
+import { useCustomScript } from './MainLayout/useCustomScript';
 
 const DESKTOP_WINDOW_EVENTS = [
 	'startup',

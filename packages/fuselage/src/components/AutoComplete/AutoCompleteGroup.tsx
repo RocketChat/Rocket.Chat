@@ -17,7 +17,7 @@ const autoCompleteGroupFrame = {
 	render: 'div',
 	flexGrow: 1,
 	flexWrap: 'wrap',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

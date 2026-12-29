@@ -2,8 +2,8 @@ import { Callout } from '@rocket.chat/fuselage';
 import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import UserPresenceEditorForm from './UserPresenceEditorForm';
 import { useManagedPresenceUser } from './useManagedPresenceUsers';
+import UserPresenceEditorForm from './UserPresenceEditorForm';
 
 export type UserPresenceEditorFormWithDataProps = {
 	username?: string;

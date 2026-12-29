@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { WebContextualbarTitleProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { WebContextualbarTitleProps } from './ContextualbarWebProps';
 
 export type ContextualbarTitleProps = WebContextualbarTitleProps;
 
@@ -13,7 +13,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

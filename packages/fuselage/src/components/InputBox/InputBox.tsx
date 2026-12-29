@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
 
+import { mergeRefs } from '../../helpers/mergeRefs';
 import type { WebFieldAttributes, WebFieldElement } from '../../types/WebBoundProps';
 import { Icon } from '../Icon';
 import type { InputBoxContract } from './InputBox.contract';
@@ -8,7 +9,6 @@ import InputBoxAddon from './InputBoxAddon';
 import InputBoxWrapper from './InputBoxWrapper';
 import InputField from './InputField';
 import { useInputValidity } from './useInputValidity';
-import { mergeRefs } from '../../helpers/mergeRefs';
 
 export type InputBoxProps<T extends WebFieldElement = any> = Omit<WebFieldAttributes<T>, 'type' | keyof InputBoxContract> &
 	InputBoxContract & {

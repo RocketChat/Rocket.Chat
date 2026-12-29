@@ -1,5 +1,4 @@
 import client from '@rocket.chat/jest-presets/client';
-import server from '@rocket.chat/jest-presets/server';
 
 /** @type {import('jest').Config} */
 export default {
@@ -18,17 +17,9 @@ export default {
 				'^react-i18next($|/.+)': '<rootDir>/node_modules/react-i18next$1',
 				'^@rocket.chat/([^/]+)$': '<rootDir>/node_modules/@rocket.chat/$1',
 				'^@tanstack/(.+)': '<rootDir>/node_modules/@tanstack/$1',
-				'^meteor/(.*)': '<rootDir>/tests/mocks/client/meteor.ts',
 			},
 
 			coveragePathIgnorePatterns: ['<rootDir>/tests/', '/node_modules/'],
-		},
-		{
-			displayName: 'server',
-			preset: server.preset,
-			testMatch: ['<rootDir>/**/*.spec.ts?(x)'],
-			testPathIgnorePatterns: ['/node_modules/', '/client/', '<rootDir>/tests/e2e/', '<rootDir>/tests/end-to-end/'],
-			coveragePathIgnorePatterns: ['/node_modules/'],
 		},
 	],
 	workerIdleMemoryLimit: '768MiB',

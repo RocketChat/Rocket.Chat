@@ -19,8 +19,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import PresenceServiceLayout from './layout/PresenceServiceLayout';
 import { useActiveConnections } from '../../hooks/useActiveConnections';
+import PresenceServiceLayout from './layout/PresenceServiceLayout';
 
 const CustomUserStatusService = () => {
 	const { t } = useTranslation();

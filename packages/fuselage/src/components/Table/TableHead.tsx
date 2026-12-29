@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
-import { TableStickyContext } from './TableContext';
-import type { WebTableSectionProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import { TableStickyContext } from './TableContext';
+import type { WebTableSectionProps } from './TableWebProps';
 
 /** What a cell learns from the section that holds it: `false` outside a head, and whether the head sticks inside one. */
 export const TableHeadContext = createContext<false | 'static' | 'sticky'>(false);
@@ -19,7 +19,7 @@ const tableHeadFrame = {
 	render: 'thead',
 	display: 'table-header-group',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

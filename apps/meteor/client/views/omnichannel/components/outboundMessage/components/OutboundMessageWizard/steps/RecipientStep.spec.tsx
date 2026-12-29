@@ -6,12 +6,12 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ComponentProps } from 'react';
 
-import RecipientStep from './RecipientStep';
-import * as stories from './RecipientStep.stories';
 import { createFakeContact } from '../../../../../../../../tests/mocks/data';
 import { createFakeProviderMetadata } from '../../../../../../../../tests/mocks/data/outbound-message';
 import type RecipientForm from '../forms/RecipientForm';
 import type { RecipientFormSubmitPayload } from '../forms/RecipientForm';
+import RecipientStep from './RecipientStep';
+import * as stories from './RecipientStep.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

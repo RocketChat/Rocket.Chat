@@ -2,8 +2,8 @@ import { LocalBroker, ServiceClass, api } from '@rocket.chat/core-services';
 import type { IStatusVisibilityService, PresenceScope } from '@rocket.chat/core-services';
 import { USER_STATUS_TO_PRESENCE_CODE, UserStatus } from '@rocket.chat/core-typings';
 
-import { StreamPresence, emit, refreshVisibility } from './StreamPresence';
 import { Streamer } from './streamer.module';
+import { StreamPresence, emit, refreshVisibility } from './StreamPresence';
 import type { IPublication } from './types';
 
 class TestStreamer extends Streamer<any> {

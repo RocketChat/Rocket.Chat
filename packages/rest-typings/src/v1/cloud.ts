@@ -51,6 +51,7 @@ const CloudConfirmationPollSchema = {
 		deviceCode: {
 			type: 'string',
 			minLength: 1,
+			description: 'Device code returned when the workspace registration was started, used to poll its confirmation.',
 		},
 	},
 	required: ['deviceCode'],

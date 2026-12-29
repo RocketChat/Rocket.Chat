@@ -3,6 +3,7 @@ import type { RootMiddleware } from '@rocket.chat/http-router';
 import { setStaticFilesHeaders } from '../lib/cors/cors';
 import { fallbackUrlUnder, routePatternUnder } from '../lib/http/fallbackUrl';
 import { httpApp } from '../lib/http/httpServer';
+import { getRootUrlPathPrefix } from '../lib/rootUrl';
 import { settings } from '../settings';
 
 const serveRobots: RootMiddleware = async (c, next) => {
@@ -16,6 +17,6 @@ const serveRobots: RootMiddleware = async (c, next) => {
 httpApp.all(routePatternUnder('/robots.txt'), serveRobots);
 
 // crawlers look for it at the root of the host, whatever the path prefix
-if (__meteor_runtime_config__.ROOT_URL_PATH_PREFIX) {
+if (getRootUrlPathPrefix()) {
 	httpApp.all('/robots.txt', serveRobots);
 }

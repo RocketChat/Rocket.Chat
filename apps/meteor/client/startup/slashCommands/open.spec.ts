@@ -1,10 +1,9 @@
 import { createFakeSubscription } from '../../../tests/mocks/data';
-import { sdk } from '../../lib/SDKClient';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { sdk } from '../../lib/SDKClient';
 import { slashCommands } from '../../lib/slashCommand';
 import { router } from '../../providers/RouterProvider';
 import { Subscriptions } from '../../stores';
-
 import './open';
 
 jest.mock('../../lib/SDKClient', () => ({

@@ -3,9 +3,9 @@ import { Avatar } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
+import IdentityCell from '../../../../../components/IdentityCell';
 import MarkdownText from '../../../../../components/MarkdownText';
 import { RoomIcon } from '../../../../../components/RoomIcon';
-import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import RoomTags from '../../../RoomTags';
@@ -24,7 +24,7 @@ const TeamsTableRow = ({ onClick, team, mediaQuery }: TeamsTableRowProps) => {
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(name, t)} onClick={onClick(name, t)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<TableIdentityCell
+				<IdentityCell
 					media={avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}
 					titleIcon={<RoomIcon room={team} />}
 					title={fname || name}

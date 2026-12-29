@@ -20,12 +20,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import TeamsChannelItem from './TeamsChannelItem';
-import TeamsChannelsListWrapper from './TeamsChannelsListWrapper';
 import ContextualbarListSummary from '../../../../components/ContextualbarListSummary';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
 import ListViewport from '../../../../components/ListViewport';
+import TeamsChannelItem from './TeamsChannelItem';
+import TeamsChannelsListWrapper from './TeamsChannelsListWrapper';
 
 export type TeamsChannelsProps = {
 	loading: boolean;

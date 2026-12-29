@@ -23,8 +23,8 @@ import type { ChangeEvent } from 'react';
 import { useCallback, useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { validate } from './lib';
 import { CUSTOM_SOUND_ALLOWED_MIME_TYPES, MAX_CUSTOM_SOUND_SIZE_BYTES } from '../../../../lib/constants';
+import { validate } from './lib';
 
 export type EditSoundProps = {
 	close: () => void;

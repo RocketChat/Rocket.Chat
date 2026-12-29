@@ -1,6 +1,6 @@
 import type { ILivechatTrigger } from '@rocket.chat/core-typings';
-import { useLayoutEffect, useState } from 'preact/hooks';
 import Router, { route } from 'preact-router';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
 import type { Department } from '../../definitions/departments';

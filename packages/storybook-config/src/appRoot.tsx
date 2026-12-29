@@ -1,8 +1,8 @@
 import type { Decorator } from '@storybook/react';
 import { Suspense } from 'react';
 
-import TranslatedAppRoot, { type AppRootBuilder } from './TranslatedAppRoot.js';
 import { readLanguageGlobal } from './language.js';
+import TranslatedAppRoot, { type AppRootBuilder } from './TranslatedAppRoot.js';
 
 export type { AppRootBuilder };
 export { languageGlobalTypes, languageInitialGlobals } from './language.js';

@@ -8,7 +8,7 @@ export type SaveE2EPasswordModalProps = {
 	randomPassword: string;
 	onClose: () => void;
 	onCancel: () => void;
-	onConfirm: () => void;
+	onConfirm: () => Promise<void>;
 };
 
 const DOCS_URL = links.go.e2eeGuide;
@@ -22,7 +22,7 @@ const SaveE2EPasswordModal = ({ randomPassword, onClose, onCancel, onConfirm }: 
 		<GenericModal
 			onClose={onClose}
 			onCancel={onCancel}
-			onConfirm={onConfirm}
+			onConfirm={() => void onConfirm()}
 			cancelText={t('Do_It_Later')}
 			confirmText={t('I_Saved_My_Password')}
 			variant='warning'

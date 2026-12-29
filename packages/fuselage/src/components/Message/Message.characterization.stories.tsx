@@ -2,6 +2,17 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../testing/g0';
+import { Item, ItemContent, ItemTitle } from '../Item';
 import Message from './Message';
 import MessageBlock from './MessageBlock';
 import MessageBody from './MessageBody';
@@ -17,8 +28,6 @@ import MessageRole from './MessageRole';
 import MessageRoles from './MessageRoles';
 import MessageTimestamp from './MessageTimestamp';
 import MessageUsername from './MessageUsername';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
-import { Item, ItemContent, ItemTitle } from '../Item';
 
 // G0 characterization of the Message row and its content parts on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The specs leave out `style`
@@ -49,6 +58,8 @@ const bodyHandlers = { onClick: fn(), onMouseEnter: fn() };
 const highlightHandlers = { onClick: fn() };
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Message ref={rowRef} {...forwarded('row')} aria-busy='true' aria-roledescription='message' tabIndex={0} {...rowHandlers}>
 			<MessageLeftContainer {...forwarded('left')}>

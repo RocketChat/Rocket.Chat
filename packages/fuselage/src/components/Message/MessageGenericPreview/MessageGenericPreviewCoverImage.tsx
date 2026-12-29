@@ -15,7 +15,7 @@ export type MessageGenericPreviewCoverImageProps = {
 
 const messageGenericPreviewCoverFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -32,7 +32,7 @@ const messageGenericPreviewCoverFrame = {
 
 const messageGenericPreviewCoverRatio = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

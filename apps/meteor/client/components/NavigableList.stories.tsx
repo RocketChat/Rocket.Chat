@@ -1,6 +1,7 @@
-import { Item, ItemContent, ItemDescription, ItemLink, ItemTitle } from '@rocket.chat/fuselage';
+import { Item, ItemContent, ItemDescription, ItemLink, ItemTitle, Message, MessageBody } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { isMessageRow, messageRowSelector } from '../hooks/useMessageRowListNavigation';
 import ListRow from './ListRow';
 import NavigableList from './NavigableList';
 
@@ -28,3 +29,18 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const MessageRows: StoryObj<typeof meta> = {
+	args: {
+		'aria-label': 'Messages',
+		'isItem': isMessageRow,
+		'rowSelector': messageRowSelector,
+		'children': rows.map((name) => (
+			<ListRow key={name} aria-label={name}>
+				<Message tabIndex={0}>
+					<MessageBody>{name}</MessageBody>
+				</Message>
+			</ListRow>
+		)),
+	},
+};

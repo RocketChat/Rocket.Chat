@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalHeaderTextProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalHeaderTextProps } from './ModalWebProps';
 
 export type { ModalHeaderTextProps } from './ModalWebProps';
 
@@ -14,7 +14,7 @@ const headerTextFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

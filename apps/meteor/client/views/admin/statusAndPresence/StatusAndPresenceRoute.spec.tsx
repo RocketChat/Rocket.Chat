@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { RouterContextValue } from '@rocket.chat/ui-contexts';
 import { act, render, waitFor } from '@testing-library/react';
 
+import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
 import { STATUS_SETTING_IDS } from './SettingsTab';
 import StatusAndPresencePage from './StatusAndPresencePage';
 import StatusAndPresenceRoute from './StatusAndPresenceRoute';
-import { createFakeLicenseInfo } from '../../../../tests/mocks/data';
 
 jest.mock('./StatusAndPresencePage', () => jest.fn(() => null));
 

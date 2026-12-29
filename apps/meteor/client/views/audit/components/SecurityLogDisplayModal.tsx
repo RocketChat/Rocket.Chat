@@ -4,8 +4,8 @@ import { GenericModal, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@ro
 import { format } from 'date-fns/format';
 import { useTranslation } from 'react-i18next';
 
+import IdentityCell from '../../../components/IdentityCell';
 import { AppInfoField } from './AppInfoField';
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 type SecurityLogDisplayProps = {
 	timestamp: string;
@@ -30,7 +30,7 @@ const SecurityLogDisplayModal = ({ timestamp, actor, setting, changedFrom, chang
 				<InfoPanelField is='dl'>
 					<InfoPanelLabel is='dt'>{t('Actor')}</InfoPanelLabel>
 					<InfoPanelText is='dd'>
-						<TableIdentityCell media={<UserAvatar size='x24' userId={actor._id} />} title={actor.username} />
+						<IdentityCell media={<UserAvatar size='x24' userId={actor._id} />} title={actor.username} />
 					</InfoPanelText>
 				</InfoPanelField>
 			)}

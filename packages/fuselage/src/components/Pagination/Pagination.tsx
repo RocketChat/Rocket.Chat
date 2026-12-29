@@ -1,13 +1,13 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useId, useMemo } from 'react';
 
-import type { ItemsPerPage } from './Pagination.contract';
-import type { PaginationWebProps } from './PaginationWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Chevron } from '../Chevron';
 import { PressTarget } from '../PressTarget';
+import type { ItemsPerPage } from './Pagination.contract';
+import type { PaginationWebProps } from './PaginationWebProps';
 
 export type { ItemsPerPage };
 
@@ -28,8 +28,8 @@ const paginationFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	paddingBlock: '$space.x12',
-	paddingInline: '$space.x24',
+	paddingBlock: 'x12',
+	paddingInline: 'x24',
 } as const;
 
 const paginationDividers = {
@@ -87,11 +87,11 @@ const paginationLabelFrame = {
 	render: 'span',
 	display: 'inline',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	color: '$rcx-font-annotation',
+	color: 'rcx-font-annotation',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -107,7 +107,7 @@ const paginationListFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 } as const;
 
 const paginationItemFrame = {
@@ -117,13 +117,13 @@ const paginationItemFrame = {
 	render: 'li',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	marginInline: 2,
-	padding: '$space.x4',
-	color: '$rcx-font-secondary-info',
+	padding: 'x4',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -137,14 +137,20 @@ const paginationLinkFrame = {
 	render: 'button',
 	display: 'inline-flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
+	margin: 0,
+	padding: 0,
+	borderWidth: 0,
+	borderStyle: 'solid',
+	borderColor: 'currentColor',
 	outlineStyle: 'none',
 	backgroundColor: 'transparent',
+	fontFamily: 'inherit',
 	cursor: 'pointer',
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -161,7 +167,7 @@ const paginationLinkKinds = {
 	},
 	current: {
 		cursor: 'default',
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 		fontSize: '0.75rem',
 		lineHeight: '1rem',
 		fontWeight: '700',
@@ -176,13 +182,19 @@ const paginationStepFrame = {
 	render: 'button',
 	display: 'inline-flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
+	margin: 0,
+	padding: 0,
+	borderWidth: 0,
+	borderStyle: 'solid',
+	borderColor: 'currentColor',
 	outlineStyle: 'none',
 	backgroundColor: 'transparent',
-	color: '$rcx-font-secondary-info',
+	fontFamily: 'inherit',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

@@ -4,6 +4,11 @@ import { useMediaCallAction } from '@rocket.chat/ui-voip';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NavBarItemOmnichannelContact from '../../navbar/NavBarOmnichannelGroup/NavBarItemOmnichannelContact';
+import NavBarItemDirectoryPage from '../../navbar/NavBarPagesGroup/NavBarItemDirectoryPage';
+import NavBarItemMarketPlaceMenu from '../../navbar/NavBarPagesGroup/NavBarItemMarketPlaceMenu';
+import { NavBarItemAdministrationMenu, UserMenu } from '../../navbar/NavBarSettingsToolbar';
+import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 import SidebarRailDivider from './SidebarRailDivider';
 import SidebarRailDrafts from './SidebarRailDrafts';
 import SidebarRailInbox from './SidebarRailInbox';
@@ -12,11 +17,6 @@ import SidebarRailOmnichannel from './SidebarRailOmnichannel';
 import SidebarRailPhone from './SidebarRailPhone';
 import SidebarRailPreferences from './SidebarRailPreferences';
 import SidebarRailTeams from './SidebarRailTeams';
-import NavBarItemOmnichannelContact from '../../navbar/NavBarOmnichannelGroup/NavBarItemOmnichannelContact';
-import NavBarItemDirectoryPage from '../../navbar/NavBarPagesGroup/NavBarItemDirectoryPage';
-import NavBarItemMarketPlaceMenu from '../../navbar/NavBarPagesGroup/NavBarItemMarketPlaceMenu';
-import { NavBarItemAdministrationMenu, UserMenu } from '../../navbar/NavBarSettingsToolbar';
-import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 
 const SidebarRail = () => {
 	const { t } = useTranslation();

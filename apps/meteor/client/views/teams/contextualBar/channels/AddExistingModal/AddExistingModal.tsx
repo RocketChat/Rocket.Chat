@@ -18,9 +18,9 @@ import { memo, useCallback, useId, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
 import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
 import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
+import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
 
 type AddExistingModalFormData = {
 	rooms: IRoom['_id'][];

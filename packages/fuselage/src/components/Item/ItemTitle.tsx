@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import type { ItemTitleContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef, WebLabelRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemTitleContract } from './Item.contract';
+import { useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemTitleProps = ItemPartProps<ItemTitleContract> & {
 	/** A `label` names the control its `htmlFor` points at, as a row's checkbox. */
@@ -41,7 +41,7 @@ const itemTitleVariants = {
 	},
 	highlighted: {
 		true: {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 	},

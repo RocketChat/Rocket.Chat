@@ -6,9 +6,9 @@ import { Sessions, Users, aggregates } from '@rocket.chat/models';
 import mem from 'mem';
 import UAParser from 'ua-parser-js';
 
-import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 import { getMostImportantRole } from '../../../../lib/roles/getMostImportantRole';
 import { sauEvents } from '../../../services/sauMonitor/events';
+import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 
 type DateObj = { day: number; month: number; year: number };
 

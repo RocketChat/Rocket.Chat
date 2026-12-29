@@ -62,10 +62,14 @@ services:
       OVERWRITE_SETTING_Cloud_Workspace_Client_Secret: temp_secret
       OVERWRITE_SETTING_XMPP_Server_Enabled: 'true'
       OVERWRITE_SETTING_XMPP_Server_Domain: rc.test
+      # above the proxy's 90s idle timeout, so the proxy closes keep-alive connections before Rocket.Chat does
+      HTTP_SOCKET_TIMEOUT_MS: 120000
     volumes:
       - ./docker-compose/certs/generated:/certs:ro
-    ports:
-      - ${XMPP_STACK_RC_PORT:-3000}:3000
+    labels:
+      traefik.enable: true
+      traefik.http.services.rocketchat.loadbalancer.server.port: 3000
+      traefik.http.routers.rocketchat.rule: PathPrefix(`/`)
     depends_on:
       certs:
         condition: service_completed_successfully
@@ -73,6 +77,18 @@ services:
         condition: service_started
       nats:
         condition: service_started
+
+  # Sends the web client's websocket to ddp-streamer and everything else to Rocket.Chat, as a microservices deployment's
+  # proxy does: a user is online only while they hold a ddp-streamer session
+  proxy:
+    image: traefik:v3.6.6
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+    ports:
+      - ${XMPP_STACK_RC_PORT:-3000}:80
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   authorization-service:
     build:
@@ -117,6 +133,10 @@ services:
     environment: *service-env
     ports:
       - ${XMPP_STACK_DDP_PORT:-4000}:3000
+    labels:
+      traefik.enable: true
+      traefik.http.services.ddp-streamer.loadbalancer.server.port: 3000
+      traefik.http.routers.ddp-streamer.rule: PathPrefix(`/websocket`) || PathPrefix(`/sockjs`)
     # the stack script waits on this service alone, so it starts once the services behind DDP login are up
     depends_on:
       mongo:

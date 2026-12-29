@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidebarSectionContract } from './Sidebar.contract';
-import { SidebarDivider } from './SidebarDivider';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidebarSectionContract } from './Sidebar.contract';
+import { SidebarDivider } from './SidebarDivider';
 
 export type SidebarSectionProps = WebDivProps<SidebarSectionContract>;
 
@@ -19,9 +19,9 @@ const sectionFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	height: '$size.x44',
-	paddingInline: '$space.x16',
-	gap: '$space.x8',
+	height: 'x44',
+	paddingInline: 'x16',
+	gap: 'x8',
 } as const;
 
 // end of generated

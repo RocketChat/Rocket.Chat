@@ -40,8 +40,8 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 
@@ -120,6 +120,19 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				key: { active: 1, lastLogin: 1 },
 				partialFilterExpression: { active: true, lastLogin: { $exists: true } },
 			},
+			// Same keys and options as the indexes Meteor's accounts packages create, so a database they ran on already has them.
+			{ key: { username: 1 }, unique: true, sparse: true },
+			{ key: { 'emails.address': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.hashedToken': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.loginTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.resume.haveLoginTokensToDelete': 1 }, sparse: true },
+			{ key: { 'services.resume.loginTokens.when': 1 }, sparse: true },
+			{ key: { 'services.password.reset.when': 1 }, sparse: true },
+			{ key: { 'services.password.enroll.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.when': 1 }, sparse: true },
+			{ key: { 'services.email.verificationTokens.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.reset.token': 1 }, unique: true, sparse: true },
+			{ key: { 'services.password.enroll.token': 1 }, unique: true, sparse: true },
 		];
 	}
 
@@ -1747,6 +1760,42 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
+	unsetOneLoginTokenHashedOrPlain(_id: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{ $pull: { 'services.resume.loginTokens': { $or: [{ hashedToken: token }, { token }] } } },
+		);
+	}
+
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ 'services.resume.loginTokens.hashedToken': hashedToken },
+			{ projection: { 'services.resume.loginTokens.$': 1 } },
+		);
+	}
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null> {
+		return this.findOne<Pick<IUser, '_id' | 'services'>>(
+			{ $or: [{ 'services.resume.loginTokens.hashedToken': hashedToken }, { 'services.resume.loginTokens.token': token }] },
+			{ projection: { 'services.resume.loginTokens': 1 } },
+		);
+	}
+
+	addHashedResumeToken(userId: IUser['_id'], token: string, loginToken: { hashedToken: string; when: Date | number }) {
+		return this.updateOneWithoutTimestamp(
+			{ '_id': userId, 'services.resume.loginTokens.token': token },
+			{ $addToSet: { 'services.resume.loginTokens': loginToken } },
+		);
+	}
+
+	removePlainResumeToken(userId: IUser['_id'], token: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $pull: { 'services.resume.loginTokens': { token } } });
+	}
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string) {
+		return this.updateOneWithoutTimestamp({ _id: userId }, { $set: { 'services.password.bcrypt': hash } });
+	}
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken) {
 		return this.updateOneWithoutTimestamp(
 			{ _id: userId },
@@ -1782,6 +1831,37 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 					},
 				},
 			},
+		);
+	}
+
+	unsetPasswordResetTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$and: [
+					{ $or: [{ 'services.password.reset.reason': 'reset' }, { 'services.password.reset.reason': { $exists: false } }] },
+					{ $or: [{ 'services.password.reset.when': { $lt: date } }, { 'services.password.reset.when': { $lt: +date } }] },
+				],
+			},
+			{ $unset: { 'services.password.reset': 1 } },
+		);
+	}
+
+	unsetPasswordEnrollTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				'services.password.enroll.reason': 'enroll',
+				'$or': [{ 'services.password.enroll.when': { $lt: date } }, { 'services.password.enroll.when': { $lt: +date } }],
+			},
+			{ $unset: { 'services.password.enroll': 1 } },
+		);
+	}
+
+	removeEmailVerificationTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$or: [{ 'services.email.verificationTokens.when': { $lt: date } }, { 'services.email.verificationTokens.when': { $lt: +date } }],
+			},
+			{ $pull: { 'services.email.verificationTokens': { $or: [{ when: { $lt: date } }, { when: { $lt: +date } }] } } },
 		);
 	}
 
@@ -3136,6 +3216,14 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOne({ _id }, { $set: fields });
 	}
 
+	createServiceIdIndex(serviceName: string) {
+		return this.createIndex({ [`services.${serviceName}.id`]: 1 }, { unique: true, sparse: true });
+	}
+
+	dropServiceIdIndex(serviceName: string) {
+		return this.dropIndex(`services.${serviceName}.id_1`);
+	}
+
 	setUsername(_id: IUser['_id'], username: string, options?: UpdateOptions) {
 		const update = { $set: { username } };
 
@@ -3317,6 +3405,51 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 
 	setPasswordEnrollToken(_id: IUser['_id'], tokenRecord: PasswordTokenRecord) {
 		return this.updateOne({ _id }, { $set: { 'services.password.enroll': tokenRecord } });
+	}
+
+	findOneByPasswordResetToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ 'services.password.reset.token': token }, options);
+	}
+
+	findOneByPasswordEnrollToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ 'services.password.enroll.token': token }, options);
+	}
+
+	completePasswordReset(_id: IUser['_id'], { token, email }: Pick<PasswordTokenRecord, 'token' | 'email'>, passwordHash: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id, 'emails.address': email, 'services.password.reset.token': token },
+			{
+				$set: { 'emails.$.verified': true, 'services.password.bcrypt': passwordHash },
+				$unset: { 'services.password.reset': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
+	completePasswordEnroll(_id: IUser['_id'], { token, email }: Pick<PasswordTokenRecord, 'token' | 'email'>, passwordHash: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id, 'emails.address': email, 'services.password.enroll.token': token },
+			{
+				$set: { 'emails.$.verified': true, 'services.password.bcrypt': passwordHash },
+				$unset: { 'services.password.enroll': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
+	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{
+				$set: { 'services.password.bcrypt': passwordHash },
+				$pull: { 'services.resume.loginTokens': { hashedToken: { $ne: hashedToken } } },
+				$unset: { 'services.password.reset': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
 	}
 
 	resetPasswordAndSetRequirePasswordChange(_id: IUser['_id'], requirePasswordChange: boolean, requirePasswordChangeReason: string) {
@@ -3710,6 +3843,20 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{
 				$set: { 'emails.$.verified': true },
 				$pull: { 'services.email.verificationTokens': { address: emailAddress } },
+			},
+		);
+	}
+
+	verifyEmailByToken(_id: IUser['_id'], { token, address }: Pick<EmailVerificationTokenRecord, 'token' | 'address'>, emailIndex: number) {
+		return this.updateOneWithoutTimestamp(
+			{
+				_id,
+				[`emails.${emailIndex}.address`]: address,
+				'services.email.verificationTokens': { $elemMatch: { token, address } },
+			},
+			{
+				$set: { [`emails.${emailIndex}.verified`]: true },
+				$pull: { 'services.email.verificationTokens': { address } },
 			},
 		);
 	}

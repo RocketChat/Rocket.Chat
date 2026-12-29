@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useCallback, useContext, useState } from 'react';
 
-import type { ItemActionsContract } from './Item.contract';
-import { ItemActionsContext, ItemRowContext, useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemActionsContract } from './Item.contract';
+import { ItemActionsContext, ItemRowContext, useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemActionsProps = ItemPartProps<ItemActionsContract>;
 
@@ -23,7 +23,7 @@ const itemActionsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	flexGrow: 0,
 	flexBasis: 'auto',
 	gap: 2,
@@ -38,7 +38,7 @@ const itemActionsHoverFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	flexGrow: 0,
 	flexBasis: 'auto',
 	gap: 2,
@@ -85,8 +85,8 @@ const itemActionsReveals = {
 
 const itemActionsEnd = {
 	justifyContent: 'flex-end',
-	minWidth: '$size.x20',
-	minHeight: '$size.x20',
+	minWidth: 'x20',
+	minHeight: 'x20',
 } as const;
 
 const itemActionsOverhang = {

@@ -6,8 +6,8 @@ import { prevent } from '../../helpers/prevent';
 import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
 import { Icon, type IconProps } from '../Icon';
 import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item';
-import { OptionListPointerContext } from './OptionListPointerContext';
 import { wrapText } from '../Item/wrapText';
+import { OptionListPointerContext } from './OptionListPointerContext';
 
 export type OptionProps<TLabel = ReactNode> = RefAttributes<HTMLElement> & {
 	is?: 'li' | 'div';
@@ -73,7 +73,7 @@ function Option<TLabel = ReactNode>({
 			disabled={disabled}
 			variant={variant}
 			align={description ? 'start' : undefined}
-			aria-selected={!!selected}
+			aria-selected={props.role ? !!selected : undefined}
 			aria-disabled={!!disabled}
 			onClickCapture={disabled ? prevent : undefined}
 			onClick={(event: MouseEvent<HTMLElement>) => onClick?.(event)}

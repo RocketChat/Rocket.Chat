@@ -1,7 +1,6 @@
 import { createFakeMessage } from '../../../tests/mocks/data';
 import { queryClient } from '../../lib/queryClient';
 import { slashCommands } from '../../lib/slashCommand';
-
 import './kick';
 
 jest.mock('../../lib/queryClient', () => ({

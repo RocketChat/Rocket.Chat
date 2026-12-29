@@ -3,8 +3,8 @@ import { GenericMenu } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CategoryRoomMenu from './categories/CategoryRoomMenu';
 import { useRoomMenuActions } from '../hooks/useRoomMenuActions';
+import CategoryRoomMenu from './categories/CategoryRoomMenu';
 
 export type RoomMenuProps = {
 	rid: string;

@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { CardBodyContract } from './Card.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { CardBodyContract } from './Card.contract';
 
 export type CardBodyProps = WebDivProps<CardBodyContract> & WebScrollHandler;
 
@@ -18,13 +18,13 @@ const cardBodyFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
 	flexGrow: 1,
-	gap: '$space.x8',
+	gap: 'x8',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',

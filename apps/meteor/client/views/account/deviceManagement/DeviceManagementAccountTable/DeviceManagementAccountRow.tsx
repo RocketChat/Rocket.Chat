@@ -3,8 +3,8 @@ import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import DeviceIcon from '../../../../components/deviceManagement/DeviceIcon';
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 
 type DevicesRowProps = {

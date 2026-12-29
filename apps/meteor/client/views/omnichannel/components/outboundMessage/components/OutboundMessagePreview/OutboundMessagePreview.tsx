@@ -9,10 +9,10 @@ import { Stack } from '@rocket.chat/fuselage';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import PreviewItem from './PreviewItem';
 import { formatPhoneNumber } from '../../../../../../lib/formatPhoneNumber';
 import type { TemplateParameters } from '../../types/template';
 import TemplatePreview from '../TemplatePreview';
+import PreviewItem from './PreviewItem';
 
 export type OutboundMessagePreviewProps = {
 	template?: IOutboundProviderTemplate;

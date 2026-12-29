@@ -11,7 +11,7 @@ export type MenuPortalMountProps = {
 const menuPortalMountFrame = {
 	display: 'contents',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

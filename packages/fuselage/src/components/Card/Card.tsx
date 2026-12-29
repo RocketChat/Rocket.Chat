@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { useMemo } from 'react';
 
-import type { CardContract } from './Card.contract';
-import { CardContext } from './CardContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { CardContract } from './Card.contract';
+import { CardContext } from './CardContext';
 
 export type CardProps = WebDivProps<CardContract>;
 
@@ -20,20 +20,20 @@ const cardFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.large',
-	backgroundColor: '$rcx-surface-light',
+	color: 'rcx-font-default',
+	borderRadius: 'large',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 
 const cardLayouts = {
 	vertical: {
 		flexDirection: 'column',
-		gap: '$space.x24',
+		gap: 'x24',
 	},
 	horizontal: {
 		flexWrap: {
@@ -41,16 +41,16 @@ const cardLayouts = {
 			sm: 'nowrap',
 		},
 		alignItems: 'center',
-		gap: '$space.x16',
+		gap: 'x16',
 	},
 } as const;
 
 const cardPaddings = {
 	vertical: {
-		padding: '$space.x20',
+		padding: 'x20',
 	},
 	horizontal: {
-		padding: '$space.x12',
+		padding: 'x12',
 	},
 	hero: {
 		padding: 28,
@@ -71,9 +71,9 @@ const cardClickable = {
 		focus: 'none',
 	},
 	backgroundColor: {
-		default: '$rcx-surface-light',
-		hover: '$rcx-surface-hover',
-		focus: '$rcx-surface-hover',
+		default: 'rcx-surface-light',
+		hover: 'rcx-surface-hover',
+		focus: 'rcx-surface-hover',
 	},
 } as const;
 

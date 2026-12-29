@@ -2,8 +2,8 @@ import { beforeEach, describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { MentionsParser } from './MentionsParser';
 import { createFakeMessage } from '../tests/mocks/data';
+import { MentionsParser } from './MentionsParser';
 
 let mentionsParser: MentionsParser;
 
@@ -41,18 +41,6 @@ describe('MentionsParser', () => {
 						expect(result).to.be.deep.equal(mentionsParser.getUserMentions(text));
 					});
 				});
-
-				it.skip('should return without the "." from "@rocket.cat."', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('@rocket.cat.'));
-				});
-
-				it.skip('should return without the "_" from "@rocket.cat_"', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('@rocket.cat_'));
-				});
-
-				it.skip('should return without the "-" from "@rocket.cat-"', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('@rocket.cat-'));
-				});
 			});
 
 			describe('for two users', () => {
@@ -87,18 +75,6 @@ describe('MentionsParser', () => {
 					it(`should return "${JSON.stringify(result)}" from "${text}"`, () => {
 						expect(result).to.be.deep.equal(mentionsParser.getChannelMentions(text));
 					});
-				});
-
-				it.skip('should return without the "." from "#general."', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('#general.'));
-				});
-
-				it.skip('should return without the "_" from "#general_"', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('#general_'));
-				});
-
-				it.skip('should return without the "-" from "#general."', () => {
-					expect(result).to.be.deep.equal(mentionsParser.getUserMentions('#general-'));
 				});
 			});
 

@@ -1,5 +1,5 @@
-import DateRangePicker from './DateRangePicker';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
+import DateRangePicker from './DateRangePicker';
 
 export type ModerationFilterProps = {
 	text: string;

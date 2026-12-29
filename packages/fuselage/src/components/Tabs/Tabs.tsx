@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { TabsContract } from './Tabs.contract';
-import { TabsContext, tabsValue } from './TabsContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivPressAlias, WebDivProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { TabsContract } from './Tabs.contract';
+import { TabsContext, tabsValue } from './TabsContext';
 
 export type TabsProps = WebDivProps<TabsContract> & WebDivPressAlias;
 
@@ -16,7 +16,7 @@ const tabsFrame = {
 	render: 'div',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -27,7 +27,7 @@ const tabsDividers = {
 	with: {
 		borderBottomWidth: 1,
 		borderBottomStyle: 'solid',
-		borderBottomColor: '$rcx-stroke-light',
+		borderBottomColor: 'rcx-stroke-light',
 	},
 	without: {},
 } as const;
@@ -43,7 +43,7 @@ const tabsScrollBoxFrame = {
 	render: 'div',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -57,14 +57,14 @@ const tabsWrapperFrame = {
 	display: 'flex',
 	flexDirection: 'row',
 	flexWrap: 'nowrap',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	position: 'static',
 	marginBlock: 0,
-	marginInline: '$space.x12',
-	paddingBlock: '$space.x4',
+	marginInline: 'x12',
+	paddingBlock: 'x4',
 	paddingInline: 0,
 } as const;
 

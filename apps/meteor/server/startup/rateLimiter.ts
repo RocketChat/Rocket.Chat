@@ -2,9 +2,9 @@ import { Logger } from '@rocket.chat/logger';
 import _ from 'underscore';
 
 import { metrics } from '../lib/metrics';
-import type { ExceededReply, RateLimitMatch } from '../lib/rateLimiting/RateLimiter';
 import type { DdpCall } from '../lib/rateLimiting/ddpRateLimiter';
 import { ddpRateLimiter, hasOwnLimit } from '../lib/rateLimiting/ddpRateLimiter';
+import type { ExceededReply, RateLimitMatch } from '../lib/rateLimiting/RateLimiter';
 import { settings } from '../settings';
 
 const logger = new Logger('RateLimiter');

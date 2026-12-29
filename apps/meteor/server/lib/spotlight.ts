@@ -1,17 +1,15 @@
 import { Team } from '@rocket.chat/core-services';
 import { UserStatus } from '@rocket.chat/core-typings';
 import type { AtLeast, IRoom, ITeam, IUser, RoomType, SpotlightUser } from '@rocket.chat/core-typings';
-import { Users, Subscriptions as SubscriptionsRaw, Rooms } from '@rocket.chat/models';
+import { readSecondaryPreferred, Rooms, Subscriptions as SubscriptionsRaw, Users } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter } from 'mongodb';
 
-import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
+import { trim } from '../../lib/utils/stringUtils';
 import { settings } from '../settings';
+import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
 import { hasPermissionAsync, hasAllPermissionAsync } from './authorization/hasPermission';
 import { roomCoordinator } from './rooms/roomCoordinator';
-import { trim } from '../../lib/utils/stringUtils';
-import { readSecondaryPreferred } from '../database/readSecondaryPreferred';
-import { db } from '../database/utils';
 
 type UserId = string | null | undefined;
 type SearchResult = AtLeast<SpotlightUser, '_id'> & { outside?: boolean; isTeam?: boolean };
@@ -29,7 +27,7 @@ function getUserOptions() {
 		sort: {
 			[settings.get('UI_Use_Real_Name') ? 'name' : 'username']: 1 as const,
 		},
-		readPreference: readSecondaryPreferred(db),
+		readPreference: readSecondaryPreferred(),
 	};
 }
 type SearchParams = {
@@ -72,7 +70,7 @@ export class Spotlight {
 			sort: {
 				name: 1 as const,
 			},
-			readPreference: readSecondaryPreferred(db),
+			readPreference: readSecondaryPreferred(),
 		};
 
 		if (userId == null) {

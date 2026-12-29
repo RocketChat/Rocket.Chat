@@ -4,9 +4,9 @@ import { GenericTable, GenericTableHeaderCell, GenericTableHeader, GenericTableB
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ChannelDesertionTableRow from './ChannelDesertionTableRow';
 import ChannelSelectionFrame from '../layout/ChannelSelectionFrame';
 import SelectAllHeader from '../layout/SelectAllHeader';
+import ChannelDesertionTableRow from './ChannelDesertionTableRow';
 
 export type ChannelDesertionTableProps = {
 	lastOwnerWarning?: string;

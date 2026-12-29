@@ -4,9 +4,9 @@ import ReactPDF, { Font, Document, Page, StyleSheet } from '@react-pdf/renderer'
 import colors from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
+import type { ChatTranscriptData } from '../../types/ChatTranscriptData';
 import { Header } from './components/Header';
 import { MessageList } from './components/MessageList';
-import type { ChatTranscriptData } from '../../types/ChatTranscriptData';
 
 const FONT_PATH = path.resolve(__dirname, '../../public');
 

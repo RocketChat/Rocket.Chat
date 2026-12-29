@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0';
 import Text from './Text';
 import type { TextColor, TextFontScale, TextProps } from './Text';
-import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
 
 // G0 characterization of Text on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -173,6 +173,8 @@ const everyVariation = (
 );
 
 export const AriaTree: Story = {
+	// the story renders a lone dt and a lone dd to check each element
+	parameters: skipA11yRules('definition-list'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(ariaSnapshot(canvasElement)).toBe(
@@ -241,6 +243,8 @@ export const AriaTree: Story = {
 };
 
 export const ClassContract: Story = {
+	// the story renders a lone dt and a lone dd to check each element
+	parameters: skipA11yRules('definition-list'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(classContract(canvasElement)).toBe(

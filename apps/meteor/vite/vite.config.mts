@@ -287,14 +287,10 @@ const serverRoutes = [
 	'/assets',
 	'/livechat',
 	'/theme.css',
+	'/video-conference/background-effects',
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
-	// What the page the server renders loads from Meteor itself: the runtime config and the files of its (empty)
-	// client program, all versioned by a query parameter, and the source maps of those files.
-	'^/[^?]*\\?(hash|meteor_js_resource|meteor_css_resource)=',
-	'^/(packages|app)/[0-9a-f]+\\.map$',
-	'/__meteor__',
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
@@ -408,6 +404,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/core-typings',
 	'@rocket.chat/css-in-js',
 	'@rocket.chat/ddp-client',
+	'@rocket.chat/ddp-client/e2ee',
 	'@rocket.chat/emitter',
 	'@rocket.chat/favicon',
 	'@rocket.chat/fuselage',
@@ -443,7 +440,7 @@ const prebundledWorkspaceDeps = [
 
 export default defineConfig({
 	root: here,
-	publicDir: join(appRoot, 'public'),
+	publicDir: join(appRoot, '_public'),
 	// Relative, so chunks, fonts and images resolve from wherever the entry is loaded: a CDN, a path prefix or the root.
 	base: './',
 	plugins: [
@@ -471,7 +468,6 @@ export default defineConfig({
 	],
 	resolve: {
 		alias: [
-			{ find: /^meteor\/.*$/, replacement: join(here, 'shims/meteor.ts') },
 			// Source reaches into swiper's internals through deep paths its `exports` field does not list.
 			{ find: /^swiper\/swiper-react\.mjs$/, replacement: join(swiperRoot, 'swiper-react.mjs') },
 			{ find: /^swiper\/modules\/index\.mjs$/, replacement: join(swiperRoot, 'modules/index.mjs') },

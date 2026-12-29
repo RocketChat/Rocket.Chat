@@ -1,5 +1,11 @@
 # @rocket.chat/livechat Change Log
 
+## 4.0.1
+
+### Patch Changes
+
+- ([#44666](https://github.com/RocketChat/Rocket.Chat/pull/44666) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes Livechat accepting commands from unrelated windows. The widget normalizes message arguments to JSON and only syncs visitor, iframe and custom field data to the popout.
+
 ## 4.0.0
 
 ### Minor Changes

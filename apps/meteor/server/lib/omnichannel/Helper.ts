@@ -40,13 +40,6 @@ import { removeEmpty, validateEmail as validatorFunc } from '@rocket.chat/tools'
 import type { ClientSession } from 'mongodb';
 import { ObjectId } from 'mongodb';
 
-import { queueInquiry, saveQueueInquiry } from './QueueManager';
-import { RoutingManager } from './RoutingManager';
-import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
-import { migrateVisitorIfMissingContact } from './contacts/migrateVisitorIfMissingContact';
-import { afterRoomQueued, beforeNewRoom } from './hooks';
-import { checkOnlineAgents, getOnlineAgents } from './service-status';
-import { saveTransferHistory } from './transfer';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -60,6 +53,13 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnLivechatInquiryChangedByRoom,
 } from '../notifyListener';
+import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
+import { migrateVisitorIfMissingContact } from './contacts/migrateVisitorIfMissingContact';
+import { afterRoomQueued, beforeNewRoom } from './hooks';
+import { queueInquiry, saveQueueInquiry } from './QueueManager';
+import { RoutingManager } from './RoutingManager';
+import { checkOnlineAgents, getOnlineAgents } from './service-status';
+import { saveTransferHistory } from './transfer';
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {

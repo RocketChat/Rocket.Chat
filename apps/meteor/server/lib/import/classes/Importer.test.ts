@@ -5,11 +5,11 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
+import { RecordConverter } from './converters/RecordConverter';
 import { ImporterSelection } from './ImporterSelection';
 import { SelectionChannel } from './ImporterSelectionChannel';
 import { SelectionUser } from './ImporterSelectionUser';
-import { RecordConverter } from './converters/RecordConverter';
-import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
 
 let imported: string[];
 let onRecordImported: (id: string) => void;

@@ -6,10 +6,10 @@
 // @ts-nocheck
 import { debounce } from 'lodash';
 
+import { settings } from '../../settings';
+import { classLogger, connLogger } from './logger';
 import RocketAdapter from './RocketAdapter';
 import SlackAdapter from './SlackAdapter';
-import { classLogger, connLogger } from './logger';
-import { settings } from '../../settings';
 
 /**
  * SlackBridge interfaces between this Rocket installation and a remote Slack installation.

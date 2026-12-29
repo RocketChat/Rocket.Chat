@@ -8,11 +8,11 @@ import type { ChangeEvent } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isPlausibleLicense, useValidateLicense } from '../../../../hooks/useValidateLicense';
+import { getLicenseInvalidMessage } from './getLicenseInvalidMessage';
 import LicenseFilePreview from './LicenseFilePreview';
 import LicenseStatus from './LicenseStatus';
-import { getLicenseInvalidMessage } from './getLicenseInvalidMessage';
 import { useLicenseFileInput } from './useLicenseFileInput';
-import { isPlausibleLicense, useValidateLicense } from '../../../../hooks/useValidateLicense';
 
 type ManageLicenseModalProps = {
 	enterpriseLicense: string;

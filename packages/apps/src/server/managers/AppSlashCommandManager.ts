@@ -6,8 +6,8 @@ import { SlashCommandContext } from '@rocket.chat/apps-engine/definition/slashco
 import type { AppManager } from '../AppManager';
 import type { CommandBridge } from '../bridges';
 import { CommandAlreadyExistsError, CommandHasAlreadyBeenTouchedError } from '../errors';
-import { AppSlashCommand } from './AppSlashCommand';
 import { Room } from '../rooms/Room';
+import { AppSlashCommand } from './AppSlashCommand';
 
 /**
  * The command manager for the Apps.

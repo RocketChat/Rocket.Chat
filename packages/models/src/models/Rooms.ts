@@ -28,9 +28,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
@@ -1229,6 +1229,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
 	}
 
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid }, options);
+	}
+
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -2096,13 +2103,14 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.updateMany(query, update);
 	}
 
-	async removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][]): Promise<Document | UpdateResult> {
+	async removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][], e2eKeyId?: string): Promise<Document | UpdateResult> {
 		const query: Filter<IRoom> = {
 			'_id': roomId,
 			'usersWaitingForE2EKeys.userId': {
 				$in: uids,
 			},
 			'encrypted': true,
+			...(e2eKeyId && { e2eKeyId }),
 		};
 
 		const update: UpdateFilter<IRoom> = {
@@ -2111,9 +2119,9 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 		};
 
-		await this.updateMany(query, update);
+		const removed = await this.updateMany(query, update);
 
-		return this.updateMany(
+		await this.updateMany(
 			{
 				'_id': roomId,
 				'usersWaitingForE2EKeys.0': { $exists: false },
@@ -2121,6 +2129,8 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			},
 			{ $unset: { usersWaitingForE2EKeys: 1 } },
 		);
+
+		return removed;
 	}
 
 	async removeUserFromE2EEQueue(uid: IUser['_id']): Promise<Document | UpdateResult> {

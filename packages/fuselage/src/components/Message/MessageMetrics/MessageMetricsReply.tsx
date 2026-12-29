@@ -1,5 +1,5 @@
-import { MessageMetricsItem } from './MessageMetricsItem';
 import { Button, type ButtonProps } from '../../Button';
+import { MessageMetricsItem } from './MessageMetricsItem';
 
 export type MessageMetricsReplyProps = ButtonProps;
 

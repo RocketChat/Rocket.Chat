@@ -2,11 +2,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import CallMessagePreviewList from './CallMessagePreviewList.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { ConferenceNewMessage } from '../../context/definitions.js';
 import { buildConferenceContext } from '../../fixtures/storyFixtures.js';
 import { MESSAGE_ANNOUNCEMENT_MS, MESSAGE_PREVIEW_VISIBLE_MS } from '../../lib/constants.js';
+import CallMessagePreviewList from './CallMessagePreviewList.js';
 
 const ada = { username: 'ada', name: 'Ada Lovelace' };
 

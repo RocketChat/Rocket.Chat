@@ -17,10 +17,16 @@ const getDropdownContainer = (descendant: HTMLElement | null) => {
 	return document.body;
 };
 
+const PICKER_HEIGHT = 480;
+const PICKER_GAP = 12;
+const SURFACE_PADDING_BLOCK = 24;
+
 const useDropdownPosition = (reference: RefObject<HTMLElement | null>, target: RefObject<HTMLElement | null>) => {
 	const innerContainer = getDropdownContainer(reference.current);
 	const viewHeight = document.body.getBoundingClientRect().height;
-	const refTop = reference.current?.getBoundingClientRect().top ?? 0;
+	const refRect = reference.current?.getBoundingClientRect();
+	const refTop = refRect?.top ?? 0;
+	const refBottom = refRect?.bottom ?? 0;
 	const targetHeight = target.current?.getBoundingClientRect().height || 0;
 
 	const placement = useMemo(() => {
@@ -31,17 +37,15 @@ const useDropdownPosition = (reference: RefObject<HTMLElement | null>, target: R
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [targetHeight, refTop]);
 
-	const maxHeight = useMemo(() => (placement === 'bottom-end' ? '482px' : `${refTop - 12}px`), [placement, refTop]);
+	const availableHeight = placement === 'top-start' ? refTop - PICKER_GAP : viewHeight - refBottom - PICKER_GAP;
+	const contentHeight = Math.max(Math.min(PICKER_HEIGHT, availableHeight) - SURFACE_PADDING_BLOCK, 0);
 
 	const { style } = usePosition(reference as RefObject<HTMLElement>, target as RefObject<HTMLElement>, {
 		placement,
 		container: innerContainer,
 	});
 
-	return useMemo(() => {
-		return { ...style, maxHeight };
-		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [style]);
+	return { style, contentHeight };
 };
 
 export type EmojiPickerDesktopDropdownProps = {
@@ -60,13 +64,15 @@ const EmojiPickerDesktopDropdown = forwardRef(function ToolboxDropdownDesktop(
 	const targetRef = useRef<HTMLElement>(null);
 	const mergedRef = useMergedRefs(ref, targetRef);
 
-	const style = useDropdownPosition(reference, targetRef);
+	const { style, contentHeight } = useDropdownPosition(reference, targetRef);
 	// The picker belongs to the message it was opened from, and scrolling the page would leave it beside another one.
 	usePreventScrollOutside(targetRef);
 
 	return (
 		<PopoverSurface style={style} ref={mergedRef}>
-			<Box>{children}</Box>
+			<Box display='flex' flexDirection='column' height={contentHeight}>
+				{children}
+			</Box>
 		</PopoverSurface>
 	);
 });

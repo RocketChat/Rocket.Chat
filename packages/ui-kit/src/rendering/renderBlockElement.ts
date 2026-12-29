@@ -1,8 +1,8 @@
+import type { BlockElement } from '../blocks/BlockElement.js';
+import { type CanonicalElementType, toCanonicalElement, toCanonicalElementType } from '../blocks/elementTypeAliases.js';
 import type { BlockContext } from './BlockContext.js';
 import type { BlockElementRenderer } from './BlockElementRenderer.js';
 import type { BlockRenderers } from './BlockRenderers.js';
-import type { BlockElement } from '../blocks/BlockElement.js';
-import { type CanonicalElementType, toCanonicalElement, toCanonicalElementType } from '../blocks/elementTypeAliases.js';
 
 const getBlockElementRenderer = <T>(renderers: BlockRenderers<T>, type: CanonicalElementType): BlockElementRenderer<T> | undefined =>
 	renderers[type] as BlockElementRenderer<T> | undefined;

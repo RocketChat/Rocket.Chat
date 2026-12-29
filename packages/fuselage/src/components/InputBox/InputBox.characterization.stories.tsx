@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import InputBox from './InputBox';
-import InputBoxSkeleton from './InputBoxSkeleton';
 import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 import { EmailInput } from '../EmailInput';
 import { NumberInput } from '../NumberInput';
@@ -12,6 +10,8 @@ import { SearchInput } from '../SearchInput';
 import { TextAreaInput } from '../TextAreaInput';
 import { TextInput } from '../TextInput';
 import { UrlInput } from '../UrlInput';
+import InputBox from './InputBox';
+import InputBoxSkeleton from './InputBoxSkeleton';
 
 // G0 characterization of InputBox and the inputs built on it, on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

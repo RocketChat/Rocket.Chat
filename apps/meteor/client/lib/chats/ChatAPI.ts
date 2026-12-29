@@ -1,10 +1,12 @@
-import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized } from '@rocket.chat/core-typings';
+import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
+import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
-import type { Upload, EncryptedFile } from './Upload';
-import type { ReadStateManager } from './readStateManager';
 import type { FormattingButton } from '../messageBoxFormatting';
+import type { ReadStateManager } from './readStateManager';
+import type { Upload, EncryptedFile } from './Upload';
 
 type Subscribable<T> = {
 	get(): T;
@@ -21,6 +23,7 @@ export type ComposerAPI = {
 			selection?:
 				| { readonly start?: number; readonly end?: number }
 				| ((previous: { readonly start: number; readonly end: number }) => { readonly start?: number; readonly end?: number });
+			skipFocus?: boolean;
 		},
 	): void;
 	wrapSelection(pattern: string): {
@@ -127,12 +130,23 @@ export type UploadsAPI = {
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
+export type MessageDelivery = {
+	assertCanSend(rid: IRoom['_id']): void;
+	/** Encrypts the message when the room asks for it, and rejects when it must not be sent. */
+	prepare(message: IMessage): Promise<IMessage>;
+	send(message: IMessage, previewUrls?: string[]): Promise<Serialized<IMessage>>;
+	/** Resolves to `null` when the files of the room go unencrypted, and rejects when that cannot be told. */
+	getFileEncryption(rid: IRoom['_id']): Promise<FileEncryption | null>;
+	confirmFile(rid: IRoom['_id'], fileId: string, message: RoomsMediaConfirmProps): Promise<void>;
+};
+
 export type ChatAPI = {
 	readonly uid: string | undefined;
 	readonly composer?: ComposerAPI;
 	readonly setComposerAPI: (composer?: ComposerAPI) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
 	readonly data: DataAPI;
+	readonly delivery: MessageDelivery;
 	readonly readStateManager: ReadStateManager;
 	readonly messageEditing: {
 		toPreviousMessage(): Promise<void>;
@@ -176,7 +190,7 @@ export type ChatAPI = {
 		readonly processSlashCommand: (message: IMessage, userId: string | null) => Promise<boolean>;
 		readonly processTooLongMessage: (message: IMessage) => Promise<boolean>;
 		readonly processMessageEditing: (
-			message: Pick<IMessage, '_id' | 't'> & Partial<Omit<IMessage, '_id' | 't'>>,
+			message: Pick<IMessage, '_id' | 'rid' | 't'> & Partial<Omit<IMessage, '_id' | 'rid' | 't'>>,
 			previewUrls?: string[],
 		) => Promise<boolean>;
 		readonly processMessageUploads: (message: IMessage) => Promise<boolean>;

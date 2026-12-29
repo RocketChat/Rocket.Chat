@@ -1,13 +1,13 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
 import { styled, Text, View } from '@tamagui/core';
 
-import type { SidebarAccordionItemContract } from './SidebarAccordion.contract';
-import { useCollapse } from './hooks/useCollapse';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSectionProps } from '../../types/WebBoundProps';
 import { Chevron } from '../Chevron';
+import { useCollapse } from './hooks/useCollapse';
+import type { SidebarAccordionItemContract } from './SidebarAccordion.contract';
 
 // `title` is the item's heading here, and `tabIndex` goes to the bar that toggles it
 export type SidebarAccordionItemProps = Omit<WebSectionProps<SidebarAccordionItemContract>, 'title'> &
@@ -18,7 +18,7 @@ export type SidebarAccordionItemProps = Omit<WebSectionProps<SidebarAccordionIte
 const sectionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -30,7 +30,7 @@ const sectionFrame = {
 	borderStyle: 'solid',
 	borderColor: 'transparent',
 	borderBlockEndWidth: 1,
-	borderBlockEndColor: '$rcx-stroke-light',
+	borderBlockEndColor: 'rcx-stroke-light',
 } as const;
 
 const barFrame = {
@@ -39,19 +39,19 @@ const barFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: '$size.x24',
+	minHeight: 'x24',
 	render: 'div',
 	flexWrap: 'nowrap',
 	position: 'sticky',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	insetBlockStart: 0,
 	paddingBlock: 7,
 	paddingInline: 15,
 	textAlign: 'start',
-	columnGap: '$space.x4',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.small',
-	backgroundColor: '$rcx-surface-sidebar',
+	columnGap: 'x4',
+	color: 'rcx-font-default',
+	borderRadius: 'small',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 const barModes = {
@@ -62,28 +62,28 @@ const barModes = {
 		borderStyle: 'solid',
 		borderColor: {
 			'default': 'transparent',
-			'focus-visible': '$rcx-stroke-highlight',
+			'focus-visible': 'rcx-stroke-highlight',
 		},
 		borderRadius: {
-			'default': '$radius.small',
-			'focus-visible': '$radius.medium',
+			'default': 'small',
+			'focus-visible': 'medium',
 		},
 		backgroundColor: {
-			default: '$rcx-surface-sidebar',
-			hover: '$rcx-surface-tint',
+			default: 'rcx-surface-sidebar',
+			hover: 'rcx-surface-tint',
 		},
 	},
 	disabled: {
 		cursor: 'not-allowed',
-		color: '$rcx-font-disabled',
-		backgroundColor: '$rcx-surface-disabled',
+		color: 'rcx-font-disabled',
+		backgroundColor: 'rcx-surface-disabled',
 	},
 } as const;
 
 const chevronFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -99,7 +99,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -119,7 +119,7 @@ const titleFrame = {
 const panelFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -135,8 +135,8 @@ const panelExpanded = {
 	visibility: 'visible',
 	flexGrow: 1,
 	height: '100%',
-	paddingBlockStart: '$space.x4',
-	paddingBlockEnd: '$space.x8',
+	paddingBlockStart: 'x4',
+	paddingBlockEnd: 'x8',
 } as const;
 
 // end of generated
