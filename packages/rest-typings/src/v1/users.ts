@@ -283,6 +283,10 @@ export type UsersEndpoints = {
 		POST: (params: { email: string }) => void;
 	};
 
+	'/v1/users.resetPassword': {
+		POST: (params: { token: string; password: string }) => { userId: string; authToken: string };
+	};
+
 	'/v1/users.getPreferences': {
 		GET: () => {
 			preferences: Required<IUser>['settings']['preferences'];

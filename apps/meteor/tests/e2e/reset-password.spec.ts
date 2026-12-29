@@ -1,8 +1,8 @@
 import { faker } from '@faker-js/faker';
 import { MongoClient } from 'mongodb';
 
-import { URL_MONGODB } from './config/constants';
-import { Authenticated, Registration } from './page-objects';
+import { DEFAULT_USER_CREDENTIALS, URL_MONGODB } from './config/constants';
+import { Authenticated, Login, Registration } from './page-objects';
 import { preserveSettings } from './utils/preserveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
 import { test, expect } from './utils/test';
@@ -86,5 +86,28 @@ test.describe('Reset Password from the email link', () => {
 
 		await new Authenticated(page).waitForDisplay();
 		await expect(page).toHaveURL(/\/home$/);
+	});
+
+	test('should keep a user who was already logged in logged in with the new password', async ({ api, page }) => {
+		const loggedInUser = await createTestUser(api, { email: faker.internet.email().toLowerCase() });
+
+		try {
+			const token = faker.string.alphanumeric(43);
+			await setPasswordResetToken(loggedInUser.data.username, loggedInUser.data.emails?.[0].address ?? '', token);
+			await page.goto('/home');
+			await new Login(page).login(loggedInUser.data.username, DEFAULT_USER_CREDENTIALS.password);
+			await new Authenticated(page).waitForDisplay();
+
+			await poRegistration.gotoResetPassword(token);
+			await poRegistration.inputPassword.fill(newPassword);
+			await poRegistration.inputPasswordConfirm.fill(newPassword);
+			await poRegistration.btnReset.click();
+
+			await expect(page).toHaveURL(/\/home$/);
+			await page.reload();
+			await new Authenticated(page).waitForDisplay();
+		} finally {
+			await loggedInUser.delete();
+		}
 	});
 });

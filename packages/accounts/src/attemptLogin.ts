@@ -23,7 +23,11 @@ export type ConnectionTokens = {
 	set(userId: string | null | undefined, connection: IMethodConnection, hashedToken: string | null, onError: ErrorHandler): void;
 };
 
-export type LoginContext = LoginHandlerContext & { connectionTokens: ConnectionTokens };
+export type LoginContext = LoginHandlerContext & {
+	connectionTokens: ConnectionTokens;
+	/** Runs once a new password ended the user's logins, even when the login that follows is refused. */
+	onPasswordReset?(userId: string): void;
+};
 
 export type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
 
