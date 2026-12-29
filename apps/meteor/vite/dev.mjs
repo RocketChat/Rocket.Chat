@@ -3,7 +3,7 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync, rmSync, watch } from 'node:fs';
+import { readFileSync, realpathSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,6 +127,12 @@ const startServer = async () => {
 		}).status !== 0
 	) {
 		process.exit(1);
+	}
+
+	// The server runs from `dist`, where a build has copies of the assets; under `yarn dev` it reads the live ones.
+	for (const assets of ['private', '_public']) {
+		rmSync(join(appRoot, 'dist', assets), { recursive: true, force: true });
+		symlinkSync(join('..', assets), join(appRoot, 'dist', assets), 'junction');
 	}
 
 	const processes = [];

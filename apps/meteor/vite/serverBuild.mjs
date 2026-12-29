@@ -102,6 +102,7 @@ const packageSourceOf = (path) => {
 // Packages are loaded by Node, which resolves a relative import or a package subpath only with its file name in full;
 // the workspace packages' ESM builds and some imports of the app leave out `.js` or `/index.js`.
 const startModule = `import { registerHooks } from 'node:module';
+import { join } from 'node:path';
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
@@ -118,6 +119,12 @@ registerHooks({
 		}
 	},
 });
+
+// A built server is a production one unless told otherwise, as Meteor's bundle was.
+process.env.NODE_ENV ??= 'production';
+
+// The server reads private/ and _public/ from the directory it runs in, as Meteor ran its bundle from programs/server.
+process.chdir(join(import.meta.dirname, '..'));
 
 await import('./server/main.js');
 `;

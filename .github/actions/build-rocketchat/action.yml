@@ -24,7 +24,9 @@ runs:
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       id: cache-build
       with:
-        path: /tmp/Rocket.Chat.tar.gz
+        path: |
+          /tmp/Rocket.Chat.tar.gz
+          /tmp/release/Rocket.Chat.tar.gz
         key: ${{ runner.arch }}-${{ runner.os }}-${{ inputs.type }}-rc-build-${{ inputs.source-hash }}
 
     - name: Setup NodeJS
@@ -72,6 +74,13 @@ runs:
       if: steps.cache-build.outputs.cache-hit != 'true'
       run: tar czf /tmp/Rocket.Chat.tar.gz -C /tmp/build-context .
 
+    - name: Pack release tarball
+      shell: bash
+      if: inputs.type == 'production' && steps.cache-build.outputs.cache-hit != 'true'
+      run: |
+        mkdir -p /tmp/release
+        bash apps/meteor/.docker/release-bundle.sh /tmp/build-context /tmp/release/Rocket.Chat.tar.gz
+
     - name: Store build
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
@@ -79,3 +88,11 @@ runs:
         path: /tmp/Rocket.Chat.tar.gz
         overwrite: true
         include-hidden-files: true
+
+    - name: Store release tarball
+      if: inputs.type == 'production'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: release-production
+        path: /tmp/release/Rocket.Chat.tar.gz
+        overwrite: true
