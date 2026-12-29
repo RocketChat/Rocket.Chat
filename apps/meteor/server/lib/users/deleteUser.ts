@@ -24,7 +24,7 @@ import { FileUpload } from '../media/file-upload';
 import {
 	notifyOnRoomChangedById,
 	notifyOnIntegrationChangedByUserId,
-	notifyOnIntegrationChangedByChannels,
+	notifyOnIntegrationChangedById,
 	notifyOnLivechatDepartmentAgentChanged,
 	notifyOnUserChange,
 } from '../notifyListener';
@@ -157,9 +157,13 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
 
-		const { matchedCount } = await Integrations.disableByUsername(user.username);
-		if (matchedCount) {
-			void notifyOnIntegrationChangedByChannels([`@${user.username}`]);
+		const integrationIds = await Integrations.findByChannels([`@${user.username}`], { projection: { _id: 1 } })
+			.map(({ _id }) => _id)
+			.toArray();
+		if (integrationIds.length) {
+			await Integrations.removeUsernameFromChannels(user.username);
+			await Integrations.disableByIdsWithoutChannels(integrationIds);
+			integrationIds.forEach((id) => void notifyOnIntegrationChangedById(id));
 		}
 
 		// Don't broadcast user.deleted for Erasure Type of 'Keep' so that messages don't disappear from logged in sessions

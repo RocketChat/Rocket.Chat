@@ -932,6 +932,24 @@ describe('[Outgoing Integrations]', () => {
 	describe('user deletion', () => {
 		let deletedUser: TestUser<IUser>;
 		let integrationId: IIntegration['_id'];
+		let multiChannelIntegrationId: IIntegration['_id'];
+
+		const createDeletedUserIntegration = async (name: string, channel: string) =>
+			(
+				await createIntegration(
+					{
+						type: 'webhook-outgoing',
+						name,
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel,
+						event: 'sendMessage',
+					},
+					credentials,
+				)
+			)._id;
 
 		before(async () => {
 			await Promise.all([
@@ -939,34 +957,32 @@ describe('[Outgoing Integrations]', () => {
 				updatePermission('manage-own-outgoing-integrations', ['admin']),
 			]);
 			deletedUser = await createUser();
-			integrationId = (
-				await createIntegration(
-					{
-						type: 'webhook-outgoing',
-						name: 'Deleted user direct messages',
-						enabled: true,
-						username: 'rocket.cat',
-						urls: ['http://example.com'],
-						scriptEnabled: false,
-						channel: `@${deletedUser.username}`,
-						event: 'sendMessage',
-					},
-					credentials,
-				)
-			)._id;
+			integrationId = await createDeletedUserIntegration('Deleted user direct messages', `@${deletedUser.username}`);
+			multiChannelIntegrationId = await createDeletedUserIntegration('Deleted user and general', `#general,@${deletedUser.username}`);
+			await deleteUser(deletedUser);
 		});
 
 		after(async () => {
-			await removeIntegration(integrationId, 'outgoing');
+			await Promise.all([removeIntegration(integrationId, 'outgoing'), removeIntegration(multiChannelIntegrationId, 'outgoing')]);
 			await deleteUserIfExists(deletedUser);
 		});
 
-		it('should disable the integrations listening on the deleted username', async () => {
-			await deleteUser(deletedUser);
-
+		it('should disable the integrations listening only on the deleted username', async () => {
 			const res = await request.get(api('integrations.get')).set(credentials).query({ integrationId }).expect(200);
 
 			expect(res.body).to.have.nested.property('integration.enabled', false);
+			expect(res.body).to.have.nested.property('integration.channel').that.deep.equals([]);
+		});
+
+		it('should keep the integrations listening on other channels enabled, without the deleted username', async () => {
+			const res = await request
+				.get(api('integrations.get'))
+				.set(credentials)
+				.query({ integrationId: multiChannelIntegrationId })
+				.expect(200);
+
+			expect(res.body).to.have.nested.property('integration.enabled', true);
+			expect(res.body).to.have.nested.property('integration.channel').that.deep.equals(['#general']);
 		});
 	});
 });

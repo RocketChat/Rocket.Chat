@@ -6,7 +6,7 @@ import type {
 	DocumentWithProjection,
 	FindOptionsWithProjection,
 } from '@rocket.chat/model-typings';
-import type { AggregateOptions, Collection, Db, FindCursor, IndexDescription, Document, UpdateOptions } from 'mongodb';
+import type { AggregateOptions, Collection, Db, FindCursor, FindOptions, IndexDescription, Document, UpdateOptions } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -84,16 +84,20 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 		return this.updateMany({ userId }, { $set: { enabled: false } });
 	}
 
-	disableByUsername(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']> {
-		return this.updateMany({ channel: `@${username}` }, { $set: { enabled: false } });
+	removeUsernameFromChannels(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']> {
+		return this.updateMany({ channel: `@${username}` }, { $pull: { channel: `@${username}` } });
+	}
+
+	disableByIdsWithoutChannels(ids: IIntegration['_id'][]): ReturnType<IBaseModel<IIntegration>['updateMany']> {
+		return this.updateMany({ _id: { $in: ids }, channel: { $size: 0 } }, { $set: { enabled: false } });
 	}
 
 	findByUserId(userId: IIntegration['userId']): FindCursor<IIntegration> {
 		return this.find({ userId });
 	}
 
-	findByChannels(channels: IIntegration['channel']): FindCursor<IIntegration> {
-		return this.find({ channel: { $in: channels } });
+	findByChannels(channels: IIntegration['channel'], options?: FindOptions<IIntegration>): FindCursor<IIntegration> {
+		return this.find({ channel: { $in: channels } }, options);
 	}
 
 	findOneByIdAndToken<P extends Document = IIntegration, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
