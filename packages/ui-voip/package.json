@@ -16,6 +16,7 @@
 			"default": "./dist/ui-kit/getHistoryMessagePayload.js"
 		}
 	},
+	"type": "module",
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [

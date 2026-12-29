@@ -49,7 +49,7 @@ services:
       - |
         export OVERWRITE_SETTING_XMPP_Server_TLS_Certificate="$$(cat /certs/rocketchat.pem)"
         export OVERWRITE_SETTING_XMPP_Server_TLS_Key="$$(cat /certs/rocketchat-key.pem)"
-        exec node main.js
+        exec node --enable-source-maps server/start.js
     environment:
       <<: *service-env
       # the license is checked against this host, so it need not be where Rocket.Chat is reached

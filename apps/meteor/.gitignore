@@ -2,10 +2,7 @@
 **/build/*
 **/node_modules/*
 **/tmp/*
-**/.meteor/.id
-**/.meteor/dev_bundle
-**/.meteor/local*
-**/.meteor/meteorite
+/.local
 /private/certs/*
 *.bak
 *.iml
@@ -57,7 +54,6 @@ example.css
 jrat.output
 jrat.xml
 local.properties
-meteor-vulcanize
 nb-configuration.xml
 nbactions.xml
 nbproject

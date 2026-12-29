@@ -5,7 +5,7 @@ import { expect } from 'chai';
 
 import { resolvePrivateAsset } from './privateAssets';
 
-const root = path.join(process.cwd(), 'assets', 'app');
+const root = path.join(process.cwd(), 'private');
 
 describe('resolvePrivateAsset', () => {
 	it('should resolve a path under the private assets root', () => {
@@ -21,7 +21,7 @@ describe('resolvePrivateAsset', () => {
 
 	// A sibling directory whose name starts with the root's name is still outside it.
 	it('should reject a sibling directory sharing the root name as a prefix', () => {
-		expect(() => resolvePrivateAsset('../app-other/file')).to.throw();
+		expect(() => resolvePrivateAsset('../private-other/file')).to.throw();
 	});
 
 	it('should reject the root itself', () => {
