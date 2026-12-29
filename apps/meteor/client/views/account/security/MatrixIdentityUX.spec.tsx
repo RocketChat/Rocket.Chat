@@ -1,17 +1,19 @@
+import {
+	inspectMatrixRoom,
+	listMatrixDevices,
+	readMatrixDeviceStatus,
+	readMatrixLogoutStatus,
+	verifyMatrixIdentity,
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
+
+import '../../../lib/e2ee/matrixHost';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom } from '../../../../tests/mocks/data';
-import {
-	inspectMatrixRoom,
-	listMatrixDevices,
-	MatrixDeviceRevokedError,
-	readMatrixDeviceStatus,
-	readMatrixLogoutStatus,
-	verifyMatrixIdentity,
-} from '../../../lib/e2ee/matrix/MatrixClient';
-import { MatrixLocalKeysError } from '../../../lib/e2ee/matrix/MatrixLocalKeys';
 import { removeStoredItem, setStoredItem, STORAGE_KEYS } from '../../../lib/sdk/storage';
 import MatrixEncryptionDetails from '../../room/Header/icons/MatrixEncryptionDetails';
 import { useMatrixIdentityAlert } from '../../root/hooks/loggedIn/useMatrixIdentityAlert';
@@ -25,7 +27,7 @@ jest.mock('@rocket.chat/ui-contexts', () => ({
 	useLogout: () => mockLogout,
 	useToastMessageDispatch: () => mockToast,
 }));
-jest.mock('../../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	listMatrixDevices: jest.fn(),
 	readMatrixDeviceStatus: jest.fn(),
 	readMatrixLogoutStatus: jest.fn(),

@@ -1,8 +1,8 @@
+import { hasMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useCurrentModal, useSetModal } from '@rocket.chat/ui-contexts';
 import { useRef } from 'react';
 
-import { hasMatrixUse } from '../lib/e2ee/matrix/MatrixUse';
 import { getStoredItem, STORAGE_KEYS } from '../lib/sdk/storage';
 import MatrixLogoutModal from '../views/account/security/MatrixLogoutModal';
 import { useReviewMatrixLogout } from '../views/account/security/useMatrixLogout';

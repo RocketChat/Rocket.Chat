@@ -1,14 +1,14 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { downloadMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { downloadMatrixMedia } from '../../../../lib/e2ee/matrix/MatrixClient';
-import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import ThreadMessageContent from '../thread/ThreadMessageContent';
 import RoomMessageContent from './RoomMessageContent';
 
-jest.mock('../../../../lib/e2ee/matrix/MatrixClient', () => ({ downloadMatrixMedia: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ downloadMatrixMedia: jest.fn() }));
 
 const media = {
 	msgtype: 'm.image',

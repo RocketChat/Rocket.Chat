@@ -1,8 +1,8 @@
+import type { VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, ButtonGroup, Field, FieldHint, FieldLabel, FieldRow, Text } from '@rocket.chat/fuselage';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
 import type { MatrixVerificationIntent } from './useMatrixVerification';
 
 type MatrixVerificationMethodsProps = {

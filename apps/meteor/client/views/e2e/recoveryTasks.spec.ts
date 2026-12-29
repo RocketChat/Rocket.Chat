@@ -1,4 +1,5 @@
-import type { MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
+
 import { recoveryTasks, isBackupComplete } from './recoveryTasks';
 
 const current = { deviceId: 'here', fingerprint: 'one', status: 'active' } as const;

@@ -1,4 +1,5 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import { clearMatrixQuotes, deleteMatrixQuote, refreshMatrixQuotes } from '@rocket.chat/e2ee-matrix/MatrixQuoteCache';
 import { Emitter } from '@rocket.chat/emitter';
 import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import { clientCallbacks } from '@rocket.chat/ui-client';
@@ -6,7 +7,6 @@ import type { Filter } from 'mongodb';
 
 import { Messages, Subscriptions } from '../stores';
 import { clearMatrixOutbox } from './chats/matrixOutbox';
-import { clearMatrixQuotes, deleteMatrixQuote, refreshMatrixQuotes } from './e2ee/matrix/MatrixQuoteCache';
 import { roomMessageDeletes } from './e2eeSearch/roomMessageDeletes';
 import { queryClient } from './queryClient';
 import { roomsQueryKeys } from './queryKeys';

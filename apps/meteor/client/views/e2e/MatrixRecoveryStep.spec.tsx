@@ -1,14 +1,7 @@
-import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { onlineManager } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { StrictMode } from 'react';
-
 import {
 	backupMatrixKeys,
 	commitMatrixRotation,
 	listMatrixDevices,
-	MatrixDeviceRevokedError,
 	matrixGossip,
 	recoverMatrixDevice,
 	resetMatrixIdentity,
@@ -16,15 +9,23 @@ import {
 	rotateMatrixRecovery,
 	setupMatrixRecovery,
 	verifyMatrixIdentity,
-} from '../../lib/e2ee/matrix/MatrixClient';
-import { alertMatrixIdentity } from '../../lib/e2ee/matrix/MatrixIdentity';
-import { MatrixLocalKeysError } from '../../lib/e2ee/matrix/MatrixLocalKeys';
-import { wakeMatrix } from '../../lib/e2ee/matrix/MatrixWake';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { alertMatrixIdentity } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
+import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
+import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { onlineManager } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
+
+import '../../lib/e2ee/matrixHost';
 import MatrixDevices from '../account/security/MatrixDevices';
 import { hasUnconfirmedKey } from './matrixKeyConfirmation';
 import MatrixRecoveryStep, { type MatrixRecoveryStepProps } from './MatrixRecoveryStep';
 
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	listMatrixDevices: jest.fn(),
 	setupMatrixRecovery: jest.fn(),
 	matrixGossip: jest.fn(),

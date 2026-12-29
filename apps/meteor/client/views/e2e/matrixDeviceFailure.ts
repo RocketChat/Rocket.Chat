@@ -1,5 +1,5 @@
-import { MatrixDeviceRevokedError } from '../../lib/e2ee/matrix/MatrixClient';
-import { MatrixLocalKeysError } from '../../lib/e2ee/matrix/MatrixLocalKeys';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
 
 export type MatrixDeviceFailure = 'local-keys-missing' | 'identity-reset' | 'revoked';
 

@@ -1,8 +1,8 @@
 import { isDiscussionMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';

@@ -1,5 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
+import { isPrivateMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
@@ -12,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
 import { hasAtLeastOnePermission } from '../../../lib/authorization';
 import { pipe } from '../../../lib/cachedStores/pipe';
-import { isPrivateMatrixRoom } from '../../../lib/e2ee/matrix/MatrixClient';
 import { emoji } from '../../../lib/emoji';
 import { cannedResponsesQueryKeys } from '../../../lib/queryKeys';
 import { slashCommands } from '../../../lib/slashCommand';

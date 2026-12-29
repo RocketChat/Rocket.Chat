@@ -1,22 +1,22 @@
+import {
+	backupMatrixKeys,
+	checkMatrixRecovery,
+	confirmMatrixRecovery,
+	readMatrixLogoutStatus,
+	setupMatrixRecovery,
+	type MatrixDeviceList,
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { hasMatrixKeyPending, markMatrixUse, setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import {
-	backupMatrixKeys,
-	checkMatrixRecovery,
-	confirmMatrixRecovery,
-	MatrixDeviceRevokedError,
-	readMatrixLogoutStatus,
-	setupMatrixRecovery,
-	type MatrixDeviceList,
-} from '../lib/e2ee/matrix/MatrixClient';
-import { hasMatrixKeyPending, markMatrixUse, setMatrixKeyPending } from '../lib/e2ee/matrix/MatrixUse';
 import { removeStoredItem, setStoredItem, STORAGE_KEYS } from '../lib/sdk/storage';
 import { useProtectMatrixLogout } from './useProtectMatrixLogout';
 
-jest.mock('../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	backupMatrixKeys: jest.fn(),
 	checkMatrixRecovery: jest.fn(),
 	confirmMatrixRecovery: jest.fn(),

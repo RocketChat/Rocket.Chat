@@ -1,8 +1,8 @@
+import { watchMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { Button, Divider, Icon, Stack, Text } from '@rocket.chat/fuselage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { watchMatrixUse } from '../../../lib/e2ee/matrix/MatrixUse';
 import RecoveryRow from '../../e2e/layout/RecoveryRow';
 import { hasUnconfirmedKey, matrixKeyDevice } from '../../e2e/matrixKeyConfirmation';
 import { isBackupComplete } from '../../e2e/recoveryTasks';

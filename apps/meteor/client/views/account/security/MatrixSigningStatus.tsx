@@ -1,7 +1,6 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, ButtonGroup, Callout, FieldGroup, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
-
-import type { MatrixDeviceList } from '../../../lib/e2ee/matrix/MatrixClient';
 
 type MatrixSigningStatusProps = {
 	list: MatrixDeviceList;

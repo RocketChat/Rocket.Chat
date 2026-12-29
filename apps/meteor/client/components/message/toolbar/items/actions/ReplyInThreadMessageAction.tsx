@@ -6,10 +6,10 @@ import {
 	isRoomFederated,
 	isRoomNativeFederated,
 } from '@rocket.chat/core-typings';
+import { isMatrixThreadUnavailable } from '@rocket.chat/e2ee-matrix/MatrixThread';
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { isMatrixThreadUnavailable } from '../../../../../lib/e2ee/matrix/MatrixThread';
 import MessageToolbarItem from '../../MessageToolbarItem';
 
 export type ReplyInThreadMessageActionProps = {

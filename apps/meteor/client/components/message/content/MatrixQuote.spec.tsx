@@ -1,9 +1,9 @@
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { getMatrixQuote, invalidateMatrixQuote, subscribeMatrixQuote } from '@rocket.chat/e2ee-matrix/MatrixQuoteCache';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
-import { getMatrixQuote, invalidateMatrixQuote, subscribeMatrixQuote } from '../../../lib/e2ee/matrix/MatrixQuoteCache';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
 import { Messages } from '../../../stores/Messages';
 import RoomMessageContent from '../variants/room/RoomMessageContent';
@@ -12,7 +12,7 @@ import ThreadMessagePreview from '../variants/ThreadMessagePreview';
 
 jest.mock('../../../views/room/MessageList/hooks/useParentMessage', () => ({ useParentMessage: () => ({}) }));
 jest.mock(
-	'../../../lib/e2ee/matrix/MatrixQuoteCache',
+	'@rocket.chat/e2ee-matrix/MatrixQuoteCache',
 	() => ({
 		getMatrixQuote: jest.fn(),
 		subscribeMatrixQuote: jest.fn(),

@@ -1,8 +1,3 @@
-import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-
-import { createFakeRoom, createFakeUser } from '../../../tests/mocks/data';
 import {
 	listMatrixDevices,
 	readMatrixDeviceStatus,
@@ -10,14 +5,21 @@ import {
 	resetMatrixIdentity,
 	setupMatrixRecovery,
 	verifyMatrixIdentity,
-} from '../../lib/e2ee/matrix/MatrixClient';
-import { hasMatrixUse } from '../../lib/e2ee/matrix/MatrixUse';
-import { wakeMatrix } from '../../lib/e2ee/matrix/MatrixWake';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { hasMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
+
+import '../../lib/e2ee/matrixHost';
+import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { createFakeRoom, createFakeUser } from '../../../tests/mocks/data';
 import { removeStoredItem, setStoredItem, STORAGE_KEYS } from '../../lib/sdk/storage';
 import { useMatrixSessionUserId } from '../e2e/useMatrixRecoveryStatus';
 import MatrixRecoveryPrompt from './MatrixRecoveryPrompt';
 
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	listMatrixDevices: jest.fn(),
 	readMatrixDeviceStatus: jest.fn(),
 	recoverMatrixDevice: jest.fn(),

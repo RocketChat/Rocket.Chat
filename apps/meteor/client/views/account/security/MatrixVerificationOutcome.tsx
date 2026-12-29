@@ -1,8 +1,7 @@
+import type { VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Callout, Text } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import type { VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
 
 type MatrixVerificationOutcomeProps = {
 	state?: VerificationState;

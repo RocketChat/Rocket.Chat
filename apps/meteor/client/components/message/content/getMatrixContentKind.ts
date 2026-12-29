@@ -1,7 +1,7 @@
 import { isE2EEMessage } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 
 import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
 
 export const getMatrixContentKind = (message: MatrixMessage): 'pending' | 'media' | 'text' | undefined => {
 	if (!isE2EEMessage(message) || !isMatrixEncryptedMessage(message)) return undefined;

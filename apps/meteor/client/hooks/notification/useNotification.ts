@@ -1,11 +1,11 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
+import { isPrivateMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Random } from '@rocket.chat/random';
 import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
 
 import { stripTags } from '../../../lib/utils/stringUtils';
-import { isPrivateMatrixRoom } from '../../lib/e2ee/matrix/MatrixClient';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { isSeenLater, openNotifications } from '../../lib/openNotifications';

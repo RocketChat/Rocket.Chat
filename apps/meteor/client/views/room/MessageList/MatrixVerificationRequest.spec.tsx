@@ -1,3 +1,5 @@
+import { resolveMatrixRoom, verifyMatrixIdentity, type VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { ModalContext } from '@rocket.chat/ui-contexts';
 import { focusManager } from '@tanstack/react-query';
@@ -5,12 +7,10 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
-import { resolveMatrixRoom, verifyMatrixIdentity, type VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
-import { wakeMatrix } from '../../../lib/e2ee/matrix/MatrixWake';
 import MatrixVerificationEvent from '../../account/security/MatrixVerificationEvent';
 import MatrixVerificationRequest from './MatrixVerificationRequest';
 
-jest.mock('../../../lib/e2ee/matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn(), verifyMatrixIdentity: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn(), verifyMatrixIdentity: jest.fn() }));
 
 const userId = '@john:local';
 const peer = '@alice:remote';

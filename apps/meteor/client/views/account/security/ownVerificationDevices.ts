@@ -1,4 +1,4 @@
-import type { MatrixDeviceList, VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
+import type { MatrixDeviceList, VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
 
 export const deviceName = (id: string, displayName?: string) => {
 	const name = displayName?.trim();

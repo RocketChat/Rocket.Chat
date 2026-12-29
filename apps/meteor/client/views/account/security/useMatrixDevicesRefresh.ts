@@ -1,7 +1,6 @@
+import { onMatrixWake } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useEffect, useRef } from 'react';
-
-import { onMatrixWake } from '../../../lib/e2ee/matrix/MatrixWake';
 
 type Mode = 'paused' | 'immediate' | 'idle' | 'active' | 'failed';
 

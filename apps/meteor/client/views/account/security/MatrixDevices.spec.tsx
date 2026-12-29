@@ -1,15 +1,9 @@
-import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { onlineManager } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-
 import {
 	approveMatrixDevice,
 	backupMatrixKeys,
 	cancelMatrixRotation,
 	commitMatrixRotation,
 	listMatrixDevices,
-	MatrixDeviceRevokedError,
 	matrixGossip,
 	recoverMatrixDevice,
 	renameMatrixDevice,
@@ -19,9 +13,16 @@ import {
 	rotateMatrixRecovery,
 	setupMatrixRecovery,
 	verifyMatrixIdentity,
-} from '../../../lib/e2ee/matrix/MatrixClient';
-import { setMatrixKeyPending } from '../../../lib/e2ee/matrix/MatrixUse';
-import { wakeMatrix } from '../../../lib/e2ee/matrix/MatrixWake';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
+import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { onlineManager } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import '../../../lib/e2ee/matrixHost';
 import { matrixKeyDevice } from '../../e2e/matrixKeyConfirmation';
 import AccountSecurityRoute from './AccountSecurityRoute';
 
@@ -29,7 +30,7 @@ jest.mock('./EndToEnd', () => () => {
 	throw new Error('Native encryption is disabled');
 });
 
-jest.mock('../../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	listMatrixDevices: jest.fn(),
 	approveMatrixDevice: jest.fn(),
 	revokeMatrixDevice: jest.fn(),

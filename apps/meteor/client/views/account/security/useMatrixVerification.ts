@@ -1,10 +1,10 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { verifyMatrixIdentity, type VerificationAction, type VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useCurrentModal } from '@rocket.chat/ui-contexts';
 import { focusManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { verifyMatrixIdentity, type VerificationAction, type VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
 import { readMatrixQr } from './matrixVerificationQr';
 import { useMatrixDevicesRefresh } from './useMatrixDevicesRefresh';
 

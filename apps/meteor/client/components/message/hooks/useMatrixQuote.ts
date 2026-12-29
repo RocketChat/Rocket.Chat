@@ -1,9 +1,9 @@
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { getMatrixQuote, invalidateMatrixQuote, subscribeMatrixQuote } from '@rocket.chat/e2ee-matrix/MatrixQuoteCache';
 import { type QueryCache, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { useMatrixNotice, visibleMatrixRevision } from '../../../lib/chats/matrixSendWait';
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
-import { getMatrixQuote, invalidateMatrixQuote, subscribeMatrixQuote } from '../../../lib/e2ee/matrix/MatrixQuoteCache';
 import type { ThreadMessagesInfiniteData } from '../../../lib/utils/threadMessageUtils';
 import { Messages } from '../../../stores/Messages';
 import { useChat } from '../../../views/room/contexts/ChatContext';

@@ -1,9 +1,4 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-import { Random } from '@rocket.chat/random';
-
-import { t } from '../../../../lib/i18n';
-import { MEGOLM_ALGORITHM, isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
-import { Messages, Rooms } from '../../../stores';
 import {
 	captureMatrixLogin,
 	isPrivateMatrixRoom,
@@ -13,10 +8,15 @@ import {
 	sendMatrixEdit,
 	sendMatrixText,
 	type MatrixRoomContext,
-} from '../../e2ee/matrix/MatrixClient';
-import { MatrixDirectoryUnavailableError, MatrixRoomKeyDeniedError, matrixSendLabel } from '../../e2ee/matrix/MatrixFailures';
-import { MatrixOutboxStorageError } from '../../e2ee/matrix/MatrixOutboxTransport';
-import { matrixThreadTarget } from '../../e2ee/matrix/MatrixThread';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDirectoryUnavailableError, MatrixRoomKeyDeniedError, matrixSendLabel } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { MatrixOutboxStorageError } from '@rocket.chat/e2ee-matrix/MatrixOutboxTransport';
+import { matrixThreadTarget } from '@rocket.chat/e2ee-matrix/MatrixThread';
+import { Random } from '@rocket.chat/random';
+
+import { t } from '../../../../lib/i18n';
+import { MEGOLM_ALGORITHM, isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
+import { Messages, Rooms } from '../../../stores';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { dispatchToastMessage } from '../../toast';
 import { getUserId } from '../../user';

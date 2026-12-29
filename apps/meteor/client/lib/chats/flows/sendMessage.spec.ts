@@ -1,15 +1,17 @@
 import { createHash } from 'node:crypto';
 
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import { startMatrix } from '@rocket.chat/e2ee-matrix/MatrixClient';
+
+import '../../e2ee/matrixHost';
+import { MatrixDevice, MatrixIdentityChangedError } from '@rocket.chat/e2ee-matrix/MatrixDevice';
+import * as MatrixMedia from '@rocket.chat/e2ee-matrix/MatrixMedia';
+import { deleteOutbox, hasOutbox, readOutbox, saveOutbox } from '@rocket.chat/e2ee-matrix/MatrixOutboxJournal';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { createFakeMessage, createFakeRoom } from '../../../../tests/mocks/data';
 import { Messages, Rooms } from '../../../stores';
 import { CurrentEditingMessage } from '../../CurrentEditingMessage';
-import { startMatrix } from '../../e2ee/matrix/MatrixClient';
-import { MatrixDevice, MatrixIdentityChangedError } from '../../e2ee/matrix/MatrixDevice';
-import * as MatrixMedia from '../../e2ee/matrix/MatrixMedia';
-import { deleteOutbox, hasOutbox, readOutbox, saveOutbox } from '../../e2ee/matrix/MatrixOutboxJournal';
 import { limitQuoteChain } from '../../limitQuoteChain';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { queryClient } from '../../queryClient';
@@ -32,17 +34,17 @@ import { sendMessage } from './sendMessage';
 jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
 jest.mock('../../../views/room/MessageList/providers/messageHighlightSubscription', () => ({ clearHighlightMessage: jest.fn() }));
 jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn(), get: jest.fn() } } }));
-jest.mock('../../e2ee/matrix/MatrixMedia', () => {
-	const media = jest.requireActual<typeof MatrixMedia>('../../e2ee/matrix/MatrixMedia');
+jest.mock('@rocket.chat/e2ee-matrix/MatrixMedia', () => {
+	const media = jest.requireActual<typeof MatrixMedia>('@rocket.chat/e2ee-matrix/MatrixMedia');
 	return { ...media, prepareMatrixMedia: jest.fn(media.prepareMatrixMedia) };
 });
-jest.mock('../../e2ee/matrix/MatrixOutboxJournal', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixOutboxJournal', () => ({
 	saveOutbox: jest.fn(async () => undefined),
 	hasOutbox: jest.fn(async () => true),
 	readOutbox: jest.fn(async () => []),
 	deleteOutbox: jest.fn(async () => undefined),
 }));
-jest.mock('../../e2ee/matrix/MatrixOwner', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixOwner', () => ({
 	MatrixOwner: class {
 		private device?: Promise<MatrixDevice>;
 

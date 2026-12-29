@@ -1,4 +1,6 @@
 import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
+import { startMatrix } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { reconnectMatrix, wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import {
 	useConnectionStatus,
 	useUserId,
@@ -13,8 +15,7 @@ import { useEffect, useRef } from 'react';
 import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
 import { useStoredItem } from '../../../../hooks/useStoredItem';
 import { e2e, e2eeEngines, startE2EE } from '../../../../lib/e2ee';
-import { startMatrix } from '../../../../lib/e2ee/matrix/MatrixClient';
-import { reconnectMatrix, wakeMatrix } from '../../../../lib/e2ee/matrix/MatrixWake';
+import '../../../../lib/e2ee/matrixHost';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
 import { STORAGE_KEYS } from '../../../../lib/sdk/storage';

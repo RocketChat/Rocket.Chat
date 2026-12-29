@@ -1,11 +1,11 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { markMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { States, StatesAction, StatesActions, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useStoredItem } from '../../hooks/useStoredItem';
-import { markMatrixUse } from '../../lib/e2ee/matrix/MatrixUse';
 import { STORAGE_KEYS } from '../../lib/sdk/storage';
 import { recoveryHint } from '../e2e/recoveryLabels';
 import { useMatrixRoomAccess } from '../e2e/useMatrixRecoveryStatus';

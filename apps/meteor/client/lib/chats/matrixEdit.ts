@@ -1,8 +1,8 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { matrixReplyTarget, matrixThreadTarget, validMatrixEventId } from '@rocket.chat/e2ee-matrix/MatrixThread';
 
 import { MEGOLM_ALGORITHM, isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
-import type { MatrixMessage } from '../e2ee/matrix/MatrixFailures';
-import { matrixReplyTarget, matrixThreadTarget, validMatrixEventId } from '../e2ee/matrix/MatrixThread';
 
 export const requiresMatrixEdit = (room: IRoom | undefined, message: MatrixMessage) =>
 	!!room?.federation?.encryption || isMatrixEncryptedMessage(message) || (room?.federated === true && message.t === 'e2e');

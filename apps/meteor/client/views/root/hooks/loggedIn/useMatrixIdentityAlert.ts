@@ -1,8 +1,7 @@
+import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { onMatrixIdentityAlert } from '../../../../lib/e2ee/matrix/MatrixIdentity';
 
 const messages = {
 	revoked: 'Federation_Matrix_Device_revoked',

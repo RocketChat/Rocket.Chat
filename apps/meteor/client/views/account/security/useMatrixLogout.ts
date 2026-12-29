@@ -1,9 +1,3 @@
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-
-import { useStoredItem } from '../../../hooks/useStoredItem';
 import {
 	backupMatrixKeys,
 	checkMatrixRecovery,
@@ -11,9 +5,15 @@ import {
 	readMatrixLogoutStatus,
 	setupMatrixRecovery,
 	type MatrixDeviceList,
-} from '../../../lib/e2ee/matrix/MatrixClient';
-import type { MatrixRecoveryProof } from '../../../lib/e2ee/matrix/MatrixRecovery';
-import { setMatrixKeyPending } from '../../../lib/e2ee/matrix/MatrixUse';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import type { MatrixRecoveryProof } from '@rocket.chat/e2ee-matrix/MatrixRecovery';
+import { setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useStoredItem } from '../../../hooks/useStoredItem';
 import { getStoredItem, STORAGE_KEYS } from '../../../lib/sdk/storage';
 import { matrixDeviceFailure, type MatrixDeviceFailure } from '../../e2e/matrixDeviceFailure';
 import { confirmMatrixKey, hasUnconfirmedKey, matrixKeyDevice } from '../../e2e/matrixKeyConfirmation';

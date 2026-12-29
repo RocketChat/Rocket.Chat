@@ -1,5 +1,6 @@
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
-import { matrixReplyTarget } from '../../../lib/e2ee/matrix/MatrixThread';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { matrixReplyTarget } from '@rocket.chat/e2ee-matrix/MatrixThread';
+
 import MatrixQuotePreview, { isReadable } from './MatrixQuotePreview';
 
 const MatrixQuote = ({ message, compact }: { message: MatrixMessage; compact?: boolean }) => {

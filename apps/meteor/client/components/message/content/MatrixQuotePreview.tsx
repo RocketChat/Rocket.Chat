@@ -1,11 +1,11 @@
 import type { IEncryptedContentFederation } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { MessageBody } from '@rocket.chat/fuselage';
 import { truncateString } from '@rocket.chat/tools';
 import { useUserSubscription } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
 import { useMatrixQuote } from '../hooks/useMatrixQuote';
 import AttachmentAuthor from './attachments/structure/AttachmentAuthor';
 import AttachmentAuthorName from './attachments/structure/AttachmentAuthorName';

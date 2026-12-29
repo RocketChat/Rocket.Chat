@@ -1,11 +1,11 @@
+import { hasMatrixKeyPending, hasMatrixUse, watchMatrixRecovery, watchMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { onMatrixWake } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { onlineManager, skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 
-import { hasMatrixKeyPending, hasMatrixUse, watchMatrixRecovery, watchMatrixUse } from '../../lib/e2ee/matrix/MatrixUse';
-import { onMatrixWake } from '../../lib/e2ee/matrix/MatrixWake';
 import type { RecoveryStatus } from './recoveryTasks';
 
 type Status = NonNullable<RecoveryStatus>;
@@ -15,7 +15,7 @@ export const useMatrixSessionUserId = create<string | undefined>(() => undefined
 
 const readStatus = async (device: string): Promise<Status | null> => {
 	// The web-only Matrix crypto runtime must stay out of unused logins and native rooms.
-	const { readMatrixDeviceStatus } = await import('../../lib/e2ee/matrix/MatrixClient');
+	const { readMatrixDeviceStatus } = await import('@rocket.chat/e2ee-matrix/MatrixClient');
 	try {
 		const list = await readMatrixDeviceStatus();
 		return JSON.stringify([list.userId, list.currentDeviceId]) === device ? list : null;

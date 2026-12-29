@@ -1,12 +1,12 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { matrixFailure } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { Button, Callout, Text } from '@rocket.chat/fuselage';
 import { useRouter, useUserId } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { resolveMatrixRoom } from '../../../../../lib/e2ee/matrix/MatrixClient';
-import { matrixFailure } from '../../../../../lib/e2ee/matrix/MatrixFailures';
 import MatrixVerificationEvent from '../../../../account/security/MatrixVerificationEvent';
 import EncryptionModal from '../../../../e2e/EncryptionModal';
 import { MatrixMemberUnavailable, useVerificationDm } from './useVerificationDm';

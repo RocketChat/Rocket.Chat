@@ -1,11 +1,11 @@
+import { verifyMatrixIdentity, type MatrixDeviceList, type VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { verifyMatrixIdentity, type MatrixDeviceList, type VerificationState } from '../../lib/e2ee/matrix/MatrixClient';
 import MatrixRoomAccess from './MatrixRoomAccess';
 
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({ verifyMatrixIdentity: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ verifyMatrixIdentity: jest.fn() }));
 
 const verify = jest.mocked(verifyMatrixIdentity);
 const target = { deviceId: 'desk-1234', fingerprint: 'one', displayName: 'Chrome on macOS', status: 'active' as const };

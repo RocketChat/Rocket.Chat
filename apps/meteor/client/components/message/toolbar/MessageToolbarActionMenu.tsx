@@ -1,11 +1,11 @@
 import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
+import { isMatrixThreadUnavailable } from '@rocket.chat/e2ee-matrix/MatrixThread';
 import { isTruthy } from '@rocket.chat/tools';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useLayoutHiddenActions, useSetting } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isMatrixThreadUnavailable } from '../../../lib/e2ee/matrix/MatrixThread';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useCopyAction } from './useCopyAction';
 import { useDeleteMessageAction } from './useDeleteMessageAction';

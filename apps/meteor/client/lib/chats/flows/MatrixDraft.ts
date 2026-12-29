@@ -1,17 +1,22 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-
-import { t } from '../../../../lib/i18n';
-import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
-import { Messages, Rooms } from '../../../stores';
 import {
 	captureMatrixLogin,
 	isPrivateMatrixRoom,
 	resolveMatrixRoom,
 	type MatrixRoomContext,
 	type MatrixSendAttempt,
-} from '../../e2ee/matrix/MatrixClient';
-import { MatrixDirectoryUnavailableError, MatrixSealedAudienceChangedError, type MatrixMessage } from '../../e2ee/matrix/MatrixFailures';
-import { matrixThreadRoot, matrixThreadTarget, validMatrixEventId } from '../../e2ee/matrix/MatrixThread';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import {
+	MatrixDirectoryUnavailableError,
+	MatrixSealedAudienceChangedError,
+	type MatrixMessage,
+} from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import type { MatrixDelivery } from '@rocket.chat/e2ee-matrix/MatrixOutbox';
+import { matrixThreadRoot, matrixThreadTarget, validMatrixEventId } from '@rocket.chat/e2ee-matrix/MatrixThread';
+
+import { t } from '../../../../lib/i18n';
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
+import { Messages, Rooms } from '../../../stores';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { queryClient } from '../../queryClient';
 import { roomsQueryKeys } from '../../queryKeys';
@@ -20,7 +25,6 @@ import { dispatchToastMessage } from '../../toast';
 import { getUserId } from '../../user';
 import type { ThreadMessagesInfiniteData } from '../../utils/threadMessageUtils';
 import type { ChatAPI } from '../ChatAPI';
-import type { MatrixDelivery } from '../matrixOutbox';
 import { setMatrixSendWait } from '../matrixSendWait';
 
 export class MatrixSendStopped extends Error {

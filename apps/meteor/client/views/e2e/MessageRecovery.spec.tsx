@@ -1,9 +1,9 @@
 import type { E2EEState } from '@rocket.chat/ddp-client/e2ee';
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
 import { STORAGE_KEYS, setStoredItem, removeStoredItem } from '../../lib/sdk/storage';
 import BannerRegion from '../banners/BannerRegion';
 import type { RecoveryStatus } from './recoveryTasks';

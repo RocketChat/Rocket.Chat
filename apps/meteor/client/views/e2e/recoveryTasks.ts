@@ -1,6 +1,6 @@
 import type { E2EEState } from '@rocket.chat/ddp-client/e2ee';
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 
-import type { MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
 import type { MatrixDeviceFailure } from './matrixDeviceFailure';
 
 export type MatrixRecoveryAction = 'setup' | 'restore' | 'request' | 'backup' | 'verify' | 'rotate' | 'review';

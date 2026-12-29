@@ -24,7 +24,7 @@ export const useRoomEncryption = (room?: IRoom): RoomEncryption => {
 			matrixRoom && mrid && !marker && !room.encrypted
 				? async () => {
 						// Keep the web-only Matrix SDK out of the shared room toolbar until a room needs it.
-						const { resolveMatrixRoom } = await import('../../../../lib/e2ee/matrix/MatrixClient');
+						const { resolveMatrixRoom } = await import('@rocket.chat/e2ee-matrix/MatrixClient');
 						return Boolean(await resolveMatrixRoom(room));
 					}
 				: skipToken,

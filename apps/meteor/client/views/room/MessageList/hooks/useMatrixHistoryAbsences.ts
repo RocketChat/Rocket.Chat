@@ -1,8 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { readMatrixHistoryAbsences } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useEffect, useMemo, useState } from 'react';
 
 import { MAX_MATRIX_HISTORY_IDS } from '../../../../../lib/matrixHistory';
-import { readMatrixHistoryAbsences } from '../../../../lib/e2ee/matrix/MatrixClient';
 import { missingKey } from '../lib/groupMatrixHistory';
 
 type HistoryScope = { rid: string; roomId?: string; uid?: string; ignored?: string[] };

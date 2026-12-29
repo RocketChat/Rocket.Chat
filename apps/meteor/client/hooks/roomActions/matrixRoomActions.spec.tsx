@@ -1,17 +1,17 @@
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import FakeRoomProvider from '../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeMessage, createFakeRoom } from '../../../tests/mocks/data';
 import { downloadJsonAs } from '../../lib/download';
-import { resolveMatrixRoom } from '../../lib/e2ee/matrix/MatrixClient';
 import { Messages } from '../../stores';
 import { useDownloadExportMutation } from '../../views/room/contextualBar/ExportMessages/useDownloadExportMutation';
 import { useExportMessagesRoomAction } from './useExportMessagesRoomAction';
 import { useRocketSearchRoomAction } from './useRocketSearchRoomAction';
 
 jest.mock('../../lib/download', () => ({ downloadJsonAs: jest.fn() }));
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn() }));
 
 const federation = { mrid: '!room:rc.test', origin: 'rc.test', version: 1, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } };
 

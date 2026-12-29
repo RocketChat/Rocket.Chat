@@ -1,3 +1,5 @@
+import { resolveMatrixRoom, type MatrixRoomContext } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { notifyPeerChange } from '@rocket.chat/e2ee-matrix/MatrixPeerChanges';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,13 +7,11 @@ import userEvent from '@testing-library/user-event';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { setMatrixNotice } from '../../../../lib/chats/matrixSendWait';
-import { resolveMatrixRoom, type MatrixRoomContext } from '../../../../lib/e2ee/matrix/MatrixClient';
-import { notifyPeerChange } from '../../../../lib/e2ee/matrix/MatrixPeerChanges';
 import { STORAGE_KEYS } from '../../../../lib/sdk/storage';
 import useVerifyMatrixPeer from '../../hooks/useUserInfoActions/actions/useVerifyMatrixPeer';
 import MatrixComposerNotice from './MatrixComposerNotice';
 
-jest.mock('../../../../lib/e2ee/matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn() }));
 jest.mock('../../hooks/useUserInfoActions/actions/useVerifyMatrixPeer', () => jest.fn());
 
 const device = JSON.stringify(['@self:here', 'current']);

@@ -1,9 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { isPrivateMatrixRoom, matrixMediaLimit, resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { inspectMatrixUpload, MatrixMediaError } from '@rocket.chat/e2ee-matrix/MatrixMedia';
 
 import { t } from '../../../../lib/i18n';
 import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
-import { isPrivateMatrixRoom, matrixMediaLimit, resolveMatrixRoom } from '../../e2ee/matrix/MatrixClient';
-import { inspectMatrixUpload, MatrixMediaError } from '../../e2ee/matrix/MatrixMedia';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 

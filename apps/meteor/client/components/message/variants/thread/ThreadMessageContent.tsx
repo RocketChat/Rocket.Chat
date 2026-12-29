@@ -1,9 +1,9 @@
 import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
-import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';

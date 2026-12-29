@@ -1,9 +1,9 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, Text } from '@rocket.chat/fuselage';
 import { useRouter, type LocationPathname } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
 import MatrixBackupStatus from '../account/security/MatrixBackupStatus';
 import MatrixDeviceNotices from '../account/security/MatrixDeviceNotices';
 import MatrixRecoveryDialog from '../account/security/MatrixRecoveryDialog';

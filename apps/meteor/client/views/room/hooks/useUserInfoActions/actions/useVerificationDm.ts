@@ -1,8 +1,8 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { resolveMatrixRoom } from '../../../../../lib/e2ee/matrix/MatrixClient';
 import { mapRoomFromApi } from '../../../../../lib/utils/mapRoomFromApi';
 import { isMatrixPeerDm, useMatrixPeerAccess } from './useMatrixPeerAccess';
 

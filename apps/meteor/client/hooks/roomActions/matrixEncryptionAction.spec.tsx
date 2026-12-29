@@ -12,7 +12,7 @@ import { createFakeLicenseInfo } from '../../../tests/mocks/data';
 import { useRoomEncryption } from '../../views/room/Header/icons/useRoomEncryption';
 import { useE2EERoomAction, useEncryptionDetailsRoomAction } from './useE2EERoomAction';
 
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	readMatrixDeviceStatus: async () => ({ userId: '@me:rc1', currentDeviceId: 'HOME', devices: [{ deviceId: 'HOME', status: 'pending' }] }),
 	MatrixDeviceRevokedError: class extends Error {},
 }));

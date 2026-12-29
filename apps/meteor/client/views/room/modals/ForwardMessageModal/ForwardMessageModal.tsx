@@ -1,5 +1,6 @@
 import { getUserDisplayName } from '@rocket.chat/core-typings';
 import type { IMessage, MessageMention, MessageQuoteAttachment } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import {
 	Modal,
 	Field,
@@ -27,7 +28,6 @@ import { useTranslation } from 'react-i18next';
 import { QuoteAttachment } from '../../../../components/message/content/attachments/QuoteAttachment';
 import UserAndRoomAutoCompleteMultiple from '../../../../components/UserAndRoomAutoCompleteMultiple';
 import UserAvatarChip from '../../../../components/UserAutoCompleteMultiple/UserAvatarChip';
-import { resolveMatrixRoom } from '../../../../lib/e2ee/matrix/MatrixClient';
 import { prependReplies } from '../../../../lib/utils/prependReplies';
 import { Rooms } from '../../../../stores';
 

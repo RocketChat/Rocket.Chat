@@ -1,11 +1,11 @@
+import { readMatrixDeviceStatus, startMatrix, type MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixStream } from '@rocket.chat/e2ee-matrix/MatrixStream';
+import { markMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { onMatrixWake } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, type PropsWithChildren } from 'react';
 
-import { readMatrixDeviceStatus, startMatrix, type MatrixDeviceList } from '../../../../lib/e2ee/matrix/MatrixClient';
-import { MatrixStream } from '../../../../lib/e2ee/matrix/MatrixStream';
-import { markMatrixUse } from '../../../../lib/e2ee/matrix/MatrixUse';
-import { onMatrixWake } from '../../../../lib/e2ee/matrix/MatrixWake';
 import { recoveryTasks } from '../../../e2e/recoveryTasks';
 import { useMatrixRecoveryStatus } from '../../../e2e/useMatrixRecoveryStatus';
 import { useE2EEncryption } from './useE2EEncryption';
@@ -20,6 +20,7 @@ let connected: boolean;
 let enabled: boolean;
 let encrypted = true;
 
+jest.mock('../../../../lib/e2ee/matrixHost', () => ({}));
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserId: () => userId,
 	useUser: () => undefined,
@@ -34,7 +35,7 @@ jest.mock('../../../../hooks/useIsFederationEnabled', () => ({ useIsFederationEn
 jest.mock('../../../../hooks/useStoredItem', () => ({ useStoredItem: () => 'login' }));
 jest.mock('../../../../lib/sdk/storage', () => ({ STORAGE_KEYS: { LOGIN_TOKEN: 'login' } }));
 jest.mock('../../../../lib/e2ee', () => ({ e2e: { closeClient: jest.fn() } }));
-jest.mock('../../../../lib/e2ee/matrix/MatrixClient', () => ({ startMatrix: jest.fn(() => jest.fn()), readMatrixDeviceStatus: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ startMatrix: jest.fn(() => jest.fn()), readMatrixDeviceStatus: jest.fn() }));
 jest.mock('../../../../lib/onClientBeforeSendMessage', () => ({}));
 jest.mock('../../../../lib/onClientMessageReceived', () => ({}));
 jest.mock('../../../../stores', () => ({}));

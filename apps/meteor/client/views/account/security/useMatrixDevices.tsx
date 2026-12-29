@@ -1,7 +1,3 @@
-import { onlineManager } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
-
-import { useStoredItem } from '../../../hooks/useStoredItem';
 import {
 	approveMatrixDevice,
 	backupMatrixKeys,
@@ -17,9 +13,13 @@ import {
 	rotateMatrixRecovery,
 	setupMatrixRecovery,
 	type MatrixDeviceList,
-} from '../../../lib/e2ee/matrix/MatrixClient';
-import { onMatrixIdentityAlert } from '../../../lib/e2ee/matrix/MatrixIdentity';
-import { setMatrixKeyPending } from '../../../lib/e2ee/matrix/MatrixUse';
+} from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
+import { setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { onlineManager } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+
+import { useStoredItem } from '../../../hooks/useStoredItem';
 import { STORAGE_KEYS } from '../../../lib/sdk/storage';
 import { matrixDeviceFailure, type MatrixDeviceFailure } from '../../e2e/matrixDeviceFailure';
 import { confirmMatrixKey, matrixKeyDevice } from '../../e2e/matrixKeyConfirmation';

@@ -1,3 +1,4 @@
+import { resetMatrixIdentity, type MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import {
 	Button,
 	Callout,
@@ -14,7 +15,6 @@ import {
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { resetMatrixIdentity, type MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
 import MatrixRecoveryDialog from '../account/security/MatrixRecoveryDialog';
 import MatrixRoomVerification from '../account/security/MatrixRoomVerification';
 import MatrixRecoveryStep from '../e2e/MatrixRecoveryStep';

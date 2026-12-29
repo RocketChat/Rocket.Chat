@@ -1,10 +1,10 @@
 import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { onMatrixWake } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { useCurrentModal, useUserId } from '@rocket.chat/ui-contexts';
 import { focusManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { resolveMatrixRoom } from '../../../lib/e2ee/matrix/MatrixClient';
-import { onMatrixWake } from '../../../lib/e2ee/matrix/MatrixWake';
 import MatrixVerificationEvent from '../../account/security/MatrixVerificationEvent';
 import { useRoomEncryption } from '../Header/icons/useRoomEncryption';
 

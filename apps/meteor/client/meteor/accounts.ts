@@ -1,7 +1,8 @@
+import { isMatrixLoginParked, parkMatrixLogin, resumeMatrixCleanup, retireMatrixLogin } from '@rocket.chat/e2ee-matrix/MatrixLogin';
 // The login lifecycle on top of DDPSDK, with no accounts-base underneath.
 import { create } from 'zustand';
 
-import { isMatrixLoginParked, parkMatrixLogin, resumeMatrixCleanup, retireMatrixLogin } from '../lib/e2ee/matrix/MatrixLogin';
+import '../lib/e2ee/matrixStorage';
 import { REFUSED_LOGIN_STATUS, isLoginTokenRefused } from '../lib/isLoginTokenRefused';
 import { APIClient } from '../lib/RestApiClient';
 import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk';

@@ -1,8 +1,8 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, Callout, Text } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MatrixDeviceList } from '../../../lib/e2ee/matrix/MatrixClient';
 import MatrixDevicePicker from './MatrixDevicePicker';
 import MatrixDeviceRequest from './MatrixDeviceRequest';
 import MatrixRecoveryDialog from './MatrixRecoveryDialog';

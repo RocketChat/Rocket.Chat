@@ -1,14 +1,14 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { verifyMatrixIdentity, type VerificationState } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 
-import { verifyMatrixIdentity, type VerificationState } from '../../../lib/e2ee/matrix/MatrixClient';
-import { wakeMatrix } from '../../../lib/e2ee/matrix/MatrixWake';
 import MatrixVerificationEvent from './MatrixVerificationEvent';
 import MatrixVerificationPanel, { type MatrixVerificationPanelProps } from './MatrixVerificationPanel';
 
-jest.mock('../../../lib/e2ee/matrix/MatrixClient', () => ({ verifyMatrixIdentity: jest.fn() }));
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ verifyMatrixIdentity: jest.fn() }));
 
 const self = '@user:local';
 const peer = '@other:remote:8448';

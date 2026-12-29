@@ -1,12 +1,13 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { inspectMatrixRoom, readMatrixDeviceStatus } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import type { MatrixRoomDirectory } from '@rocket.chat/e2ee-matrix/MatrixDevice';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { watchPeerTrust } from '@rocket.chat/e2ee-matrix/MatrixPeerChanges';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { inspectMatrixRoom, MatrixDeviceRevokedError, readMatrixDeviceStatus } from '../../../../lib/e2ee/matrix/MatrixClient';
-import type { MatrixRoomDirectory } from '../../../../lib/e2ee/matrix/MatrixDevice';
-import { watchPeerTrust } from '../../../../lib/e2ee/matrix/MatrixPeerChanges';
 import { useMatrixDevicesRefresh } from '../../../account/security/useMatrixDevicesRefresh';
 
 export type MatrixRoomPerson = { peer: string; sessions: MatrixRoomDirectory['devices']; changed: boolean };

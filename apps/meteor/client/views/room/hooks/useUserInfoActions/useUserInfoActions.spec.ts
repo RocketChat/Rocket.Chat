@@ -1,4 +1,6 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
+import { inspectMatrixRoom, readMatrixDeviceStatus, resolveMatrixRoom, verifyMatrixIdentity } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -6,20 +8,13 @@ import { createElement } from 'react';
 
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription } from '../../../../../tests/mocks/data';
-import {
-	inspectMatrixRoom,
-	readMatrixDeviceStatus,
-	resolveMatrixRoom,
-	verifyMatrixIdentity,
-} from '../../../../lib/e2ee/matrix/MatrixClient';
-import { wakeMatrix } from '../../../../lib/e2ee/matrix/MatrixWake';
 import { mapRoomFromApi } from '../../../../lib/utils/mapRoomFromApi';
 import UserInfoWithData from '../../contextualBar/UserInfo/UserInfoWithData';
 import UserCardProvider from '../../providers/UserCardProvider';
 import UserCardWithData from '../../UserCard/UserCardWithData';
 import { useUserInfoActions } from './useUserInfoActions';
 
-jest.mock('../../../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	readMatrixDeviceStatus: jest.fn(),
 	inspectMatrixRoom: jest.fn(),
 	MatrixDeviceRevokedError: class extends Error {},

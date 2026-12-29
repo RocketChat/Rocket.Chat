@@ -10404,6 +10404,27 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rocket.chat/e2ee-matrix@workspace:^, @rocket.chat/e2ee-matrix@workspace:packages/e2ee-matrix":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/e2ee-matrix@workspace:packages/e2ee-matrix"
+  dependencies:
+    "@matrix-org/matrix-sdk-crypto-wasm": "npm:18.9.2"
+    "@noble/ed25519": "npm:~3.0.1"
+    "@rocket.chat/api-client": "workspace:^"
+    "@rocket.chat/base64": "workspace:^"
+    "@rocket.chat/core-typings": "workspace:~"
+    "@rocket.chat/emitter": "workspace:~"
+    "@rocket.chat/jest-presets": "workspace:~"
+    "@rocket.chat/rest-typings": "workspace:^"
+    "@rocket.chat/tsconfig": "workspace:*"
+    "@types/jest": "npm:~30.0.0"
+    "@types/ua-parser-js": "npm:^0.7.39"
+    jest: "npm:~30.5.2"
+    typescript: "npm:~7.0.2"
+    ua-parser-js: "npm:~1.0.42"
+  languageName: unknown
+  linkType: soft
+
 "@rocket.chat/emitter@npm:^0.33.0":
   version: 0.33.0
   resolution: "@rocket.chat/emitter@npm:0.33.0"
@@ -11256,14 +11277,12 @@ __metadata:
     "@hono/node-server": "npm:2.1.11"
     "@kaciras/deasync": "npm:^1.1.0"
     "@livekit/components-react": "npm:2.9.26"
-    "@matrix-org/matrix-sdk-crypto-wasm": "npm:18.9.2"
     "@mediapipe/tasks-vision": "npm:0.10.14"
     "@nivo/bar": "npm:0.88.0"
     "@nivo/core": "npm:0.88.0"
     "@nivo/heatmap": "npm:0.88.0"
     "@nivo/line": "npm:0.88.0"
     "@nivo/pie": "npm:0.88.0"
-    "@noble/ed25519": "npm:~3.0.1"
     "@node-oauth/oauth2-server": "npm:~5.3.1"
     "@opentelemetry/api": "npm:^1.9.1"
     "@opentelemetry/exporter-trace-otlp-grpc": "npm:^0.220.0"
@@ -11291,6 +11310,7 @@ __metadata:
     "@rocket.chat/ddp-client": "workspace:^"
     "@rocket.chat/ddp-server": "workspace:^"
     "@rocket.chat/desktop-api": "workspace:~"
+    "@rocket.chat/e2ee-matrix": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/exchange": "workspace:^"
     "@rocket.chat/favicon": "workspace:^"

@@ -1,7 +1,7 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import type { MatrixDeviceList } from '../../../lib/e2ee/matrix/MatrixClient';
 import MatrixLogoutStatus from './MatrixLogoutStatus';
 import { matrixLogoutStatus } from './useMatrixLogout';
 

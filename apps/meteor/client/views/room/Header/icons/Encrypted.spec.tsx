@@ -1,21 +1,16 @@
+import { inspectMatrixRoom, readMatrixDeviceStatus, resolveMatrixRoom, verifyMatrixIdentity } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { notifyPeerChange } from '@rocket.chat/e2ee-matrix/MatrixPeerChanges';
+import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { TooltipContext } from '@rocket.chat/ui-contexts';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom } from '../../../../../tests/mocks/data';
-import {
-	inspectMatrixRoom,
-	MatrixDeviceRevokedError,
-	readMatrixDeviceStatus,
-	resolveMatrixRoom,
-	verifyMatrixIdentity,
-} from '../../../../lib/e2ee/matrix/MatrixClient';
-import { notifyPeerChange } from '../../../../lib/e2ee/matrix/MatrixPeerChanges';
-import { wakeMatrix } from '../../../../lib/e2ee/matrix/MatrixWake';
 import Encrypted from './Encrypted';
 
-jest.mock('../../../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	resolveMatrixRoom: jest.fn(),
 	verifyMatrixIdentity: jest.fn(),
 	inspectMatrixRoom: jest.fn(),

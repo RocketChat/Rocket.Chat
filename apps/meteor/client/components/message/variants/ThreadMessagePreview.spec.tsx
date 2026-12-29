@@ -1,10 +1,10 @@
 import type { IMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
-import { updateMatrixThreadCache } from '../../../lib/e2ee/matrix/MatrixThreadCache';
+import { updateMatrixThreadCache } from '../../../lib/chats/matrixThreadCache';
 import { onClientMessageReceived } from '../../../lib/onClientMessageReceived';
 import { queryClient } from '../../../lib/queryClient';
 import { sdk } from '../../../lib/SDKClient';

@@ -1,10 +1,10 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, Callout, Field, Text } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
-import type { MatrixDeviceList } from '../../../../lib/e2ee/matrix/MatrixClient';
 import MatrixBackupStatus from '../../../account/security/MatrixBackupStatus';
 import MatrixResetNotice from '../../../account/security/MatrixResetNotice';
 import MatrixEncryptionDetailsPerson from './MatrixEncryptionDetailsPerson';

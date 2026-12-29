@@ -1,4 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { watchPeerChanges } from '@rocket.chat/e2ee-matrix/MatrixPeerChanges';
 import { MessageFooterCallout, MessageFooterCalloutAction, MessageFooterCalloutContent } from '@rocket.chat/ui-composer';
 import { useConnectionStatus, useUserId } from '@rocket.chat/ui-contexts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,8 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { useStoredItem } from '../../../../hooks/useStoredItem';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { getMatrixNotice, setMatrixNotice, useMatrixNotice } from '../../../../lib/chats/matrixSendWait';
-import { resolveMatrixRoom } from '../../../../lib/e2ee/matrix/MatrixClient';
-import { watchPeerChanges } from '../../../../lib/e2ee/matrix/MatrixPeerChanges';
 import { STORAGE_KEYS } from '../../../../lib/sdk/storage';
 import { useRoomEncryption } from '../../Header/icons/useRoomEncryption';
 import useVerifyMatrixPeer from '../../hooks/useUserInfoActions/actions/useVerifyMatrixPeer';

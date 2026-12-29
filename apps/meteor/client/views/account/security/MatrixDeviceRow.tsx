@@ -1,3 +1,4 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import {
 	Button,
 	ButtonGroup,
@@ -17,7 +18,6 @@ import { useClipboard } from '@rocket.chat/fuselage-hooks';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MatrixDeviceList } from '../../../lib/e2ee/matrix/MatrixClient';
 import DeviceSummary from './DeviceSummary';
 import MatrixDeviceName from './MatrixDeviceName';
 import MatrixRecoveryDialog from './MatrixRecoveryDialog';

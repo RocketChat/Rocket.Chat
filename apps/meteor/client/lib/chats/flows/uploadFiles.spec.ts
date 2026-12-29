@@ -1,3 +1,4 @@
+import '../../e2ee/matrixHost';
 import { createFakeRoom } from '../../../../tests/mocks/data';
 import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';

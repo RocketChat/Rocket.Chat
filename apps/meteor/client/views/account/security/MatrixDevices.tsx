@@ -1,10 +1,10 @@
+import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { FieldGroup, IconButton, Stack, Text } from '@rocket.chat/fuselage';
 import { useLocationHash } from '@rocket.chat/ui-contexts';
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MatrixDeviceList } from '../../../lib/e2ee/matrix/MatrixClient';
 import MatrixAccessNotices from './MatrixAccessNotices';
 import MatrixDeviceNotices from './MatrixDeviceNotices';
 import MatrixDeviceRow from './MatrixDeviceRow';

@@ -1,17 +1,18 @@
+import { MatrixBackupQueue } from '@rocket.chat/e2ee-matrix/MatrixBackupQueue';
+import { readMatrixDeviceStatus, type MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
+import { hasMatrixKeyPending, markMatrixUse, notifyMatrixRecoveryChanged, setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
+import { reconnectMatrix, wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { MatrixBackupQueue } from '../../lib/e2ee/matrix/MatrixBackupQueue';
-import { MatrixDeviceRevokedError, readMatrixDeviceStatus, type MatrixDeviceList } from '../../lib/e2ee/matrix/MatrixClient';
-import { MatrixLocalKeysError } from '../../lib/e2ee/matrix/MatrixLocalKeys';
-import { hasMatrixKeyPending, markMatrixUse, notifyMatrixRecoveryChanged, setMatrixKeyPending } from '../../lib/e2ee/matrix/MatrixUse';
-import { reconnectMatrix, wakeMatrix } from '../../lib/e2ee/matrix/MatrixWake';
 import { useMatrixRecoveryStatus, useMatrixSessionUserId } from './useMatrixRecoveryStatus';
 
 let mockUserId: string | null;
 jest.mock('@rocket.chat/ui-contexts', () => ({ ...jest.requireActual('@rocket.chat/ui-contexts'), useUserId: () => mockUserId }));
-jest.mock('../../lib/e2ee/matrix/MatrixClient', () => ({
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
 	readMatrixDeviceStatus: jest.fn(),
 	MatrixDeviceRevokedError: class extends Error {
 		constructor(readonly identityReset: boolean) {

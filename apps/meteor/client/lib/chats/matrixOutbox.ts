@@ -1,9 +1,10 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { MatrixSealedAudienceChangedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
+import type { MatrixDelivery, MatrixReviewedSend, MatrixSealed, MatrixSubmission } from '@rocket.chat/e2ee-matrix/MatrixOutbox';
 import { Emitter } from '@rocket.chat/emitter';
 import { useMemo, useSyncExternalStore } from 'react';
 
 import { MEGOLM_ALGORITHM } from '../../../lib/isMatrixEncryptedMessage';
-import { MatrixSealedAudienceChangedError } from '../e2ee/matrix/MatrixFailures';
 
 export type MatrixPending = {
 	id: string;
@@ -22,30 +23,6 @@ export type MatrixPending = {
 	dismiss: () => void;
 };
 
-type ReviewedSend = {
-	peers: readonly string[];
-	send: (delivery: MatrixDelivery) => Promise<'settled' | 'posted'>;
-};
-
-export type MatrixSealed = {
-	id: string;
-	ts: number;
-	sessionId: string;
-	review: (current: () => boolean) => Promise<ReviewedSend | undefined>;
-	ciphertext: string;
-	forget: () => Promise<void>;
-	retry: (current: () => boolean) => Promise<'settled' | 'posted'>;
-};
-
-export type MatrixDelivery = {
-	uid: string;
-	ts: number;
-	current: () => boolean;
-	wait: (cancel?: () => void) => void;
-	posting: (sealed: MatrixSealed) => void;
-};
-
-type Submission = Pick<MatrixPending, 'id' | 'rid' | 'uid' | 'tmid' | 'tshow' | 'text'>;
 type Entry = {
 	row: MatrixPending;
 	sealed?: MatrixSealed;
@@ -106,7 +83,7 @@ export function confirmMatrixEcho(message: IMessage) {
 
 // Start authorization on submission, but preserve Enter order within each room. A stream echo can beat the REST response.
 export function enqueueMatrixText(
-	input: Submission,
+	input: MatrixSubmission,
 	deliver: ((delivery: MatrixDelivery, turn: Promise<void>) => Promise<void>) | { sealed: MatrixSealed; ts: number },
 	failure: (error: unknown) => string,
 ) {
@@ -153,7 +130,7 @@ export function enqueueMatrixText(
 		const needsReview = cause instanceof MatrixSealedAudienceChangedError || !!entry.row.review;
 		update({ status: 'failed', cancel: undefined, error, review: needsReview ? review : undefined, reviewed: undefined });
 	};
-	const submit = (choice?: ReviewedSend) => {
+	const submit = (choice?: MatrixReviewedSend) => {
 		const turn = tails.get(rid) ?? Promise.resolve();
 		const run = async () => {
 			if (!entry.sealed && typeof deliver === 'function') return deliver(delivery, turn);
