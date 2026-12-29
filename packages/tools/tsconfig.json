@@ -6,7 +6,7 @@
 		"declaration": true,
 		"rootDir": "./src",
 		"outDir": "./dist",
-		"lib": ["es2022"]
+		"lib": ["es2022", "esnext.temporal"]
 	},
 	"include": ["./src/**/*"]
 }
