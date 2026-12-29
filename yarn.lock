@@ -6170,6 +6170,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/curves@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@noble/curves@npm:2.5.0"
+  dependencies:
+    "@noble/hashes": "npm:2.5.0"
+  checksum: 10/6a4cb03da9efcd04fd220aecf121a605ef014e2dd9e9dab7c2c32c895609037d689267345866b002877014d0d9399092fdecef1ce2433718cbe4830efda11399
+  languageName: node
+  linkType: hard
+
 "@noble/ed25519@npm:^3.0.0, @noble/ed25519@npm:~3.0.1":
   version: 3.0.1
   resolution: "@noble/ed25519@npm:3.0.1"
@@ -6177,10 +6186,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/hashes@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@noble/hashes@npm:2.5.0"
+  checksum: 10/dbb6ea9196e84f06a7d94477e330b45c2bfc7cd04077a615f2d2f682f4b5f87a7978386d58b973bd53bf29896c5ba66ca4c758b883226a3e23848406ef18d31b
+  languageName: node
+  linkType: hard
+
 "@noble/hashes@npm:^1.1.5, @noble/hashes@npm:^1.6.0":
   version: 1.8.0
   resolution: "@noble/hashes@npm:1.8.0"
   checksum: 10/474b7f56bc6fb2d5b3a42132561e221b0ea4f91e590f4655312ca13667840896b34195e2b53b7f097ec080a1fdd3b58d902c2a8d0fbdf51d2e238b53808a177e
+  languageName: node
+  linkType: hard
+
+"@noble/post-quantum@npm:0.8.0":
+  version: 0.8.0
+  resolution: "@noble/post-quantum@npm:0.8.0"
+  dependencies:
+    "@noble/curves": "npm:2.5.0"
+    "@noble/hashes": "npm:2.5.0"
+  checksum: 10/218a470e87e5c68e3889d3cbe38b84ac3cb6b7ee1cc5d66fce299eab77b5fd8366d6eeb3e737827bfd748ca3f33b118701636462e928853041b760f3f7c9cb02
   languageName: node
   linkType: hard
 
@@ -10332,6 +10358,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ddp-client@workspace:packages/ddp-client"
   dependencies:
+    "@noble/post-quantum": "npm:0.8.0"
     "@rocket.chat/api-client": "workspace:^"
     "@rocket.chat/apps-engine": "workspace:^"
     "@rocket.chat/core-typings": "workspace:~"

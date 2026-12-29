@@ -1,5 +1,6 @@
 export * as Aes from './crypto/aes';
 export * as Rsa from './crypto/rsa';
+export * as Xwing from './crypto/xwing';
 export { Binary } from './binary';
 export { createE2EE } from './createE2EE';
 export type { E2EEOptions } from './createE2EE';

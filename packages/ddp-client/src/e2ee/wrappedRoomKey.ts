@@ -1,10 +1,13 @@
+import { Base64 } from './base64';
 import { Binary } from './binary';
 import type { ICodec } from './codec';
 import * as Rsa from './crypto/rsa';
+import * as Xwing from './crypto/xwing';
 import { PrefixedBase64 } from './prefixed';
 
 export type PrivateKeys = {
 	rsa?: Rsa.PrivateKey;
+	xwing?: Uint8Array<ArrayBuffer>;
 };
 
 type WrappingAlgorithm = {
@@ -24,6 +27,19 @@ const algorithms = new Map<string, WrappingAlgorithm>([
 					throw new Error('Private key not found');
 				}
 				return Rsa.decrypt(rsa, data);
+			},
+		},
+	],
+	[
+		Xwing.KEY_TYPE,
+		{
+			codec: Xwing.PrefixedKey,
+			encrypt: (publicKey, data) => Xwing.encrypt(Base64.decode(publicKey), data),
+			decrypt: async ({ xwing }, data) => {
+				if (!xwing) {
+					throw new Error('Post-quantum private key not found');
+				}
+				return Xwing.decrypt(xwing, data);
 			},
 		},
 	],

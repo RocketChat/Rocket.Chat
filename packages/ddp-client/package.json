@@ -43,6 +43,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@noble/post-quantum": "0.8.0",
 		"@rocket.chat/api-client": "workspace:^",
 		"@rocket.chat/core-typings": "workspace:~",
 		"@rocket.chat/media-signaling": "workspace:^",
