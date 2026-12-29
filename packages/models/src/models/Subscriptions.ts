@@ -1300,6 +1300,22 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
+	updateCustomFieldsDirectMessagesByUserId(userId: string, fields: Record<string, any>): Promise<UpdateResult | Document> {
+		const entries = Object.entries(fields);
+		if (entries.length === 0) {
+			return Promise.resolve({ acknowledged: true, modifiedCount: 0, upsertedId: null, upsertedCount: 0, matchedCount: 0 });
+		}
+
+		const query: Filter<ISubscription> = {
+			'u._id': userId,
+			't': 'd',
+		};
+		const setFields: Record<string, any> = Object.fromEntries(entries.map(([key, value]) => [`customFields.${key}`, value]));
+		const update: UpdateFilter<ISubscription> = { $set: setFields };
+
+		return this.updateMany(query, update);
+	}
+
 	findByUserIdAndRoomType<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: ISubscription['u']['_id'],
 		type: ISubscription['t'],

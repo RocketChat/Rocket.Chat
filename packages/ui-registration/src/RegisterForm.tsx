@@ -120,8 +120,10 @@ export const RegisterForm = ({ setLoginRoute }: RegisterFormProps) => {
 						dispatchToastMessage({ type: 'info', message: t('registration.page.registration.waitActivationWarning') });
 						setLoginRoute('login');
 					}
-					if (error.error === 'error-user-registration-custom-field') {
-						setServerError(error.message);
+					if ([error.error, error.errorType].includes('error-user-registration-custom-field')) {
+						setServerError(
+							error.error && error.error !== 'error-user-registration-custom-field' ? error.error : error.message || error.error,
+						);
 					}
 				},
 			},

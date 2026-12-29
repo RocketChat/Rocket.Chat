@@ -1362,13 +1362,63 @@ describe('[Users]', () => {
 					.expect(400)
 					.expect((res: Response) => {
 						expect(res.body).to.have.property('success', false);
-						// TODO: assert error-user-registration-custom-field directly after users.register formats this Meteor.Error correctly
-						expect(res.body).to.have.property('errorType', 'error-invalid-body');
-						expect(res.body).to.have.nested.property('body.error', 'error-user-registration-custom-field');
+						expect(res.body).to.have.property('errorType', 'error-user-registration-custom-field');
 					});
 
 				const user = await findUserByUsername(username);
 				expect(user).to.be.undefined;
+			});
+
+			it('should reject registration when customFields is omitted and a required custom field is configured', async () => {
+				const username = `omittedCustomField_${Date.now()}`;
+				const email = `${username}@rocket.chat`;
+
+				await request
+					.post(api('users.register'))
+					.send({
+						email,
+						name: username,
+						username,
+						pass: password,
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(400)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', false);
+						expect(res.body).to.have.property('errorType', 'error-user-registration-custom-field');
+					});
+
+				const user = await findUserByUsername(username);
+				expect(user).to.be.undefined;
+			});
+
+			it('should allow registration when an optional select custom field is omitted', async () => {
+				await setCustomFields({
+					optionalRole: {
+						type: 'select',
+						defaultValue: 'student',
+						options: ['teacher', 'student'],
+						required: false,
+					},
+				});
+				const username = `optionalSelectField_${Date.now()}`;
+				const email = `${username}@rocket.chat`;
+
+				await request
+					.post(api('users.register'))
+					.send({
+						email,
+						name: username,
+						username,
+						pass: password,
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200)
+					.expect((res: Response) => {
+						expect(res.body).to.have.property('success', true);
+						expect(res.body).to.have.nested.property('user.username', username);
+						users.push(res.body.user);
+					});
 			});
 
 			it('should save valid custom fields when registering a user', async () => {
