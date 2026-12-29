@@ -15,14 +15,13 @@ export type MessageDeliveryStatusProps = WebInteractiveDivProps<MessageDeliveryS
 
 const messageDeliveryStatusFrame = {
 	display: 'flex',
-	flexDirection: 'row',
-	alignItems: 'center',
+	flexDirection: 'column',
+	alignItems: 'flex-start',
 	flexBasis: 'auto',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	flexWrap: 'wrap',
-	gap: 'x8',
+	gap: 2,
 } as const;
 const messageDeliveryStatusLabelFrame = {
 	whiteSpace: 'inherit',
@@ -44,16 +43,28 @@ const messageDeliveryStatusTones = {
 		color: 'rcx-font-hint',
 	},
 	retrying: {
-		color: 'rcx-font-secondary-info',
+		color: 'rcx-status-font-on-warning',
 	},
 	failed: {
 		color: 'rcx-font-danger',
 	},
 } as const;
+const messageDeliveryStatusActionsFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'stretch',
+	flexBasis: 'auto',
+	flexShrink: 1,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	gap: 'x12',
+} as const;
 
 // end of generated
 
 const DeliveryStatusFrame = styled(View, { ...messageDeliveryStatusFrame });
+
+const ActionsFrame = styled(View, { ...messageDeliveryStatusActionsFrame });
 
 const LabelFrame = styled(Text, {
 	render: 'span',
@@ -95,7 +106,7 @@ const MessageDeliveryStatus = (props: MessageDeliveryStatusProps) => {
 					{icon && <Icon name={icon.name} color={icon.color} size='x16' />}
 					{props.children}
 				</LabelFrame>
-				{props.actions}
+				{props.actions && <ActionsFrame className='rcx-message-delivery-status__actions'>{props.actions}</ActionsFrame>}
 			</DeliveryStatusFrame>
 		</PressTarget>
 	);

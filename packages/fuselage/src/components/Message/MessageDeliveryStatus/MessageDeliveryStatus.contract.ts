@@ -7,6 +7,12 @@ export type MessageDeliveryStatusContract = ActionContract & {
 	variant: 'sending' | 'queued' | 'retrying' | 'failed';
 	/** What happened, in words. */
 	children?: ReactNode;
-	/** Controls that act on the message, such as retrying or deleting it. */
+	/** The actions on the message, as `MessageDeliveryStatusAction`s, on a line under the status. */
 	actions?: ReactNode;
+};
+
+export type MessageDeliveryStatusActionContract = ActionContract & {
+	children?: ReactNode;
+	/** `danger` for an action that discards the message. */
+	variant?: 'default' | 'danger';
 };
