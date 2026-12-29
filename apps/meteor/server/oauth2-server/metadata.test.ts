@@ -7,26 +7,23 @@ import sinon from 'sinon';
 const settings = { get: sinon.stub<[string], unknown>() };
 
 describe('OAuth authorization server metadata', () => {
-	let originalRuntime: PropertyDescriptor | undefined;
 	let metadata: typeof import('./metadata');
 	let app: ReturnType<typeof createRootApp>;
 
 	before(async () => {
-		originalRuntime = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
+		mock.module('../lib/rootUrl', { exports: { getRootUrlPathPrefix: () => rootUrlPathPrefix } });
 		mock.module('../settings', { exports: { settings } });
 		metadata = await import('./metadata');
 		app = createRootApp().get('/.well-known/oauth-authorization-server/*', metadata.serveAuthorizationServerMetadata);
 	});
 	after(() => {
 		mock.restoreAll();
-		if (originalRuntime) Object.defineProperty(globalThis, '__meteor_runtime_config__', originalRuntime);
-		else Reflect.deleteProperty(globalThis, '__meteor_runtime_config__');
 	});
-	const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
+	let rootUrlPathPrefix = '';
 
 	const deploy = (siteUrl: string, pathPrefix = '') => {
 		settings.get.callsFake((id) => (id === 'Site_Url' ? siteUrl : undefined));
-		runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: pathPrefix };
+		rootUrlPathPrefix = pathPrefix;
 	};
 
 	describe('getOAuthIssuer', () => {

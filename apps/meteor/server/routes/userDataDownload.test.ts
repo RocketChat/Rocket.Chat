@@ -65,7 +65,7 @@ describe('userDataDownload route', () => {
 		mock.module('@rocket.chat/http-router', { exports: { mountNodeHandler } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: {} } });
 		mock.module('../lib/cors/cors', { exports: { setStaticFilesHeaders } });
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../lib/rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore } } });
 		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
 		await import('./userDataDownload');

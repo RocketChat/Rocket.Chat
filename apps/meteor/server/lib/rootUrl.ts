@@ -5,11 +5,10 @@ const fromEnv = (rootUrl = process.env.ROOT_URL): RuntimeConfig => ({
 	ROOT_URL_PATH_PREFIX: rootUrl ? new URL(rootUrl).pathname.replace(/\/+$/, '') : '',
 });
 
-// kept on the global the web client page reads it from
+let config: RuntimeConfig | undefined;
 const runtimeConfig = (): RuntimeConfig => {
-	const runtime = globalThis as { __meteor_runtime_config__?: RuntimeConfig };
-	runtime.__meteor_runtime_config__ ??= fromEnv();
-	return runtime.__meteor_runtime_config__;
+	config ??= fromEnv();
+	return config;
 };
 
 /** The server's `ROOT_URL`, which follows the `Site_Url` setting. */

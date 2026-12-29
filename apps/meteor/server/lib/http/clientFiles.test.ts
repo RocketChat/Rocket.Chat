@@ -36,7 +36,7 @@ describe('clientFiles', () => {
 		fs.symlinkSync(path.join(root, 'nowhere.txt'), path.join(clientDir, 'broken.txt'));
 		fs.symlinkSync(root, path.join(clientDir, 'outside'));
 
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		const httpApp = createRootApp();
 		httpApp.notFound((c) => c.text('fallback'));
 		mock.module('./httpServer', { exports: { httpApp } });
