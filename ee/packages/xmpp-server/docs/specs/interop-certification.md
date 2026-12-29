@@ -107,7 +107,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 - **R13** `docs/interop/<peer>.md`, one file per peer, MUST record the exact version of
   the peer the run was against, with its image digest, the Rocket.Chat version and commit, the date, and one row per test: every
   end-to-end test of the run against that peer, and every unit and integration test of the
-  package. A row has the test's name, which carries the requirement it proves, and its
+  package. A row has the test's name, which carries the requirement it proves and is the
+  titles of the `describe` blocks around the test, from the outermost in, followed by the
+  test's own title, so two tests with the same title in one file stay apart (Q18), and its
   result, `passed`, `failed` or `skipped`; a skipped test that pins a defect also has its
   `D` entry. Rows are grouped under the path of the test file they come from, in the order
   the test reporter gives them, so a name that ends in `(R1)` without a slug is read
@@ -131,7 +133,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   tree where a tracked file other than the ones the command writes has uncommitted changes,
   it MUST exit with a non-zero status before building anything. It MUST do the same when
   the working tree has an untracked file that is not ignored, since the images are built
-  from the working tree and the commit a file records would not have it (Q14). It MUST do
+  from the working tree and the commit a file records would not have it (Q14). The files
+  the command writes never stop it, tracked or untracked, since no image is built from
+  them (Q17). It MUST do
   the same when `HEAD` is neither reachable from `origin/develop` nor the commit a tag
   points at, so the commit a file records outlives a squash merge (Q2). It reads
   `origin/develop` as the repository last fetched it and does not fetch, and any tag
@@ -141,7 +145,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 - **R16** [compliance.md](../compliance.md) MUST have an Interop section that links each
   peer's results file and nothing else: the version and the date are in the results file
   only, so producing results never edits the matrix. The section is added with the first
-  results files (Q1).
+  results files (Q1), in their pull request: the one edit of the matrix that comes with no
+  spec or intent change (Q19).
 - **R17** ~~The results files SHOULD be produced again before every Rocket.Chat release. A
   person does it, so a file can be older than the release; the commit and the peer version
   it records (R13) say what it stands for.~~ Removed (Q7): see Out of scope.
@@ -157,6 +162,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   skill. Intents and plans are left as written, since they change in status only
   ([README.md](../README.md#the-artifacts)). [operations.md](../operations.md) MUST document `--peer`, the Prosody stack as it
   documents the Openfire one, and `yarn test:e2e:results`.
+  [README.md](../README.md#what-must-move-together) and the package's `CLAUDE.md`, which
+  say the matrix is never edited on its own, MUST name adding the Interop section with the
+  first results files as the exception (R16, Q19).
 
 **Bifrost deprecation**
 
@@ -293,6 +301,18 @@ None; not implemented.
 - **Q16** ~~For R14: which ref says that `HEAD` is "a commit of `develop`", and what counts
   as a release tag?~~ Any commit reachable from `origin/develop` as last fetched, or the
   commit any tag points at: see R14.
+- **Q17** ~~For R14: does a results file that is untracked stop the command? R14 exempts
+  "the ones the command writes" for a tracked file with uncommitted changes, and not for an
+  untracked file.~~ No, the files the command writes never stop it, tracked or not: see
+  R14.
+- **Q18** ~~For R13: is a row's name the test's own title, or that title after the titles
+  of the `describe` blocks around it?~~ The `describe` titles from the outermost in, then
+  the test's title: see R13.
+- **Q19** ~~For R16: the pull request with the first results files adds the Interop section
+  to [compliance.md](../compliance.md) with no spec or intent change, while
+  [README.md](../README.md#what-must-move-together) and the package's `CLAUDE.md` say the
+  matrix is never edited on its own. Does that rule get an exception?~~ Yes, written into
+  both: see R16 and R18.
 
 ## References
 
