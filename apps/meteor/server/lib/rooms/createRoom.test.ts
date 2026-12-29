@@ -10,7 +10,11 @@ const sandbox = sinon.createSandbox();
 
 const selfTriggerEvent = sandbox.stub();
 const appsTriggerEvent = sandbox.stub();
-const FederationMatrix = { canUserAccessFederation: sandbox.stub(), ensureFederatedUsersExistLocally: sandbox.stub() };
+const FederationMatrix = {
+	canUserAccessFederation: sandbox.stub(),
+	ensureFederatedUsersExistLocally: sandbox.stub(),
+	findUsersFromDisallowedDomains: sandbox.stub(),
+};
 const Message = { saveSystemMessage: sandbox.stub() };
 const Room = { createUserSubscription: sandbox.stub(), addSubscription: sandbox.stub() };
 const Team = { getOneById: sandbox.stub() };
@@ -79,6 +83,7 @@ describe('createRoom', () => {
 		mockModel('Subscriptions', Subscriptions);
 		mockModel('Users', Users);
 
+		FederationMatrix.findUsersFromDisallowedDomains.resolves([]);
 		getValidRoomName.callsFake(async (name: string) => `valid-${name}`);
 		Rooms.createWithFullRoomData.callsFake(async (props: Record<string, unknown>) => ({ _id: 'rid1', ...props }));
 		Users.findUsersByUsernames.returns([{ ...owner }, { ...alice }]);
@@ -106,6 +111,34 @@ describe('createRoom', () => {
 			expect(FederationMatrix.canUserAccessFederation.firstCall.args[0]).to.equal(owner);
 			expect(prepareCreateRoomCallback.run.firstCall.args[0]).to.deep.equal({ type: 'c', extraData: { federated: true } });
 			expect(Rooms.createWithFullRoomData.called).to.be.false;
+		});
+
+		it('rejects a federated room with a member from a domain that is not allowed before creating it', async () => {
+			FederationMatrix.canUserAccessFederation.resolves(true);
+			FederationMatrix.findUsersFromDisallowedDomains.withArgs(['@eve:blocked.test', 'owner']).resolves(['@eve:blocked.test']);
+
+			const error = await createRoom('c', 'general', owner, ['@eve:blocked.test'], false, false, {
+				federated: true,
+				federation: { version: 1 },
+			}).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-domain-not-allowed' });
+			expect(Rooms.createWithFullRoomData.called).to.be.false;
+			expect(FederationMatrix.ensureFederatedUsersExistLocally.called).to.be.false;
+		});
+
+		it('does not check the members of a room created on another server', async () => {
+			FederationMatrix.canUserAccessFederation.resolves(true);
+			Users.findOneByUsername.resolves({ _id: 'eve', username: '@eve:blocked.test' });
+			Room.addSubscription.resolves({});
+
+			await createRoom('c', 'general', owner, ['@eve:blocked.test'], false, false, {
+				federated: true,
+				federation: { version: 1, mrid: '!room:remote.test', origin: 'remote.test' },
+			});
+
+			expect(FederationMatrix.findUsersFromDisallowedDomains.called).to.be.false;
+			expect(Rooms.createWithFullRoomData.calledOnce).to.be.true;
 		});
 
 		it('rejects members that are not usernames', async () => {

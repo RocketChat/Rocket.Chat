@@ -46,7 +46,19 @@ slashCommands.add({
 		const federatedUsernames = usernames.filter((u) => validateFederatedUsername(u)) as string[];
 		if (federatedUsernames.length > 0) {
 			if (FederationActions.shouldPerformFederationAction(room)) {
-				await FederationMatrix.ensureFederatedUsersExistLocally(federatedUsernames);
+				const disallowedUsernames = await FederationMatrix.findUsersFromDisallowedDomains(federatedUsernames);
+				if (disallowedUsernames.length > 0) {
+					void api.broadcast('notify.ephemeralMessage', userId, message.rid, {
+						msg: i18n.t('error-federation-domain-not-allowed', { lng: settings.get('Language') || 'en' }),
+					});
+					usernames = usernames.filter((username) => !disallowedUsernames.includes(username));
+					if (usernames.length === 0) {
+						return;
+					}
+				}
+				await FederationMatrix.ensureFederatedUsersExistLocally(
+					federatedUsernames.filter((username) => !disallowedUsernames.includes(username)),
+				);
 			} else {
 				void api.broadcast('notify.ephemeralMessage', userId, message.rid, {
 					msg: i18n.t('You_cannot_add_external_users_to_non_federated_room', { lng: settings.get('Language') || 'en' }),

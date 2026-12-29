@@ -12,6 +12,8 @@ import type { EventID, EventStore, PduForType } from '@rocket.chat/federation-sd
 
 export interface IFederationMatrixService {
 	createRoom(room: IRoomFederated, owner: IUser): Promise<{ room_id: string; event_id: string }>;
+	/** The usernames, among those given, of remote users the federation allow list keeps from being invited. */
+	findUsersFromDisallowedDomains(usernames: string[]): Promise<string[]>;
 	ensureFederatedUsersExistLocally(members: string[]): Promise<void>;
 	createDirectMessageRoom(memberUsernames: string[], creatorId: IUser['_id']): Promise<{ mrid: string; origin: string }>;
 	sendMessage(message: IMessage, room: IRoomFederated, user: IUser): Promise<void>;

@@ -10,7 +10,7 @@ const sandbox = sinon.createSandbox();
 
 const settingsGet = sandbox.stub();
 const callbacksRun = sandbox.stub();
-const FederationMatrix = { createDirectMessageRoom: sandbox.stub() };
+const FederationMatrix = { createDirectMessageRoom: sandbox.stub(), findUsersFromDisallowedDomains: sandbox.stub() };
 const isFederationEnabled = sandbox.stub();
 const triggerEvent = sandbox.stub();
 const notifyOnRoomChangedById = sandbox.stub();
@@ -417,6 +417,7 @@ describe('createDirectRoom', () => {
 		beforeEach(() => {
 			isFederationEnabled.returns(true);
 			FederationMatrix.createDirectMessageRoom.resolves(matrixRoom);
+			FederationMatrix.findUsersFromDisallowedDomains.resolves([]);
 		});
 
 		it('creates the Matrix room of a new federated DM before saving it, and saves the room with its reference', async () => {
@@ -476,6 +477,29 @@ describe('createDirectRoom', () => {
 			await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' });
 
 			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include({ ro: true, reactWhenReadOnly: false });
+		});
+
+		it('refuses a new DM with a user from a domain that is not allowed before creating anything', async () => {
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...bob }] });
+			FederationMatrix.findUsersFromDisallowedDomains.withArgs(['bob', '@zed:remote.org']).resolves(['@zed:remote.org']);
+
+			const error = await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' }).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-domain-not-allowed' });
+			expect(FederationMatrix.createDirectMessageRoom.called).to.be.false;
+			expect(Rooms.insertOne.called).to.be.false;
+			expect(Subscriptions.updateOne.called).to.be.false;
+		});
+
+		it('keeps an existing DM reachable when the domain of its member is not allowed', async () => {
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...bob }, { ...remote }] });
+			Users.find.returns({ toArray: async () => [{ ...bob }, { ...remote }] });
+			Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'existing', t: 'd', ...federatedDm });
+			FederationMatrix.findUsersFromDisallowedDomains.resolves(['@zed:remote.org']);
+
+			const result = await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' });
+
+			expect(result._id).to.equal('existing');
 		});
 
 		it('opens an existing federated DM without creating a Matrix room', async () => {

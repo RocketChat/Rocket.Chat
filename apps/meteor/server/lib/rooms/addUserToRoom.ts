@@ -2,22 +2,38 @@ import { AbacContractError } from '@rocket.chat/abac';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { Message, Team, Room, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
-import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
+import { isBannedSubscription, isRoomNativeFederated, isUserNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/rooms/beforeAddUserToRoom';
+import { assertFederationDomainsAllowed } from '../../services/federation/assertFederationDomainsAllowed';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
 import { roomCoordinator } from './roomCoordinator';
 
+const assertInviteAllowedByFederation = async (user: IUser, room: IRoom, inviter?: IUser): Promise<void> => {
+	// An invite from a remote user was already checked when it came in
+	if (!user.username || !inviter || isUserNativeFederated(inviter) || !isRoomNativeFederated(room)) {
+		return;
+	}
+
+	const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id);
+	if (subscription && !isBannedSubscription(subscription)) {
+		return;
+	}
+
+	await assertFederationDomainsAllowed([user.username]);
+};
+
 const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
 	try {
 		const inviterUser = inviter && ((await Users.findOneById(inviter._id)) || undefined);
 		// Not "duplicated": we're moving away from callbacks so this is a patch function. We should migrate the next one to be a patch or use this same patch, instead of calling both
 		await beforeAddUserToRoomPatch([userToBeAdded.username], room, inviterUser);
+		await assertInviteAllowedByFederation(userToBeAdded, room, inviterUser);
 		await beforeAddUserToRoom.run({ user: userToBeAdded, inviter: inviterUser }, room);
 	} catch (error) {
 		if (error instanceof AbacContractError || isClientSafeError(error)) {

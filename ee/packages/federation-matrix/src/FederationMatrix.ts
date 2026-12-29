@@ -39,6 +39,7 @@ import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocke
 import { Logger } from '@rocket.chat/logger';
 import { Users, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 
+import { findDisallowedDomains } from './allowList';
 import { createOrUpdateFederatedUser } from './helpers/createOrUpdateFederatedUser';
 import { extractDomainFromMatrixUserId } from './helpers/extractDomainFromMatrixUserId';
 import { getThreadMessageId } from './helpers/getThreadMessageId';
@@ -264,6 +265,25 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		}
 	}
 
+	async findUsersFromDisallowedDomains(usernames: string[]): Promise<string[]> {
+		const remoteUsers = usernames
+			.filter(validateFederatedUsername)
+			.map((username) => ({ username, domain: extractDomainFromMatrixUserId(username) }))
+			.filter(({ domain }) => domain.toLowerCase() !== this.serverName.toLowerCase());
+		if (!remoteUsers.length) {
+			return [];
+		}
+
+		const disallowedDomains = await findDisallowedDomains(remoteUsers.map(({ domain }) => domain));
+		return remoteUsers.filter(({ domain }) => disallowedDomains.includes(domain)).map(({ username }) => username);
+	}
+
+	private async assertDomainsAllowed(usernames: string[]): Promise<void> {
+		if ((await this.findUsersFromDisallowedDomains(usernames)).length) {
+			throw new ClientSafeError('error-federation-domain-not-allowed', "This domain isn't allowed for federation by your administrator");
+		}
+	}
+
 	async ensureFederatedUsersExistLocally(usernames: string[]): Promise<void> {
 		try {
 			this.logger.debug({ msg: 'Ensuring federated users exist locally before DM creation', memberCount: usernames.length });
@@ -298,6 +318,8 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		const members = memberUsernames
 			.filter((username) => username !== creator.username)
 			.map((username) => userIdSchema.parse(validateFederatedUsername(username) ? username : `@${username}:${this.serverName}`));
+
+		await this.assertDomainsAllowed(members);
 
 		let mrid: string;
 		try {
@@ -535,6 +557,11 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	}
 
 	async inviteUsersToRoom(room: IRoomNativeFederated, matrixUsersUsername: string[], inviter: IUser): Promise<void> {
+		// An invite from a remote user was already checked when it came in
+		if (!isUserNativeFederated(inviter)) {
+			await this.assertDomainsAllowed(matrixUsersUsername);
+		}
+
 		try {
 			const inviterUserId = `@${inviter.username}:${this.serverName}`;
 
