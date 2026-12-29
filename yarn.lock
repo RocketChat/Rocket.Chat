@@ -4158,13 +4158,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-meteor-main.patch":
+"@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-svg-root-name.patch":
   version: 0.4.4
-  resolution: "@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-meteor-main.patch::version=0.4.4&hash=8bf320"
+  resolution: "@file-type/xml@patch:@file-type/xml@npm%3A0.4.4#~/.yarn/patches/@file-type-xml-npm-0.4.4-svg-root-name.patch::version=0.4.4&hash=247300"
   dependencies:
     sax: "npm:^1.4.1"
     strtok3: "npm:^10.3.4"
-  checksum: 10/bc41df7c73e84c011ea836e9f6e21576877c358ece652a50b1c79e22cbb6d4ca563a1670894be84837513933764f8a284fd5c7c72bd26eede7010db3648dae08
+  checksum: 10/a6f986e4d9cca15271ffce40e1d1f954f5109f8d15f1df4d9a77dc957ec67625a1df47df9865cc4c21363058f40d923d96198fd79132b2ffcfc19199f7716f2b
   languageName: node
   linkType: hard
 
