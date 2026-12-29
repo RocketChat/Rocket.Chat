@@ -1,4 +1,4 @@
-import { getTimezoneNames } from '@rocket.chat/tools';
+import moment from 'moment-timezone';
 
 import { settingsRegistry } from '.';
 
@@ -34,8 +34,13 @@ export const createSmarshSettings = () =>
 			placeholder: 'no-email@example.com',
 		});
 
-		// The runtime leaves UTC out of its list of time zones
-		const zoneValues = [...new Set(['UTC', ...getTimezoneNames()])].map((name) => ({ key: name, i18nLabel: name }));
+		// TODO(10.0.0): use getTimezoneNames; it drops aliases (US/Pacific) and Etc/GMT±N, so saved values need a migration
+		const zoneValues = moment.tz.names().map(function _timeZonesToSettings(name) {
+			return {
+				key: name,
+				i18nLabel: name,
+			};
+		});
 		await this.add('Smarsh_Timezone', 'America/Los_Angeles', {
 			type: 'select',
 			values: zoneValues,
