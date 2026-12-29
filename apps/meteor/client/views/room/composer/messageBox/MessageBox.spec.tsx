@@ -200,12 +200,9 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		view.rerender(<MessageBox showFormattingTips={false} onSend={jest.fn()} />);
 	};
 
-	const renderPending = () => {
+	const renderPending = (endpointHandler = jest.fn(() => null)) => {
 		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', hadDraft: true });
-		return renderMessageBox(
-			jest.fn(),
-			jest.fn(() => null),
-		);
+		return renderMessageBox(jest.fn(), endpointHandler);
 	};
 
 	it('should show it when the user changed nothing', () => {
@@ -230,6 +227,23 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		arrive(view);
 
 		expect(composer).toHaveValue('newer text');
+	});
+
+	it('should restore the late draft when text was cleared before the next local save', async () => {
+		const user = userEvent.setup();
+		const endpointHandler = jest.fn(() => null);
+		const view = renderPending(endpointHandler);
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, 'typed');
+		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('typed'));
+		await user.clear(composer);
+
+		arrive(view);
+
+		expect(composer).toHaveValue('late draft');
+		view.unmount();
+		expect(endpointHandler).not.toHaveBeenCalled();
+		expect(localStorage.getItem('messagebox_rid')).toBeNull();
 	});
 
 	it('should not replace what the user typed', async () => {

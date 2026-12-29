@@ -154,7 +154,7 @@ const RichTextMessageBox = ({
 		threadExists,
 		subscription?.hadDraft === true,
 	);
-	useApplyLateDraft(chat, initialValue, lateDraft);
+	useApplyLateDraft(chat, initialValue, lateDraft, persistLocal);
 
 	// Get parse options and pass it as prop to the RichTextComposer API
 	// Colors and KaTeX are intentionally left out: gazzodown-alt has no renderer for those nodes,

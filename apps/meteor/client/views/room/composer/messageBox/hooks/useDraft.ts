@@ -13,13 +13,13 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 	const draftRef = useRef<string | null>(null);
 	// Text typed while the server draft was pending is newer than the server draft that is still stale on a later visit.
 	// It is flushed on leave, so the marker does not outlive it.
-	const [initialValue] = useState(() => {
+	const [{ initialValue, pendingLocal }] = useState(() => {
 		const { text: local, pending } = composerDraftStorage.read(storageKey);
 		if (local && pending) {
 			draftRef.current = local;
-			return local;
+			return { initialValue: local, pendingLocal: true };
 		}
-		return serverDraft || local || '';
+		return { initialValue: serverDraft || local || '', pendingLocal: false };
 	});
 	const [lateDraft, setLateDraft] = useState<string>();
 	const threadExistsRef = useRef(threadExists);
@@ -48,8 +48,9 @@ export const useDraft = (rid: string, serverDraft?: string, tmid?: string, threa
 		}
 
 		serverValueRef.current = serverDraft;
-		setLateDraft(draftRef.current ? undefined : serverDraft);
-	}, [draftPending, serverDraft]);
+		// useApplyLateDraft checks the live composer text. The debounced draftRef can still contain deleted text.
+		setLateDraft(pendingLocal ? undefined : serverDraft);
+	}, [draftPending, serverDraft, pendingLocal]);
 
 	const persistLocal = useCallback(
 		(value: string) => {

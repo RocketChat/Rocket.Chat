@@ -100,7 +100,7 @@ const MessageBox = ({
 		threadExists,
 		subscription?.hadDraft === true,
 	);
-	useApplyLateDraft(chat, initialValue, lateDraft);
+	useApplyLateDraft(chat, initialValue, lateDraft, persistLocal);
 
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {
