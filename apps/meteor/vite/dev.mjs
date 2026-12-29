@@ -56,6 +56,7 @@ if (!remoteServerUrl) {
 
 let server;
 let stopping = false;
+const children = [];
 
 const exitCode = (child) => new Promise((resolve) => child.on('exit', (code) => resolve(code)));
 
@@ -137,12 +138,14 @@ const startServer = async () => {
 		symlinkSync(join('..', assets), join(appRoot, 'dist', assets), 'junction');
 	}
 
-	const processes = [];
 	let mongoUrl = process.env.MONGO_URL;
 	if (!mongoUrl) {
-		const devMongo = await startDevMongo({ appRoot, port: Number(serverPort) + 1, spawnOptions: { detached: !isWindows } });
-		processes.push(devMongo.mongod);
-		mongoUrl = devMongo.url;
+		({ url: mongoUrl } = await startDevMongo({
+			appRoot,
+			port: Number(serverPort) + 1,
+			spawnOptions: { detached: !isWindows },
+			onSpawn: (mongod) => children.push(mongod),
+		}));
 	}
 
 	const serverDist = join(appRoot, 'dist/server');
@@ -181,18 +184,8 @@ const startServer = async () => {
 	watchServerPackages(() => watcher.send('rebuild'));
 	// The bundler cleans `dist/server` on every build, so the server starts only once the first build is written.
 	watcher.on('message', (message) => message === 'built' && (server ? restartServer() : startServerProcess()));
-	return [...processes, watcher];
+	return watcher;
 };
-
-const children = [
-	...(remoteServerUrl ? [] : await startServer()),
-	// Tamagui's dev server answers its zero-runtime stylesheet only at an absolute base.
-	run(process.execPath, [viteBin, '--config', join(appRoot, 'vite/vite.config.mts'), '--base', '/'], {
-		PORT: port,
-		RC_SERVER_URL: serverUrl,
-		RC_DEV_SERVER_PAGE: remoteServerUrl ? '' : '1',
-	}),
-].filter(Boolean);
 
 const stopAll = (code = 0) => {
 	if (stopping) return;
@@ -209,9 +202,19 @@ const stopAll = (code = 0) => {
 	process.exit(code);
 };
 
+process.on('SIGINT', () => stopAll());
+process.on('SIGTERM', () => stopAll());
+
+if (!remoteServerUrl) children.push(await startServer());
+children.push(
+	// Tamagui's dev server answers its zero-runtime stylesheet only at an absolute base.
+	run(process.execPath, [viteBin, '--config', join(appRoot, 'vite/vite.config.mts'), '--base', '/'], {
+		PORT: port,
+		RC_SERVER_URL: serverUrl,
+		RC_DEV_SERVER_PAGE: remoteServerUrl ? '' : '1',
+	}),
+);
+
 for (const child of children) {
 	child.on('exit', (code, signal) => stopAll(code ?? (signal ? 1 : 0)));
 }
-
-process.on('SIGINT', () => stopAll());
-process.on('SIGTERM', () => stopAll());

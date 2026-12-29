@@ -41,9 +41,9 @@ const initiateReplicaSet = async (admin, host) => {
 
 /**
  * Starts mongod on `port` with its data in `.local/db`, or in the database a Meteor checkout left in `.meteor/local/db`, and
- * resolves once it accepts writes.
+ * resolves once it accepts writes. `onSpawn` gets the process as soon as it starts, so it can be stopped while it starts up.
  */
-export const startDevMongo = async ({ appRoot, port, spawnOptions }) => {
+export const startDevMongo = async ({ appRoot, port, spawnOptions, onSpawn }) => {
 	const meteorDbPath = join(appRoot, '.meteor/local/db');
 	const dbPath = !existsSync(join(appRoot, '.local/db')) && existsSync(meteorDbPath) ? meteorDbPath : join(appRoot, '.local/db');
 	mkdirSync(dbPath, { recursive: true });
@@ -53,6 +53,7 @@ export const startDevMongo = async ({ appRoot, port, spawnOptions }) => {
 		['--bind_ip', '127.0.0.1', '--port', String(port), '--dbpath', dbPath, '--oplogSize', '8', '--replSet', REPLICA_SET, '--noauth'],
 		{ ...spawnOptions, stdio: ['ignore', 'ignore', 'inherit'] },
 	);
+	onSpawn?.(mongod);
 
 	const host = `127.0.0.1:${port}`;
 	try {

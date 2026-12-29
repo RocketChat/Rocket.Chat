@@ -23,5 +23,5 @@ if (mode === 'instance') {
 		},
 	});
 } else {
-	spawn('yarn', ['dev'], { cwd: appRoot, stdio: 'inherit', env });
+	spawn('yarn', ['dev'], { cwd: appRoot, stdio: 'inherit', env, shell: process.platform === 'win32' });
 }
