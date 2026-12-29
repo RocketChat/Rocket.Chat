@@ -20,7 +20,7 @@ WORKDIR /app/apps/meteor
 # The root workspace provides node-gyp to the native packages without a prebuilt binary for the image's platform.
 RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus rocket.chat @rocket.chat/meteor --production
 
-RUN sh /app/apps/meteor/.docker/trim.sh /app && find /app/apps/meteor/dist/_public -name '*.map' -type f -delete
+RUN node /app/apps/meteor/.docker/prune-node-modules.mjs /app/apps/meteor && sh /app/apps/meteor/.docker/trim.sh /app && find /app/apps/meteor/dist/_public -name '*.map' -type f -delete
 
 FROM node:26.15.1-bookworm-slim
 

@@ -11,6 +11,7 @@ trap 'rm -rf "$work"' EXIT
 
 cp -R "$context" "$work/bundle"
 (cd "$work/bundle/apps/meteor" && NODE_ENV=production node ../../.yarn/releases/yarn-*.cjs workspaces focus rocket.chat @rocket.chat/meteor --production)
+node "$work/bundle/apps/meteor/.docker/prune-node-modules.mjs" "$work/bundle/apps/meteor"
 sh "$work/bundle/apps/meteor/.docker/trim.sh" "$work/bundle"
 
 printf "import('./apps/meteor/dist/server/start.js');\n" >"$work/bundle/main.js"

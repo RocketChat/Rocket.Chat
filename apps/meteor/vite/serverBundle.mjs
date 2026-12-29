@@ -93,6 +93,16 @@ const external = [
 	'sharp',
 ];
 
+// Packages the server loads by a name or path built at runtime, which the bundle never sees imported.
+const runtimePackages = ['@rocket.chat/background-effects-assets', '@rocket.chat/i18n'];
+
+const packageName = (specifier) =>
+	specifier
+		.split('/')
+		.slice(0, specifier.startsWith('@') ? 2 : 1)
+		.join('/');
+const externalPackages = new Set(runtimePackages);
+
 const isExternal = (id) =>
 	external.some((entry) => (typeof entry === 'string' ? id === entry || id.startsWith(`${entry}/`) : entry.test(id)));
 
@@ -101,6 +111,7 @@ const externalSubpaths = {
 	name: 'external-subpaths',
 	resolveId(source) {
 		if (!isExternal(source) || source.startsWith('.')) return null;
+		externalPackages.add(packageName(source));
 		const subpath = source
 			.split('/')
 			.slice(source.startsWith('@') ? 2 : 1)
@@ -192,6 +203,7 @@ const options = {
 
 const writeEntryFiles = async () => {
 	await writeFile(join(distDir, 'package.json'), '{ "type": "module" }\n');
+	await writeFile(join(distDir, 'externals.json'), `${JSON.stringify([...externalPackages].sort(), null, '\t')}\n`);
 	await writeFile(join(distDir, 'start.js'), coverage ? `import './coverage.js';\n${startModule}` : startModule);
 	if (coverage) await writeFile(join(distDir, 'coverage.js'), coverageReport);
 };
