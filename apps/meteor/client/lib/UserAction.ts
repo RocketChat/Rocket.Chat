@@ -40,7 +40,7 @@ const shownName = function (user: IUser | null | undefined): string | undefined 
 const pendingActivityUpdates = new Map<string, ReturnType<typeof setTimeout>>();
 
 const emitActivities = (rid: string, extras: IExtras): void => {
-	const key = extras.tmid || rid;
+	const key = extras?.tmid || rid;
 	clearTimeout(pendingActivityUpdates.get(key));
 
 	const timer = setTimeout(() => {
