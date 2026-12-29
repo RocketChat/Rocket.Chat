@@ -10,6 +10,16 @@ const { Default } = composeStories(stories);
 // oxlint-disable-next-line testing-library/no-node-access -- a video element has no role, label or text of its own
 const getVideo = (container: HTMLElement) => container.querySelector('video') as HTMLVideoElement;
 
+const slideTo = (slider: HTMLElement, value: string) => {
+	// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
+	fireEvent.change(slider, { target: { value } });
+};
+
+const grab = (slider: HTMLElement) => {
+	// oxlint-disable-next-line testing-library/prefer-user-event -- a click would also release the slider
+	fireEvent.pointerDown(slider);
+};
+
 // jsdom never matches `:focus-visible`; keyboard focus always would.
 const stubFocusVisible = () => {
 	const { matches } = Element.prototype;
@@ -47,7 +57,7 @@ describe('[VideoPlayer Component]', () => {
 	it('replaces the controls with an error and reloads on retry', async () => {
 		const { container } = render(<Default />);
 		fireEvent.play(getVideo(container));
-		expect(screen.getByRole('slider')).toBeInTheDocument();
+		expect(screen.getByRole('slider', { name: 'Video Playback Range' })).toBeInTheDocument();
 		fireEvent.error(getVideo(container));
 		expect(screen.getByRole('alert')).toHaveTextContent("This video can't be played here");
 		expect(screen.queryByRole('slider')).not.toBeInTheDocument();
@@ -146,5 +156,71 @@ describe('[VideoPlayer Component]', () => {
 		fireEvent.loadedMetadata(getVideo(container));
 		expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
+	});
+
+	it('changes the volume and shows the muted state at zero', () => {
+		const { container } = render(<Default />);
+		const video = getVideo(container);
+		fireEvent.play(video);
+		const slider = screen.getByRole('slider', { name: 'Volume' });
+		expect(slider).toHaveAttribute('aria-valuetext', '100%');
+
+		slideTo(slider, '0.4');
+		expect(video.volume).toBe(0.4);
+		expect(slider).toHaveAttribute('aria-valuetext', '40%');
+		expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+
+		slideTo(slider, '0');
+		expect(video.volume).toBe(0);
+		expect(screen.getByRole('button', { name: 'Unmute' })).toBeInTheDocument();
+	});
+
+	it('returns to the volume from before the slider went down to zero', async () => {
+		const { container } = render(<Default />);
+		const video = getVideo(container);
+		fireEvent.play(video);
+		const slider = screen.getByRole('slider', { name: 'Volume' });
+		slideTo(slider, '0.6');
+
+		grab(slider);
+		slideTo(slider, '0.1');
+		slideTo(slider, '0');
+		await userEvent.click(screen.getByRole('button', { name: 'Unmute' }));
+
+		expect(video.volume).toBe(0.6);
+		expect(slider).toHaveValue('0.6');
+	});
+
+	it('keeps the volume while muted, and unmutes when the slider moves', async () => {
+		const { container } = render(<Default />);
+		const video = getVideo(container);
+		fireEvent.play(video);
+		const slider = screen.getByRole('slider', { name: 'Volume' });
+		slideTo(slider, '0.6');
+
+		await userEvent.click(screen.getByRole('button', { name: 'Mute' }));
+		expect(video.muted).toBe(true);
+		expect(video.volume).toBe(0.6);
+		expect(slider).toHaveValue('0');
+
+		slideTo(slider, '0.3');
+		expect(video.muted).toBe(false);
+		expect(video.volume).toBe(0.3);
+	});
+
+	it('offers only mute where the volume cannot be set', () => {
+		jest.spyOn(HTMLMediaElement.prototype, 'volume', 'get').mockReturnValue(1);
+		const { container } = render(<Default />);
+		fireEvent.play(getVideo(container));
+		expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+		expect(screen.queryByRole('slider', { name: 'Volume' })).not.toBeInTheDocument();
+	});
+
+	it('says the current speed in the name of its button', async () => {
+		const { container } = render(<Default />);
+		fireEvent.play(getVideo(container));
+		await userEvent.click(screen.getByRole('button', { name: 'Change Playback Speed, 1x' }));
+		fireEvent(getVideo(container), new Event('ratechange'));
+		expect(screen.getByRole('button', { name: 'Change Playback Speed, 1.25x' })).toBeInTheDocument();
 	});
 });

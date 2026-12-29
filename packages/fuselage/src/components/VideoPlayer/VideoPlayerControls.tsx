@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
 import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
+import { IconButton } from '../Button';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
+import VideoPlayerVolume from './VideoPlayerVolume';
 
 type VideoPlayerControlsProps = {
 	videoRef: RefObject<WebVideoElement | null>;
@@ -15,6 +16,7 @@ type VideoPlayerControlsProps = {
 	visible: boolean;
 	playing: boolean;
 	muted: boolean;
+	volume: number;
 	fullScreen: boolean;
 	currentTime: number;
 	duration: number;
@@ -28,6 +30,7 @@ type VideoPlayerControlsProps = {
 	pauseLabel?: string;
 	muteLabel?: string;
 	unmuteLabel?: string;
+	volumeLabel?: string;
 	videoPlaybackRangeLabel?: string;
 	changePlaybackSpeedLabel?: string;
 	pictureInPictureLabel?: string;
@@ -184,6 +187,7 @@ const VideoPlayerControls = ({
 	visible,
 	playing,
 	muted,
+	volume,
 	fullScreen,
 	currentTime,
 	duration,
@@ -197,6 +201,7 @@ const VideoPlayerControls = ({
 	pauseLabel = 'Pause',
 	muteLabel = 'Mute',
 	unmuteLabel = 'Unmute',
+	volumeLabel = 'Volume',
 	videoPlaybackRangeLabel = 'Video Playback Range',
 	changePlaybackSpeedLabel = 'Change Playback Speed',
 	pictureInPictureLabel = 'Picture in picture',
@@ -237,32 +242,46 @@ const VideoPlayerControls = ({
 				/>
 			</SeekFrame>
 			<ButtonsFrame className='rcx-box rcx-box--full'>
-				<VideoPlayerButton ref={playButtonRef} label={playing ? pauseLabel : playLabel} onClick={onTogglePlay}>
-					<Icon name={playing ? 'pause-shape-filled' : 'play-shape-filled'} size='x20' />
-				</VideoPlayerButton>
-				<VideoPlayerButton
-					label={muted ? unmuteLabel : muteLabel}
-					onClick={() => {
-						if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
-					}}
-				>
-					<Icon name={muted ? 'volume-off' : 'volume'} size='x20' />
-				</VideoPlayerButton>
+				<IconButton
+					ref={playButtonRef}
+					variant='inverted'
+					size='medium'
+					icon={playing ? 'pause-shape-filled' : 'play-shape-filled'}
+					aria-label={playing ? pauseLabel : playLabel}
+					onClick={onTogglePlay}
+				/>
+				<VideoPlayerVolume
+					videoRef={videoRef}
+					volume={volume}
+					muted={muted}
+					alwaysExpanded={fullScreen}
+					muteLabel={muteLabel}
+					unmuteLabel={unmuteLabel}
+					volumeLabel={volumeLabel}
+				/>
 				<TimeFrame className='rcx-box rcx-box--full'>
 					{formatMediaTime(currentTime)} / {formatMediaTime(duration)}
 				</TimeFrame>
-				<VideoPlayerButton kind='speed' label={changePlaybackSpeedLabel} onClick={onCyclePlaybackSpeed}>
+				<VideoPlayerButton kind='speed' label={`${changePlaybackSpeedLabel}, ${playbackSpeed}x`} onClick={onCyclePlaybackSpeed}>
 					{playbackSpeed}x
 				</VideoPlayerButton>
 				{ownerDocument.pictureInPictureEnabled && (
-					<VideoPlayerButton label={pictureInPictureLabel} onClick={() => void videoRef.current?.requestPictureInPicture()}>
-						<Icon name='new-window' size='x20' />
-					</VideoPlayerButton>
+					<IconButton
+						variant='inverted'
+						size='medium'
+						icon='new-window'
+						aria-label={pictureInPictureLabel}
+						onClick={() => void videoRef.current?.requestPictureInPicture()}
+					/>
 				)}
 				{ownerDocument.fullscreenEnabled && (
-					<VideoPlayerButton label={fullScreen ? exitFullScreenLabel : fullScreenLabel} onClick={onToggleFullScreen}>
-						<Icon name={fullScreen ? 'arrow-collapse' : 'arrow-expand'} size='x20' />
-					</VideoPlayerButton>
+					<IconButton
+						variant='inverted'
+						size='medium'
+						icon={fullScreen ? 'arrow-collapse' : 'arrow-expand'}
+						aria-label={fullScreen ? exitFullScreenLabel : fullScreenLabel}
+						onClick={onToggleFullScreen}
+					/>
 				)}
 			</ButtonsFrame>
 		</ControlsFrame>

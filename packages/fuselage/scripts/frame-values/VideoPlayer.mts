@@ -38,6 +38,11 @@ const seekInput = webDefaults({
 	opacity: 0,
 });
 
+// The same feedback as the inverted IconButton beside the speed button
+const veil = (share: number) => `color-mix(in srgb, ${themed('font-pure-white')} ${share}%, transparent)`;
+
+const darkened = (share: number) => `color-mix(in srgb, ${themed('font-pure-black')} ${share}%, ${themed('surface-overlay')})`;
+
 const parts: Record<string, Record<string, Value>> = {
 	VideoPlayer: {
 		videoPlayerFrame: webDefaults({
@@ -146,6 +151,35 @@ const parts: Record<string, Record<string, Value>> = {
 			played: { backgroundColor: themed('badge-background-level-2') },
 		},
 	},
+	VideoPlayerVolume: {
+		// Keeps the mute button whole when the row runs out of room: the slider and the time give way
+		videoPlayerVolume: webDefaults({ render: 'div', display: 'flex', alignItems: 'center', minWidth: size('x32') }),
+		videoPlayerVolumeSlot: webDefaults({ render: 'div', position: 'relative', minWidth: 0, height: size('x16') }),
+		videoPlayerVolumeSlotExpanded: {
+			true: { width: size('x64'), marginInline: space('x4'), opacity: 1 },
+			false: { width: 0, opacity: 0, overflow: 'hidden' },
+		},
+		videoPlayerVolumeLine: webDefaults({ render: 'div', position: 'absolute', start: 0, end: 0, top: 6, height: size('x4') }),
+		videoPlayerVolumeBase: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			...fill,
+			borderRadius: radius('full'),
+			backgroundColor: themed('font-pure-white'),
+			opacity: 0.4,
+		}),
+		videoPlayerVolumeFill: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			top: 0,
+			bottom: 0,
+			start: 0,
+			borderRadius: radius('full'),
+			backgroundColor: themed('font-pure-white'),
+		}),
+		videoPlayerVolumeFocusRing: focusRing,
+		videoPlayerVolumeInput: { ...seekInput, cursor: 'pointer' },
+	},
 	VideoPlayerButton: {
 		// Text-based: the speed button holds its label as text
 		videoPlayerButton: textFrame({
@@ -155,9 +189,8 @@ const parts: Record<string, Record<string, Value>> = {
 			alignItems: 'center',
 			justifyContent: 'center',
 			padding: 0,
-			width: size('x32'),
-			height: size('x32'),
 			color: themed('font-pure-white'),
+			cursor: 'pointer',
 			outlineStyle: 'none',
 			borderWidth: 1,
 			borderStyle: 'solid',
@@ -166,14 +199,19 @@ const parts: Record<string, Record<string, Value>> = {
 		}),
 		// The speed button keeps its border when focused, as the important border color it had did
 		videoPlayerButtonKinds: {
-			icon: { borderRadius: radius('medium'), backgroundColor: 'transparent' },
-			start: { width: size('x48'), height: size('x48'), borderRadius: radius('full'), backgroundColor: themed('surface-overlay') },
+			// Darkens under the pointer, which keeps the white icon legible over a light video
+			start: {
+				width: size('x48'),
+				height: size('x48'),
+				borderRadius: radius('full'),
+				backgroundColor: { default: themed('surface-overlay'), hover: darkened(40), press: darkened(60) },
+			},
 			speed: {
 				width: size('x40'),
 				height: size('x24'),
 				marginInline: space('x4'),
 				borderRadius: radius('medium'),
-				backgroundColor: 'transparent',
+				backgroundColor: { default: 'transparent', hover: veil(16), press: veil(28) },
 				borderColor: { 'default': themed('stroke-extra-light'), 'focus-visible': themed('stroke-extra-light') },
 				...fontScale('c2'),
 			},

@@ -43,6 +43,7 @@ const VideoAttachment = ({
 								pauseLabel={t('Pause')}
 								muteLabel={t('Mute')}
 								unmuteLabel={t('Unmute')}
+								volumeLabel={t('Volume')}
 								loadingLabel={t('Loading')}
 								videoPlaybackRangeLabel={t('Video_playback_position')}
 								changePlaybackSpeedLabel={t('Playback_speed')}

@@ -27,6 +27,7 @@ export type VideoPlayerProps = {
 	pauseLabel?: string;
 	muteLabel?: string;
 	unmuteLabel?: string;
+	volumeLabel?: string;
 	loadingLabel?: string;
 	videoPlaybackRangeLabel?: string;
 	changePlaybackSpeedLabel?: string;
@@ -235,6 +236,7 @@ const VideoPlayer = ({
 	pauseLabel,
 	muteLabel,
 	unmuteLabel,
+	volumeLabel,
 	loadingLabel = 'Loading',
 	videoPlaybackRangeLabel,
 	changePlaybackSpeedLabel,
@@ -257,6 +259,7 @@ const VideoPlayer = ({
 	const [buffered, setBuffered] = useState(0);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [muted, setMuted] = useState(false);
+	const [volume, setVolume] = useState(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState(false);
 	const [fullScreen, setFullScreen] = useState(false);
@@ -399,7 +402,10 @@ const VideoPlayer = ({
 							setBuffered(ranges.length && total ? (ranges.end(ranges.length - 1) / total) * 100 : 0);
 						}}
 						onRateChange={(e) => setPlaybackSpeed(e.currentTarget.playbackRate)}
-						onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+						onVolumeChange={(e) => {
+							setMuted(e.currentTarget.muted);
+							setVolume(e.currentTarget.volume);
+						}}
 					/>
 				}
 			>
@@ -450,6 +456,7 @@ const VideoPlayer = ({
 					visible={controlsVisible}
 					playing={playing}
 					muted={muted}
+					volume={volume}
 					fullScreen={fullScreen}
 					currentTime={currentTime}
 					duration={duration}
@@ -463,6 +470,7 @@ const VideoPlayer = ({
 					pauseLabel={pauseLabel}
 					muteLabel={muteLabel}
 					unmuteLabel={unmuteLabel}
+					volumeLabel={volumeLabel}
 					videoPlaybackRangeLabel={videoPlaybackRangeLabel}
 					changePlaybackSpeedLabel={changePlaybackSpeedLabel}
 					pictureInPictureLabel={pictureInPictureLabel}
