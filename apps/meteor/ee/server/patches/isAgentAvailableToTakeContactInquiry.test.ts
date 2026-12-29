@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -16,16 +16,18 @@ const settingsMock = {
 
 let runIsAgentAvailableToTakeContactInquiry: any;
 
-before(async () => {
-	mock.module('../../../server/settings', {
-		exports: {
-			settings: settingsMock,
-		},
-	});
-	({ runIsAgentAvailableToTakeContactInquiry } = await import('./isAgentAvailableToTakeContactInquiry'));
-});
-
 describe('isAgentAvailableToTakeContactInquiry', () => {
+	before(async () => {
+		mock.module('../../../server/settings', {
+			exports: {
+				settings: settingsMock,
+			},
+		});
+		({ runIsAgentAvailableToTakeContactInquiry } = await import('./isAgentAvailableToTakeContactInquiry'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatContacts', modelsMock.LivechatContacts);
 	});

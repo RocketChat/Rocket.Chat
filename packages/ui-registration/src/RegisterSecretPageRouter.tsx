@@ -3,12 +3,12 @@ import { useDocumentTitle } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import type { DispatchLoginRouter } from './hooks/useLoginRouter.js';
 import RegisterForm from './RegisterForm.js';
 import RegisterFormDisabled from './RegisterFormDisabled.js';
 import RegisterTemplate from './RegisterTemplate.js';
 import SecretRegisterForm from './SecretRegisterForm.js';
 import SecretRegisterInvalidForm from './SecretRegisterInvalidForm.js';
-import type { DispatchLoginRouter } from './hooks/useLoginRouter.js';
 
 export const RegisterSecretPageRouter = ({
 	setLoginRoute,

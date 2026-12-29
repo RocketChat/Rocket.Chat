@@ -1,7 +1,6 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users, Subscriptions } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
-import type { Mongo } from 'meteor/mongo';
 import type { Filter, FindOptions, RootFilterOperators } from 'mongodb';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -104,8 +103,8 @@ export function getNonEmptyFields(fields: Record<string, 1 | 0>): Record<string,
 /**
  * get the default query
  */
-export function getNonEmptyQuery(canSeeAllUserInfo?: boolean): Mongo.Query<IUser> {
-	const defaultQuery: Mongo.Query<IUser> = {
+export function getNonEmptyQuery(canSeeAllUserInfo?: boolean): Filter<IUser> {
+	const defaultQuery: Filter<IUser> = {
 		$or: [{ username: { $regex: '', $options: 'i' } }, { name: { $regex: '', $options: 'i' } }],
 	};
 

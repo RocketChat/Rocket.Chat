@@ -1,17 +1,17 @@
-import { GainAnalysis } from './GainAnalysis.js';
-import type { GrInfo } from './GrInfo.js';
-import type { LameGlobalFlags } from './LameGlobalFlags.js';
-import type { LameInternalFlags } from './LameInternalFlags.js';
-import * as tables from './Tables.js';
-import { Takehiro } from './Takehiro.js';
-import { TotalBytes } from './TotalBytes.js';
-import { VBRTag } from './VBRTag.js';
 import { copyArray, fillArray } from './arrays.js';
 import { assert, assertDefined } from './assert.js';
 import { getBitrate } from './bitrates.js';
 import { LAME_MAXMP3BUFFER, MAX_HEADER_BUF, NORM_TYPE, SHORT_TYPE } from './constants.js';
+import { GainAnalysis } from './GainAnalysis.js';
 import { getLameShortVersion } from './getLameShortVersion.js';
+import type { GrInfo } from './GrInfo.js';
+import type { LameGlobalFlags } from './LameGlobalFlags.js';
+import type { LameInternalFlags } from './LameInternalFlags.js';
 import { isCloseToEachOther } from './math.js';
+import * as tables from './Tables.js';
+import { Takehiro } from './Takehiro.js';
+import { TotalBytes } from './TotalBytes.js';
+import { VBRTag } from './VBRTag.js';
 
 export class BitStream {
 	private static readonly MAX_LENGTH = 32;

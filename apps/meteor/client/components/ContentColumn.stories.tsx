@@ -50,3 +50,9 @@ export const Wide: Story = {
 		size: 'wide',
 	},
 };
+
+export const Reading: Story = {
+	args: {
+		size: 'reading',
+	},
+};

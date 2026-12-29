@@ -1,5 +1,5 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
-import { Box, ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
+import { ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, FieldError, TextInput } from '@rocket.chat/fuselage-forms';
 import { validateEmail } from '@rocket.chat/tools';
 import {
@@ -15,19 +15,18 @@ import {
 	useHasLicenseModule,
 	useFormSubmitWithDirtyCheck,
 } from '@rocket.chat/ui-client';
-import { useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useSetModal, useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId } from 'react';
 import { Controller, useFieldArray, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AdvancedContactModal from './AdvancedContactModal';
-import { useCreateContact } from './hooks/useCreateContact';
-import { useEditContact } from './hooks/useEditContact';
-import { hasAtLeastOnePermission } from '../../../lib/authorization';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { ContactManagerInput } from '../additionalForms';
 import { useCustomFieldsMetadata } from '../directory/hooks/useCustomFieldsMetadata';
+import AdvancedContactModal from './AdvancedContactModal';
+import { useCreateContact } from './hooks/useCreateContact';
+import { useEditContact } from './hooks/useEditContact';
 
 type ContactNewEditProps = {
 	contactData?: Serialized<ILivechatContact> | null;
@@ -74,7 +73,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 	const setModal = useSetModal();
 
 	const { data: hasLicense = false } = useHasLicenseModule('contact-id-verification');
-	const canViewCustomFields = hasAtLeastOnePermission(['view-livechat-room-customfields', 'edit-livechat-room-customfields']);
+	const canViewCustomFields = useAtLeastOnePermission(['view-livechat-room-customfields', 'edit-livechat-room-customfields']);
 
 	const editContact = useEditContact(['current-contacts']);
 	const createContact = useCreateContact(['current-contacts']);
@@ -218,7 +217,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Email')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{emailFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -240,7 +239,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.emails?.[index]?.address && <FieldError>{errors.emails?.[index]?.address?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={validateMultipleFields(emailFields.length, hasLicense) ? handleOpenUpSellModal : () => appendEmail({ address: '' })}
 						>
@@ -251,7 +250,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Phone')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{phoneFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -273,7 +272,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.phones?.[index]?.phoneNumber && <FieldError>{errors.phones?.[index]?.phoneNumber?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={
 								validateMultipleFields(phoneFields.length, hasLicense) ? handleOpenUpSellModal : () => appendPhone({ phoneNumber: '' })

@@ -1,8 +1,8 @@
 import type { CalendarEventSource, ICalendarEvent, IUser } from '@rocket.chat/core-typings';
 import type { DeleteResult, Document, FindCursor, UpdateResult } from 'mongodb';
 
-import type { IBaseModel, InsertionModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel, InsertionModel } from './IBaseModel';
 
 export type ImportedCalendarEvent = Omit<InsertionModel<ICalendarEvent>, 'notificationSent' | 'externalId'> & { externalId: string };
 
@@ -49,4 +49,5 @@ export interface ICalendarEventModel extends IBaseModel<ICalendarEvent> {
 		keepExternalIds: string[],
 	): Promise<DeleteResult>;
 	deleteImportedBySourceStartingAfter(source: CalendarEventSource, date: Date): Promise<DeleteResult>;
+	deleteByUserId(uid: IUser['_id']): Promise<DeleteResult>;
 }

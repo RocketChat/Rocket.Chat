@@ -1,7 +1,6 @@
 import type { IAuthorizeRequestVariables } from '../../definition/IAuthorizeRequestVariables';
 import type { ISAMLRequest } from '../../definition/ISAMLRequest';
 import type { IServiceProviderOptions } from '../../definition/IServiceProviderOptions';
-import { SAMLUtils } from '../Utils';
 import {
 	defaultIdentifierFormat,
 	defaultAuthnContext,
@@ -9,6 +8,7 @@ import {
 	defaultNameIDTemplate,
 	defaultAuthnContextTemplate,
 } from '../constants';
+import { SAMLUtils } from '../Utils';
 
 function resolveCustomAuthnContext(serviceProviderOptions: IServiceProviderOptions): string | undefined;
 function resolveCustomAuthnContext(serviceProviderOptions: IServiceProviderOptions, defaultValue: string): string;

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInquiries';
 import { getRoomCategory, useCategoryList } from '../hooks/useCategoryList';
+import { useSidebarRailSection } from '../hooks/useSidebarRailSection';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 import { buildUnreadInfo } from '../lib/unreadRooms';
 
@@ -22,8 +23,9 @@ const SidebarRailInbox = (props: SidebarRailInboxProps) => {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { sidebar } = useLayout();
+	const { section, setSection } = useSidebarRailSection();
 	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
-	const pressed = !secondarySidebarEnabled && !sidebar.overlayed;
+	const pressed = !secondarySidebarEnabled && !sidebar.overlayed && section === 'inbox';
 	const subscriptions = useUserSubscriptions(query);
 	const categoryList = useCategoryList(useOmnichannelEnabled(), useQueuedInquiries().enabled);
 	const incomingCalls = useVideoConfIncomingCalls();
@@ -46,6 +48,7 @@ const SidebarRailInbox = (props: SidebarRailInboxProps) => {
 	const title = t('Inbox_and_home');
 
 	const handleClick = useStableCallback(() => {
+		setSection('inbox');
 		router.navigate('/home');
 	});
 

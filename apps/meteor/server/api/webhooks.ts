@@ -15,29 +15,31 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
 import _ from 'underscore';
+import * as z from 'zod';
 
-import type { ExtractRoutesFromAPI } from './ApiClass';
-import { APIClass, refusalErrorCodes } from './ApiClass';
-import type { RateLimiterOptions } from './api';
-import { API, defaultRateLimiterOptions } from './api';
-import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
-import type { APIActionContext } from './router';
 import { isPlainObject } from '../../lib/utils/isPlainObject';
 import { hasPermissionAsync } from '../lib/authorization/hasPermission';
 import { httpApp } from '../lib/http/httpServer';
 import { IsolatedVMScriptEngine } from '../lib/integrations/lib/isolated-vm/isolated-vm';
-import { metrics } from '../lib/metrics';
-import { settings } from '../settings';
-import { loggerMiddleware } from './v1/middlewares/logger';
-import { metricsMiddleware } from './v1/middlewares/metrics';
-import { tracerSpanMiddleware } from './v1/middlewares/tracer';
 import { incomingLogger, integrationLogger } from '../lib/integrations/logger';
 import type { WebhookResponseItem } from '../lib/messages/processWebhookMessage';
 import { processWebhookMessage } from '../lib/messages/processWebhookMessage';
+import { metrics } from '../lib/metrics';
 import { addOutgoingIntegration } from '../meteor-methods/integrations/outgoing/addOutgoingIntegration';
 import { deleteOutgoingIntegration } from '../meteor-methods/integrations/outgoing/deleteOutgoingIntegration';
+import { settings } from '../settings';
+import type { RateLimiterOptions } from './api';
+import { API, defaultRateLimiterOptions } from './api';
+import type { ExtractRoutesFromAPI } from './ApiClass';
+import { APIClass, refusalErrorCodes } from './ApiClass';
+import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
+import { documentedParameters } from './lib/documentedParameters';
+import type { RateLimiterOptionsToCheck } from './lib/routeRateLimiters';
+import type { APIActionContext } from './router';
+import { loggerMiddleware } from './v1/middlewares/logger';
+import { metricsMiddleware } from './v1/middlewares/metrics';
+import { tracerSpanMiddleware } from './v1/middlewares/tracer';
 
 const ivmEngine = new IsolatedVMScriptEngine(true);
 
@@ -454,7 +456,7 @@ class WebHookAPI extends APIClass<'/hooks'> {
 	}
 }
 
-const Api = new WebHookAPI({
+export const Api = new WebHookAPI({
 	enableCors: true,
 	apiPath: 'hooks/',
 	useDefaultAuth: false,
@@ -476,7 +478,18 @@ Api.router
 	.use(tracerSpanMiddleware)
 	.use(loggerMiddleware(integrationLogger));
 
-const hookOptions = { authRequired: true as const, tags: ['Integrations'] };
+// the token in the path authenticates the request, not the `X-User-Id` and `X-Auth-Token` headers
+const hookOptions = {
+	authRequired: true as const,
+	security: [],
+	params: documentedParameters({
+		integrationId: z.string().describe('The ID of the incoming integration.'),
+		userId: z
+			.string()
+			.describe('Accepted for compatibility; it does not identify the user. Integration scripts receive it in `url_params`.'),
+		token: z.string().describe('The token of the incoming integration. It authenticates the request.'),
+	}),
+};
 const commonErrors = {
 	400: validateBadRequestErrorResponse,
 	401: validateUnauthorizedErrorResponse,
@@ -504,7 +517,10 @@ const executeErrorResponse = ajv.compile<{ success: false; [key: string]: unknow
 	],
 });
 
-const executeQuery = ajvQuery.compile<Record<string, unknown>>({ type: 'object' });
+const executeQuery = ajvQuery.compile<Record<string, unknown>>({
+	type: 'object',
+	description: 'Any query parameters. The integration script receives them in `request.url.query`.',
+});
 
 const executeBody = ajv.compile<unknown>({});
 
@@ -543,18 +559,37 @@ const executeOptions = {
 		503: validateInternalErrorResponse,
 	},
 };
-const executeGetOptions = { ...executeOptions, query: executeQuery };
-const executePostOptions = { ...executeOptions, body: executeBody };
+const executeGetOptions = {
+	...executeOptions,
+	summary: 'Trigger an Incoming Webhook',
+	tags: ['Incoming Webhooks'] as const,
+	query: executeQuery,
+};
+const executePostOptions = {
+	...executeOptions,
+	summary: 'Trigger an Incoming Webhook',
+	tags: ['Incoming Webhooks'] as const,
+	body: executeBody,
+};
 const sampleOptions = {
 	...hookOptions,
+	summary: 'Get Sample Data for an Integration',
+	tags: ['Integration'] as const,
 	response: {
 		...commonErrors,
 		200: sampleResponse,
 	},
 };
-const infoOptions = { ...hookOptions, response: { ...commonErrors, 200: emptySuccess } };
+const infoOptions = {
+	...hookOptions,
+	summary: 'Check an Integration Token',
+	tags: ['Integration'] as const,
+	response: { ...commonErrors, 200: emptySuccess },
+};
 const addOptions = {
 	...hookOptions,
+	summary: 'Add an Outgoing Integration',
+	tags: ['Integration'] as const,
 	body: isIntegrationsHooksAddSchema,
 	response: {
 		...commonErrors,
@@ -563,6 +598,8 @@ const addOptions = {
 };
 const removeOptions = {
 	...hookOptions,
+	summary: 'Remove an Outgoing Integration',
+	tags: ['Integration'] as const,
 	body: isIntegrationsHooksRemoveSchema,
 	response: { ...commonErrors, 200: emptySuccess, 404: validateNotFoundErrorResponse },
 };

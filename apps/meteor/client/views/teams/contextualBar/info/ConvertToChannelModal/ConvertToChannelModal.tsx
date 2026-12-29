@@ -3,8 +3,8 @@ import { GenericModalSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import BaseConvertToChannelModal from './BaseConvertToChannelModal';
 import { teamsQueryKeys } from '../../../../../lib/queryKeys';
+import BaseConvertToChannelModal from './BaseConvertToChannelModal';
 
 export type ConvertToChannelModalProps = {
 	onClose: () => void;

@@ -10,6 +10,7 @@ import {
 	validateBadRequestErrorResponse,
 } from '@rocket.chat/rest-typings';
 
+import { CloudOfflineLicenseError } from '../../../lib/errors/CloudOfflineLicenseError';
 import { CloudWorkspaceRegistrationError } from '../../../lib/errors/CloudWorkspaceRegistrationError';
 import { buildWorkspaceRegistrationData } from '../../lib/cloud/buildRegistrationData';
 import { connectWorkspace } from '../../lib/cloud/connectWorkspace';
@@ -107,6 +108,35 @@ const checkoutUrlResponseSchema = ajv.compile<{ url: string }>({
 API.v1.post(
 	'cloud.manualRegister',
 	{
+		summary: 'Manual Cloud Register',
+		tags: ['Cloud'],
+		description: `Manually register a workspace on <a href="https://docs.rocket.chat/docs/rocketchat-cloud" target="_blank">Rocket.Chat Cloud</a>.
+Permission required: \`register-on-cloud\`.`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						cloudBlob: 'jfiscsm38urc3ujd',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Example': {
+						value: {
+							success: false,
+							error: 'Workspace is already registered',
+						},
+					},
+					'Example 2': {
+						value: {
+							success: false,
+							error: "Match error: Missing key 'cloudBlob'",
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['register-on-cloud'],
 		body: isCloudManualRegisterProps,
@@ -135,6 +165,8 @@ API.v1.post(
 API.v1.post(
 	'cloud.createRegistrationIntent',
 	{
+		summary: 'Create a Cloud Registration Intent',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		body: isCloudCreateRegistrationIntentProps,
@@ -159,6 +191,8 @@ API.v1.post(
 API.v1.post(
 	'cloud.registerPreIntent',
 	{
+		summary: 'Register a Cloud Pre-Intent',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		response: {
@@ -175,6 +209,8 @@ API.v1.post(
 API.v1.get(
 	'cloud.confirmationPoll',
 	{
+		summary: 'Poll Cloud Registration Confirmation',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		query: isCloudConfirmationPollProps,
@@ -203,6 +239,29 @@ API.v1.get(
 API.v1.get(
 	'cloud.registrationStatus',
 	{
+		summary: 'Get Workspace Registration Status',
+		tags: ['Cloud'],
+		description: `Returns the workspace's current Rocket.Chat Cloud registration status. 
+
+Permission required: \`manage-cloud\`.`,
+		examples: {
+			response: {
+				200: {
+					Example: {
+						value: {
+							registrationStatus: {
+								workspaceRegistered: true,
+								workspaceId: 'abc123-workspace-id',
+								uniqueId: 'xyz789-unique-id',
+								token: '',
+								email: 'admin@example.com',
+							},
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		response: {
@@ -221,6 +280,31 @@ API.v1.get(
 API.v1.get(
 	'cloud.workspaceRegisterData',
 	{
+		summary: 'Get Workspace Registration Data',
+		tags: ['Cloud'],
+		description: `Returns the workspace registration payload used to register the workspace with Rocket.Chat Cloud offline. The \`registerData\` value is a base64-encoded JSON string.
+
+Permission required: \`manage-cloud\`.
+
+This endpoint replaces the \`cloud:getWorkspaceRegisterData\` Realtime API method, which was removed in 9.0.0.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 8.9.0   | Added       |`,
+		examples: {
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							registerData:
+								'eyJ1bmlxdWVJZCI6Ilp4N3FXbTNLcDlSdlQ0eUxiIiwid29ya3NwYWNlSWQiOiIiLCJhZGRyZXNzIjoiaHR0cHM6Ly9jaGF0LmV4YW1wbGUuY29tIn0=',
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		response: {
@@ -239,6 +323,8 @@ API.v1.get(
 API.v1.post(
 	'cloud.syncWorkspace',
 	{
+		summary: 'Sync Workspace with Cloud',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		rateLimiterOptions: { numRequestsAllowed: 2, intervalTimeInMS: 60000 },
@@ -251,10 +337,13 @@ API.v1.post(
 	},
 	async function action() {
 		try {
-			await syncWorkspace();
+			await syncWorkspace({ ignoreOfflineLicense: true });
 
 			return API.v1.success();
 		} catch (error) {
+			if (error instanceof CloudOfflineLicenseError) {
+				return API.v1.failure('error-cloud-sync-airgapped');
+			}
 			return API.v1.failure('Error during workspace sync');
 		}
 	},
@@ -263,6 +352,8 @@ API.v1.post(
 API.v1.post(
 	'cloud.removeLicense',
 	{
+		summary: 'Remove Workspace License',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		rateLimiterOptions: { numRequestsAllowed: 2, intervalTimeInMS: 60000 },
@@ -317,6 +408,42 @@ declare module '@rocket.chat/rest-typings' {
 API.v1.post(
 	'cloud.connectWorkspace',
 	{
+		summary: 'Connect Workspace to Cloud',
+		tags: ['Cloud'],
+		description: `Connect the workspace to <a href="https://docs.rocket.chat/docs/rocketchat-cloud" target="_blank">Rocket.Chat Cloud</a> using a registration token. To get a registration token, refer to [Registration via Token](https://docs.rocket.chat/docs/register-your-workspace#how-to-get-a-token).
+
+Permission required: \`manage-cloud\`.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.7.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						token: '5f03461b-9073-41e5-986d-e70f4d6ecbd1',
+					},
+				},
+			},
+			response: {
+				400: {
+					'Invalid Parameter': {
+						value: {
+							success: false,
+							error: "must have required property 'token' [error-invalid-params]",
+							errorType: 'error-invalid-params',
+						},
+					},
+					'Failed to Connect': {
+						value: {
+							success: false,
+							error: 'Failed to connect the workspace with Rocket.Chat Cloud',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		body: isCloudConnectWorkspaceProps,
@@ -339,6 +466,8 @@ API.v1.post(
 API.v1.get(
 	'cloud.checkoutUrl',
 	{
+		summary: 'Get Cloud Checkout URL',
+		tags: ['Cloud'],
 		authRequired: true,
 		permissionsRequired: ['manage-cloud'],
 		response: {

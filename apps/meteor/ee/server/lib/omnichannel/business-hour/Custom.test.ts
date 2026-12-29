@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -38,14 +38,6 @@ const registerBusinessHourTypeStub = sinon.stub();
 // Helper run for real.
 let customBusinessHour: any;
 
-before(async () => {
-	mock.module('../../../../../server/lib/omnichannel/business-hour', {
-		exports: { businessHourManager: { registerBusinessHourType: registerBusinessHourTypeStub } },
-	});
-	await import('./Custom');
-	customBusinessHour = registerBusinessHourTypeStub.firstCall.args[0];
-});
-
 const baseBusinessHour = {
 	_id: 'bh-id',
 	name: 'test-bh',
@@ -56,6 +48,16 @@ const baseBusinessHour = {
 };
 
 describe('[OC] CustomBusinessHour', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/omnichannel/business-hour', {
+			exports: { businessHourManager: { registerBusinessHourType: registerBusinessHourTypeStub } },
+		});
+		await import('./Custom');
+		customBusinessHour = registerBusinessHourTypeStub.firstCall.args[0];
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatBusinessHours', LivechatBusinessHoursStub);
 		mockModel('LivechatDepartment', LivechatDepartmentStub);

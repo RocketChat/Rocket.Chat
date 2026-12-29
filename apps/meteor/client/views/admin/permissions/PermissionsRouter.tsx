@@ -1,9 +1,9 @@
 import { PageSkeleton, useIsEnterprise } from '@rocket.chat/ui-client';
 import { useRouteParameter, usePermission } from '@rocket.chat/ui-contexts';
 
+import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import PermissionsPage from './PermissionsPage';
 import UsersInRole from './UsersInRole';
-import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 
 const PermissionsRouter = () => {
 	const canViewPermission = usePermission('access-permissions');

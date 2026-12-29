@@ -1,9 +1,11 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
-import { Meteor } from 'meteor/meteor';
+import { Users } from '@rocket.chat/models';
 
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import * as Mailer from '../../lib/notifications/email/api';
+import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
@@ -15,14 +17,15 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async sendSMTPTestEmail() {
-		if (!Meteor.userId()) {
+		methodDeprecationLogger.method('sendSMTPTestEmail', '10.0.0', '/v1/smtp.test');
+		if (!this.userId) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', {
 				method: 'sendSMTPTestEmail',
 			});
 		}
-		const user = await Meteor.userAsync();
+		const user = await Users.findOneById(this.userId);
 		if (!user?.emails?.[0]?.address) {
 			throw new ClientSafeError('error-invalid-email', 'Invalid email', {
 				method: 'sendSMTPTestEmail',
@@ -48,14 +51,4 @@ Meteor.methods<ServerMethods>({
 	},
 });
 
-DDPRateLimiter.addRule(
-	{
-		type: 'method',
-		name: 'sendSMTPTestEmail',
-		userId() {
-			return true;
-		},
-	},
-	1,
-	1000,
-);
+limitMethodPerUser('sendSMTPTestEmail', 1, 1000);

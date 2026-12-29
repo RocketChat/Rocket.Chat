@@ -16,9 +16,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 import RoomRow from './RoomRow';
 import RoomsTableFilters from './RoomsTableFilters';
-import { roomsQueryKeys } from '../../../lib/queryKeys';
 
 type RoomFilters = {
 	searchText: string;

@@ -1,11 +1,12 @@
-import type { AtLeast, FileAttachmentProps, IE2EEMessage, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
+import type { E2ERoom } from '@rocket.chat/ddp-client/e2ee';
+import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
 
 import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
-import { sdk } from '../../SDKClient';
 import { e2e } from '../../e2ee/rocketchat.e2e';
-import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
+import { sdk } from '../../SDKClient';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
@@ -77,16 +78,12 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], e2
 
 async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
-	const e2eRoom = await e2e.getInstanceByRoomId(rid);
+	const e2eRoom = await e2e.getInstanceToSend(rid);
 	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
 	const filesToUpload = store.get();
 
 	const confirmFilesQueue: (IUploadToConfirm & {
-		composedMessage: AtLeast<IMessage, 'msg' | 'tmid' | 't' | 'content'> & {
-			fileName?: string;
-			fileContent?: IE2EEMessage['content'];
-			description?: string;
-		};
+		composedMessage: RoomsMediaConfirmProps;
 	})[] = [];
 
 	const validFiles = filesToUpload.filter((file) => !file.error);

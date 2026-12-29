@@ -45,8 +45,9 @@ of L1 and L3, and in the few L2 components that differ structurally.
 
 ### Decisions
 
-1. **Tokens and themes live in the Tamagui config.** Frames reference `$tokens` and theme keys, never
-   `var(--rcx-*)`. Units are unitless numbers; direction uses logical properties.
+1. **Tokens and themes live in the Tamagui config.** Frames reference tokens and theme keys by their bare
+   names (`'x20'`, `'rcx-font-default'`), without the `$` prefix of Tamagui 2, never `var(--rcx-*)`. Units are unitless
+   numbers; direction uses logical properties.
 2. **The contract is neutral.** Props are the declared variations, `children`, and the neutral set: `role`, a
    declared subset of `aria-*`, `testID`, `ref`. Events are semantic: `onPress`, `onLongPress`, `onChange(value)`,
    `onOpenChange`, `onSelect`, `onDismiss`, with no DOM event object. Each component declares its contract in
@@ -54,6 +55,9 @@ of L1 and L3, and in the few L2 components that differ structurally.
    and on web they add `id`, `data-*`, `className`, `href`/`rel` and the closed `is` set. Shared code type-checks
    against the contract alone. `onClick` stays on web only as a `@deprecated` alias of `onPress` for one to two
    majors, and a codemod ships with the release that starts the deprecation.
+   The neutral API comes after the move to Tamagui: components migrate keeping the HTML attributes and DOM events
+   their web consumers use, and a later step decides which of them leave the API
+   ([policy 9](../frontend/fuselage-tamagui-components.md#policies)).
    The `ref` handle is only `{ focus(), blur() }`. A DOM element and a React Native host component both satisfy it
    as they are, so the web keeps handing out the element itself, with no imperative handle in between. Geometry is
    not part of the handle: `measure(ref)` is an L3 utility resolved per platform, reading `getBoundingClientRect`
@@ -78,7 +82,7 @@ of L1 and L3, and in the few L2 components that differ structurally.
     visual component; the application decides when it appears (row hover and keyboard focus on web, long-press or
     swipe on native). Library primitives accept `onLongPress` and swipe gestures without depending on a gesture
     handler.
-11. **Light, dark and high-contrast are build-time themes in the config.** Frames use `$keys`. On web,
+11. **Light, dark and high-contrast are build-time themes in the config.** Frames use theme keys. On web,
     `PaletteStyleTag` stays the only run-time palette writer and emits both variable families on the scope selectors
     it uses today: the theme keys a frame reads, `--rcx-<key>`, and the palette variables the stylesheets read,
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.

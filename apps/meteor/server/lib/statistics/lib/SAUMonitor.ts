@@ -6,9 +6,9 @@ import { Sessions, Users, aggregates } from '@rocket.chat/models';
 import mem from 'mem';
 import UAParser from 'ua-parser-js';
 
-import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 import { getMostImportantRole } from '../../../../lib/roles/getMostImportantRole';
 import { sauEvents } from '../../../services/sauMonitor/events';
+import { UAParserMobile, UAParserDesktop } from './UAParserCustom';
 
 type DateObj = { day: number; month: number; year: number };
 
@@ -333,7 +333,7 @@ export class SAUMonitorClass {
 
 		logger.info({ msg: '[aggregate] - Aggregating data.', period });
 
-		for await (const record of aggregates.dailySessions(Sessions.col, period)) {
+		for await (const record of aggregates.dailySessions(Sessions, period)) {
 			await Sessions.updateDailySessionById(`${record.userId}-${record.year}-${record.month}-${record.day}`, record);
 		}
 

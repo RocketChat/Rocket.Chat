@@ -255,7 +255,7 @@ export class AppUIKitInteractionApi {
 
 			await withDefaultCloseTarget(result, container, appId, reqUser?._id);
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -282,7 +282,7 @@ export class AppUIKitInteractionApi {
 		try {
 			const result = await orch.triggerEvent(AppEvents.IUIKitInteractionHandler, action);
 
-			res.send(result);
+			res.send(result ?? {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -340,7 +340,7 @@ export class AppUIKitInteractionApi {
 			}
 
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -448,7 +448,7 @@ export class AppUIKitInteractionApi {
 			}
 
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });

@@ -5,9 +5,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { ComponentProps } from 'react';
 import { userEvent, within } from 'storybook/test';
 
-import SetupWizardPage from './SetupWizardPage.js';
 import { SetupWizardContext } from './contexts/SetupWizardContext.js';
 import type { OrganizationOptions } from './hooks/useOrganizationOptions.js';
+import SetupWizardPage from './SetupWizardPage.js';
 
 type SetupWizardContextValue = ComponentProps<typeof SetupWizardContext.Provider>['value'];
 

@@ -1,7 +1,7 @@
 import { Livechat } from '../api';
-import { createToken } from './random';
 import { upsert } from '../helpers/upsert';
 import { store } from '../store';
+import { createToken } from './random';
 
 const addParentMessage = async (parentMessage: any) => {
 	const { state } = store;

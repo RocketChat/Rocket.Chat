@@ -26,5 +26,8 @@ export const withDefaultCloseTarget = async (
 };
 
 /** A submit whose view update was dropped answers with an error, so the client keeps the view open. */
-export const viewSubmitAnswer = <T>(delivered: boolean, result: T) =>
-	delivered ? { status: 200, body: result } : { status: 409, body: { error: 'The view update was not delivered' } };
+export const viewSubmitAnswer = <T>(
+	delivered: boolean,
+	result: T,
+): { status: 200; body: NonNullable<T> | Record<string, never> } | { status: 409; body: { error: string } } =>
+	delivered ? { status: 200, body: result ?? {} } : { status: 409, body: { error: 'The view update was not delivered' } };

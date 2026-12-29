@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import MessageGenericPreviewTitle from './MessageGenericPreviewTitle';
 import { render } from '../../../testing';
+import MessageGenericPreviewTitle from './MessageGenericPreviewTitle';
 
 describe('MessageGenericPreviewTitle', () => {
 	it('shows the title as a link when it has an external url', () => {

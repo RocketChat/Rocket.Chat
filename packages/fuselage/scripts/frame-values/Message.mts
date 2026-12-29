@@ -2,7 +2,8 @@ import { join } from 'node:path';
 
 import { constant, focusRing, pressable, textPart, truncated } from './lib/messageFrames.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, offScale, themed } from './lib/tokens.mts';
+import { fontScale, offScale, size, themed } from './lib/tokens.mts';
+import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Message', file);
 
@@ -50,7 +51,24 @@ const generateHighlight = () =>
 		constant('messageHighlightPressable', pressable),
 	].join('\n');
 
+// The columns beside the message's content stack what they hold, as an avatar over its status
+const column = webDefaults({
+	render: 'div',
+	display: 'flex',
+	flexDirection: 'column',
+	justifyContent: 'center',
+	alignItems: 'center',
+	flexGrow: 0,
+	flexShrink: 0,
+	flexBasis: 'auto',
+});
+
+// A fixed-width column, so the content starts at the same x with or without an avatar
+const generateLeftContainer = () => constant('messageLeftContainerFrame', { ...column, alignItems: 'flex-end', width: size('x36') });
+
 export default [
+	{ file: component('MessageLeftContainer.tsx'), generate: generateLeftContainer },
+	{ file: component('MessageContainerFixed.tsx'), generate: () => constant('messageContainerFixedFrame', column) },
 	{ file: component('MessageNameContainer.tsx'), generate: generateNameContainer },
 	{
 		file: component('MessageName.tsx'),

@@ -13,11 +13,11 @@
 	},
 	"scripts": {
 		"codegen": "node scripts/peg-to-rust-codegen.cjs",
-		"build": "napi build --release",
+		"build": "napi build --platform --release",
 		"prepublishOnly": "napi prepublish -t npm",
 		"test": "node tests/compare.cjs"
 	},
 	"devDependencies": {
-		"@napi-rs/cli": "^2.18.0"
+		"@napi-rs/cli": "^2.18.4"
 	}
 }

@@ -1,9 +1,9 @@
 import { h } from 'preact';
 
-import { createRandomId } from './random';
 import { Livechat } from '../api';
 import { UiKitModal, type UiKitModalView } from '../components/uiKit/modal';
 import store from '../store';
+import { createRandomId } from './random';
 
 export const UIKitInteractionType = {
 	MODAL_OPEN: 'modal.open',

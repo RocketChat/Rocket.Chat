@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -24,21 +24,6 @@ const slashCommandsAdd = sinon.stub();
 let sendTestEmailToInbox: any;
 let replyByEmail: any;
 let sendEmailAttachment: any;
-
-before(async () => {
-	mock.module('./EmailInbox', { exports: { inboxes } });
-	mock.module('./logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
-	mock.module('../../lib/callbacks', { exports: { callbacks: { add: callbacksAdd, priority: { LOW: 1 } } } });
-	mock.module('../../lib/media/file-upload', { exports: { FileUpload: { getBuffer } } });
-	mock.module('../../lib/messages/sendMessage', { exports: { sendMessage } });
-	mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange } });
-	mock.module('../../lib/utils/slashCommand', { exports: { slashCommands: { add: slashCommandsAdd } } });
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
-	({ sendTestEmailToInbox } = await import('./EmailInbox_Outgoing'));
-
-	[, replyByEmail] = callbacksAdd.firstCall.args;
-	[{ callback: sendEmailAttachment }] = slashCommandsAdd.firstCall.args;
-});
 
 const rocketCat = createFakeUser({ _id: 'rocket.cat', username: 'rocket.cat' });
 const agent = { _id: 'agent1', username: 'agent' };
@@ -66,6 +51,23 @@ const resetStubs = () => {
 };
 
 describe('EmailInbox_Outgoing', () => {
+	before(async () => {
+		mock.module('./EmailInbox', { exports: { inboxes } });
+		mock.module('./logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
+		mock.module('../../lib/callbacks', { exports: { callbacks: { add: callbacksAdd, priority: { LOW: 1 } } } });
+		mock.module('../../lib/media/file-upload', { exports: { FileUpload: { getBuffer } } });
+		mock.module('../../lib/messages/sendMessage', { exports: { sendMessage } });
+		mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange } });
+		mock.module('../../lib/utils/slashCommand', { exports: { slashCommands: { add: slashCommandsAdd } } });
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		({ sendTestEmailToInbox } = await import('./EmailInbox_Outgoing'));
+
+		[, replyByEmail] = callbacksAdd.firstCall.args;
+		[{ callback: sendEmailAttachment }] = slashCommandsAdd.firstCall.args;
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Messages', models.Messages);
 		mockModel('Uploads', models.Uploads);

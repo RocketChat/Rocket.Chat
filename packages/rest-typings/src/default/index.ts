@@ -8,6 +8,7 @@ const OpenAPIJSONEndpointSchema = {
 		withUndocumented: {
 			type: 'boolean',
 			nullable: true,
+			description: 'Set to `true` to also include the endpoints tagged `Missing Documentation`, which are left out by default.',
 		},
 	},
 	required: [],

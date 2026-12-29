@@ -1,13 +1,14 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
+import { useContext } from 'react';
 
-import type { ItemDescriptionContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemDescriptionContract } from './Item.contract';
+import { ItemRowContext, useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemDescriptionProps = ItemPartProps<ItemDescriptionContract> & {
 	/** A `span` unless set, when the description is `inline`; a `div` otherwise. */
@@ -27,7 +28,7 @@ const itemDescriptionFrame = {
 	flexGrow: 1,
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -42,6 +43,11 @@ const itemDescriptionVariants = {
 			overflowWrap: 'anywhere',
 		},
 	},
+	fill: {
+		true: {
+			flexBasis: 0,
+		},
+	},
 	scale: {
 		'large': {
 			fontSize: '0.875rem',
@@ -50,7 +56,7 @@ const itemDescriptionVariants = {
 			letterSpacing: 0,
 		},
 		'highlighted': {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 		'large-highlighted': {
@@ -58,7 +64,7 @@ const itemDescriptionVariants = {
 			lineHeight: '1.25rem',
 			fontWeight: '500',
 			letterSpacing: 0,
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 		},
 	},
 	layout: {
@@ -71,7 +77,7 @@ const itemDescriptionVariants = {
 				'@narrow/rcx-item-group': 'block',
 			},
 			marginInlineStart: {
-				'default': '$space.x4',
+				'default': 'x4',
 				'@narrow/rcx-item-group': 0,
 			},
 		},
@@ -96,10 +102,13 @@ const scaleOf = (large: boolean, highlighted: boolean) => {
  * The secondary line of an `Item`, such as a last message preview or a username.
  */
 const ItemDescription = (props: ItemDescriptionProps) => {
-	const { is, inline, truncate = true, size = 'default', children } = props;
+	const { is, inline, truncate = true, size = 'default', fill, children } = props;
 	const { highlighted } = useItemContext();
+	const row = useContext(ItemRowContext);
+	// Fill only a line of a row, where the description shares the width with the parts beside it
+	const fills = !!fill && !!row && row !== 'detached';
 	const classes = joinClasses(
-		`rcx-item__description${inline ? ' rcx-item__description--inline' : ''}${truncate ? '' : ' rcx-item__description--wrap'}${size === 'large' ? ' rcx-item__description--large' : ''}`,
+		`rcx-item__description${inline ? ' rcx-item__description--inline' : ''}${truncate ? '' : ' rcx-item__description--wrap'}${size === 'large' ? ' rcx-item__description--large' : ''}${fills ? ' rcx-item__description--fill' : ''}`,
 		props.className,
 	);
 	const tag = is ?? (inline ? 'span' : 'div');
@@ -110,6 +119,7 @@ const ItemDescription = (props: ItemDescriptionProps) => {
 		<ItemDescriptionFrame
 			layout={inline ? 'inline' : 'span'}
 			wrap={!truncate}
+			fill={fills}
 			scale={scale}
 			className={classes}
 			render={
@@ -131,6 +141,7 @@ const ItemDescription = (props: ItemDescriptionProps) => {
 		<ItemDescriptionFrame
 			layout={inline ? 'inline' : undefined}
 			wrap={!truncate}
+			fill={fills}
 			scale={scale}
 			className={classes}
 			render={

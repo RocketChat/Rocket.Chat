@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import RoomListCollapser from './RoomListCollapser';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import RoomListCollapser from './RoomListCollapser';
 
 jest.mock('../categories/CategoryMenu', () => ({
 	__esModule: true,

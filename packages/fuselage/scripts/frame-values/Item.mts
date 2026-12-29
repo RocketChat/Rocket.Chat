@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 
+import { tokens } from '../../src/tamagui.tokens.ts';
 import { literal, type Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, fraction, offScale, percent, radius, size, space, themed, zIndex } from './lib/tokens.mts';
+import { fontScale, fraction, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Item', file);
@@ -48,6 +49,9 @@ const focusRing = {
 	outlineOffset: -medium,
 	boxShadow: `inset 0 0 0 ${medium}px ${themed('stroke-highlight')}`,
 };
+
+// The shadow of a raised surface at elevation 2, without its border
+const toastShadow = `0px 0px 2px 0px ${themed('shadow-elevation-2x')}, 0px 0px 12px 0px ${themed('shadow-elevation-2y')}`;
 
 const whenFocusVisible = (style: Record<string, Value>) =>
 	Object.fromEntries(Object.entries(style).map(([property, value]) => [property, { 'focus-visible': value }]));
@@ -99,6 +103,30 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 		),
 	);
 
+const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
+
+const gutters = { narrow: 4, wide: 8 } as const;
+
+const width = (pixels: number) => {
+	const name = `x${pixels}`;
+	return Object.hasOwn(tokens.size, name) ? size(name as keyof typeof tokens.size) : rem(pixels);
+};
+
+// The padding of a row has one owner, its inset; the slot takes back the row's gap, so the indent is the same whatever the gutter
+const rowIndents = () =>
+	Object.fromEntries(
+		Object.entries(indents).flatMap(([density, steps]) =>
+			steps.flatMap((indent, index) =>
+				Object.entries(gutters).map(([gutter, gap]) => [
+					`${density}-${index + 1}-${gutter}`,
+					{ width: width(indent), marginInlineEnd: offScale(-gap) },
+				]),
+			),
+		),
+	);
+
+const disclosureBox = { width: size('x16'), height: size('x20') };
+
 const generateItem = () => {
 	const frame = viewFrame({
 		render: 'div',
@@ -120,18 +148,23 @@ const generateItem = () => {
 		danger: { color: themed('status-font-on-danger') },
 		success: { color: themed('status-font-on-success') },
 		warning: { color: themed('status-font-on-warning') },
+		strong: { color: themed('font-titles-labels') },
+		primary: { color: themed('status-font-on-primary') },
 		disabled: { color: themed('font-disabled') },
 		editing: { color: themed('status-font-on-warning-2') },
 	};
 
 	// One owner of the background: the first state that applies wins, in the order the stylesheet gave them
 	const paints = {
-		editing: { backgroundColor: themed('status-background-warning-2') },
-		disabled: { backgroundColor: 'transparent' },
-		selected: { backgroundColor: themed('surface-selected') },
-		focused: { backgroundColor: themed('surface-hover') },
+		'editing': { backgroundColor: themed('status-background-warning-2') },
+		'disabled': { backgroundColor: 'transparent' },
+		'selected': { backgroundColor: themed('surface-selected') },
+		'focused': { backgroundColor: themed('surface-hover') },
 		...dropPaints,
-		hover: { backgroundColor: { hover: themed('surface-hover') } },
+		'hover': { backgroundColor: { hover: themed('surface-hover') } },
+		// A toast is tinted under every state of the row
+		'toast': { backgroundColor: themed('surface-tint') },
+		'toast-hover': { backgroundColor: { default: themed('surface-tint'), hover: themed('surface-hover') } },
 	};
 
 	const cursors = { 'pointer': { cursor: 'pointer' }, 'grab': { cursor: 'grab' }, 'not-allowed': { cursor: 'not-allowed' } };
@@ -146,12 +179,38 @@ const generateItem = () => {
 			outlineStyle: { default: 'solid', focus: 'none' },
 		},
 		...dropRings,
+		// A toast is raised, and rounder than a row: the focus ring replaces the shadow
+		'toast-native': {
+			...whenFocusVisible(focusRing),
+			borderRadius: radius('medium'),
+			boxShadow: { 'default': toastShadow, 'focus-visible': focusRing.boxShadow },
+		},
+		'toast-managed': {
+			outlineStyle: { focus: 'none' },
+			outlineWidth: { focus: 0 },
+			borderRadius: radius('medium'),
+			boxShadow: toastShadow,
+		},
+		'toast-managed-visible': {
+			...focusRing,
+			outlineWidth: { default: medium, focus: 0 },
+			outlineStyle: { default: 'solid', focus: 'none' },
+			borderRadius: radius('medium'),
+		},
 	};
+
+	// The size of the surface a component built on the row draws it as, through `ItemSurfaceContext`; its background is a
+	// paint and its shadow and radius a ring, each with its single owner
+	const surfaces = { none: {}, toast: { minWidth: rem(232), maxWidth: rem(416) } };
 
 	return [
 		constant('itemFrame', frame),
+		constant('itemSurfaces', surfaces),
 		constant('itemInsets', rowInsets(edges, blockEdges)),
-		constant('itemGutters', { narrow: { gap: space('x4') }, wide: { gap: space('x8') } }),
+		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
+		constant('itemIndents', rowIndents()),
+		constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox })),
+		constant('itemGutters', { narrow: { gap: space(`x${gutters.narrow}`) }, wide: { gap: space(`x${gutters.wide}`) } }),
 		constant('itemTones', tones),
 		constant('itemPaints', paints),
 		constant('itemCursors', cursors),
@@ -164,7 +223,7 @@ const generateItemGroup = () => {
 		render: 'div',
 		display: 'flex',
 		flexDirection: 'column',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		margin: 0,
 		padding: 0,
 		listStyle: 'none',
@@ -178,6 +237,12 @@ const generateItemGroup = () => {
 		constant('itemGroupRings', dropRings),
 		constant('itemGroupPositioned', { position: 'relative' }),
 		constant('itemGroupHidden', { display: 'none' }),
+		constant('itemGroupInsets', {
+			none: {},
+			sm: { paddingBlock: space('x8') },
+			md: { paddingBlock: space('x12') },
+			lg: { paddingBlock: space('x16') },
+		}),
 	].join('\n\n');
 };
 
@@ -219,7 +284,7 @@ const generateItemContent = () =>
 			render: 'div',
 			display: 'flex',
 			flexDirection: 'column',
-			alignItems: 'normal',
+			alignItems: 'unset',
 			flexGrow: 1,
 			flexShrink: 1,
 			flexBasis: 'auto',
@@ -295,6 +360,7 @@ const generateItemDescription = () => {
 		constant('itemDescriptionFrame', frame),
 		constant('itemDescriptionVariants', {
 			wrap: { true: wrapping },
+			fill: { true: { flexBasis: 0 } },
 			// One owner of the size and the weight: the highlighted weight wins over the large size's
 			scale: { 'large': fontScale('p2'), highlighted, 'large-highlighted': { ...fontScale('p2'), ...highlighted } },
 			// After the title on its line, and on a line of its own where the list is narrow
@@ -511,11 +577,33 @@ const generateItemGroupTitle = () => {
 	].join('\n\n');
 };
 
+const generateItemDisclosure = () => {
+	const frame = viewFrame({
+		...slot,
+		render: 'button',
+		position: 'relative',
+		zIndex: zIndex('raised'),
+		...disclosureBox,
+		margin: 0,
+		padding: 0,
+		cursor: 'pointer',
+		borderWidth: 0,
+		borderStyle: 'none',
+		color: { default: themed('font-secondary-info'), hover: themed('font-default') },
+		backgroundColor: { default: 'transparent', hover: themed('surface-selected') },
+		borderRadius: radius('small'),
+		...whenFocusVisible(focusRing),
+	});
+
+	return constant('itemDisclosureFrame', frame);
+};
+
 export default [
 	{ file: component('Item.tsx'), generate: generateItem },
 	{ file: component('ItemActions.tsx'), generate: generateItemActions },
 	{ file: component('ItemContent.tsx'), generate: generateItemContent },
 	{ file: component('ItemDescription.tsx'), generate: generateItemDescription },
+	{ file: component('ItemDisclosure.tsx'), generate: generateItemDisclosure },
 	{ file: component('ItemDivider.tsx'), generate: generateItemDivider },
 	{ file: component('ItemDragHandle.tsx'), generate: generateItemDragHandle },
 	{ file: component('ItemDropSlot.tsx'), generate: generateItemDropSlot },

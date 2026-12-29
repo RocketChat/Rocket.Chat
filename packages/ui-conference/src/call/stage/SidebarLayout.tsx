@@ -1,14 +1,14 @@
 import { Box } from '@rocket.chat/fuselage';
 
-import MainTile from './MainTile.js';
-import OverflowTile from './OverflowTile.js';
-import ScreenShareThumb from './ScreenShareThumb.js';
-import ThumbSlot from './ThumbSlot.js';
-import ThumbnailTile from './ThumbnailTile.js';
-import { mainStreamStyles, spotlightClasses } from './stageStyles.js';
 import type { ScreenShare } from '../lib/screenShares.js';
 import type { SpotlightOrientation, StageSize, StageTile } from '../lib/stageTiles.js';
 import { sidebarCapacity, splitByPriority } from '../lib/stageTiles.js';
+import MainTile from './MainTile.js';
+import OverflowTile from './OverflowTile.js';
+import ScreenShareThumb from './ScreenShareThumb.js';
+import { mainStreamStyles, spotlightClasses } from './stageStyles.js';
+import ThumbnailTile from './ThumbnailTile.js';
+import ThumbSlot from './ThumbSlot.js';
 
 export type SidebarLayoutProps = {
 	featured: StageTile;

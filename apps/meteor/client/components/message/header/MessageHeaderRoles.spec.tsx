@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import MessageHeaderRoles from './MessageHeaderRoles';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import type { MessageListContextValue } from '../list/MessageListContext';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
+import MessageHeaderRoles from './MessageHeaderRoles';
 
 jest.mock('./MessageHeaderRolesByScope', () => ({
 	__esModule: true,

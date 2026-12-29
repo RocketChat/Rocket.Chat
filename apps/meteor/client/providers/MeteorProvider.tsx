@@ -1,6 +1,9 @@
 import { ImageGalleryContext, MarkdownTextContext, ModalProvider, TooltipProvider } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 
+import LazyImageGallery from '../components/LazyImageGallery';
+import MarkdownText from '../components/MarkdownText';
+import { OmnichannelRoomIconProvider } from '../components/RoomIcon/OmnichannelRoomIcon/provider/OmnichannelRoomIconProvider';
 import ActionManagerProvider from './ActionManagerProvider';
 import AuthenticationProvider from './AuthenticationProvider/AuthenticationProvider';
 import AuthorizationProvider from './AuthorizationProvider';
@@ -8,6 +11,7 @@ import AvatarUrlProvider from './AvatarUrlProvider';
 import ConnectionStatusProvider from './ConnectionStatusProvider';
 import CustomSoundProvider from './CustomSoundProvider';
 import { DeviceProvider } from './DeviceProvider/DeviceProvider';
+import E2EESearchProvider from './E2EESearchProvider';
 import EmojiPickerProvider from './EmojiPickerProvider';
 import LayoutProvider from './LayoutProvider';
 import MediaCallProvider from './MediaCallProvider';
@@ -22,9 +26,6 @@ import TranslationProvider from './TranslationProvider';
 import UserPresenceProvider from './UserPresenceProvider';
 import UserProvider from './UserProvider';
 import VideoConfProvider from './VideoConfProvider';
-import LazyImageGallery from '../components/LazyImageGallery';
-import MarkdownText from '../components/MarkdownText';
-import { OmnichannelRoomIconProvider } from '../components/RoomIcon/OmnichannelRoomIcon/provider/OmnichannelRoomIconProvider';
 
 export type MeteorProviderProps = {
 	children?: ReactNode;
@@ -49,21 +50,23 @@ const MeteorProvider = ({ children }: MeteorProviderProps) => (
 																<CustomSoundProvider>
 																	<NotificationSoundsProvider>
 																		<DeviceProvider>
-																			<AuthorizationProvider>
-																				<EmojiPickerProvider>
-																					<OmnichannelRoomIconProvider>
-																						<UserPresenceProvider>
-																							<ActionManagerProvider>
-																								<VideoConfProvider>
-																									<MediaCallProvider>
-																										<OmnichannelProvider>{children}</OmnichannelProvider>
-																									</MediaCallProvider>
-																								</VideoConfProvider>
-																							</ActionManagerProvider>
-																						</UserPresenceProvider>
-																					</OmnichannelRoomIconProvider>
-																				</EmojiPickerProvider>
-																			</AuthorizationProvider>
+																			<E2EESearchProvider>
+																				<AuthorizationProvider>
+																					<EmojiPickerProvider>
+																						<OmnichannelRoomIconProvider>
+																							<UserPresenceProvider>
+																								<ActionManagerProvider>
+																									<VideoConfProvider>
+																										<MediaCallProvider>
+																											<OmnichannelProvider>{children}</OmnichannelProvider>
+																										</MediaCallProvider>
+																									</VideoConfProvider>
+																								</ActionManagerProvider>
+																							</UserPresenceProvider>
+																						</OmnichannelRoomIconProvider>
+																					</EmojiPickerProvider>
+																				</AuthorizationProvider>
+																			</E2EESearchProvider>
 																		</DeviceProvider>
 																	</NotificationSoundsProvider>
 																</CustomSoundProvider>

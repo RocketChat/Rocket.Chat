@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 
-import { useCategoryToggle } from './useCategoryToggle';
 import type { CategoryDropDownGroups } from '../definitions/CategoryDropdownDefinitions';
+import { useCategoryToggle } from './useCategoryToggle';
 
 const createCategories = (): CategoryDropDownGroups => [
 	{ items: [{ id: 'all', label: 'All categories' }] },

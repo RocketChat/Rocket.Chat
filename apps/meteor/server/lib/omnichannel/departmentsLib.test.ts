@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -11,6 +11,9 @@ const modelsMock = {
 		countDepartmentsInUnit: sinon.stub(),
 		createOrUpdateDepartment: sinon.stub(),
 	},
+	LivechatDepartmentAgents: {
+		setDepartmentEnabledByDepartmentId: sinon.stub(),
+	},
 };
 
 const callbacksRun = sinon.stub();
@@ -21,36 +24,40 @@ const notifyOnLivechatDepartmentAgentChangedByDepartmentId = sinon.stub();
 
 let saveDepartment: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: {
-			Apps: { self: { triggerEvent } },
-			AppEvents: { IPostLivechatDepartmentDisabled: 'IPostLivechatDepartmentDisabled' },
-		},
-	});
-	mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
-	mock.module('@rocket.chat/omni-core', { exports: { isDepartmentCreationAvailable } });
-	mock.module('./Helper', { exports: { updateDepartmentAgents } });
-	mock.module('./hooks', { exports: { afterDepartmentArchived: sinon.stub(), afterDepartmentUnarchived: sinon.stub() } });
-	mock.module('./logger', { exports: { livechatLogger: { debug: sinon.stub() } } });
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnLivechatDepartmentAgentChangedByDepartmentId,
-			notifyOnLivechatDepartmentAgentChanged: sinon.stub(),
-		},
-	});
-	({ saveDepartment } = await import('./departmentsLib'));
-});
-
 describe('saveDepartment', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: {
+				Apps: { self: { triggerEvent } },
+				AppEvents: { IPostLivechatDepartmentDisabled: 'IPostLivechatDepartmentDisabled' },
+			},
+		});
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('@rocket.chat/omni-core', { exports: { isDepartmentCreationAvailable } });
+		mock.module('./Helper', { exports: { updateDepartmentAgents } });
+		mock.module('./hooks', { exports: { afterDepartmentArchived: sinon.stub(), afterDepartmentUnarchived: sinon.stub() } });
+		mock.module('./logger', { exports: { livechatLogger: { debug: sinon.stub() } } });
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnLivechatDepartmentAgentChangedByDepartmentId,
+				notifyOnLivechatDepartmentAgentChanged: sinon.stub(),
+			},
+		});
+		({ saveDepartment } = await import('./departmentsLib'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatDepartment', modelsMock.LivechatDepartment);
+		mockModel('LivechatDepartmentAgents', modelsMock.LivechatDepartmentAgents);
 	});
 
 	beforeEach(() => {
 		Object.values(modelsMock.LivechatDepartment).forEach((stub) => stub.reset());
+		Object.values(modelsMock.LivechatDepartmentAgents).forEach((stub) => stub.reset());
 		[
 			callbacksRun,
 			triggerEvent,
@@ -227,6 +234,7 @@ describe('saveDepartment', () => {
 
 		expect(modelsMock.LivechatDepartment.createOrUpdateDepartment.calledOnceWithExactly(null, { enabled: true })).to.be.true;
 		expect(notifyOnLivechatDepartmentAgentChangedByDepartmentId.calledOnceWithExactly('new-id', 'inserted')).to.be.true;
+		expect(modelsMock.LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId.calledOnceWithExactly('new-id', true)).to.be.true;
 	});
 
 	it('should run the disabled hooks when disabling a department', async () => {

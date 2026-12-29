@@ -1,16 +1,14 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+import { getLoginOptions, hashLoginToken, loginHooks } from '@rocket.chat/accounts';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { getHeader } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
 import { Meteor } from 'meteor/meteor';
 
-import type { ILoginAttempt } from '../lib/auth/ILoginAttempt';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 
-Accounts.onLogin((info: ILoginAttempt) => {
+loginHooks.onLogin((info: ILoginAttempt) => {
 	const {
-		methodArguments,
 		connection: { httpHeaders },
 	} = info;
 
@@ -18,7 +16,8 @@ Accounts.onLogin((info: ILoginAttempt) => {
 		return;
 	}
 
-	const { resume } = methodArguments.find((arg) => 'resume' in arg) ?? {};
+	const options = getLoginOptions(info);
+	const resume = options && 'resume' in options ? options.resume : undefined;
 	const loginToken = resume ? hashLoginToken(resume) : '';
 	const instanceId = InstanceStatus.id();
 	const clientAddress = info.connection.clientAddress || getHeader(httpHeaders, 'x-real-ip');
@@ -40,7 +39,7 @@ Accounts.onLogin((info: ILoginAttempt) => {
 	}
 });
 
-Accounts.onLogout((info) => {
+loginHooks.onLogout((info) => {
 	if (!info.user) {
 		return;
 	}

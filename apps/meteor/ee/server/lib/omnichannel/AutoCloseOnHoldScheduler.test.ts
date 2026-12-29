@@ -1,6 +1,6 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
 import moment from 'moment';
@@ -54,15 +54,17 @@ const mockLogger = {
 
 let AutoCloseOnHoldSchedulerClass: any;
 
-before(async () => {
-	mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-	mock.module('../../../../server/database/utils', { exports: { client: { db: sinon.stub() } } });
-	mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { closeRoom: mockLivechatCloseRoom } });
-	mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
-	({ AutoCloseOnHoldSchedulerClass } = await import('./AutoCloseOnHoldScheduler'));
-});
-
 describe('AutoCloseOnHoldScheduler', () => {
+	before(async () => {
+		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
+		mockDatabase({ db: {} });
+		mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { closeRoom: mockLivechatCloseRoom } });
+		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
+		({ AutoCloseOnHoldSchedulerClass } = await import('./AutoCloseOnHoldScheduler'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatRooms', mockLivechatRooms);
 		mockModel('Users', mockUsers);

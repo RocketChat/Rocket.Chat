@@ -21,6 +21,7 @@ const SidebarLink = ({ selected, icon, badge, menu, className, children, ...prop
 		role='link'
 		tabIndex={0}
 		selected={selected}
+		variant='strong'
 		className={cx('rcx-sidebar-link', 'rcx-sidebar-item', !!selected && 'rcx-sidebar-item--selected', className)}
 		onClick={(e) => e.stopPropagation()}
 		onKeyDown={(e) => e.code === 'Enter' && e.stopPropagation()}

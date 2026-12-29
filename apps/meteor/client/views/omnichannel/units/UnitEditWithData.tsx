@@ -3,9 +3,9 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
+import NotAvailableCallout from '../components/NotAvailableCallout';
 import UnitEdit from './UnitEdit';
 import { useRemoveUnit } from './useRemoveUnit';
-import NotAvailableCallout from '../components/NotAvailableCallout';
 
 const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUnit['_id']; onClose: () => void }) => {
 	const getUnitById = useEndpoint('GET', '/v1/livechat/units/:id', { id: unitId });
@@ -29,7 +29,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitMonitorsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getMonitorsByUnitId', unitId],
-		queryFn: async () => getMonitorsByUnitId({ unitId }),
+		queryFn: async () => getMonitorsByUnitId(),
 		refetchOnWindowFocus: false,
 	});
 	const {
@@ -38,7 +38,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitDepartmentsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getDepartmentsByUnitId', unitId],
-		queryFn: async () => getDepartmentsByUnitId({ unitId }),
+		queryFn: async () => getDepartmentsByUnitId({}),
 		refetchOnWindowFocus: false,
 	});
 
@@ -46,7 +46,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError || unitMonitorsError || unitDepartmentsError) {
+	if (isError || unitMonitorsError || unitDepartmentsError || !unitData) {
 		return <NotAvailableCallout />;
 	}
 

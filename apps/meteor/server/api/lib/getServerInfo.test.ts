@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -35,6 +35,8 @@ describe.skip('#getServerInfo()', () => {
 		});
 		({ getServerInfo } = await import('./getServerInfo'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		hasAllPermissionAsyncMock.reset();

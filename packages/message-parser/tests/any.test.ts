@@ -1,5 +1,5 @@
-import { paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { paragraph, plain } from './helpers.js';
 
 test.each([
 	['free text', [paragraph([plain('free text')])]],

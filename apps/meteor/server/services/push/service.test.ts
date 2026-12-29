@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,19 +14,21 @@ const registerPushTokenStub = sandbox.stub();
 
 let PushService: typeof import('./service').PushService;
 
-before(async () => {
-	mock.module('./tokenManagement/registerPushToken', { exports: { registerPushToken: registerPushTokenStub } });
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			ServiceClassInternal: class {
-				onEvent = (): void => undefined;
-			},
-		},
-	});
-	({ PushService } = await import('./service'));
-});
-
 describe('PushService.registerPushToken()', () => {
+	before(async () => {
+		mock.module('./tokenManagement/registerPushToken', { exports: { registerPushToken: registerPushTokenStub } });
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				ServiceClassInternal: class {
+					onEvent = (): void => undefined;
+				},
+			},
+		});
+		({ PushService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let service: any;
 
 	before(() => {

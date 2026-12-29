@@ -23,9 +23,9 @@ import { memo, useCallback, useId } from 'react';
 import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import FilePreview from './FilePreview';
 import { getMimeTypeFromFileName } from '../../../../../lib/mimeTypes';
 import { fileUploadIsValidContentType } from '../../../../lib/utils/restrictions';
+import FilePreview from './FilePreview';
 
 export type FileUploadModalProps = {
 	onClose: () => void;

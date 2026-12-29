@@ -1,33 +1,52 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.chat/ui-client';
+import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn, useFeaturePreview } from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
 import { useLayout, useSetting, useCurrentRoutePath, useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 
-import AccessibilityShortcut from './AccessibilityShortcut';
-import MainContent from './MainContent';
-import { MainLayoutStyleTags } from './MainLayoutStyleTags';
 import NavBar from '../../../navbar';
 import Sidebar from '../../../sidebar';
 import SidebarRail from '../../../sidebar/SidebarRail';
 import SidebarRailHeader from '../../../sidebar/SidebarRail/SidebarRailHeader';
 import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
+import AccessibilityShortcut from './AccessibilityShortcut';
+import AppFrame from './layout/AppFrame';
+import MainContent from './layout/MainContent';
+import { MainLayoutStyleTags } from './MainLayoutStyleTags';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
+// TODO: Agree on a more permanent solution for discerning what page has a sidebar
+const SIDEBAR_COLLAPSING_ROUTES = /^\/(directory|omnichannel-directory)(\/|$)/;
 
 export type LayoutWithSidebarProps = { children: ReactNode };
 
 const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 	const {
 		isEmbedded: embeddedLayout,
-		sidebar: { shouldToggle },
+		sidebar: { shouldToggle, setOverlayed },
 	} = useLayout();
 
 	const currentRoutePath = useCurrentRoutePath();
 	const router = useRouter();
 	const removeSidenav = embeddedLayout && !currentRoutePath?.startsWith('/admin');
+	const sidebarRailEnabled = useFeaturePreview('sidebarRail');
+	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
+	const sidebarCollapsed =
+		sidebarRailEnabled &&
+		!secondarySidebarEnabled &&
+		!shouldToggle &&
+		!embeddedLayout &&
+		SIDEBAR_COLLAPSING_ROUTES.test(currentRoutePath ?? '');
+
+	useEffect(() => {
+		if (!sidebarCollapsed) {
+			return;
+		}
+
+		setOverlayed(true);
+		return () => setOverlayed(false);
+	}, [sidebarCollapsed, setOverlayed]);
 
 	const firstChannelAfterLogin = useSetting<string>('First_Channel_After_Login', '');
 	const roomName = (firstChannelAfterLogin.startsWith('#') ? firstChannelAfterLogin.slice(1) : firstChannelAfterLogin).trim();
@@ -71,11 +90,7 @@ const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 					</FeaturePreviewOff>
 				</FeaturePreview>
 			)}
-			<Box
-				backgroundColor='surface-light'
-				id='rocket-chat'
-				className={[embeddedLayout ? 'embedded-view' : undefined, 'menu-nav'].filter(Boolean).join(' ')}
-			>
+			<AppFrame embedded={embeddedLayout} withNavigation>
 				<MainLayoutStyleTags />
 				<FeaturePreview feature='sidebarRail' disabled={shouldToggle || embeddedLayout}>
 					<FeaturePreviewOn>
@@ -91,12 +106,12 @@ const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 							</RoomsNavigationProvider>
 						</FeaturePreviewOn>
 						<FeaturePreviewOff>
-							<Sidebar />
+							<Sidebar collapsed={sidebarCollapsed} />
 						</FeaturePreviewOff>
 					</FeaturePreview>
 				)}
 				<MainContent>{children}</MainContent>
-			</Box>
+			</AppFrame>
 		</>
 	);
 };

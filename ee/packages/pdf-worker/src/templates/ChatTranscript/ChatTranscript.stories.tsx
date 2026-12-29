@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import i18next from 'i18next';
 
 import { ChatTranscriptPDF } from '.';
-import { exampleData } from './ChatTranscript.fixtures';
 import { ChatTranscript } from '../../strategies/ChatTranscript';
+import { exampleData } from './ChatTranscript.fixtures';
 
 Font.register({
 	family: 'Inter',

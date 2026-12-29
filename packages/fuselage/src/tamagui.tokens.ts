@@ -28,6 +28,7 @@ export const tokens = {
 	},
 	radius: { 'zero': 0, 'default': 1, 'small': 2, 'medium': 4, 'large': 8, 'extra-large': 20, 'full': 9999 },
 	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100, dropTarget: 9996, dragShield: 9997, dragPreview: 9999, dropIndicator: 10000 },
+	borderWidth: { 'zero': 0, 'default': 1, 'medium': 2, 'large': 4, 'extra-large': 8 },
 } as const;
 
 /** The same tokens for the web, in `rem` where a length follows the user's font size. */
@@ -66,6 +67,7 @@ export const webTokens = {
 		'full': '624.9375rem',
 	},
 	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100, dropTarget: 9996, dragShield: 9997, dragPreview: 9999, dropIndicator: 10000 },
+	borderWidth: { 'zero': 0, 'default': 1, 'medium': 2, 'large': 4, 'extra-large': 8 },
 } as const;
 
 /**
@@ -153,6 +155,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#095ad2',
+		'rcx-status-font-on-primary': '#095ad2',
 		'rcx-status-font-on-success': '#148660',
 		'rcx-status-font-on-danger': '#9b1325',
 		'rcx-status-font-on-warning': '#895f00',
@@ -182,6 +185,7 @@ export const themes = {
 		'rcx-button-background-secondary-press': '#9ea2a8',
 		'rcx-button-background-secondary-focus': '#e4e7ea',
 		'rcx-button-background-secondary-keyfocus': '#e4e7ea',
+		'rcx-button-background-secondary-translucent': '#e4e7eab3',
 		'rcx-button-background-secondary-disabled': '#ebecef',
 		'rcx-button-background-secondary-danger-default': '#e4e7ea',
 		'rcx-button-background-secondary-danger-hover': '#cbced1',
@@ -287,6 +291,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#8db6fc',
+		'rcx-status-font-on-primary': '#8db6fc',
 		'rcx-status-font-on-success': '#58ad90',
 		'rcx-status-font-on-danger': '#d88892',
 		'rcx-status-font-on-warning': '#cfb26c',
@@ -316,6 +321,7 @@ export const themes = {
 		'rcx-button-background-secondary-press': '#4c5362',
 		'rcx-button-background-secondary-focus': '#353b45',
 		'rcx-button-background-secondary-keyfocus': '#353b45',
+		'rcx-button-background-secondary-translucent': '#353b45b3',
 		'rcx-button-background-secondary-disabled': '#353b45',
 		'rcx-button-background-secondary-danger-default': '#353b45',
 		'rcx-button-background-secondary-danger-hover': '#404754',
@@ -421,6 +427,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#01336b',
+		'rcx-status-font-on-primary': '#01336b',
 		'rcx-status-font-on-success': '#0d5940',
 		'rcx-status-font-on-danger': '#6b0513',
 		'rcx-status-font-on-warning': '#573d00',
@@ -450,6 +457,7 @@ export const themes = {
 		'rcx-button-background-secondary-press': '#9ea2a8',
 		'rcx-button-background-secondary-focus': '#e4e7ea',
 		'rcx-button-background-secondary-keyfocus': '#e4e7ea',
+		'rcx-button-background-secondary-translucent': '#e4e7eab3',
 		'rcx-button-background-secondary-disabled': '#ebecef',
 		'rcx-button-background-secondary-danger-default': '#e4e7ea',
 		'rcx-button-background-secondary-danger-hover': '#cbced1',

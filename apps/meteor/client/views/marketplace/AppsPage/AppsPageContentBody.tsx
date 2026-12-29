@@ -6,9 +6,9 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ListViewport from '../../../components/ListViewport';
 import AppsList from '../AppsList';
 import FeaturedAppsSections from './FeaturedAppsSections';
-import ListViewport from '../../../components/ListViewport';
 
 export type AppsPageContentBodyProps = {
 	isMarketplace: boolean;

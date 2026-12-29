@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 
-import UserCardWithData from './UserCardWithData';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import UserCardWithData from './UserCardWithData';
 
 jest.mock('../hooks/useUserInfoActions', () => ({
 	useUserInfoActions: () => ({ actions: [], menuActions: undefined }),

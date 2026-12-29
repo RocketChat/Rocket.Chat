@@ -63,7 +63,7 @@ export const _PaletteStyleTag: Story = {
 				</CardHeader>
 				<CardBody>
 					<CardCol>
-						Toggle the theme on Control panel to see the color changes.
+						<span>Toggle the theme on Control panel to see the color changes.</span>
 						<Divider />
 						<ProgressBar percentage={10} variant='danger' />
 						<ProgressBar percentage={30} variant='warning' />

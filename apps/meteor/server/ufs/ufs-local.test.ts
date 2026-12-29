@@ -16,16 +16,16 @@ const fakeCollection = {
 
 let LocalStore: typeof LocalStoreClass;
 
-before(async () => {
-	mock.module('./ufs-store', { exports: { Store: Object } });
-	const { UploadFS } = await import('./ufs');
-	mock.restoreAll();
-
-	mock.module('./index', { exports: { UploadFS } });
-	({ LocalStore } = await import('./ufs-local'));
-});
-
 describe('LocalStore', () => {
+	before(async () => {
+		mock.module('./ufs-store', { exports: { Store: Object } });
+		const { UploadFS } = await import('./ufs');
+		mock.restoreAll();
+
+		mock.module('./index', { exports: { UploadFS } });
+		({ LocalStore } = await import('./ufs-local'));
+	});
+
 	let store: LocalStoreClass;
 	let unlinkStub: SinonStub;
 

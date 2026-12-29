@@ -268,6 +268,6 @@ router.defineRoutes([
 	{
 		path: '*',
 		id: 'not-found',
-		element: <NotFoundPage />,
+		element: appLayout.wrap(<NotFoundPage />),
 	},
 ]);

@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { LayoutContext } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
 
-import { useUpdateVideoConfUser } from './useUpdateVideoConfUser';
 import { VideoConfManager } from '../../../../lib/VideoConfManager';
+import { useUpdateVideoConfUser } from './useUpdateVideoConfUser';
 
 jest.mock('../../../../lib/VideoConfManager', () => ({ VideoConfManager: { updateUser: jest.fn() } }));
 

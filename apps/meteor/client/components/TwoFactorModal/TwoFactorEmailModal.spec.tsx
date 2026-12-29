@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event';
 
 import TwoFactorEmailModal from './TwoFactorEmailModal';
 
+jest.mock('../../../lib/i18n', () => ({
+	t: (key: string) => key,
+}));
+
 it.each(['error-challenge-expired', 'error-challenge-not-found'])(
 	'tells the user to log in again when resending with a challenge that is gone (%s)',
 	async (errorType) => {
@@ -37,4 +41,26 @@ it('tells the user a new code is sent at most once a minute when resending succe
 	await userEvent.click(screen.getByRole('button', { name: 'Resend email' }));
 
 	await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'success', message: 'One code each minute' }));
+});
+
+it('shows the server reason when resending is rate limited', async () => {
+	const dispatch = jest.fn();
+	const reason =
+		'Too many requests. Please slow down. You must wait 42 seconds before trying this endpoint again. [error-too-many-requests]';
+	const wrapper = mockAppRoot()
+		.withTranslations('en', 'core', {
+			'error-email-send-failed': 'Error trying to send email: {{message}}',
+			'Cloud_resend_email': 'Resend email',
+		})
+		.withEndpoint('POST', '/v1/users.2fa.sendEmailCode', () => {
+			throw Object.assign(new Error(), { success: false, error: reason });
+		})
+		.withToastMessageDispatch(dispatch)
+		.build();
+
+	render(<TwoFactorEmailModal emailOrUsername='user' onConfirm={jest.fn()} onClose={jest.fn()} />, { wrapper });
+
+	await userEvent.click(screen.getByRole('button', { name: 'Resend email' }));
+
+	await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: 'error', message: `Error trying to send email: ${reason}` }));
 });

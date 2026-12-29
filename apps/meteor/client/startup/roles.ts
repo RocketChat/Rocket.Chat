@@ -1,7 +1,7 @@
 import type { IRole } from '@rocket.chat/core-typings';
 
-import { sdk } from '../lib/SDKClient';
 import { onLoggedIn } from '../lib/loggedIn';
+import { sdk } from '../lib/SDKClient';
 import { useUserIdStore } from '../lib/user';
 import { Roles } from '../stores';
 

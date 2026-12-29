@@ -13,12 +13,12 @@ import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import SidebarCard from './SidebarCard';
 import { useAudioWaveform } from '../../components/message/content/attachments/file/hooks/useAudioWaveform';
 import { useFormatMemorySize } from '../../hooks/useFormatMemorySize';
-import { setMessageJumpQueryStringParameter } from '../../lib/utils/setMessageJumpQueryStringParameter';
+import { useJumpToMessage } from '../../hooks/useJumpToMessage';
 import { useMediaPlayer } from '../../providers/MediaPlayerProvider';
 import { useGoToRoom } from '../../views/room/hooks/useGoToRoom';
+import SidebarCard from './SidebarCard';
 
 /**
  * Persistent audio card pinned to the bottom of the sidebar (design 1c).
@@ -31,6 +31,7 @@ const NowPlayingSection = () => {
 	const { track, playing, currentTime, duration, playbackRate, loading, error, toggle, seek, cyclePlaybackRate, retry, close } =
 		useMediaPlayer();
 	const goToRoom = useGoToRoom();
+	const jumpToMessage = useJumpToMessage();
 	const formatMemorySize = useFormatMemorySize();
 	const waveform = useAudioWaveform(track?.url ?? '', track?.size);
 	const displayName = useUserDisplayName({ name: track?.name, username: track?.username });
@@ -47,7 +48,7 @@ const NowPlayingSection = () => {
 		}
 		await goToRoom(track.rid);
 		if (track.mid) {
-			void setMessageJumpQueryStringParameter(track.mid);
+			jumpToMessage(track.mid);
 		}
 	};
 

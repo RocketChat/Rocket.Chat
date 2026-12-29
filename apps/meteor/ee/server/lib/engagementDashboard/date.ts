@@ -25,8 +25,14 @@ export const isoDateStringSchema = {
 export const isDateRangeParams = ajvQuery.compile<{ start: string; end: string }>({
 	type: 'object',
 	properties: {
-		start: isoDateStringSchema,
-		end: isoDateStringSchema,
+		start: {
+			...isoDateStringSchema,
+			description: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+		},
+		end: {
+			...isoDateStringSchema,
+			description: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
 	},
 	required: ['start', 'end'],
 	additionalProperties: false,

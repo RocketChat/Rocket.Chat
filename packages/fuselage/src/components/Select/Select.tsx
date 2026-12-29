@@ -1,15 +1,17 @@
 import { useActiveDescendant, useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
-import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, PointerEvent, RefAttributes } from 'react';
+import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, RefAttributes } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useOverlayTriggerState } from 'react-stately';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Icon } from '../Icon';
 import { Listbox, ListboxOption } from '../Listbox';
 import { OptionContainer } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
+import SelectBox from './SelectBox';
 import type { SelectOption } from './SelectLegacy';
+import SelectPopup from './SelectPopup';
+import SelectValue from './SelectValue';
 import { useTypeahead } from './useTypeahead';
 
 export type SelectProps<V extends Key = Key> = RefAttributes<HTMLElement> & {
@@ -26,7 +28,7 @@ export type SelectProps<V extends Key = Key> = RefAttributes<HTMLElement> & {
 	disabled?: boolean;
 	/** Submits the selected key under this name with the surrounding form. */
 	name?: string;
-} & Omit<AllHTMLAttributes<HTMLElement>, 'value' | 'onChange' | 'defaultValue' | 'name' | 'disabled' | 'placeholder'>;
+} & Omit<AllHTMLAttributes<HTMLElement>, 'value' | 'onChange' | 'defaultValue' | 'name' | 'disabled' | 'placeholder' | 'style'>;
 
 const PAGE_SIZE = 10;
 
@@ -60,7 +62,6 @@ function Select<V extends Key = Key>({
 	disabled,
 	name,
 	id: idProp,
-	style,
 	onFocus,
 	onBlur,
 	onKeyDown,
@@ -286,10 +287,10 @@ function Select<V extends Key = Key>({
 					value={selectedKey === null || selectedKey === undefined ? '' : String(selectedKey)}
 				/>
 			)}
-			<Box
+			<SelectBox
 				{...pickTriggerProps(props)}
 				is='button'
-				type='button'
+				layout={small ? 'trigger-small' : 'trigger'}
 				ref={mergedRef}
 				id={id}
 				role='combobox'
@@ -299,25 +300,20 @@ function Select<V extends Key = Key>({
 				aria-activedescendant={isOpen && active !== undefined ? getOptionId(active) : undefined}
 				aria-invalid={props['aria-invalid'] ?? (error ? true : undefined)}
 				disabled={disabled}
+				invalid={!!error}
+				expanded={isOpen}
 				animated
-				rcx-select
-				rcx-select--trigger
-				rcx-input-box--small={small}
-				rcx-select--invalid={!!error}
-				rcx-select--disabled={disabled}
-				className={props.className}
-				style={style}
 				onMouseDown={handleMouseDown}
 				onClick={handleClick}
 				onKeyDown={handleKeyDown}
 				onFocus={onFocus}
 				onBlur={handleBlur}
 			>
-				<Box is='span' rcx-select__value rcx-select__value--placeholder={!selectedOption} rcx-select__value--small={small}>
+				<SelectValue placeholder={!selectedOption} small={small}>
 					{selectedOption ? (selectedOption[1] ?? selectedOption[0]) : placeholder}
-				</Box>
-				<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size='x20' />
-			</Box>
+				</SelectValue>
+				<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size='x20' color='titles-labels' />
+			</SelectBox>
 			<PositionAnimated
 				visible={isOpen ? AnimatedVisibility.VISIBLE : AnimatedVisibility.HIDDEN}
 				anchor={triggerRef}
@@ -326,11 +322,7 @@ function Select<V extends Key = Key>({
 				preventScroll={isOpen}
 				width='anchor'
 			>
-				<Box
-					aria-hidden={!isOpen || undefined}
-					style={isOpen ? undefined : { pointerEvents: 'none' }}
-					onPointerDown={(event: PointerEvent) => event.preventDefault()}
-				>
+				<SelectPopup closed={!isOpen}>
 					<OptionContainer>
 						<Listbox
 							id={listboxId}
@@ -352,7 +344,7 @@ function Select<V extends Key = Key>({
 							))}
 						</Listbox>
 					</OptionContainer>
-				</Box>
+				</SelectPopup>
 			</PositionAnimated>
 		</>
 	);

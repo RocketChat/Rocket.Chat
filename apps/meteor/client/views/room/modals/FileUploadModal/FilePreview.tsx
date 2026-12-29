@@ -1,7 +1,7 @@
-import GenericPreview from './GenericPreview';
-import MediaPreview from './MediaPreview';
 import { MAX_FILE_SIZE_PREVIEW } from '../../../../lib/constants';
 import { isIE11 } from '../../../../lib/utils/isIE11';
+import GenericPreview from './GenericPreview';
+import MediaPreview from './MediaPreview';
 
 export enum FilePreviewType {
 	IMAGE = 'image',

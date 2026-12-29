@@ -1,7 +1,7 @@
-import { SidebarItemCol } from './SidebarItemCol';
 import { cx } from '../../../helpers/composeClassNames';
 import { Item, type ItemAttributes, type ItemProps } from '../../Item';
 import { holdsLines } from '../../Item/Item';
+import { SidebarItemCol } from './SidebarItemCol';
 
 export type SidebarItemProps = {
 	selected?: boolean;
@@ -53,6 +53,7 @@ export const SidebarItem = ({
 			{...(!isContainer && { href, target, rel, download })}
 			is={is}
 			inset='md'
+			insetBlock={level === 2 ? 'sm' : undefined}
 			selected={selected}
 			highlighted={highlighted}
 			focused={focused}

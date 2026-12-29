@@ -26,6 +26,7 @@ Under **Admin → Settings → Federation → XMPP Server (Native)**. The sectio
 | `XMPP_Server_MUC_Subdomain` | MUC Subdomain | `conference` | Subdomain of the MUC service (`conference.chat.example.com`) |
 | `XMPP_Server_Domain_Allow_List` | Domain Allow List | empty | Comma-separated remote domains allowed to federate; empty allows all. Matched exactly, see below |
 | `XMPP_Server_Presence_Enabled` | Exchange Presence | on | Toggle presence exchange (both directions) |
+| `XMPP_Server_Chat_States_Enabled` | Exchange Typing Indicators | on | Toggle typing indicators (XEP-0085 chat states) in DMs and rooms, both directions, for the whole workspace |
 
 A hidden setting, `XMPP_Server_Message_Id_Secret`, is generated once at first start. Inbound
 message ids are derived from it, and corrections depend on those ids staying stable
@@ -34,12 +35,14 @@ Do not change or clear it.
 
 ### When a change takes effect
 
-- **Domain, port, MUC subdomain, certificate or key**: the listener restarts at once and every
-  open S2S connection is dropped.
+- **Domain, port, MUC subdomain, certificate, key or Domain Allow List**: the listener
+  restarts at once and every open S2S connection is dropped. Reordering, re-casing or
+  repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
-- **Domain Allow List**: applied only the next time the listener starts. Restart the service,
-  turn **Enabled** off and on, or change one of the listener settings above
-  ([configuration-and-lifecycle D1](specs/configuration-and-lifecycle.md#d1-allow-list-changes-need-a-service-restart)).
+- **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
+  The read is retried at intervals that grow to at most a minute; each failure logs
+  `Failed to read native XMPP server configuration`. A change made meanwhile, such as
+  removing a domain from the allow list, applies only once a read succeeds.
 
 ### Domain allow list
 
@@ -155,7 +158,8 @@ XMPP domain** ([ADR 0012](adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-
 - `decoded`: running totals of every inbound event the protocol core has decoded, by event name.
 - `inflight`, `completed`, `failed`: the Rocket.Chat-side handling of those events. A handler
   counts as in flight from the moment its event is decoded until its database writes and
-  broker calls settle.
+  broker calls settle. `room.user-activity`, a local user's typing in any room, is counted
+  here too, though it is not decoded from XMPP.
 - `decodeOnly`: whether the service runs with `XMPP_DECODE_ONLY=true`.
 - `durations`: handler latency per event, as cumulative histogram buckets (`le` in seconds,
   `counts`) and a `total`.
@@ -242,15 +246,6 @@ up:
 Gaps an administrator or user will notice today. Each is recorded in its spec, as a known
 defect or as out of scope; the spec has the details.
 
-### Hosted rooms
-
-- A topic changed in Rocket.Chat reaches only XMPP occupants who join afterwards
-  ([hosted-muc D3](specs/hosted-muc.md#d3-a-new-topic-does-not-reach-occupants-already-in-the-room)).
-- A room deleted in Rocket.Chat keeps running for its XMPP occupants until the service
-  restarts ([hosted-muc D4](specs/hosted-muc.md#d4-a-deleted-room-keeps-running-until-the-service-restarts)).
-- An XMPP user removed from a room is not told, and their client still shows them in it
-  ([hosted-muc D1](specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed)).
-
 ### Remote rooms
 
 Invitations to a remote room whose name the workspace's channel-name validation rejects are
@@ -263,10 +258,10 @@ The suite in `tests/end-to-end/` runs against servers you already have, or again
 
 What the servers need:
 
-- **ejabberd**: `mod_register` allows registration and `registration_timeout: infinity` is
-  set (otherwise one registration per IP every ten minutes); `mod_muc` and `mod_mam` are on,
-  so rooms archive and stamp XEP-0359 stanza ids, which some of the duplicate cases depend
-  on; `s2s_use_starttls: optional` when Rocket.Chat has no TLS certificate.
+- **XMPP server**: in-band registration (XEP-0077) is open, with no limit on registrations
+  per IP, since every suite registers fresh accounts; MUC is on, and rooms can archive
+  (XEP-0313) and stamp XEP-0359 stanza ids, which some of the duplicate cases depend on; S2S
+  accepts a peer without STARTTLS when Rocket.Chat has no TLS certificate.
 - **Rocket.Chat**: the repo's test admin exists (as under `TEST_MODE`,
   `apps/meteor/tests/data/user.ts`); the XMPP server is enabled; the allow list is empty or
   includes both the XMPP server's domain and its MUC domain. The suite checks the domain
@@ -352,6 +347,11 @@ database keeps its state across reloads and rebuilds; `--down` and a new `--dev`
 The service's `/stats` is on `XMPP_STACK_SERVICE_PORT` (3039), and the DDP streamer on
 `XMPP_STACK_DDP_PORT` (4000). The license is validated against `XMPP_STACK_ROOT_URL`,
 `http://rc.host` by default.
+
+`XMPP_STACK_RC_PORT` is a proxy, as in a microservices deployment: it sends `/websocket` and
+`/sockjs` to the DDP streamer and everything else to Rocket.Chat. A user is online only while
+they hold a DDP streamer session, so a browser on that port is what shows a Rocket.Chat user
+online to XMPP contacts. XMPP clients such as Gajim send typing only to a contact who is online.
 
 Inside the stack each server's domain and `conference.` subdomain are network aliases, with
 no SRV records, so both sides reach each other on 5269. The `certs` container issues a private

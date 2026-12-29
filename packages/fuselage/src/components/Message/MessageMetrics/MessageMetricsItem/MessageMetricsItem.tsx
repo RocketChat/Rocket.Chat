@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../../helpers/composeClassNames';
@@ -19,8 +19,8 @@ const messageMetricsItemFrame = {
 	flexDirection: 'row',
 	justifyContent: 'center',
 	alignItems: 'center',
-	gap: '$space.x4',
-	color: '$rcx-font-default',
+	gap: 'x4',
+	color: 'rcx-font-default',
 	fontSize: '0.625rem',
 	lineHeight: '0.75rem',
 	fontWeight: '700',

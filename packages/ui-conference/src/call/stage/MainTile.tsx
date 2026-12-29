@@ -20,6 +20,7 @@ const MainTile = ({ tile }: MainTileProps) =>
 			reaction={tile.reaction}
 			participantId={tile.id}
 			sendHeight={tile.sendHeight}
+			cameraStarting={tile.cameraStarting}
 		/>
 	) : (
 		<ParticipantTile

@@ -7,8 +7,6 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
-import MessageContentBody from '../../MessageContentBody';
-import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import Location from '../../content/Location';
@@ -17,6 +15,8 @@ import Reactions from '../../content/Reactions';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
+import MessageContentBody from '../../MessageContentBody';
+import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type ThreadMessageContentProps = {
@@ -68,7 +68,12 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 			)}
 
 			{normalizedMessage.blocks && (
-				<UiKitMessageBlock rid={normalizedMessage.rid} mid={normalizedMessage._id} blocks={normalizedMessage.blocks} />
+				<UiKitMessageBlock
+					rid={normalizedMessage.rid}
+					mid={normalizedMessage._id}
+					blocks={normalizedMessage.blocks}
+					mentions={normalizedMessage.mentions}
+				/>
 			)}
 
 			{!!attachments && (
@@ -79,7 +84,7 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 				/>
 			)}
 
-			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews urls={normalizedMessage.urls} />}
+			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews mid={normalizedMessage._id} urls={normalizedMessage.urls} />}
 
 			{normalizedMessage.actionLinks?.length && (
 				<MessageActions

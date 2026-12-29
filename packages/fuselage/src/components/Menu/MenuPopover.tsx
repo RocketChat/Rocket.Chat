@@ -8,7 +8,9 @@ import type { OverlayTriggerState } from 'react-stately';
 import { DropdownDesktop } from '../Dropdown/DropdownDesktop';
 import { DropdownMobile } from '../Dropdown/DropdownMobile';
 import { Popover } from '../Popover';
+import MenuPopup from './MenuPopup';
 import { MenuPortalContext, useMenuPortalContainer } from './MenuPortalContext';
+import MenuPortalMount from './MenuPortalMount';
 
 type MenuPopoverProps = Omit<AriaPopoverProps, 'popoverRef'> & {
 	children: ReactNode;
@@ -25,7 +27,7 @@ function MenuPopover({ children, state, offset = 4, maxWidth, ...props }: MenuPo
 	// tree behaves as one for focus/`aria-hidden` purposes — matching how
 	// `react-aria-components` groups submenu popovers via `PopoverGroupContext`.
 	const groupContainer = useMenuPortalContainer();
-	const containerRef = useRef<HTMLDivElement>(null);
+	const containerRef = useRef<HTMLSpanElement>(null);
 	const isSubmenu = groupContainer !== null;
 
 	const popoverRef = useRef<HTMLDivElement>(null);
@@ -69,14 +71,11 @@ function MenuPopover({ children, state, offset = 4, maxWidth, ...props }: MenuPo
 			{isMobile ? (
 				<DropdownMobile>{children}</DropdownMobile>
 			) : (
-				<div
-					className={maxWidth === 'full' ? 'rcx-menu__popover rcx-menu__popover--full' : 'rcx-menu__popover'}
-					style={triggerWidth === undefined ? undefined : { minWidth: triggerWidth }}
-				>
+				<MenuPopup cap={maxWidth ?? 'x250'} minWidth={triggerWidth}>
 					<DropdownDesktop maxHeight='most-of-screen'>{children}</DropdownDesktop>
-				</div>
+				</MenuPopup>
 			)}
-			{!isSubmenu && <span ref={containerRef} style={{ display: 'contents' }} />}
+			{!isSubmenu && <MenuPortalMount ref={containerRef} />}
 		</Popover>
 	);
 

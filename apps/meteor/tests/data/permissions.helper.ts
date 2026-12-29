@@ -1,9 +1,9 @@
 import type { ISetting } from '@rocket.chat/core-typings';
 
-import { api, credentials, request } from './api-data';
 import { omnichannelEEPermissions } from '../../ee/server/lib/omnichannel/permissions';
 import { permissions } from '../../server/lib/authorization/constant/permissions';
 import { IS_EE } from '../e2e/config/constants';
+import { api, credentials, request } from './api-data';
 
 export const updatePermission = (permission: string, roles: string[]): Promise<void | Error> =>
 	new Promise((resolve, reject) => {

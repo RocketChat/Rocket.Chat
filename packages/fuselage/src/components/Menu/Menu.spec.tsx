@@ -4,13 +4,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import * as stories from './Menu.stories';
 import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import { render } from '../../testing';
+import * as stories from './Menu.stories';
 
 withResizeObserverMock();
 
-const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithItemParts, WithItemAliases } = composeStories(stories);
+const { Simple, Complex, WithSections, WithSubmenu, WithRichSubmenuTrigger, WithRadioSubmenu, WithItemParts, WithItemAliases } =
+	composeStories(stories);
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -208,6 +209,40 @@ describe('[Menu Component]', () => {
 
 			// ...while the remaining children are NOT rendered as items of the parent menu
 			expect(screen.queryByRole('menuitem', { name: 'Inbox' })).not.toBeInTheDocument();
+		});
+
+		it('should render the items of a single-selection submenu as radio items checked from selectedKeys', async () => {
+			const onAction = jest.fn();
+			render(<WithRadioSubmenu {...WithRadioSubmenu.args} onAction={onAction} />);
+
+			await userEvent.click(screen.getByRole('button'));
+			await userEvent.click(await screen.findByRole('menuitem', { name: 'Sort by' }));
+
+			const submenu = (await screen.findAllByRole('menu'))[1];
+			expect(submenu).toBeInTheDocument();
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Name' })).toHaveAttribute('aria-checked', 'true');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Activity' })).toHaveAttribute('aria-checked', 'false');
+			expect(within(submenu).getByRole('menuitemradio', { name: 'Size' })).toHaveAttribute('aria-checked', 'false');
+			// the parent menu's items keep their own role
+			expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Activity' }));
+			expect(onAction).toHaveBeenCalledWith('activity');
+		});
+
+		it('should disable the submenu items named by the trigger disabledKeys', async () => {
+			const onAction = jest.fn();
+			render(<WithRadioSubmenu {...WithRadioSubmenu.args} onAction={onAction} />);
+
+			await userEvent.click(screen.getByRole('button'));
+			await userEvent.click(await screen.findByRole('menuitem', { name: 'Sort by' }));
+
+			const size = await screen.findByRole('menuitemradio', { name: 'Size' });
+			expect(size).toHaveAttribute('aria-disabled', 'true');
+			expect(screen.getByRole('menuitemradio', { name: 'Activity' })).not.toHaveAttribute('aria-disabled');
+
+			await userEvent.click(size);
+			expect(onAction).not.toHaveBeenCalled();
 		});
 
 		it('should close nested submenus one level at a time when navigating back, keeping the root open', async () => {

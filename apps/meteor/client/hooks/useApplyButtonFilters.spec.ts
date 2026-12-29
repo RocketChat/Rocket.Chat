@@ -6,9 +6,9 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createElement } from 'react';
 
-import { useApplyButtonAuthFilter, useApplyButtonFilters } from './useApplyButtonFilters';
 import FakeRoomProvider from '../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom } from '../../tests/mocks/data';
+import { useApplyButtonAuthFilter, useApplyButtonFilters } from './useApplyButtonFilters';
 
 const buttonRequiringRole = (role: string): IUIActionButton => ({
 	appId: 'test-app',

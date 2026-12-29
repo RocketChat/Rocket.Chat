@@ -6,8 +6,8 @@ import ListRow from '../../../../../components/ListRow';
 import SystemMessage from '../../../../../components/message/variants/SystemMessage';
 import ThreadMessage from '../../../../../components/message/variants/ThreadMessage';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
-import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
 import { useRoomSubscription } from '../../../contexts/RoomContext';
+import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
 import { useDateRef } from '../../../providers/DateListProvider';
 
 type ThreadMessageProps = {

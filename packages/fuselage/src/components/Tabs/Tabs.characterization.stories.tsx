@@ -2,8 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import Tabs from './Tabs';
-import TabsItem from './TabsItem';
 import {
 	ariaSnapshot,
 	classContract,
@@ -13,7 +11,10 @@ import {
 	expectTabOrder,
 	forcePseudo,
 	isJsdom,
+	skipA11yRules,
 } from '../../testing/g0';
+import Tabs from './Tabs';
+import TabsItem from './TabsItem';
 
 // G0 characterization of Tabs and TabsItem on their develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.
@@ -129,6 +130,8 @@ export const DisabledFiresNothing: Story = {
 };
 
 export const Roles: Story = {
+	// the story overrides a tab's role with option to check the override
+	parameters: skipA11yRules('aria-required-children', 'aria-required-parent'),
 	render: () => (
 		<Tabs>
 			<TabsItem selected>Selected</TabsItem>

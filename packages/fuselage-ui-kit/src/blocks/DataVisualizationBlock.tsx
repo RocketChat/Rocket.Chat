@@ -2,10 +2,10 @@ import { Box, Skeleton } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { Suspense, lazy, memo, useMemo } from 'react';
 
-import ErrorBoundary from './DataVisualizationErrorBoundary';
-import ChartTable from './DataVisualizationTable';
 import type { BlockProps } from '../utils/BlockProps';
 import { toChartModel } from '../utils/dataVisualization';
+import ErrorBoundary from './DataVisualizationErrorBoundary';
+import ChartTable from './DataVisualizationTable';
 
 export type DataVisualizationBlockProps = BlockProps<UiKit.DataVisualizationBlock>;
 

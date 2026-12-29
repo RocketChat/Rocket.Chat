@@ -1,7 +1,7 @@
 import { Navigate, useOutlet } from 'react-router-dom';
 
-import routes from '../../Routes/Routes';
 import { useAuth } from '../../hooks/useAuth';
+import routes from '../../Routes/Routes';
 
 export const HomeLayout = () => {
 	const { user } = useAuth();
