@@ -3,7 +3,7 @@ import { describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-const loadEmail = (settingsValue: boolean, renderMessage: (message: any) => any = () => undefined) => {
+const loadEmail = (settingsValue: boolean, renderMessage: (message: any) => any = (msg) => msg) => {
 	mock.module('@rocket.chat/tools', { exports: { escapeHTML: (str: string) => str } });
 	mock.module('../../callbacks', { exports: { callbacks: { run: (_name: string, msg: any) => renderMessage(msg) } } });
 	mock.module('../../i18n', { exports: { i18n: { t: (trans: string) => trans } } });
