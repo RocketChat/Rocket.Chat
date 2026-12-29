@@ -91,6 +91,28 @@ it('accepts data visualization charts and rejects malformed ones', () => {
 	expect(validateLayoutBlocks([{ type: 'data_visualization', chart: { type: 'pie', segments: [] } }])).not.toEqual([]);
 });
 
+describe('preview blocks', () => {
+	const preview = { type: 'preview', title: [text('Title')], description: [text('Description')] };
+	const image = { url: 'https://example.com/a.png' };
+	const externalUrl = 'https://example.com';
+
+	it.each([
+		['only an external link', { externalUrl }],
+		['only an oembed link', { oembedUrl: externalUrl }],
+		['a thumb and an external link', { thumb: image, externalUrl }],
+		['a preview image and an external link', { preview: image, externalUrl }],
+	])('accepts a block with %s', (_, fields) => {
+		expect(validateLayoutBlocks([{ ...preview, ...fields }])).toEqual([]);
+	});
+
+	it.each([
+		['a preview image without a url', { preview: {} }, '$input[0].preview.url'],
+		['both a preview image and a thumb', { preview: image, thumb: image }, '$input[0].thumb'],
+	])('reports a block with %s', (_, fields, path) => {
+		expect(validateLayoutBlocks([{ ...preview, ...fields }]).map((error) => error.path)).toEqual([path]);
+	});
+});
+
 describe('container and layout blocks', () => {
 	const section = { type: 'section', text: text('hi'), accessory: { type: 'button', text: text('go'), actionId: 'go' } };
 	const actions = { type: 'actions', elements: [{ type: 'button', text: text('go') }] };

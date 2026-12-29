@@ -48,8 +48,8 @@ export const PreviewBlockWithPreviewSchema = PreviewBlockBaseSchema.extend({
 export type PreviewBlock = PreviewBlockBase | PreviewBlockWithThumb | PreviewBlockWithPreview;
 
 /**
- * A block with `preview`, `externalUrl` or `oembedUrl` is a `PreviewBlockWithPreview`; any other is checked as a
- * `PreviewBlockBase`, which every variant extends.
+ * A block with `preview` is a `PreviewBlockWithPreview`; any other is checked as a `PreviewBlockBase`, which every
+ * variant extends, so a link needs no image.
  */
 export const PreviewBlockSchema = PreviewBlockBaseSchema.extend({
 	thumb: z.unknown().optional(),
@@ -57,13 +57,7 @@ export const PreviewBlockSchema = PreviewBlockBaseSchema.extend({
 	externalUrl: z.string().optional(),
 	oembedUrl: z.string().optional(),
 }).superRefine((block, ctx) => {
-	if (block.preview === undefined && block.externalUrl === undefined && block.oembedUrl === undefined) {
-		return;
-	}
-	if (block.preview === undefined) {
-		ctx.addIssue({ code: 'invalid_type', expected: 'object', input: block.preview, path: ['preview'] });
-	}
-	if (block.thumb !== undefined) {
+	if (block.preview !== undefined && block.thumb !== undefined) {
 		ctx.addIssue({ code: 'invalid_type', expected: 'undefined', input: block.thumb, path: ['thumb'] });
 	}
 }) satisfies z.ZodType<PreviewBlock>;
