@@ -1,6 +1,4 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 
 import { License } from '@rocket.chat/license';
 // import { Users } from '@rocket.chat/models';
@@ -32,10 +30,10 @@ const skipMongoDbDeprecationCheck =
 export const reportServerRunning = async (): Promise<void> => {
 	const { mongoVersion, mongoStorageEngine } = await getMongoInfo();
 
-	const desiredNodeVersion = semver.clean(fs.readFileSync(path.join(process.cwd(), '../../.node_version.txt')).toString());
+	const desiredNodeVersion = semver.clean(Info.build.nodeVersion);
 	const parsedSemVer = semver.parse(desiredNodeVersion);
 	if (!parsedSemVer) {
-		console.error('Failed to parse desired Node.js version from .node_version.txt');
+		console.error('Failed to parse the Node.js version the server was built with');
 		process.exit(1);
 	}
 

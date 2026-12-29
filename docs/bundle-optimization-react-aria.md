@@ -159,20 +159,5 @@ The zod patch is a workaround for a design choice in zod v4 (`export * as locale
 
 ## How to analyze the bundle
 
-Meteor generates a `.stats.json` file alongside each build. To inspect it:
-
-```bash
-# Find the latest stats file
-ls -t .meteor/local/build/programs/web.browser/*.stats.json | head -1
-
-# Quick summary
-python3 -c "
-import json
-with open('<stats-file>') as f:
-    data = json.load(f)
-print(f'Total: {data[\"totalMinifiedBytes\"]/1024:.0f} KB')
-print(f'Gzip:  {data[\"totalMinifiedGzipBytes\"]/1024:.0f} KB')
-"
-```
-
-The stats file contains a per-package breakdown in `minifiedBytesByPackage`, with `packages/modules.js` containing a nested tree of every npm module included in the main bundle.
+Build the client with `yarn build:client` in `apps/meteor` and inspect the chunks in `vite/dist/bundle`, for example
+with [`source-map-explorer`](https://github.com/danvk/source-map-explorer) on a chunk and its `.map`.

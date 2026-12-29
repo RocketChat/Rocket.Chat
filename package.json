@@ -68,7 +68,6 @@
 		"brace-expansion@npm:^2.0.2": "^2.1.7",
 		"brace-expansion@npm:^5.0.2": "^5.0.12",
 		"brace-expansion@npm:^5.0.5": "^5.0.12",
-		"@meteorjs/crypto-browserify/pbkdf2": "3.1.7",
 		"browserify-sign/elliptic": "6.6.1",
 		"create-ecdh/elliptic": "6.6.1",
 		"parse-asn1/pbkdf2": "3.1.7",

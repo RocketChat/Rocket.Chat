@@ -4,16 +4,12 @@ import type { Duplex } from 'node:stream';
 import { createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import type { HttpBindings } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
-import { WebApp } from 'meteor/webapp';
 
 import { listen } from './listening/listen';
-import { takeSocketSettingsFromMeteorMain } from './listening/takeSocketSettingsFromMeteorMain';
 import { closeIdleSocketsQuickly } from './socketTimeouts';
 
 // trusts one reverse proxy in front of the server unless told otherwise
 process.env.HTTP_FORWARDED_COUNT ||= '1';
-
-const socketSettings = takeSocketSettingsFromMeteorMain(process.env);
 
 /**
  * The root of every HTTP route the server answers.
@@ -49,7 +45,7 @@ httpApp.notFound((c) => {
 });
 
 /**
- * The server that owns the listening socket. Meteor still builds its own, but it never listens.
+ * The server that owns the listening socket.
  */
 export const httpServer = createNodeServer(httpApp);
 
@@ -80,6 +76,7 @@ httpServer.on('upgrade', (req, socket, head) => {
 	}
 });
 
-WebApp.startListening = (_meteorHttpServer, _meteorListenOptions, cb) => {
-	listen(httpServer, cb, { ...process.env, ...socketSettings });
-};
+/**
+ * Starts listening where the environment says, once the server has started.
+ */
+export const startListening = (): Promise<void> => new Promise((resolve) => listen(httpServer, resolve));
