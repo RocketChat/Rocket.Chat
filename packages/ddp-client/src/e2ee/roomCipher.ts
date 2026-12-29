@@ -5,8 +5,8 @@ import { Base64 } from './base64';
 import { decodeEncryptedContent } from './content';
 import * as Aes from './crypto/aes';
 import * as Rsa from './crypto/rsa';
+import { randomUUID } from './crypto/shared';
 import { applyRemovedFiles, getEncryptedContent, pickContentFields, type ContentKind, type DecryptedContent } from './messageContent';
-import { getCrypto } from './provider';
 import { decodeWrappedKey, getWrappingKeyType, unwrapRoomKey, wrapRoomKey, type PrivateKeys } from './wrappedRoomKey';
 
 type WrappedOldKey = NonNullable<ISubscription['oldRoomKeys']>[number];
@@ -30,6 +30,13 @@ export const getDecryptFailure = (message: IMessage): DecryptFailure | undefined
 export type DecryptResult = { content: DecryptedContent; failure?: undefined } | { content?: undefined; failure: DecryptFailure };
 
 type EncryptedContentV2 = Extract<EncryptedContent, { algorithm: 'rc.v2.aes-sha2' }>;
+
+type RoomKey = {
+	keyID: string;
+	key: Aes.Key;
+	exportedKey: string;
+	wrappingKeyType: string;
+};
 
 export type RoomCipherOptions = {
 	/** Read at each use, because the account can be locked or change. */
@@ -83,7 +90,7 @@ export class RoomCipher {
 
 			if (!changed) {
 				// A key that replaces another brings its own ID, unless the room gives one.
-				this.keyID = roomKeyID || (replacedKey ? kid : keyID || kid) || getCrypto().randomUUID();
+				this.keyID = roomKeyID || (replacedKey ? kid : keyID || kid) || randomUUID();
 			}
 			this.exportedKey = exportedKey;
 			this.key = key;
@@ -115,14 +122,21 @@ export class RoomCipher {
 
 	/** Replaces the current key with a new one, which the other members don't have yet, and returns its ID. */
 	async createKey(wrappingKeyType: string = Rsa.KEY_TYPE): Promise<string> {
+		const roomKey = await this.generateKey(randomUUID(), wrappingKeyType);
+		Object.assign(this, roomKey);
+		return roomKey.keyID;
+	}
+
+	async generateKey(keyID: string, wrappingKeyType: string): Promise<RoomKey> {
 		const key = await Aes.generate();
-		const exportedKey = JSON.stringify(await Aes.exportJwk(key));
-		const keyID = getCrypto().randomUUID();
-		this.keyID = keyID;
-		this.exportedKey = exportedKey;
-		this.key = key;
-		this.wrappingKeyType = wrappingKeyType;
-		return keyID;
+		return { keyID, key, exportedKey: JSON.stringify(await Aes.exportJwk(key)), wrappingKeyType };
+	}
+
+	upgradeKey(roomKey: RoomKey): void {
+		if (this.keyID) {
+			this.oldKeys = [{ e2eKeyId: this.keyID, ts: new Date(), E2EKey: this.key }, ...(this.oldKeys ?? [])];
+		}
+		Object.assign(this, roomKey);
 	}
 
 	/** Forgets the current key. `nextKeyID` is the ID of the key that replaces it, when known. */
@@ -138,12 +152,15 @@ export class RoomCipher {
 	}
 
 	/** Wraps the current key for the owner of the public key. */
-	async wrapKeyFor(publicKey: string): Promise<string> {
-		if (!this.exportedKey || !this.keyID) {
+	async wrapKeyFor(
+		publicKey: string,
+		{ keyID, exportedKey, wrappingKeyType }: Pick<RoomCipher, 'keyID' | 'exportedKey' | 'wrappingKeyType'> = this,
+	): Promise<string> {
+		if (!exportedKey || !keyID) {
 			throw new Error('No room key to share');
 		}
 
-		return wrapRoomKey(this.wrappingKeyType, publicKey, this.keyID, this.exportedKey);
+		return wrapRoomKey(wrappingKeyType, publicKey, keyID, exportedKey);
 	}
 
 	/** Opens the previous keys of the user, to share them with another member. Leaves out the ones that can't be opened. */

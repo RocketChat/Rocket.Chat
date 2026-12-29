@@ -178,6 +178,8 @@ declare module '@rocket.chat/ddp-client' {
 
 A client with more than one kind of encryption puts them behind `createE2EEEngines({ standard, others, getRoomAlgorithm })`, where `standard` is the session above. It sends with the engine of the room's algorithm and reads with the engine of the content's. Without an engine for the algorithm of a room, it rejects instead of sending unencrypted.
 
+The optional `getRoomKeyType` dependency gives the type of the user keys that protect new room keys: `xwing`, which is post-quantum, when the `E2E_Enable_Post_Quantum` setting is on, and `rsa` when it is off.
+
 It uses the global `crypto`. Where there is none, or it lacks `subtle`, such as in React Native, pass a Web Crypto implementation once, before anything else:
 
 ```ts
@@ -185,6 +187,8 @@ import { setCrypto } from '@rocket.chat/ddp-client/e2ee';
 
 setCrypto(webCrypto);
 ```
+
+The post-quantum protection also needs a global `crypto.getRandomValues`, which `setCrypto` does not provide.
 
 ### Livechat
 

@@ -26,6 +26,10 @@ describe('getE2EEBlockReason', () => {
 			expect(getE2EEBlockReason(state, 'WAITING_KEYS')).toBe('waiting-keys');
 		},
 	);
+
+	it('asks for the password when the user misses the key that opens the room key', () => {
+		expect(getE2EEBlockReason('READY', 'WAITING_USER_KEY')).toBe('enter-password');
+	});
 });
 
 it('waits for the key in every state before the room is ready, unless its encryption is off', () => {
