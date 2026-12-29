@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, MessageDeliveryStatus as DeliveryStatus } from '@rocket.chat/fuselage';
+import { MessageDeliveryStatus as DeliveryStatus, MessageDeliveryStatusAction } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 export type MessageDeliveryStatusProps =
@@ -22,11 +22,7 @@ const MessageDeliveryStatus = (props: MessageDeliveryStatusProps) => {
 			return (
 				<DeliveryStatus
 					variant='retrying'
-					actions={
-						<Button size='small' variant='secondary' onClick={props.onRetry}>
-							{t('Retry_now')}
-						</Button>
-					}
+					actions={<MessageDeliveryStatusAction onPress={props.onRetry}>{t('Retry_now')}</MessageDeliveryStatusAction>}
 				>
 					{t('Message_send_retrying_in', { count: props.retryInSeconds })}
 				</DeliveryStatus>
@@ -37,14 +33,12 @@ const MessageDeliveryStatus = (props: MessageDeliveryStatusProps) => {
 				<DeliveryStatus
 					variant='failed'
 					actions={
-						<ButtonGroup small>
-							<Button size='small' variant='secondary' onClick={props.onRetry}>
-								{t('Retry')}
-							</Button>
-							<Button size='small' variant='secondary-danger' onClick={props.onDelete}>
+						<>
+							<MessageDeliveryStatusAction onPress={props.onRetry}>{t('Retry')}</MessageDeliveryStatusAction>
+							<MessageDeliveryStatusAction variant='danger' onPress={props.onDelete}>
 								{t('Delete')}
-							</Button>
-						</ButtonGroup>
+							</MessageDeliveryStatusAction>
+						</>
 					}
 				>
 					{t('Message_not_sent')}
