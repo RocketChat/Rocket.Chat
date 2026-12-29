@@ -245,13 +245,10 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		};
 
 		const update = {
-			...(readThreads && {
-				$unset: {
-					tunread: 1,
-					tunreadUser: 1,
-					tunreadGroup: 1,
-				} as const,
-			}),
+			$unset: {
+				manualUnread: 1,
+				...(readThreads && ({ tunread: 1, tunreadUser: 1, tunreadGroup: 1 } as const)),
+			} as const,
 			$set: {
 				open: true,
 				alert,
@@ -544,6 +541,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		sentAt: Date,
 		recipientMentioned: boolean,
 		groupMentioned: boolean,
+		deletedId: string,
 	): Promise<UpdateResult> {
 		// Check the read boundary in the same write, in case the recipient just opened the DM.
 		return this.updateManyWithoutTimestamp(
@@ -553,7 +551,17 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 				'u._id': recipientId,
 				'ignored': { $ne: senderId },
 				'unread': { $gt: 0 },
-				'$or': [{ ls: { $exists: false } }, { ls: { $lt: sentAt } }],
+				// A manual mark replaces the previous count with a single unread message.
+				'$and': [
+					{ $or: [{ ls: { $exists: false } }, { ls: { $lt: sentAt } }] },
+					{
+						$or: [
+							{ manualUnread: { $exists: false } },
+							{ 'manualUnread.anchorId': deletedId },
+							{ 'manualUnread.markedAt': { $lt: sentAt } },
+						],
+					},
+				],
 			},
 			[
 				{
@@ -1306,22 +1314,26 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date): Promise<UpdateResult> {
+	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date, anchorId: string): Promise<UpdateResult> {
 		const query = {
 			'rid': roomId,
 			'u._id': userId,
 		};
 
-		const update: UpdateFilter<ISubscription> = {
-			$set: {
-				open: true,
-				alert: true,
-				ls: new Date(firstMessageUnreadTimestamp.getTime() - 1), // make sure last seen is before the first unread message
-				unread: 1,
+		return this.updateManyWithoutTimestamp(query, [
+			{
+				$set: {
+					open: true,
+					alert: true,
+					ls: new Date(firstMessageUnreadTimestamp.getTime() - 1),
+					unread: 1,
+					manualUnread: {
+						$cond: [{ $eq: ['$t', 'd'] }, { anchorId: { $literal: anchorId }, markedAt: '$$NOW' }, '$$REMOVE'],
+					},
+					_updatedAt: '$$NOW',
+				},
 			},
-		};
-
-		return this.updateOne(query, update);
+		]);
 	}
 
 	setCustomFieldsDirectMessagesByUserId(userId: string, fields: Record<string, any>): Promise<UpdateResult | Document> {

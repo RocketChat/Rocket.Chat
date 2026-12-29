@@ -32,6 +32,7 @@ export const ISubscriptionSchema = z.object({
 	unread: z.number(),
 	t: RoomTypeSchema,
 	ls: TimestampSchema.optional(),
+	manualUnread: z.object({ anchorId: z.string(), markedAt: TimestampSchema }).optional(),
 	f: z.boolean().optional(),
 	category: z.string().optional(),
 	lr: TimestampSchema.optional(),

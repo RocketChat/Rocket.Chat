@@ -152,6 +152,7 @@ async function decrementUnreadDirectMessage(message: IMessage, recipientId: stri
 		message.ts,
 		recipientMentioned,
 		groupMentioned,
+		message._id,
 	);
 
 	if (modifiedCount) {
