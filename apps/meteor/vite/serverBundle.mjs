@@ -211,7 +211,7 @@ const options = {
 		chunkFileNames: 'chunks/[name]-[hash].js',
 		codeSplitting: {
 			groups: [
-				{ name: 'connection', test: /server[\\/]database[\\/]connection\.ts$/, priority: 100 },
+				{ name: 'connection', test: /server[\\/](database[\\/]connection|tracing)\.ts$/, priority: 100 },
 				{ name: 'models', test: /server[\\/]models\.ts$/, priority: 99 },
 			],
 		},
