@@ -38,6 +38,7 @@ const withABAC =
 			.withEndpoint('GET', '/v1/abac/rooms', () => ({ rooms: serialize(listed), count: listed.length, offset: 0, total: listed.length }));
 
 export default {
+	tags: ['visual-regression'],
 	component: RoomsPage,
 	parameters: {
 		layout: 'padded',

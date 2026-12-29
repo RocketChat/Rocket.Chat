@@ -5,6 +5,7 @@ import { contextualbarDecorator } from '../../../../stories/decorators';
 import AutoTranslate from './AutoTranslate';
 
 export default {
+	tags: ['visual-regression'],
 	component: AutoTranslate,
 	parameters: {
 		layout: 'fullscreen',

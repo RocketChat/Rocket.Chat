@@ -10,6 +10,7 @@ const mainRoom = createFakeRoom({ name: 'Main Room', teamMain: true });
 const channels = Array.from({ length: 10 }, (_, index) => createFakeRoom({ t: 'c', name: `channel-${index}`, teamDefault: index === 0 }));
 
 export default {
+	tags: ['visual-regression'],
 	component: TeamsChannels,
 	parameters: {
 		layout: 'fullscreen',

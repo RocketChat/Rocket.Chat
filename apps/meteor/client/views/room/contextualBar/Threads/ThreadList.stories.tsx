@@ -37,6 +37,7 @@ const withThreads =
 		root.withJohnDoe().withEndpoint('GET', '/v1/chat.getThreadsList', response);
 
 export default {
+	tags: ['visual-regression'],
 	component: ThreadList,
 	parameters: {
 		layout: 'fullscreen',

@@ -6,6 +6,7 @@ import { createMockedPagination } from '../../../../../tests/mocks/data';
 import PermissionsTable from './PermissionsTable';
 
 export default {
+	tags: ['visual-regression'],
 	component: PermissionsTable,
 	decorators: [(fn) => <PageContent gap='x16'>{fn()}</PageContent>],
 } satisfies Meta<typeof PermissionsTable>;

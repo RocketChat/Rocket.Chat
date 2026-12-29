@@ -5,6 +5,7 @@ import { createMockedPagination } from '../../../../../tests/mocks/data';
 import UsersTable from './UsersTable';
 
 export default {
+	tags: ['visual-regression'],
 	component: UsersTable,
 } satisfies Meta<typeof UsersTable>;
 

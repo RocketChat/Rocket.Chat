@@ -8,6 +8,7 @@ import { appRoot } from '../../../../../stories/appRoot';
 import RoomInfo from './RoomInfo';
 
 export default {
+	tags: ['visual-regression'],
 	component: RoomInfo,
 	parameters: {
 		layout: 'fullscreen',

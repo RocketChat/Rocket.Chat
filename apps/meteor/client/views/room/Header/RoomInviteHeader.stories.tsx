@@ -7,6 +7,7 @@ import RoomInviteHeader from './RoomInviteHeader';
 const mockedRoom = createFakeRoom({ name: 'rocket.cat', federated: true });
 
 const meta = {
+	tags: ['visual-regression'],
 	component: RoomInviteHeader,
 	args: {
 		room: mockedRoom,

@@ -13,6 +13,7 @@ const loadMoreItems = (async (options) => {
 }) satisfies UseInfiniteQueryResult['fetchNextPage'];
 
 export default {
+	tags: ['visual-regression'],
 	component: DiscussionsList,
 	parameters: {
 		layout: 'fullscreen',

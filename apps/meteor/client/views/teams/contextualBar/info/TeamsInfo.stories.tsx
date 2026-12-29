@@ -17,6 +17,7 @@ const room = {
 } as IRoom;
 
 export default {
+	tags: ['visual-regression'],
 	component: TeamsInfo,
 	parameters: {
 		layout: 'fullscreen',

@@ -7,6 +7,7 @@ import { action } from 'storybook/actions';
 import RoomMembers from './RoomMembers';
 
 export default {
+	tags: ['visual-regression'],
 	component: RoomMembers,
 	parameters: {
 		layout: 'fullscreen',

@@ -6,6 +6,7 @@ import { action } from 'storybook/actions';
 import RoomFiles from './RoomFiles';
 
 export default {
+	tags: ['visual-regression'],
 	component: RoomFiles,
 	parameters: {
 		layout: 'fullscreen',

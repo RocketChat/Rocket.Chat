@@ -12,6 +12,7 @@ const alerts: [string, string][] = [
 ];
 
 export default {
+	tags: ['visual-regression'],
 	component: NotificationsPreferences,
 	parameters: {
 		layout: 'fullscreen',

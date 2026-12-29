@@ -54,6 +54,7 @@ const view = (overrides: Partial<UiKit.ModalView> = {}): UiKit.ModalView => ({
 });
 
 export default {
+	tags: ['visual-regression'],
 	component: UiKitModal,
 	parameters: {
 		layout: 'fullscreen',

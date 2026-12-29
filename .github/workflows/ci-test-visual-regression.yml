@@ -22,10 +22,11 @@ jobs:
     permissions:
       contents: read
 
-    name: Detect Fuselage Changes
+    name: Detect Fuselage and Meteor Changes
 
     outputs:
       fuselage: ${{ steps.affected.outputs.fuselage }}
+      meteor: ${{ steps.affected.outputs.meteor }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,9 +54,9 @@ jobs:
 
           echo "sha=${base}" >> "$GITHUB_OUTPUT"
 
-      # Affected covers fuselage's own files, its workspace dependencies and its locked external dependencies;
+      # Affected covers each package's own files, its workspace dependencies and its locked external dependencies;
       # an unresolvable base makes turbo treat every package as affected, so the tests run.
-      - name: Check whether fuselage is affected
+      - name: Check whether fuselage and meteor are affected
         id: affected
         env:
           TURBO_SCM_BASE: ${{ steps.base.outputs.sha }}
@@ -64,14 +65,19 @@ jobs:
         run: |
           if [[ -z "$TURBO_SCM_BASE" ]]; then
             echo "fuselage=true" >> "$GITHUB_OUTPUT"
+            echo "meteor=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           version="$(node -p "require('./package.json').devDependencies.turbo")"
-          affected="$(npx --yes "turbo@${version}" ls --affected --output=json | jq '[.packages.items[].name] | index("@rocket.chat/fuselage") != null')"
+          packages="$(npx --yes "turbo@${version}" ls --affected --output=json | jq -c '[.packages.items[].name]')"
+          fuselage="$(jq 'index("@rocket.chat/fuselage") != null' <<< "$packages")"
+          meteor="$(jq 'index("@rocket.chat/meteor") != null' <<< "$packages")"
 
-          echo "@rocket.chat/fuselage affected: ${affected}"
-          echo "fuselage=${affected}" >> "$GITHUB_OUTPUT"
+          echo "@rocket.chat/fuselage affected: ${fuselage}"
+          echo "@rocket.chat/meteor affected: ${meteor}"
+          echo "fuselage=${fuselage}" >> "$GITHUB_OUTPUT"
+          echo "meteor=${meteor}" >> "$GITHUB_OUTPUT"
 
   test:
     needs: [changes]
@@ -190,3 +196,86 @@ jobs:
         with:
           name: visual-regression-baselines-${{ github.event.number || github.run_id }}
           path: packages/fuselage/test/snapshots
+
+  # Meteor compares only the stories tagged `visual-regression` (see `visualRegression` in apps/meteor/package.json),
+  # under the same `visual-change-approved` rules as fuselage.
+  test-meteor:
+    needs: [changes]
+    if: needs.changes.outputs.meteor == 'true'
+
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+
+    name: Test Visual Regression (meteor)
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup NodeJS
+        uses: ./.github/actions/setup-node
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache-modules: true
+          install: true
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+
+      - uses: ./.github/actions/restore-packages
+
+      - name: Build Storybook
+        run: yarn workspace @rocket.chat/meteor run build-storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+
+      - name: Run visual regression tests
+        id: visual
+        continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, 'visual-change-approved') }}
+        run: yarn workspace @rocket.chat/meteor run visual-regression
+
+      - name: Upload visual regression results
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ failure() || steps.visual.outcome == 'failure' }}
+        with:
+          name: playwright-visual-results-meteor-${{ github.event.number || github.run_id }}
+          path: apps/meteor/test-results
+
+  update-baselines-meteor:
+    needs: [changes]
+    if: needs.changes.outputs.meteor == 'true' && contains(github.event.pull_request.labels.*.name, 'visual-change-approved')
+
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+
+    name: Update Visual Regression Baselines (meteor)
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup NodeJS
+        uses: ./.github/actions/setup-node
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache-modules: true
+          install: true
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+
+      - uses: ./.github/actions/restore-packages
+
+      - name: Build Storybook
+        run: yarn workspace @rocket.chat/meteor run build-storybook
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+
+      - name: Regenerate baselines
+        run: yarn workspace @rocket.chat/meteor run visual-regression-update
+
+      - name: Upload baselines
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: visual-regression-baselines-meteor-${{ github.event.number || github.run_id }}
+          path: apps/meteor/tests/visual-regression/snapshots
