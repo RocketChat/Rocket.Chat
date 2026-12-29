@@ -2,7 +2,7 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import moment from 'moment';
+import { format } from 'date-fns';
 import Sinon from 'sinon';
 
 import { createFakeMessage, createFakeUser } from '../../../tests/mocks/data';
@@ -136,7 +136,7 @@ describe('markRoomResponded', () => {
 
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.calledOnce).to.be.true;
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.getCall(0).args).to.be.deep.equal([
-			moment().format('YYYY-MM'),
+			format(new Date(), 'yyyy-MM'),
 			roomUpdater,
 			null,
 		]);
