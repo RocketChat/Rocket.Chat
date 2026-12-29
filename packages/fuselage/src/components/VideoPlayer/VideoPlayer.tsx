@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { canVideoFullScreen, enterVideoFullScreen } from '../../helpers/videoFullScreen';
 import type { WebTrackAttributes } from '../../types/WebBoundProps';
 import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
 import { Button } from '../Button';
@@ -248,6 +249,8 @@ const VideoPlayer = ({
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [muted, setMuted] = useState(false);
 	const [volume, setVolume] = useState(1);
+	// Kept here, as an error unmounts the controls while the video keeps its volume
+	const audibleVolume = useRef(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState(false);
 	const [fullScreen, setFullScreen] = useState(false);
@@ -321,8 +324,10 @@ const VideoPlayer = ({
 	const toggleFullScreen = () => {
 		if (ownerDocument.fullscreenElement) {
 			void ownerDocument.exitFullscreen();
-		} else {
+		} else if (ownerDocument.fullscreenEnabled) {
 			void containerRef.current?.requestFullscreen();
+		} else {
+			enterVideoFullScreen(videoRef.current);
 		}
 	};
 
@@ -439,6 +444,8 @@ const VideoPlayer = ({
 			{started && !error && (
 				<VideoPlayerControls
 					videoRef={videoRef}
+					audibleVolume={audibleVolume}
+					canFullScreen={ownerDocument.fullscreenEnabled || canVideoFullScreen(ownerDocument)}
 					playButtonRef={playButtonRef}
 					visible={controlsVisible}
 					playing={playing}

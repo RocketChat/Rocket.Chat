@@ -223,4 +223,49 @@ describe('[VideoPlayer Component]', () => {
 		fireEvent(getVideo(container), new Event('ratechange'));
 		expect(screen.getByRole('button', { name: 'Change Playback Speed, 1.25x' })).toBeInTheDocument();
 	});
+
+	it('returns to the volume from before a drag down to zero while muted', async () => {
+		const { container } = render(<Default />);
+		const video = getVideo(container);
+		fireEvent.play(video);
+		const slider = screen.getByRole('slider', { name: 'Volume' });
+		slideTo(slider, '0.6');
+		await userEvent.click(screen.getByRole('button', { name: 'Mute' }));
+
+		grab(slider);
+		video.volume = 0;
+		await userEvent.click(await screen.findByRole('button', { name: 'Unmute' }));
+
+		expect(video.volume).toBe(0.6);
+	});
+
+	it('remembers the volume to return to after an error and a retry', async () => {
+		const { container } = render(<Default />);
+		const video = getVideo(container);
+		fireEvent.play(video);
+		const slider = screen.getByRole('slider', { name: 'Volume' });
+		slideTo(slider, '0.6');
+		grab(slider);
+		slideTo(slider, '0');
+
+		fireEvent.error(video);
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		fireEvent.loadedMetadata(video);
+		await userEvent.click(screen.getByRole('button', { name: 'Unmute' }));
+
+		expect(video.volume).toBe(0.6);
+	});
+
+	it('takes the video itself to full screen where only a video can go', async () => {
+		const enterFullscreen = jest.fn();
+		Object.defineProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen', { configurable: true, value: enterFullscreen });
+		try {
+			const { container } = render(<Default />);
+			fireEvent.play(getVideo(container));
+			await userEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+			expect(enterFullscreen).toHaveBeenCalledTimes(1);
+		} finally {
+			Reflect.deleteProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen');
+		}
+	});
 });

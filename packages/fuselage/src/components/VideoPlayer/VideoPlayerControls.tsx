@@ -13,6 +13,8 @@ import VideoPlayerVolume from './VideoPlayerVolume';
 
 type VideoPlayerControlsProps = {
 	videoRef: RefObject<WebVideoElement | null>;
+	audibleVolume: RefObject<number>;
+	canFullScreen: boolean;
 	playButtonRef: RefObject<WebButtonElement | null>;
 	visible: boolean;
 	playing: boolean;
@@ -184,6 +186,8 @@ const TimeFrame = styled(Text, videoPlayerTime);
 
 const VideoPlayerControls = ({
 	videoRef,
+	audibleVolume,
+	canFullScreen,
 	playButtonRef,
 	visible,
 	playing,
@@ -254,6 +258,7 @@ const VideoPlayerControls = ({
 				/>
 				<VideoPlayerVolume
 					videoRef={videoRef}
+					audibleVolume={audibleVolume}
 					volume={volume}
 					muted={muted}
 					alwaysExpanded={fullScreen}
@@ -276,7 +281,7 @@ const VideoPlayerControls = ({
 						onClick={() => void videoRef.current?.requestPictureInPicture()}
 					/>
 				)}
-				{ownerDocument.fullscreenEnabled && (
+				{canFullScreen && (
 					<IconButton
 						variant='inverted'
 						size='medium'

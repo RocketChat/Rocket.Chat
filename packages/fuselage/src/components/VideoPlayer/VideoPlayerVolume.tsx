@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/core';
 import type { RefObject } from 'react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { canSetVolume } from '../../helpers/canSetVolume';
@@ -11,6 +11,8 @@ import VideoPlayerThumb from './VideoPlayerThumb';
 
 type VideoPlayerVolumeProps = {
 	videoRef: RefObject<WebVideoElement | null>;
+	/** The volume from before the slider moved, which unmuting returns to after it went down to zero. */
+	audibleVolume: RefObject<number>;
 	volume: number;
 	muted: boolean;
 	/** Keeps the slider open, where there is room for it. */
@@ -161,7 +163,16 @@ const FocusRingFrame = styled(View, videoPlayerVolumeFocusRing);
 const InputFrame = styled(View, videoPlayerVolumeInput);
 
 /** The mute button, and the volume slider that opens beside it under the pointer or the keyboard focus. */
-const VideoPlayerVolume = ({ videoRef, volume, muted, alwaysExpanded, muteLabel, unmuteLabel, volumeLabel }: VideoPlayerVolumeProps) => {
+const VideoPlayerVolume = ({
+	videoRef,
+	audibleVolume,
+	volume,
+	muted,
+	alwaysExpanded,
+	muteLabel,
+	unmuteLabel,
+	volumeLabel,
+}: VideoPlayerVolumeProps) => {
 	const { document: ownerDocument } = useOwnerDocument();
 	const [adjustable] = useState(() => canSetVolume(ownerDocument));
 	const [hovered, setHovered] = useState(false);
@@ -172,10 +183,8 @@ const VideoPlayerVolume = ({ videoRef, volume, muted, alwaysExpanded, muteLabel,
 	const level = silent ? 0 : volume;
 	const percentage = `${Math.round(level * 100)}%`;
 
-	// Unmuting after the slider went down to zero returns to the volume from before the slider moved
-	const audibleVolume = useRef(1);
 	const rememberVolume = () => {
-		if (!silent) audibleVolume.current = volume;
+		if (volume > 0) audibleVolume.current = volume;
 	};
 
 	const toggleMute = () => {
