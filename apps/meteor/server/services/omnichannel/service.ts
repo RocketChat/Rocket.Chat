@@ -6,6 +6,7 @@ import { License } from '@rocket.chat/license';
 import { notifyAgentStatusChanged } from '../../lib/omnichannel/omni-users';
 import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { settings } from '../../settings';
+import { queueLogger } from './logger';
 import { OmnichannelQueue } from './queue';
 
 export class OmnichannelService extends ServiceClassInternal implements IOmnichannelService {
@@ -33,7 +34,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 
 	override async started() {
 		settings.watchMultiple(['Livechat_enabled', 'Livechat_Routing_Method'], () => {
-			void this.queueWorker.shouldStart();
+			void this.updateQueueState();
 		});
 
 		License.onLimitReached('monthlyActiveContacts', async (): Promise<void> => {
@@ -44,7 +45,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 
 		License.onValidateLicense(async (): Promise<void> => {
 			if (RoutingManager.isMethodSet()) {
-				await this.queueWorker.shouldStart();
+				await this.updateQueueState();
 			}
 		});
 
@@ -52,9 +53,17 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 		// CE behavior means there's no MAC limit, so we start the queue
 		License.onInvalidateLicense(async (): Promise<void> => {
 			if (this.queueWorker.isRunning()) {
-				await this.queueWorker.shouldStart();
+				await this.updateQueueState();
 			}
 		});
+	}
+
+	private async updateQueueState(): Promise<void> {
+		try {
+			await this.queueWorker.shouldStart();
+		} catch (err) {
+			queueLogger.error({ msg: 'Failed to start or stop the Omnichannel queue', err });
+		}
 	}
 
 	async isWithinMACLimit(room: AtLeast<IOmnichannelRoom, 'v'>): Promise<boolean> {

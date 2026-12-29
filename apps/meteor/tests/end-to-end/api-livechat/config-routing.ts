@@ -134,4 +134,12 @@ describe('LIVECHAT - config/routing', () => {
 			expect(res.body.config).to.deep.equal(autoAssignConfig);
 		});
 	});
+
+	describe('Unavailable routing method', () => {
+		it('should keep the server running when the routing method is not available', async () => {
+			await updateSetting('Livechat_Routing_Method', 'Nonexistent_Method');
+
+			expect(await getSettingValueById('Livechat_Routing_Method')).to.equal('Nonexistent_Method');
+		});
+	});
 });
