@@ -2,6 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { useMemo, useSyncExternalStore } from 'react';
 
+import { MEGOLM_ALGORITHM } from '../../../lib/isMatrixEncryptedMessage';
 import { MatrixSealedAudienceChangedError } from '../e2ee/matrix/MatrixFailures';
 
 export type MatrixPending = {
@@ -94,7 +95,7 @@ export function confirmMatrixEcho(message: IMessage) {
 		message.tmid === row.tmid &&
 		message.u?._id === row.uid &&
 		message.federation?.eventId &&
-		content?.algorithm === 'm.megolm.v1.aes-sha2' &&
+		content?.algorithm === MEGOLM_ALGORITHM &&
 		content.session_id === sealed.sessionId &&
 		content.ciphertext === sealed.ciphertext
 	) {

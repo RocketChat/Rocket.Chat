@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
+import { MEGOLM_ALGORITHM, isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import type { MatrixMessage } from '../e2ee/matrix/MatrixFailures';
 import { matrixReplyTarget, matrixThreadTarget, validMatrixEventId } from '../e2ee/matrix/MatrixThread';
 
@@ -22,7 +22,7 @@ export function matrixEditTarget(room: IRoom | undefined, message: MatrixMessage
 		message.e2e !== 'done' ||
 		message.matrixText !== true ||
 		!message.msg ||
-		content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		content?.algorithm !== MEGOLM_ALGORITHM ||
 		(message.tmid
 			? !matrixThreadTarget(content['m.relates_to'], federation.eventId)
 			: content['m.relates_to'] &&

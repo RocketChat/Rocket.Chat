@@ -27,6 +27,7 @@ import {
 	type OutgoingRequest,
 } from '@matrix-org/matrix-sdk-crypto-wasm';
 
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { MatrixBackupQueue } from './MatrixBackupQueue';
 import { initialMatrixDeviceName } from './MatrixDeviceName';
 import { MatrixGossip } from './MatrixGossip';
@@ -52,7 +53,6 @@ import { isVerification, type VerificationRoom } from './MatrixVerificationRoom'
 import { wakeMatrix } from './MatrixWake';
 import { MatrixWithheld, type MissingKeyReason } from './MatrixWithheld';
 
-const MEGOLM = 'm.megolm.v1.aes-sha2';
 const ENCRYPTED = 'm.room.encrypted';
 
 type Json = Record<string, unknown>;
@@ -179,7 +179,7 @@ function sessionExpired(started: number, lifetime: number, now: number): boolean
 }
 
 function settings({ algorithm, rotation_period_ms, rotation_period_msgs }: Encryption): EncryptionSettings {
-	if (algorithm !== MEGOLM) {
+	if (algorithm !== MEGOLM_ALGORITHM) {
 		throw new Error('Unsupported Matrix room encryption');
 	}
 	const result = new EncryptionSettings();
@@ -1299,7 +1299,7 @@ export class MatrixDevice {
 		roomId: string,
 		peers: string[],
 		message: string | MatrixMediaContent,
-		encryption: Encryption = { algorithm: MEGOLM },
+		encryption: Encryption = { algorithm: MEGOLM_ALGORITHM },
 		membership?: string,
 		audience?: string,
 		target?: string | MatrixReplyDestination,
@@ -1608,7 +1608,7 @@ export class MatrixDevice {
 			if (
 				event.type !== ENCRYPTED ||
 				(event.room_id !== undefined && event.room_id !== roomId) ||
-				content.algorithm !== MEGOLM ||
+				content.algorithm !== MEGOLM_ALGORITHM ||
 				typeof event.event_id !== 'string' ||
 				!event.event_id.startsWith('$') ||
 				event.event_id.length < 2 ||

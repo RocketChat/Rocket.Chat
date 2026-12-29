@@ -1,6 +1,7 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 
 import { t } from '../../../../lib/i18n';
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { Messages, Rooms } from '../../../stores';
 import {
 	captureMatrixLogin,
@@ -58,7 +59,7 @@ function replyTarget(room: IRoom, message: MatrixMessage, thread: MatrixSendAtte
 		(!message.matrixText && !message.matrixMedia) ||
 		!federation?.sender ||
 		!validMatrixEventId(federation.eventId) ||
-		content?.algorithm !== 'm.megolm.v1.aes-sha2'
+		content?.algorithm !== MEGOLM_ALGORITHM
 	)
 		return;
 	const root = matrixThreadTarget(content['m.relates_to'], federation.eventId);
@@ -127,7 +128,7 @@ export class MatrixDraft {
 		const cached = Messages.state.get(tmid);
 		const record = main ?? cached ?? (await this.chat.data.findMessageByID(tmid));
 		if (!record || record._id !== tmid || record.rid !== room._id || record.tmid || record._hidden || record.temp) return;
-		if (record.t !== 'e2e' && record.content?.algorithm !== 'm.megolm.v1.aes-sha2') return 'clear';
+		if (record.t !== 'e2e' && record.content?.algorithm !== MEGOLM_ALGORITHM) return 'clear';
 		const message = record.e2e === 'done' ? record : await onClientMessageReceived(record);
 		const root = matrixThreadRoot(room, message);
 		if (!root) return;
@@ -154,7 +155,7 @@ export class MatrixDraft {
 					reply.temp ||
 					reply._hidden ||
 					!validMatrixEventId(eventId) ||
-					reply.content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+					reply.content?.algorithm !== MEGOLM_ALGORITHM ||
 					matrixThreadTarget(reply.content['m.relates_to'], eventId) !== root
 				)
 					continue;
@@ -191,7 +192,7 @@ export class MatrixDraft {
 				if (
 					!found ||
 					found.rid !== room._id ||
-					found.content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+					found.content?.algorithm !== MEGOLM_ALGORITHM ||
 					!matches(found.e2e === 'done' ? found : await onClientMessageReceived(found))
 				)
 					return false;

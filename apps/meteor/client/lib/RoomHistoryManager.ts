@@ -4,6 +4,7 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
+import { MEGOLM_ALGORITHM } from '../../lib/isMatrixEncryptedMessage';
 import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { confirmMatrixEcho } from './chats/matrixOutbox';
 import { getUserPreference } from './getUserPreference';
@@ -39,7 +40,7 @@ type UpsertOptions = {
 
 // A history page or a slow decryption can finish after a live edit or redaction.
 function isCurrentProjection(message: IMessage) {
-	if (message.content?.algorithm !== 'm.megolm.v1.aes-sha2' || !message.federation) return true;
+	if (message.content?.algorithm !== MEGOLM_ALGORITHM || !message.federation) return true;
 	const current = Messages.state.get(message._id)?.federation;
 	return (
 		current?.eventId !== message.federation.eventId || (current.replacementRevision ?? 0) <= (message.federation.replacementRevision ?? 0)

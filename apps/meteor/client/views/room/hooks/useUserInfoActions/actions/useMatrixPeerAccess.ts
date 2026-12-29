@@ -2,6 +2,8 @@ import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useLayoutHiddenActions, usePermission, useUserId, useUserSubscription, useUserSubscriptionByName } from '@rocket.chat/ui-contexts';
 
+import { MEGOLM_ALGORITHM } from '../../../../../../lib/isMatrixEncryptedMessage';
+
 const unavailable = (sub?: ISubscription) => sub?.status || sub?.blocked || sub?.blocker || sub?.archived;
 
 const supportsVerification = (room: IRoom) =>
@@ -9,7 +11,7 @@ const supportsVerification = (room: IRoom) =>
 	!room.encrypted &&
 	!room.archived &&
 	room.federation?.mrid &&
-	(!room.federation.encryption || room.federation.encryption.algorithm === 'm.megolm.v1.aes-sha2');
+	(!room.federation.encryption || room.federation.encryption.algorithm === MEGOLM_ALGORITHM);
 
 export const isMatrixPeerDm = (room: IRoom, uid: string, peer: string, memberId?: string) =>
 	room.t === 'd' &&

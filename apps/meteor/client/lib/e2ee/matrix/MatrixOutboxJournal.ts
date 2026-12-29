@@ -1,5 +1,6 @@
 import type { OperationParams } from '@rocket.chat/rest-typings';
 
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { validMatrixEventId } from './MatrixThread';
 
 export type OutboxScope = { uid: string; userId: string; deviceId: string };
@@ -44,7 +45,7 @@ function sealed(body: unknown, deviceId: string): body is OutboxRecord['body'] &
 	const { content } = message;
 	if (
 		!only(content, ['algorithm', 'session_id', 'ciphertext', 'sender_key', 'device_id', 'm.relates_to']) ||
-		content.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		content.algorithm !== MEGOLM_ALGORITHM ||
 		!publicKey(content.session_id) ||
 		typeof content.ciphertext !== 'string' ||
 		content.ciphertext.length % 4 === 1 ||

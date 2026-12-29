@@ -2,7 +2,7 @@ import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Random } from '@rocket.chat/random';
 
 import { t } from '../../../../lib/i18n';
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
+import { MEGOLM_ALGORITHM, isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { Messages, Rooms } from '../../../stores';
 import {
 	captureMatrixLogin,
@@ -80,7 +80,7 @@ async function checkEditThread(room: IRoom, matrix: MatrixRoomContext, draft: Ma
 	if (
 		!parent ||
 		parent.tmid !== original.tmid ||
-		original.content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		original.content?.algorithm !== MEGOLM_ALGORITHM ||
 		!original.federation ||
 		matrixThreadTarget(original.content['m.relates_to'], original.federation.eventId) !== parent.root
 	) {
@@ -91,7 +91,7 @@ async function checkEditThread(room: IRoom, matrix: MatrixRoomContext, draft: Ma
 async function findSubmittedMessage(chat: ChatAPI, mid: string) {
 	const found = await chat.data.findMessageByID(mid);
 	if (!found || found._id !== mid) throw new MatrixActionError(t('Message_not_found'));
-	if (found.content?.algorithm === 'm.megolm.v1.aes-sha2' && found.e2e !== 'done') return onClientMessageReceived(found);
+	if (found.content?.algorithm === MEGOLM_ALGORITHM && found.e2e !== 'done') return onClientMessageReceived(found);
 	return found;
 }
 
@@ -102,7 +102,7 @@ function checkClearDraft(
 	tmid: string | undefined,
 	clear: boolean,
 ) {
-	if (tmid !== undefined && (!clear || Messages.state.get(tmid)?.content?.algorithm === 'm.megolm.v1.aes-sha2')) {
+	if (tmid !== undefined && (!clear || Messages.state.get(tmid)?.content?.algorithm === MEGOLM_ALGORITHM)) {
 		throw new MatrixActionError(t('Federation_Matrix_Thread_unavailable'));
 	}
 	if (original && requiresMatrixEdit(room, original)) throw unavailableInMatrix(t('Edit'));
@@ -270,9 +270,7 @@ async function queueComposerText(
 }
 
 function canQueueText(room: IRoom, text: string, quotes: IMessage[]) {
-	return (
-		!text.startsWith('/') && quotes.length <= 1 && !room.encrypted && room.federation?.encryption?.algorithm === 'm.megolm.v1.aes-sha2'
-	);
+	return !text.startsWith('/') && quotes.length <= 1 && !room.encrypted && room.federation?.encryption?.algorithm === MEGOLM_ALGORITHM;
 }
 
 // Only a clear or native draft may return its original message (null for a new send) to the ordinary composer.

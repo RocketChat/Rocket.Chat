@@ -1,5 +1,6 @@
 import type { MatrixRoomOperations } from '@rocket.chat/rest-typings';
 
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { enqueueMatrixText, hasMatrixPending, type MatrixDelivery, type MatrixSealed } from '../../chats/matrixOutbox';
 import { sdk } from '../../SDKClient';
 import type { MatrixRoomContext } from './MatrixClient';
@@ -23,7 +24,7 @@ function transaction<T>(scope: OutboxScope, id: string, operation: () => Promise
 
 function envelope({ body: { message } }: OutboxRecord) {
 	const { _id: id, rid, content } = message;
-	if (!id || !rid || content?.algorithm !== 'm.megolm.v1.aes-sha2') throw new Error('Invalid Matrix outbox entry');
+	if (!id || !rid || content?.algorithm !== MEGOLM_ALGORITHM) throw new Error('Invalid Matrix outbox entry');
 	return { id, rid, sessionId: content.session_id, ciphertext: content.ciphertext };
 }
 

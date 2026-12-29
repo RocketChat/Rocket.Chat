@@ -2,6 +2,8 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { skipToken, useQuery } from '@tanstack/react-query';
 
+import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
+
 export type RoomEncryption = 'matrix' | 'native' | 'clear' | 'unknown' | 'checking';
 
 const supportsMatrixEncryption = (room: IRoom) => {
@@ -33,7 +35,7 @@ export const useRoomEncryption = (room?: IRoom): RoomEncryption => {
 
 	if (!room) return 'clear';
 	if (room.encrypted) return room.federated || marker ? 'unknown' : 'native';
-	if (marker) return matrixRoom && mrid && marker.algorithm === 'm.megolm.v1.aes-sha2' ? 'matrix' : 'unknown';
+	if (marker) return matrixRoom && mrid && marker.algorithm === MEGOLM_ALGORITHM ? 'matrix' : 'unknown';
 	if (!matrixRoom) return 'clear';
 	if (!mrid) return 'unknown';
 	// A temporary disconnect cannot turn off confirmed Matrix encryption.

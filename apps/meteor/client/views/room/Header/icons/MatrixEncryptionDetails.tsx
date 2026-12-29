@@ -3,6 +3,7 @@ import { Button, Callout, Field, Text } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 import type { MatrixDeviceList } from '../../../../lib/e2ee/matrix/MatrixClient';
 import MatrixBackupStatus from '../../../account/security/MatrixBackupStatus';
 import MatrixResetNotice from '../../../account/security/MatrixResetNotice';
@@ -84,7 +85,7 @@ const MatrixEncryptionDetails = ({ room }: MatrixEncryptionDetailsProps) => {
 			{technical && (
 				<Field>
 					<Text>{t('E2E_room_matrix_protocol')}</Text>
-					<Text>m.megolm.v1.aes-sha2</Text>
+					<Text>{MEGOLM_ALGORITHM}</Text>
 				</Field>
 			)}
 		</>

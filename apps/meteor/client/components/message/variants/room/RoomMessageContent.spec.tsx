@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { downloadMatrixMedia } from '../../../../lib/e2ee/matrix/MatrixClient';
+import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import ThreadMessageContent from '../thread/ThreadMessageContent';
 import RoomMessageContent from './RoomMessageContent';
 
@@ -183,7 +184,7 @@ it.each([
 	expect(screen.getByTestId('matrix-media')).toHaveTextContent(media.filename);
 });
 
-it.each([
+it.each<[NonNullable<MatrixMessage['matrixError']>, string]>([
 	['before-reset', 'Federation_Matrix_Key_before_reset'],
 	['not-backed-up', 'Federation_Matrix_Key_not_backed_up'],
 ])('explains %s in a thread without offering restore and clears the warning after decryption', (matrixError, label) => {

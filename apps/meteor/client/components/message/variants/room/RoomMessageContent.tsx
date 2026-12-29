@@ -1,21 +1,21 @@
-import { isDiscussionMessage, isThreadMainMessage, isE2EEMessage } from '@rocket.chat/core-typings';
-import { MessageBody } from '@rocket.chat/fuselage';
+import { isDiscussionMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
-import { useTranslation } from 'react-i18next';
 
-import { matrixReadLabel, type MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
+import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
+import { getMatrixContentKind } from '../../content/getMatrixContentKind';
 import Location from '../../content/Location';
+import MatrixMediaAttachment from '../../content/MatrixMediaAttachment';
 import MatrixQuote from '../../content/MatrixQuote';
+import MatrixUnreadableBody from '../../content/MatrixUnreadableBody';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
 import { useMessageListIsBroadcast, useMessageListReadReceipts } from '../../list/MessageListContext';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
-import MatrixMediaAttachment from './MatrixMediaAttachment';
 import RoomMessageBody from './RoomMessageBody';
 
 export type RoomMessageContentProps = {
@@ -27,32 +27,24 @@ export type RoomMessageContentProps = {
 };
 
 const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
-	const { matrixError } = message;
-	const encrypted = isE2EEMessage(message);
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 	const chat = useChat();
-	const { t } = useTranslation();
 
 	const normalizedMessage = useNormalizedMessage(message);
-	const megolm = encrypted && message.content?.algorithm === 'm.megolm.v1.aes-sha2';
-	const hasMatrixMedia = megolm && message.matrixMedia !== undefined;
+	const matrixContent = getMatrixContentKind(message);
 
-	if (megolm && normalizedMessage.e2e === 'pending') {
-		return (
-			<MessageBody role='document' aria-roledescription={t('message_body')}>
-				{t(matrixReadLabel(matrixError))}
-			</MessageBody>
-		);
+	if (matrixContent === 'pending') {
+		return <MatrixUnreadableBody error={message.matrixError} />;
 	}
 
 	return (
 		<>
-			{megolm && <MatrixQuote message={message} />}
+			<MatrixQuote message={message} />
 
-			{hasMatrixMedia && message.e2e === 'done' && (
+			{matrixContent === 'media' ? (
 				<MatrixMediaAttachment
 					key={`${message.rid}:${message._id}`}
 					id={`${message._id}-content`}
@@ -60,9 +52,9 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 					raw={message.matrixMedia}
 					msg={message.msg}
 				/>
+			) : (
+				<RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />
 			)}
-
-			{!hasMatrixMedia && <RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />}
 
 			{normalizedMessage.reactions && Object.keys(normalizedMessage.reactions).length && <Reactions message={normalizedMessage} />}
 
@@ -89,7 +81,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				/>
 			)}
 
-			{!hasMatrixMedia && normalizedMessage.location && <Location location={normalizedMessage.location} />}
+			{matrixContent !== 'media' && normalizedMessage.location && <Location location={normalizedMessage.location} />}
 
 			{broadcast && !!messageUser.username && normalizedMessage.u._id !== uid && (
 				<BroadcastMetrics username={messageUser.username} message={normalizedMessage} />

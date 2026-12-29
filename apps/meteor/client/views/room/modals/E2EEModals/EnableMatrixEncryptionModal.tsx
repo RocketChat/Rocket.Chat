@@ -4,6 +4,8 @@ import { useEndpoint, useToastMessageDispatch, useUserId } from '@rocket.chat/ui
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
+
 export type EnableMatrixEncryptionModalProps = {
 	rid: string;
 	roomId: string;
@@ -20,7 +22,7 @@ const EnableMatrixEncryptionModal = ({ rid, roomId, direct, onClose }: EnableMat
 	const { mutate, isPending, isError } = useMutation({
 		mutationFn: async () => {
 			const { result } = await enable({ rid, roomId });
-			if (result.roomId !== roomId || result.algorithm !== 'm.megolm.v1.aes-sha2') throw new Error('Unconfirmed Matrix encryption');
+			if (result.roomId !== roomId || result.algorithm !== MEGOLM_ALGORITHM) throw new Error('Unconfirmed Matrix encryption');
 		},
 		retry: false,
 		onSuccess: async () => {

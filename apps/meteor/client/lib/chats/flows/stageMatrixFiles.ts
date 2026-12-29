@@ -1,6 +1,7 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 
 import { t } from '../../../../lib/i18n';
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { isPrivateMatrixRoom, matrixMediaLimit, resolveMatrixRoom } from '../../e2ee/matrix/MatrixClient';
 import { inspectMatrixUpload, MatrixMediaError } from '../../e2ee/matrix/MatrixMedia';
 import { dispatchToastMessage } from '../../toast';
@@ -16,7 +17,7 @@ const checkClearThread = async (chat: ChatAPI, room: IRoom, tmid: string) => {
 		root._hidden ||
 		root.temp ||
 		root.t === 'e2e' ||
-		root.content?.algorithm === 'm.megolm.v1.aes-sha2'
+		root.content?.algorithm === MEGOLM_ALGORITHM
 	) {
 		throw new Error('Invalid clear Matrix thread');
 	}

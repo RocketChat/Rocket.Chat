@@ -1,3 +1,4 @@
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import type { MegolmEvent } from './MatrixReplay';
 
 const codes = {
@@ -43,7 +44,7 @@ export class MatrixWithheld {
 		if (typeof sender !== 'string' || typeof received !== 'number' || !current(received) || !content || typeof content !== 'object') return;
 		const { code, algorithm, room_id, session_id, sender_key, from_device } = content as Json;
 		if (
-			algorithm !== 'm.megolm.v1.aes-sha2' ||
+			algorithm !== MEGOLM_ALGORITHM ||
 			typeof code !== 'string' ||
 			!Object.hasOwn(codes, code) ||
 			typeof room_id !== 'string' ||

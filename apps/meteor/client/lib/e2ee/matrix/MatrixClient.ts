@@ -3,6 +3,7 @@ import type { IEncryptedContentFederation, IMatrixRoomEncryption, IRoom } from '
 import type { MatrixDeviceRequest, MatrixDeviceResult, MatrixDiagnosticReport, OperationParams } from '@rocket.chat/rest-typings';
 import { t } from 'i18next';
 
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import type { MatrixHistoryAbsences } from '../../../../lib/matrixHistory';
 import { isMatrixMediaSizeAllowed } from '../../../../lib/matrixMedia';
 import { Messages } from '../../../stores/Messages';
@@ -42,7 +43,6 @@ export class MatrixDeviceRevokedError extends Error {
 	}
 }
 
-const MEGOLM = 'm.megolm.v1.aes-sha2';
 const REVISION = /^[a-f0-9]{64}$/;
 const BINARY = 'application/octet-stream';
 
@@ -159,7 +159,8 @@ export async function resolveMatrixRoom(room: IRoom, operation: 'info' | 'readIn
 		throw new Error('Invalid Matrix room');
 	}
 	if (!marker && encryption === null) return;
-	if (encryption?.algorithm !== MEGOLM || (marker && marker.algorithm !== MEGOLM)) throw new Error('Unsupported Matrix encryption');
+	if (encryption?.algorithm !== MEGOLM_ALGORITHM || (marker && marker.algorithm !== MEGOLM_ALGORITHM))
+		throw new Error('Unsupported Matrix encryption');
 	if (typeof deviceRevision !== 'string' || !REVISION.test(deviceRevision)) throw new Error('Missing Matrix device revision');
 	if (typeof audience !== 'string' || !REVISION.test(audience)) throw new Error('Missing Matrix audience');
 	if (room.t === 'p') {
@@ -171,7 +172,7 @@ export async function resolveMatrixRoom(room: IRoom, operation: 'info' | 'readIn
 }
 
 const isRenderedMatrixMessage = (message: MatrixMessage) =>
-	message.t === 'e2e' && message.e2e === 'done' && message.content?.algorithm === MEGOLM;
+	message.t === 'e2e' && message.e2e === 'done' && message.content?.algorithm === MEGOLM_ALGORITHM;
 
 class Session {
 	private readonly login = getLiveLoginToken();
@@ -606,11 +607,11 @@ function encryptedContent({
 	device_id,
 	'm.relates_to': relation,
 }: Record<string, unknown> | IEncryptedContentFederation) {
-	if (algorithm !== MEGOLM || typeof session_id !== 'string' || typeof ciphertext !== 'string') {
+	if (algorithm !== MEGOLM_ALGORITHM || typeof session_id !== 'string' || typeof ciphertext !== 'string') {
 		throw new Error('Invalid Megolm ciphertext');
 	}
 	return {
-		algorithm: MEGOLM,
+		algorithm: MEGOLM_ALGORITHM,
 		session_id,
 		ciphertext,
 		...(typeof sender_key === 'string' && { sender_key }),
@@ -723,14 +724,14 @@ function beforePost(context: Context, body: Unacknowledged['body'], draft: Draft
 		attempt.recovery.beforePost();
 	}
 	const { content } = body.message;
-	if (draft.target && content?.algorithm === MEGOLM) attempt?.onEditPost?.(content.session_id, content.ciphertext);
+	if (draft.target && content?.algorithm === MEGOLM_ALGORITHM) attempt?.onEditPost?.(content.session_id, content.ciphertext);
 	attempt?.checkText?.();
 }
 
 // A reviewed send keeps the original quote and thread, even after the composer or tab has closed.
 const resealText: OutboxSession['reseal'] = async (context, { body: { message }, text }, current) => {
 	const { _id, content, tmid, tshow } = message;
-	if (!_id || content?.algorithm !== MEGOLM) throw new Error('Invalid Matrix outbox entry');
+	if (!_id || content?.algorithm !== MEGOLM_ALGORITHM) throw new Error('Invalid Matrix outbox entry');
 	const relation = content['m.relates_to'];
 	const replyTo = matrixReplyTarget(relation, _id);
 	const attempt: MatrixSendAttempt = { replyTo };
@@ -754,7 +755,7 @@ function outboxFor(session: Session, scope: OutboxScope): OutboxSession {
 		reseal: resealText,
 		resolve: async ({ roomId, body }) => {
 			const room = body.message.rid && Rooms.state.get(body.message.rid);
-			if (!room || room.federation?.encryption?.algorithm !== MEGOLM) throw new Error('Matrix room unavailable');
+			if (!room || room.federation?.encryption?.algorithm !== MEGOLM_ALGORITHM) throw new Error('Matrix room unavailable');
 			const fresh = await resolveMatrixRoom(room);
 			if (!fresh || fresh.roomId !== roomId || fresh.userId !== scope.userId || fresh.deviceId !== scope.deviceId) {
 				throw new Error('Matrix authorization changed');
@@ -824,7 +825,7 @@ export function sendMatrixAttachment(context: Context, id: string, caption: stri
 export function matrixEditReceipt(composer: object, mid: string, target: string, sender: string) {
 	const pending = unacknowledged.get(composer);
 	const content = pending?.body.message.content;
-	if (!pending || content?.algorithm !== MEGOLM || content['m.relates_to']?.event_id !== target) return;
+	if (!pending || content?.algorithm !== MEGOLM_ALGORITHM || content['m.relates_to']?.event_id !== target) return;
 	const login = captureMatrixLogin();
 	return async () => {
 		if (!login() || pending !== unacknowledged.get(composer)) return false;
@@ -942,7 +943,13 @@ export function startMatrix(publish = false) {
 
 	const receive = async (message: MatrixMessage, syncIfMissing = true, preview = false): Promise<MatrixMessage> => {
 		const { _id, rid, federation, content } = message;
-		if (message.t !== 'e2e' || message.e2e === 'done' || content?.algorithm !== MEGOLM || !federation?.eventId || !federation.sender) {
+		if (
+			message.t !== 'e2e' ||
+			message.e2e === 'done' ||
+			content?.algorithm !== MEGOLM_ALGORITHM ||
+			!federation?.eventId ||
+			!federation.sender
+		) {
 			return message;
 		}
 		try {
@@ -1084,7 +1091,7 @@ export function startMatrix(publish = false) {
 				!message.federation.sender ||
 				message.t !== 'e2e' ||
 				message.e2e !== 'pending' ||
-				message.content?.algorithm !== MEGOLM ||
+				message.content?.algorithm !== MEGOLM_ALGORITHM ||
 				message._hidden ||
 				message.temp ||
 				!message.u?._id
@@ -1134,7 +1141,7 @@ export function startMatrix(publish = false) {
 	);
 	const offReceive = onClientMessageReceived.use(receive);
 	for (const message of Messages.state.records.values()) {
-		if (message.e2e === 'pending' && message.content?.algorithm === MEGOLM) pending.add(message._id);
+		if (message.e2e === 'pending' && message.content?.algorithm === MEGOLM_ALGORITHM) pending.add(message._id);
 	}
 	if (publish || pending.size) {
 		void session.connect().catch(() => {

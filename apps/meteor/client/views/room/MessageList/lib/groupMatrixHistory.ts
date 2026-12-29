@@ -1,5 +1,6 @@
 import { isThreadMainMessage, type IMessage } from '@rocket.chat/core-typings';
 
+import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 import type { MatrixMessage } from '../../../../lib/e2ee/matrix/MatrixFailures';
 import type { MissingKeyReason } from '../../../../lib/e2ee/matrix/MatrixWithheld';
 import { isMessageNewDay } from './isMessageNewDay';
@@ -18,7 +19,7 @@ export const missingKey = (message: MatrixMessage & { ignored?: boolean }, ignor
 	if (
 		message.e2e !== 'pending' ||
 		message.t !== 'e2e' ||
-		message.content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		message.content?.algorithm !== MEGOLM_ALGORITHM ||
 		message.tmid ||
 		isThreadMainMessage(message) ||
 		message.groupable === false ||

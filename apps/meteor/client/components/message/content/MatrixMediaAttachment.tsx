@@ -1,7 +1,7 @@
 import { Button, Icon, MessageBody, Stack } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import { useMatrixMedia } from './useMatrixMedia';
+import { useMatrixMedia } from '../hooks/useMatrixMedia';
 
 const mediaIcons = { 'm.image': 'image', 'm.audio': 'audio', 'm.video': 'video', 'm.file': 'file-generic' } as const;
 

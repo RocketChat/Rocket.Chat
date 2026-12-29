@@ -1,5 +1,6 @@
 import type { IRoom, MatrixThreadRelation } from '@rocket.chat/core-typings';
 
+import { isMatrixEncryptedMessage, MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import type { MatrixMessage } from './MatrixFailures';
 
 export const validMatrixEventId = (id: unknown): id is string => typeof id === 'string' && /^\$\S{1,254}$/.test(id);
@@ -55,7 +56,7 @@ export function matrixThreadRoot(room: IRoom, message: MatrixMessage): string | 
 		message.t !== 'e2e' ||
 		message.e2e !== 'done' ||
 		(!message.matrixText && !message.matrixMedia) ||
-		content?.algorithm !== 'm.megolm.v1.aes-sha2' ||
+		content?.algorithm !== MEGOLM_ALGORITHM ||
 		!federation?.sender ||
 		!validMatrixEventId(federation.eventId)
 	)
@@ -64,3 +65,6 @@ export function matrixThreadRoot(room: IRoom, message: MatrixMessage): string | 
 	if (relation && (relation.rel_type !== undefined || !matrixReplyTarget(relation, federation.eventId))) return;
 	return federation.eventId;
 }
+
+export const isMatrixThreadUnavailable = (room: IRoom, message: MatrixMessage): boolean =>
+	(!!room.federation?.encryption || isMatrixEncryptedMessage(message)) && !matrixThreadRoot(room, message);

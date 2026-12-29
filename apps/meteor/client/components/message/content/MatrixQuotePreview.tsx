@@ -4,6 +4,7 @@ import { truncateString } from '@rocket.chat/tools';
 import { useUserSubscription } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import type { MatrixMessage } from '../../../lib/e2ee/matrix/MatrixFailures';
 import { useMatrixQuote } from '../hooks/useMatrixQuote';
 import AttachmentAuthor from './attachments/structure/AttachmentAuthor';
@@ -17,7 +18,7 @@ export function isReadable(
 	return (
 		message.t === 'e2e' &&
 		message.e2e === 'done' &&
-		message.content?.algorithm === 'm.megolm.v1.aes-sha2' &&
+		message.content?.algorithm === MEGOLM_ALGORITHM &&
 		!message._hidden &&
 		!message.ignored &&
 		!message.temp &&

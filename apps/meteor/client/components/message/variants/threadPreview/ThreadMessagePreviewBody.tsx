@@ -5,6 +5,7 @@ import type { Root } from '@rocket.chat/message-parser';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
 import GazzodownText from '../../../GazzodownText';
 
@@ -38,7 +39,7 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 		}
 		if (
 			isEncryptedMessage &&
-			message.content?.algorithm === 'm.megolm.v1.aes-sha2' &&
+			message.content?.algorithm === MEGOLM_ALGORITHM &&
 			message.e2e === 'done' &&
 			message.matrixMedia &&
 			!message.msg
