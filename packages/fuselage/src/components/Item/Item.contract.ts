@@ -57,6 +57,10 @@ export type ItemContract = ItemPartContract & {
 	 */
 	editing?: boolean;
 	/**
+	 * Marks the row as one whose action failed, as a message that was not sent.
+	 */
+	failed?: boolean;
+	/**
 	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows;
 	 * `primary` is the color of text on the primary status, as for an option that stands out among others.
 	 */

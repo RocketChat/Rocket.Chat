@@ -64,8 +64,20 @@ export const Failed: Story = {
 const avatar =
 	'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" fill="%23156ff5"/></svg>';
 
-const OwnMessage = ({ time, body, isPending, status }: { time: string; body: string; isPending?: boolean; status: ReactNode }) => (
-	<Message isPending={isPending}>
+const OwnMessage = ({
+	time,
+	body,
+	isPending,
+	isFailed,
+	status,
+}: {
+	time: string;
+	body: string;
+	isPending?: boolean;
+	isFailed?: boolean;
+	status: ReactNode;
+}) => (
+	<Message isPending={isPending} isFailed={isFailed}>
 		<MessageLeftContainer>
 			<Avatar url={avatar} size='x36' />
 		</MessageLeftContainer>
@@ -83,7 +95,7 @@ const OwnMessage = ({ time, body, isPending, status }: { time: string; body: str
 	</Message>
 );
 
-// A failed message is no longer on its way, so its body is not dimmed
+// A failed message is no longer on its way: its body is not dimmed and its row is tinted
 export const InARoom: Story = {
 	render: () => (
 		<>
@@ -106,6 +118,7 @@ export const InARoom: Story = {
 			<OwnMessage
 				time='10:04 AM'
 				body='Tag goes out Monday.'
+				isFailed
 				status={
 					<MessageDeliveryStatus variant='failed' actions={retryOrDelete}>
 						Not sent. Check your connection.

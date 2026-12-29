@@ -24,6 +24,7 @@ function Message({
 	isSelected,
 	isEditing,
 	isPending,
+	isFailed,
 	// The web detects no long press: the application reveals what a long press reaches, on hover and on focus
 	onLongPress: _onLongPress,
 	...props
@@ -39,11 +40,13 @@ function Message({
 				interactive={clickable}
 				selected={isSelected}
 				editing={isEditing}
+				failed={isFailed}
 				className={cx(
 					cxx('rcx-message')({
 						sequential: !!sequential,
 						editing: !!isEditing,
 						pending: !!isPending,
+						failed: !!isFailed,
 					}),
 					className,
 				)}
