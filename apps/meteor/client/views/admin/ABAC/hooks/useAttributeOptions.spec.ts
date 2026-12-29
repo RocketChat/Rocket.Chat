@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useAttributeOptions } from './useAttributeOptions';
 import { createFakeLicenseInfo } from '../../../../../tests/mocks/data';
+import { useAttributeOptions } from './useAttributeOptions';
 
 const mockNavigate = jest.fn();
 const mockSetModal = jest.fn();

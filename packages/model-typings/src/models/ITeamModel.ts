@@ -1,8 +1,8 @@
 import type { ITeam, TeamType } from '@rocket.chat/core-typings';
 import type { FindCursor, UpdateResult, DeleteResult, Filter, Document, FindOptions } from 'mongodb';
 
-import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { FindPaginated, IBaseModel } from './IBaseModel';
 
 export interface ITeamModel extends IBaseModel<ITeam> {
 	findByNames(names: Array<string>): FindCursor<ITeam>;
@@ -25,7 +25,6 @@ export interface ITeamModel extends IBaseModel<ITeam> {
 	findByIdsPaginated<T extends Document = ITeam, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		ids: Array<string>,
 		options?: O,
-		query?: Filter<ITeam>,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
 
 	findByIdsAndType(ids: Array<string>, type: TeamType): FindCursor<ITeam>;

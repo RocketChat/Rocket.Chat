@@ -1,4 +1,5 @@
-import type { AtLeast, IRoom, ISubscription, IUser, MessageTypesValues } from '@rocket.chat/core-typings';
+import type { AtLeast, IRoom, ISubscription, IUser, MessageTypesValues, MinimalApp } from '@rocket.chat/core-typings';
+import type { DeleteOptions, DeleteResult, InsertOneResult } from 'mongodb';
 
 export interface ISubscriptionExtraData {
 	open: boolean;
@@ -7,10 +8,11 @@ export interface ISubscriptionExtraData {
 	roles?: string[];
 }
 
-export interface ICreateRoomOptions extends Partial<Record<string, boolean | string | ISubscriptionExtraData>> {
+export interface ICreateRoomOptions extends Partial<Record<string, boolean | string | ISubscriptionExtraData | MinimalApp>> {
 	forceNew?: boolean;
 	creator: string;
 	subscriptionExtra?: ISubscriptionExtraData;
+	app?: MinimalApp;
 }
 
 export interface ICreateRoomParams<T extends IRoom = IRoom> {
@@ -23,7 +25,7 @@ export interface ICreateRoomParams<T extends IRoom = IRoom> {
 }
 export interface IRoomService {
 	addMember(uid: string, rid: string): Promise<boolean>;
-	create<T extends IRoom = IRoom>(uid: string, params: ICreateRoomParams<T>): Promise<IRoom>;
+	create<T extends IRoom = IRoom>(uid: string, params: ICreateRoomParams<T>): Promise<IRoom & { skippedMembers?: string[] }>;
 	createDirectMessage(data: { to: string; from: string }): Promise<{ rid: string }>;
 	createDirectMessageWithMultipleUsers(members: string[], creatorId: string): Promise<{ rid: string }>;
 	addUserToRoom(
@@ -44,9 +46,15 @@ export interface IRoomService {
 	removeUserFromRoom(
 		roomId: string,
 		user: IUser,
-		options?: { byUser?: Pick<IUser, '_id' | 'username'>; skipAppPreEvents?: boolean; customSystemMessage?: MessageTypesValues },
+		options?: {
+			byUser?: Pick<IUser, '_id' | 'username'>;
+			skipAppPreEvents?: boolean;
+			customSystemMessage?: MessageTypesValues;
+			skipSystemMessage?: boolean;
+		},
 	): Promise<void>;
 	getValidRoomName(displayName: string, roomId?: string, options?: { allowDuplicates?: boolean }): Promise<string>;
+	getUserRoomIds(uid: IUser['_id']): Promise<IRoom['_id'][]>;
 	saveRoomTopic(
 		roomId: string,
 		roomTopic: string | undefined,
@@ -72,6 +80,10 @@ export interface IRoomService {
 		status?: 'INVITED';
 		roles?: ISubscription['roles'];
 	}): Promise<string | undefined>;
+	addSubscription(room: IRoom, user: IUser, extraData?: Partial<ISubscription>): Promise<InsertOneResult<ISubscription>>;
+	removeSubscription(rid: IRoom['_id'], uid: IUser['_id']): Promise<ISubscription | null>;
+	removeUserSubscriptions(uid: IUser['_id']): Promise<void>;
+	removeRoomSubscriptions(rid: IRoom['_id'], options?: DeleteOptions & { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult>;
 	updateDirectMessageRoomName(
 		room: IRoom,
 		ignoreStatusFromSubs?: string[],

@@ -1,5 +1,3 @@
-import { Accounts } from 'meteor/accounts-base';
-
 import type { MeteorErrorLike } from './types';
 import { isTotpInvalidError, isTotpMaxAttemptsError, isTotpRequiredError } from './utils';
 
@@ -39,7 +37,7 @@ export const overrideLoginMethod = <TArgs extends any[]>(
 								return;
 							}
 
-							Promise.all([import('../../../app/utils/lib/i18n'), import('../toast')]).then(([{ t }, { dispatchToastMessage }]) => {
+							Promise.all([import('../../../lib/i18n'), import('../toast')]).then(([{ t }, { dispatchToastMessage }]) => {
 								if (isTotpMaxAttemptsError(error)) {
 									dispatchToastMessage({ type: 'error', message: t('totp-max-attempts') });
 									reject(error);
@@ -59,18 +57,19 @@ export const overrideLoginMethod = <TArgs extends any[]>(
 	});
 };
 
-export const handleLogin = <TLoginFunction extends (...args: any[]) => Promise<any>>(
+export const handleLogin = <TLoginFunction extends (...args: any[]) => Promise<unknown>>(
 	login: TLoginFunction,
 	loginWithTOTP: (...args: [...args: Parameters<TLoginFunction>, code: string]) => ReturnType<TLoginFunction>,
 ) => {
 	return (...args: [...loginArgs: Parameters<TLoginFunction>, callback?: LoginCallback]) => {
 		const loginArgs = args.slice(0, -1) as Parameters<TLoginFunction>;
+		// oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- tsc needs this cast; oxlint type-aware disagrees
 		const callback = args.slice(-1)[0] as LoginCallback | undefined;
 
 		return login(...loginArgs)
 			.catch(async (error: MeteorErrorLike | undefined) => {
 				if (!isTotpRequiredError(error)) {
-					return Promise.reject(error);
+					throw error;
 				}
 
 				const { process2faAsyncReturn } = await import('./process2faReturn');
@@ -87,24 +86,10 @@ export const handleLogin = <TLoginFunction extends (...args: any[]) => Promise<a
 					return;
 				}
 
-				Promise.all([import('../../../app/utils/lib/i18n'), import('../toast')]).then(([{ t }, { dispatchToastMessage }]) => {
+				Promise.all([import('../../../lib/i18n'), import('../toast')]).then(([{ t }, { dispatchToastMessage }]) => {
 					dispatchToastMessage({ type: 'error', message: t('Invalid_two_factor_code') });
 					callback?.(undefined);
 				});
 			});
 	};
 };
-
-export const callLoginMethod = (options: Omit<Accounts.LoginMethodOptions, 'userCallback'>) =>
-	new Promise<void>((resolve, reject) => {
-		Accounts.callLoginMethod({
-			...options,
-			userCallback: (error) => {
-				if (error) {
-					reject(error);
-				} else {
-					resolve();
-				}
-			},
-		});
-	});

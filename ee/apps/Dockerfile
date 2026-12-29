@@ -1,4 +1,4 @@
-FROM node:24.15.0-alpine3.23 AS builder
+FROM node:26.15.1-alpine3.24 AS builder
 
 ARG SERVICE
 
@@ -25,7 +25,8 @@ RUN cp -a ee/apps/${SERVICE}/dist/. ./ && rm -rf ee/apps/${SERVICE}/dist
 
 WORKDIR /app/ee/apps/${SERVICE}
 
-RUN yarn workspaces focus --production
+# The Node.js 26 images ship without yarn or corepack, so run the repo's pinned yarn release directly.
+RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus --production
 
 # `turbo prune` derives the closure from the *whole* workspace graph (incl. devDependencies)
 # and copies each in-scope package's full tree (TS sources, sourcemaps, type decls). None of
@@ -50,7 +51,7 @@ RUN set -eu; cd /app; \
     done; \
     find packages ee/packages ee/apps \( -name '*.js.map' -o -name '*.d.ts' \) -delete
 
-FROM node:24.15.0-alpine3.23 AS release-standard
+FROM node:26.15.1-alpine3.24 AS release-standard
 
 ARG SERVICE
 
@@ -77,7 +78,7 @@ EXPOSE 3000 9458
 
 CMD ["node", "src/service.js"]
 
-FROM rocketchat/dhi-node:24.15.0-alpine3.23-fips AS release-fips
+FROM rocketchat/dhi-node:26.15.1-alpine3.24-fips AS release-fips
 ARG SERVICE
 ENV NODE_ENV=production \
     PORT=3000

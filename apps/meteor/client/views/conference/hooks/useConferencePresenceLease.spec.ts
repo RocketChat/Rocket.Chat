@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
-import { useConferencePresenceLease } from './useConferencePresenceLease';
 import { PRESENCE_HEARTBEAT_MS } from '../../../../lib/videoConference/presence';
+import { useConferencePresenceLease } from './useConferencePresenceLease';
 
 const renew = jest.fn((): unknown => null);
 
@@ -33,7 +33,7 @@ const runFor = async (ms: number) => {
 		const step = Math.min(remaining, PRESENCE_HEARTBEAT_MS);
 
 		pass(step);
-		// eslint-disable-next-line no-await-in-loop
+
 		await jest.advanceTimersByTimeAsync(step);
 	}
 };

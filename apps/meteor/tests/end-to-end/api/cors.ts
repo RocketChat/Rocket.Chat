@@ -1,72 +1,35 @@
+import { after, before, describe, it } from 'node:test';
+
 import { expect } from 'chai';
-import { after, before, describe, it } from 'mocha';
 
 import { getCredentials, request } from '../../data/api-data';
 import { updateSetting } from '../../data/permissions.helper';
 
-const getHash = () =>
+const getPageRuntimeConfig = () =>
 	request
 		.get('/')
 		.expect(200)
 		.expect('Content-Type', 'text/html; charset=utf-8')
 		.then((res) => {
-			const hashMatch = res.text.match(/meteor_runtime_config\.js\?hash=([^"']+)/);
-			expect(hashMatch).to.not.be.null;
-			const hash = hashMatch![1];
-			return hash;
+			const block = res.text.match(/<script type="application\/json" id="rc-runtime-config">(.*?)<\/script>/);
+			expect(block).to.not.be.null;
+			return JSON.parse(block?.[1] ?? '{}');
 		});
 
-describe('[CORS]', () => {
-	before((done) => getCredentials(done));
+describe('[Runtime config]', () => {
+	before((_t, done) => getCredentials(done));
 	after(async () => {
 		await updateSetting('Site_Url', 'http://localhost:3000');
 	});
 
-	describe('[/meteor_runtime_config.js]', () => {
-		it('should return 404 when hash is missing', async () => {
-			await request.get('/meteor_runtime_config.js').expect(404);
-		});
+	it('should carry the runtime config inline as data, with no script to load', async () => {
+		const config = await getPageRuntimeConfig();
+		expect(config.ROOT_URL).to.include('http://localhost:3000');
+		await request.get('/meteor_runtime_config.js').expect((res) => expect(res.headers['content-type']).to.not.include('javascript'));
+	});
 
-		it('should return 404 when hash is invalid', async () => {
-			await request.get('/meteor_runtime_config.js').query({ hash: 'invalid_hash' }).expect(404);
-		});
-
-		it('should return runtime config when hash matches', async () => {
-			// First get the root page to extract the hash
-			const hash = await getHash();
-
-			// Now request with the extracted hash
-			await request
-				.get('/meteor_runtime_config.js')
-				.query({ hash })
-				.expect(200)
-				.expect('Content-Type', 'application/javascript; charset=UTF-8')
-				.expect((res) => {
-					expect(res.text).to.include('__meteor_runtime_config__');
-					expect(res.text).to.include('http://localhost:3000');
-				});
-		});
-
-		it('should return 404 when hash does not match', async () => {
-			// First get the root page to extract the hash
-			await request.get('/meteor_runtime_config.js').query({ hash: 'invalidHash' }).expect(404);
-		});
-
-		it('should update hash when ROOT_URL changes', async () => {
-			const originalHash = getHash();
-			await updateSetting('Site_Url', 'http://new-url:3000');
-			const newHash = await getHash();
-			expect(newHash).to.not.equal(originalHash);
-			// it should return if the new hash is valid
-			await request
-				.get('/meteor_runtime_config.js')
-				.query({ hash: newHash })
-				.expect(200)
-				.expect('Content-Type', 'application/javascript; charset=UTF-8')
-				.expect((res) => {
-					expect(res.text).to.include('__meteor_runtime_config__');
-					expect(res.text).to.include('http://new-url:3000');
-				});
-		});
+	it('should follow Site_Url', async () => {
+		await updateSetting('Site_Url', 'http://new-url:3000');
+		expect((await getPageRuntimeConfig()).ROOT_URL).to.include('http://new-url:3000');
 	});
 });

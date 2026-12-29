@@ -1,7 +1,6 @@
 import { api } from '@rocket.chat/core-services';
 
 import { callbacks } from '../callbacks';
-
 import './beforeCreateRoom';
 
 callbacks.add(

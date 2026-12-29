@@ -2,7 +2,6 @@ import { route } from 'preact-router';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.scss';
 import { Livechat } from '../../api';
 import { Button } from '../../components/Button';
 import { ButtonGroup } from '../../components/ButtonGroup';
@@ -13,6 +12,7 @@ import { createClassName } from '../../helpers/createClassName';
 import { loadConfig } from '../../lib/main';
 import { createToken } from '../../lib/random';
 import { useStore } from '../../store';
+import styles from './styles.module.scss';
 
 type SwitchDepartmentFormData = { department: string };
 
@@ -76,7 +76,7 @@ const SwitchDepartment = (_: SwitchDepartmentProps) => {
 			const { success } = result;
 
 			if (!success) {
-				throw t('no_available_agents_to_transfer');
+				throw new Error(t('no_available_agents_to_transfer'));
 			}
 
 			dispatch({ iframe: { ...iframe, guest: { ...guest, department } }, loading: false });

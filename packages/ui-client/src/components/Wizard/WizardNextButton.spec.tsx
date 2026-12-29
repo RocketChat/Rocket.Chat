@@ -2,10 +2,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { WizardContext } from './WizardContext';
-import WizardNextButton from './WizardNextButton';
 import StepNode from './lib/StepNode';
 import { createMockWizardApi } from './mocks/createMockWizardApi';
+import { WizardContext } from './WizardContext';
+import WizardNextButton from './WizardNextButton';
 
 const mockWizardApi = createMockWizardApi();
 

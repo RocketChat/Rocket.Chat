@@ -1,10 +1,12 @@
-import type { ConfirmationDialog } from './ConfirmationDialog';
-import type { InputElementDispatchAction } from './InputElementDispatchAction';
+import * as z from 'zod';
 
-export type Actionable<Block> = Block & {
-	appId: string;
-	blockId: string;
-	actionId: string;
-	confirm?: ConfirmationDialog;
-	dispatchActionConfig?: InputElementDispatchAction[];
+import { ConfirmationDialogSchema } from './ConfirmationDialog.js';
+import { InputElementDispatchActionSchema } from './InputElementDispatchAction.js';
+
+export const actionableShape = {
+	appId: z.string(),
+	blockId: z.string(),
+	actionId: z.string(),
+	confirm: ConfirmationDialogSchema.optional(),
+	dispatchActionConfig: z.array(InputElementDispatchActionSchema).optional(),
 };

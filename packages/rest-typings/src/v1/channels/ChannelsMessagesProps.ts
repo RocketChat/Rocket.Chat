@@ -2,6 +2,7 @@ import type { IRoom } from '@rocket.chat/core-typings';
 
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type ChannelsMessagesProps = PaginatedRequest<
 	{
@@ -9,7 +10,6 @@ export type ChannelsMessagesProps = PaginatedRequest<
 		mentionIds?: string;
 		starredIds?: string;
 		pinned?: string;
-		query?: Record<string, any>;
 	},
 	'ts'
 >;
@@ -19,30 +19,27 @@ const channelsMessagesPropsSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room id.',
 		},
 		mentionIds: {
 			type: 'string',
+			description:
+				'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
 		},
 		starredIds: {
 			type: 'string',
+			description: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
 		},
 		pinned: {
 			type: 'string',
+			description: 'Filter pinned messages.',
 		},
-		query: {
-			type: 'string',
-		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 

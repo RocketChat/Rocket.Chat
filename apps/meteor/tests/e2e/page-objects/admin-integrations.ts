@@ -24,7 +24,7 @@ export class AdminIntegrations extends Admin {
 	}
 
 	get inputPostToChannel(): Locator {
-		return this.page.getByRole('textbox', { name: 'Post to Channel' });
+		return this.page.getByRole('textbox', { name: 'Post to channel' });
 	}
 
 	get inputPostAs(): Locator {
@@ -37,6 +37,18 @@ export class AdminIntegrations extends Admin {
 
 	get inputWebhookUrl(): Locator {
 		return this.page.getByRole('textbox', { name: 'Webhook URL' });
+	}
+
+	get outgoingHistoryHeading(): Locator {
+		return this.page.getByRole('heading', { name: 'Outgoing WebHook integration history', exact: true });
+	}
+
+	get outgoingHistoryEmptyState(): Locator {
+		return this.page.getByText('This outgoing webhook integration has yet to have any history recorded.');
+	}
+
+	async gotoOutgoingHistory(integrationId: string): Promise<void> {
+		await this.navigateTo(`${this.route}/history/outgoing/${integrationId}`, this.outgoingHistoryHeading);
 	}
 
 	async deleteIntegrationByName(name: string) {

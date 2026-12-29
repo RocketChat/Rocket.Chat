@@ -1,19 +1,19 @@
-import type { ServerMethods } from '@rocket.chat/ddp-client';
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { registerLoginHandler } from '@rocket.chat/accounts';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
-import { check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
-import { OAuth } from 'meteor/oauth';
 
-Accounts.registerLoginHandler('iframe', async (result) => {
-	if (!result.iframe) {
+export const iframeLoginHandler: LoginHandler = async (options) => {
+	if (!options.iframe) {
 		return;
 	}
 
-	check(result.token, String);
+	if (typeof options.token !== 'string') {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments');
+	}
 
 	const user = await Users.findOne({
-		'services.iframe.token': result.token,
+		'services.iframe.token': options.token,
 	});
 
 	if (user) {
@@ -21,17 +21,6 @@ Accounts.registerLoginHandler('iframe', async (result) => {
 			userId: user._id,
 		};
 	}
-});
+};
 
-declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
-	interface ServerMethods {
-		'OAuth.retrieveCredential'(credentialToken: string, credentialSecret: string): unknown;
-	}
-}
-
-Meteor.methods<ServerMethods>({
-	'OAuth.retrieveCredential'(credentialToken, credentialSecret) {
-		return OAuth.retrieveCredential(credentialToken, credentialSecret);
-	},
-});
+registerLoginHandler('iframe', iframeLoginHandler);

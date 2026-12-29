@@ -1,8 +1,9 @@
-import { FederationMatrix, Message, MeteorError, Room } from '@rocket.chat/core-services';
+import { FederationMatrix, Message, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { isEditedMessage, isRoomNativeFederated, isUserNativeFederated, isBannedSubscription } from '@rocket.chat/core-typings';
 import type { IRoomNativeFederated, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { isReservedByExclusiveBridge, validateFederatedUsername } from '@rocket.chat/federation-matrix';
-import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
+import type { VideoConferenceBlock } from '@rocket.chat/ui-kit';
 
 import { callbacks } from '../../../../server/lib/callbacks';
 import { afterBanFromRoomCallback } from '../../../../server/lib/callbacks/afterBanFromRoomCallback';
@@ -27,23 +28,13 @@ callbacks.add('federation.afterCreateFederatedRoom', async (room, { owner, origi
 		return;
 	}
 
-	const federatedRoomId = room?.federation?.mrid;
-	if (!federatedRoomId) {
+	if (!room?.federation?.mrid) {
 		await FederationMatrix.createRoom(room, owner);
-	} else {
-		// TODO unify how to get server
-		// matrix room was already created and passed
-		const fromServer = federatedRoomId.split(':')[1];
-
-		await Rooms.setAsFederated(room._id, {
-			mrid: federatedRoomId,
-			origin: fromServer,
-		});
 	}
 
 	const federationRoom = await Rooms.findOneById(room._id);
 	if (!federationRoom || !isRoomNativeFederated(federationRoom)) {
-		throw new MeteorError('error-invalid-room', 'Invalid room');
+		throw new ClientSafeError('error-invalid-room', 'Invalid room');
 	}
 
 	// TODO this won't be neeeded once we receive all state events at ee/packages/federation-matrix/src/events/member.ts
@@ -54,10 +45,33 @@ callbacks.add('federation.afterCreateFederatedRoom', async (room, { owner, origi
 	);
 });
 
+const isMatrixRTCCallMessage = async (message: IMessage): Promise<boolean> => {
+	const callId = message.blocks?.find((block): block is VideoConferenceBlock => block.type === 'video_conf')?.callId;
+	if (!callId) {
+		return false;
+	}
+
+	// Unsure, the message is held back: a MatrixRTC call's text must not reach Matrix, and nothing here can fail the
+	// save of a message already stored.
+	try {
+		const call = await VideoConference.findOneById(callId, { projection: { federation: 1 } });
+		return !!call?.federation;
+	} catch (err) {
+		console.error('[sendMessage] Could not tell whether a call message belongs to a MatrixRTC call, so it is not federated:', err);
+		return true;
+	}
+};
+
 callbacks.add(
 	'afterSaveMessage',
 	async (message, { room, user }) => {
 		if (!FederationActions.shouldPerformFederationAction(room)) {
+			return;
+		}
+
+		// Other servers learn of a call in the room from its memberships, and their clients show a call banner of their
+		// own. A call outside the room's session, such as one an app started, is told as any other message.
+		if (message.t === 'videoconf' && (await isMatrixRTCCallMessage(message))) {
 			return;
 		}
 
@@ -102,7 +116,7 @@ beforeAddUsersToRoom.add(async ({ usernames, inviter }, room) => {
 		// check if trying to invite a federated user to a non-federated room
 		const federatedUsernames = usernames.filter((u) => validateFederatedUsername(u));
 		if (federatedUsernames.length > 0) {
-			throw new MeteorError('error-federated-users-in-non-federated-rooms', 'Cannot add federated users to non-federated rooms');
+			throw new ClientSafeError('error-federated-users-in-non-federated-rooms', 'Cannot add federated users to non-federated rooms');
 		}
 		return;
 	}
@@ -142,7 +156,7 @@ beforeAddUserToRoom.add(
 		}
 
 		if (!isUserNativeFederated(user) && !(await FederationMatrix.canUserAccessFederation(user))) {
-			throw new MeteorError('error-not-authorized-federation', 'Not authorized to access federation');
+			throw new ClientSafeError('error-not-authorized-federation', 'Not authorized to access federation');
 		}
 
 		// If inviter is federated, the invite came from an external transaction.
@@ -390,7 +404,7 @@ callbacks.add('afterSaveUser', async ({ user: userUpdated, oldUser: oldUserData 
 checkUsernameAvailabilityCallback.add(
 	(name, type) => {
 		if (isReservedByExclusiveBridge(type, name)) {
-			throw new MeteorError('error-username-reserved-by-bridge', 'Name is reserved by a federation bridge');
+			throw new ClientSafeError('error-username-reserved-by-bridge', 'Name is reserved by a federation bridge');
 		}
 	},
 	callbacks.priority.HIGH,

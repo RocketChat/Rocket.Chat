@@ -3,12 +3,14 @@ import { License, ServiceClass } from '@rocket.chat/core-services';
 import type { IUser, IRole, IRoom, ISubscription, VideoConference } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users, Roles, Permissions } from '@rocket.chat/models';
 import mem from 'mem';
+import pLimit from 'p-limit';
 
 import { AuthorizationUtils } from './AuthorizationUtils';
 import { canAccessRoom } from './canAccessRoom';
 import { canReadRoom } from './canReadRoom';
-
 import './canAccessRoomLivechat';
+
+const MAX_CONCURRENT_ACCESS_CHECKS = 50;
 
 // Register as class
 export class Authorization extends ServiceClass implements IAuthorization {
@@ -106,18 +108,8 @@ export class Authorization extends ServiceClass implements IAuthorization {
 		return this.canAccessRoom(room, { _id: user });
 	}
 
-	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
-		const uniqueRids = [...new Set(rids)];
-
-		if (!uniqueRids.length) {
-			return false;
-		}
-
-		if (!user) {
-			return false;
-		}
-
-		const rooms = await Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(uniqueRids, {
+	private findRoomsForAccessCheck(rids: IRoom['_id'][]) {
+		return Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(rids, {
 			projection: {
 				_id: 1,
 				t: 1,
@@ -126,7 +118,24 @@ export class Authorization extends ServiceClass implements IAuthorization {
 				abacAttributes: 1,
 			},
 		}).toArray();
+	}
 
+	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
+		const limit = pLimit(MAX_CONCURRENT_ACCESS_CHECKS);
+		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
+		const allowed = await Promise.all(rooms.map((room) => limit(() => this.canAccessRoom(room, user))));
+
+		return rooms.filter((_, index) => allowed[index]).map(({ _id }) => _id);
+	}
+
+	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
+		const uniqueRids = [...new Set(rids)];
+
+		if (!uniqueRids.length || !user) {
+			return false;
+		}
+
+		const rooms = await this.findRoomsForAccessCheck(uniqueRids);
 		if (rooms.length !== uniqueRids.length) {
 			return false;
 		}
@@ -232,7 +241,7 @@ export class Authorization extends ServiceClass implements IAuthorization {
 
 	private async atLeastOne(user: string | UserWithRoles, permissions: string[] = [], scope?: string): Promise<boolean> {
 		const sortedRoles = await this.resolveRoles(user, scope);
-		for await (const permission of permissions) {
+		for (const permission of permissions) {
 			if (await this.rolesHasPermissionCached(permission, sortedRoles)) {
 				return true;
 			}
@@ -243,7 +252,7 @@ export class Authorization extends ServiceClass implements IAuthorization {
 
 	private async all(user: string | UserWithRoles, permissions: string[] = [], scope?: string): Promise<boolean> {
 		const sortedRoles = await this.resolveRoles(user, scope);
-		for await (const permission of permissions) {
+		for (const permission of permissions) {
 			if (!(await this.rolesHasPermissionCached(permission, sortedRoles))) {
 				return false;
 			}
@@ -261,6 +270,38 @@ export class Authorization extends ServiceClass implements IAuthorization {
 			return false;
 		}
 
-		return Roles.isUserInRoles(userId, roleIds, scope);
+		if (process.env.NODE_ENV === 'development' && (scope === 'Users' || scope === 'Subscriptions')) {
+			throw new Error('Authorization.hasAnyRole received a role scope instead of a scope value.');
+		}
+
+		for await (const role of Roles.findInIds<Pick<IRole, '_id' | 'scope'>>(roleIds, { projection: { scope: 1 } })) {
+			const isInRole =
+				role.scope === 'Subscriptions'
+					? await Subscriptions.isUserInRole(userId, role._id, scope)
+					: await Users.isUserInRole(userId, role._id);
+			if (isInRole) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	async getRoleScope(roleId: IRole['_id']): Promise<IRole['scope'] | undefined> {
+		const role = await Roles.findOneById<Pick<IRole, 'scope'>>(roleId, { projection: { scope: 1 } });
+		return role?.scope;
+	}
+
+	async countUsersInRole(roleId: IRole['_id'], scope?: IRoom['_id']): Promise<number> {
+		const roleScope = await this.getRoleScope(roleId);
+		if (!roleScope) {
+			throw new Error('role not found');
+		}
+
+		if (roleScope === 'Subscriptions') {
+			return Subscriptions.countUsersInRoles([roleId], scope);
+		}
+
+		return Users.countUsersInRoles([roleId]);
 	}
 }

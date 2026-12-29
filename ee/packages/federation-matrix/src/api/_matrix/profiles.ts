@@ -1,4 +1,4 @@
-import { eventIdSchema, roomIdSchema, userIdSchema, federationSDK, type RoomVersion } from '@rocket.chat/federation-sdk';
+import { ROOM_ID_REGEX, eventIdSchema, roomIdSchema, userIdSchema, federationSDK, type RoomVersion } from '@rocket.chat/federation-sdk';
 import { Router } from '@rocket.chat/http-router';
 import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
 
@@ -13,19 +13,14 @@ const UsernameSchema = {
 
 const RoomIdSchema = {
 	type: 'string',
-	pattern: '^![A-Za-z0-9_=\\/.+-]+:(.+)$',
-	description: 'Matrix room ID in format !room:server.com',
+	pattern: ROOM_ID_REGEX.source,
+	description: 'Matrix room ID: !opaque:server.com, or !hash of the create event from room version 12',
 };
 
 const TimestampSchema = {
 	type: 'number',
 	minimum: 0,
 	description: 'Unix timestamp in milliseconds',
-};
-
-const ServerNameSchema = {
-	type: 'string',
-	description: 'Matrix server name',
 };
 
 const QueryProfileQuerySchema = {
@@ -202,7 +197,6 @@ const MakeJoinResponseSchema = {
 					const: 'm.room.member',
 				},
 				origin_server_ts: TimestampSchema,
-				origin: ServerNameSchema,
 				depth: {
 					type: 'number',
 					description: 'Depth of the event in the DAG',
@@ -246,7 +240,7 @@ const MakeJoinResponseSchema = {
 					nullable: true,
 				},
 			},
-			required: ['content', 'room_id', 'sender', 'state_key', 'type', 'origin_server_ts', 'origin'],
+			required: ['content', 'room_id', 'sender', 'state_key', 'type', 'origin_server_ts'],
 		},
 	},
 	required: ['room_version', 'event'],

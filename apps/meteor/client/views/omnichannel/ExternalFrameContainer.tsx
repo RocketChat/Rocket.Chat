@@ -2,9 +2,10 @@ import { useSetting, useUserId } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { encrypt, getKeyFromString } from './crypto';
 import { sdk } from '../../lib/SDKClient';
 import { useRoom } from '../room/contexts/RoomContext';
+import { encrypt, getKeyFromString } from './crypto';
+import ExternalFramePanel from './layout/ExternalFramePanel';
 
 function ExternalFrameContainer() {
 	const uid = useUserId();
@@ -42,9 +43,9 @@ function ExternalFrameContainer() {
 	}
 
 	return (
-		<div className='flex-nav'>
+		<ExternalFramePanel>
 			<iframe style={{ width: '100%', height: '100%' }} title='external-frame' src={externalFrameUrl} />
-		</div>
+		</ExternalFramePanel>
 	);
 }
 

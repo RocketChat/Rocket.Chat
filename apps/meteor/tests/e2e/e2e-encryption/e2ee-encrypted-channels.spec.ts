@@ -183,7 +183,8 @@ test.describe('E2EE Encrypted Channels', () => {
 
 		await poHomeChannel.content.sendMessage('hello @user1');
 
-		const userMention = page.getByRole('button', {
+		const sentMessage = poHomeChannel.content.messageListItems.filter({ hasText: 'hello' });
+		const userMention = sentMessage.getByRole('button', {
 			name: 'user1',
 		});
 
@@ -223,11 +224,12 @@ test.describe('E2EE Encrypted Channels', () => {
 
 		await poHomeChannel.content.sendMessage('Are you in the #general channel, @user1 ?');
 
-		const channelMention = page.getByRole('button', {
+		const sentMessage = poHomeChannel.content.messageListItems.filter({ hasText: 'Are you in the' });
+		const channelMention = sentMessage.getByRole('button', {
 			name: 'general',
 		});
 
-		const userMention = page.getByRole('button', {
+		const userMention = sentMessage.getByRole('button', {
 			name: 'user1',
 		});
 
@@ -317,10 +319,10 @@ test.describe('E2EE Encrypted Channels', () => {
 		await poHomeChannel.roomToolbar.openMoreOptions();
 		await poHomeChannel.roomToolbar.menuItemPinnedMessages.click();
 
-		await expect(page.getByRole('dialog', { name: 'Pinned Messages' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Pinned messages' })).toBeVisible();
 
 		const lastPinnedMessage = page
-			.getByRole('dialog', { name: 'Pinned Messages' })
+			.getByRole('dialog', { name: 'Pinned messages' })
 			.locator('[role="listitem"][aria-roledescription="message"]')
 			.last();
 		await expect(lastPinnedMessage).toContainText('This message should be pinned and stared.');
@@ -334,10 +336,10 @@ test.describe('E2EE Encrypted Channels', () => {
 		await poHomeChannel.roomToolbar.menuItemStarredMessages.click();
 
 		const lastStarredMessage = page
-			.getByRole('dialog', { name: 'Starred Messages' })
+			.getByRole('dialog', { name: 'Starred messages' })
 			.locator('[role="listitem"][aria-roledescription="message"]')
 			.last();
-		await expect(page.getByRole('dialog', { name: 'Starred Messages' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Starred messages' })).toBeVisible();
 		await expect(lastStarredMessage).toContainText('This message should be pinned and stared.');
 		await lastStarredMessage.hover();
 		await lastStarredMessage.locator('role=button[name="More"]').waitFor();

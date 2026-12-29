@@ -9,7 +9,7 @@ import {
 	ContextualbarFooter,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import NotificationPreferencesForm from './NotificationPreferencesForm';
@@ -25,10 +25,8 @@ export type NotificationPreferencesProps = {
 
 const NotificationPreferences = ({ handleClose, handleSave, notificationOptions, handlePlaySound }: NotificationPreferencesProps) => {
 	const { t } = useTranslation();
-	const {
-		formState: { isDirty, isSubmitting },
-		reset,
-	} = useFormContext();
+	const { reset, control } = useFormContext();
+	const { isDirty, isSubmitting } = useFormState({ control });
 
 	return (
 		<ContextualbarDialog>
@@ -45,7 +43,7 @@ const NotificationPreferences = ({ handleClose, handleSave, notificationOptions,
 					<Button type='reset' disabled={!isDirty || isSubmitting} onClick={() => reset()}>
 						{t('Reset')}
 					</Button>
-					<Button primary disabled={!isDirty} loading={isSubmitting} onClick={handleSave}>
+					<Button variant='primary' disabled={!isDirty} loading={isSubmitting} onClick={handleSave}>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>

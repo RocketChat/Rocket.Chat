@@ -1,8 +1,8 @@
 import type { ITwoFactorChallenge } from '@rocket.chat/core-typings';
 import type { DeleteResult, Document } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export interface ITwoFactorChallengesModel extends IBaseModel<ITwoFactorChallenge> {
 	findOneByPendingChallengeId<
@@ -13,5 +13,9 @@ export interface ITwoFactorChallengesModel extends IBaseModel<ITwoFactorChalleng
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 	removeByPendingChallengeId(id: string): Promise<DeleteResult>;
-	createTwoFactorChallenge(userId: string, method: ITwoFactorChallenge['method']): Promise<string>;
+	createTwoFactorChallenge(
+		userId: string,
+		method: ITwoFactorChallenge['method'],
+		purpose?: ITwoFactorChallenge['purpose'],
+	): Promise<string>;
 }

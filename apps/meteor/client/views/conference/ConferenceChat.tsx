@@ -4,18 +4,19 @@ import { Box, Icon, IconButton } from '@rocket.chat/fuselage';
 import {
 	CallPanelHeader,
 	ChatAccessModal,
+	ConferenceContext,
 	ConferenceChatNotShared,
 	hasConferenceChatAccess,
 	useConference,
 	useConferenceChatPanel,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useSetModal, useUserId } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 
-import ConferenceRoomPanel from './ConferenceRoomPanel';
+import PageLoading from '../../components/PageLoading';
 import NotFoundPage from '../notFound/NotFoundPage';
-import PageLoading from '../root/PageLoading';
 import { useMainReady } from '../root/hooks/useMainReady';
+import ConferenceRoomPanel from './ConferenceRoomPanel';
 
 const roomTypeIcon = (t?: IRoom['t']) => {
 	switch (t) {
@@ -40,7 +41,8 @@ const ConferenceChat = () => {
 	const uid = useUserId();
 	const setModal = useSetModal();
 	const storesReady = useMainReady();
-	const { room, thread } = useConference();
+	const conference = useConference();
+	const { room, thread } = conference;
 	const { close } = useConferenceChatPanel();
 
 	const { rid, tmid, name: roomName, type: roomType, loading, chatAccess } = room;
@@ -83,11 +85,19 @@ const ConferenceChat = () => {
 				{presentWithoutAccess > 0 && chatAccess && (
 					<IconButton
 						icon='balloon-exclamation'
-						small
+						size='small'
 						aria-label={t('__count__participants_cannot_see_the_chat', { count: presentWithoutAccess })}
 						title={t('__count__participants_cannot_see_the_chat', { count: presentWithoutAccess })}
-						danger
-						onClick={() => setModal(<ChatAccessModal access={chatAccess} onClose={() => setModal(null)} />)}
+						variant='danger'
+						// Carried across because the app's modal region is mounted above this window, outside the
+						// conference's provider — the modal reads the viewer and the share action from it.
+						onClick={() =>
+							setModal(
+								<ConferenceContext.Provider value={conference}>
+									<ChatAccessModal access={chatAccess} onClose={() => setModal(null)} />
+								</ConferenceContext.Provider>,
+							)
+						}
 					/>
 				)}
 			</CallPanelHeader>

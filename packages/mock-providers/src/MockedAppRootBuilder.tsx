@@ -24,6 +24,7 @@ import languages from '@rocket.chat/i18n/dist/languages';
 import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import type { Method, OperationParams, OperationResult, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
 import type {
+	ConnectionStatusContextValue,
 	Device,
 	DeviceContext,
 	LoginService,
@@ -36,6 +37,7 @@ import type {
 } from '@rocket.chat/ui-contexts';
 import {
 	AuthorizationContext,
+	ConnectionStatusContext,
 	RouterContext,
 	ServerContext,
 	SettingsContext,
@@ -47,8 +49,8 @@ import {
 	AuthenticationContext,
 	ToastMessagesContext,
 } from '@rocket.chat/ui-contexts';
-import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf';
-import { VideoConfContext } from '@rocket.chat/ui-video-conf';
+import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
+import { VideoConfContext } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
 import type { Decorator } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
@@ -104,9 +106,6 @@ export class MockedAppRootBuilder {
 	private wrappers: Array<(children: ReactNode) => ReactNode> = [];
 
 	private server: ContextType<typeof ServerContext> = {
-		connected: true,
-		status: 'connected',
-		retryCount: 0,
 		info: undefined,
 		absoluteUrl: (path: string) => `http://localhost:3000/${path}`,
 		callEndpoint: <TMethod extends Method, TPathPattern extends PathPattern>({
@@ -124,13 +123,20 @@ export class MockedAppRootBuilder {
 		getStreamAll: () => () => () => undefined,
 		uploadToEndpoint: () => Promise.reject(new Error('not implemented')),
 		callMethod: () => Promise.reject(new Error('not implemented')),
+		writeStream: () => {
+			throw new Error('not implemented');
+		},
+	};
+
+	private connectionStatus: ConnectionStatusContextValue = {
+		connected: true,
+		status: 'connected',
+		retryCount: 0,
+		sessionId: undefined,
 		disconnect: () => {
 			throw new Error('not implemented');
 		},
 		reconnect: () => {
-			throw new Error('not implemented');
-		},
-		writeStream: () => {
 			throw new Error('not implemented');
 		},
 	};
@@ -180,6 +186,9 @@ export class MockedAppRootBuilder {
 	};
 
 	private videoConf: ContextType<typeof VideoConfContext> = {
+		// Overwritten in `build`, from whatever `withSetting` was told, so a spec turns the call window on the
+		// same way it turns on any other setting.
+		conferenceWindowEnabled: false,
 		// `empty` rather than a fresh array: `useSyncExternalStore` compares snapshots by identity, and a new one
 		// every read is an endless re-render.
 		queryIncomingCalls: () => [() => () => undefined, () => empty as unknown as DirectCallData[]],
@@ -269,9 +278,9 @@ export class MockedAppRootBuilder {
 		loginWithPassword: () => Promise.resolve(),
 		loginWithToken: () => Promise.resolve(),
 		loginWithService: () => () => Promise.resolve(true),
-		loginWithCustomOauth: () => undefined,
-		loginWithIframe: async () => Promise.reject('loginWithIframe not implemented'),
-		loginWithTokenRoute: async () => Promise.reject('loginWithTokenRoute not implemented'),
+		loginWithIframe: async () => Promise.reject(new Error('loginWithIframe not implemented')),
+		loginWithSamlToken: async () => Promise.reject(new Error('loginWithSamlToken not implemented')),
+		loginWithTokenRoute: async () => Promise.reject(new Error('loginWithTokenRoute not implemented')),
 		queryLoginServices: {
 			getCurrentValue: () => this.authServices,
 			subscribe: () => () => undefined,
@@ -344,7 +353,7 @@ export class MockedAppRootBuilder {
 		const innerFn = this.server.getStream;
 
 		const outerFn: ServerContextValue['getStream'] = (innerStreamName) => {
-			if (innerStreamName === (streamName as StreamNames)) {
+			if (innerStreamName === String(streamName)) {
 				ref.controller = {
 					emit: <K extends StreamKeys<N>>(eventName: K, args: StreamerCallbackArgs<N, K>) => {
 						this.events.emit(`stream-${innerStreamName}-${eventName}` as AllStreamerEventKeys, ...args);
@@ -392,8 +401,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerPermission: string | ObjectId,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermission === permission) {
 				return [() => () => undefined, () => true];
@@ -408,8 +417,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn2 = (
 			innerPermissions: Array<string | ObjectId>,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermissions.includes(permission)) {
 				return [() => () => undefined, () => true];
@@ -424,8 +433,8 @@ export class MockedAppRootBuilder {
 
 		const outerFn3 = (
 			innerPermissions: Array<string | ObjectId>,
-			innerScope?: string | ObjectId | undefined,
-			innerScopedRoles?: string[] | undefined,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerPermissions.includes(permission)) {
 				return [() => () => undefined, () => true];
@@ -531,7 +540,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerRole: string | ObjectId,
-			innerScope?: string | undefined,
+			innerScope?: string,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerRole === role) {
 				return [() => () => undefined, () => true];
@@ -557,7 +566,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = (
 			innerRole: string | ObjectId,
-			innerScope?: string | undefined,
+			innerScope?: string,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
 			if (innerRole === role && innerScope === scope) {
 				return [() => () => undefined, () => true];
@@ -567,6 +576,60 @@ export class MockedAppRootBuilder {
 		};
 
 		this.authorization.queryRole = outerFn;
+
+		return this;
+	}
+
+	withPermissionScoped(permission: string, scope: IRoom['_id']): this {
+		const innerFn = this.authorization.queryPermission;
+
+		const outerFn = (
+			innerPermission: string | ObjectId,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermission === permission && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn(innerPermission, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryPermission = outerFn;
+
+		const innerFn2 = this.authorization.queryAtLeastOnePermission;
+
+		const outerFn2 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermissions.includes(permission) && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn2(innerPermissions, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryAtLeastOnePermission = outerFn2;
+
+		const innerFn3 = this.authorization.queryAllPermissions;
+
+		const outerFn3 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerScope !== scope || !innerPermissions.includes(permission)) {
+				return innerFn3(innerPermissions, innerScope, innerScopedRoles);
+			}
+
+			const rest = innerPermissions.filter((innerPermission) => innerPermission !== permission);
+
+			return rest.length ? innerFn3(rest, innerScope, innerScopedRoles) : [() => () => undefined, () => true];
+		};
+
+		this.authorization.queryAllPermissions = outerFn3;
 
 		return this;
 	}
@@ -609,16 +672,16 @@ export class MockedAppRootBuilder {
 
 		this._settings.set(id, setting);
 
-		const cache = new WeakMap();
+		const cache = new WeakMap<SettingsContextQuery, (setting: ISetting) => boolean>();
 
 		this.settings.querySettings = (query: SettingsContextQuery) => {
 			const filter =
 				cache.get(query) ??
-				createPredicateFromFilter({
+				createPredicateFromFilter<ISetting>({
 					...(query._id ? { _id: { $in: query._id } } : {}),
 				} as any);
 			cache.set(query, filter);
-			const arr = cache.get(filter) ?? Array.from(this._settings.values()).filter(filter);
+			const arr = Array.from(this._settings.values()).filter(filter);
 			return [
 				() => () => undefined,
 				() => {
@@ -635,7 +698,7 @@ export class MockedAppRootBuilder {
 
 		const outerFn = <T,>(
 			key: string | ObjectId,
-			defaultValue?: T | undefined,
+			defaultValue?: T,
 		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => T | undefined] => {
 			if (key === id) {
 				return [() => () => undefined, () => value as T];
@@ -753,6 +816,11 @@ export class MockedAppRootBuilder {
 		return this;
 	}
 
+	withConnectionStatus(partial: Partial<ConnectionStatusContextValue>): this {
+		this.connectionStatus = { ...this.connectionStatus, ...partial };
+		return this;
+	}
+
 	withQueryClient(client: QueryClient): this {
 		this._providedQueryClient = client;
 		return this;
@@ -762,6 +830,7 @@ export class MockedAppRootBuilder {
 		const {
 			queryClient,
 			server,
+			connectionStatus,
 			router,
 			settings,
 			user,
@@ -774,6 +843,13 @@ export class MockedAppRootBuilder {
 			authentication,
 			toastMessages,
 		} = this;
+
+		// The call window is gated on a setting, but every site that changes with it reads the answer off this
+		// context — so a spec that says `withSetting` gets the behaviour it asked for without also knowing that.
+		if (videoConf) {
+			const [, getConferenceWindowSetting] = settings.querySetting('VideoConf_Conference_Window_Enabled');
+			videoConf.conferenceWindowEnabled = Boolean(getConferenceWindowSetting()?.value);
+		}
 
 		const reduceTranslation = (translation?: ContextType<typeof TranslationContext>): ContextType<typeof TranslationContext> => {
 			return {
@@ -818,7 +894,7 @@ export class MockedAppRootBuilder {
 
 		void i18n.init();
 
-		return function MockedAppRoot({ children }) {
+		return function MockedAppRoot({ children }: { children: ReactNode }) {
 			const [translation, updateTranslation] = useReducer(reduceTranslation, undefined, () => reduceTranslation());
 
 			useEffect(() => {
@@ -846,52 +922,56 @@ export class MockedAppRootBuilder {
 											{/* <LayoutProvider>
 																	<AvatarUrlProvider>
 																			<CustomSoundProvider> */}
-											<UserContext.Provider value={user}>
-												<AuthenticationContext.Provider value={authentication}>
-													<MockedDeviceContext {...deviceContext}>
-														<ModalContext.Provider value={modal}>
-															<AuthorizationContext.Provider value={authorization}>
-																{/* <EmojiPickerProvider>
+											<ConnectionStatusContext.Provider value={connectionStatus}>
+												<UserContext.Provider value={user}>
+													<AuthenticationContext.Provider value={authentication}>
+														<MockedDeviceContext {...deviceContext}>
+															<ModalContext.Provider value={modal}>
+																<AuthorizationContext.Provider value={authorization}>
+																	{/* <EmojiPickerProvider>
 																<OmnichannelRoomIconProvider>
 																	*/}
-																<UserPresenceContext.Provider value={userPresence}>
-																	<ActionManagerContext.Provider
-																		value={{
-																			generateTriggerId: () => '',
-																			emitInteraction: () => Promise.reject(new Error('not implemented')),
-																			getInteractionPayloadByViewId: () => undefined,
-																			handleServerInteraction: () => undefined,
-																			off: () => undefined,
-																			on: () => undefined,
-																			openView: () => undefined,
-																			disposeView: () => undefined,
-																			notifyBusy: () => undefined,
-																			notifyIdle: () => undefined,
-																		}}
-																	>
-																		<VideoConfContext.Provider value={videoConf}>
-																			{/* <CallProvider>
+																	<UserPresenceContext.Provider value={userPresence}>
+																		<ActionManagerContext.Provider
+																			value={{
+																				generateTriggerId: () => '',
+																				emitInteraction: () => Promise.reject(new Error('not implemented')),
+																				suggestOptions: () => Promise.reject(new Error('not implemented')),
+																				getInteractionPayloadByViewId: () => undefined,
+																				handleServerInteraction: () => undefined,
+																				off: () => undefined,
+																				on: () => undefined,
+																				openView: () => undefined,
+																				disposeView: () => undefined,
+																				clearModals: () => undefined,
+																				notifyBusy: () => undefined,
+																				notifyIdle: () => undefined,
+																			}}
+																		>
+																			<VideoConfContext.Provider value={videoConf}>
+																				{/* <CallProvider>
 																		<OmnichannelProvider> */}
-																			{wrappers.reduce<ReactNode>(
-																				(children, wrapper) => wrapper(children),
-																				<>
-																					{children}
-																					{modal.currentModal.component}
-																				</>,
-																			)}
-																			{/* </OmnichannelProvider>
+																				{wrappers.reduce<ReactNode>(
+																					(children, wrapper) => wrapper(children),
+																					<>
+																						{children}
+																						{modal.currentModal.component}
+																					</>,
+																				)}
+																				{/* </OmnichannelProvider>
 																	</CallProvider> */}
-																		</VideoConfContext.Provider>
-																	</ActionManagerContext.Provider>
-																</UserPresenceContext.Provider>
-																{/*
+																			</VideoConfContext.Provider>
+																		</ActionManagerContext.Provider>
+																	</UserPresenceContext.Provider>
+																	{/*
 																</OmnichannelRoomIconProvider>
 															</EmojiPickerProvider>*/}
-															</AuthorizationContext.Provider>
-														</ModalContext.Provider>
-													</MockedDeviceContext>
-												</AuthenticationContext.Provider>
-											</UserContext.Provider>
+																</AuthorizationContext.Provider>
+															</ModalContext.Provider>
+														</MockedDeviceContext>
+													</AuthenticationContext.Provider>
+												</UserContext.Provider>
+											</ConnectionStatusContext.Provider>
 											{/* 					</CustomSoundProvider>
 																	</AvatarUrlProvider>
 																</LayoutProvider> */}
@@ -911,7 +991,6 @@ export class MockedAppRootBuilder {
 	buildStoryDecorator(): Decorator {
 		const WrapperComponent = this.build();
 
-		// eslint-disable-next-line react/display-name, react/no-multi-comp
 		return (fn) => <WrapperComponent>{fn()}</WrapperComponent>;
 	}
 }

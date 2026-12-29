@@ -1,7 +1,8 @@
 import type { ICustomSound } from '@rocket.chat/core-typings';
 
-import { ajvQuery, ajv } from './Ajv';
 import { type PaginatedRequest } from '../helpers/PaginatedRequest';
+import { ajvQuery, ajv } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type CustomSoundsGetOne = { _id: ICustomSound['_id'] };
 
@@ -11,6 +12,7 @@ const CustomSoundsGetOneSchema = {
 		_id: {
 			type: 'string',
 			minLength: 1,
+			description: 'ID of the custom sound',
 		},
 	},
 	required: ['_id'],
@@ -24,25 +26,18 @@ type CustomSoundsList = PaginatedRequest<{ name?: string }>;
 const CustomSoundsListSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the results in ascending (\`1\`) or descending (\`-1\`) order. The options are:
+ * \`name\`: Sort the results by name. For example, \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`.
+ * \`_id\`: Sort by ID. For example, \`sort={"_id": 1}\` or \`sort={"_id": -1}\`.`,
 		},
 		name: {
 			type: 'string',
 			nullable: true,
-		},
-		query: {
-			type: 'string',
-			nullable: true,
+			description: 'Filter list by the name of the custom sound.',
 		},
 	},
 	required: [],

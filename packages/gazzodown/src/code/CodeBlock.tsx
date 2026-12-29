@@ -1,5 +1,5 @@
 import { css } from '@rocket.chat/css-in-js';
-import { IconButton, Box } from '@rocket.chat/fuselage';
+import { IconButton, Box, useStyle } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import hljs from 'highlight.js';
@@ -7,6 +7,7 @@ import { Fragment, useContext, useLayoutEffect, useMemo, useRef, useCallback } f
 import { useTranslation } from 'react-i18next';
 
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
+import { codeBlockClassName, highlightCode } from './highlightCode';
 
 export type CodeBlockProps = {
 	language?: string;
@@ -25,6 +26,7 @@ const onHoverStyle = css`
 
 const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 	const ref = useRef<HTMLElement>(null);
+	const onHoverClassName = useStyle(onHoverStyle);
 
 	const { highlightRegex } = useContext(MarkupInteractionContext);
 	const { t } = useTranslation();
@@ -60,10 +62,12 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 		return code;
 	}, [code, highlightRegex]);
 
+	const highlighted = useMemo(() => (highlightRegex ? undefined : highlightCode(language, code)), [highlightRegex, language, code]);
+
 	useLayoutEffect(() => {
 		const element = ref.current;
 
-		if (!element) {
+		if (!element || highlighted) {
 			return;
 		}
 
@@ -71,7 +75,7 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 		if (!element.classList.contains('hljs')) {
 			element.classList.add('hljs');
 		}
-	}, [language, content]);
+	}, [language, content, highlighted]);
 
 	const handleCopy = useCallback(async () => {
 		try {
@@ -84,26 +88,29 @@ const CodeBlock = ({ lines = [], language }: CodeBlockProps) => {
 
 	return (
 		<Box is='pre' position='relative' data-code-block-wrapper role='region'>
-			<IconButton
-				icon='copy'
-				small
-				className={onHoverStyle}
-				title={t('Copy')}
-				onClick={() => {
-					void handleCopy();
-				}}
-				position='absolute'
-				insetInlineEnd={0}
-				margin={8}
-			/>
+			<Box is='span' position='absolute' insetInlineEnd={0} margin={8}>
+				<IconButton
+					icon='copy'
+					size='small'
+					className={onHoverClassName}
+					title={t('Copy')}
+					onClick={() => {
+						void handleCopy();
+					}}
+				/>
+			</Box>
 			<span className='copyonly'>```</span>
-			<code
-				key={language + code}
-				ref={ref}
-				className={((!language || language === 'none') && 'code-colors') || `code-colors language-${language}`}
-			>
-				{content}
-			</code>
+			{highlighted ? (
+				<code
+					key={`highlighted-${language}${code}`}
+					className={highlighted.className}
+					dangerouslySetInnerHTML={{ __html: highlighted.html }}
+				/>
+			) : (
+				<code key={`marked-${language}${code}`} ref={ref} className={codeBlockClassName(language)}>
+					{content}
+				</code>
+			)}
 			<span className='copyonly'>```</span>
 		</Box>
 	);

@@ -167,6 +167,9 @@ where a modal of the conference's would be cut off from the providers it was wri
 region of its own, which keeps such a modal inside the conference's React tree while the DOM still goes through
 the modal portal. The voip popout window is arranged the same way.
 
+The preflight mounts one more, below the providers of its camera preview, so the backgrounds dialog opened from it
+reads the preview and its effect.
+
 ### Docked panels, and sheets
 
 A panel beside the call is a column that animates its width to zero to close, so its contents slide out rather
@@ -182,3 +185,8 @@ over the call rather than as the window's new contents.
 
 Because the two cases are told apart by height as well as width, the breakpoint alone is never the question
 asked.
+
+## Providers that run inside Rocket.Chat
+
+A provider that declares `embedded` has no page of its own: its call is mounted inside the conference window. LiveKit
+is the one built in; see [native video conference](native-video-conference/README.md).

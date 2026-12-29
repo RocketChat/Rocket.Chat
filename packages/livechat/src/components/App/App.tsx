@@ -1,6 +1,6 @@
 import type { ILivechatTrigger } from '@rocket.chat/core-typings';
-import { useLayoutEffect, useState } from 'preact/hooks';
 import Router, { route } from 'preact-router';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
 import type { Department } from '../../definitions/departments';
@@ -156,7 +156,7 @@ export const App = ({ dispatch }: AppProps) => {
 			userPresence.reset();
 			visibility.removeListener(handleVisibilityChange);
 		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	// Emulates componentDidUpdate: keep the document direction in sync with the

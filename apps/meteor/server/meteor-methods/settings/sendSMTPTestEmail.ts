@@ -1,12 +1,14 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
-import { Meteor } from 'meteor/meteor';
+import { Users } from '@rocket.chat/models';
 
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import * as Mailer from '../../lib/notifications/email/api';
+import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		sendSMTPTestEmail(): {
 			message: string;
@@ -15,16 +17,17 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async sendSMTPTestEmail() {
-		if (!Meteor.userId()) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', {
+		methodDeprecationLogger.method('sendSMTPTestEmail', '10.0.0', '/v1/smtp.test');
+		if (!this.userId) {
+			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', {
 				method: 'sendSMTPTestEmail',
 			});
 		}
-		const user = await Meteor.userAsync();
+		const user = await Users.findOneById(this.userId);
 		if (!user?.emails?.[0]?.address) {
-			throw new Meteor.Error('error-invalid-email', 'Invalid email', {
+			throw new ClientSafeError('error-invalid-email', 'Invalid email', {
 				method: 'sendSMTPTestEmail',
 			});
 		}
@@ -36,7 +39,7 @@ Meteor.methods<ServerMethods>({
 				html: '<p>You have successfully sent an email</p>',
 			});
 		} catch ({ message }: any) {
-			throw new Meteor.Error('error-email-send-failed', `Error trying to send email: ${message}`, {
+			throw new ClientSafeError('error-email-send-failed', `Error trying to send email: ${message}`, {
 				method: 'sendSMTPTestEmail',
 				message,
 			});
@@ -48,14 +51,4 @@ Meteor.methods<ServerMethods>({
 	},
 });
 
-DDPRateLimiter.addRule(
-	{
-		type: 'method',
-		name: 'sendSMTPTestEmail',
-		userId() {
-			return true;
-		},
-	},
-	1,
-	1000,
-);
+limitMethodPerUser('sendSMTPTestEmail', 1, 1000);

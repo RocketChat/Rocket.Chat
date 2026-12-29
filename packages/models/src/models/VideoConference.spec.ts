@@ -9,7 +9,10 @@ jest.mock('./BaseRaw', () => ({
 	},
 }));
 
-// eslint-disable-next-line import-x/first -- must be registered before the module under test is loaded
+// oxlint-disable-next-line import-x/first -- the BaseRaw mock above has to come first
+import { VideoConferenceStatus } from '@rocket.chat/core-typings';
+
+// oxlint-disable-next-line import-x/first -- must be registered before the module under test is loaded
 import { VideoConferenceRaw } from './VideoConference';
 
 const member = { _id: 'user-1', username: 'user.one', name: 'User One', avatarETag: 'etag' };
@@ -84,6 +87,21 @@ describe('VideoConferenceRaw.setUserJoinedById', () => {
 		expect(options).toEqual({ arrayFilters: [{ 'user._id': 'user-1' }] });
 	});
 
+	it('should record where a member of another server publishes in the same write', async () => {
+		const { model, updateOne } = setupModel();
+		const joinedAt = new Date('2026-08-01T10:00:00Z');
+		const federation = { serverName: 'remote', transport: 't', livekitIdentity: '@bob:remote:DEV', local: false };
+
+		await model.setUserJoinedById('call-1', 'user-1', joinedAt, federation);
+
+		expect(updateOne.mock.calls[0][1].$set).toEqual({
+			'users.$[user].joined': true,
+			'users.$[user].joinedAt': joinedAt,
+			'users.$[user].lastSeenAt': joinedAt,
+			'users.$[user].federation': federation,
+		});
+	});
+
 	// An earlier departure left in place would report the member as gone while they're on the call, and could
 	// end the call under them once presence is what decides that.
 	it('should clear an earlier departure, since rejoining contradicts it', async () => {
@@ -148,10 +166,28 @@ describe('VideoConferenceRaw.renewUserPresenceById', () => {
 			providerName: 'test',
 			users: [{ _id: 'user-1', leftAt: new Date('2026-08-01T10:00:00Z'), leftReason: 'timeout' }],
 		});
-		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({ revived: true, rid: 'room-1', providerName: 'test' });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: true,
+			joined: true,
+			rid: 'room-1',
+			providerName: 'test',
+		});
 
 		findOneAndUpdate.mockResolvedValueOnce({ rid: 'room-1', providerName: 'test', users: [{ _id: 'user-1' }] });
-		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({ revived: false, rid: 'room-1', providerName: 'test' });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: false,
+			joined: true,
+			rid: 'room-1',
+			providerName: 'test',
+		});
+
+		findOneAndUpdate.mockResolvedValueOnce({ rid: 'room-1', providerName: 'test', users: [{ _id: 'user-1', joined: false }] });
+		expect(await model.renewUserPresenceById('call-1', 'user-1')).toEqual({
+			revived: false,
+			joined: false,
+			rid: 'room-1',
+			providerName: 'test',
+		});
 
 		findOneAndUpdate.mockResolvedValueOnce(null);
 		expect(await model.renewUserPresenceById('call-1', 'user-1')).toBeNull();
@@ -227,5 +263,144 @@ describe('VideoConferenceRaw.setUserDeclinedById', () => {
 		await model.setUserDeclinedById('call-1', 'user-1');
 
 		expect(Object.keys(updateOne.mock.calls[0][1].$set)).not.toContain('users.$[user].joined');
+	});
+});
+
+describe('VideoConferenceRaw federated finders', () => {
+	const setupFinders = () => {
+		const find = jest.fn().mockReturnValue({});
+		const findOne = jest.fn().mockResolvedValue(null);
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		Object.defineProperty(model, 'find', { value: find });
+		Object.defineProperty(model, 'findOne', { value: findOne });
+		return { model, find, findOne };
+	};
+
+	// Naming the live statuses is what makes the partial status index eligible.
+	const open = { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] }, endedAt: { $exists: false } };
+
+	it('should list only open conferences that mirror a federated room', () => {
+		const { model, find } = setupFinders();
+
+		model.findActiveFederated({ projection: { federation: 1 } });
+
+		expect(find).toHaveBeenCalledWith({ ...open, 'federation.mrid': { $exists: true } }, { projection: { federation: 1 } });
+	});
+
+	it('should find the open conference of one session, with the order the caller asks for', async () => {
+		const { model, findOne } = setupFinders();
+
+		await model.findOneActiveByFederationSession('!room:remote', 'm.call#ROOM', { sort: { createdAt: -1 } });
+
+		expect(findOne).toHaveBeenCalledWith(
+			{ ...open, 'federation.mrid': '!room:remote', 'federation.slotId': 'm.call#ROOM' },
+			{ sort: { createdAt: -1 } },
+		);
+	});
+});
+
+describe('VideoConferenceRaw one running conference per federated session', () => {
+	const live = { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] };
+
+	it('should keep the database from holding two running conferences of one session, and nothing else', () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+
+		const indexes = (model as unknown as { modelIndexes(): Record<string, unknown>[] }).modelIndexes();
+
+		expect(indexes).toContainEqual({
+			key: { 'federation.mrid': 1, 'federation.slotId': 1 },
+			unique: true,
+			partialFilterExpression: { 'status': live, 'federation.mrid': { $exists: true } },
+		});
+	});
+
+	// The unique index can only tell running conferences by their status, which an ending through an app may leave behind.
+	it('should give ended conferences of the session that kept a running status the ended one', async () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+		Object.defineProperty(model, 'updateMany', { value: updateMany });
+
+		await expect(model.setEndedStatusOfEndedByFederationSession('!room:remote', 'm.call#ROOM')).resolves.toBe(true);
+
+		expect(updateMany).toHaveBeenCalledWith(
+			{ 'federation.mrid': '!room:remote', 'federation.slotId': 'm.call#ROOM', 'status': live, 'endedAt': { $exists: true } },
+			{ $set: { status: VideoConferenceStatus.ENDED } },
+		);
+	});
+
+	it('should say when there was none', async () => {
+		const model = new VideoConferenceRaw({ collection: () => ({}) } as never);
+		Object.defineProperty(model, 'updateMany', { value: jest.fn().mockResolvedValue({ modifiedCount: 0 }) });
+
+		await expect(model.setEndedStatusOfEndedByFederationSession('!room:remote', 'm.call#ROOM')).resolves.toBe(false);
+	});
+});
+
+describe('VideoConferenceRaw.setMemberFederationById', () => {
+	// The write stamps `_updatedAt`, so only the query can keep an identical entry from counting as modified.
+	it('should set the federation of the matching member only when their entry differs', async () => {
+		const { model, updateOne } = setupModel();
+		const federation = { serverName: 'remote', transport: 't', livekitIdentity: '@bob:remote:DEV', local: false };
+
+		await model.setMemberFederationById('call-1', 'user-1', federation);
+
+		expect(updateOne).toHaveBeenCalledWith(
+			{ _id: 'call-1', users: { $elemMatch: { _id: 'user-1', federation: { $ne: federation } } } },
+			{ $set: { 'users.$.federation': federation } },
+		);
+	});
+});
+
+describe('VideoConferenceRaw.setUserJoinedInOngoingCallById', () => {
+	it('should join the member only while the call has not ended, in the query, with the same update', async () => {
+		const { model, updateOne } = setupModel();
+		const joinedAt = new Date('2026-08-01T12:00:00Z');
+		updateOne.mockResolvedValue({ matchedCount: 1 });
+
+		await expect(model.setUserJoinedInOngoingCallById('call-1', 'user-1', joinedAt)).resolves.toBe(true);
+		await model.setUserJoinedById('call-1', 'user-1', joinedAt);
+
+		const [[query, update, options], [, plainUpdate]] = updateOne.mock.calls;
+		expect(query).toEqual({ _id: 'call-1', endedAt: { $exists: false } });
+		expect(update).toEqual(plainUpdate);
+		expect(options).toEqual({ arrayFilters: [{ 'user._id': 'user-1' }] });
+	});
+
+	it('should tell an ended call apart', async () => {
+		const { model, updateOne } = setupModel();
+		updateOne.mockResolvedValue({ matchedCount: 0 });
+
+		await expect(model.setUserJoinedInOngoingCallById('call-1', 'user-1')).resolves.toBe(false);
+	});
+});
+
+describe('VideoConferenceRaw.setEndedIfEmptyById', () => {
+	it('should end the call only while nobody is in it, in the query', async () => {
+		const { model, updateOne } = setupModel();
+		const endedAt = new Date('2026-08-01T12:00:00Z');
+		updateOne.mockResolvedValue({ modifiedCount: 1 });
+
+		await expect(model.setEndedIfEmptyById('call-1', endedAt)).resolves.toBe(true);
+
+		expect(updateOne).toHaveBeenCalledWith(
+			{
+				_id: 'call-1',
+				endedAt: { $exists: false },
+				users: { $not: { $elemMatch: { $or: [{ joined: { $ne: false }, leftAt: null }] } } },
+			},
+			{ $set: { endedAt, status: VideoConferenceStatus.ENDED } },
+		);
+	});
+
+	it('should also keep a call someone left after the given time', async () => {
+		const { model, updateOne } = setupModel();
+		const leftBefore = new Date('2026-08-01T11:59:50Z');
+		updateOne.mockResolvedValue({ modifiedCount: 0 });
+
+		await expect(model.setEndedIfEmptyById('call-1', new Date(), leftBefore)).resolves.toBe(false);
+
+		expect(updateOne.mock.calls[0][0].users).toEqual({
+			$not: { $elemMatch: { $or: [{ joined: { $ne: false }, leftAt: null }, { leftAt: { $gt: leftBefore } }] } },
+		});
 	});
 });

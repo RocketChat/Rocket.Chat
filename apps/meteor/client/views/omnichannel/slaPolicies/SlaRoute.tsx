@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import SlaPage from './SlaPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import SlaPage from './SlaPage';
 
 const SlaRoute = () => {
 	const canViewSlas = usePermission('manage-livechat-sla');

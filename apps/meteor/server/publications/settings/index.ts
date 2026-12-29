@@ -1,15 +1,14 @@
 import type { ISetting, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Settings } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 import type { WithId } from 'mongodb';
 
-import { getSettingPermissionId } from '../../../app/authorization/lib';
+import { getSettingPermissionId } from '../../../lib/authorization';
 import { hasPermissionAsync, hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import { SettingsEvents } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		'public-settings/get'(
 			updatedSince?: Date,
@@ -20,7 +19,7 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async 'public-settings/get'(updatedAt) {
 		if (updatedAt instanceof Date) {
 			const records = await Settings.findNotHiddenPublicUpdatedAfter(updatedAt).toArray();
@@ -52,7 +51,7 @@ Meteor.methods<ServerMethods>({
 		return publicSettings;
 	},
 	async 'private-settings/get'(updatedAfter) {
-		const uid = Meteor.userId();
+		const uid = this.userId;
 
 		if (!uid) {
 			return [];

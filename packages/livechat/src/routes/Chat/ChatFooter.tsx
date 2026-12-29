@@ -1,10 +1,8 @@
+import { route } from 'preact-router';
 import type { MutableRef } from 'preact/hooks';
 import { useCallback, useMemo, useState } from 'preact/hooks';
-import { route } from 'preact-router';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.scss';
-import { useStableCallback } from './useStableCallback';
 import { Livechat } from '../../api';
 import { Button } from '../../components/Button';
 import { Composer, ComposerAction, ComposerActions } from '../../components/Composer';
@@ -24,6 +22,8 @@ import EmojiIcon from '../../icons/smile.svg';
 import { loadConfig } from '../../lib/main';
 import { createToken } from '../../lib/random';
 import { useStore } from '../../store';
+import styles from './styles.module.scss';
+import { useStableCallback } from './useStableCallback';
 
 const startTyping = throttle(async ({ rid, username }: { rid: string; username: string }) => {
 	await Livechat.notifyVisitorActivity(rid, username, ['user-typing']);

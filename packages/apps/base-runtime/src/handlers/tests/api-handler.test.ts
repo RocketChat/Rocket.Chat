@@ -4,9 +4,9 @@ import { beforeEach, describe, it, mock } from 'node:test';
 import type { IRead, IModify, IHttp, IPersistence } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IApiRequest, IApiEndpointInfo, IApiResponse } from '@rocket.chat/apps-engine/definition/api';
 import type { IApiEndpoint } from '@rocket.chat/apps-engine/definition/api/IApiEndpoint';
-import { JsonRpcError } from 'jsonrpc-lite';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
+import { JsonRpcError } from '../../lib/jsonrpc';
 import apiHandler from '../api-handler';
 import { createMockRequest } from './helpers/mod';
 
@@ -107,6 +107,18 @@ describe('handlers > api', () => {
 		assert.deepStrictEqual(_spy.mock.calls[0].arguments[1], 'endpointInfo');
 
 		_spy.mock.restore();
+	});
+
+	it('logs that an endpoint ran without logging the request it received', async () => {
+		const sentinel = 'SENTINEL-request-body';
+		const request = createMockRequest({ method: 'api:/test:post', params: [{ content: { text: sentinel } }, 'endpointInfo'] });
+
+		await apiHandler(request);
+
+		const logged = JSON.stringify(request.context.logger.getEntries());
+		assert.ok(!logged.includes(sentinel), 'the request body is not logged');
+		assert.match(logged, /\/test's api:\/test:post is being executed/);
+		assert.match(logged, /\/test's api:\/test:post was successfully executed/);
 	});
 
 	it('correctly handles an error if the method not exists for the selected endpoint', async () => {

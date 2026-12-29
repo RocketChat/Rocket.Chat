@@ -3,11 +3,11 @@ import { imperativeModal } from '@rocket.chat/ui-client';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { flushSync } from 'react-dom';
 
+import AddLinkComposerActionModal from '../views/composer/AddLinkComposerActionModal';
 import type { ComposerAPI } from './chats/ChatAPI';
 import { settings } from './settings';
 import type { LinePrefix } from './toggleLinePrefix';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX } from './toggleLinePrefix';
-import AddLinkComposerActionModal from '../views/composer/AddLinkComposerActionModal';
 
 type FormattingButtonDefault = { label: TranslationKey; condition?: () => boolean };
 
@@ -66,7 +66,7 @@ export const formattingButtons: ReadonlyArray<FormattingButton> = [
 	{
 		label: 'Multi_line_code',
 		icon: 'multiline',
-		pattern: '```\n{{text}}\n``` ',
+		pattern: '```\n{{text}}\n```',
 	},
 	{
 		label: 'Bulleted_list',

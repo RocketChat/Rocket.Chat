@@ -57,9 +57,13 @@ export const createIRCSettings = () =>
 			i18nDescription: 'IRC_Peer_Password',
 		});
 
-		await this.add('IRC_Reset_Connection', 'resetIrcConnection', {
-			type: 'action',
-			actionText: 'Reset_Connection',
-			i18nLabel: 'Reset_Connection',
-		});
+		await this.add(
+			'IRC_Reset_Connection',
+			{ method: 'POST', path: '/v1/ircConnection.reset' },
+			{
+				type: 'action',
+				actionText: 'Reset_Connection',
+				i18nLabel: 'Reset_Connection',
+			},
+		);
 	});

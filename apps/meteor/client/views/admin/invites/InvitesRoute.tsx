@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import InvitesPage from './InvitesPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import InvitesPage from './InvitesPage';
 
 const InvitesRoute = () => {
 	const canCreateInviteLinks = usePermission('create-invite-links');

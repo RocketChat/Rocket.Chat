@@ -1,5 +1,5 @@
 import { UserStatus, type IUserSession, type IUserSessionConnection } from '@rocket.chat/core-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 import type { FindCursor, WithId } from 'mongodb';
 
 import { PresenceReaper } from './PresenceReaper';
@@ -46,12 +46,12 @@ describe('PresenceReaper', () => {
 	const bulkWriteMock = jest.fn();
 	const findMock = jest.fn();
 	const onUpdateMock = jest.fn();
-	registerModel('IUsersSessionsModel', {
-		find: findMock,
-		col: {
+	beforeAll(() => {
+		mockModel('UsersSessions', {
+			find: findMock,
 			bulkWrite: bulkWriteMock,
-		},
-	} as any);
+		});
+	});
 
 	beforeEach(() => {
 		bulkWriteMock.mockClear();

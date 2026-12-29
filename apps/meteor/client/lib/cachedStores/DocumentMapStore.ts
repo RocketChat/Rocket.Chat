@@ -236,7 +236,10 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			const affected: T[] = [];
 			set((state) => {
 				const records = new Map(state.records);
-				if (onInvalidate) affected.push(state.records.get(_id)!);
+				const record = state.records.get(_id);
+				if (onInvalidate && record) {
+					affected.push(record);
+				}
 				records.delete(_id);
 				return { records };
 			});
@@ -262,22 +265,29 @@ export const createDocumentMapStore = <T extends { _id: string }>({ onInvalidate
 			onInvalidate?.(...affected);
 		},
 		updateAsync: async (predicate: (record: T) => boolean, modifier: (record: T) => Promise<T>) => {
-			const affected: T[] = [];
+			let pending = get().filter(predicate);
 
-			const records = new Map<T['_id'], T>();
-
-			for await (const record of get().records.values()) {
-				if (predicate(record)) {
-					const newRecord = await modifier(record);
-					records.set(record._id, newRecord);
-					if (onInvalidate) affected.push(newRecord);
-				} else {
-					records.set(record._id, record);
+			while (pending.length > 0) {
+				const results: [record: T, newRecord: T][] = [];
+				for (const record of pending) {
+					results.push([record, await modifier(record)]);
 				}
-			}
 
-			set({ records });
-			onInvalidate?.(...affected);
+				// A result made from a record that changed meanwhile is stale: the current record goes through again.
+				const current = results.filter(([record]) => get().records.get(record._id) === record);
+				const stale = results.filter(([record]) => get().records.get(record._id) !== record);
+
+				set((state) => {
+					const records = new Map(state.records);
+					for (const [record, newRecord] of current) {
+						records.set(record._id, newRecord);
+					}
+					return { records };
+				});
+				onInvalidate?.(...current.map(([, newRecord]) => newRecord));
+
+				pending = stale.flatMap(([{ _id }]) => get().records.get(_id) ?? []).filter(predicate);
+			}
 		},
 		remove: (predicate: (record: T) => boolean) => {
 			const affected: T[] = [];

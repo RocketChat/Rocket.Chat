@@ -22,6 +22,9 @@ export type MarkupProps = {
 	source?: string;
 };
 
+// A blank line already separates a table from its neighbor; any other block touches it
+const touches = (block: MessageParser.Root[number] | undefined) => block !== undefined && block.type !== 'LINE_BREAK';
+
 const Markup = ({ tokens, source }: MarkupProps) => (
 	<>
 		{tokens.map((block, index) => {
@@ -65,7 +68,15 @@ const Markup = ({ tokens, source }: MarkupProps) => (
 					);
 
 				case 'TABLE':
-					return <TableBlock key={index} header={block.value.header} rows={block.value.rows} />;
+					return (
+						<TableBlock
+							key={index}
+							header={block.value.header}
+							rows={block.value.rows}
+							spacedBefore={touches(tokens[index - 1])}
+							spacedAfter={touches(tokens[index + 1])}
+						/>
+					);
 
 				case 'LINE_BREAK':
 					return <br key={index} />;

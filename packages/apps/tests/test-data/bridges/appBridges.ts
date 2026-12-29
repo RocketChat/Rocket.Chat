@@ -1,30 +1,3 @@
-import { TestOAuthAppsBridge } from './OAuthAppsBridge';
-import { TestsActivationBridge } from './activationBridge';
-import { TestsApiBridge } from './apiBridge';
-import { TestsAppDetailChangesBridge } from './appDetailChanges';
-import { TestAppCloudWorkspaceBridge } from './cloudBridge';
-import { TestsCommandBridge } from './commandBridge';
-import { TestContactBridge } from './contactBridge';
-import { TestsEmailBridge } from './emailBridge';
-import { TestsEnvironmentalVariableBridge } from './environmentalVariableBridge';
-import { TestExperimentalBridge } from './experimentalBridge';
-import { TestsHttpBridge } from './httpBridge';
-import { TestsInternalBridge } from './internalBridge';
-import { TestsInternalFederationBridge } from './internalFederationBridge';
-import { TestLivechatBridge } from './livechatBridge';
-import { TestsMessageBridge } from './messageBridge';
-import { TestsModerationBridge } from './moderationBridge';
-import { TestOutboundCommunicationBridge } from './outboundComms';
-import { TestsPersisBridge } from './persisBridge';
-import { TestsRoleBridge } from './roleBridge';
-import { TestsRoomBridge } from './roomBridge';
-import { TestSchedulerBridge } from './schedulerBridge';
-import { TestsServerSettingBridge } from './serverSettingBridge';
-import { TestsThreadBridge } from './threadBridge';
-import { TestsUiIntegrationBridge } from './uiIntegrationBridge';
-import { TestUploadBridge } from './uploadBridge';
-import { TestsUserBridge } from './userBridge';
-import { TestsVideoConferenceBridge } from './videoConferenceBridge';
 import { AppBridges } from '../../../src/server/bridges';
 import type {
 	AppActivationBridge,
@@ -35,6 +8,7 @@ import type {
 	HttpBridge,
 	IInternalBridge,
 	IListenerBridge,
+	CallHistoryBridge,
 	LivechatBridge,
 	MessageBridge,
 	ModerationBridge,
@@ -54,6 +28,34 @@ import type { EmailBridge } from '../../../src/server/bridges/EmailBridge';
 import type { IInternalFederationBridge } from '../../../src/server/bridges/IInternalFederationBridge';
 import type { OAuthAppsBridge } from '../../../src/server/bridges/OAuthAppsBridge';
 import type { ThreadBridge } from '../../../src/server/bridges/ThreadBridge';
+import { TestsActivationBridge } from './activationBridge';
+import { TestsApiBridge } from './apiBridge';
+import { TestsAppDetailChangesBridge } from './appDetailChanges';
+import { TestsCallHistoryBridge } from './callHistoryBridge';
+import { TestAppCloudWorkspaceBridge } from './cloudBridge';
+import { TestsCommandBridge } from './commandBridge';
+import { TestContactBridge } from './contactBridge';
+import { TestsEmailBridge } from './emailBridge';
+import { TestsEnvironmentalVariableBridge } from './environmentalVariableBridge';
+import { TestExperimentalBridge } from './experimentalBridge';
+import { TestsHttpBridge } from './httpBridge';
+import { TestsInternalBridge } from './internalBridge';
+import { TestsInternalFederationBridge } from './internalFederationBridge';
+import { TestLivechatBridge } from './livechatBridge';
+import { TestsMessageBridge } from './messageBridge';
+import { TestsModerationBridge } from './moderationBridge';
+import { TestOAuthAppsBridge } from './OAuthAppsBridge';
+import { TestOutboundCommunicationBridge } from './outboundComms';
+import { TestsPersisBridge } from './persisBridge';
+import { TestsRoleBridge } from './roleBridge';
+import { TestsRoomBridge } from './roomBridge';
+import { TestSchedulerBridge } from './schedulerBridge';
+import { TestsServerSettingBridge } from './serverSettingBridge';
+import { TestsThreadBridge } from './threadBridge';
+import { TestsUiIntegrationBridge } from './uiIntegrationBridge';
+import { TestUploadBridge } from './uploadBridge';
+import { TestsUserBridge } from './userBridge';
+import { TestsVideoConferenceBridge } from './videoConferenceBridge';
 
 export class TestsAppBridges extends AppBridges {
 	private readonly appDetails: TestsAppDetailChangesBridge;
@@ -110,6 +112,8 @@ export class TestsAppBridges extends AppBridges {
 
 	private readonly experimentalBridge: TestExperimentalBridge;
 
+	private readonly callHistoryBridge: TestsCallHistoryBridge;
+
 	constructor() {
 		super();
 		this.appDetails = new TestsAppDetailChangesBridge();
@@ -139,6 +143,7 @@ export class TestsAppBridges extends AppBridges {
 		this.contactBridge = new TestContactBridge();
 		this.outboundCommsBridge = new TestOutboundCommunicationBridge();
 		this.experimentalBridge = new TestExperimentalBridge();
+		this.callHistoryBridge = new TestsCallHistoryBridge();
 	}
 
 	public getCommandBridge(): TestsCommandBridge {
@@ -251,5 +256,9 @@ export class TestsAppBridges extends AppBridges {
 
 	public getExperimentalBridge(): ExperimentalBridge {
 		return this.experimentalBridge;
+	}
+
+	public getCallHistoryBridge(): CallHistoryBridge {
+		return this.callHistoryBridge;
 	}
 }

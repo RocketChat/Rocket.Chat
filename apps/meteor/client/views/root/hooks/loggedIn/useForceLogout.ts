@@ -1,33 +1,24 @@
-import { useSessionDispatch, useStream, useWipeLocalAuth } from '@rocket.chat/ui-contexts';
-import { useEffect } from 'react';
-
-import { isSdkTransportEnabled } from '../../../../lib/sdk/sdkTransportEnabled';
-
-const sdkTransportEnabled = isSdkTransportEnabled();
+import { useConnectionSessionId, useSessionDispatch, useStream, useWipeLocalAuth } from '@rocket.chat/ui-contexts';
+import { useEffect, useRef } from 'react';
 
 export const useForceLogout = (userId: string) => {
 	const getNotifyUserStream = useStream('notify-user');
 	const setForceLogout = useSessionDispatch('forceLogout');
 	const wipeLocalAuth = useWipeLocalAuth();
+	const sessionId = useConnectionSessionId();
+	const sessionIdRef = useRef(sessionId);
+	sessionIdRef.current = sessionId;
 
 	useEffect(() => {
 		setForceLogout(false);
 
-		const unsubscribe = getNotifyUserStream(`${userId}/force_logout`, () => {
-			setForceLogout(true);
-
-			if (!sdkTransportEnabled) {
-				// Flag off: develop's exact behaviour — only set the session flag.
-				// The legacy WS-reconnect → loginWithToken-fails → accounts-base
-				// chain handles the actual local cleanup.
+		const unsubscribe = getNotifyUserStream(`${userId}/force_logout`, (eventSessionId) => {
+			if (eventSessionId && eventSessionId !== sessionIdRef.current) {
 				return;
 			}
 
-			// With the SDK socket as the transport, that chain no longer fires
-			// reliably: DDPSDK auto-retries loginWithToken on every `connected`
-			// and swallows the rejection with `void`, so the navbar stays on
-			// Home with stale credentials. Wipe the stored login token + userId
-			// here so the router falls back to /login.
+			setForceLogout(true);
+
 			wipeLocalAuth();
 		});
 

@@ -6,6 +6,8 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Rooms, Users } from '@rocket.chat/models';
 import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
 
+import { getActivityDisplayName } from '../../../helpers/getActivityDisplayName';
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 import type { ClientRouter } from './_shared';
 import {
 	MATRIX_ROOM_ID_PATTERN,
@@ -19,7 +21,6 @@ import {
 	license,
 	tags,
 } from './_shared';
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 
 const SendEventParamsSchema = {
 	type: 'object',
@@ -342,11 +343,14 @@ export const addRoomsMessagingRoutes = (router: ClientRouter) => {
 						};
 					}
 
-					void api.broadcast('user.activity', {
-						user: user.name || user.username,
-						isTyping: body.typing,
-						roomId: matrixRoom._id,
-					});
+					const displayName = await getActivityDisplayName(user);
+					if (displayName) {
+						void api.broadcast('user.activity', {
+							user: displayName,
+							isTyping: body.typing,
+							roomId: matrixRoom._id,
+						});
+					}
 
 					await federationSDK.sendTypingNotification(roomId, username, body.typing === true);
 					return {

@@ -1,25 +1,15 @@
-import type { ServerMethods } from '@rocket.chat/ddp-client';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { Settings } from '@rocket.chat/models';
 import { capitalize } from '@rocket.chat/tools';
-import { check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
 
-import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { notifyOnSettingChangedById } from '../../lib/notifyListener';
-
-declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
-	interface ServerMethods {
-		removeOAuthService(name: string): Promise<void>;
-	}
-}
+import { removeServiceIdIndex } from '../../lib/oauth/removeServiceIdIndex';
 
 export const removeCustomOAuthSettings = async (name: string): Promise<void> => {
 	const normalized = capitalize(name.toLowerCase().replace(/[^a-z0-9_]/g, ''));
 
 	if (!normalized) {
-		throw new Meteor.Error('error-invalid-name', 'Invalid OAuth service name', { method: 'removeOAuthService' });
+		throw new ClientSafeError('error-invalid-name', 'Invalid OAuth service name', { method: 'removeOAuthService' });
 	}
 
 	const settingsIds = [
@@ -57,30 +47,17 @@ export const removeCustomOAuthSettings = async (name: string): Promise<void> => 
 
 	const promises = settingsIds.map((id) => Settings.removeById(id));
 
-	(await Promise.all(promises)).forEach((value, index) => {
+	const results = await Promise.all(promises);
+	const [mainSetting] = results;
+
+	results.forEach((value, index) => {
 		if (value?.deletedCount) {
 			void notifyOnSettingChangedById(settingsIds[index], 'removed');
 		}
 	});
+
+	// A built-in provider can have the same name, and its index must survive when there was no custom service to remove
+	if (mainSetting?.deletedCount) {
+		await removeServiceIdIndex(normalized.toLowerCase());
+	}
 };
-
-Meteor.methods<ServerMethods>({
-	async removeOAuthService(name) {
-		methodDeprecationLogger.method('removeOAuthService', '9.0.0', '/v1/settings.removeCustomOAuth');
-		check(name, String);
-
-		const userId = Meteor.userId();
-
-		if (!userId) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', {
-				method: 'removeOAuthService',
-			});
-		}
-
-		if ((await hasPermissionAsync(userId, 'add-oauth-service')) !== true) {
-			throw new Meteor.Error('error-not-allowed', 'Not allowed', { method: 'removeOAuthService' });
-		}
-
-		await removeCustomOAuthSettings(name);
-	},
-});

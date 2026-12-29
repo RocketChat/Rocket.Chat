@@ -3,7 +3,7 @@ export * from './utils';
 export * from './Apps';
 export * from './IRoom';
 export * from './IMessage';
-export * from './federation';
+export type * from './federation';
 export * from './ISetting';
 export * from './ISubscription';
 export * from './ITeam';
@@ -19,7 +19,6 @@ export type * from './IMatrixFederationStatistics';
 export type * from './IServerInfo';
 export type * from './IWorkspaceInfo';
 export type * from './IInstanceStatus';
-export type * from './IWebdavAccount';
 export type * from './IPermission';
 export type * from './IRole';
 export type * from './IIntegration';
@@ -55,6 +54,7 @@ export type * from './ICustomEmojiDescriptor';
 export type * from './IAnalytics';
 export type * from './ICredentialToken';
 export type * from './ILoginCode';
+export type * from './IUiKitView';
 export type * from './ISamlUsedAssertions';
 export type * from './IAvatar';
 export type * from './ICustomUserStatus';
@@ -109,10 +109,16 @@ export * from './IOmnichannelServiceLevelAgreements';
 
 export type * from './autoTranslate';
 export * from './IVideoConference';
+export * from './IMatrixRTCMembership';
+export type * from './IMatrixRTCOpenIdToken';
 export type * from './VideoConferenceCapabilities';
 
 export type * from './SpotlightUser';
 export type * from './ICalendarEvent';
+export * from './IContact';
+export type * from './IExchangeCalendarSyncState';
+export type * from './IExchangeContactSyncState';
+export type * from './IExchangeSyncLease';
 
 export type * from './search';
 export * from './omnichannel';
@@ -120,7 +126,6 @@ export type * from './ILivechatUnitMonitor';
 export type * from './ICronHistoryItem';
 
 export type * from './migrations/IControl';
-export type * from './OauthConfig';
 
 export type * from './IModerationReport';
 export type * from './CustomFieldMetadata';
@@ -132,6 +137,8 @@ export type * from './themes';
 export type * from './mediaCalls';
 export type * from './ICallHistoryItem';
 export type * from './IAbacAttribute';
+export type * from './IClassificationBanner';
+export type * from './IAbacMembershipPreview';
 export * from './Abac';
 export type * from './ServerAudit/IAuditServerAbacAction';
 export type * from './ServerAudit/IAuditUserChangedEvent';

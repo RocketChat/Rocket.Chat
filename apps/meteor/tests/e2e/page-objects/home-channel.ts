@@ -13,6 +13,7 @@ import {
 	NotificationPreferencesFlexTab,
 	AutoTranslateFlexTab,
 	ExportMessagesFlexTab,
+	OngoingCalls,
 	PruneMessagesFlexTab,
 	SearchMessagesFlexTab,
 	RoomInfoFlexTab,
@@ -20,7 +21,10 @@ import {
 	EditRoomFlexTab,
 	UserInfoFlexTab,
 	FilesFlexTab,
+	ABACAttributesFlexTab,
+	ABACManageAttributesFlexTab,
 } from './fragments';
+import { SidebarRail } from './fragments/siderail';
 import { RoomToolbar } from './fragments/toolbar';
 import { UserCard } from './fragments/user-card';
 import { VoiceCalls } from './fragments/voice-calls';
@@ -39,6 +43,8 @@ export class HomeChannel extends RoutedPage {
 
 	readonly userCard: UserCard;
 
+	readonly ongoingCalls: OngoingCalls;
+
 	private _tabs: {
 		members: MembersFlexTab;
 		userInfo: UserInfoFlexTab;
@@ -52,6 +58,8 @@ export class HomeChannel extends RoutedPage {
 		searchMessages: SearchMessagesFlexTab;
 		threads: ThreadsFlexTab;
 		files: FilesFlexTab;
+		abacAttributes: ABACAttributesFlexTab;
+		abacManageAttributes: ABACManageAttributesFlexTab;
 	};
 
 	readonly roomToolbar: RoomToolbar;
@@ -64,13 +72,17 @@ export class HomeChannel extends RoutedPage {
 
 	readonly threadComposer: ThreadComposer;
 
+	readonly sidebarRail: SidebarRail;
+
 	constructor(page: Page) {
 		super(page);
 		this.content = new HomeContent(page);
 		this.sidebar = new RoomSidebar(page);
 		this.sidepanel = new Sidepanel(page);
+		this.sidebarRail = new SidebarRail(page);
 		this.navbar = new Navbar(page);
 		this.userCard = new UserCard(page);
+		this.ongoingCalls = new OngoingCalls(page);
 		this._tabs = {
 			members: new MembersFlexTab(page),
 			userInfo: new UserInfoFlexTab(page),
@@ -84,6 +96,8 @@ export class HomeChannel extends RoutedPage {
 			searchMessages: new SearchMessagesFlexTab(page),
 			threads: new ThreadsFlexTab(page),
 			files: new FilesFlexTab(page),
+			abacAttributes: new ABACAttributesFlexTab(page),
+			abacManageAttributes: new ABACManageAttributesFlexTab(page),
 		};
 		this.roomToolbar = new RoomToolbar(page);
 		this.voiceCalls = new VoiceCalls(page);
@@ -106,6 +120,15 @@ export class HomeChannel extends RoutedPage {
 
 	async gotoGroup(name: string): Promise<void> {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
+	}
+
+	async gotoDirect(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}`, () => this.content.waitForChannel());
+	}
+
+	/** Opens a DM by username in the embedded layout, which hides the room header. */
+	async gotoDirectEmbedded(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}?layout=embedded`, this.content.mainMessageList);
 	}
 
 	/** Opens a channel scrolled to a message. Pass `isThread` when the message lives in a thread. */
@@ -136,33 +159,17 @@ export class HomeChannel extends RoutedPage {
 		return this.page.locator('[data-qa="ContextualbarActionClose"]');
 	}
 
-	get userCardToolbar(): Locator {
-		return this.page.locator('[role=toolbar][aria-label="User card actions"]');
-	}
-
-	getRoomHeaderFavoriteBtn(isEnterprise: boolean): Locator {
-		return isEnterprise ? this.btnCategorySelector : this.roomHeaderFavoriteBtn;
-	}
-
-	private get roomHeaderFavoriteBtn(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Favorite' });
-	}
-
-	private get btnCategorySelector(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Move to', exact: true });
-	}
-
 	// TODO: this button should name open room info or something instead of the room name
 	getBtnOpenRoomInfo(roomName: string): Locator {
 		return this.page.getByRole('main').getByRole('button', { name: roomName, exact: true });
 	}
 
 	get roomHeaderToolbar(): Locator {
-		return this.page.locator('[role=toolbar][aria-label="Primary Room actions"]');
+		return this.page.locator('[role=toolbar][aria-label="Primary room actions"]');
 	}
 
 	get markUnread(): Locator {
-		return this.page.locator('role=menuitem[name="Mark Unread"]');
+		return this.page.locator('role=menuitem[name="Mark unread"]');
 	}
 
 	get dialogEnterE2EEPassword(): Locator {

@@ -2,8 +2,8 @@ import { Box, Button, Divider } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallListItem from './CallListItem';
-import { useOngoingCalls } from '../../context/OngoingCallsContext';
+import { useOngoingCalls } from '../../context/OngoingCallsContext.js';
+import CallListItem from './CallListItem.js';
 
 const MAX_VISIBLE = 5;
 
@@ -25,7 +25,7 @@ const OngoingCallsList = () => {
 	// "Show all" with no number in the one case where the cap is what hid a declined call.
 	const hidden = total - (visibleActive.length + visibleDeclined.length);
 
-	const showAllLabel = hidden > 0 ? t('Show_all_count_new', { count: hidden }) : t('Show_all');
+	const showAllLabel = hidden > 0 ? t('Show_all__count__calls', { count: hidden }) : t('Show_all');
 
 	return (
 		<Box display='flex' flexDirection='column'>
@@ -61,8 +61,8 @@ const OngoingCallsList = () => {
 			    On `total`, not on `showAll`: a list that was expanded and has since shrunk to five or fewer has
 			    nothing left to collapse, and went on offering "Show fewer" anyway. */}
 			{total > MAX_VISIBLE && (
-				<Box paddingInline={16} paddingBlock={4}>
-					<Button small secondary width='100%' onClick={() => setShowAll((shown) => !shown)}>
+				<Box paddingInline={16} paddingBlock={4} display='flex' flexDirection='column'>
+					<Button size='small' variant='secondary' onClick={() => setShowAll((shown) => !shown)}>
 						{showAll ? t('Show_fewer') : showAllLabel}
 					</Button>
 				</Box>

@@ -1,12 +1,11 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Subscriptions } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { subscriptionFields } from '../../../lib/publishFields';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		'subscriptions/get'(updatedAt?: Date): ISubscription[] | { update: ISubscription[]; remove: { _id: string; _deletedAt: Date }[] };
 	}
@@ -43,9 +42,9 @@ export const getSubscriptions = async (
 	return records;
 };
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async 'subscriptions/get'(updatedAt) {
-		const uid = Meteor.userId();
+		const uid = this.userId;
 		if (!uid) {
 			return [];
 		}

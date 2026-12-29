@@ -1,6 +1,11 @@
 import { api, FederationMatrix as FederationMatrixService } from '@rocket.chat/core-services';
 import type { SlashCommandCallbackParams } from '@rocket.chat/core-typings';
-import { FederationMatrix, configureFederationMatrixSettings, setupFederationMatrix } from '@rocket.chat/federation-matrix';
+import {
+	FederationMatrix,
+	configureFederationMatrixSettings,
+	disableFederationMatrixRTC,
+	setupFederationMatrix,
+} from '@rocket.chat/federation-matrix';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
@@ -8,18 +13,15 @@ import { Users } from '@rocket.chat/models';
 
 import { i18n } from '../../../server/lib/i18n';
 import { slashCommands } from '../../../server/lib/utils/slashCommand';
-import { StreamerCentral } from '../../../server/modules/streamer/streamer.module';
 import { settings } from '../../../server/settings';
 import { registerFederationRoutes } from '../api/federation';
 
 const logger = new Logger('Federation');
 
-let serviceEnabled = false;
-
 const configureFederation = async () => {
-	// only registers the typing listener if the service is enabled
-	serviceEnabled = (await License.hasModule('federation')) && settings.get('Federation_Service_Enabled');
+	const serviceEnabled = License.hasModule('federation') && settings.get('Federation_Service_Enabled');
 	if (!serviceEnabled) {
+		disableFederationMatrixRTC();
 		return;
 	}
 
@@ -39,6 +41,7 @@ const configureFederation = async () => {
 			xmppBridgeURL: settings.get('Federation_XMPP_Bridge_URL'),
 			xmppBridgeHSToken: settings.get('Federation_XMPP_Bridge_HS_Token'),
 			xmppBridgeASToken: settings.get('Federation_XMPP_Bridge_AS_Token'),
+			matrixRTCEnabled: settings.get('Federation_Service_MatrixRTC_Enabled'),
 		});
 	} catch (err) {
 		logger.error({ msg: 'Failed to start federation-matrix service', err });
@@ -49,19 +52,6 @@ export const startFederationService = async (): Promise<void> => {
 	api.registerService(new FederationMatrix());
 
 	await registerFederationRoutes();
-
-	// TODO move to service/setup?
-	StreamerCentral.on('broadcast', (name, eventName, args) => {
-		if (!serviceEnabled) {
-			return;
-		}
-
-		if (name === 'notify-room' && eventName.endsWith('user-activity')) {
-			const [rid] = eventName.split('/');
-			const [user, activity] = args;
-			void FederationMatrixService.notifyUserTyping(rid, user, activity.includes('user-typing'));
-		}
-	});
 
 	// `setupFederationMatrix()` runs the SDK's `init()`, which registers the DB
 	// collections (including `AppServiceStateCollection`). It must complete
@@ -89,6 +79,7 @@ export const startFederationService = async (): Promise<void> => {
 			'Federation_XMPP_Bridge_URL',
 			'Federation_XMPP_Bridge_HS_Token',
 			'Federation_XMPP_Bridge_AS_Token',
+			'Federation_Service_MatrixRTC_Enabled',
 		],
 		async () => {
 			await configureFederation();

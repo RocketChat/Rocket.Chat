@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/rules-of-hooks */
+/* oxlint-disable react-hooks/rules-of-hooks */
 import { RestClient } from '@rocket.chat/api-client';
 
 import { invokeTwoFactorModal } from './2fa/process2faReturn';
@@ -38,32 +38,47 @@ APIClient.handleTwoFactorChallenge(invokeTwoFactorModal);
  * This middleware will throw the error object instead.
  * */
 
+const USER_ACTION_READS = ['/v1/chat.getSearchProvider', '/v1/chat.search', '/v1/rooms.getByTypeAndName'];
+
 /**
- * A 401 means the request reached an authRequired route without a session the server recognizes.
- * That is only evidence of an expired session when the request was an action the user just took:
- * boot-time reads (OmnichannelProvider's livechat/config/routing, custom-sounds.list) fire before
- * the session is established and answer 401 with the same message, and clearing on those logs out
- * a session that is coming up. Restricting the wipe to mutations mirrors the DDP path this replaced
- * — ddpOverREST only clears credentials for method calls, never for background fetches — so a
- * session that dies while idle is noticed on the user's next write, exactly as before.
+ * A 401 ends the session only when the request was an action of the user: a mutation, opening a room or
+ * searching messages. Reads at boot (custom-sounds.list, livechat/config/routing) can answer the same 401
+ * before the session is established, and ending it on those logs out a session that is coming up.
  */
-const isMutation = (method: string): boolean => method === 'POST' || method === 'PUT' || method === 'DELETE';
+const isUserAction = (endpoint: string, method: string): boolean =>
+	['POST', 'PUT', 'DELETE'].includes(method) || USER_ACTION_READS.includes(endpoint.split('?')[0]);
+
+// The answer when the stored token no longer identifies a user; endpoints also answer 401 for their own reasons,
+// such as a room the user can't access, and those say nothing about the session.
+const SESSION_REJECTED = 'You must be logged in to do this.';
+
+// REST routes answer it in `error`; the apps UI kit router answers it in `message` only.
+const isSessionRejected = (body: unknown): boolean => {
+	const { error, message } = (body ?? {}) as { error?: unknown; message?: unknown };
+	return error === SESSION_REJECTED || message === SESSION_REJECTED;
+};
 
 APIClient.use(async (request, next) => {
-	const [, method] = request;
+	const [endpoint, method] = request;
 	const tokenAtSend = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
 
 	try {
 		return await next(...request);
 	} catch (error) {
 		if (error instanceof Response) {
+			const e = await error.json();
 			// Never 403 (authenticated but lacking permission) — that must not log the user out.
 			// The token comparison keeps a request that was in flight across a re-login from
 			// evicting the session it does not belong to.
-			if (error.status === 401 && isMutation(method) && tokenAtSend && tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) {
+			if (
+				error.status === 401 &&
+				isSessionRejected(e) &&
+				isUserAction(endpoint, method) &&
+				tokenAtSend &&
+				tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)
+			) {
 				clearStoredCredentials();
 			}
-			const e = await error.json();
 			throw e;
 		}
 
