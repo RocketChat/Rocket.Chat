@@ -108,6 +108,8 @@ describe('preview blocks', () => {
 	it.each([
 		['a preview image without a url', { preview: {} }, '$input[0].preview.url'],
 		['both a preview image and a thumb', { preview: image, thumb: image }, '$input[0].thumb'],
+		['an external link that is not a string', { externalUrl: 5 }, '$input[0].externalUrl'],
+		['an oembed link that is not a string', { oembedUrl: 5 }, '$input[0].oembedUrl'],
 	])('reports a block with %s', (_, fields, path) => {
 		expect(validateLayoutBlocks([{ ...preview, ...fields }]).map((error) => error.path)).toEqual([path]);
 	});
