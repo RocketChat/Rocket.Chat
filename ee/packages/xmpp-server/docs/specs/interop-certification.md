@@ -61,8 +61,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   suite MUST trust that CA. No certificate or key of the stack is committed to the
   repository.
 - **R6** This requirement lists everything that is set on a peer so that it federates with
-  Rocket.Chat and the suite can run against it. Nothing else MUST be set on Openfire or
-  Prosody (Q3).
+  Rocket.Chat and the suite can run against it. The stack MUST NOT set anything else on
+  Openfire or Prosody (Q3).
   - Both peers: the XMPP domain, the certificate of that domain, and the stack's CA as a
     trusted one, which federating with Rocket.Chat needs.
   - Openfire: its first-run setup is answered without a person, with the embedded database
@@ -116,7 +116,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   file from the test reporter output of those runs. Nothing in the file is typed by hand. A
   person runs the command and opens the pull request that updates the files. Its exit
   status says whether the results were recorded, not whether the tests passed: zero when
-  the files are written, failed tests included, and non-zero when they are not (Q9). On a working
+  the files are written, failed tests included, and non-zero when they are not (Q9). When
+  the stack cannot be started or a service does not come up, nothing ran (R3), so it MUST
+  write no file, leaving the ones of an earlier run as they are (Q9). On a working
   tree where a tracked file other than the ones the command writes has uncommitted changes,
   it MUST exit with a non-zero status before building anything. It MUST do the same when
   `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
@@ -239,6 +241,24 @@ None; not implemented.
   when a test failed?~~ Zero, since the results were recorded: see R14. `yarn
   test:e2e:stack` stays non-zero on a failed test (R3). When the stack does not come up
   nothing ran (R3), so the command writes nothing and exits with a non-zero status.
+- **Q10** For R7: when is "the latest stable version" decided? The compose file can name a
+  tag that moves, so every start runs whatever was published last and a new peer release
+  can turn CI red on a pull request that changed nothing; or it can name a version that a
+  person bumps, which nothing requires, as with R17 before Q7. `prosodyim/prosody` has one
+  tag per branch, so a new Prosody branch needs an edit either way. A local image of a
+  moving tag is also not pulled again unless the stack asks for it. Suggested: a moving tag
+  where the registry has one, pulled at every start that does not run on a stack already
+  running, and for Prosody the tag of the newest stable branch, edited when a branch is
+  released.
+- **Q11** For R13: does a row say which spec its test belongs to? A test of its own spec is
+  named `(R1)`, without the slug, so the name alone does not say which spec's `R1` it
+  proves. Suggested: rows are grouped under the test file they come from, in the order the
+  reporter gives them.
+- **Q12** For R21: is the warning logged when `Federation_XMPP_Enabled` is on but the bridge
+  is not running, because `Federation_Service_Enabled` is off or the license lacks the
+  `federation` module? R21 says yes as written; the settings watch Q6 names for the plan
+  returns before it configures the bridge in both cases. Suggested: no, the warning is for
+  a bridge that is configured.
 
 ## References
 
