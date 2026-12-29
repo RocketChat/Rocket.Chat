@@ -39,6 +39,10 @@ jest.mock('@rocket.chat/logger', () => ({
 	})),
 }));
 
+jest.mock('./allowList', () => ({
+	findDisallowedDomains: jest.fn().mockResolvedValue([]),
+}));
+
 jest.mock('./helpers/createOrUpdateFederatedUser', () => ({
 	createOrUpdateFederatedUser: jest.fn(),
 }));

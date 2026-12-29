@@ -278,6 +278,12 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		return remoteUsers.filter(({ domain }) => disallowedDomains.includes(domain)).map(({ username }) => username);
 	}
 
+	private async assertDomainsAllowed(usernames: string[]): Promise<void> {
+		if ((await this.findUsersFromDisallowedDomains(usernames)).length) {
+			throw new ClientSafeError('error-federation-domain-not-allowed', "This domain isn't allowed for federation by your administrator");
+		}
+	}
+
 	async ensureFederatedUsersExistLocally(usernames: string[]): Promise<void> {
 		try {
 			this.logger.debug({ msg: 'Ensuring federated users exist locally before DM creation', memberCount: usernames.length });
@@ -312,6 +318,8 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 		const members = memberUsernames
 			.filter((username) => username !== creator.username)
 			.map((username) => userIdSchema.parse(validateFederatedUsername(username) ? username : `@${username}:${this.serverName}`));
+
+		await this.assertDomainsAllowed(members);
 
 		let mrid: string;
 		try {
@@ -549,6 +557,11 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	}
 
 	async inviteUsersToRoom(room: IRoomNativeFederated, matrixUsersUsername: string[], inviter: IUser): Promise<void> {
+		// An invite from a remote user was already checked when it came in
+		if (!isUserNativeFederated(inviter)) {
+			await this.assertDomainsAllowed(matrixUsersUsername);
+		}
+
 		try {
 			const inviterUserId = `@${inviter.username}:${this.serverName}`;
 
