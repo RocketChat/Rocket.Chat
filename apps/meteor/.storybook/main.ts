@@ -44,8 +44,6 @@ export default baseConfig({
 		}
 
 		config.plugins?.push(
-			new webpack.NormalModuleReplacementPlugin(/^meteor/, require.resolve('./mocks/meteor.ts')),
-			new webpack.NormalModuleReplacementPlugin(/(app)\/*.*\/(server)\/*/, require.resolve('./mocks/empty.ts')),
 			new webpack.NormalModuleReplacementPlugin(/rocketchat\.info$/, require.resolve('./mocks/rocketchat.info.ts')),
 			// The MIME database, which `lib/mimeTypes` loads and every story that reaches the message
 			// composer therefore loads too. Its own dependencies are written for Node — see the mock for why that

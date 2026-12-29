@@ -127,7 +127,7 @@ flowchart TD
    The `D` number is not reused.
 
 No plan is needed when the fix is local. A fix that needs design, for example one that
-changes the data model or crosses into Meteor, gets a plan round like any other work.
+changes the data model or crosses into the Rocket.Chat server, gets a plan round like any other work.
 
 ### A bug found in the field
 

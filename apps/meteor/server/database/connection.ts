@@ -10,10 +10,17 @@ const parseMongoOptions = (options: string): object => {
 	}
 };
 
-openConnection({
+const { client } = openConnection({
 	...(!MONGO_URL?.includes('retryWrites') && { retryWrites: false }),
 	ignoreUndefined: false,
 	...(MONGO_OPTIONS !== undefined && parseMongoOptions(MONGO_OPTIONS)),
 });
 
-void getConnection();
+// Built from the driver's parsed options, which never hold the credentials.
+export const describeMongoServer = (): string => {
+	const { hosts, dbName, replicaSet } = client.options;
+	return `${hosts.join(',')}/${dbName}${replicaSet ? ` (replica set ${replicaSet})` : ''}`;
+};
+
+console.log(`Connecting to MongoDB at ${describeMongoServer()}`);
+void getConnection().then(() => console.log(`Connected to MongoDB at ${describeMongoServer()}`));
