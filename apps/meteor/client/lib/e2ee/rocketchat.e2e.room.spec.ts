@@ -154,11 +154,11 @@ describe('E2ERoom.decryptMessage and the search index', () => {
 	it('indexes a message whose decrypted payload has a field named like the marker of a failed decrypt', async () => {
 		const e2eRoom = makeRoom();
 		await e2eRoom['cipher'].createKey();
-		const content = await e2eRoom.encryptMessageContent({ msg: 'hello with a field', decryptFailed: true } as any);
+		const content = await e2eRoom.encryptMessageContent({ msg: 'hello with a field', decryptFailure: 'wrong-key' } as any);
 
 		const decrypted = await e2eRoom.decryptMessage(encryptedMessage({ content }));
 
-		expect(decrypted).not.toHaveProperty('decryptFailed');
+		expect(decrypted).not.toHaveProperty('decryptFailure');
 		expect(toSearchDoc(decrypted as any)).toMatchObject({ id: 'm1', body: 'hello with a field', kind: 'text' });
 	});
 });
@@ -347,7 +347,7 @@ describe('E2ERoom.decrypt', () => {
 		['missing its fields', { algorithm: 'rc.v2.aes-sha2', kid: '', iv: '', ciphertext: '' } as const],
 		['misplacing the base64 padding', `${'k'.repeat(12)}====`],
 	])('reports content %s as undecryptable instead of throwing', async (_, content) => {
-		await expect(makeRoom().decrypt(content)).resolves.toEqual({ msg: 'E2E_indecipherable', decryptFailed: true });
+		await expect(makeRoom().decrypt(content)).resolves.toEqual({ msg: 'E2E_indecipherable', decryptFailure: 'malformed' });
 	});
 
 	it('reports content of another key as a key error', async () => {
@@ -357,7 +357,7 @@ describe('E2ERoom.decrypt', () => {
 
 		const content = await sender.encryptMessageContent({ msg: 'hi' });
 
-		await expect(receiver.decrypt(content)).resolves.toEqual({ msg: 'E2E_Key_Error', decryptFailed: true });
+		await expect(receiver.decrypt(content)).resolves.toEqual({ msg: 'E2E_Key_Error', decryptFailure: 'wrong-key' });
 	});
 
 	it('adds the upload content to an upload record and keeps the identity the server gave it', async () => {

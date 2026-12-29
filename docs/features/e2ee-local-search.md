@@ -166,8 +166,8 @@ all reach the writer.
 - The writer indexes only the rooms that the user chose and still has a subscription to. A decrypt that ends after the
   user left the room does not add rows that the room removal already deleted.
 
-A decrypt that fails because the room key is missing marks the message with `decryptFailed`. The message text is then a
-placeholder, so the writer does not index it. A field of the same name in the encrypted payload cannot set the marker.
+A decrypt that fails leaves the reason in the `decryptFailure` of the message. The message text is then a placeholder, so
+the writer does not index it. A field of the same name in the encrypted payload cannot set the marker.
 
 ## The history crawler
 

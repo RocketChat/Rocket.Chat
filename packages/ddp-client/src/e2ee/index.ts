@@ -17,7 +17,7 @@ export { PrefixedBase64 } from './prefixed';
 export { setCrypto } from './provider';
 export type { CryptoProvider } from './provider';
 export { E2ERoom } from './room';
-export { RoomCipher } from './roomCipher';
+export { getDecryptFailure, RoomCipher } from './roomCipher';
 export type { DecryptFailure, DecryptResult, ExportedOldKey, OldRoomKey, RoomCipherOptions } from './roomCipher';
 export { E2ESession } from './session';
 export type { DecryptObserver, DecryptSource } from './session';

@@ -219,7 +219,7 @@ describe('createE2EE', () => {
 		await other.e2ee.startClient('mallory');
 		const unreadable = asReceived(await (await roomReady(other.e2ee)).encryptMessage(messageFrom('mallory', 'hello')));
 
-		await expect(e2ee.decryptMessage(unreadable)).resolves.toMatchObject({ msg: expect.stringMatching(/^failed: /), decryptFailed: true });
+		await expect(e2ee.decryptMessage(unreadable)).resolves.toMatchObject({ msg: 'failed: wrong-key', decryptFailure: 'wrong-key' });
 	});
 
 	it('stops when another account logs in, and not when its own account does', async () => {

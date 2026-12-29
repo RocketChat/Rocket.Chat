@@ -11,7 +11,7 @@ import type {
 import { Emitter } from '@rocket.chat/emitter';
 
 import type { ContentKind, DecryptedContent } from './messageContent';
-import { RoomCipher, type ExportedOldKey } from './roomCipher';
+import { RoomCipher, type ExportedOldKey, type WithDecryptFailure } from './roomCipher';
 import type { E2ESession } from './session';
 import type { E2ERoomState } from './states';
 
@@ -503,14 +503,14 @@ export class E2ERoom extends Emitter {
 		return {
 			...decrypted,
 			e2e: 'done' as const,
-			...(failure && { msg: this.session.dependencies.describeFailure(failure), decryptFailed: true as const }),
+			...(failure && { msg: this.session.dependencies.describeFailure(failure), decryptFailure: failure }),
 		};
 	}
 
-	/** `decryptFailed` is set when the key is missing or wrong: `msg` is then the placeholder text, not the message. */
-	async decrypt(message: string | EncryptedContent, kind: ContentKind = 'message'): Promise<DecryptedContent & { decryptFailed?: true }> {
+	/** With `decryptFailure`, `msg` is the placeholder text, not the message. */
+	async decrypt(message: string | EncryptedContent, kind: ContentKind = 'message'): Promise<DecryptedContent & WithDecryptFailure> {
 		const { content, failure } = await this.cipher.decrypt(message, kind);
-		return failure ? { msg: this.session.dependencies.describeFailure(failure), decryptFailed: true } : content;
+		return failure ? { msg: this.session.dependencies.describeFailure(failure), decryptFailure: failure } : content;
 	}
 
 	onStateChange(cb: () => void) {
