@@ -7,5 +7,5 @@ export { processLoginTokenChange, watchLoginToken } from './loginTokenWatchers.j
 export * from './loginTokens.js';
 export * from './password.js';
 export { changePasswordMethod, createUserMethod, forgotPasswordMethod, resetPasswordMethod, verifyEmailMethod } from './passwordMethods.js';
-export { LoginValidationError } from './schemas.js';
+export { LoginValidationError, isLoginValidationError } from './schemas.js';
 export * from './tokenMethods.js';

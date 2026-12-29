@@ -1,4 +1,4 @@
-import { LoginValidationError, hashLoginToken, loginMethod } from '@rocket.chat/accounts';
+import { hashLoginToken, isLoginValidationError, loginMethod } from '@rocket.chat/accounts';
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import type { Router } from '@rocket.chat/http-router';
@@ -1055,7 +1055,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 						},
 					});
 				} catch (error) {
-					if (error instanceof LoginValidationError) {
+					if (isLoginValidationError(error)) {
 						const result = self.unauthorized('Unauthorized');
 						Object.assign(result.body, {
 							...(!applyBreakingChanges && { status: 'error' }),
