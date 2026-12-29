@@ -3441,6 +3441,17 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{
+				$set: { 'services.password.bcrypt': passwordHash },
+				$pull: { 'services.resume.loginTokens': { hashedToken: { $ne: hashedToken } } },
+				$unset: { 'services.password.reset': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
 	resetPasswordAndSetRequirePasswordChange(_id: IUser['_id'], requirePasswordChange: boolean, requirePasswordChangeReason: string) {
 		const update = {
 			$unset: {
@@ -3832,6 +3843,20 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{
 				$set: { 'emails.$.verified': true },
 				$pull: { 'services.email.verificationTokens': { address: emailAddress } },
+			},
+		);
+	}
+
+	verifyEmailByToken(_id: IUser['_id'], { token, address }: Pick<EmailVerificationTokenRecord, 'token' | 'address'>, emailIndex: number) {
+		return this.updateOneWithoutTimestamp(
+			{
+				_id,
+				[`emails.${emailIndex}.address`]: address,
+				'services.email.verificationTokens': { $elemMatch: { token, address } },
+			},
+			{
+				$set: { [`emails.${emailIndex}.verified`]: true },
+				$pull: { 'services.email.verificationTokens': { address } },
 			},
 		);
 	}

@@ -22,7 +22,8 @@ callbacks.add(
 			login.type === 'resume' ||
 			login.type === 'proxy' ||
 			login.type === 'cas' ||
-			(login.type === 'password' && login.methodName === 'resetPassword')
+			(login.type === 'password' && login.methodName === 'resetPassword') ||
+			login.methodName === 'verifyEmail'
 		) {
 			return login;
 		}

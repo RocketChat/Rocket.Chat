@@ -1,6 +1,6 @@
 # Login pipeline
 
-Logins, password resets and the `logout` method of the monolith run through `@rocket.chat/accounts` (`packages/accounts`);
+Logins and the account methods of the monolith run through `@rocket.chat/accounts` (`packages/accounts`);
 `POST /v1/logout` and `POST /v1/users.removeOtherTokens` remove login tokens through the `Users` model directly.
 The package imports neither Meteor nor the app: callers hand it a login context with the login expiration, the error
 handler and the store of connection tokens (`apps/meteor/server/lib/auth/login/loginContext.ts`).
@@ -16,16 +16,16 @@ handler and the store of connection tokens (`apps/meteor/server/lib/auth/login/l
    the user no longer holds it.
 4. **Callbacks**: `onLogin` after a login, `onLoginFailure` after a failure. One that throws is reported and changes nothing.
 
-`resetPassword` runs the same steps with its own check in place of the handlers, and logs the user in. Even malformed
-arguments count as a failed attempt there. The other account actions, such as signing up, verifying an email or changing
-a password, are REST endpoints only.
+`resetPassword` and `verifyEmail` run the same steps with their own check in place of the handlers, and log the user in.
+Even malformed arguments count as a failed attempt there. `createUser` always answers "Signups forbidden": accounts are
+created over REST.
 
 ## Who calls it
 
 | Caller | Enters through |
 | --- | --- |
 | `POST /api/v1/login`, and `login`/`logout` on the DDP server | `loginMethod` and `logoutMethod`, directly |
-| `method.call`, `method.callAnon`, ddp-streamer's forwarded methods, and `resetPassword` on the DDP server | the method of that name, which `login/methods.ts` registers with `registerUntracedMethod`: its arguments carry credentials, so calls are not traced, timed or logged |
+| `method.call`, `method.callAnon`, ddp-streamer's forwarded methods, and the other account methods on the DDP server | the method of that name, which `login/methods.ts` registers with `registerUntracedMethod`: its arguments carry credentials, so calls are not traced, timed or logged |
 
 account-service logs ddp-streamer sessions in on its own and is not part of this pipeline.
 

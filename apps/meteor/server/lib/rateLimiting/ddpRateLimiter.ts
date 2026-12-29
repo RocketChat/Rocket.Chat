@@ -10,7 +10,7 @@ export type DdpCall = {
 
 export const ddpRateLimiter = new RateLimiter<DdpCall>();
 
-const accountMethods = ['login', 'resetPassword'];
+const accountMethods = ['login', 'createUser', 'resetPassword', 'forgotPassword'];
 
 ddpRateLimiter.addRule({
 	match: {

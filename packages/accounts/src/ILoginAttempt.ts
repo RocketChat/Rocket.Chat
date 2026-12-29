@@ -37,9 +37,13 @@ type LoginOptions =
 	| TokenLoginOptions
 	| AppleLoginOptions;
 
+type CreateUserOptions = { username?: string; email?: string; password?: LoginPassword; profile?: Record<string, unknown> };
+
 type LoginMethodCall =
 	| { methodName: 'login'; methodArguments: [options: LoginOptions] }
-	| { methodName: 'resetPassword'; methodArguments: [token: string, newPassword: LoginPassword] };
+	| { methodName: 'createUser'; methodArguments: [options: CreateUserOptions] }
+	| { methodName: 'resetPassword'; methodArguments: [token: string, newPassword: LoginPassword] }
+	| { methodName: 'verifyEmail'; methodArguments: [token: string] };
 
 type ILoginAttemptBase = LoginMethodCall & {
 	type: string;
@@ -173,13 +177,23 @@ const loginOptionsSchema = {
 	],
 } as const;
 
+const createUserOptionsSchema = {
+	type: 'object',
+	properties: {
+		username: { type: 'string' },
+		email: { type: 'string' },
+		password: passwordSchema,
+		profile: { type: 'object' },
+	},
+} as const;
+
 const loginAttemptSchema = {
 	type: 'object',
 	definitions: { loginOptions: loginOptionsSchema },
 	properties: {
 		type: { type: 'string' },
 		allowed: { type: 'boolean' },
-		methodName: { enum: ['login', 'resetPassword'] },
+		methodName: { enum: ['login', 'createUser', 'resetPassword', 'verifyEmail'] },
 		connection: {
 			type: 'object',
 			properties: {
@@ -204,12 +218,22 @@ const loginAttemptSchema = {
 			},
 		},
 		{
+			if: { properties: { methodName: { const: 'createUser' } } },
+			then: {
+				properties: { methodArguments: { type: 'array', items: [createUserOptionsSchema], minItems: 1, additionalItems: false } },
+			},
+		},
+		{
 			if: { properties: { methodName: { const: 'resetPassword' } } },
 			then: {
 				properties: {
 					methodArguments: { type: 'array', items: [{ type: 'string' }, passwordSchema], minItems: 2, additionalItems: false },
 				},
 			},
+		},
+		{
+			if: { properties: { methodName: { const: 'verifyEmail' } } },
+			then: { properties: { methodArguments: { type: 'array', items: [{ type: 'string' }], minItems: 1, additionalItems: false } } },
 		},
 	],
 } as const;

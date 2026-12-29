@@ -9,7 +9,7 @@ import type { Password } from './password.js';
 import { BCRYPT_ROUNDS, hashPassword, verifyPassword } from './password.js';
 import { isPasswordLoginOptions } from './schemas.js';
 
-const credentialsError = () => new ClientSafeError(403, 'Something went wrong. Please check your credentials.');
+export const credentialsError = () => new ClientSafeError(403, 'Something went wrong. Please check your credentials.');
 
 /**
  * Finds the user a login names by id, username or email.

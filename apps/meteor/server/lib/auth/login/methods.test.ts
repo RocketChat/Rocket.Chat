@@ -9,7 +9,15 @@ const accountMethods = {
 	loginMethod: sandbox.stub(),
 	logoutMethod: sandbox.stub(),
 	resetPasswordMethod: sandbox.stub(),
+	verifyEmailMethod: sandbox.stub(),
+	createUserMethod: sandbox.stub(),
+	changePasswordMethod: sandbox.stub(),
+	forgotPasswordMethod: sandbox.stub(),
+	getNewTokenMethod: sandbox.stub(),
+	removeOtherTokensMethod: sandbox.stub(),
+	logoutAllClientsMethod: sandbox.stub(),
 };
+const sendResetPasswordEmail = sandbox.stub();
 const startTokenExpiry = sandbox.stub();
 const connectionTokens = { seed: sandbox.stub() };
 const methods = new Map<string, (context: MethodContext, params: unknown[]) => unknown>();
@@ -24,6 +32,7 @@ describe('account methods', () => {
 			exports: { registerUntracedMethod: (name: string, handler: Parameters<typeof methods.set>[1]) => methods.set(name, handler) },
 		});
 		mock.module('../../realtime/sessions', { exports: { connectionTokens } });
+		mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
 		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../../settings', {
 			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
@@ -46,17 +55,31 @@ describe('account methods', () => {
 		await call('login', { resume: 'token' });
 		await call('logout');
 		await call('resetPassword', 'token', 'password');
+		await call('verifyEmail', 'token');
+		await call('createUser', { username: 'john' });
+		await call('changePassword', 'old', 'new');
+		await call('forgotPassword', { email: 'john@example.com' });
+		await call('getNewToken');
+		await call('removeOtherTokens');
+		await call('logoutAllClients');
 
 		sinon.assert.calledOnceWithExactly(accountMethods.loginMethod, invocation, { resume: 'token' }, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.logoutMethod, invocation, context);
 		sinon.assert.calledOnceWithExactly(accountMethods.resetPasswordMethod, invocation, ['token', 'password'], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.verifyEmailMethod, invocation, ['token'], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.createUserMethod, invocation, [{ username: 'john' }], context);
+		sinon.assert.calledOnceWithExactly(accountMethods.changePasswordMethod, invocation, 'old', 'new', context);
+		sinon.assert.calledOnceWithExactly(accountMethods.forgotPasswordMethod, { email: 'john@example.com' }, sendResetPasswordEmail);
+		sinon.assert.calledOnceWithExactly(accountMethods.getNewTokenMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.removeOtherTokensMethod, invocation, context);
+		sinon.assert.calledOnceWithExactly(accountMethods.logoutAllClientsMethod, invocation, context);
 		sinon.assert.alwaysCalledWithExactly(connectionTokens.seed, connection, 'hashed');
 		sinon.assert.callOrder(connectionTokens.seed, accountMethods.loginMethod);
 	});
 
 	it('has no connection token to keep for a call without a connection', async () => {
 		connectionTokens.seed.resetHistory();
-		await methods.get('login')?.({ connection: null }, [{ resume: 'token' }]);
+		await methods.get('forgotPassword')?.({ connection: null }, [{ email: 'john@example.com' }]);
 		sinon.assert.notCalled(connectionTokens.seed);
 	});
 });
