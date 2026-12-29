@@ -4,6 +4,7 @@ export { default as MessageBlock, type MessageBlockProps } from './MessageBlock'
 export { default as MessageBody, type MessageBodyProps } from './MessageBody';
 export { default as MessageContainer, type MessageContainerProps } from './MessageContainer';
 export { default as MessageContainerFixed, type MessageContainerFixedProps } from './MessageContainerFixed';
+export * from './MessageDeliveryStatus';
 export * from './MessageDivider';
 export { default as MessageEmoji, type MessageEmojiProps } from './MessageEmoji';
 export type { MessageEmojiBaseProps } from './MessageEmojiBase';
