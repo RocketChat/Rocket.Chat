@@ -3,14 +3,13 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync, rmSync, symlinkSync, watch } from 'node:fs';
+import { readFileSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { startDevMongo } from './devMongo.mjs';
 import { copyLivechatWidget } from './livechat.mjs';
-import { sourcePackageRoots } from './sourcePackages.mjs';
 import { distOnlyWorkspacePackages, publicAssetWorkspacePackages } from './workspacePackages.mjs';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,10 +59,9 @@ let stopping = false;
 
 const exitCode = (child) => new Promise((resolve) => child.on('exit', (code) => resolve(code)));
 
-// The server build compiles the packages built by tsc alone from their sources and rebuilds them itself; a change to another
-// package rebuilds it (its dependencies come from turbo's cache) and then restarts the server.
-const watchServerPackages = (restartServer) => {
-	const sourceRoots = sourcePackageRoots(workspaceRoot);
+// A change to a package the server depends on rebuilds it (its dependencies come from turbo's cache); the server bundle
+// picks up its new `dist` and restarts the server.
+const watchServerPackages = () => {
 	const dryRun = spawnSync('yarn', ['turbo', 'run', 'build', '--filter=@rocket.chat/meteor^...', '--dry=json'], {
 		cwd: workspaceRoot,
 		encoding: 'utf8',
@@ -92,8 +90,7 @@ const watchServerPackages = (restartServer) => {
 				console.error(`Building ${names.join(', ')} failed; the server keeps running the previous build.`);
 				return;
 			}
-			console.log(`Rebuilt ${names.join(', ')} in ${Date.now() - started} ms, restarting the server.`);
-			restartServer();
+			console.log(`Rebuilt ${names.join(', ')} in ${Date.now() - started} ms.`);
 		});
 	};
 
@@ -108,7 +105,6 @@ const watchServerPackages = (restartServer) => {
 				return;
 			}
 			if (!serverPackages.has(name)) return;
-			if (sourceRoots.some((sourceRoot) => `${realpathSync(join(workspaceRoot, root, dir))}/` === sourceRoot)) return;
 			changed.add(name);
 			clearTimeout(timer);
 			timer = setTimeout(rebuild, 300);
@@ -117,10 +113,10 @@ const watchServerPackages = (restartServer) => {
 };
 
 const startServer = async () => {
-	const serverBuild = join(appRoot, 'vite/serverBuild.mjs');
+	const serverBundle = join(appRoot, 'vite/serverBundle.mjs');
 	const env = { NODE_ENV: 'development' };
 	if (
-		spawnSync(process.execPath, ['--experimental-import-meta-resolve', serverBuild], {
+		spawnSync(process.execPath, [serverBundle], {
 			cwd: appRoot,
 			stdio: 'inherit',
 			env: { ...process.env, ...env },
@@ -174,15 +170,10 @@ const startServer = async () => {
 			stopTree(server);
 		}, 300);
 	};
-	watchServerPackages(restartServer);
+	watchServerPackages();
 	startServerProcess();
 
-	const watcher = run(process.execPath, ['--experimental-import-meta-resolve', serverBuild, '--watch'], env, [
-		'inherit',
-		'inherit',
-		'inherit',
-		'ipc',
-	]);
+	const watcher = run(process.execPath, [serverBundle, '--watch'], env, ['inherit', 'inherit', 'inherit', 'ipc']);
 	watcher.on('message', (message) => message === 'built' && restartServer());
 	return [...processes, watcher];
 };
