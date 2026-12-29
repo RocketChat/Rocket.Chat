@@ -69,38 +69,24 @@ const supportedVersionsModule = async () => {
 
 // Packages the server finds on disk at runtime: native addons, files read or spawned by path, and modules loaded by name.
 const external = [
-	/^@img\//,
 	/^@napi-rs\//,
 	'@kaciras/deasync',
 	'@rocket.chat/message-parser-napi',
-	'@sematext/gc-stats',
 	'bcrypt',
-	'@grpc/grpc-js',
-	'@react-pdf/pdfkit',
-	'@rocket.chat/apps',
-	'@rocket.chat/pdf-worker',
-	'esbuild',
-	'jaeger-client',
-	'jsdom',
-	'moleculer',
-	'swagger-ui-dist',
-	'swagger-ui-express',
-	'pino',
-	'pino-pretty',
-	'thread-stream',
-	'ansi-color',
 	'isolated-vm',
 	'sharp',
+	'@grpc/grpc-js',
+	'@rocket.chat/apps',
+	'@rocket.chat/pdf-worker',
+	'jsdom',
+	'moleculer',
+	'pino',
+	'swagger-ui-express',
 ];
 
 // Packages the server loads by a name or path built at runtime, which the bundle never sees imported.
 const runtimePackages = ['@rocket.chat/background-effects-assets', '@rocket.chat/i18n'];
 
-const packageName = (specifier) =>
-	specifier
-		.split('/')
-		.slice(0, specifier.startsWith('@') ? 2 : 1)
-		.join('/');
 const externalPackages = new Set(runtimePackages);
 
 const isExternal = (id) =>
@@ -111,12 +97,11 @@ const externalSubpaths = {
 	name: 'external-subpaths',
 	resolveId(source) {
 		if (!isExternal(source) || source.startsWith('.')) return null;
-		externalPackages.add(packageName(source));
-		const subpath = source
-			.split('/')
-			.slice(source.startsWith('@') ? 2 : 1)
-			.join('/');
-		return { id: subpath && !/\.[cm]?js$|\.json$/.test(subpath) ? `${source}.js` : source, external: true };
+		const parts = source.split('/');
+		const nameLength = source.startsWith('@') ? 2 : 1;
+		externalPackages.add(parts.slice(0, nameLength).join('/'));
+		const extensionless = parts.length > nameLength && !/\.([cm]?js|json)$/.test(source);
+		return { id: extensionless ? `${source}.js` : source, external: true };
 	},
 };
 
