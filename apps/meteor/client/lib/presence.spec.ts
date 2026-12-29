@@ -4,13 +4,6 @@ import { Presence } from './presence';
 
 const mockSubscribe = jest.fn();
 
-jest.mock('meteor/meteor', () => ({
-	DDPCommon: {
-		parseDDP: jest.fn((msg: string) => JSON.parse(msg)),
-		stringifyDDP: jest.fn((msg: unknown) => JSON.stringify(msg)),
-	},
-}));
-
 jest.mock('../meteor/connection', () => ({
 	subscribeRaw: (...args: unknown[]) => mockSubscribe(...args),
 }));

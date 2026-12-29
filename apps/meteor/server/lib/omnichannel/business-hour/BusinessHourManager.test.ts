@@ -5,23 +5,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-const formatStub = sinon.stub().returns('00:00');
-const isSameStub = sinon.stub().returns(true);
-const isDSTStub = sinon.stub().returns(true);
-
-const defaultMoment = {
-	utc: () => ({
-		tz: () => ({
-			format: formatStub,
-			isSame: isSameStub,
-			isDST: isDSTStub,
-		}),
-	}),
-};
-const momentStub = sinon.stub().returns(defaultMoment);
-// Makes moment() report the given server-local day and time.
-const atLocalTime = (day: string, hour: string) => momentStub.returns({ format: (pattern: string) => (pattern === 'dddd' ? day : hour) });
-
 const findActiveBusinessHoursStub = sinon.stub().returns([]);
 const LivechatBusinessHoursStub = {
 	findActiveBusinessHours: findActiveBusinessHoursStub,
@@ -38,7 +21,6 @@ describe('[OC] BusinessHourManager', () => {
 	before(async () => {
 		mock.module('../../../settings', { exports: {} });
 		mock.module('../../callbacks', { exports: {} });
-		mock.module('moment-timezone', { exports: { default: momentStub } });
 		mock.module('../logger', { exports: { businessHourLogger: { error: loggerStub } } });
 		({ BusinessHourManager } = await import('./BusinessHourManager'));
 	});
@@ -57,37 +39,31 @@ describe('[OC] BusinessHourManager', () => {
 			manager = new BusinessHourManager({} as any);
 		});
 
-		it('should return false if the provided timezone is equal to the current one (No changes in the timezone)', () => {
-			formatStub.returns('00:00');
-			expect(manager.hasDaylightSavingTimeChanged({ name: 'test', utc: '00:00' })).to.be.false;
+		afterEach(() => clock.restore());
+
+		let clock: sinon.SinonFakeTimers;
+		const setNow = (now: string) => {
+			clock = sinon.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+		};
+
+		it('should return false when the stored offset is the current one', () => {
+			setNow('2026-01-15T12:00:00Z');
+			expect(manager.hasDaylightSavingTimeChanged({ name: 'America/New_York', utc: '-05:00' })).to.be.false;
 		});
 
-		it('should return false if the provided timezone is different to the current one, the current time is in DST but there is no difference between times (current, stored)', () => {
-			isDSTStub.returns(true);
-			formatStub.returns('01:00');
-			isSameStub.returns(true);
-			expect(manager.hasDaylightSavingTimeChanged({ name: 'test', utc: '00:00' })).to.be.false;
+		it('should return true when daylight saving time started after the offset was stored', () => {
+			setNow('2026-07-15T12:00:00Z');
+			expect(manager.hasDaylightSavingTimeChanged({ name: 'America/New_York', utc: '-05:00' })).to.be.true;
 		});
 
-		it('should return false if the provided timezone is different to the current one, the current time is NOT in DST but there is no difference between times (current, stored)', () => {
-			isDSTStub.returns(false);
-			formatStub.returns('01:00');
-			isSameStub.returns(true);
-			expect(manager.hasDaylightSavingTimeChanged({ name: 'test', utc: '00:00' })).to.be.false;
+		it('should return true when daylight saving time ended after the offset was stored', () => {
+			setNow('2026-01-15T12:00:00Z');
+			expect(manager.hasDaylightSavingTimeChanged({ name: 'America/New_York', utc: '-04:00' })).to.be.true;
 		});
 
-		it('should return true if the provided timezone is different to the current one, the current time is in DST and the current time is different than the stored one', () => {
-			isDSTStub.returns(true);
-			formatStub.returns('01:00');
-			isSameStub.returns(false);
-			expect(manager.hasDaylightSavingTimeChanged({ name: 'test', utc: '00:00' })).to.be.true;
-		});
-
-		it('should return true if the provided timezone is different to the current one, the current time is NOT in DST and the current time is different than the stored one', () => {
-			isDSTStub.returns(false);
-			formatStub.returns('01:00');
-			isSameStub.returns(false);
-			expect(manager.hasDaylightSavingTimeChanged({ name: 'test', utc: '00:00' })).to.be.true;
+		it('should return false all year long in a time zone without daylight saving time', () => {
+			setNow('2026-07-15T12:00:00Z');
+			expect(manager.hasDaylightSavingTimeChanged({ name: 'Asia/Kolkata', utc: '+05:30' })).to.be.false;
 		});
 	});
 
@@ -97,6 +73,11 @@ describe('[OC] BusinessHourManager', () => {
 			remove: cronRemoveStub,
 		};
 		let manager: any;
+		let clock: sinon.SinonFakeTimers | undefined;
+		// 14 March 2027 is a Sunday. No Z: business hour jobs run in the server's time zone.
+		const setTime = (time: string) => {
+			clock = sinon.useFakeTimers({ now: new Date(`2027-03-14T${time}`), toFake: ['Date'] });
+		};
 
 		before(() => {
 			manager = new BusinessHourManager(cronStub);
@@ -112,7 +93,7 @@ describe('[OC] BusinessHourManager', () => {
 			sinon.restore();
 			loggerStub.resetHistory();
 			saveBusinessHourStub.reset();
-			momentStub.returns(defaultMoment);
+			clock?.restore();
 		});
 
 		it('should call the verifier when the manager starts', async () => {
@@ -175,7 +156,7 @@ describe('[OC] BusinessHourManager', () => {
 		});
 
 		it('should re-evaluate the open business hours when a scheduled run corrects the hours', async () => {
-			atLocalTime('Sunday', '07:00');
+			setTime('07:00:00');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
 			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
 			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([]);
@@ -184,7 +165,7 @@ describe('[OC] BusinessHourManager', () => {
 		});
 
 		it('should close the business hours whose corrected close falls in the current minute', async () => {
-			atLocalTime('Sunday', '07:00');
+			setTime('07:00:00');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
 			const onStart = sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
 			sinon
@@ -197,7 +178,7 @@ describe('[OC] BusinessHourManager', () => {
 		});
 
 		it('should NOT close any business hours when no corrected close falls in the current minute', async () => {
-			atLocalTime('Sunday', '07:00');
+			setTime('07:00:00');
 			sinon.stub(manager, 'startDaylightSavingTimeVerifier').resolves(true);
 			sinon.stub(manager.behavior, 'onStartBusinessHours').resolves();
 			sinon.stub(manager.behavior, 'findHoursToCreateJobs').resolves([

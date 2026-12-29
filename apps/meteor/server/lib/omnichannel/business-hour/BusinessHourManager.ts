@@ -2,7 +2,7 @@ import type { ILivechatBusinessHour, IBusinessHourTimezone } from '@rocket.chat/
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AgendaCronJobs } from '@rocket.chat/cron';
 import { LivechatBusinessHours, LivechatDepartment, Users } from '@rocket.chat/models';
-import moment from 'moment-timezone';
+import { format } from 'date-fns';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -10,6 +10,7 @@ import { notifyOnUserChange } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
 import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
 import { closeBusinessHour } from './closeBusinessHour';
+import { getUtcOffset, getWeekDayIndex } from './weekDayTime';
 
 // Clocks change at night in local time, hours after midnight on the server.
 const CRON_EVERY_HOUR_EXPRESSION = '0 * * * *';
@@ -219,9 +220,9 @@ export class BusinessHourManager {
 	): Promise<void> {
 		await Promise.all(
 			items.map((hour) => {
-				const time = moment(hour, 'HH:mm').day(day);
-				const jobName = `${time.format('dddd')}/${time.format('HH:mm')}/${type}`;
-				const scheduleAt = `${time.minutes()} ${time.hours()} * * ${time.day()}`;
+				const [hours, minutes] = hour.split(':').map(Number);
+				const jobName = `${day}/${hour}/${type}`;
+				const scheduleAt = `${minutes} ${hours} * * ${getWeekDayIndex(day)}`;
 				this.addToCache(jobName);
 				return this.cronJobs.add(jobName, scheduleAt, () => job(day, hour));
 			}),
@@ -263,12 +264,7 @@ export class BusinessHourManager {
 	}
 
 	hasDaylightSavingTimeChanged(timezone: IBusinessHourTimezone): boolean {
-		const now = moment().utc().tz(timezone.name);
-		const currentUTC = now.format('Z');
-		const existingTimezoneUTC = moment(timezone.utc, 'Z').utc().tz(timezone.name);
-		const DSTHasChanged = !moment(currentUTC, 'Z').utc().tz(timezone.name).isSame(existingTimezoneUTC);
-
-		return currentUTC !== timezone.utc && DSTHasChanged;
+		return getUtcOffset(timezone.name) !== timezone.utc;
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {
@@ -283,9 +279,9 @@ export class BusinessHourManager {
 		await this.behavior.onStartBusinessHours();
 
 		// The recreated close job for this minute first runs next week, and the window is open through its finish minute.
-		const now = moment();
-		const day = now.format('dddd');
-		const hour = now.format('HH:mm');
+		const now = new Date();
+		const day = format(now, 'EEEE');
+		const hour = format(now, 'HH:mm');
 		const [workHours] = await this.behavior.findHoursToCreateJobs();
 		if (workHours?.finish.some((finish) => finish.day === day && finish.times.includes(hour))) {
 			await this.closeWorkHoursCallback(day, hour);

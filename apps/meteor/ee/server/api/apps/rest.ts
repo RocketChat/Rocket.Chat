@@ -647,7 +647,6 @@ export class AppsRestApi {
 				tags: ['Apps'],
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				applyMeteorContext: true,
 				body: ajv.compile<Partial<OperationParams<'POST', '/apps'>>>({
 					type: 'object',
 					properties: {
@@ -1280,7 +1279,6 @@ export class AppsRestApi {
 				params: documentedParameters({ id: z.string().describe('ID of the app.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				applyMeteorContext: true,
 				query: ajvQuery.compile<{ marketplace?: string; version?: string; appVersion?: string; update?: string }>({
 					type: 'object',
 					properties: {
@@ -1389,7 +1387,6 @@ export class AppsRestApi {
 				params: documentedParameters({ id: z.string().describe('ID of the installed app to update.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				applyMeteorContext: true,
 				body: ajv.compile<Partial<OperationParams<'POST', '/apps/:id'>>>({
 					type: 'object',
 					properties: {
@@ -1548,7 +1545,6 @@ export class AppsRestApi {
 				params: documentedParameters({ id: z.string().describe('ID of the app to uninstall.') }),
 				authRequired: true,
 				permissionsRequired: ['manage-apps'],
-				applyMeteorContext: true,
 				response: {
 					200: uninstallResponse,
 					400: uninstallFailureResponse,

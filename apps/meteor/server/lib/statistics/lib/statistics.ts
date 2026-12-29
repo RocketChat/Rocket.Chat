@@ -30,7 +30,7 @@ import {
 	AbacAttributes,
 	readSecondaryPreferred,
 } from '@rocket.chat/models';
-import moment from 'moment';
+import { subHours } from 'date-fns';
 
 import { Info } from '../../../../rocketchat.info';
 import { getMatrixFederationStatistics } from '../../../services/federation/infrastructure/rocket-chat/adapters/Statistics';
@@ -244,29 +244,29 @@ export const statistics = {
 		);
 
 		const defaultValue = { contactsCount: 0, conversationsCount: 0, sources: [] };
-		const billablePeriod = moment.utc().format('YYYY-MM');
+		const billablePeriod = new Date().toISOString().slice(0, 7);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsForPeriod(billablePeriod).then(([result]) => {
 				statistics.omnichannelContactsBySource = result || defaultValue;
 			}),
 		);
 
-		const monthAgo = moment.utc().subtract(30, 'days').toDate();
-		const today = moment.utc().toDate();
+		const today = new Date();
+		const monthAgo = subHours(today, 30 * 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(monthAgo, today).then(([result]) => {
 				statistics.uniqueContactsOfLastMonth = result || defaultValue;
 			}),
 		);
 
-		const weekAgo = moment.utc().subtract(7, 'days').toDate();
+		const weekAgo = subHours(today, 7 * 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(weekAgo, today).then(([result]) => {
 				statistics.uniqueContactsOfLastWeek = result || defaultValue;
 			}),
 		);
 
-		const yesterday = moment.utc().subtract(1, 'days').toDate();
+		const yesterday = subHours(today, 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(yesterday, today).then(([result]) => {
 				statistics.uniqueContactsOfYesterday = result || defaultValue;

@@ -21,7 +21,8 @@ These moved in the first step:
   response, Meteor's included.
 - **The WebSocket:** the DDP endpoints are served in process by `@rocket.chat/ddp-server`
   ([features/ddp-sessions.md](../features/ddp-sessions.md)). Methods it does not implement still run through Meteor's
-  method registry, and `login`/`logout` through Meteor's accounts.
+  method registry, and `login`/`logout` through Meteor's accounts (since replaced by the app's own method registry and
+  `@rocket.chat/accounts`, [features/login-pipeline.md](../features/login-pipeline.md)).
 
 This revises what [ADR 0008](0008-ddp-server-package-in-ce.md) kept in ddp-streamer. `login`/`logout` are in the
 package, which takes where sessions log in as a parameter: the `accounts` service for ddp-streamer, Meteor's accounts
