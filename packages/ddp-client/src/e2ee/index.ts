@@ -17,6 +17,8 @@ export { E2EMemoryRecords } from './memoryRecords';
 export { getE2EMentions } from './mentions';
 export type { ContentKind, DecryptedContent } from './messageContent';
 export { PrefixedBase64 } from './prefixed';
+export { getContentProtection, getRoomKeyProtection } from './protection';
+export type { E2EEProtection } from './protection';
 export { setCrypto } from './provider';
 export type { CryptoProvider } from './provider';
 export { E2ERoom } from './room';

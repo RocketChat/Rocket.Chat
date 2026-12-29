@@ -1,9 +1,11 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import type { E2EEProtection } from '@rocket.chat/ddp-client/e2ee';
 import type { useFormatTime, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { createContext, useContext } from 'react';
 
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
+import { getE2EEMessageProtection } from '../../../hooks/useE2EEProtection';
 import type { useFormatDate } from '../../../hooks/useFormatDate';
 import type { MessageNormalizer } from '../../../lib/createMessageNormalizer';
 import { createMessageNormalizer } from '../../../lib/createMessageNormalizer';
@@ -16,6 +18,7 @@ export type MessageListContextValue = {
 	};
 	showStarred: ({ message }: { message: IMessage }) => boolean;
 	showFollowing: ({ message }: { message: IMessage }) => boolean;
+	getProtection: (message: IMessage) => E2EEProtection;
 	messageDateFormatter: () => (date: Date) => string;
 	userHasReacted: (message: IMessage) => (reaction: string) => boolean;
 	openEmojiPicker: (message: IMessage) => (event: MouseEvent | KeyboardEvent) => void;
@@ -56,6 +59,7 @@ export const messageListContextDefaultValue: MessageListContextValue = {
 	},
 	showStarred: () => false,
 	showFollowing: () => false,
+	getProtection: getE2EEMessageProtection,
 	userHasReacted: () => (): boolean => false,
 	messageDateFormatter:
 		() =>
@@ -85,6 +89,8 @@ export const useShowTranslated: MessageListContextValue['autoTranslate']['showAu
 export const useShowStarred: MessageListContextValue['showStarred'] = (...args) => useContext(MessageListContext).showStarred(...args);
 export const useShowFollowing: MessageListContextValue['showFollowing'] = (...args) =>
 	useContext(MessageListContext).showFollowing(...args);
+export const useMessageProtection: MessageListContextValue['getProtection'] = (message) =>
+	useContext(MessageListContext).getProtection(message);
 export const useMessageDateFormatter: MessageListContextValue['messageDateFormatter'] = (...args) =>
 	useContext(MessageListContext).messageDateFormatter(...args);
 export const useMessageListIsBroadcast = (): MessageListContextValue['isBroadcast'] => useContext(MessageListContext).isBroadcast;

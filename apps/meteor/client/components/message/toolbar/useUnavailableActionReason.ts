@@ -2,7 +2,7 @@ import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { getE2EEMessageProtection, type E2EEProtection } from '../../../hooks/useE2EEProtection';
+import { getE2EEMessageProtection } from '../../../hooks/useE2EEProtection';
 
 const actionLabels = {
 	'apps': 'Apps',
@@ -13,10 +13,7 @@ const actionLabels = {
 
 type RestrictedAction = keyof typeof actionLabels;
 
-const unavailableByProtection: Record<E2EEProtection, readonly RestrictedAction[]> = {
-	none: [],
-	standard: ['apps', 'copy-link', 'forward', 'reply-in-dm'],
-};
+const unavailableInEncryptedMessages: readonly RestrictedAction[] = ['apps', 'copy-link', 'forward', 'reply-in-dm'];
 
 const unavailableInABACRooms: readonly RestrictedAction[] = ['copy-link', 'forward', 'reply-in-dm'];
 
@@ -26,9 +23,8 @@ export const useUnavailableActionReason = (
 	room?: Pick<IRoom, 'abacAttributes'>,
 ): string | undefined => {
 	const { t } = useTranslation();
-	const protection = getE2EEMessageProtection(message);
 
-	if (unavailableByProtection[protection].includes(action)) {
+	if (getE2EEMessageProtection(message) !== 'none' && unavailableInEncryptedMessages.includes(action)) {
 		return t('Action_not_available_encrypted_content', { action: t(actionLabels[action]) });
 	}
 

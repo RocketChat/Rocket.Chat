@@ -1,4 +1,4 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import type { IE2EEMessage, IE2EEPinnedMessage, IMessage } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
@@ -26,4 +26,17 @@ it.each([
 	const { result } = renderHook(() => getE2EEMessageProtection(createFakeMessage({ t })));
 
 	expect(result.current).toBe(protection);
+});
+
+it.each([
+	['the key of the room', 'room-key-id', 'post-quantum'],
+	['a key from before the rotation', 'old-key-id', 'standard'],
+])('in a room with a post-quantum key, a message encrypted with %s (%s) has protection %s', (_key, kid, protection) => {
+	const content = { algorithm: 'rc.v2.aes-sha2', kid, iv: 'iv', ciphertext: 'ciphertext' } as const;
+	const roomKey = 'room-key-id.xwing.AAAA.BBBB';
+
+	expect(getE2EEMessageProtection(createFakeMessage<IE2EEMessage>({ t: 'e2e', content }), roomKey)).toBe(protection);
+	expect(
+		getE2EEMessageProtection(createFakeMessage<IE2EEPinnedMessage>({ t: 'message_pinned_e2e', attachments: [{ content }] }), roomKey),
+	).toBe(protection);
 });

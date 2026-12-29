@@ -10,6 +10,7 @@ import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import MarkupPreferencesProvider from '../../../../components/MarkupPreferencesProvider';
 import type { MessageListContextValue } from '../../../../components/message/list/MessageListContext';
 import { MessageListContext } from '../../../../components/message/list/MessageListContext';
+import { getE2EEMessageProtection } from '../../../../hooks/useE2EEProtection';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { createMessageNormalizer } from '../../../../lib/createMessageNormalizer';
 import { getRegexHighlight, getRegexHighlightUrl } from '../../../../lib/highlightWords';
@@ -100,6 +101,7 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 	const formatTime = useFormatTime();
 	const formatDate = useFormatDate();
 	const hasSubscription = Boolean(subscription);
+	const roomKey = subscription?.E2EKey;
 
 	const chat = useChat();
 
@@ -115,6 +117,7 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 				? ({ message }: { message: IMessage }): boolean =>
 						Boolean(message.replies && message.replies.indexOf(uid) > -1 && !isThreadMainMessage(message))
 				: (): boolean => false,
+			getProtection: (message) => getE2EEMessageProtection(message, roomKey),
 
 			autoTranslate,
 			showStarred: hasSubscription
@@ -155,6 +158,7 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 			uid,
 			autoTranslate,
 			hasSubscription,
+			roomKey,
 			isBroadcast,
 			showRoles,
 			userRoles,

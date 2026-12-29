@@ -2604,6 +2604,7 @@
   "Encrypted_messages": "End-to-end encrypted {{roomType}}. Search will not work with encrypted {{roomType}} and notifications may not show the messages content.",
   "Encrypted_messages_false": "Messages are not encrypted",
   "Encrypted_not_available": "Not available for public {{roomType}}",
+  "Encrypted_post_quantum_secure": "Encrypted, post-quantum secure",
   "Encrypted_RoomType": "Encrypted {{roomType}}",
   "Encrypted_setting_changed_successfully": "Encrypted setting changed successfully",
   "Encryption_key_saved_successfully": "Your encryption key was saved successfully.",
