@@ -1,8 +1,11 @@
-import { Box, CodeSnippet, Stack } from '@rocket.chat/fuselage';
+import { CodeSnippet, Stack } from '@rocket.chat/fuselage';
 import { useClipboard } from '@rocket.chat/fuselage-hooks';
 import { ExternalLink, GenericModal, links } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import ModalBody from '../../components/ModalBody';
+import ModalParagraph from '../../components/ModalParagraph';
 
 export type SaveE2EPasswordModalProps = {
 	randomPassword: string;
@@ -29,26 +32,25 @@ const SaveE2EPasswordModal = ({ randomPassword, onClose, onCancel, onConfirm }: 
 			title={t('Save_your_new_E2EE_password')}
 			annotation={t('You_can_do_from_account_preferences')}
 		>
-			<p>
-				{t('E2E_password_reveal_text')}
-				<ExternalLink to={DOCS_URL} marginInlineStart={4}>
-					{t('Learn_more_about_E2EE')}
-				</ExternalLink>
-			</p>
-			<Box is='p' fontWeight='bold' marginBlock={20}>
-				{t('E2E_password_save_text')}
-			</Box>
-			<Stack gap={8}>
-				<p id={passwordId}>{t('Your_E2EE_password_is')}</p>
-				<CodeSnippet
-					aria-labelledby={passwordId}
-					buttonText={hasCopied ? t('Copied') : t('Copy')}
-					buttonDisabled={hasCopied}
-					onClick={() => copy()}
-				>
-					{randomPassword}
-				</CodeSnippet>
-			</Stack>
+			<ModalBody>
+				<ModalParagraph>
+					{t('E2E_password_reveal_text')} <ExternalLink to={DOCS_URL}>{t('Learn_more_about_E2EE')}</ExternalLink>
+				</ModalParagraph>
+				<ModalParagraph>
+					<strong>{t('E2E_password_save_text')}</strong>
+				</ModalParagraph>
+				<Stack gap={8}>
+					<ModalParagraph id={passwordId}>{t('Your_E2EE_password_is')}</ModalParagraph>
+					<CodeSnippet
+						aria-labelledby={passwordId}
+						buttonText={hasCopied ? t('Copied') : t('Copy')}
+						buttonDisabled={hasCopied}
+						onClick={() => copy()}
+					>
+						{randomPassword}
+					</CodeSnippet>
+				</Stack>
+			</ModalBody>
 		</GenericModal>
 	);
 };
