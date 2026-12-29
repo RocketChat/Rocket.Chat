@@ -1,24 +1,23 @@
+import { E2ERoom, Rsa } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { waitFor } from '@testing-library/react';
 
+import { e2e } from '.';
 import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
 import { Rooms, Subscriptions } from '../../stores';
-import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
-import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
-import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
-import { sdk } from '../SDKClient';
-import { settings } from '../settings';
-import { generate } from './crypto/rsa';
 import {
-	e2e,
 	e2eSearchIndexNamespace,
 	e2eSearchIndexRuntime,
 	e2eSearchIndexSession,
 	e2eSearchIndexSettings,
 	e2eSearchIndexWriter,
 	startIndexingSearchRoom,
-} from './rocketchat.e2e';
-import { E2ERoom } from './rocketchat.e2e.room';
+} from '../e2eeSearch/e2eSearchIndex';
+import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
+import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
+import { sdk } from '../SDKClient';
+import { settings } from '../settings';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
@@ -123,7 +122,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('opens the desktop index with the derived wrap key when E2EE becomes ready, and stops using it on logout', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -141,7 +140,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('does not index a decrypted message of a room that the user did not choose', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		Subscriptions.state.replaceAll([
@@ -172,7 +171,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('sends the deletes of a chosen room to the index, and none of another room', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -189,7 +188,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('indexes a message that decryptMessage decrypts while the index is open, and nothing after logout', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -222,7 +221,7 @@ describe('E2E client and the local search index', () => {
 
 	it('with a backfill depth of 0, does not index an old message that the user scrolls back to, but indexes it for the crawler', async () => {
 		userSettings.u1 = { ...settingsOf(['r1']), backfillMonths: 0 };
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const old = {
@@ -245,7 +244,7 @@ describe('E2E client and the local search index', () => {
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert).not.toHaveBeenCalled();
 
-		await e2e.decryptMessage(old as never, { quoteDepth: 0, depthChecked: true });
+		await e2e.decryptMessage(old as never, { quoteDepth: 0, source: 'history' });
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['old']);
 
@@ -253,7 +252,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('indexes the last message of a room that is not open when the client decrypts it for the room list', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -268,7 +267,7 @@ describe('E2E client and the local search index', () => {
 		};
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'invoice sent to the client' };
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, lastMessage: encrypted } as never]);
-		const room = { roomId: 'r1', decryptMessage: jest.fn(async () => decrypted) };
+		const room = { roomId: 'r1', session: e2e, records: e2e.dependencies.records, decryptMessage: jest.fn(async () => decrypted) };
 
 		await becomeReady();
 		await E2ERoom.prototype.decryptSubscription.call(room as never);
@@ -281,7 +280,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('does not index the last message of a room when its decrypt ends after the logout', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -296,7 +295,7 @@ describe('E2E client and the local search index', () => {
 		};
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, lastMessage: encrypted } as never]);
 		const decrypt = deferred<unknown>();
-		const room = { roomId: 'r1', decryptMessage: jest.fn(() => decrypt.promise) };
+		const room = { roomId: 'r1', session: e2e, records: e2e.dependencies.records, decryptMessage: jest.fn(() => decrypt.promise) };
 
 		await becomeReady();
 		const decrypting = E2ERoom.prototype.decryptSubscription.call(room as never);
@@ -309,7 +308,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('removes a message from the index when it arrives again as a deletion placeholder, and does not index it again', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -346,7 +345,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('indexes a live message that failed to decrypt (room key missing) after the room key arrives', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -382,7 +381,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('keeps a live message that failed to decrypt for a retry only in a room that the user chose', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const onDecryptFailed = jest.spyOn(e2eSearchIndexRuntime, 'onDecryptFailed');
@@ -411,7 +410,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('does not index a message whose decrypt ends after the user left its room (for example, a quoted message)', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -450,7 +449,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('does not index a message whose decrypt ends after another user logged in on the same page', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		const encrypted = {
@@ -475,7 +474,7 @@ describe('E2E client and the local search index', () => {
 		// Another user logs in with no page reload, and the index of that user opens.
 		await e2e.stopClient();
 		Subscriptions.state.replaceAll([{ _id: 's3', rid: 'r1', u: { _id: 'u3' } }] as never);
-		const { privateKey: privateKeyOfSecondUser } = await generate();
+		const { privateKey: privateKeyOfSecondUser } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u3';
 		e2e.privateKey = privateKeyOfSecondUser;
 		await becomeReady();
@@ -527,7 +526,7 @@ describe('E2E client and the local search index', () => {
 		});
 		Object.assign(globalThis, { fetch: fetchSpy });
 		SubscriptionsCachedStore.useReady.setState(true);
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -548,7 +547,7 @@ describe('E2E client and the local search index', () => {
 
 	it('does not open the index, and wipes nothing, when the user did not turn the local search on in the desktop app', async () => {
 		userSettings.u1 = settingsOf(['r1'], false);
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -563,7 +562,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('stops using the index without a wipe when the desktop app turns the local search off, and opens it again when it turns on', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -586,7 +585,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('removes the rows of a room that the user removed in the desktop app, and starts the backfill of a room indexed from the search', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		await becomeReady();
@@ -610,7 +609,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('restarts the crawler when a number changes in the desktop settings, and not when only the rooms change', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		await becomeReady();
@@ -633,7 +632,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('removes at open the rows of a room that the user removed in the desktop app while the page was closed', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		Subscriptions.state.replaceAll([
@@ -655,7 +654,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('loads the settings again when the same user logs in after a logout', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
@@ -695,7 +694,7 @@ describe('E2E client and the local search index', () => {
 	});
 
 	it('keeps the name of a chosen room after its encryption was turned off, and does not crawl that room', async () => {
-		const { privateKey } = await generate();
+		const { privateKey } = await Rsa.generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 		Subscriptions.state.replaceAll([

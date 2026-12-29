@@ -268,6 +268,8 @@ class MessageSearchQueryParser {
 					$meta: 'textScore',
 				},
 			};
+			// No index orders the results of a text search, so messages with the same `ts` could change place between pages.
+			this.options.sort = { ...(this.options.sort as Record<string, 1 | -1>), _id: -1 };
 		}
 
 		return text;

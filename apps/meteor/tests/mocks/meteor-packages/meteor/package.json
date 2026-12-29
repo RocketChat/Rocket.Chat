@@ -1,7 +1,0 @@
-{
-	"name": "meteor",
-	"private": true,
-	"exports": {
-		"./*": "./*.js"
-	}
-}

@@ -22,11 +22,11 @@ import {
 import type { MeApiSuccessResponse } from '@rocket.chat/rest-typings';
 import { escapeHTML } from '@rocket.chat/tools';
 import EJSON from 'ejson';
-import { Meteor } from 'meteor/meteor';
 import * as z from 'zod';
 
 import { passwordPolicy } from '../../lib/auth/passwordPolicy';
 import { i18n } from '../../lib/i18n';
+import { invokeMethod } from '../../lib/methods/invokeMethod';
 import { notifyOnSettingChangedById } from '../../lib/notifyListener';
 import { checkDdpRateLimit } from '../../lib/utils/checkDdpRateLimit';
 import { getBaseUserFields } from '../../lib/utils/functions/getBaseUserFields';
@@ -849,7 +849,6 @@ API.v1.post(
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
 		body: isMeteorCall,
-		applyMeteorContext: true,
 		response: {
 			200: methodCallResponseSchema,
 			400: methodCallErrorResponseSchema,
@@ -885,7 +884,12 @@ API.v1.post(
 		try {
 			checkDdpRateLimit(rateLimiterInput);
 
-			return API.v1.success(mountResult({ id, result: await Meteor.callAsync(method, ...params) }));
+			return API.v1.success(
+				mountResult({
+					id,
+					result: await invokeMethod({ userId: this.userId ?? undefined, token: this.token, connection: this.connection }, method, params),
+				}),
+			);
 		} catch (err) {
 			logMethodCallError(method, err);
 
@@ -906,7 +910,6 @@ API.v1.post(
 		userWithoutUsername: true,
 		rateLimiterOptions: false,
 		body: isMeteorCall,
-		applyMeteorContext: true,
 		response: {
 			200: methodCallResponseSchema,
 			400: methodCallErrorResponseSchema,
@@ -935,7 +938,12 @@ API.v1.post(
 		try {
 			checkDdpRateLimit(rateLimiterInput);
 
-			return API.v1.success(mountResult({ id, result: await Meteor.callAsync(method, ...params) }));
+			return API.v1.success(
+				mountResult({
+					id,
+					result: await invokeMethod({ userId: this.userId ?? undefined, token: this.token, connection: this.connection }, method, params),
+				}),
+			);
 		} catch (err) {
 			logMethodCallError(method, err);
 

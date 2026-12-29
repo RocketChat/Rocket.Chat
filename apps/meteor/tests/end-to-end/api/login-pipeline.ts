@@ -72,6 +72,12 @@ const loginCases: LoginCase[] = [
 		preBlocked: blocked,
 	},
 	{
+		name: 'email with surrounding spaces',
+		params: ({ email, password }) => [{ user: { email: ` ${email}\t` }, password }],
+		asWritten: 'pass',
+		preBlocked: blocked,
+	},
+	{
 		name: 'wrong password',
 		params: ({ username }) => [{ user: { username }, password: 'wrong' }],
 		asWritten: unauthorized,
@@ -82,7 +88,7 @@ const loginCases: LoginCase[] = [
 		params: ({ username, password }) => [
 			{ user: { username }, password: { digest: createHash('sha256').update(password).digest('hex').toUpperCase(), algorithm: 'sha-256' } },
 		],
-		asWritten: unauthorized,
+		asWritten: 'pass',
 		preBlocked: blocked,
 	},
 	{
@@ -433,6 +439,20 @@ describe('[Login pipeline]', () => {
 		});
 	});
 
+	describe('password lookup', () => {
+		it('logs in one of two accounts whose usernames differ only in case', async () => {
+			const [first, second] = await Promise.all([createCaseUser(), createCaseUser()]);
+			await setOnUserInDb(second._id, { username: first.username.toUpperCase() });
+
+			const response = await request
+				.post(api('login'))
+				.send({ user: { username: first.username.replace(/^./, (initial) => initial.toUpperCase()) }, password });
+
+			expect(response.status).to.equal(200);
+			expect(response.body.data.userId).to.be.oneOf([first._id, second._id]);
+		});
+	});
+
 	describe('side effects of a password login', () => {
 		itOverMeteorDdp('stores one hashed token, sets lastLogin and records the session', async () => {
 			const user = await createUser();
@@ -681,6 +701,15 @@ describe('[Login pipeline]', () => {
 			const session = await openAnonymousDdpSession();
 
 			expect(await session.call('forgotPassword', { email: user.email.toUpperCase() })).to.not.have.property('error');
+
+			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
+		});
+
+		itOverMeteorDdp('stores a reset token for the matching email when the given one is padded', async () => {
+			const user = await createCaseUser();
+			const session = await openAnonymousDdpSession();
+
+			expect(await session.call('forgotPassword', { email: `  ${user.email} ` })).to.not.have.property('error');
 
 			expect((await findUserInDb(user._id))?.services?.password?.reset).to.include({ email: user.email, reason: 'reset' });
 		});

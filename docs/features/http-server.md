@@ -141,8 +141,7 @@ load through Node.
   timeout), instead of a dropped connection, so a load balancer can tell them apart from a failing server.
 - **Client address:** `HTTP_FORWARDED_COUNT` decides which `X-Forwarded-For` entry is the client for REST (the
   `remoteAddress` middleware) and DDP sessions. With more entries than the count, the one that many hops from the end
-  is used. The server sets it to `1`, one reverse proxy, when it is unset or empty; until the boot cutover the
-  `rocketchat:mongo-config` Meteor package does the same, earlier. The Express apps keep their own `trust proxy`
+  is used. The server sets it to `1`, one reverse proxy, when it is unset or empty. The Express apps keep their own `trust proxy`
   setting: passport trusts one proxy, the OAuth2 server `HTTP_FORWARDED_COUNT`.
 
 ## Compression

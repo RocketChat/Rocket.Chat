@@ -2874,6 +2874,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@craftzdog/react-native-buffer@npm:^6.1.2":
+  version: 6.1.3
+  resolution: "@craftzdog/react-native-buffer@npm:6.1.3"
+  dependencies:
+    base64-js: "npm:^1.5.1"
+    ieee754: "npm:^1.2.1"
+    react-native-quick-base64: "npm:^3.0.0"
+  checksum: 10/d8759e38c83f6c3971ad36dcaf8198e9ac175bba4914bd36aebcb945180e9c25e4e6b641a6346a49e80892850e4c5d86b3214f307cb979fc4364f15555f583ae
+  languageName: node
+  linkType: hard
+
 "@cspotcode/source-map-support@npm:^0.8.0":
   version: 0.8.1
   resolution: "@cspotcode/source-map-support@npm:0.8.1"
@@ -10007,6 +10018,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/account-service@workspace:ee/apps/account-service"
   dependencies:
+    "@rocket.chat/accounts": "workspace:^"
     "@rocket.chat/core-services": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
@@ -10018,11 +10030,9 @@ __metadata:
     "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tracing": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
-    "@types/bcrypt": "npm:^6.0.0"
     "@types/node": "npm:~26.6.12"
     "@types/polka": "npm:^0.5.8"
     "@types/prometheus-gc-stats": "npm:^0.6.4"
-    bcrypt: "npm:^6.0.0"
     ejson: "npm:^2.2.3"
     eventemitter3: "npm:^5.0.4"
     mem: "npm:^8.1.1"
@@ -10047,6 +10057,7 @@ __metadata:
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/random": "workspace:^"
     "@rocket.chat/sha256": "workspace:^"
+    "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/bcrypt": "npm:^6.0.0"
     "@types/chai": "npm:~4.3.20"
@@ -10060,6 +10071,7 @@ __metadata:
     sinon: "npm:^19.0.5"
     tsx: "npm:~4.22.5"
     typescript: "npm:~7.0.2"
+    zod: "npm:~4.6.7"
   languageName: unknown
   linkType: soft
 
@@ -10198,6 +10210,7 @@ __metadata:
     "@types/node": "npm:~26.6.12"
     jest: "npm:~30.5.2"
     mem: "npm:^8.1.1"
+    p-limit: "npm:3.1.0"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft
@@ -10326,7 +10339,9 @@ __metadata:
     "@rocket.chat/rest-typings": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
     "@rocket.chat/ui-kit": "workspace:~"
+    "@types/ejson": "npm:^2.2.2"
     "@types/ws": "npm:^8.18.2"
+    ejson: "npm:^2.2.3"
     jest: "npm:~30.5.2"
     jest-websocket-mock: "npm:~2.5.0"
     typescript: "npm:~7.0.2"
@@ -10498,6 +10513,9 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     react-native: "npm:0.88.2"
+    react-native-nitro-modules: "npm:0.37.2"
+    react-native-quick-base64: "npm:3.0.3"
+    react-native-quick-crypto: "npm:1.1.11"
     react-native-reanimated: "npm:4.7.1"
     react-native-safe-area-context: "npm:~5.11.1"
     react-native-svg: "npm:15.16.2"
@@ -11402,8 +11420,6 @@ __metadata:
     "@types/lodash.escape": "npm:^4.0.9"
     "@types/mailparser": "npm:^3.4.6"
     "@types/marked": "npm:^4.3.2"
-    "@types/meteor": "npm:^2.9.11"
-    "@types/meteor-collection-hooks": "npm:^0.8.9"
     "@types/mkdirp": "npm:^1.0.2"
     "@types/negotiator": "npm:~0.6.5"
     "@types/node": "npm:~26.6.12"
@@ -17589,15 +17605,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/jquery@npm:*":
-  version: 3.5.32
-  resolution: "@types/jquery@npm:3.5.32"
-  dependencies:
-    "@types/sizzle": "npm:*"
-  checksum: 10/2c67cac338828870ead5c5e608f5fa5ab8101598ed4572cf49b58c342adffe8918d2e2fc94d7954e6b98a889cef8c3f4e6f44b8fecb75e80854b0f9cf9dd18a1
-  languageName: node
-  linkType: hard
-
 "@types/js-yaml@npm:^4.0.5, @types/js-yaml@npm:^4.0.9":
   version: 4.0.9
   resolution: "@types/js-yaml@npm:4.0.9"
@@ -17786,30 +17793,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/meteor-collection-hooks@npm:^0.8.9":
-  version: 0.8.9
-  resolution: "@types/meteor-collection-hooks@npm:0.8.9"
-  dependencies:
-    meteor-typings: "npm:^1.3.1"
-  checksum: 10/7b12838587a6d411e3c44c682532cd43a4db99d4b11164867a2831a45593d2c637fb7feeede661b05eb6a63d8fa48228c0b5a0cb61e556c291e4d06f9f457892
-  languageName: node
-  linkType: hard
-
-"@types/meteor@npm:^2.9.11":
-  version: 2.9.11
-  resolution: "@types/meteor@npm:2.9.11"
-  dependencies:
-    "@types/connect": "npm:*"
-    "@types/jquery": "npm:*"
-    "@types/node": "npm:*"
-    "@types/nodemailer": "npm:*"
-    "@types/react": "npm:*"
-    "@types/underscore": "npm:*"
-    mongodb: "npm:^4.3.1"
-  checksum: 10/7365e92fe1e5fcbf59d3272ba8b2fbd9b036f44f0d08d5bd92055127c0762eb64bd85c8921f1904ba1c5644a2e84be296b68eebdf5278feefa94463cfa62fa66
-  languageName: node
-  linkType: hard
-
 "@types/methods@npm:^1.1.4":
   version: 1.1.4
   resolution: "@types/methods@npm:1.1.4"
@@ -17909,15 +17892,6 @@ __metadata:
   dependencies:
     undici-types: "npm:~7.18.0"
   checksum: 10/855324e2042ea683a6cbf23ae24458033188f276560b0aa4e36ccc5953f378552c7c1140386067b2c17ea24f2b430c7246f3bc81d74dd04fcfcfb3c6304c5dcb
-  languageName: node
-  linkType: hard
-
-"@types/nodemailer@npm:*":
-  version: 6.4.17
-  resolution: "@types/nodemailer@npm:6.4.17"
-  dependencies:
-    "@types/node": "npm:*"
-  checksum: 10/bd090c9a81f15ee5e1e2123de1004593bacc24d385460dd56c51ec657d61dc1cfd4f44fc71baac060a1abcb487aef5027509e0afd646e7118d7a8a13a95bad9d
   languageName: node
   linkType: hard
 
@@ -18236,13 +18210,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/sizzle@npm:*":
-  version: 2.3.9
-  resolution: "@types/sizzle@npm:2.3.9"
-  checksum: 10/413811a79e7e9f1d8f47e6047ae0aea1530449d612304cdda1c30018e3d053b8544861ec2c70bdeca75a0a010192e6bb78efc6fb4caaafdd65c4eee90066686a
-  languageName: node
-  linkType: hard
-
 "@types/speakeasy@npm:^2.0.10":
   version: 2.0.10
   resolution: "@types/speakeasy@npm:2.0.10"
@@ -18365,7 +18332,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/underscore@npm:*, @types/underscore@npm:^1.13.0":
+"@types/underscore@npm:^1.13.0":
   version: 1.13.0
   resolution: "@types/underscore@npm:1.13.0"
   checksum: 10/938a6a0a878ce108046601a7cceeec9870428cc565a0c6d7891b7ad39e7570f1f75a1c02bf81baf23c7c7948ef0693d00ccd1a8e05894a52fed4c584a4b7172e
@@ -30619,13 +30586,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"meteor-typings@npm:^1.3.1":
-  version: 1.4.1
-  resolution: "meteor-typings@npm:1.4.1"
-  checksum: 10/27fc50c09e5194f3905099b560180824cd65e572842ab037c629c5ac0d315c82bb90d9a9ef92a4b15896253496ba729a076decfc983e6c0e8dbd2c469c119f03
-  languageName: node
-  linkType: hard
-
 "methods@npm:^1.1.2, methods@npm:~1.1.2":
   version: 1.1.2
   resolution: "methods@npm:1.1.2"
@@ -31720,6 +31680,13 @@ __metadata:
     just-extend: "npm:^6.2.0"
     path-to-regexp: "npm:^8.1.0"
   checksum: 10/2d3175587cf0a351e2c91eb643fdc59d266de39f394a3ac0bace38571749d1e7f25341d763899245139b8f0d2ee048b2d3387d75ecf94c4897e947d5fc881eea
+  languageName: node
+  linkType: hard
+
+"nitro-core@npm:0.37.2":
+  version: 0.37.2
+  resolution: "nitro-core@npm:0.37.2"
+  checksum: 10/94b69303cfef0b2f060bac3ee9907d2b31fa217b054cd0134721f14eb9a0de575ff39a7556b821cf36f0c17a3533e73535fe3385b48ed6e5e79847a73df3a500
   languageName: node
   linkType: hard
 
@@ -35472,6 +35439,51 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-nitro-modules@npm:0.37.2":
+  version: 0.37.2
+  resolution: "react-native-nitro-modules@npm:0.37.2"
+  dependencies:
+    nitro-core: "npm:0.37.2"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10/3460802e8830f6f92e95b773c9f277acfe94d33289108b57be6814adbcceac9adb136f16c3af308b8591ddfe0ceedf7979a65c2f43d30cbe91a67abe1b20bb0f
+  languageName: node
+  linkType: hard
+
+"react-native-quick-base64@npm:3.0.3, react-native-quick-base64@npm:^3.0.0":
+  version: 3.0.3
+  resolution: "react-native-quick-base64@npm:3.0.3"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10/da906016ef2a00c1b076dfcf291b43cc1314319caaaf5764932a0b9a810f55c74f8d91a96d8597ebed3ca2956d6b1d7284a91979fe8abadecd805445a3337f13
+  languageName: node
+  linkType: hard
+
+"react-native-quick-crypto@npm:1.1.11":
+  version: 1.1.11
+  resolution: "react-native-quick-crypto@npm:1.1.11"
+  dependencies:
+    "@craftzdog/react-native-buffer": "npm:^6.1.2"
+    events: "npm:3.3.0"
+    readable-stream: "npm:4.7.0"
+    safe-buffer: "npm:^5.2.1"
+    string_decoder: "npm:^1.3.0"
+    util: "npm:0.12.5"
+  peerDependencies:
+    expo: ">=48.0.0"
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: ">=0.31.2"
+    react-native-quick-base64: ">=3.0.0"
+  peerDependenciesMeta:
+    expo:
+      optional: true
+  checksum: 10/67833cb5f867fddabc6f2e8a79dff6c67d54e85801e0e074518c16b5d8a70ea9a84f7723c23de423cf5dfbdf87d3375b4bc5ad73dff2fba6d1fad59e04dfeed7
+  languageName: node
+  linkType: hard
+
 "react-native-reanimated@npm:4.7.1":
   version: 4.7.1
   resolution: "react-native-reanimated@npm:4.7.1"
@@ -35856,6 +35868,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"readable-stream@npm:4.7.0, readable-stream@npm:^4.0.0":
+  version: 4.7.0
+  resolution: "readable-stream@npm:4.7.0"
+  dependencies:
+    abort-controller: "npm:^3.0.0"
+    buffer: "npm:^6.0.3"
+    events: "npm:^3.3.0"
+    process: "npm:^0.11.10"
+    string_decoder: "npm:^1.3.0"
+  checksum: 10/bdf096c8ff59452ce5d08f13da9597f9fcfe400b4facfaa88e74ec057e5ad1fdfa140ffe28e5ed806cf4d2055f0b812806e962bca91dce31bc4cef08e53be3a4
+  languageName: node
+  linkType: hard
+
 "readable-stream@npm:^2.0.5":
   version: 2.3.8
   resolution: "readable-stream@npm:2.3.8"
@@ -35879,19 +35904,6 @@ __metadata:
     string_decoder: "npm:^1.1.1"
     util-deprecate: "npm:^1.0.1"
   checksum: 10/d9e3e53193adcdb79d8f10f2a1f6989bd4389f5936c6f8b870e77570853561c362bee69feca2bbb7b32368ce96a85504aa4cedf7cf80f36e6a9de30d64244048
-  languageName: node
-  linkType: hard
-
-"readable-stream@npm:^4.0.0":
-  version: 4.5.2
-  resolution: "readable-stream@npm:4.5.2"
-  dependencies:
-    abort-controller: "npm:^3.0.0"
-    buffer: "npm:^6.0.3"
-    events: "npm:^3.3.0"
-    process: "npm:^0.11.10"
-    string_decoder: "npm:^1.3.0"
-  checksum: 10/01b128a559c5fd76a898495f858cf0a8839f135e6a69e3409f986e88460134791657eb46a2ff16826f331682a3c4d0c5a75cef5e52ef259711021ba52b1c2e82
   languageName: node
   linkType: hard
 
@@ -39967,16 +39979,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"util@npm:^0.10.3":
-  version: 0.10.4
-  resolution: "util@npm:0.10.4"
-  dependencies:
-    inherits: "npm:2.0.3"
-  checksum: 10/1200a1ca2b474758342b3a0c5261c56f14ef09ad7eeaec3e6f449f5776ecdfce09a153cad62652b823e74647cdcfd2918552eadd2434783dfb58dabc5061803a
-  languageName: node
-  linkType: hard
-
-"util@npm:^0.12.5":
+"util@npm:0.12.5, util@npm:^0.12.5":
   version: 0.12.5
   resolution: "util@npm:0.12.5"
   dependencies:
@@ -39986,6 +39989,15 @@ __metadata:
     is-typed-array: "npm:^1.1.3"
     which-typed-array: "npm:^1.1.2"
   checksum: 10/61a10de7753353dd4d744c917f74cdd7d21b8b46379c1e48e1c4fd8e83f8190e6bd9978fc4e5102ab6a10ebda6019d1b36572fa4a325e175ec8b789a121f6147
+  languageName: node
+  linkType: hard
+
+"util@npm:^0.10.3":
+  version: 0.10.4
+  resolution: "util@npm:0.10.4"
+  dependencies:
+    inherits: "npm:2.0.3"
+  checksum: 10/1200a1ca2b474758342b3a0c5261c56f14ef09ad7eeaec3e6f449f5776ecdfce09a153cad62652b823e74647cdcfd2918552eadd2434783dfb58dabc5061803a
   languageName: node
   linkType: hard
 

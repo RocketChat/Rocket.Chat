@@ -5,21 +5,11 @@ Package.describe({
 	git: '',
 });
 
-// The web client talks to the server over DDPSDK and REST only, so the DDP client, accounts and minimongo halves of
-// these packages must not ship to the browser.
 const serverPackages = [
-	// Sets the Mongo connection options, so it has to load before any package creates a collection.
-	'rocketchat:mongo-config',
-	'ddp@1.4.3',
-	'accounts-base@3.5.0',
-	'accounts-password@3.3.5',
-	'ddp-rate-limiter@1.3.1',
-	'rate-limit@1.2.1',
-	'ddp-common@1.4.6',
 	'webapp@2.4.2',
-	'mongo@2.6.3',
+	// Starts the development database; the server itself uses the driver of @rocket.chat/models.
+	'mongo-dev-server@1.1.1',
 	'shell-server@0.7.2',
-	'routepolicy@1.1.3',
 ];
 
 Package.onUse(function (api) {

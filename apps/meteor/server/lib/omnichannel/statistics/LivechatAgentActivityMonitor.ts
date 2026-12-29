@@ -1,8 +1,7 @@
-import type { ILivechatAgent, ISocketConnection } from '@rocket.chat/core-typings';
+import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { cronJobs } from '@rocket.chat/cron';
-import { LivechatAgentActivity, Sessions, Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
+import { LivechatAgentActivity, Users } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { callbacks } from '../../callbacks';
@@ -50,8 +49,6 @@ export class LivechatAgentActivityMonitor {
 		}
 		await this._startMonitoring();
 
-		// TODO use service event socket.connected instead
-		Meteor.onConnection((connection: unknown) => this._handleMeteorConnection(connection as ISocketConnection));
 		callbacks.add('livechat.agentStatusChanged', this._handleAgentStatusChanged);
 		callbacks.add('livechat.setUserStatusLivechat', (...args) => {
 			return this._handleUserStatusLivechatChanged(...args);
@@ -80,28 +77,6 @@ export class LivechatAgentActivityMonitor {
 			]);
 			await this._createOrUpdateSession(session.agentId, startedAt);
 		}
-	}
-
-	async _handleMeteorConnection(connection: ISocketConnection): Promise<void> {
-		if (!this.isRunning()) {
-			return;
-		}
-
-		const session = await Sessions.findOneBySessionId(connection.id);
-		if (!session) {
-			return;
-		}
-		const user = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat' | 'status'>>(session.userId, {
-			projection: { _id: 1, status: 1, statusLivechat: 1 },
-		});
-		if (user && user.status !== UserStatus.OFFLINE && user.statusLivechat === ILivechatAgentStatus.AVAILABLE) {
-			await this._createOrUpdateSession(user._id);
-		}
-		connection.onClose(() => {
-			if (session) {
-				void this._updateSessionWhenAgentStop(session.userId);
-			}
-		});
 	}
 
 	async _handleAgentStatusChanged({ userId, status }: { userId: string; status: string }) {

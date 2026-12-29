@@ -8,8 +8,6 @@ const Rooms = { findOneByName: sinon.stub() };
 const Users = { findOneById: sinon.stub() };
 const sendMessageMock = sinon.stub();
 const notifyBugsnagMock = sinon.stub();
-const meteorDebugMock = sinon.stub();
-const Meteor: { _debug: (...args: unknown[]) => void } = { _debug: meteorDebugMock };
 let watchChannel: (value: string) => Promise<void>;
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -20,7 +18,6 @@ describe('reportException', () => {
 
 	before(async () => {
 		mock.module('@rocket.chat/models', { exports: { Settings: {}, Users, Rooms } });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor } });
 		mock.module('../../settings', {
 			exports: {
 				settings: {
@@ -34,9 +31,6 @@ describe('reportException', () => {
 		mock.module('../bugsnag', { exports: { notifyBugsnag: notifyBugsnagMock } });
 
 		({ reportException } = await import('./reportException'));
-		const processOn = mock.method(process, 'on', () => process);
-		await import('./RocketChat.ErrorHandler');
-		processOn.mock.restore();
 	});
 
 	after(() => mock.restoreAll());
@@ -48,7 +42,6 @@ describe('reportException', () => {
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
 		sendMessageMock.reset();
 		notifyBugsnagMock.reset();
-		meteorDebugMock.reset();
 		await watchChannel('#errors');
 	});
 
@@ -112,16 +105,5 @@ describe('reportException', () => {
 		reportException(t.name, err);
 
 		expect(notifyBugsnagMock.calledOnceWithExactly(t.name, err)).to.be.true;
-	});
-
-	it("should report Meteor's own errors to the channel and Bugsnag and still log them", async (t) => {
-		const err = new Error('oplog failure');
-
-		Meteor._debug(t.name, err, 'extra');
-		await flush();
-
-		expect(sendMessageMock.firstCall.args[1]).to.deep.equal({ msg: t.name + codeBlock('Error: oplog failure') });
-		expect(notifyBugsnagMock.calledOnceWithExactly(t.name, err)).to.be.true;
-		expect(meteorDebugMock.calledOnceWithExactly(t.name, err, 'extra')).to.be.true;
 	});
 });
