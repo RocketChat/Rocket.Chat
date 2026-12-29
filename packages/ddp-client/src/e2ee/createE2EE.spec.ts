@@ -1,4 +1,4 @@
-import type { IRoom } from '@rocket.chat/core-typings';
+import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
 
 import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until } from '../../__vectors__/fakeServer';
 import { createE2EE } from './createE2EE';
@@ -80,6 +80,129 @@ describe('createE2EE', () => {
 		const upload = { _id: 'f1', rid: 'room', name: 'file', content: { algorithm: 'rc.v2.aes-sha2', ciphertext: 'AAAA' } } as any;
 
 		await expect(e2ee.decryptFileContent({ ...upload })).resolves.toEqual(upload);
+	});
+
+	describe('a message to send or received', () => {
+		const pattern = '[0-9a-zA-Z-_.]+';
+
+		const startReady = async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			const device = start(server, 'alice');
+			await device.e2ee.startClient('alice');
+			await roomReady(device.e2ee);
+			return device;
+		};
+
+		it('is encrypted with its mentions readable, and decrypted back', async () => {
+			const { e2ee } = await startReady();
+
+			const sent = (await e2ee.encryptMessageToSend(messageFrom('alice', 'secret for @bob'), { mentionPattern: pattern })) as IE2EEMessage;
+
+			expect(sent).toMatchObject({ t: 'e2e', e2eMentions: { e2eUserMentions: ['@bob'], e2eChannelMentions: [] } });
+			expect(JSON.stringify(sent.content)).not.toContain('secret');
+			await expect(e2ee.decryptReceivedMessage(asReceived(sent))).resolves.toMatchObject({ msg: 'secret for @bob', e2e: 'done' });
+		});
+
+		it('keeps the mentions encrypted without a pattern', async () => {
+			const { e2ee } = await startReady();
+
+			const sent = await e2ee.encryptMessageToSend(messageFrom('alice', 'hi @bob'));
+
+			expect(sent.t).toBe('e2e');
+			expect(sent.e2eMentions).toBeUndefined();
+		});
+
+		it('is sent as it is when it is a command', async () => {
+			const { e2ee } = await startReady();
+			const command = messageFrom('alice', '/help');
+
+			expect(await e2ee.encryptMessageToSend(command)).toBe(command);
+		});
+
+		it('is left as it is once the encryption of the room is off', async () => {
+			const { e2ee, records } = await startReady();
+			records.setRooms({ ...(records.getRoom('room') as IRoom), encrypted: false });
+			const message = messageFrom('alice', 'hello');
+
+			expect(await e2ee.canDecrypt('room')).toBe(false);
+			expect(await e2ee.encryptMessageToSend(message)).toBe(message);
+			expect(await e2ee.decryptReceivedMessage(message)).toBe(message);
+		});
+
+		it('is encrypted in an encrypted room that was paused', async () => {
+			const { e2ee } = await startReady();
+			((await roomReady(e2ee)) as unknown as E2ERoom).pause();
+
+			expect((await e2ee.encryptMessageToSend(messageFrom('alice', 'hello'))).t).toBe('e2e');
+		});
+
+		it('is left as it is when the encryption is turned off while it is sent', async () => {
+			const { e2ee, records } = await startReady();
+			const room = records.getRoom('room') as IRoom;
+			jest
+				.spyOn(records, 'getRoom')
+				.mockReturnValueOnce(room)
+				.mockReturnValue({ ...room, encrypted: false });
+			const message = messageFrom('alice', 'hello');
+
+			expect(await e2ee.encryptMessageToSend(message)).toBe(message);
+		});
+
+		it('is left as it is while the key of the room is missing', async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			const alice = start(server, 'alice');
+			await alice.e2ee.startClient('alice');
+			await roomReady(alice.e2ee);
+			const received = asReceived((await alice.e2ee.encryptMessageToSend(messageFrom('alice', 'hello'))) as IE2EEMessage);
+
+			server.addMember('bob');
+			const bob = start(server, 'bob');
+			await bob.e2ee.startClient('bob');
+			expect(await bob.e2ee.getInstanceByRoomId('room')).not.toBeNull();
+
+			expect(await bob.e2ee.canDecrypt('room')).toBe(false);
+			expect(await bob.e2ee.decryptReceivedMessage(received)).toBe(received);
+		});
+
+		it('is left as it is without a session', async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			const { e2ee } = start(server, 'alice');
+			const message = messageFrom('alice', 'hello');
+
+			expect(await e2ee.canDecrypt('room')).toBe(false);
+			expect(await e2ee.encryptMessageToSend(message)).toBe(message);
+			expect(await e2ee.decryptReceivedMessage(message)).toBe(message);
+		});
+
+		it('is not sent readable when the session ends before the room is known', async () => {
+			const { e2ee, records } = await startReady();
+			records.remove('room');
+
+			const sending = e2ee.encryptMessageToSend(messageFrom('alice', 'hello'));
+			void e2ee.stopClient();
+
+			await expect(sending).rejects.toThrow('session ended');
+		});
+
+		it('is not sent readable when the room is gone meanwhile', async () => {
+			const { e2ee, records } = await startReady();
+
+			const sending = e2ee.encryptMessageToSend(messageFrom('alice', 'hello'));
+			records.remove('room');
+
+			await expect(sending).rejects.toThrow('room of the message is gone');
+		});
+
+		it('is decrypted inside the message that tells it was pinned', async () => {
+			const { e2ee } = await startReady();
+			const { content } = (await e2ee.encryptMessageToSend(messageFrom('alice', 'pinned'))) as IE2EEMessage;
+			const pinned = { ...messageFrom('alice', ''), t: 'message_pinned_e2e', attachments: [{ content }] } as unknown as IMessage;
+
+			await expect(e2ee.decryptReceivedMessage(pinned)).resolves.toMatchObject({ attachments: [{ text: 'pinned' }] });
+		});
 	});
 
 	it('describes a message that it has no key for', async () => {
@@ -253,6 +376,20 @@ describe('E2EMemoryRecords', () => {
 
 		records.setRooms({ _id: 'room', encrypted: false, lastMessage: messageFrom('alice', 'two') } as IRoom);
 		expect(records.getSubscription('room')).toMatchObject({ encrypted: false, lastMessage: { msg: 'two' } });
+	});
+
+	it('gives no last message once the room has none', () => {
+		const records = new E2EMemoryRecords();
+		records.setSubscriptions({ rid: 'room' } as E2ESubscription);
+		records.setRooms({ _id: 'room', lastMessage: messageFrom('alice', 'one') } as IRoom);
+		records.updateLastMessage('room', (current) => ({ ...current, msg: 'decrypted' }));
+
+		records.setRooms({ _id: 'room' } as IRoom);
+		const update = jest.fn();
+		records.updateLastMessage('room', update);
+
+		expect(records.getSubscription('room')?.lastMessage).toBeUndefined();
+		expect(update).not.toHaveBeenCalled();
 	});
 
 	it('forgets a room and everything', () => {

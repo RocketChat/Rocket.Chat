@@ -55,7 +55,7 @@ export class E2EMemoryRecords implements E2ERecords {
 		if (!room) {
 			return subscription;
 		}
-		return { ...subscription, encrypted: room.encrypted, lastMessage: room.lastMessage ?? subscription.lastMessage };
+		return { ...subscription, encrypted: room.encrypted, lastMessage: room.lastMessage };
 	}
 
 	getSubscription(rid: IRoom['_id']): E2ESubscription | undefined {
@@ -75,7 +75,7 @@ export class E2EMemoryRecords implements E2ERecords {
 	updateLastMessage(rid: IRoom['_id'], update: (current: IMessage) => IMessage): void {
 		const subscription = this.subscriptions.get(rid);
 		const room = this.rooms.get(rid);
-		const current = room?.lastMessage ?? subscription?.lastMessage;
+		const current = room ? room.lastMessage : subscription?.lastMessage;
 		if (!subscription || !current) {
 			return;
 		}
@@ -83,7 +83,7 @@ export class E2EMemoryRecords implements E2ERecords {
 		if (lastMessage === current) {
 			return;
 		}
-		if (room?.lastMessage) {
+		if (room) {
 			this.rooms.set(rid, { ...room, lastMessage });
 		}
 		this.setSubscriptions({ ...subscription, lastMessage });

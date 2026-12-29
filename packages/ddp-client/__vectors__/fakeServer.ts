@@ -16,9 +16,12 @@ type Session = Pick<
 	| 'getPasswordToSave'
 	| 'decryptMessage'
 	| 'decryptFileContent'
+	| 'decryptReceivedMessage'
+	| 'encryptMessageToSend'
+	| 'canDecrypt'
 	| 'privateKey'
 > & { getInstanceByRoomId(rid: string): Promise<Room | null> };
-type Records = Pick<InstanceType<Entry['E2EMemoryRecords']>, 'setRooms' | 'setSubscriptions' | 'getSubscription'>;
+type Records = Pick<InstanceType<Entry['E2EMemoryRecords']>, 'setRooms' | 'setSubscriptions' | 'getSubscription' | 'getRoom' | 'remove'>;
 
 /** The part of the E2EE entry that the scenarios run, from the source or from the build. */
 export type SessionEntry = {

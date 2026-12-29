@@ -28,6 +28,7 @@ describe('requestSubscriptionKeysMethod', () => {
 		notifyOnRoomChangedById.resetHistory();
 		models.Rooms.addUserIdToE2EEQueueByRoomIds.reset();
 		models.Rooms.removeUsersFromE2EEQueueByRoomId.reset();
+		models.Rooms.removeUsersFromE2EEQueueByRoomId.resolves({ modifiedCount: 1 });
 		models.Subscriptions.findByUserIdWithoutE2E.reset();
 		models.Subscriptions.findByUserIdWithoutE2E.returns({ toArray: async () => [{ rid: 'encrypted' }, { rid: 'plain' }] });
 		models.Rooms.find.returns({ toArray: async () => [{ _id: 'encrypted', e2eKeyId: 'kid' }] });
@@ -49,7 +50,38 @@ describe('requestSubscriptionKeysMethod', () => {
 
 		await requestSubscriptionKeysMethod('user');
 
-		sinon.assert.calledOnceWithExactly(models.Rooms.removeUsersFromE2EEQueueByRoomId, 'encrypted', ['user']);
+		sinon.assert.calledOnceWithExactly(models.Rooms.removeUsersFromE2EEQueueByRoomId, 'encrypted', ['user'], 'kid');
+	});
+
+	it('takes the user out of the queue on a retry too, and tells the members', async () => {
+		models.Rooms.addUserIdToE2EEQueueByRoomIds.resolves({ modifiedCount: 0 });
+		models.Subscriptions.findByUserIdWithoutE2E.onSecondCall().returns({ toArray: async () => [] });
+
+		await requestSubscriptionKeysMethod('user');
+
+		sinon.assert.calledOnceWithExactly(models.Rooms.removeUsersFromE2EEQueueByRoomId, 'encrypted', ['user'], 'kid');
+		sinon.assert.calledOnceWithExactly(notifyOnRoomChangedById, ['encrypted']);
+	});
+
+	it('tells the members about the rooms already updated when another one fails', async () => {
+		models.Rooms.addUserIdToE2EEQueueByRoomIds.resolves({ modifiedCount: 0 });
+		models.Subscriptions.findByUserIdWithoutE2E.onSecondCall().returns({ toArray: async () => [] });
+		models.Rooms.removeUsersFromE2EEQueueByRoomId.rejects(new Error('database'));
+
+		const error = await requestSubscriptionKeysMethod('user').catch((error) => error);
+
+		expect(error.message).to.equal('database');
+		sinon.assert.calledOnceWithExactly(notifyOnRoomChangedById, ['encrypted']);
+	});
+
+	it('tells the members about the new request even when the check that follows fails', async () => {
+		models.Rooms.addUserIdToE2EEQueueByRoomIds.resolves({ modifiedCount: 1 });
+		models.Subscriptions.findByUserIdWithoutE2E.onSecondCall().returns({ toArray: async () => Promise.reject(new Error('database')) });
+
+		const error = await requestSubscriptionKeysMethod('user').catch((error) => error);
+
+		expect(error.message).to.equal('database');
+		sinon.assert.calledOnceWithExactly(notifyOnRoomChangedById, ['encrypted']);
 	});
 
 	it('does not notify the members again when the user was already in the queue', async () => {

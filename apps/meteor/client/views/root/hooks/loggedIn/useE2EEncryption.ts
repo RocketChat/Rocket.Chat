@@ -1,12 +1,10 @@
-import { isE2EEPinnedMessage, type IRoom } from '@rocket.chat/core-typings';
-import { getE2EMentions } from '@rocket.chat/ddp-client/e2ee';
+import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useUserId, useSetting, useRouter, useLayout } from '@rocket.chat/ui-contexts';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { e2e } from '../../../../lib/e2ee';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
-import { Rooms } from '../../../../stores';
 import { useE2EEState } from '../../../room/hooks/useE2EEState';
 
 export const useE2EEncryption = () => {
@@ -28,84 +26,23 @@ export const useE2EEncryption = () => {
 		}
 	}, [adminEmbedded, enabled, userId]);
 
-	const state = useE2EEState();
-	const ready = state === 'READY' || state === 'SAVE_PASSWORD';
-	const listenersAttachedRef = useRef(false);
+	const ready = isE2EEReady(useE2EEState());
 
 	const mentionsEnabled = useSetting('E2E_Enabled_Mentions', true);
-	const pattern = useSetting('UTF8_User_Names_Validation', '[0-9a-zA-Z-_.]+');
+	const usernamePattern = useSetting('UTF8_User_Names_Validation', '[0-9a-zA-Z-_.]+');
+	const mentionPattern = mentionsEnabled ? usernamePattern : undefined;
 
 	useEffect(() => {
 		if (!ready) {
 			return;
 		}
 
-		if (listenersAttachedRef.current) {
-			return;
-		}
-
-		const offClientMessageReceived = onClientMessageReceived.use(async (msg) => {
-			const e2eRoom = await e2e.getInstanceByRoomId(msg.rid);
-			if (!e2eRoom?.shouldConvertReceivedMessages()) {
-				return msg;
-			}
-
-			if (isE2EEPinnedMessage(msg)) {
-				return e2e.decryptPinnedMessage(msg);
-			}
-
-			return e2e.decryptMessage(msg);
-		});
-
-		// Encrypt messages before sending
-		const offClientBeforeSendMessage = onClientBeforeSendMessage.use(async (message) => {
-			const e2eRoom = await e2e.getInstanceToSend(message.rid);
-
-			if (!e2eRoom) {
-				return message;
-			}
-
-			// e2e.getInstanceByRoomId already waits for the room to be available which means this logic needs to be
-			// refactored to avoid waiting for the room again
-			const subscription = await new Promise<IRoom>((resolve) => {
-				const room = Rooms.state.get(message.rid);
-
-				if (room) resolve(room);
-
-				const unsubscribe = Rooms.useStore.subscribe((state) => {
-					const room = state.get(message.rid);
-					if (room) {
-						unsubscribe();
-						resolve(room);
-					}
-				});
-			});
-
-			if (subscription.encrypted) {
-				e2eRoom.resume();
-			} else {
-				e2eRoom.pause();
-			}
-
-			const shouldConvertSentMessages = await e2eRoom.shouldConvertSentMessages(message);
-
-			if (!shouldConvertSentMessages) return message;
-
-			if (mentionsEnabled) {
-				message.e2eMentions = getE2EMentions(message.msg, pattern);
-			}
-
-			// Should encrypt this message.
-			const encryptedMessage = await e2eRoom.encryptMessage(message);
-			return encryptedMessage;
-		});
-
-		listenersAttachedRef.current = true;
+		const offClientMessageReceived = onClientMessageReceived.use((message) => e2e.decryptReceivedMessage(message));
+		const offClientBeforeSendMessage = onClientBeforeSendMessage.use((message) => e2e.encryptMessageToSend(message, { mentionPattern }));
 
 		return () => {
 			offClientMessageReceived();
 			offClientBeforeSendMessage();
-			listenersAttachedRef.current = false;
 		};
-	}, [mentionsEnabled, pattern, ready]);
+	}, [mentionPattern, ready]);
 };

@@ -3,11 +3,11 @@ import { isE2EEMessage, isEditedMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ConferenceNewMessage, ConferenceRoom } from '@rocket.chat/ui-conference/window';
-import { useStream, useUserId } from '@rocket.chat/ui-contexts';
+import type { E2EEContextValue } from '@rocket.chat/ui-contexts';
+import { useE2EE, useStream, useUserId } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 import { normalizeMessagePreview } from '../../../lib/utils/normalizeMessagePreview/normalizeMessagePreview';
 
 type NewCallMessageScope = {
@@ -34,7 +34,7 @@ export const isIncomingCallMessage = (message: IMessage, { uid, tmid, since, ign
 export const DECRYPT_TIMEOUT_MS = 5_000;
 
 /** The message as it reads once decrypted, or as it arrived when this session cannot decrypt it in time. */
-const readable = async (message: IMessage): Promise<IMessage> => {
+const readable = async (message: IMessage, decryptMessage: E2EEContextValue['decryptMessage']): Promise<IMessage> => {
 	if (!isE2EEMessage(message)) {
 		return message;
 	}
@@ -45,7 +45,7 @@ const readable = async (message: IMessage): Promise<IMessage> => {
 	});
 
 	try {
-		return await Promise.race([e2e.decryptMessage(message), timedOut]);
+		return await Promise.race([decryptMessage(message), timedOut]);
 	} catch {
 		return message;
 	} finally {
@@ -75,6 +75,7 @@ export const useNewCallMessages = ({
 	ignored?: ISubscription['ignored'];
 }): ConferenceRoom['onNewMessage'] => {
 	const uid = useUserId();
+	const { decryptMessage } = useE2EE();
 	const subscribeToRoomMessages = useStream('room-messages');
 	const { t } = useTranslation();
 	const [emitter] = useState(() => new Emitter<NewCallMessageEvents>());
@@ -87,7 +88,7 @@ export const useNewCallMessages = ({
 	);
 
 	const toNewMessage = useStableCallback(async (message: IMessage): Promise<ConferenceNewMessage | undefined> => {
-		const read = await readable(message);
+		const read = await readable(message, decryptMessage);
 		const text = isUnreadable(read) ? undefined : normalizeMessagePreview(read, t);
 
 		if (!text && !isUnreadable(read)) {
