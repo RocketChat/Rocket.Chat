@@ -2,7 +2,7 @@ import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter, FindOptions } from 'mongodb';
 
-const messageRegexLiteral = /^\/.+\/[imxs]*$/;
+import { consumeMessageSearchOrder, messageRegexLiteral } from '../../lib/consumeMessageSearchOrder';
 
 class MessageSearchQueryParser {
 	private query: Exclude<Filter<IMessage>, Partial<IMessage>> = {};
@@ -224,44 +224,12 @@ class MessageSearchQueryParser {
 	 * Sort by timestamp.
 	 */
 	consumeOrder(text: string) {
-		if (messageRegexLiteral.test(text.trim())) {
-			return text;
-		}
-
-		let insideQuotes = false;
-		let escaped = false;
-		let scanned = 0;
-		return text.replace(
-			/(?<!\S)(?:order|sort):(ascending|ascend|asc|descending|descend|desc)(?!\S)/gi,
-			(match: string, direction: string, offset: number) => {
-				for (; scanned < offset; scanned++) {
-					if (escaped) {
-						escaped = false;
-					} else if (text[scanned] === '\\') {
-						escaped = true;
-					} else if (text[scanned] === '"') {
-						insideQuotes = !insideQuotes;
-					}
-				}
-				if (insideQuotes) {
-					return match;
-				}
-
-				const normalizedDirection = direction.toLowerCase();
-				if (normalizedDirection.startsWith('asc')) {
-					this.options.sort = {
-						...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
-						ts: 1,
-					};
-				} else if (normalizedDirection.startsWith('desc')) {
-					this.options.sort = {
-						...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
-						ts: -1,
-					};
-				}
-				return '';
-			},
-		);
+		return consumeMessageSearchOrder(text, (direction) => {
+			this.options.sort = {
+				...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
+				ts: direction,
+			};
+		});
 	}
 
 	/**

@@ -61,6 +61,28 @@ describe('parseMessageSearchQuery', () => {
 		expect(options.sort).to.deep.equal({ ts: -1 });
 	});
 
+	for (const text of ['sort:asc /foo order:desc bar/i', '/foo order:desc bar/i sort:asc']) {
+		it(`should preserve a regex literal alongside a sort filter in ${text}`, () => {
+			const { query, options } = parseMessageSearchQuery(text, params);
+			expect(query).to.deep.equal({ msg: { $regex: 'foo order:desc bar', $options: 'i' } });
+			expect(options.sort).to.deep.equal({ ts: 1 });
+		});
+	}
+
+	it('should apply a sort filter after a regex literal containing a quote', () => {
+		const { query, options } = parseMessageSearchQuery('/"foo/ order:asc', params);
+		expect(query).to.deep.equal({ msg: { $regex: '"foo', $options: '' } });
+		expect(options.sort).to.deep.equal({ ts: 1 });
+	});
+
+	for (const text of ['foo" order:asc', '5" pipe order:asc', 'foo\\" order:asc']) {
+		it(`should apply a sort filter after an unmatched quote in ${text}`, () => {
+			const { query, options } = parseMessageSearchQuery(text, params);
+			expect(query).to.deep.equal({ $text: { $search: text.replace(' order:asc', '') } });
+			expect(options.sort).to.deep.equal({ ts: 1 });
+		});
+	}
+
 	for (const filter of ['order:ascendingfoo', 'sort:descendingfoo', 'disorder:asc', 'resort:desc']) {
 		it(`should leave ${filter} as search text`, () => {
 			const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);
