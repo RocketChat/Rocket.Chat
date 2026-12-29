@@ -64,7 +64,7 @@ const filterMutation = (currentState: E2ERoomState | undefined, nextState: E2ERo
 
 type RoomSession = Pick<
 	E2ESession,
-	'dependencies' | 'isReady' | 'privateKey' | 'publicKey' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
+	'dependencies' | 'getOwnKey' | 'isReady' | 'privateKeys' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
 >;
 
 export class E2ERoom extends Emitter {
@@ -81,7 +81,7 @@ export class E2ERoom extends Emitter {
 	roomKeyId: string | undefined;
 
 	private readonly cipher = new RoomCipher({
-		getPrivateKeys: () => ({ rsa: this.session.privateKey }),
+		getPrivateKeys: () => this.session.privateKeys,
 		onError: (message, error) => this.session.roomLog.span('cipher').set('rid', this.roomId).set('error', error).error(message),
 	});
 
@@ -358,7 +358,7 @@ export class E2ERoom extends Emitter {
 
 	async createGroupKey(): Promise<boolean> {
 		const span = this.session.roomLog.span('createGroupKey');
-		const keyID = await this.cipher.createKey();
+		const keyID = await this.cipher.createKey(this.session.getOwnKey().type);
 
 		try {
 			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
@@ -370,11 +370,12 @@ export class E2ERoom extends Emitter {
 			}
 			throw error;
 		}
-		if (!this.session.publicKey) {
+		const { publicKey } = this.session.getOwnKey();
+		if (!publicKey) {
 			span.error('No public key found');
 			return true;
 		}
-		const myKey = await this.encryptGroupKeyForParticipant(this.session.publicKey);
+		const myKey = await this.encryptGroupKeyForParticipant(publicKey);
 		if (myKey) {
 			await this.session.dependencies.rest.post('/v1/e2e.updateGroupKey', {
 				rid: this.roomId,
@@ -389,16 +390,17 @@ export class E2ERoom extends Emitter {
 	async resetRoomKey() {
 		const span = this.session.roomLog.span('resetRoomKey');
 
-		if (!this.session.publicKey) {
+		const { type, publicKey } = this.session.getOwnKey();
+		if (!publicKey) {
 			span.error('No public key found');
 			return;
 		}
 
 		this.setState('CREATING_KEYS');
 		try {
-			const e2eKeyId = await this.cipher.createKey();
+			const e2eKeyId = await this.cipher.createKey(type);
 
-			const e2eNewKeys = { e2eKeyId, e2eKey: await this.encryptGroupKeyForParticipant(this.session.publicKey) };
+			const e2eNewKeys = { e2eKeyId, e2eKey: await this.encryptGroupKeyForParticipant(publicKey) };
 
 			this.setState('READY');
 			span.set('kid', this.keyID).info('Room key reset successfully');

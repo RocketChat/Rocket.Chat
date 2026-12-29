@@ -114,14 +114,14 @@ export class RoomCipher {
 	}
 
 	/** Replaces the current key with a new one, which the other members don't have yet, and returns its ID. */
-	async createKey(): Promise<string> {
+	async createKey(wrappingKeyType: string = Rsa.KEY_TYPE): Promise<string> {
 		const key = await Aes.generate();
 		const exportedKey = JSON.stringify(await Aes.exportJwk(key));
 		const keyID = getCrypto().randomUUID();
 		this.keyID = keyID;
 		this.exportedKey = exportedKey;
 		this.key = key;
-		this.wrappingKeyType = Rsa.KEY_TYPE;
+		this.wrappingKeyType = wrappingKeyType;
 		return keyID;
 	}
 

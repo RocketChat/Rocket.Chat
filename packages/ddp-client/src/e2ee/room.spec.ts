@@ -43,8 +43,8 @@ const setup = async () => {
 	const room = new E2ERoom('user-1', { _id: 'room-1', t: 'p', encrypted: true } as IRoom, {
 		dependencies: { rest: rest as any, records, supportsRoomType: () => true, describeFailure: (failure: string) => failure } as any,
 		isReady,
-		privateKey,
-		publicKey,
+		privateKeys: { rsa: privateKey },
+		getOwnKey: () => ({ type: Rsa.KEY_TYPE, publicKey }),
 		requestSubscriptionKeys: async () => undefined,
 		roomLog: createSilentLogger(),
 		startDecrypt: () => () => undefined,
