@@ -1,4 +1,8 @@
-// The zero-runtime build takes `View`, `Text`, `Image` and `styled` from `@tamagui/core` instead, and each other primitive from the module of its name
+// A primitive hides how something is drawn or handled, so nothing above it has to know. That can be Tamagui, a platform
+// API, or whether an icon is a font character or an SVG. Frames are declared from the frameable ones, `View`, `Text`,
+// `Icon`, `Image` and `TextField`, or from other frames.
+//
+// The zero-runtime build takes `View`, `Text` and `styled` from `@tamagui/core` instead, and each other primitive from the module of its name
 export type { Frame, FrameablePrimitive } from './Frame';
 export { Icon } from './Icon';
 export { Image } from './Image';
