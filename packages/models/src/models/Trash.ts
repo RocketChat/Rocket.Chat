@@ -6,6 +6,7 @@ import { BaseRaw } from './BaseRaw';
 export class TrashRaw extends BaseRaw<RocketChatRecordDeleted<any>> {
 	constructor(db: Db) {
 		super(db, 'rocketchat__trash', undefined, {
+			preventSetUpdatedAt: true,
 			collectionNameResolver(name) {
 				return name;
 			},

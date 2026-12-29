@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useCustomEmoji } from './useCustomEmoji';
 import { emoji } from '../../../../lib/emoji';
+import { useCustomEmoji } from './useCustomEmoji';
 
 jest.mock('../../../../lib/customEmoji', () => ({ customRender: jest.fn((html: string) => html) }));
 

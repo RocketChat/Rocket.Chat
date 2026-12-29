@@ -3,10 +3,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { WizardContext, StepsLinkedList } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
+import { userEvent } from 'storybook/test';
 
-import RecipientStep from './RecipientStep';
 import { createFakeContact, createFakeContactChannel, createFakeContactWithManagerData } from '../../../../../../../../tests/mocks/data';
 import { createFakeOutboundTemplate, createFakeProviderMetadata } from '../../../../../../../../tests/mocks/data/outbound-message';
+import RecipientStep from './RecipientStep';
 
 const steps = new StepsLinkedList([
 	{ id: 'test-step-1', title: 'Test Step 1' },
@@ -93,5 +94,12 @@ export const WithDefaultValues: Story = {
 			recipient: recipientPhone.raw,
 			sender: senderPhone.raw,
 		},
+	},
+};
+
+export const WithFocusedField: Story = {
+	...WithDefaultValues,
+	play: async () => {
+		await userEvent.tab();
 	},
 };

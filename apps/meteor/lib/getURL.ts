@@ -4,7 +4,6 @@ import { ltrim, rtrim, trim } from './utils/stringUtils';
 
 function getCloudUrl(
 	path: string,
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	_site_url: string,
 	cloudRoute: string,
 	cloudParams: Record<string, string> = {},
@@ -15,7 +14,7 @@ function getCloudUrl(
 	const siteUrl = rtrim(_site_url, '/');
 
 	// Remove the protocol
-	const host = siteUrl.replace(/https?\:\/\//i, '');
+	const host = siteUrl.replace(/https?:\/\//i, '');
 	path = ltrim(path, '/');
 
 	Object.assign(cloudParams, {

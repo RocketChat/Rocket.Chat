@@ -1,0 +1,13 @@
+@use '../../styles/primitives/rich-text.scss';
+
+// Web only. The bullets of the suggestion list, which the app's reset clears and React Native has no marker for, and the
+// look of the markup a consumer puts inside a link, which a frame cannot reach.
+.rcx-states {
+	&__list {
+		list-style: initial;
+	}
+
+	&__link {
+		@extend %with-inline-elements;
+	}
+}

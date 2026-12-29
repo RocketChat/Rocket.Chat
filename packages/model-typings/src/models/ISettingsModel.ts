@@ -1,8 +1,8 @@
 import type { ISetting, ISettingColor, ISettingSelectOption, SettingValue } from '@rocket.chat/core-typings';
 import type { FindCursor, UpdateFilter, UpdateResult, Document, FindOneAndUpdateOptions, WithId, UpdateOptions } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export interface ISettingsModel extends IBaseModel<ISetting> {
 	getValueById<T extends SettingValue = SettingValue>(_id: string): Promise<T | undefined>;
@@ -60,4 +60,6 @@ export interface ISettingsModel extends IBaseModel<ISetting> {
 	addOptionValueById(_id: ISetting['_id'], option: ISettingSelectOption): Promise<Document | UpdateResult>;
 
 	findNotHiddenPublicUpdatedAfter(updatedAt: Date): FindCursor<ISetting>;
+
+	insertIfNotExists(setting: ISetting): Promise<WithId<ISetting> | null>;
 }

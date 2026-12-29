@@ -5,7 +5,6 @@ import type { SignedSupportedVersions, SupportedVersions } from '@rocket.chat/se
 import type { Response } from '@rocket.chat/server-fetch';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { supportedVersionsChooseLatest } from './supportedVersionsChooseLatest';
 import { supportedVersions as supportedVersionsFromBuild } from '../../../../rocketchat-supported-versions.info';
 import { settings } from '../../../settings';
 import { updateAuditedBySystem } from '../../../settings/lib/auditedSettingUpdates';
@@ -13,6 +12,7 @@ import { SystemLogger } from '../../logger/system';
 import { notifyOnSettingChangedById } from '../../notifyListener';
 import { generateWorkspaceBearerHttpHeader } from '../getWorkspaceAccessToken';
 import { buildVersionUpdateMessage } from '../version-check/functions/buildVersionUpdateMessage';
+import { supportedVersionsChooseLatest } from './supportedVersionsChooseLatest';
 
 declare module '@rocket.chat/core-typings' {
 	interface ILicenseV3 {
@@ -52,7 +52,7 @@ export const handleResponse = async <T>(promise: Promise<Response>) => {
 				throw new Error(request.statusText);
 			}
 
-			return request.json();
+			return request.json() as Promise<T>;
 		})(),
 	);
 };
@@ -107,7 +107,7 @@ const getSupportedVersionsFromCloud = async () => {
 	if (process.env.CLOUD_SUPPORTED_VERSIONS_TOKEN) {
 		return {
 			success: true,
-			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
 			result: JSON.parse(process.env.CLOUD_SUPPORTED_VERSIONS!),
 		};
 	}
@@ -147,10 +147,10 @@ const getSupportedVersionsToken = async (retry = 0) => {
 	 * Gets the latest version
 	 * return the token
 	 */
-	const [versionsFromLicense, cloudResponse] = await Promise.all([
-		License.getLicense(),
-		License.hasOfflineLicense() ? ({ success: true, result: undefined } as const) : getSupportedVersionsFromCloud(),
-	]);
+	const versionsFromLicense = License.getLicense();
+	const cloudResponse = await (License.hasOfflineLicense()
+		? ({ success: true, result: undefined } as const)
+		: getSupportedVersionsFromCloud());
 
 	const supportedVersions = await supportedVersionsChooseLatest(
 		supportedVersionsFromBuild,

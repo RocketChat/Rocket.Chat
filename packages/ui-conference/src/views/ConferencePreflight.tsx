@@ -8,14 +8,14 @@ import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallParticipants from '../components/CallParticipants';
-import PreflightCameraPlaceholder from '../components/PreflightCameraPlaceholder';
-import type { PreflightMedia } from '../context/definitions';
-import type { CallPreferences } from '../hooks/useCallDevicesInitialState';
-import { useCallDevicesInitialState } from '../hooks/useCallDevicesInitialState';
-import PreflightDevices from '../preflight/PreflightDevices';
-import PreflightPreview from '../preflight/PreflightPreview';
-import PreviewMediaProvider from '../preflight/PreviewMediaProvider';
+import CallParticipants from '../components/CallParticipants.js';
+import PreflightCameraPlaceholder from '../components/PreflightCameraPlaceholder.js';
+import type { PreflightMedia } from '../context/definitions.js';
+import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
+import { useCallDevicesInitialState } from '../hooks/useCallDevicesInitialState.js';
+import PreflightDevices from '../preflight/PreflightDevices.js';
+import PreflightPreview from '../preflight/PreflightPreview.js';
+import PreviewMediaProvider from '../preflight/PreviewMediaProvider.js';
 
 /**
  * The camera tile: 16:9, and black, because that is what a camera with nothing to show looks like. Width leads
@@ -122,7 +122,7 @@ const ConferencePreflight = ({
 								// Pressed while the device is on, whichever way it is drawn: a screen reader must not hear a live mic as idle.
 								aria-pressed={preferences.mic}
 								dangerWhenPressed
-								large
+								size='large'
 								onToggle={() => toggle('mic')}
 							/>
 						)}
@@ -134,7 +134,7 @@ const ConferencePreflight = ({
 								pressed={!preferences.cam}
 								aria-pressed={preferences.cam}
 								dangerWhenPressed
-								large
+								size='large'
 								onToggle={() => toggle('cam')}
 							/>
 						)}
@@ -230,10 +230,12 @@ const ConferencePreflight = ({
 					{action === 'start' && canChooseRinging && (
 						<Box marginBlockStart={16} width='100%'>
 							<Field>
-								<FieldRow justifyContent='center'>
-									<CheckBox id='conference-preflight-ring' checked={ring} onChange={toggleRing} />
-									<Box is='label' htmlFor='conference-preflight-ring' fontScale='p2' color='default' marginInlineStart={8}>
-										{t('Ring_people')}
+								<FieldRow>
+									<Box display='flex' alignItems='center' justifyContent='center' flexGrow={1}>
+										<CheckBox id='conference-preflight-ring' checked={ring} onChange={toggleRing} />
+										<Box is='label' htmlFor='conference-preflight-ring' fontScale='p2' color='default' marginInlineStart={8}>
+											{t('Ring_people')}
+										</Box>
 									</Box>
 								</FieldRow>
 							</Field>

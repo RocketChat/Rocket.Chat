@@ -4,7 +4,7 @@ import type { SubmitHandler } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { TotpActionsWrapper } from './TotpForm.styles';
+import { TotpActionsWrapper } from './TotpForm.styles.js';
 
 export type TotpFormPayload = {
 	totpCode: string;
@@ -66,7 +66,7 @@ const TotpForm = ({ onSubmit, initialValues, isBackupCode = false, onChangeTotpF
 			</FormContainer>
 			<FormFooter>
 				<TotpActionsWrapper>
-					<Button type='submit' loading={isValidating || isSubmitting} primary>
+					<Button type='submit' loading={isValidating || isSubmitting} variant='primary'>
 						{t('form.totpForm.button.text')}
 					</Button>
 					<ActionLink fontScale='p2' onClick={onChangeTotpForm}>

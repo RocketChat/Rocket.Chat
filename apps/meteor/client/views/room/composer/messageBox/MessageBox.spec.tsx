@@ -2,13 +2,13 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import MessageBox from './MessageBox';
-import type { createComposerAPI } from './createComposerAPI';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import type { createComposerAPI } from './createComposerAPI';
+import MessageBox from './MessageBox';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { getRoomDirectives: () => ({ canSendMessage: () => true }) },
@@ -27,7 +27,7 @@ const createChatStub = () => {
 			chat.composer?.release();
 			chat.composer = composer;
 		},
-		currentEditingMessage: { getMID: () => undefined },
+		currentEditingMessage: { getMID: jest.fn(() => undefined) },
 		action: { start: jest.fn(), stop: jest.fn(), performContinuously: jest.fn() },
 		emojiPicker: { open: jest.fn(), close: jest.fn() },
 		flows: {},
@@ -87,7 +87,7 @@ describe('MessageBox drafts', () => {
 		// Send a message and keep its response pending.
 		await user.type(composer, 'message A');
 		// The composer listens for `which`, which userEvent does not set.
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
 
@@ -128,7 +128,7 @@ describe('MessageBox drafts', () => {
 		const composer = screen.getByRole('textbox', { name: 'Message #general' });
 
 		// Send the stored draft and keep its response pending.
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'message A' })));
 
@@ -161,7 +161,7 @@ describe('MessageBox drafts', () => {
 		await user.type(composer, 'a message over the limit');
 		await waitFor(() => expect(localStorage.getItem('messagebox_rid')).toBe('a message over the limit'));
 
-		// eslint-disable-next-line testing-library/prefer-user-event
+		// oxlint-disable-next-line testing-library/prefer-user-event
 		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
 		await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ value: 'a message over the limit' })));
 
@@ -171,5 +171,109 @@ describe('MessageBox drafts', () => {
 		// …and leaving the room.
 		unmount();
 		await waitFor(() => expect(endpointHandler).toHaveBeenCalledWith({ rid: 'rid', draft: 'a message over the limit' }));
+	});
+});
+
+describe('MessageBox paste', () => {
+	it('should not queue a pasted image while editing a message', async () => {
+		const user = userEvent.setup();
+		const { chat } = renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+		const { handleUploadFiles } = (useFileUpload as jest.Mock).mock.results[0].value;
+
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.click(screen.getByRole('textbox', { name: 'Message #general' }));
+		const image = new File(['image'], 'image.png', { type: 'image/png' });
+		const clipboardData = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }], getData: () => '' };
+		await user.paste(clipboardData as unknown as DataTransfer);
+
+		expect(handleUploadFiles).not.toHaveBeenCalled();
+	});
+});
+
+describe('MessageBox draft that arrives after it mounted', () => {
+	const arrive = (view: ReturnType<typeof renderMessageBox>) => {
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', draft: 'late draft' });
+		view.rerender(<MessageBox showFormattingTips={false} onSend={jest.fn()} />);
+	};
+
+	const renderPending = () => {
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'rid', hadDraft: true });
+		return renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+	};
+
+	it('should show it when the user changed nothing', () => {
+		const view = renderPending();
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('late draft');
+	});
+
+	it('should not replace what the user typed', async () => {
+		const user = userEvent.setup();
+		const view = renderPending();
+		await user.type(screen.getByRole('textbox', { name: 'Message #general' }), 'typed');
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('typed');
+	});
+
+	it('should not replace the text of a message that is being edited', () => {
+		const view = renderPending();
+		view.chat.composer?.setEditingMode(true);
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should not replace the composer while an edit of a message is current', () => {
+		const view = renderPending();
+		(view.chat.currentEditingMessage.getMID as jest.Mock).mockReturnValue('edited-message');
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should not replace the composer while a message is quoted', async () => {
+		const view = renderPending();
+		await act(async () => {
+			await view.chat.composer?.quoteMessage({
+				_id: 'quoted',
+				rid: 'rid',
+				msg: 'quoted',
+				ts: new Date(),
+				u: { _id: 'u', username: 'u' },
+			} as never);
+		});
+
+		arrive(view);
+
+		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('');
+	});
+
+	it('should keep the composer mounted and not move the focus', () => {
+		const view = renderPending();
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		const outside = document.createElement('input');
+		document.body.appendChild(outside);
+		outside.focus();
+		const api = view.chat.composer;
+
+		arrive(view);
+
+		expect(composer).toHaveValue('late draft');
+		expect(view.chat.composer).toBe(api);
+		expect(outside).toHaveFocus();
+		outside.remove();
 	});
 });

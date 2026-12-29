@@ -11,11 +11,13 @@ type CustomFieldFormProps<T extends FieldValues> = {
 	metadata: CustomFieldMetadata[];
 	formControl: Control<T>;
 	formName: string;
+	disabled?: boolean;
 };
 
 type CustomFieldProps<T extends FieldValues> = Omit<CustomFieldMetadata, 'name'> & {
 	control: Control<T>;
 	name: string;
+	disabled?: boolean;
 };
 
 const FIELD_TYPES = {
@@ -31,6 +33,7 @@ const CustomField = <T extends FieldValues>({
 	required,
 	defaultValue,
 	options = [],
+	disabled,
 	...props
 }: CustomFieldProps<T>) => {
 	const { t } = useTranslation();
@@ -75,10 +78,11 @@ const CustomField = <T extends FieldValues>({
 			name={name}
 			control={control}
 			defaultValue={defaultValue ?? ''}
+			disabled={disabled}
 			rules={{ minLength: props.minLength, maxLength: props.maxLength, validate: { required: validateRequired } }}
 			render={({ field }) => (
-				<Field rcx-field-group__item>
-					<FieldLabel is='span' id={fieldId} required={required}>
+				<Field className='rcx-field-group__item'>
+					<FieldLabel id={fieldId} required={required}>
 						{label || t(name as TranslationKey)}
 					</FieldLabel>
 					<FieldRow>
@@ -89,7 +93,6 @@ const CustomField = <T extends FieldValues>({
 							aria-describedby={errorMessage && `${fieldId}-error`}
 							error={errorMessage}
 							options={selectOptions as SelectOption[]}
-							flexGrow={1}
 						/>
 					</FieldRow>
 					{errorMessage ? (
@@ -103,14 +106,21 @@ const CustomField = <T extends FieldValues>({
 	);
 };
 
-// eslint-disable-next-line react/no-multi-comp
-export const CustomFieldsForm = <T extends FieldValues>({ formName, formControl, metadata }: CustomFieldFormProps<T>) => {
+// oxlint-disable-next-line react/no-multi-comp
+export const CustomFieldsForm = <T extends FieldValues>({ formName, formControl, metadata, disabled }: CustomFieldFormProps<T>) => {
 	const { t } = useTranslation();
 
 	return (
 		<FieldGroup aria-label={t('Custom_Fields')}>
 			{metadata.map(({ name: fieldName, label, ...props }) => (
-				<CustomField key={fieldName} name={`${formName}.${fieldName}`} control={formControl} label={label ?? fieldName} {...props} />
+				<CustomField
+					key={fieldName}
+					name={`${formName}.${fieldName}`}
+					control={formControl}
+					label={label ?? fieldName}
+					disabled={disabled}
+					{...props}
+				/>
 			))}
 		</FieldGroup>
 	);

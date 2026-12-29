@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import type { HTMLAttributes } from 'preact/compat';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type PopoverOverlayProps = {
 	children?: ComponentChildren;

@@ -1,18 +1,18 @@
 import { Box, Label } from '@rocket.chat/fuselage';
 
-import Payload from './Payload';
 import type { templateType } from '../../../utils/templates';
+import Payload from './Payload';
 
 export type SectionProps = { template: templateType; index: number };
 
 const Section = ({ template, index }: SectionProps) => (
-	<Box marginBlockStart='25px' width='100%' key={index}>
-		<Box marginBlockEnd='5px'>
-			<Label fontSize={24} fontWeight={800}>
+	<Box marginBlockStart='x24' width='100%' key={index}>
+		<Box marginBlockEnd='x4'>
+			<Box fontSize={24} fontWeight={800}>
 				{template.heading}
-			</Label>
+			</Box>
 		</Box>
-		<Box marginBlockEnd='15px'>
+		<Box marginBlockEnd='x16'>
 			<Label>{template.description}</Label>
 		</Box>
 		{template.payloads.map((payload, i) => (

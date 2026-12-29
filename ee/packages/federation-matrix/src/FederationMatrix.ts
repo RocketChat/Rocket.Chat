@@ -15,7 +15,17 @@ import {
 	isUserNativeFederated,
 	UserStatus,
 } from '@rocket.chat/core-typings';
-import type { MessageQuoteAttachment, IMessage, IRoom, IUser, IRoomNativeFederated, ISubscription } from '@rocket.chat/core-typings';
+import type {
+	MessageQuoteAttachment,
+	IMatrixRTCMembership,
+	IMessage,
+	IRoom,
+	IUser,
+	IRoomNativeFederated,
+	ISubscription,
+	IVideoConference,
+	VideoConferenceFederation,
+} from '@rocket.chat/core-typings';
 import { eventIdSchema, roomIdSchema, userIdSchema, federationSDK, FederationRequestError } from '@rocket.chat/federation-sdk';
 import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
@@ -32,6 +42,16 @@ import {
 	toInternalQuoteMessageFormat,
 } from './helpers/message.parsers';
 import { validateFederatedUsername } from './helpers/validateFederatedUsername';
+import {
+	declineRTCSession,
+	getRemoteLiveKitToken,
+	joinRTCSession,
+	leaveRTCSession,
+	closeRTCMediaRoom,
+	notifyRTCSession,
+	sendRTCHand,
+	sendRTCReaction,
+} from './matrixrtc';
 import { MatrixMediaService } from './services/MatrixMediaService';
 import { shortnameToUnicode } from './utils/emojiConverter';
 
@@ -175,7 +195,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			// if no avatarETag is provided, it means the user removed his avatar, so we need to send an empty string to Matrix to remove the avatar from their side as well
 			const avatarUrl = avatarETag ? `mxc://${this.serverName}/${avatarETag}` : null;
 
-			const roomsUserIsMemberOf = await Subscriptions.findUserFederatedRoomIds(localUser._id);
+			const roomsUserIsMemberOf = Subscriptions.findUserFederatedRoomIds(localUser._id);
 
 			// TODO add user avatar update events to a fanout queue
 			for await (const { externalRoomId } of roomsUserIsMemberOf) {
@@ -890,7 +910,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 	async verifyMatrixIds(matrixIds: string[]): Promise<{ [key: string]: string }> {
 		const results = Object.fromEntries(
 			await Promise.all(
-				matrixIds.map(async (matrixId) => {
+				matrixIds.map(async (matrixId): Promise<[string, string]> => {
 					// Split only on the first ':' (after the leading '@') so we keep any port in the homeserver
 					const separatorIndex = matrixId.indexOf(':', 1);
 					if (separatorIndex === -1) {
@@ -1135,7 +1155,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			}
 
 			if (quoteMessageEventId) {
-				const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t as string, room._id, originalMessage._id);
+				const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t, room._id, originalMessage._id);
 				const formatted = await toInternalQuoteMessageFormat({
 					messageToReplyToUrl,
 					formattedMessage: event.content.formatted_body || '',
@@ -1197,7 +1217,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 				this.logger.error({ quoteMessageEventId, msg: 'Original message not found for quote' });
 				return;
 			}
-			const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t as string, room._id, originalMessage._id);
+			const messageToReplyToUrl = await MeteorService.getMessageURLToReplyTo(room.t, room._id, originalMessage._id);
 			const formatted = await toInternalQuoteMessageFormat({
 				messageToReplyToUrl,
 				formattedMessage: event.content.formatted_body || '',
@@ -1231,5 +1251,42 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			thread,
 			ts: new Date(event.origin_server_ts),
 		});
+	}
+
+	async joinRTCSession(call: IVideoConference, user: IUser): Promise<IMatrixRTCMembership> {
+		return joinRTCSession(call, user);
+	}
+
+	async leaveRTCSession(call: IVideoConference, uid: IUser['_id']): Promise<void> {
+		return leaveRTCSession(call, uid);
+	}
+
+	async closeRTCMediaRoom(session: VideoConferenceFederation): Promise<void> {
+		return closeRTCMediaRoom(session);
+	}
+
+	async notifyRTCSession(call: IVideoConference, caller: IUser, targets: IUser[], kind: 'ring' | 'notification'): Promise<void> {
+		return notifyRTCSession(call, caller, targets, kind);
+	}
+
+	async declineRTCSession(call: IVideoConference, user: IUser): Promise<void> {
+		return declineRTCSession(call, user);
+	}
+
+	async sendRTCHand(call: IVideoConference, user: IUser, raised: boolean): Promise<void> {
+		return sendRTCHand(call, user, raised);
+	}
+
+	async sendRTCReaction(call: IVideoConference, user: IUser, emoji: string): Promise<void> {
+		return sendRTCReaction(call, user, emoji);
+	}
+
+	async getRemoteLiveKitToken(
+		call: IVideoConference,
+		user: IUser,
+		serverName: string,
+		transport: string,
+	): Promise<{ serverUrl: string; token: string }> {
+		return getRemoteLiveKitToken(call, user, serverName, transport);
 	}
 }

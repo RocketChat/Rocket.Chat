@@ -4,7 +4,7 @@ import type { SubmitHandler } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { LoginActionsWrapper } from './LoginForm.styles';
+import { LoginActionsWrapper } from './LoginForm.styles.js';
 
 export type LoginFormPayload = {
 	email: string;
@@ -69,7 +69,7 @@ const LoginForm = ({ onSubmit, initialValues, isPasswordLess = false, onChangeFo
 			</FormContainer>
 			<FormFooter>
 				<LoginActionsWrapper>
-					<Button type='submit' loading={isValidating || isSubmitting} disabled={!isDirty} primary>
+					<Button type='submit' loading={isValidating || isSubmitting} disabled={!isDirty} variant='primary'>
 						{isPasswordLess ? t('form.loginForm.sendLoginLink') : t('form.loginForm.button.text')}
 					</Button>
 					{!isPasswordLess && (

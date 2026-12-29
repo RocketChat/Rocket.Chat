@@ -7,9 +7,6 @@ import { AppStatus, AppStatusUtils } from '@rocket.chat/apps-engine/definition/A
 import type { AppMethod } from '@rocket.chat/apps-engine/definition/metadata';
 import debugFactory from 'debug';
 
-import { LivenessManager } from './LivenessManager';
-import { ProcessMessenger } from './ProcessMessenger';
-import { bundleLegacyApp } from './bundler';
 import * as jsonrpc from '../../../lib/jsonrpc';
 import type { AppManager } from '../../AppManager';
 import type { AppBridges } from '../../bridges';
@@ -18,6 +15,9 @@ import type { IParseAppPackageResult } from '../../compiler';
 import { AppConsole, type ILoggerStorageEntry } from '../../logging';
 import type { AppLogStorage, IAppStorageItem } from '../../storage';
 import type { IRuntimeController } from '../IRuntimeController';
+import { bundleLegacyApp } from './bundler';
+import { LivenessManager } from './LivenessManager';
+import { ProcessMessenger } from './ProcessMessenger';
 
 const inspect = (value: unknown) => utilInspect(value, { depth: 10, compact: true, breakLength: Infinity });
 
@@ -106,7 +106,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 		manager: AppManager,
 		// We need to keep the appSource around in case the subprocess needs to be restarted
 		protected readonly appPackage: IParseAppPackageResult,
-		private readonly storageItem: IAppStorageItem,
+		protected readonly storageItem: IAppStorageItem,
 	) {
 		super();
 
@@ -344,6 +344,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 					clearTimeout(timeoutId);
 
 					if (error) {
+						// oxlint-disable-next-line typescript/prefer-promise-reject-errors -- error may be the subprocess's serialized JSON-RPC error (message/code/data), which sendRequest callers read as-is
 						reject(error);
 					}
 

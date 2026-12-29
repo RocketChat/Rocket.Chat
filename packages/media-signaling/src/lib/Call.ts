@@ -1,8 +1,6 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import type { MediaSignalTransportWrapper } from './TransportWrapper';
-import type { ClientMediaSignalError, IServiceProcessorFactoryList } from '../definition';
-import { NegotiationManager } from './NegotiationManager';
+import type { AnyMediaCallData } from '../definition/call/callStates/index.js';
 import type {
 	IClientMediaCall,
 	CallEvents,
@@ -17,21 +15,23 @@ import type {
 	IClientMediaCallLocalParticipant,
 	IClientMediaCallRemoteParticipant,
 	AnyClientMediaCallParticipant,
-} from '../definition/call';
-import type { AnyMediaCallData } from '../definition/call/callStates';
-import type { ClientContractState, ClientState } from '../definition/client';
-import type { IMediaSignalLogger } from '../definition/logger';
-import type { MediaStreamIdentification, IMediaStreamWrapper } from '../definition/media';
-import type { IWebRTCProcessor, WebRTCInternalStateMap } from '../definition/services';
-import { isPendingState } from './services/states';
-import { serializeError } from './utils/serializeError';
+} from '../definition/call/index.js';
+import type { ClientContractState, ClientState } from '../definition/client.js';
+import type { ClientMediaSignalError, IServiceProcessorFactoryList } from '../definition/index.js';
+import type { IMediaSignalLogger } from '../definition/logger.js';
+import type { MediaStreamIdentification, IMediaStreamWrapper } from '../definition/media/index.js';
+import type { IWebRTCProcessor, WebRTCInternalStateMap } from '../definition/services/index.js';
 import type {
 	ServerMediaSignal,
 	ServerMediaSignalNewCall,
 	ServerMediaSignalNotification,
 	ServerMediaSignalRemoteSDP,
 	ServerMediaSignalRequestOffer,
-} from '../definition/signals/server';
+} from '../definition/signals/server/index.js';
+import { NegotiationManager } from './NegotiationManager.js';
+import { isPendingState } from './services/states.js';
+import type { MediaSignalTransportWrapper } from './TransportWrapper.js';
+import { serializeError } from './utils/serializeError.js';
 
 export interface IClientMediaCallConfig {
 	userId: string;
@@ -216,6 +216,8 @@ export class ClientMediaCall implements IClientMediaCall {
 
 	private remoteCallId: string | null;
 
+	private serverIceServers: RTCIceServer[];
+
 	private oldClientState: ClientState;
 
 	private hasFiredRingingEvent: boolean;
@@ -318,6 +320,7 @@ export class ClientMediaCall implements IClientMediaCall {
 
 		this.localCallId = callId;
 		this.remoteCallId = null;
+		this.serverIceServers = [];
 
 		this.acceptedLocally = false;
 		this.acceptedRemotely = false;
@@ -422,6 +425,7 @@ export class ClientMediaCall implements IClientMediaCall {
 		this._service = signal.service;
 		this._role = signal.role;
 		this._flags = signal.flags || [];
+		this.serverIceServers = signal.iceServers || [];
 		this.selfContact = { type: 'user', id: this.config.userId, ...signal.self };
 
 		this._transferredBy = signal.transferredBy || null;
@@ -1619,13 +1623,15 @@ export class ClientMediaCall implements IClientMediaCall {
 			this.throwError('webrtc-not-implemented');
 		}
 
+		const iceServers = [...this.config.iceServers, ...this.serverIceServers];
+
 		this.webrtcProcessor = webrtcFactory({
 			logger,
 			iceGatheringTimeout,
 			call: this,
 			inputTrack: this.inputTrack,
 			screenVideoTrack: this.screenVideoTrack,
-			...(this.config.iceServers.length && { rtc: { iceServers: this.config.iceServers } }),
+			...(iceServers.length && { rtc: { iceServers } }),
 		});
 		this.webrtcProcessor.emitter.on('internalStateChange', (stateName) => this.onWebRTCInternalStateChange(stateName));
 		this.webrtcProcessor.emitter.on('streamChanged', () => this.onWebRTCStreamChanged());

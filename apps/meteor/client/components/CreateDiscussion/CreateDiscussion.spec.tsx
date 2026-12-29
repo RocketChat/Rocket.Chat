@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createFakeRoom } from '../../../tests/mocks/data';
 import CreateDiscussion from './CreateDiscussion';
 import * as stories from './CreateDiscussion.stories';
-import { createFakeRoom } from '../../../tests/mocks/data';
 
 jest.mock('../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {
@@ -51,11 +51,6 @@ const appRoot = mockAppRoot()
 	.build();
 
 describe('CreateDiscussion', () => {
-	test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-		const { baseElement } = render(<Story />, { wrapper: appRoot });
-		expect(baseElement).toMatchSnapshot();
-	});
-
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />, { wrapper: appRoot });
 

@@ -1,12 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import type * as MessageParser from '@rocket.chat/message-parser';
+import { render, screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
 
 import { MarkupInteractionContext } from '.';
 import Markup from './Markup';
-
-jest.mock('highlight.js', () => ({
-	highlightElement: (): void => undefined,
-}));
 
 it('renders empty', () => {
 	const { container } = render(<Markup tokens={[]} />);
@@ -152,6 +149,35 @@ it('renders an ordered list', () => {
 	expect(items[2]).toHaveTextContent('你好');
 });
 
+it('renders a nested list inside its parent item', () => {
+	render(
+		<Markup
+			tokens={[
+				{
+					type: 'UNORDERED_LIST',
+					value: [
+						{
+							type: 'LIST_ITEM',
+							value: [{ type: 'PLAIN_TEXT', value: 'Parent' }],
+							nested: [
+								{ type: 'ORDERED_LIST', value: [{ type: 'LIST_ITEM', value: [{ type: 'PLAIN_TEXT', value: 'Child' }], number: 1 }] },
+							],
+						},
+						{ type: 'LIST_ITEM', value: [{ type: 'PLAIN_TEXT', value: 'Sibling' }] },
+					],
+				},
+			]}
+		/>,
+	);
+
+	const [outer, inner] = screen.getAllByRole('list');
+	expect(outer.tagName).toBe('UL');
+	expect(inner.tagName).toBe('OL');
+	expect(screen.getAllByRole('listitem')[0]).toContainElement(inner);
+	expect(inner).toHaveTextContent('Child');
+	expect(screen.getAllByRole('listitem')).toHaveLength(3);
+});
+
 it('renders a task list', () => {
 	render(
 		<Markup
@@ -253,11 +279,11 @@ it('renders a code block with language', async () => {
 	expect(await screen.findByRole('region')).toBeInTheDocument();
 
 	expect(screen.getByRole('region')).toHaveTextContent('```const foo = bar;```');
-	expect(screen.getByRole('region').querySelector('.language-javascript')).toBeInTheDocument();
+	expect(within(screen.getByRole('region')).getByRole('code')).toHaveClass('language-javascript');
 });
 
 it('renders a Katex block', async () => {
-	const { container } = render(
+	render(
 		<Suspense fallback={null}>
 			<Markup
 				tokens={[
@@ -270,11 +296,7 @@ it('renders a Katex block', async () => {
 		</Suspense>,
 	);
 
-	// workaround for jest-dom's inability to handle MathML
-	await waitFor(() => expect(container.querySelector('math')).toBeTruthy());
-	container.querySelector('math')?.remove();
-
-	expect(screen.getByRole('math', { name: 'x^2 + y^2 = z^2' })).toBeInTheDocument();
+	expect(await screen.findByLabelText('x^2 + y^2 = z^2')).toHaveAttribute('role', 'math');
 });
 
 it('renders a line break', () => {
@@ -477,5 +499,44 @@ describe('ImageElement sanitization', () => {
 
 		expect(screen.getByRole('link')).toHaveAttribute('href', 'https://rocket.chat/logo.svg');
 		expect(screen.getByRole('img')).toHaveAttribute('src', 'https://rocket.chat/logo.svg');
+	});
+});
+
+describe('tables', () => {
+	const cell = (value: string): MessageParser.TableCell => ({ type: 'TABLE_CELL', value: [{ type: 'PLAIN_TEXT', value }] });
+	const row = (value: string): MessageParser.TableRow => ({ type: 'TABLE_ROW', value: [cell(value)] });
+	const table: MessageParser.Table = { type: 'TABLE', value: { header: [cell('h')], rows: [row('a'), row('b'), row('c')] } };
+	const paragraph: MessageParser.Paragraph = { type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'text' }] };
+	const lineBreak: MessageParser.LineBreak = { type: 'LINE_BREAK', value: undefined };
+	const gap = 'var(--t-space-x16)';
+
+	const spacingOf = (tokens: MessageParser.Root) => {
+		render(<Markup tokens={tokens} />);
+		// oxlint-disable-next-line testing-library/no-node-access -- the spacing sits on the table's scroll wrapper, which has no role to query by
+		const style = getComputedStyle(screen.getByRole('table').closest('.rcx-markup-table') as Element);
+		return { before: style.marginBlockStart, after: style.marginBlockEnd };
+	};
+
+	it('keeps a table apart from the blocks that touch it', () => {
+		expect(spacingOf([paragraph, table, paragraph])).toEqual({ before: gap, after: gap });
+	});
+
+	it('adds no space where a blank line already separates a table from its neighbors', () => {
+		expect(spacingOf([paragraph, lineBreak, table, lineBreak, paragraph])).toEqual({ before: '', after: '' });
+	});
+
+	it('adds no space at the edges of the message', () => {
+		expect(spacingOf([table])).toEqual({ before: '', after: '' });
+	});
+
+	it('tints every other body row, starting with the second', () => {
+		render(<Markup tokens={[table]} />);
+		const [, ...bodyRows] = screen.getAllByRole('row');
+
+		expect(bodyRows.map((bodyRow) => getComputedStyle(bodyRow).backgroundColor)).toEqual([
+			'var(--rcx-surface-light)',
+			'var(--rcx-surface-tint)',
+			'var(--rcx-surface-light)',
+		]);
 	});
 });

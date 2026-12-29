@@ -1,15 +1,17 @@
-import typia from 'typia';
+import * as z from 'zod';
 
-import type { LayoutBlock } from '../blocks/LayoutBlock';
+import { LayoutBlockSchema } from '../blocks/LayoutBlock.js';
 
 /**
  * An instance of a UiKit surface and its metadata.
  */
-export type View = {
+export const ViewSchema = z.object({
 	/** The ID of the app that created this view. */
-	appId: string;
+	appId: z.string().describe('The ID of the app that created this view.'),
 	/** The blocks that make up the content of the view. */
-	blocks: LayoutBlock[];
-};
+	blocks: z.array(LayoutBlockSchema),
+});
 
-export const isView = typia.createIs<View>();
+export type View = z.infer<typeof ViewSchema>;
+
+export const isView = (input: unknown): input is View => ViewSchema.safeParse(input).success;

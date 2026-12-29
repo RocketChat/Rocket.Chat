@@ -1,0 +1,26 @@
+@use '../../styles/lengths.scss';
+
+// Web only. Completes the collapsed control's reveal animation and focus-ring clipping without overriding frame-owned properties.
+
+$stepper-collapsed-duration: 0.13s;
+
+.rcx-stepper-collapsed__trigger {
+	transition: opacity $stepper-collapsed-duration ease;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.rcx-stepper-collapsed__content {
+	transition:
+		grid-template-columns $stepper-collapsed-duration ease,
+		opacity $stepper-collapsed-duration ease;
+
+	// Cuts the controls at the width the column has reached, leaving room for the focus ring
+	clip-path: inset(calc(-1 * #{lengths.border-width(medium)}));
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}

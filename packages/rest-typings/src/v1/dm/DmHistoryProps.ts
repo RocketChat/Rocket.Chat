@@ -1,5 +1,6 @@
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type DmHistoryProps = PaginatedRequest<{
 	roomId: string;
@@ -16,35 +17,37 @@ const DmHistoryPropsSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room ID.',
 		},
 		latest: {
 			type: 'string',
 			minLength: 1,
+			description: 'The end of time range of messages to retrieve.',
 		},
 		showThreadMessages: {
 			type: 'string',
 			enum: ['false', 'true'],
+			description: 'Choose to display thread message in the message history.',
 		},
 		oldest: {
 			type: 'string',
 			minLength: 1,
+			description: 'The start of the time range of messages to retrieve.',
 		},
 		inclusive: {
 			type: 'string',
 			enum: ['false', 'true'],
+			description: 'Whether messages which land on the `latest` and `oldest` dates should be included.',
 		},
 		unreads: {
 			type: 'string',
 			enum: ['true', 'false'],
+			description: 'Whether the number of unread messages should be included.',
 		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['roomId'],

@@ -1,15 +1,18 @@
-import { Box, IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle, SidepanelListItem, ToggleSwitch } from '@rocket.chat/fuselage';
+import { IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle, SidepanelListItem, ToggleSwitch } from '@rocket.chat/fuselage';
 import { VirtualizedScrollbars } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import { useId, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import SidePanelNoResults from './SidePanelNoResults';
-import SidepanelListWrapper from './SidepanelListWrapper';
 import { useOpenedRoom } from '../../../lib/RoomManager';
 import { useIsRoomFilter, type AllGroupsKeys } from '../contexts/RoomsNavigationContext';
 import { usePreventDefault } from '../sidebar/hooks/usePreventDefault';
+import SidePanelBody from './layout/SidePanelBody';
+import SidePanelHeaderSwitch from './layout/SidePanelHeaderSwitch';
+import SidePanelHeaderTitleGroup from './layout/SidePanelHeaderTitleGroup';
+import SidepanelListWrapper from './SidepanelListWrapper';
+import SidePanelNoResults from './SidePanelNoResults';
 
 type SidePanelProps<R = any> = {
 	title: string;
@@ -39,18 +42,15 @@ const SidePanelInternal = ({ title, currentTab, unreadOnly, toggleUnreadOnly, ro
 	return (
 		<Sidepanel role='tabpanel' aria-label={t('Side_panel')}>
 			<SidepanelHeader role='heading' aria-label={title}>
-				<Box withTruncatedText display='flex' alignItems='center'>
-					{isTablet && <IconButton marginInlineEnd={8} icon='arrow-back' title={t('Back')} small onClick={closeSidePanel} />}
+				<SidePanelHeaderTitleGroup>
+					{isTablet && <IconButton icon='arrow-back' title={t('Back')} size='small' onClick={closeSidePanel} />}
 					<SidepanelHeaderTitle>{title}</SidepanelHeaderTitle>
-				</Box>
-				<Box display='flex' alignItems='center'>
-					<Box htmlFor={unreadFieldId} is='label' fontScale='c1' marginInlineEnd={8}>
-						{t('Unread')}
-					</Box>
+				</SidePanelHeaderTitleGroup>
+				<SidePanelHeaderSwitch htmlFor={unreadFieldId} label={t('Unread')}>
 					<ToggleSwitch id={unreadFieldId} checked={unreadOnly} onChange={toggleUnreadOnly} />
-				</Box>
+				</SidePanelHeaderSwitch>
 			</SidepanelHeader>
-			<Box height='full' ref={ref}>
+			<SidePanelBody ref={ref}>
 				{rooms && rooms.length === 0 && <SidePanelNoResults currentTab={currentTab} />}
 				<VirtualizedScrollbars>
 					<Virtuoso
@@ -62,7 +62,7 @@ const SidePanelInternal = ({ title, currentTab, unreadOnly, toggleUnreadOnly, ro
 						}}
 					/>
 				</VirtualizedScrollbars>
-			</Box>
+			</SidePanelBody>
 		</Sidepanel>
 	);
 };
@@ -71,7 +71,7 @@ export const createSidePanel =
 	<R extends object>(
 		ItemContentComponent: ComponentType<{ room: R; openedRoom: ReturnType<typeof useOpenedRoom>; isRoomFilter: boolean }>,
 	) =>
-	// eslint-disable-next-line react/no-multi-comp, react/display-name
+	// oxlint-disable-next-line react/display-name
 	({ title, currentTab, unreadOnly, toggleUnreadOnly, rooms }: Omit<SidePanelProps<R>, 'ItemContentComponent'>) => (
 		<SidePanelInternal
 			title={title}

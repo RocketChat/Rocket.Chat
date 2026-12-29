@@ -11,15 +11,15 @@ import ReactFlow, {
 	type Connection,
 	type Edge,
 } from 'reactflow';
-
 import 'reactflow/dist/style.css';
+
+import { context } from '../../Context';
+import { updateNodesAndViewPortAction } from '../../Context/action/updateNodesAndViewPortAction';
+import { useNodesAndEdges } from '../../hooks/useNodesAndEdges';
 import ConnectionLine from './ConnectionLine';
 import ControlButton from './ControlButtons';
 import UIKitWrapper from './UIKitWrapper/UIKitWrapper';
 import { FlowParams } from './utils';
-import { context } from '../../Context';
-import { updateNodesAndViewPortAction } from '../../Context/action/updateNodesAndViewPortAction';
-import { useNodesAndEdges } from '../../hooks/useNodesAndEdges';
 
 const FlowContainer = () => {
 	const { dispatch } = useContext(context);
@@ -32,7 +32,7 @@ const FlowContainer = () => {
 			custom: UIKitWrapper,
 		}),
 		// used to rerender edge lines on reorder payload
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 		[edges],
 	);
 

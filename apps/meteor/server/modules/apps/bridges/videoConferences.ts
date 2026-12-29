@@ -1,7 +1,7 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { VideoConferenceBridge } from '@rocket.chat/apps/dist/server/bridges/VideoConferenceBridge';
-import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/videoConfProviders';
 import type { AppVideoConference, VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences';
+import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/videoConfProviders';
+import { VideoConferenceBridge } from '@rocket.chat/apps/dist/server/bridges/VideoConferenceBridge';
 import { VideoConf } from '@rocket.chat/core-services';
 
 import { videoConfProviders } from '../../../lib/videoConfProviders';
@@ -39,6 +39,7 @@ export class AppVideoConferenceBridge extends VideoConferenceBridge {
 			throw new Error('A video conference must exist to update.');
 		}
 
+		// oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- without the cast the parenthesized optional chain is flagged as unsafe
 		const data = (this.orch.getConverters()?.get('videoConferences') as AppVideoConferencesConverter).convertAppVideoConference(call);
 		await VideoConf.setProviderData(call._id, data.providerData);
 

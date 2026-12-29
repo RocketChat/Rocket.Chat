@@ -1,10 +1,15 @@
-import type { Actionable } from '../Actionable';
-import type { IconElement } from './IconElement';
+import * as z from 'zod';
 
-export type IconButtonElement = Actionable<{
-	type: 'icon_button';
-	icon: IconElement;
-	label?: string;
-	url?: string;
-	value?: string;
-}>;
+import { actionableShape } from '../Actionable.js';
+import { IconElementSchema } from './IconElement.js';
+
+export const IconButtonElementSchema = z.object({
+	type: z.literal('icon_button'),
+	icon: IconElementSchema,
+	label: z.string().optional(),
+	url: z.string().optional(),
+	value: z.string().optional(),
+	...actionableShape,
+});
+
+export type IconButtonElement = z.infer<typeof IconButtonElementSchema>;

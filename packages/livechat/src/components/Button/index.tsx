@@ -2,8 +2,8 @@ import type { ComponentChildren, JSX as JSXInternal } from 'preact';
 import type { CSSProperties } from 'preact/compat';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 const handleMouseUp: JSXInternal.EventHandler<JSXInternal.TargetedMouseEvent<HTMLButtonElement>> = ({ target }) =>
 	(target as HTMLButtonElement)?.blur();

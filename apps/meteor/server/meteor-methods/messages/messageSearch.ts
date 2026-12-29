@@ -1,25 +1,13 @@
-import type { ISubscription } from '@rocket.chat/core-typings';
-import type { ServerMethods } from '@rocket.chat/ddp-client';
+import { Authorization, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
-import { Messages, Subscriptions, Users } from '@rocket.chat/models';
-import { Match, check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
+import { Messages, readSecondaryPreferred, Users } from '@rocket.chat/models';
 
-import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
-import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
 import type { IRawSearchResult } from '../../lib/search/model/ISearchResult';
 import { settings } from '../../settings';
 
 const logger = new Logger('MessageSearch');
-
-declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
-	interface ServerMethods {
-		messageSearch(text: string, rid?: string, limit?: number, offset?: number): IRawSearchResult | false;
-	}
-}
 
 export const messageSearch = async function (
 	userId: string,
@@ -28,10 +16,11 @@ export const messageSearch = async function (
 	limit?: number,
 	offset?: number,
 ): Promise<IRawSearchResult | false> {
-	check(text, String);
-	check(rid, Match.Maybe(String));
-	check(limit, Match.Optional(Number));
-	check(offset, Match.Optional(Number));
+	if (typeof text !== 'string' || (rid != null && typeof rid !== 'string') || (limit !== undefined && typeof limit !== 'number')) {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments', {
+			method: 'messageSearch',
+		});
+	}
 
 	// Don't process anything else if the user can't access the room
 	if (rid) {
@@ -86,7 +75,9 @@ export const messageSearch = async function (
 		query.rid = rid;
 	} else {
 		query.rid = {
-			$in: user?._id ? (await Subscriptions.findByUserId(user._id).toArray()).map((subscription: ISubscription) => subscription.rid) : [],
+			$in: user
+				? await Authorization.filterAccessibleRoomIds(await Room.getUserRoomIds(user._id), { _id: user._id, roles: user.roles })
+				: [],
 		};
 	}
 
@@ -94,8 +85,7 @@ export const messageSearch = async function (
 		return {
 			message: {
 				docs: await Messages.find(query, {
-					// @ts-expect-error col.s.db is not typed
-					readPreference: readSecondaryPreferred(Messages.col.s.db),
+					readPreference: readSecondaryPreferred(),
 					...options,
 				}).toArray(),
 			},
@@ -105,17 +95,3 @@ export const messageSearch = async function (
 		throw new Error('error-while-finding-messages', { cause: error });
 	}
 };
-
-Meteor.methods<ServerMethods>({
-	async messageSearch(text, rid, limit, offset) {
-		methodDeprecationLogger.method('messageSearch', '9.0.0', '/v1/chat.search');
-		const currentUserId = Meteor.userId();
-		if (!currentUserId) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', {
-				method: 'messageSearch',
-			});
-		}
-
-		return messageSearch(currentUserId, text, rid, limit, offset);
-	},
-});

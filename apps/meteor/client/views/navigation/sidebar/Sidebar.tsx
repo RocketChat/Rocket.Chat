@@ -2,10 +2,10 @@ import { Sidebar as FuselageSidebar } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SidebarRoomList from './RoomList';
 import SidebarFooter from '../../../sidebar/footer';
 import BannerSection from '../../../sidebar/sections/BannerSection';
 import NowPlayingSection from '../../../sidebar/sections/NowPlayingSection';
+import SidebarRoomList from './RoomList';
 
 const Sidebar = () => {
 	const { t } = useTranslation();

@@ -2,7 +2,7 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { FeaturePreviewProps } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import FeaturePreviewView from './FeaturePreviewView';
+import FeaturePreviewView from './FeaturePreviewView.js';
 
 const features: FeaturePreviewProps[] = [
 	{
@@ -10,21 +10,22 @@ const features: FeaturePreviewProps[] = [
 		i18n: 'Filters_and_secondary_sidebar',
 		description: 'Filters_and_secondary_sidebar_description',
 		group: 'Navigation',
-		value: true,
+		value: false,
 		enabled: true,
+		enableQuery: { name: 'sidebarRail', value: false },
+		disabledDescription: 'Sidebar_rail_and_secondary_sidebar_cannot_be_combined',
 	},
 	{
 		name: 'sidebarRail',
 		i18n: 'Sidebar_rail',
 		description: 'Sidebar_rail_description',
 		group: 'Navigation',
-		value: false,
+		value: true,
 		enabled: true,
-		enableQuery: { name: 'secondarySidebar', value: false },
 	},
 	{
 		name: 'roomToolboxLayout',
-		i18n: 'Room_Toolbox_Layout',
+		i18n: 'Room_toolbox_layout',
 		description: 'Room_Toolbox_Layout_description',
 		group: 'Room',
 		value: false,
@@ -51,7 +52,8 @@ const meta = {
 				Filters_and_secondary_sidebar_description: 'Stay on top of important conversations.',
 				Sidebar_rail: 'Sidebar rail',
 				Sidebar_rail_description: 'A compact sidebar.',
-				Room_Toolbox_Layout: 'Room toolbox layout',
+				Sidebar_rail_and_secondary_sidebar_cannot_be_combined: "Sidebar rail can't be used together with Filters and secondary sidebar.",
+				Room_toolbox_layout: 'Room toolbox layout',
 				Room_Toolbox_Layout_description: 'A new layout for the room toolbox.',
 				Cancel: 'Cancel',
 				Save_changes: 'Save changes',

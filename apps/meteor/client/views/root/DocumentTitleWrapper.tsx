@@ -1,11 +1,10 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
 import { useDocumentTitle } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { useEffect, useCallback } from 'react';
 
 import { useUnreadMessages } from './hooks/useUnreadMessages';
+import RouteTitle from './layout/RouteTitle';
 
 const useRouteTitleFocus = () => {
 	return useCallback((node: HTMLElement | null) => {
@@ -40,24 +39,9 @@ const DocumentTitleWrapper = ({ children }: DocumentTitleWrapperProps) => {
 
 	return (
 		<>
-			<Box
-				tabIndex={-1}
-				ref={refocusRef}
-				key={key}
-				className={css`
-					position: absolute;
-					width: 1px;
-					height: 1px;
-					padding: 0;
-					margin: -1px;
-					overflow: hidden;
-					clip: rect(0, 0, 0, 0);
-					white-space: nowrap;
-					border-width: 0;
-				`}
-			>
+			<RouteTitle ref={refocusRef} key={key}>
 				{title}
-			</Box>
+			</RouteTitle>
 			{children}
 		</>
 	);

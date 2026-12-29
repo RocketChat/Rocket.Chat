@@ -4,9 +4,9 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useMediaCallAction } from '@rocket.chat/ui-voip';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useMediaCallRoomAction } from './useMediaCallRoomAction';
 import FakeRoomProvider from '../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
+import { useMediaCallRoomAction } from './useMediaCallRoomAction';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	...jest.requireActual('@rocket.chat/ui-contexts'),
@@ -168,7 +168,7 @@ describe('useMediaCallRoomAction', () => {
 
 		it('should return the action when SIP routing is enabled and the peer has an extension', async () => {
 			getUserInfoMocked.mockResolvedValue({
-				user: createFakeUser({ _id: 'peer-uid', username: 'peer-username', freeSwitchExtension: '1001' }),
+				user: createFakeUser({ _id: 'peer-uid', username: 'peer-username', sipExtension: '1001' }),
 			});
 
 			const { result } = renderHook(() => useMediaCallRoomAction(), {

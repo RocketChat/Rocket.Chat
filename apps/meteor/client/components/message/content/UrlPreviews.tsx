@@ -1,12 +1,12 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { MessageBlock } from '@rocket.chat/fuselage';
+import { useLayout } from '@rocket.chat/ui-contexts';
 
-import { useOembedLayout } from '../hooks/useOembedLayout';
+import { buildImageURL } from './urlPreviews/buildImageURL';
 import type { OEmbedPreviewMetadata } from './urlPreviews/OEmbedPreviewMetadata';
 import OEmbedResolver from './urlPreviews/OEmbedResolver';
 import UrlPreview from './urlPreviews/UrlPreview';
 import type { UrlPreviewMetadata } from './urlPreviews/UrlPreviewMetadata';
-import { buildImageURL } from './urlPreviews/buildImageURL';
 
 type OembedUrlLegacy = Required<IMessage>['urls'][0];
 
@@ -104,25 +104,27 @@ const isPreviewData = (data: PreviewData | false): data is PreviewData => !!data
 
 const isMetaPreview = (_data: PreviewData['data'], type: PreviewTypes): _data is OEmbedPreviewMetadata => type === 'oembed';
 
-export type UrlPreviewsProps = { urls: OembedUrlLegacy[] };
+export type UrlPreviewsProps = { mid: IMessage['_id']; urls: OembedUrlLegacy[] };
 
-const UrlPreviews = ({ urls }: UrlPreviewsProps) => {
-	const { maxWidth: oembedMaxWidth } = useOembedLayout();
+const UrlPreviews = ({ mid, urls }: UrlPreviewsProps) => {
+	const { isMobile } = useLayout();
 	const metaAndHeaders = urls.map(processMetaAndHeaders).filter(isPreviewData);
 
 	return (
 		<>
 			{metaAndHeaders.map(({ type, data }, index) => {
+				const collapseKey = `${mid}-${data.url}`;
+
 				if (isMetaPreview(data, type)) {
 					return (
-						<MessageBlock width='100%' maxWidth={oembedMaxWidth} key={index}>
-							<OEmbedResolver meta={data} />
+						<MessageBlock fixedWidth={!isMobile} key={index}>
+							<OEmbedResolver meta={{ ...data, collapseKey }} />
 						</MessageBlock>
 					);
 				}
 				return (
-					<MessageBlock width='100%' maxWidth={oembedMaxWidth} key={index}>
-						<UrlPreview {...data} />
+					<MessageBlock fixedWidth={!isMobile} key={index}>
+						<UrlPreview {...data} collapseKey={collapseKey} />
 					</MessageBlock>
 				);
 			})}

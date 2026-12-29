@@ -2,3 +2,5 @@ coverage
 data
 dist
 vite
+_public
+client

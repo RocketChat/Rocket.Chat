@@ -1,28 +1,71 @@
 import { isPublicRoom, type IRoom, type RoomType } from '@rocket.chat/core-typings';
 import { getObjectKeys } from '@rocket.chat/tools';
 import { useEmbeddedLayout } from '@rocket.chat/ui-client';
-import { useEndpoint, useMethod, usePermission, useRoute, useSetting, useUser } from '@rocket.chat/ui-contexts';
+import { useEndpoint, usePermission, useRoute, useSetting, useUser } from '@rocket.chat/ui-contexts';
+import type { EndpointFunction } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
-import { useOpenRoomMutation } from './useOpenRoomMutation';
 import { roomFields } from '../../../../lib/publishFields';
 import { SubscriptionsCachedStore } from '../../../cachedStores';
-import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
-import { RoomManager } from '../../../lib/RoomManager';
 import { NotAuthorizedError } from '../../../lib/errors/NotAuthorizedError';
 import { NotSubscribedToRoomError } from '../../../lib/errors/NotSubscribedToRoomError';
 import { OldUrlRoomError } from '../../../lib/errors/OldUrlRoomError';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
+import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import { RoomManager } from '../../../lib/RoomManager';
+import { mapRoomFromApi } from '../../../lib/utils/mapRoomFromApi';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useOpenRoomMutation } from './useOpenRoomMutation';
+
+const throwRoomDataError = async (
+	error: unknown,
+	{
+		type,
+		reference,
+		createDirectMessage,
+		directRoute,
+	}: {
+		type: RoomType;
+		reference: string;
+		createDirectMessage: EndpointFunction<'POST', '/v1/im.create'>;
+		directRoute: ReturnType<typeof useRoute>;
+	},
+): Promise<never> => {
+	const errorCode = error && typeof error === 'object' && 'errorType' in error ? error.errorType : undefined;
+
+	// "No permission" means the room exists but the user can't see it — surface the
+	// not-found/no-access screen rather than retrying it as a transient failure.
+	if (errorCode === 'error-no-permission') {
+		throw new RoomNotFoundError(undefined, { type, reference });
+	}
+
+	if (errorCode !== 'error-invalid-room') {
+		throw error;
+	}
+
+	if (type !== 'd') {
+		throw new RoomNotFoundError(undefined, { type, reference });
+	}
+
+	try {
+		const { room } = await createDirectMessage({ usernames: reference });
+
+		directRoute.push({ rid: room._id }, (prev) => prev);
+	} catch (error) {
+		throw new RoomNotFoundError(undefined, { type, reference });
+	}
+
+	throw new OldUrlRoomError(undefined, { type, reference });
+};
 
 export function useOpenRoom({ type, reference }: { type: RoomType; reference: string }) {
 	const user = useUser();
 	const hasPreviewPermission = usePermission('preview-c-room');
 	const allowAnonymousRead = useSetting('Accounts_AllowAnonymousRead', true);
-	const getRoomByTypeAndName = useMethod('getRoomByTypeAndName');
+	const getRoomByTypeAndName = useEndpoint('GET', '/v1/rooms.getByTypeAndName');
 	const createDirectMessage = useEndpoint('POST', '/v1/im.create');
 	const getSubscription = useEndpoint('GET', '/v1/subscriptions.getOne');
 	const isEmbeddedLayout = useEmbeddedLayout();
@@ -81,33 +124,9 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 
 			let roomData: IRoom;
 			try {
-				roomData = await getRoomByTypeAndName(type, reference);
+				roomData = mapRoomFromApi((await getRoomByTypeAndName({ type, name: reference })).room);
 			} catch (error) {
-				const errorCode = error && typeof error === 'object' && 'error' in error ? error.error : undefined;
-
-				// "No permission" means the room exists but the user can't see it — surface the
-				// not-found/no-access screen rather than retrying it as a transient failure.
-				if (errorCode === 'error-no-permission') {
-					throw new RoomNotFoundError(undefined, { type, reference });
-				}
-
-				if (errorCode !== 'error-invalid-room') {
-					throw error;
-				}
-
-				if (type !== 'd') {
-					throw new RoomNotFoundError(undefined, { type, reference });
-				}
-
-				try {
-					const { room } = await createDirectMessage({ usernames: reference });
-
-					directRoute.push({ rid: room._id }, (prev) => prev);
-				} catch (error) {
-					throw new RoomNotFoundError(undefined, { type, reference });
-				}
-
-				throw new OldUrlRoomError(undefined, { type, reference });
+				return throwRoomDataError(error, { type, reference, createDirectMessage, directRoute });
 			}
 
 			if (!roomData._id) {

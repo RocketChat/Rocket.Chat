@@ -1,5 +1,4 @@
-import type { IRoom } from '@rocket.chat/core-typings';
-import { isRoomFederated, isRoomNativeFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated, isRoomNativeFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 
 import { RoomSettingsEnum, RoomMemberActions } from '../../../../definition/IRoomTypeConfig';
 import { getPrivateRoomType } from '../../../../lib/rooms/roomTypes/private';
@@ -35,7 +34,7 @@ roomCoordinator.add(PrivateRoomType, {
 	},
 
 	async allowMemberAction(_room, action, _userId) {
-		if (isRoomFederated(_room as IRoom)) {
+		if (isRoomFederated(_room)) {
 			if (isRoomNativeFederated(_room) && isFederationEnabled()) {
 				return true;
 			}
@@ -50,7 +49,7 @@ roomCoordinator.add(PrivateRoomType, {
 	},
 
 	async roomName(room, _userId?) {
-		if (room.prid || isRoomFederated(room)) {
+		if (room.prid || isRoomFederated(room) || isRoomXMPPFederated(room)) {
 			return room.fname;
 		}
 		if (settings.get('UI_Allow_room_names_with_special_chars')) {

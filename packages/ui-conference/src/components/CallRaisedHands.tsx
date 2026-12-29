@@ -3,7 +3,7 @@ import { GenericMenu } from '@rocket.chat/ui-client';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import RaisedHandsButton from './RaisedHandsButton';
+import RaisedHandsButton from './RaisedHandsButton.js';
 
 export type RaisedHand = {
 	id: string;
@@ -58,7 +58,7 @@ const CallRaisedHands = ({ hands }: CallRaisedHandsProps) => {
 			placement='bottom-end'
 			button={
 				<RaisedHandsButton aria-label={label}>
-					<Icon name='hand' size='x16' flexShrink={0} />
+					<Icon name='hand' size='x16' />
 					<Box is='span' withTruncatedText>
 						{nameOf(next)}
 					</Box>

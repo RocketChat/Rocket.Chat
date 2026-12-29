@@ -12,10 +12,10 @@ import { useRoute, useRouteParameter, usePermission } from '@rocket.chat/ui-cont
 import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import AddCustomEmoji from './AddCustomEmoji';
 import CustomEmoji from './CustomEmoji';
 import EditCustomEmojiWithData from './EditCustomEmojiWithData';
-import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 
 const CustomEmojiRoute = () => {
 	const { t } = useTranslation();
@@ -53,7 +53,7 @@ const CustomEmojiRoute = () => {
 		<Page flexDirection='row'>
 			<Page name='admin-emoji-custom'>
 				<PageHeader title={t('Emoji')}>
-					<Button primary onClick={handleAddEmoji} aria-label={t('New')}>
+					<Button variant='primary' onClick={handleAddEmoji} aria-label={t('New')}>
 						{t('New')}
 					</Button>
 				</PageHeader>

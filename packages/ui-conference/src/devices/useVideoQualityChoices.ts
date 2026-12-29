@@ -1,8 +1,8 @@
 import type { DeviceMenuChoices } from '@rocket.chat/ui-media';
 import { useTranslation } from 'react-i18next';
 
-import { useVideoQualitySelection } from './VideoQualityContext';
-import { VIDEO_QUALITY_LABELS } from '../call/lib/mediaChoiceLabels';
+import { VIDEO_QUALITY_LABELS } from '../call/lib/mediaChoiceLabels.js';
+import { useVideoQualitySelection } from './VideoQualityContext.js';
 
 /**
  * The camera menu's resolution section. A ceiling rather than a promise, which is why the one in use says what is
@@ -15,6 +15,7 @@ export const useVideoQualityChoices = (): DeviceMenuChoices => {
 	return {
 		title: t('Video_quality'),
 		choices: qualities.map((quality) => ({
+			type: 'choice' as const,
 			id: quality,
 			name: t(VIDEO_QUALITY_LABELS[quality]),
 			note: quality === current && height ? t('Video_quality_sending__height__p', { height }) : undefined,

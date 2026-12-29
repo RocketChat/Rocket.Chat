@@ -50,14 +50,16 @@ export async function sendViaEmail(
 
 	const email = user.emails?.[0]?.address;
 	const lang = data.language || user.language || 'en';
-
-	const localMoment = moment();
+	let emailLocale = 'en';
 
 	if (lang !== 'en') {
 		const localeFn = await getMomentLocale(lang);
 		if (localeFn) {
+			const globalLocale = moment.locale();
+			// oxlint-disable-next-line typescript/no-implied-eval -- runs the trusted locale asset bundled with the server to register it with moment
 			Function(localeFn).call({ moment });
-			localMoment.locale(lang);
+			emailLocale = moment.locale();
+			moment.locale(globalLocale);
 		}
 	}
 
@@ -67,7 +69,7 @@ export async function sendViaEmail(
 		}).toArray()
 	)
 		.map((message: IMessage) => {
-			const dateTime = moment(message.ts).locale(lang).format('L LT');
+			const dateTime = moment(message.ts).locale(emailLocale).format('L LT');
 			return `<p style='margin-bottom: 5px'><b>${escapeHTML(
 				message.u.username ?? '',
 			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${Message.parse(message, data.language)}</p>`;

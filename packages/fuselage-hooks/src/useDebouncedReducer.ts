@@ -1,7 +1,7 @@
 import type { Dispatch, DispatchWithoutAction, Reducer, ReducerState, ReducerWithoutAction } from 'react';
 import { useReducer } from 'react';
 
-import { useDebouncedUpdates } from './useDebouncedUpdates';
+import { useDebouncedUpdates } from './useDebouncedUpdates.js';
 
 /**
  * Hook to create a reduced state with a debounced `dispatch()` function.
@@ -107,9 +107,9 @@ export function useDebouncedReducer(
 ) {
 	return useDebouncedUpdates(
 		init !== undefined
-			? // eslint-disable-next-line react-hooks/rules-of-hooks
+			? // oxlint-disable-next-line react-hooks/rules-of-hooks
 				useReducer(reducer, initialArg, init)
-			: // eslint-disable-next-line react-hooks/rules-of-hooks
+			: // oxlint-disable-next-line react-hooks/rules-of-hooks
 				useReducer(reducer, initialArg),
 		delay,
 	);

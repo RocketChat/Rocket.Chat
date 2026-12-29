@@ -1,0 +1,11 @@
+@use '../../styles/primitives/rich-text.scss';
+
+// Web only. The look of the markup a consumer puts inside a text part, which a frame cannot reach.
+.rcx-field {
+	&__description,
+	&__hint,
+	&__error,
+	&__link {
+		@extend %with-inline-elements;
+	}
+}

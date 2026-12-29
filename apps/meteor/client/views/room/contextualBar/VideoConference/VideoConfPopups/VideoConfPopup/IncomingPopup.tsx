@@ -18,10 +18,10 @@ import {
 } from '@rocket.chat/ui-video-conf';
 import { useTranslation } from 'react-i18next';
 
+import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 import VideoConfPopupCallerInfo from './VideoConfPopupCallerInfo';
 import VideoConfPopupDeviceControllers from './VideoConfPopupDeviceControllers';
 import VideoConfPopupRoomInfo from './VideoConfPopupRoomInfo';
-import { useVideoConfRoomName } from '../../hooks/useVideoConfRoomName';
 
 export type IncomingPopupProps = {
 	id: string;
@@ -87,15 +87,15 @@ const IncomingPopup = ({ id, room, position, onClose, onMute, onConfirm }: Incom
 			</VideoConfPopupContent>
 			<VideoConfPopupFooter>
 				<VideoConfPopupFooterButtons>
-					<VideoConfButton primary onClick={handleJoinCall}>
+					<VideoConfButton variant='primary' onClick={handleJoinCall}>
 						{t('Accept')}
 					</VideoConfButton>
 					{onClose && (
-						<VideoConfButton danger secondary onClick={(): void => onClose(id)}>
+						<VideoConfButton variant='secondary-danger' onClick={(): void => onClose(id)}>
 							{t('Decline')}
 						</VideoConfButton>
 					)}
-					<VideoConfController small={false} secondary title={t('Mute_and_dismiss')} icon='cross' onClick={(): void => onMute(id)} />
+					<VideoConfController size='large' secondary title={t('Mute_and_dismiss')} icon='cross' onClick={(): void => onMute(id)} />
 				</VideoConfPopupFooterButtons>
 			</VideoConfPopupFooter>
 		</VideoConfPopup>

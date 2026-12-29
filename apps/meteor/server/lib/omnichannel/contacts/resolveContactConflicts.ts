@@ -1,9 +1,9 @@
 import type { ILivechatContact, ILivechatContactConflictingField } from '@rocket.chat/core-typings';
 import { LivechatContacts, Settings } from '@rocket.chat/models';
 
+import { notifyOnSettingChanged } from '../../notifyListener';
 import { patchContact } from './patchContact';
 import { validateContactManager } from './validateContactManager';
-import { notifyOnSettingChanged } from '../../notifyListener';
 
 export type ResolveContactConflictsParams = {
 	contactId: string;
@@ -54,7 +54,7 @@ export async function resolveContactConflicts(params: ResolveContactConflictsPar
 
 		updatedConflictingFieldsArr = contact.conflictingFields.filter(
 			(conflictingField: ILivechatContactConflictingField) => !fieldsToRemove.has(conflictingField.field),
-		) as ILivechatContactConflictingField[];
+		);
 	}
 
 	const set = {

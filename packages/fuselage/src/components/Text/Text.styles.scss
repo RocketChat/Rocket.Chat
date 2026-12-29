@@ -1,0 +1,8 @@
+@use '../../styles/typography.scss' as *;
+
+// Web only. What a frame cannot state: the font stack, which Tamagui reads only from a font, and the font smoothing.
+.rcx-text {
+	font-family: font-family('sans');
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}

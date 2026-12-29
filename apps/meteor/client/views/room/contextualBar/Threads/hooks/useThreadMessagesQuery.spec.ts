@@ -2,8 +2,8 @@ import type { IMessage, Serialized } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useThreadMessagesQuery } from './useThreadMessagesQuery';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
+import { useThreadMessagesQuery } from './useThreadMessagesQuery';
 
 const room = createFakeRoom({ _id: 'room-id', t: 'c' });
 

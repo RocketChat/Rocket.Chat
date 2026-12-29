@@ -3,17 +3,22 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { MoleculerBroker } from './MoleculerBroker';
-import { BrokerMocked } from '../../../../apps/meteor/tests/mocks/server/BrokerMocked';
 
-class DelayedStopBroker extends BrokerMocked {
+type ServiceSchema = { name: string; stopped: () => Promise<void> };
+
+class DelayedStopBroker {
+	services = new Map<string, ServiceSchema>();
+
+	createService(schema: ServiceSchema) {
+		this.services.set(schema.name, schema);
+	}
+
 	async destroyService(name: string) {
-		const instance = this.services.get(name);
-
 		await new Promise((resolve) => setTimeout(resolve, 1000));
 
-		await instance.stopped();
+		await this.services.get(name)?.stopped();
 
-		await super.destroyService(name);
+		this.services.delete(name);
 	}
 }
 
@@ -44,5 +49,35 @@ describe('MoleculerBroker', () => {
 		await balanced.emitToOne('room.user-activity', { rid: 'r1', uid: 'u1', activities: ['user-typing'] });
 
 		expect(emit.calledOnceWith('room.user-activity', [{ rid: 'r1', uid: 'u1', activities: ['user-typing'] }])).to.be.true;
+	});
+
+	it('should log a failed ephemeral message without rejecting the awaited broadcast', async () => {
+		const error = new Error('MAX_PAYLOAD_EXCEEDED');
+		const logger = { error: sinon.stub() };
+		const failing = new MoleculerBroker({ broadcast: sinon.stub().rejects(error), logger } as any);
+
+		await failing.broadcast('notify.ephemeralMessage', 'u1', 'r1', { msg: 'Could not hide room' });
+
+		expect(logger.error.calledOnceWith('Failed to send event notify.ephemeralMessage', error)).to.be.true;
+	});
+
+	it('should handle rejected sends when the caller does not await the event', async () => {
+		const error = new Error('MAX_PAYLOAD_EXCEEDED');
+		const logger = { error: sinon.stub() };
+		const send = sinon.stub().rejects(error);
+		const failing = new MoleculerBroker({ broadcast: send, broadcastLocal: send, emit: send, logger } as any);
+
+		void failing.broadcast('presence.status', { user: { _id: 'u1', roles: [] }, previousStatus: undefined });
+		void failing.broadcastLocal('actions.changed');
+		void failing.broadcastToServices(['ddp-streamer'], 'user.forceLogout', 'u1');
+		void failing.emitToOne('room.user-activity', { rid: 'r1', uid: 'u1', activities: ['user-typing'] });
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(logger.error.args).to.have.deep.members([
+			['Failed to send event presence.status', error],
+			['Failed to send event actions.changed', error],
+			['Failed to send event user.forceLogout', error],
+			['Failed to send event room.user-activity', error],
+		]);
 	});
 });

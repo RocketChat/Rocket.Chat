@@ -1,142 +1,162 @@
-import typia from 'typia';
+import * as UiKit from '@rocket.chat/ui-kit';
+import * as z from 'zod';
 
-import type { IBanner } from './IBanner';
-import type { ICalendarEvent } from './ICalendarEvent';
-import type { CallHistoryItem } from './ICallHistoryItem';
-import type { CloudConfirmationPollData, CloudRegistrationIntentData, CloudRegistrationStatus } from './ICloud';
-import type { ICustomSound } from './ICustomSound';
-import type { ICustomUserStatus } from './ICustomUserStatus';
-import type { IEmailInbox } from './IEmailInbox';
-import type { IEmojiCustom } from './IEmojiCustom';
-import type { IIntegration } from './IIntegration';
-import type { IIntegrationHistory } from './IIntegrationHistory';
-import type { IInvite } from './IInvite';
-import type { IMeApiUser } from './IMeApiUser';
-import type { IMessage } from './IMessage';
-import type { IModerationAudit, IModerationReport } from './IModerationReport';
-import type { IOAuthApps } from './IOAuthApps';
-import type { IPermission } from './IPermission';
-import type { IReadReceiptWithUser } from './IReadReceipt';
-import type { IRole } from './IRole';
-import type { IRoom, IDirectoryChannelResult, IRoomAdmin } from './IRoom';
-import type { DeviceManagementSession, DeviceManagementPopulatedSession } from './ISession';
-import type { ISubscription } from './ISubscription';
-import type { ITeam } from './ITeam';
-import type { IUploadWithUser } from './IUpload';
-import type { IUser, IDirectoryUserResult } from './IUser';
-import type { VideoConference, VideoConferenceInstructions } from './IVideoConference';
-import type { SlashCommand } from './SlashCommands';
-import type { VideoConferenceCapabilities } from './VideoConferenceCapabilities';
-import type { IImport } from './import/IImport';
-import type { IMediaCall } from './mediaCalls/IMediaCall';
+import { IBannerSchema } from './IBanner';
+import { ICalendarEventSchema } from './ICalendarEvent';
+import { CallHistoryItemSchema, CallHistoryItemStateSchema } from './ICallHistoryItem';
+import {
+	CloudConfirmationPollDataPendingSchema,
+	CloudConfirmationPollDataSuccessSchema,
+	CloudRegistrationIntentDataSchema,
+	CloudRegistrationStatusSchema,
+} from './ICloud';
+import { IContactPublicSchema } from './IContact';
+import { ICustomSoundSchema } from './ICustomSound';
+import { ICustomUserStatusSchema } from './ICustomUserStatus';
+import { IEmailInboxSchema } from './IEmailInbox';
+import { IEmojiCustomSchema } from './IEmojiCustom';
+import { IIncomingIntegrationSchema, IOutgoingIntegrationSchema } from './IIntegration';
+import { IIntegrationHistorySchema } from './IIntegrationHistory';
+import { IInviteSchema } from './IInvite';
+import { IMeApiUserSchema } from './IMeApiUser';
+import * as MessageSchemas from './IMessage';
+import { IMessageSchema } from './IMessage/IMessage';
+import * as MarkdownSchemas from './IMessage/RootSchema';
+import { IModerationAuditSchema, IModerationReportSchema } from './IModerationReport';
+import { IImportSchema } from './import/IImport';
+import { IOAuthAppsSchema } from './IOAuthApps';
+import { IPermissionSchema } from './IPermission';
+import { IReadReceiptWithUserSchema } from './IReadReceipt';
+import { IRoleSchema } from './IRole';
+import { IDirectoryChannelResultSchema, IRoomAdminSchema, IRoomSchema } from './IRoom';
+import { DeviceManagementPopulatedSessionSchema, DeviceManagementSessionSchema } from './ISession';
+import { ISubscriptionSchema } from './ISubscription';
+import { ITeamSchema } from './ITeam';
+import { IUploadWithUserSchema } from './IUpload';
+import { IDirectoryUserResultSchema, IUserSchema } from './IUser';
+import {
+	ConferenceInstructionsSchema,
+	DirectCallInstructionsSchema,
+	IDirectVideoConferenceSchema,
+	IGroupVideoConferenceSchema,
+	ILivechatVideoConferenceSchema,
+	IVoIPVideoConferenceSchema,
+	LivechatInstructionsSchema,
+} from './IVideoConference';
+import { IMediaCallSchema } from './mediaCalls/IMediaCall';
+import { SlashCommandSchema } from './SlashCommands';
+import { UserStatusSchema } from './UserStatus';
+import { VideoConferenceCapabilitiesSchema } from './VideoConferenceCapabilities';
 
-const generatedSchemas = typia.json.schemas<
-	[
-		(
-			| ISubscription
-			| IInvite
-			| ICustomSound
-			| IEmojiCustom
-			| IMessage
-			| IOAuthApps
-			| IPermission
-			| IMediaCall
-			| IEmailInbox
-			| IImport
-			| ICalendarEvent
-			| IRole
-			| IRoom
-			| IRoomAdmin
-			| IDirectoryChannelResult
-			| IUser
-			| IDirectoryUserResult
-			| VideoConference
-			| VideoConferenceCapabilities
-			| VideoConferenceInstructions
-			| CloudConfirmationPollData
-			| CloudRegistrationIntentData
-			| CloudRegistrationStatus
-			| IModerationAudit
-			| IModerationReport
-			| IBanner
-			| IIntegration
-			| IIntegrationHistory
-			| IMeApiUser
-			| IReadReceiptWithUser
-			| ITeam
-			| IUploadWithUser
-			| DeviceManagementSession
-			| DeviceManagementPopulatedSession
-		),
-		CallHistoryItem,
-		ICustomUserStatus,
-		SlashCommand,
-	],
-	'3.1'
->();
-
-/**
- * typia mixes dialects on tuples: it emits `prefixItems` (JSON Schema 2020) alongside
- * `additionalItems`, a keyword 2020 removed in favour of `items` applied after `prefixItems`. AJV
- * runs in 2020 and refuses the unknown keyword, so the fix happens once, here, and both the runtime
- * validation and the OpenAPI document get schemas in a single dialect. `minItems` comes along
- * because a closed tuple has a known length, and AJV asks for it.
- *
- * Two more differences between what typia writes for 3.1 and what AJV reads:
- *
- * - the `mapping` of a discriminator, which AJV rejects outright. A validator that chokes on
- *   `IMessage` leaves every schema referencing it unresolvable, so the mapping goes and the
- *   `propertyName` stays;
- * - a nullable field written as `oneOf: [{ type: 'null' }, { type: 'string' }]`, where 3.0 wrote
- *   `nullable`. The API validates with `coerceTypes`, which coerces the value for each branch in
- *   turn until more than one matches, and then `oneOf` - exactly one - fails on a perfectly valid
- *   payload. Branches that only name a type collapse into a single `type` array, which says the same
- *   thing and leaves nothing to disambiguate.
- */
-/** Keys whose values are maps of names to schemas, where a name is not a keyword. */
-const SCHEMA_MAPS = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'];
-
-const toDraft2020 = <T>(node: T, insideSchemaMap = false): T => {
-	if (Array.isArray(node)) {
-		return node.map((entry) => toDraft2020(entry)) as T;
-	}
-
-	if (!node || typeof node !== 'object') {
-		return node;
-	}
-
-	const schema = Object.fromEntries(
-		Object.entries(node).map(([key, value]) => [
-			!insideSchemaMap && key === 'additionalItems' ? 'items' : key,
-			toDraft2020(value, SCHEMA_MAPS.includes(key)),
-		]),
-	) as Record<string, unknown>;
-
-	if (insideSchemaMap) {
-		return schema as T;
-	}
-
-	if (Array.isArray(schema.prefixItems) && schema.items === false && schema.minItems === undefined) {
-		schema.minItems = schema.prefixItems.length;
-	}
-
-	if (schema.discriminator && typeof schema.discriminator === 'object') {
-		const { mapping, ...discriminator } = schema.discriminator as Record<string, unknown>;
-		schema.discriminator = discriminator;
-	}
-
-	if (Array.isArray(schema.oneOf)) {
-		const branches = schema.oneOf as Record<string, unknown>[];
-		const namesATypeOnly = (branch: Record<string, unknown>) => Object.keys(branch).length === 1 && typeof branch.type === 'string';
-
-		if (branches.length > 1 && branches.every(namesATypeOnly)) {
-			const { oneOf, ...rest } = schema;
-
-			return { ...rest, type: branches.map((branch) => branch.type) } as T;
-		}
-	}
-
-	return schema as T;
+const components = {
+	IBanner: IBannerSchema,
+	ICalendarEvent: ICalendarEventSchema,
+	CallHistoryItem: CallHistoryItemSchema,
+	CallHistoryItemState: CallHistoryItemStateSchema,
+	CloudConfirmationPollDataPending: CloudConfirmationPollDataPendingSchema,
+	CloudConfirmationPollDataSuccess: CloudConfirmationPollDataSuccessSchema,
+	CloudRegistrationIntentData: CloudRegistrationIntentDataSchema,
+	CloudRegistrationStatus: CloudRegistrationStatusSchema,
+	ConferenceInstructions: ConferenceInstructionsSchema,
+	DeviceManagementPopulatedSession: DeviceManagementPopulatedSessionSchema,
+	DeviceManagementSession: DeviceManagementSessionSchema,
+	DirectCallInstructions: DirectCallInstructionsSchema,
+	IContactPublic: IContactPublicSchema,
+	ICustomSound: ICustomSoundSchema,
+	ICustomUserStatus: ICustomUserStatusSchema,
+	IDirectVideoConference: IDirectVideoConferenceSchema,
+	IDirectoryChannelResult: IDirectoryChannelResultSchema,
+	IDirectoryUserResult: IDirectoryUserResultSchema,
+	IEmailInbox: IEmailInboxSchema,
+	IEmojiCustom: IEmojiCustomSchema,
+	IGroupVideoConference: IGroupVideoConferenceSchema,
+	IImport: IImportSchema,
+	IIncomingIntegration: IIncomingIntegrationSchema,
+	IIntegrationHistory: IIntegrationHistorySchema,
+	IInvite: IInviteSchema,
+	ILivechatVideoConference: ILivechatVideoConferenceSchema,
+	IMeApiUser: IMeApiUserSchema,
+	IMediaCall: IMediaCallSchema,
+	IMessage: IMessageSchema,
+	IModerationAudit: IModerationAuditSchema,
+	IModerationReport: IModerationReportSchema,
+	IOAuthApps: IOAuthAppsSchema,
+	IOutgoingIntegration: IOutgoingIntegrationSchema,
+	IPermission: IPermissionSchema,
+	IReadReceiptWithUser: IReadReceiptWithUserSchema,
+	IRole: IRoleSchema,
+	IRoom: IRoomSchema,
+	IRoomAdmin: IRoomAdminSchema,
+	ISubscription: ISubscriptionSchema,
+	ITeam: ITeamSchema,
+	IUploadWithUser: IUploadWithUserSchema,
+	IUser: IUserSchema,
+	IVoIPVideoConference: IVoIPVideoConferenceSchema,
+	LivechatInstructions: LivechatInstructionsSchema,
+	SlashCommand: SlashCommandSchema,
+	UserStatus: UserStatusSchema,
+	VideoConferenceCapabilities: VideoConferenceCapabilitiesSchema,
 };
 
-export const schemas = toDraft2020(generatedSchemas);
+const sharedComponents = [UiKit, MessageSchemas, MarkdownSchemas]
+	.flatMap((module) => Object.entries(module))
+	.filter((entry): entry is [string, z.ZodType] => entry[0].endsWith('Schema') && entry[1] instanceof z.ZodType)
+	.map(([name, schema]) => [name.slice(0, -'Schema'.length), schema] as const);
+
+const registry = z.registry<{ id: string }>();
+for (const [id, schema] of [...sharedComponents, ...Object.entries(components)]) {
+	registry.add(schema, { id });
+}
+
+const isUndefinedOnly = (schema: z.ZodType): boolean =>
+	schema instanceof z.ZodOptional ? isUndefinedOnly(schema.unwrap() as z.ZodType) : schema instanceof z.ZodUndefined;
+
+const generate = (): Record<string, z.core.JSONSchema.BaseSchema> => {
+	const { schemas } = z.toJSONSchema(registry, {
+		target: 'draft-2020-12',
+		io: 'input',
+		unrepresentable: 'any',
+		uri: (id) => `#/components/schemas/${id}`,
+		override: ({ jsonSchema, zodSchema }) => {
+			const { shape } = zodSchema._zod.def as { shape?: Record<string, z.ZodType> };
+			for (const [key, property] of Object.entries(shape ?? {})) {
+				if (isUndefinedOnly(property)) {
+					delete jsonSchema.properties?.[key];
+				}
+			}
+			if (jsonSchema.format === 'date-time') {
+				delete jsonSchema.pattern;
+			}
+			if (jsonSchema.anyOf) {
+				const options: z.ZodType[] = (zodSchema._zod.def as { options?: z.ZodType[] }).options ?? [];
+				const members = jsonSchema.anyOf
+					.filter((_member, index) => options[index]?._zod.def.type !== 'undefined')
+					.toSorted((a, b) => Number(b.type === 'null') - Number(a.type === 'null'));
+				delete jsonSchema.anyOf;
+				const types = members.flatMap(({ type, ...rest }) => (typeof type === 'string' && !Object.keys(rest).length ? [type] : []));
+				if (types.length === members.length) {
+					jsonSchema.type = [...new Set(types)];
+				} else {
+					jsonSchema.oneOf = members;
+				}
+			}
+			if (jsonSchema.enum || jsonSchema.const !== undefined) {
+				delete jsonSchema.type;
+			}
+		},
+	});
+
+	return Object.fromEntries(Object.entries(schemas).map(([id, { $id: _id, $schema: _schema, ...schema }]) => [id, schema]));
+};
+
+let generated: Record<string, z.core.JSONSchema.BaseSchema> | undefined;
+
+/** The JSON schemas the REST API validates responses against and documents, keyed by the name a `$ref` uses. */
+export const schemas = {
+	components: {
+		get schemas() {
+			generated ??= generate();
+			return generated;
+		},
+	},
+};

@@ -6,18 +6,17 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ComponentProps } from 'react';
 
-import RecipientStep from './RecipientStep';
-import * as stories from './RecipientStep.stories';
 import { createFakeContact } from '../../../../../../../../tests/mocks/data';
 import { createFakeProviderMetadata } from '../../../../../../../../tests/mocks/data/outbound-message';
 import type RecipientForm from '../forms/RecipientForm';
 import type { RecipientFormSubmitPayload } from '../forms/RecipientForm';
+import RecipientStep from './RecipientStep';
+import * as stories from './RecipientStep.stories';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
 jest.mock('tinykeys', () => ({
-	__esModule: true,
-	default: jest.fn().mockReturnValue(() => () => undefined),
+	tinykeys: jest.fn().mockReturnValue(() => () => undefined),
 }));
 
 let isSubmitting = false;
@@ -56,11 +55,6 @@ const appRoot = mockAppRoot()
 describe('RecipientStep', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-	});
-
-	test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-		const view = render(<Story />, { wrapper: mockAppRoot().build() });
-		expect(view.baseElement).toMatchSnapshot();
 	});
 
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {

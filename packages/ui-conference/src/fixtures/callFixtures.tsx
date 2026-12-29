@@ -5,15 +5,37 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
-import { JOHN_DOE_ID } from './storyFixtures';
-import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo } from '../call/context';
-import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context';
-import type { VideoQualitySelection } from '../devices/VideoQualityContext';
-import { VideoQualityProvider } from '../devices/VideoQualityContext';
+import CallPinScope from '../call/CallPinScope.js';
+import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo, ScreenInk } from '../call/context.js';
+import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider, ScreenInkProvider } from '../call/context.js';
+import type { InkShape } from '../call/lib/ink.js';
+import { putInkShape } from '../call/lib/ink.js';
+import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
+import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
+import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
+import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import type { BackgroundEffectFixture } from './backgroundFixtures.js';
+import { FakeBackgroundEffectProvider } from './backgroundFixtures.js';
+import { JOHN_DOE_ID } from './storyFixtures.js';
+
+/** An initials avatar in a colour of its own per name, so the tiles on a stage are told apart and keep their look. */
+export const initialsAvatar = (displayName: string): string => {
+	const hue = [...displayName].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 360, 0);
+	const initials = displayName
+		.split(' ')
+		.map((word) => [...word][0])
+		.slice(0, 2)
+		.join('')
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;');
+	const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(${hue} 65% 52%)"/><text x="32" y="41" font-family="sans-serif" font-size="24" font-weight="600" fill="white" text-anchor="middle">${initials}</text></svg>`;
+	return `data:image/svg+xml;utf8,${encodeURIComponent(markup)}`;
+};
 
 export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 	id: JOHN_DOE_ID,
 	displayName: 'John Doe',
+	avatarUrl: initialsAvatar(overrides.displayName ?? 'John Doe'),
 	muted: false,
 	cameraOn: false,
 	screenSharing: false,
@@ -24,7 +46,7 @@ export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 
 export const buildRemoteParticipant = (
 	overrides: Partial<RemoteParticipantInfo> & Pick<RemoteParticipantInfo, 'id' | 'displayName'>,
-): RemoteParticipantInfo => ({ muted: false, held: false, ...overrides });
+): RemoteParticipantInfo => ({ muted: false, held: false, avatarUrl: initialsAvatar(overrides.displayName), ...overrides });
 
 /** The same five people every call story is about, so a layout story differs from the next only in its layout. */
 export const remoteParticipants: RemoteParticipantInfo[] = [
@@ -33,6 +55,27 @@ export const remoteParticipants: RemoteParticipantInfo[] = [
 	buildRemoteParticipant({ id: 'alan', displayName: 'Alan Turing' }),
 	buildRemoteParticipant({ id: 'katherine', displayName: 'Katherine Johnson', held: true }),
 ];
+
+/** A drawn frame standing in for a shared screen, since a story has no screen to capture. */
+export const buildScreenStream = (): MediaStream => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 1280;
+	canvas.height = 720;
+	// Neither exists outside a browser, where the story is only checked for what surrounds the picture.
+	if (typeof canvas.captureStream !== 'function') {
+		return {} as MediaStream;
+	}
+	const context = canvas.getContext('2d');
+	if (context) {
+		context.fillStyle = '#1f2329';
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		context.fillStyle = '#e4e7ea';
+		context.fillRect(80, 80, canvas.width - 160, 64);
+		context.fillRect(80, 184, 720, 456);
+		context.fillRect(840, 184, 360, 456);
+	}
+	return canvas.captureStream();
+};
 
 export const buildCallState = ({
 	self,
@@ -49,8 +92,10 @@ export const buildCallState = ({
 
 export const buildCallActions = (): CallActions => ({
 	toggleMic: action('toggleMic'),
+	pushToTalk: action('pushToTalk'),
 	toggleCamera: action('toggleCamera'),
 	toggleScreenShare: action('toggleScreenShare'),
+	toggleScreenAudio: action('toggleScreenAudio'),
 	toggleHand: action('toggleHand'),
 	sendReaction: action('sendReaction'),
 	muteParticipant: action('muteParticipant'),
@@ -80,6 +125,14 @@ export const buildVideoQuality = (overrides: Partial<VideoQualitySelection> = {}
 	height: 720,
 	pending: false,
 	select: action('selectVideoQuality'),
+	...overrides,
+});
+
+export const buildNoiseSuppression = (overrides: Partial<NoiseSuppressionSelection> = {}): NoiseSuppressionSelection => ({
+	method: 'browser',
+	methods: ['none', 'browser', 'rnnoise'],
+	pending: false,
+	select: action('selectNoiseMethod'),
 	...overrides,
 });
 
@@ -113,26 +166,61 @@ export const diagnosticsSample: CallDiagnosticsData = {
 	timestamp: 0,
 };
 
+/** Ink that stays in the story: what the reader draws on their own screen is kept, and sent nowhere. */
+const useStoryScreenInk = (selfId: string, drawn: ScreenInk['shapes'] = {}): ScreenInk => {
+	const [shapes, setShapes] = useState(drawn);
+	const change = (own: (shapes: InkShape[]) => InkShape[]) => setShapes((all) => ({ ...all, [selfId]: own(all[selfId] ?? []) }));
+
+	return {
+		shapes,
+		draw: (shape) => change((own) => putInkShape(own, shape)),
+		erase: (shapeId) => change((own) => own.filter(({ id }) => id !== shapeId)),
+		clear: () => change(() => []),
+	};
+};
+
 export type CallFixture = {
 	state?: Parameters<typeof buildCallState>[0];
+	screenInk?: ScreenInk['shapes'];
 	deviceSelection?: Partial<DeviceSelection>;
 	videoQuality?: Partial<VideoQualitySelection>;
+	noiseSuppression?: Partial<NoiseSuppressionSelection>;
+	backgroundEffect?: BackgroundEffectFixture;
 	diagnostics?: CallDiagnosticsData | null;
 };
 
-const CallContexts = ({ state, deviceSelection, videoQuality, diagnostics = null, children }: CallFixture & { children: ReactNode }) => {
+const CallContexts = ({
+	state,
+	deviceSelection,
+	videoQuality,
+	noiseSuppression,
+	backgroundEffect,
+	diagnostics = null,
+	screenInk,
+	children,
+}: CallFixture & { children: ReactNode }) => {
 	// Built on mount, so the call starts when the story does and the timer in a snapshot always reads zero.
 	const [callState] = useState(() => buildCallState(state));
 	const [actions] = useState(buildCallActions);
 	const [devices] = useState(() => buildDeviceSelection(deviceSelection));
 	const [quality] = useState(() => buildVideoQuality(videoQuality));
+	const [noise] = useState(() => buildNoiseSuppression(noiseSuppression));
+	const ink = useStoryScreenInk(callState.self.id, screenInk);
 
 	return (
 		<CallStateProvider value={callState}>
 			<CallActionsProvider value={actions}>
 				<DeviceSelectionProvider value={devices}>
 					<VideoQualityProvider value={quality}>
-						<CallDiagnosticsProvider value={diagnostics}>{children}</CallDiagnosticsProvider>
+						<NoiseSuppressionProvider value={noise}>
+							<FakeBackgroundEffectProvider {...backgroundEffect}>
+								<CallDiagnosticsProvider value={diagnostics}>
+									<ScreenInkProvider value={ink}>
+										<CallPinScope>{children}</CallPinScope>
+									</ScreenInkProvider>
+								</CallDiagnosticsProvider>
+							</FakeBackgroundEffectProvider>
+						</NoiseSuppressionProvider>
 					</VideoQualityProvider>
 				</DeviceSelectionProvider>
 			</CallActionsProvider>
@@ -143,13 +231,16 @@ const CallContexts = ({ state, deviceSelection, videoQuality, diagnostics = null
 /** The contexts a provider running the call in this window fills, told rather than connected: every action logs. */
 export const withCall =
 	(fixture: CallFixture = {}): Decorator =>
-	// eslint-disable-next-line react/display-name, react/no-multi-comp
+	// oxlint-disable-next-line react/display-name
 	(Story) => (
 		<CallContexts
 			state={fixture.state}
 			deviceSelection={fixture.deviceSelection}
 			videoQuality={fixture.videoQuality}
+			noiseSuppression={fixture.noiseSuppression}
+			backgroundEffect={fixture.backgroundEffect}
 			diagnostics={fixture.diagnostics}
+			screenInk={fixture.screenInk}
 		>
 			<Story />
 		</CallContexts>

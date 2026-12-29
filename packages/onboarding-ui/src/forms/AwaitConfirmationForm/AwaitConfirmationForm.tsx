@@ -2,7 +2,7 @@ import { Box, Label } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormSteps, FormTitle } from '@rocket.chat/layout';
 import { Trans, useTranslation } from 'react-i18next';
 
-import EmailCodeFallback from '../../common/EmailCodeFallback';
+import EmailCodeFallback from '../../common/EmailCodeFallback.js';
 
 type AwaitingConfirmationFormProps = {
 	currentStep: number;
@@ -36,10 +36,12 @@ const AwaitingConfirmationForm = ({
 						one in the email.
 					</Trans>
 				</Box>
-				<Label display='block'>
-					<>{t('form.awaitConfirmationForm.content.securityCode')}</>
-					<Box padding='12px' width='full' fontScale='p2b' lineHeight='20px' backgroundColor='tint' elevation='1'>
-						{securityCode}
+				<Label>
+					<Box flexGrow={1}>
+						<>{t('form.awaitConfirmationForm.content.securityCode')}</>
+						<Box padding='12px' width='full' fontScale='p2b' lineHeight='20px' backgroundColor='tint' elevation='1'>
+							{securityCode}
+						</Box>
 					</Box>
 				</Label>
 			</FormContainer>

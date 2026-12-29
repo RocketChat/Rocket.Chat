@@ -1,15 +1,17 @@
 import { Box, RadioButton } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
-import OptionLabel from './OptionLabel';
 import { useUiKitState } from '../hooks/useUiKitState';
 import type { BlockProps } from '../utils/BlockProps';
+import OptionLabel from './OptionLabel';
 
 export type RadioButtonElementProps = BlockProps<UiKit.RadioButtonElement>;
 
 const RadioButtonElement = ({ block, context, surfaceRenderer }: RadioButtonElementProps) => {
 	const [{ loading, value }, action] = useUiKitState(block, context);
 	const { options } = block;
+	// Focus lands on the checked option, as with arrow-key navigation, so a Space press does not change the answer.
+	const focusedValue = options.some((option) => option.value === value) ? value : options[0]?.value;
 
 	return (
 		<Box>
@@ -18,7 +20,14 @@ const RadioButtonElement = ({ block, context, surfaceRenderer }: RadioButtonElem
 
 				return (
 					<Box key={option.value} display='flex' alignItems='flex-start' paddingBlock={4}>
-						<RadioButton id={id} disabled={loading} checked={value === option.value} value={option.value} onChange={action} />
+						<RadioButton
+							id={id}
+							autoFocus={block.focus_on_load && option.value === focusedValue}
+							disabled={loading}
+							checked={value === option.value}
+							value={option.value}
+							onChange={action}
+						/>
 						<OptionLabel htmlFor={id} option={option} surfaceRenderer={surfaceRenderer} />
 					</Box>
 				);

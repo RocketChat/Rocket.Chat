@@ -4,7 +4,7 @@ import { ajv } from '@rocket.chat/rest-typings';
 import type { OutboundCommsEndpoints } from '../../../api/v1/omnichannel/outbound';
 
 declare module '@rocket.chat/rest-typings' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends OutboundCommsEndpoints {}
 }
 
@@ -17,6 +17,7 @@ const GETOutboundProviderSchema = {
 		type: {
 			type: 'string',
 			enum: ['phone', 'email'],
+			description: 'Only lists providers of this type, `phone` or `email`.',
 		},
 	},
 	required: [],

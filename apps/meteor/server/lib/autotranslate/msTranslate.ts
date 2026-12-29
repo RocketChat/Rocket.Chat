@@ -6,10 +6,10 @@ import type { IMessage, IProviderMetadata, ISupportedLanguage, ITranslationResul
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import _ from 'underscore';
 
-import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
-import { msLogger } from './logger';
 import { settings } from '../../settings';
 import { i18n } from '../i18n';
+import { TranslationProviderRegistry, AutoTranslate } from './autotranslate';
+import { msLogger } from './logger';
 
 /**
  * Microsoft translation service provider class representation.
@@ -140,7 +140,7 @@ class MsAutoTranslate extends AutoTranslate {
 		if (!request.ok) {
 			throw new Error(request.statusText);
 		}
-		const result = await request.json();
+		const result: { translations: { to: string; text: string }[] }[] = await request.json();
 
 		if (request.status === 200 && result.length > 0) {
 			// store translation only when the source and target language are different.

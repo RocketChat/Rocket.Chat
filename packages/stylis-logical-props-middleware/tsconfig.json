@@ -1,7 +1,10 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
-		"outDir": "./dist/esm"
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"rootDir": "./src",
+		"outDir": "./dist"
 	},
 	// Deliberately empty: it clears the `**/*.spec.ts` exclusion inherited from
 	// @rocket.chat/tsconfig, so `tsc --noEmit` covers the specs as well. Nothing

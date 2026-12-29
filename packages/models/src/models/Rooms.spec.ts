@@ -2,58 +2,61 @@ import type { Db } from 'mongodb';
 
 import { RoomsRaw } from './Rooms';
 
-jest.mock('..', () => ({
-	getCollectionName: (name: string) => name,
-	Subscriptions: {},
-	UpdaterImpl: class {},
-}));
+// `Rooms` imports `..`, whose barrel pulls in every model and cycles back here.
+jest.mock('..', () => ({ getCollectionName: (name: string) => name }));
 
-jest.mock('../index', () => ({
-	getCollectionName: (name: string) => name,
-	Subscriptions: {},
-	UpdaterImpl: class {},
-}));
+const db = { collection: () => ({ createIndexes: jest.fn().mockResolvedValue(undefined) }) } as unknown as Db;
 
-describe('RoomsRaw', () => {
+describe('removeUsersFromE2EEQueueByRoomId', () => {
+	it('reports the removal when other users stay in the queue', async () => {
+		const model = new RoomsRaw(db);
+		const updateMany = jest.spyOn(model, 'updateMany');
+		updateMany.mockResolvedValueOnce({ modifiedCount: 1 } as any);
+		updateMany.mockResolvedValueOnce({ modifiedCount: 0 } as any);
+
+		await expect(model.removeUsersFromE2EEQueueByRoomId('room', ['user'])).resolves.toMatchObject({ modifiedCount: 1 });
+		expect(updateMany).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('updateGroupDMsRemovingUsernamesByUsername', () => {
 	const updateMany = jest.fn();
-	const db = {
+	const modelDb = {
 		collection: () => ({
 			updateMany,
 			createIndexes: jest.fn().mockResolvedValue(undefined),
 		}),
 	} as unknown as Db;
 
-	const model = new RoomsRaw(db);
+	const model = new RoomsRaw(modelDb);
 
 	beforeEach(() => {
 		updateMany.mockReset();
 	});
 
-	describe('updateGroupDMsRemovingUsernamesByUsername', () => {
-		it('should pull username and userId and decrement usersCount', async () => {
-			updateMany.mockResolvedValue({ acknowledged: true, modifiedCount: 1 });
+	it('should pull username and userId and decrement usersCount', async () => {
+		updateMany.mockResolvedValue({ acknowledged: true, modifiedCount: 1 });
 
-			await model.updateGroupDMsRemovingUsernamesByUsername('john.doe', 'user123');
+		await model.updateGroupDMsRemovingUsernamesByUsername('john.doe', 'user123');
 
-			expect(updateMany).toHaveBeenCalledWith(
-				{
-					t: 'd',
+		expect(updateMany).toHaveBeenCalledWith(
+			{
+				t: 'd',
+				usernames: 'john.doe',
+				usersCount: { $gt: 2 },
+			},
+			{
+				$pull: {
 					usernames: 'john.doe',
-					usersCount: { $gt: 2 },
+					uids: 'user123',
 				},
-				{
-					$pull: {
-						usernames: 'john.doe',
-						uids: 'user123',
-					},
-					$inc: {
-						usersCount: -1,
-					},
-					$set: {
-						_updatedAt: expect.any(Date),
-					},
+				$inc: {
+					usersCount: -1,
 				},
-			);
-		});
+				$set: {
+					_updatedAt: expect.any(Date),
+				},
+			},
+		);
 	});
 });

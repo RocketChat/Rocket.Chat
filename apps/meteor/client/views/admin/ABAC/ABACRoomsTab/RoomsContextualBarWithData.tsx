@@ -2,8 +2,8 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import RoomsContextualBar from './RoomsContextualBar';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
+import RoomsContextualBar from './RoomsContextualBar';
 
 export type RoomsContextualBarWithDataProps = {
 	id: string;

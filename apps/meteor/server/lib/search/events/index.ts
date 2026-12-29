@@ -1,9 +1,9 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { EventService } from './EventService';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
 import { searchProviderService } from '../service';
+import { EventService } from './EventService';
 
 export const searchEventService = new EventService();
 
