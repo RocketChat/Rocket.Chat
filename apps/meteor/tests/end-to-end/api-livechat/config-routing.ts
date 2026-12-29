@@ -5,6 +5,7 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
+import { sleep } from '../../data/livechat/utils';
 import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
 import { password } from '../../data/user';
 import { createUser, deleteUser, login } from '../../data/users.helper';
@@ -136,10 +137,16 @@ describe('LIVECHAT - config/routing', () => {
 	});
 
 	describe('Unavailable routing method', () => {
-		it('should keep the server running when the routing method is not available', async () => {
+		it('should reset the routing method to Auto_Selection when it is not available', async () => {
 			await updateSetting('Livechat_Routing_Method', 'Nonexistent_Method');
 
-			expect(await getSettingValueById('Livechat_Routing_Method')).to.equal('Nonexistent_Method');
+			let routingMethod = await getSettingValueById('Livechat_Routing_Method');
+			for (let attempt = 0; routingMethod !== 'Auto_Selection' && attempt < 20; attempt++) {
+				await sleep(100);
+				routingMethod = await getSettingValueById('Livechat_Routing_Method');
+			}
+
+			expect(routingMethod).to.equal('Auto_Selection');
 		});
 	});
 });
