@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/docs/specs/interop-certification.md
+  s_ed382d985537c8::t_9a6371393d0454 167-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c69b84193aac7d084466c862ce3d0a92af1b4306",
+  "prompts": {},
+  "sessions": {
+    "s_ed382d985537c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d69871d9-9503-4384-9f90-9c31551e8157",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
