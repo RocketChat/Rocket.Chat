@@ -2510,6 +2510,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return {
 			public_key: user.e2e.public_key,
 			private_key: user.e2e.private_key,
+			...(user.e2e.keys && { keys: user.e2e.keys }),
 		};
 	}
 
