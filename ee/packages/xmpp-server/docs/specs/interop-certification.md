@@ -105,7 +105,7 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
 **Results**
 
 - **R13** `docs/interop/<peer>.md`, one file per peer, MUST record the exact version of
-  the peer the run was against, with its image digest, the Rocket.Chat commit, the date, and one row per test: every
+  the peer the run was against, with its image digest, the Rocket.Chat version and commit, the date, and one row per test: every
   end-to-end test of the run against that peer, and every unit and integration test of the
   package. A row has the test's name, which carries the requirement it proves, and its
   result, `passed`, `failed` or `skipped`; a skipped test that pins a defect also has its
@@ -123,10 +123,16 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   status says whether the results were recorded, not whether the tests passed: zero when
   the files are written, failed tests included, and non-zero when they are not (Q9). When
   the stack cannot be started or a service does not come up, nothing ran (R3), so it MUST
-  write no file, leaving the ones of an earlier run as they are (Q9). On a working
+  write no file, leaving the ones of an earlier run as they are (Q9). It MUST do the same
+  when the stack came up but any of the runs, against either peer or of the unit and
+  integration tests, ended without the reporter's full output, such as the test runner
+  crashing or the person interrupting it: no file is written for any peer, not even for a
+  peer whose run completed, and the status is non-zero (Q13). On a working
   tree where a tracked file other than the ones the command writes has uncommitted changes,
   it MUST exit with a non-zero status before building anything. It MUST do the same when
-  `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
+  the working tree has an untracked file that is not ignored, since the images are built
+  from the working tree and the commit a file records would not have it (Q14). It MUST do
+  the same when `HEAD` is neither a commit of `develop` nor a release tag, so the commit a file records
   outlives a squash merge (Q2).
 - **R15** A run against servers the suite did not set up (R8) MUST NOT produce a results
   file. CI MUST NOT write or update one.
@@ -269,6 +275,11 @@ None; not implemented.
   the `federation` module?~~ No: see R21. For the plan: the warning is logged where the
   code reads `Federation_XMPP_Enabled` to configure the bridge, which runs only when the
   service is enabled.
+- **Q13** ~~For R14: what does `yarn test:e2e:results` write when the stack came up but a
+  run ended without the reporter's full output, such as the test runner crashing or the
+  person interrupting it?~~ Nothing, for any peer, and the status is non-zero: see R14.
+- **Q14** ~~For R14: does an untracked file that is not ignored stop the command, as an
+  uncommitted change to a tracked file does?~~ Yes: see R14.
 
 ## References
 
