@@ -293,6 +293,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	setE2eKeyId(
 		roomId: string,
 		e2eKeyId: string,
+		e2eKeyType?: string,
 		options?: Omit<FindOneAndUpdateOptions, 'returnDocument' | 'includeResultMetadata' | 'upsert'>,
 	): Promise<IRoom | null>;
 	findOneByImportId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -477,9 +478,10 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	resetRoomKeyAndSetE2EEQueueByRoomId(
 		roomId: string,
 		e2eKeyId: string,
-		e2eQueue?: IRoom['usersWaitingForE2EKeys'],
+		e2eQueue: IRoom['usersWaitingForE2EKeys'],
+		e2eKeyType: string,
 	): Promise<WithId<IRoom> | null>;
-	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string): Promise<UpdateResult>;
+	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string, e2eKeyType: string): Promise<UpdateResult>;
 	countGroupDMsByUids(uids: NonNullable<IRoom['uids']>): Promise<number>;
 	countByBroadcast(options?: CountDocumentsOptions): Promise<number>;
 	countByE2E(options?: CountDocumentsOptions): Promise<number>;

@@ -1,6 +1,7 @@
 import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
+import { e2eUserKeySchema } from './e2e/e2eSetUserPublicAndPrivateKeysParamsPOST';
 import type { e2eSetUserPublicAndPrivateKeysParamsPOST } from './e2e/e2eSetUserPublicAndPrivateKeysParamsPOST';
 
 type E2eSetRoomKeyIdProps = {
@@ -161,6 +162,11 @@ const E2EResetRoomKeySchema = {
 
 export const isE2EResetRoomKeyProps = ajv.compile<E2EResetRoomKeyProps>(E2EResetRoomKeySchema);
 
+export const isE2eUserKeyProps = ajv.compile<IUserE2EKey>({
+	...e2eUserKeySchema,
+	properties: { ...e2eUserKeySchema.properties, type: { type: 'string', enum: ['xwing'] } },
+});
+
 // Public mirror of the implementation-derived routes (apps/meteor/server/api/v1/e2e.ts,
 // `ExtractRoutesFromAPI<typeof e2eEndpoints>`). Kept identical so the two declarations
 // merge without TS2320, and so SDK/external consumers that don't compile apps/meteor keep these routes.
@@ -199,5 +205,8 @@ export type E2eEndpoints = {
 	};
 	'/v1/e2e.setUserPublicAndPrivateKeys': {
 		POST: (params: e2eSetUserPublicAndPrivateKeysParamsPOST) => void;
+	};
+	'/v1/e2e.addUserKey': {
+		POST: (params: IUserE2EKey) => { key: IUserE2EKey };
 	};
 };

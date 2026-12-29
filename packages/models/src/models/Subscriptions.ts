@@ -830,6 +830,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 					'user.e2e.keys.public_key': 1,
 				},
 			},
+			{ $sort: { 'user.e2e.keys': -1 } },
 			{
 				$group: {
 					_id: {

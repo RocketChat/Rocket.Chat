@@ -204,6 +204,7 @@ describe('resetRoomKey', () => {
 			});
 
 			expect(models.Rooms.resetRoomKeyAndSetE2EEQueueByRoomId.getCall(0).args[0]).to.equal('1');
+			expect(models.Rooms.resetRoomKeyAndSetE2EEQueueByRoomId.getCall(0).args[3]).to.equal('rsa');
 			expect(models.Subscriptions.setE2EKeyByUserIdAndRoomId.getCall(0).args).to.deep.equal(['2', '1', '3']);
 		});
 

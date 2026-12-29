@@ -10,6 +10,7 @@ import type {
 	IRole,
 	IRoom,
 	IUser,
+	IUserE2EKey,
 	PasswordTokenRecord,
 	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
@@ -2474,16 +2475,24 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne(query, options);
 	}
 
-	setE2EPublicAndPrivateKeysByUserId(userId: IUser['_id'], { public_key, private_key }: { public_key: string; private_key: string }) {
+	setE2EPublicAndPrivateKeysByUserId(
+		userId: IUser['_id'],
+		{ public_key, private_key, keys }: { public_key: string; private_key: string; keys?: IUserE2EKey[] },
+	) {
 		return this.updateOne(
-			{ _id: userId },
+			{ '_id': userId, 'e2e.keys': { $not: { $elemMatch: { type: { $nin: (keys ?? []).map(({ type }) => type) } } } } },
 			{
 				$set: {
 					'e2e.public_key': public_key,
 					'e2e.private_key': private_key,
+					...(keys && { 'e2e.keys': keys }),
 				},
 			},
 		);
+	}
+
+	addE2EKeyByUserIdIfTypeNotSet(userId: IUser['_id'], key: IUserE2EKey) {
+		return this.updateOne({ '_id': userId, 'e2e.keys.type': { $ne: key.type } }, { $push: { 'e2e.keys': key } });
 	}
 
 	async rocketMailUnsubscribe(_id: IUser['_id'], createdAt: string) {

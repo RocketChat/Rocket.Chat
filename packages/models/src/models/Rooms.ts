@@ -1138,7 +1138,12 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.updateOne(query, update);
 	}
 
-	setE2eKeyId(_id: IRoom['_id'], e2eKeyId: IRoom['e2eKeyId'], options: FindOneAndUpdateOptions = {}): Promise<IRoom | null> {
+	setE2eKeyId(
+		_id: IRoom['_id'],
+		e2eKeyId: IRoom['e2eKeyId'],
+		e2eKeyType?: IRoom['e2eKeyType'],
+		options: FindOneAndUpdateOptions = {},
+	): Promise<IRoom | null> {
 		const query: Filter<IRoom> = {
 			_id,
 			e2eKeyId: {
@@ -1149,6 +1154,7 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		const update: UpdateFilter<IRoom> = {
 			$set: {
 				e2eKeyId,
+				...(e2eKeyType && { e2eKeyType }),
 			},
 		};
 
@@ -2259,17 +2265,18 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	resetRoomKeyAndSetE2EEQueueByRoomId(
 		roomId: string,
 		e2eKeyId: string,
-		e2eQueue?: IRoom['usersWaitingForE2EKeys'],
+		e2eQueue: IRoom['usersWaitingForE2EKeys'],
+		e2eKeyType: string,
 	): Promise<null | WithId<IRoom>> {
 		return this.findOneAndUpdate(
 			{ _id: roomId },
-			{ $set: { e2eKeyId, ...(Array.isArray(e2eQueue) && { usersWaitingForE2EKeys: e2eQueue }) } },
+			{ $set: { e2eKeyId, e2eKeyType, ...(Array.isArray(e2eQueue) && { usersWaitingForE2EKeys: e2eQueue }) } },
 			{ returnDocument: 'after' },
 		);
 	}
 
-	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string): Promise<UpdateResult> {
-		return this.updateOne({ _id: roomId, e2eKeyId: currentE2eKeyId }, { $set: { e2eKeyId } });
+	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string, e2eKeyType: string): Promise<UpdateResult> {
+		return this.updateOne({ _id: roomId, e2eKeyId: currentE2eKeyId }, { $set: { e2eKeyId, e2eKeyType } });
 	}
 
 	markRolePrioritesCreatedForRoom(rid: IRoom['_id'], version: number): Promise<UpdateResult> {

@@ -12,7 +12,7 @@ export type e2eSetUserPublicAndPrivateKeysParamsPOST = {
 export const e2eUserKeySchema = {
 	type: 'object',
 	properties: {
-		type: { type: 'string', enum: ['rsa'] },
+		type: { type: 'string', enum: ['rsa', 'xwing'] },
 		public_key: { type: 'string' },
 		private_key: { type: 'string' },
 	},

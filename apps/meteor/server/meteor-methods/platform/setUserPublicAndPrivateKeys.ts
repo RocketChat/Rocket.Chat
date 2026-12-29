@@ -30,10 +30,15 @@ export const setUserPublicAndPrivateKeysMethod = async (
 		}
 	}
 
-	await Users.setE2EPublicAndPrivateKeysByUserId(userId, {
+	const otherKeys = keyPair.keys?.filter(({ type }) => type !== RSA_KEY_TYPE);
+	const { matchedCount } = await Users.setE2EPublicAndPrivateKeysByUserId(userId, {
 		private_key,
 		public_key,
+		...(otherKeys?.length && { keys: otherKeys }),
 	});
+	if (!matchedCount) {
+		throw new Error('error-e2e-keys-missing');
+	}
 
 	const subscribedRoomIds = await Rooms.getSubscribedRoomIdsWithoutE2EKeys(userId);
 	await Rooms.addUserIdToE2EEQueueByRoomIds(subscribedRoomIds, userId);

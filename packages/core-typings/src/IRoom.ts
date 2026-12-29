@@ -96,6 +96,7 @@ export const IRoomSchema = z.object({
 	archived: z.boolean().optional(),
 	description: z.string().optional(),
 	e2eKeyId: z.string().optional(),
+	e2eKeyType: z.string().optional(),
 
 	/* @deprecated */
 	federated: z.boolean().optional(),

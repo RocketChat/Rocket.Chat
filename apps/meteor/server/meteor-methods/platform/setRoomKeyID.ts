@@ -5,12 +5,12 @@ import { Rooms } from '@rocket.chat/models';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { notifyOnRoomChanged } from '../../lib/notifyListener';
 
-export const setRoomKeyIDMethod = async (userId: string, rid: IRoom['_id'], keyID: string): Promise<void> => {
+export const setRoomKeyIDMethod = async (userId: string, rid: IRoom['_id'], keyID: string, keyType?: string): Promise<void> => {
 	if (!(await canAccessRoomIdAsync(rid, userId))) {
 		throw new ClientSafeError('error-invalid-room', 'Invalid room', { method: 'e2e.setRoomKeyID' });
 	}
 
-	const room = await Rooms.setE2eKeyId(rid, keyID);
+	const room = await Rooms.setE2eKeyId(rid, keyID, keyType);
 
 	if (!room) {
 		throw new ClientSafeError('error-room-e2e-key-already-exists', 'E2E Key ID already exists', {

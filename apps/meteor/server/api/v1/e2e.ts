@@ -1,5 +1,5 @@
-import type { IRoom, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
-import { Subscriptions, Users } from '@rocket.chat/models';
+import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
+import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import {
 	ajv,
 	validateUnauthorizedErrorResponse,
@@ -12,6 +12,7 @@ import {
 	isE2EProvideUsersGroupKeyProps,
 	isE2EResetRoomKeyProps,
 	ise2eSetUserPublicAndPrivateKeysParamsPOST,
+	isE2eUserKeyProps,
 	e2eUserKeySchema,
 } from '@rocket.chat/rest-typings';
 import ExpiryMap from 'expiry-map';
@@ -19,9 +20,10 @@ import ExpiryMap from 'expiry-map';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { handleSuggestedGroupKey } from '../../lib/e2e/functions/handleSuggestedGroupKey';
-import { listE2EKeys } from '../../lib/e2e/functions/listE2EKeys';
+import { getRoomKeyType, listE2EKeys, RSA_KEY_TYPE } from '../../lib/e2e/functions/listE2EKeys';
 import { provideUsersSuggestedGroupKeys } from '../../lib/e2e/functions/provideUsersSuggestedGroupKeys';
 import { resetRoomKey } from '../../lib/e2e/functions/resetRoomKey';
+import { notifyOnRoomChangedById } from '../../lib/notifyListener';
 import { getUsersOfRoomWithoutKeyMethod } from '../../meteor-methods/platform/getUsersOfRoomWithoutKey';
 import { requestSubscriptionKeysMethod } from '../../meteor-methods/platform/requestSubscriptionKeys';
 import { setRoomKeyIDMethod } from '../../meteor-methods/platform/setRoomKeyID';
@@ -34,6 +36,24 @@ import type { ExtractRoutesFromAPI } from '../ApiClass';
 // After 10s the room lock will expire, meaning that if for some reason the process never completed
 // The next reset will be available 10s after
 const LockMap = new ExpiryMap<string, boolean>(10000);
+
+const isRoomKeyTypeUpgrade = async (rid: string, userId: string, e2eKey: string, currentE2eKeyId?: string): Promise<boolean> => {
+	const type = getRoomKeyType(e2eKey);
+	const newKeysType = settings.get('E2E_Enable_Post_Quantum') ? 'xwing' : RSA_KEY_TYPE;
+	if (!currentE2eKeyId || type === RSA_KEY_TYPE || type !== newKeysType) {
+		return false;
+	}
+
+	const room = await Rooms.findOneById<Pick<IRoom, 'e2eKeyType'>>(rid, { projection: { e2eKeyType: 1 } });
+	if (room?.e2eKeyType === type) {
+		return false;
+	}
+
+	const subscription = await Subscriptions.findOneByRoomIdAndUserId<Pick<ISubscription, 'E2EKey'>>(rid, userId, {
+		projection: { E2EKey: 1 },
+	});
+	return Boolean(subscription?.E2EKey);
+};
 
 const E2eUserPublicKeysSchema = {
 	type: 'array',
@@ -105,7 +125,7 @@ const e2eEndpoints = API.v1
 		async function action() {
 			const { rid, keyID, key } = this.bodyParams;
 
-			await setRoomKeyIDMethod(this.userId, rid, keyID);
+			await setRoomKeyIDMethod(this.userId, rid, keyID, key && getRoomKeyType(key));
 			if (key) {
 				await updateGroupKey(rid, this.userId, key, this.userId);
 			}
@@ -428,7 +448,7 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Get Users Waiting for Group Key',
 			tags: ['E2E'],
-			description: `Retrieves, for each of the specified encrypted rooms, the members who are waiting for the room's E2E key and have an E2E public key. Members who already have a room key or a suggested key are not returned, and the authenticated user is excluded. Up to 50 users are returned per room, and rooms with no waiting users are left out of the response.
+			description: `Retrieves, for each of the specified encrypted rooms, the members who are waiting for the room's E2E key and have an E2E public key. Members who already have a room key or a suggested key are not returned, and the authenticated user is excluded. Up to 50 users are returned per room, first the users who have a post-quantum key, and rooms with no waiting users are left out of the response.
 
 If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an empty object.
 
@@ -654,12 +674,12 @@ The authenticated user must have E2E keys, and the room must already be encrypte
 
 With \`currentE2eKeyId\`, the reset applies only while that value is the key ID of the room. A second reset with the same value fails.
 
-Permission required: \`toggle-room-e2e-encryption\`
+Permission required: \`toggle-room-e2e-encryption\`. A member without this permission can reset the key one time, to replace their RSA room key with a post-quantum room key. For this, the request must include \`currentE2eKeyId\`.
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
-| 9.3.0   | Added \`currentE2eKeyId\`. |
+| 9.3.0   | Added \`currentE2eKeyId\`. A member without the permission can replace an RSA room key with a post-quantum room key. |
 |9.0.0            | Returns \`403\` with \`errorType: error-forbidden\` instead of \`400\` when the request is refused.       |
 | 8.3.0   | The \`403\` response returns \`error-not-allowed\` instead of \`unauthorized\` |
 | 7.0.0   | Added       |`,
@@ -727,7 +747,10 @@ Permission required: \`toggle-room-e2e-encryption\`
 
 		async function action() {
 			const { rid, e2eKey, e2eKeyId, currentE2eKeyId } = this.bodyParams;
-			if (!(await hasPermissionAsync(this.user, 'toggle-room-e2e-encryption', rid))) {
+			if (
+				!(await hasPermissionAsync(this.user, 'toggle-room-e2e-encryption', rid)) &&
+				!(await isRoomKeyTypeUpgrade(rid, this.userId, e2eKey, currentE2eKeyId))
+			) {
 				return API.v1.forbidden('User does not have the permissions required for this action');
 			}
 			if (LockMap.has(rid)) {
@@ -756,12 +779,12 @@ Permission required: \`toggle-room-e2e-encryption\`
 		{
 			summary: 'Set User Key',
 			tags: ['E2E'],
-			description: `Sets the E2E keys of the authenticated user. Send the RSA key pair as the \`rsa\` item of \`keys\`, or in the deprecated \`public_key\` and \`private_key\`. If the request has both, the server uses \`keys\`.
+			description: `Sets the E2E keys of the authenticated user. Send the RSA key pair as the \`rsa\` item of \`keys\`, or in the deprecated \`public_key\` and \`private_key\`. If the request has both, the server uses \`keys\`. The request must have a key pair of each \`type\` that the user has. If a \`type\` is missing, the request fails with \`error-e2e-keys-missing\` and no key changes, because one password protects all the private keys.
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
-| 9.3.0   | Accepts \`keys\`, a list of key pairs, each with its \`type\`. \`public_key\` and \`private_key\` are deprecated: use the \`rsa\` item of \`keys\`. |`,
+| 9.3.0   | Accepts \`keys\`, a list of key pairs, each with its \`type\`. \`public_key\` and \`private_key\` are deprecated: use the \`rsa\` item of \`keys\`. The request fails when it does not have a key pair of each \`type\` that the user has. |`,
 			examples: {
 				body: {
 					Example: {
@@ -806,6 +829,87 @@ Permission required: \`toggle-room-e2e-encryption\`
 			});
 
 			return API.v1.success();
+		},
+	)
+	.post(
+		'e2e.addUserKey',
+		{
+			summary: 'Add User Key',
+			tags: ['E2E'],
+			description: `Adds a key pair to the list of the key pairs of the authenticated user. The only \`type\` is \`xwing\`. The list keeps one key pair for each \`type\`. When the list already has a key pair of the \`type\`, the list does not change. The response has the key pair that the list keeps for the \`type\`. When the key pair is added, the user enters the queue of each encrypted room for which the user has no room key.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Added       |`,
+			examples: {
+				body: {
+					Example: {
+						value: {
+							type: 'xwing',
+							public_key: 'My-9UbLiK-k34',
+							private_key: '9R1V4t3_k3Y',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								key: {
+									type: 'xwing',
+									public_key: 'My-9UbLiK-k34',
+									private_key: '9R1V4t3_k3Y',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Invalid Params': {
+							value: {
+								success: false,
+								error: "must have required property 'type' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			body: isE2eUserKeyProps,
+			response: {
+				200: ajv.compile<{ key: IUserE2EKey }>({
+					type: 'object',
+					properties: {
+						key: e2eUserKeySchema,
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['key', 'success'],
+					additionalProperties: false,
+				}),
+				401: validateUnauthorizedErrorResponse,
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
+			const { type, public_key, private_key } = this.bodyParams;
+
+			const { modifiedCount } = await Users.addE2EKeyByUserIdIfTypeNotSet(this.userId, { type, public_key, private_key });
+			if (modifiedCount) {
+				const roomIds = await Rooms.getSubscribedRoomIdsWithoutE2EKeys(this.userId);
+				await Rooms.removeUserFromE2EEQueue(this.userId);
+				await Rooms.addUserIdToE2EEQueueByRoomIds(roomIds, this.userId);
+				void notifyOnRoomChangedById(roomIds);
+			}
+
+			const user = await Users.findOneById<Pick<IUser, 'e2e'>>(this.userId, { projection: { 'e2e.keys': 1 } });
+			const key = user?.e2e?.keys?.find((key) => key.type === type);
+			if (!key) {
+				return API.v1.failure('error-invalid-user');
+			}
+
+			return API.v1.success({ key });
 		},
 	);
 

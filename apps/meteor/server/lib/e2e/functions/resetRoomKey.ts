@@ -3,6 +3,7 @@ import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import type { AnyBulkWriteOperation } from 'mongodb';
 
 import { notifyOnRoomChanged, notifyOnSubscriptionChanged } from '../../notifyListener';
+import { getRoomKeyType } from './listE2EKeys';
 
 export async function resetRoomKey(roomId: string, userId: string, newRoomKey: string, newRoomKeyId: string, currentRoomKeyId?: string) {
 	const user = await Users.findOneById<Pick<IUser, 'e2e'>>(userId, { projection: { e2e: 1 } });
@@ -23,7 +24,8 @@ export async function resetRoomKey(roomId: string, userId: string, newRoomKey: s
 		throw new Error('error-room-not-encrypted');
 	}
 
-	if (currentRoomKeyId && !(await Rooms.replaceE2eKeyIdByRoomId(roomId, currentRoomKeyId, newRoomKeyId)).modifiedCount) {
+	const newRoomKeyType = getRoomKeyType(newRoomKey);
+	if (currentRoomKeyId && !(await Rooms.replaceE2eKeyIdByRoomId(roomId, currentRoomKeyId, newRoomKeyId, newRoomKeyType)).modifiedCount) {
 		throw new Error('error-room-key-already-reset');
 	}
 
@@ -80,7 +82,7 @@ export async function resetRoomKey(roomId: string, userId: string, newRoomKey: s
 
 	// after the old keys have been moved to the new prop, store room key on room + the e2e queue so key can be exchanged
 	// todo move to model method
-	const roomResult = await Rooms.resetRoomKeyAndSetE2EEQueueByRoomId(roomId, newRoomKeyId, e2eQueue);
+	const roomResult = await Rooms.resetRoomKeyAndSetE2EEQueueByRoomId(roomId, newRoomKeyId, e2eQueue, newRoomKeyType);
 	// And set the new key to the user that called the func
 	const result = await Subscriptions.setE2EKeyByUserIdAndRoomId(userId, roomId, newRoomKey);
 
