@@ -154,7 +154,8 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   test must pass MUST keep asking for Openfire only, and say that Prosody is checked when
   the results are produced (R14), not before a merge (Q4). Such documents include [README.md](../README.md#the-loop),
   [architecture.md](../architecture.md), the package's `CLAUDE.md` and the `/xmpp-plan`
-  skill. [operations.md](../operations.md) MUST document `--peer`, the Prosody stack as it
+  skill. Intents and plans are left as written, since they change in status only
+  ([README.md](../README.md#the-artifacts)). [operations.md](../operations.md) MUST document `--peer`, the Prosody stack as it
   documents the Openfire one, and `yarn test:e2e:results`.
 
 **Bifrost deprecation**
