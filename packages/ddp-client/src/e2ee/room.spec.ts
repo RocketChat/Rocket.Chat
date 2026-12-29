@@ -21,7 +21,7 @@ class FakeResponse {
 Object.assign(globalThis, { Response: FakeResponse });
 
 const createKeyFor = async (publicKey: string) => {
-	const cipher = new RoomCipher({ getPrivateKey: () => undefined });
+	const cipher = new RoomCipher({ getPrivateKeys: () => ({}) });
 	const keyID = await cipher.createKey();
 	return { keyID, E2EKey: await cipher.wrapKeyFor(publicKey) };
 };

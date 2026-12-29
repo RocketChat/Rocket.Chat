@@ -2,13 +2,12 @@ import type { EncryptedContent, IE2EEMessage, IMessage, ISubscription } from '@r
 import EJSON from 'ejson';
 
 import { Base64 } from './base64';
-import { Binary } from './binary';
 import { decodeEncryptedContent } from './content';
 import * as Aes from './crypto/aes';
 import * as Rsa from './crypto/rsa';
 import { applyRemovedFiles, getEncryptedContent, pickContentFields, type ContentKind, type DecryptedContent } from './messageContent';
-import { PrefixedBase64 } from './prefixed';
 import { getCrypto } from './provider';
+import { decodeWrappedKey, getWrappingKeyType, unwrapRoomKey, wrapRoomKey, type PrivateKeys } from './wrappedRoomKey';
 
 type WrappedOldKey = NonNullable<ISubscription['oldRoomKeys']>[number];
 
@@ -34,7 +33,7 @@ type EncryptedContentV2 = Extract<EncryptedContent, { algorithm: 'rc.v2.aes-sha2
 
 export type RoomCipherOptions = {
 	/** Read at each use, because the account can be locked or change. */
-	getPrivateKey: () => Rsa.PrivateKey | undefined;
+	getPrivateKeys: () => PrivateKeys;
 	/** The error can quote decrypted content: don't send it to a crash reporter. */
 	onError?: (message: string, error: unknown) => void;
 };
@@ -50,6 +49,8 @@ export class RoomCipher {
 	/** The room key as the members exchange it. */
 	exportedKey: string | undefined;
 
+	wrappingKeyType: string = Rsa.KEY_TYPE;
+
 	constructor(private readonly options: RoomCipherOptions) {}
 
 	/**
@@ -60,7 +61,7 @@ export class RoomCipher {
 	 * @throws when the key is malformed
 	 */
 	async importKey(wrappedKey: string, roomKeyID?: string): Promise<boolean> {
-		const [kid] = PrefixedBase64.decode(wrappedKey);
+		const [kid] = decodeWrappedKey(wrappedKey);
 
 		if (this.keyID === kid && this.key) {
 			return true;
@@ -86,6 +87,7 @@ export class RoomCipher {
 			}
 			this.exportedKey = exportedKey;
 			this.key = key;
+			this.wrappingKeyType = getWrappingKeyType(wrappedKey);
 			return true;
 		} catch (error) {
 			this.options.onError?.('Error importing the room key', error);
@@ -119,6 +121,7 @@ export class RoomCipher {
 		this.keyID = keyID;
 		this.exportedKey = exportedKey;
 		this.key = key;
+		this.wrappingKeyType = Rsa.KEY_TYPE;
 		return keyID;
 	}
 
@@ -127,16 +130,11 @@ export class RoomCipher {
 		this.keyID = nextKeyID;
 		this.key = null;
 		this.exportedKey = undefined;
+		this.wrappingKeyType = Rsa.KEY_TYPE;
 	}
 
-	async unwrapKey(wrappedKey: string): Promise<string> {
-		const [, data] = PrefixedBase64.decode(wrappedKey);
-		const privateKey = this.options.getPrivateKey();
-		if (!privateKey) {
-			throw new Error('Private key not found');
-		}
-
-		return Binary.encode((await Rsa.decrypt(privateKey, data)).buffer);
+	unwrapKey(wrappedKey: string): Promise<string> {
+		return unwrapRoomKey(wrappedKey, this.options.getPrivateKeys());
 	}
 
 	/** Wraps the current key for the owner of the public key. */
@@ -145,7 +143,7 @@ export class RoomCipher {
 			throw new Error('No room key to share');
 		}
 
-		return this.wrap(publicKey, this.keyID, this.exportedKey);
+		return wrapRoomKey(this.wrappingKeyType, publicKey, this.keyID, this.exportedKey);
 	}
 
 	/** Opens the previous keys of the user, to share them with another member. Leaves out the ones that can't be opened. */
@@ -169,12 +167,10 @@ export class RoomCipher {
 
 	/** Wraps previous keys, from `exportOldKeys`, for the owner of the public key. */
 	wrapOldKeysFor(publicKey: string, oldKeys: ExportedOldKey[]): Promise<WrappedOldKey[]> {
-		return Promise.all(oldKeys.map(async (oldKey) => ({ ...oldKey, E2EKey: await this.wrap(publicKey, oldKey.e2eKeyId, oldKey.E2EKey) })));
-	}
-
-	private async wrap(publicKey: string, kid: string, exportedKey: string): Promise<string> {
-		const key = await Rsa.importPublicKey(JSON.parse(publicKey));
-		return PrefixedBase64.encode([kid, await Rsa.encrypt(key, Binary.decode(exportedKey))]);
+		const { wrappingKeyType } = this;
+		return Promise.all(
+			oldKeys.map(async (oldKey) => ({ ...oldKey, E2EKey: await wrapRoomKey(wrappingKeyType, publicKey, oldKey.e2eKeyId, oldKey.E2EKey) })),
+		);
 	}
 
 	/** Encrypts the content of a message or upload. */

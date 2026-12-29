@@ -1,5 +1,7 @@
 import { generateKeyPair, exportKey, importJwk, type IKeyPair, encryptBuffer, decryptBuffer } from './shared';
 
+export const KEY_TYPE = 'rsa';
+
 export type KeyPair = IKeyPair<
 	{
 		readonly name: 'RSA-OAEP';

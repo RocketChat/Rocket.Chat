@@ -7,6 +7,7 @@ import type {
 	IRoom,
 	IUploadWithUser,
 	IUser,
+	IUserE2EPublicKey,
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
@@ -743,15 +744,16 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		const span = this.log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
-			const { public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
+			const { keys, public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
 
 			// The session ended while the request was in flight: these keys belong to the previous user.
 			if (this.isStale(generation)) {
 				return;
 			}
 
-			this.db_public_key = public_key;
-			this.db_private_key = private_key;
+			const rsaKey = keys?.find(({ type }) => type === Rsa.KEY_TYPE) ?? { public_key, private_key };
+			this.db_public_key = rsaKey.public_key;
+			this.db_private_key = rsaKey.private_key;
 
 			span.info('fetched keys from db');
 		} catch (error) {
@@ -1003,7 +1005,9 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		await this.handleSubscriptions(subscriptions, (subscription) => this.decryptSubscription(subscription));
 	}
 
-	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
+	async getSuggestedE2EEKeys(
+		usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key?: string; keys?: IUserE2EPublicKey[] }[]>,
+	) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
 		return Object.fromEntries(
 			(
