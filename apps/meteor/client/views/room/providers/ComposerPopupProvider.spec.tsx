@@ -35,6 +35,7 @@ const getCannedResponseLookup = () => {
 		{ _id: 'cr-1', shortcut: 'foo[bar]', text: 'Literal bracket response' },
 		{ _id: 'cr-2', shortcut: 'a(b)+c', text: 'Literal parens and plus response' },
 		{ _id: 'cr-3', shortcut: 'hello', text: 'Hello there!' },
+		{ _id: 'cr-4', shortcut: 'foo\\bar', text: 'Literal backslash response' },
 	]);
 
 	const room = createOmnichannelRoom();
@@ -71,6 +72,16 @@ describe('ComposerPopupProvider canned responses filter', () => {
 
 		const parensPlusResults = await getItemsFromLocal('a(b)+');
 		expect(parensPlusResults).toEqual([{ _id: 'cr-2', shortcut: 'a(b)+c', text: 'Literal parens and plus response' }]);
+
+		const backslashResults = await getItemsFromLocal('\\');
+		expect(backslashResults).toEqual([{ _id: 'cr-4', shortcut: 'foo\\bar', text: 'Literal backslash response' }]);
+	});
+
+	it('should return all canned responses for an empty filter', async () => {
+		const getItemsFromLocal = getCannedResponseLookup();
+
+		const results = await getItemsFromLocal('');
+		expect(results).toHaveLength(4);
 	});
 
 	it('should match canned responses case-insensitively', async () => {
