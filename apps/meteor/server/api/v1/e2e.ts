@@ -652,11 +652,14 @@ Rooms that the authenticated user can't access are skipped, and users who aren't
 
 The authenticated user must have E2E keys, and the room must already be encrypted. Only one reset can run for a room at a time.
 
+With \`currentE2eKeyId\`, the reset applies only while that value is the key ID of the room. A second reset with the same value fails.
+
 Permission required: \`toggle-room-e2e-encryption\`
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
+| 9.3.0   | Added \`currentE2eKeyId\`. |
 |9.0.0            | Returns \`403\` with \`errorType: error-forbidden\` instead of \`400\` when the request is refused.       |
 | 8.3.0   | The \`403\` response returns \`error-not-allowed\` instead of \`unauthorized\` |
 | 7.0.0   | Added       |`,
@@ -723,7 +726,7 @@ Permission required: \`toggle-room-e2e-encryption\`
 		},
 
 		async function action() {
-			const { rid, e2eKey, e2eKeyId } = this.bodyParams;
+			const { rid, e2eKey, e2eKeyId, currentE2eKeyId } = this.bodyParams;
 			if (!(await hasPermissionAsync(this.user, 'toggle-room-e2e-encryption', rid))) {
 				return API.v1.forbidden('User does not have the permissions required for this action');
 			}
@@ -738,7 +741,7 @@ Permission required: \`toggle-room-e2e-encryption\`
 			}
 
 			try {
-				await resetRoomKey(rid, this.userId, e2eKey, e2eKeyId);
+				await resetRoomKey(rid, this.userId, e2eKey, e2eKeyId, currentE2eKeyId);
 				return API.v1.success();
 			} catch (e) {
 				console.error(e);

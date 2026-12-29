@@ -135,6 +135,7 @@ type E2EResetRoomKeyProps = {
 	rid: string;
 	e2eKey: string;
 	e2eKeyId: string;
+	currentE2eKeyId?: string;
 };
 
 const E2EResetRoomKeySchema = {
@@ -148,6 +149,10 @@ const E2EResetRoomKeySchema = {
 		},
 		e2eKeyId: {
 			type: 'string',
+		},
+		currentE2eKeyId: {
+			type: 'string',
+			minLength: 1,
 		},
 	},
 	required: ['rid', 'e2eKey', 'e2eKeyId'],

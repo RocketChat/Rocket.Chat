@@ -2268,6 +2268,10 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		);
 	}
 
+	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string): Promise<UpdateResult> {
+		return this.updateOne({ _id: roomId, e2eKeyId: currentE2eKeyId }, { $set: { e2eKeyId } });
+	}
+
 	markRolePrioritesCreatedForRoom(rid: IRoom['_id'], version: number): Promise<UpdateResult> {
 		return this.updateOne({ _id: rid }, { $set: { rolePrioritiesCreated: version } });
 	}

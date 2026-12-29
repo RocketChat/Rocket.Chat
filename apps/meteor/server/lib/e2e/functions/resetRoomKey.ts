@@ -4,7 +4,7 @@ import type { AnyBulkWriteOperation } from 'mongodb';
 
 import { notifyOnRoomChanged, notifyOnSubscriptionChanged } from '../../notifyListener';
 
-export async function resetRoomKey(roomId: string, userId: string, newRoomKey: string, newRoomKeyId: string) {
+export async function resetRoomKey(roomId: string, userId: string, newRoomKey: string, newRoomKeyId: string, currentRoomKeyId?: string) {
 	const user = await Users.findOneById<Pick<IUser, 'e2e'>>(userId, { projection: { e2e: 1 } });
 	if (!user) {
 		throw new Error('error-user-not-found');
@@ -23,6 +23,10 @@ export async function resetRoomKey(roomId: string, userId: string, newRoomKey: s
 		throw new Error('error-room-not-encrypted');
 	}
 
+	if (currentRoomKeyId && !(await Rooms.replaceE2eKeyIdByRoomId(roomId, currentRoomKeyId, newRoomKeyId)).modifiedCount) {
+		throw new Error('error-room-key-already-reset');
+	}
+
 	// We will update the subs of everyone who has a key for the room. For the ones that don't have, we will do nothing
 	const notifySubs = [];
 	const updateOps: AnyBulkWriteOperation<ISubscription>[] = [];
@@ -34,7 +38,7 @@ export async function resetRoomKey(roomId: string, userId: string, newRoomKey: s
 	})) {
 		// This replicates the oldRoomKeys array modifications allowing us to have the changes locally without finding them again
 		// which allows for quicker notifying
-		const keys = replicateMongoSlice(room.e2eKeyId, sub);
+		const keys = replicateMongoSlice(currentRoomKeyId ?? room.e2eKeyId, sub);
 		delete sub.E2ESuggestedKey;
 		delete sub.E2EKey;
 		delete sub.suggestedOldRoomKeys;

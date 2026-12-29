@@ -479,6 +479,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		e2eKeyId: string,
 		e2eQueue?: IRoom['usersWaitingForE2EKeys'],
 	): Promise<WithId<IRoom> | null>;
+	replaceE2eKeyIdByRoomId(roomId: string, currentE2eKeyId: string, e2eKeyId: string): Promise<UpdateResult>;
 	countGroupDMsByUids(uids: NonNullable<IRoom['uids']>): Promise<number>;
 	countByBroadcast(options?: CountDocumentsOptions): Promise<number>;
 	countByE2E(options?: CountDocumentsOptions): Promise<number>;

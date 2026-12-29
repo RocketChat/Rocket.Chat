@@ -350,5 +350,27 @@ describe('[E2E]', () => {
 			expect(await getSubscriptionByRoomId(room._id, ownerCredentials)).to.have.property('E2EKey', `owner-key-3-${run}`);
 			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.not.have.any.keys('E2EKey', 'E2ESuggestedKey');
 		});
+
+		describe('with the key ID that the caller expects the room to have', () => {
+			const resetFrom = (currentE2eKeyId: string) =>
+				request
+					.post(api('e2e.resetRoomKey'))
+					.set(ownerCredentials)
+					.send({ rid: room._id, e2eKey: `owner-key-4-${run}`, e2eKeyId: 'key-id-4', currentE2eKeyId });
+
+			it('should fail when the room has another key ID', async () => {
+				await resetFrom('key-id-2').expect(400);
+
+				expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'key-id-3');
+				expect(await getSubscriptionByRoomId(room._id, ownerCredentials)).to.have.property('E2EKey', `owner-key-3-${run}`);
+			});
+
+			it('should replace the key when the room has that key ID', async () => {
+				await resetFrom('key-id-3').expect(200);
+
+				expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'key-id-4');
+				expect(await getSubscriptionByRoomId(room._id, ownerCredentials)).to.have.property('E2EKey', `owner-key-4-${run}`);
+			});
+		});
 	});
 });
