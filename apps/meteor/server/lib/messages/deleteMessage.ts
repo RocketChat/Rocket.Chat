@@ -160,7 +160,7 @@ async function decrementUnreadDirectMessage(message: IMessage, recipientId: stri
 }
 
 async function updateUnreadAfterDeletion(removed: boolean, message: IMessage | null, room: IRoom | null): Promise<void> {
-	if (!removed || !message || (message.t && message.t !== 'e2e') || message.tmid || (message.tcount ?? 0) > 0) {
+	if (!removed || !message || message._hidden || (message.t && message.t !== 'e2e') || message.tmid || (message.tcount ?? 0) > 0) {
 		return;
 	}
 	if (
