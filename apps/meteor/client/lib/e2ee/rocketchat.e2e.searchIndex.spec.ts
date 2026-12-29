@@ -18,6 +18,7 @@ import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
 import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
+import { clientDependencies } from './clientDependencies';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),
@@ -159,7 +160,7 @@ describe('E2E client and the local search index', () => {
 		};
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'words of a room that is not chosen' };
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
@@ -203,7 +204,7 @@ describe('E2E client and the local search index', () => {
 		};
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'budget review on friday' };
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
@@ -237,7 +238,7 @@ describe('E2E client and the local search index', () => {
 		jest
 			.spyOn(e2e, 'getInstanceByRoomId')
 			.mockResolvedValue({ decryptMessage: jest.fn(async (message) => ({ ...message, e2e: 'done', msg: 'old plan' })) } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		await e2e.decryptMessage(old as never);
@@ -323,7 +324,7 @@ describe('E2E client and the local search index', () => {
 		};
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'budget review on friday' };
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
@@ -363,7 +364,7 @@ describe('E2E client and the local search index', () => {
 			.mockResolvedValueOnce({ ...encrypted, e2e: 'done', msg: 'E2E_Key_Error', decryptFailure: 'wrong-key' })
 			.mockResolvedValue({ ...encrypted, e2e: 'done', msg: 'budget review on friday' });
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: roomDecrypt } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
@@ -388,7 +389,7 @@ describe('E2E client and the local search index', () => {
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({
 			decryptMessage: jest.fn(async (message) => ({ ...message, e2e: 'done', msg: 'E2E_Key_Error', decryptFailure: 'wrong-key' })),
 		} as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		for (const rid of ['r1', 'r2']) {
@@ -431,7 +432,7 @@ describe('E2E client and the local search index', () => {
 		const roomDecrypt = deferred<unknown>();
 		const decryptInRoom = jest.fn(() => roomDecrypt.promise);
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: decryptInRoom } as never);
-		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+		jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(async (message) => message);
 
 		await becomeReady();
 		const decrypting = e2e.decryptMessage(encrypted as never);
@@ -465,7 +466,7 @@ describe('E2E client and the local search index', () => {
 		const decrypted = { ...encrypted, e2e: 'done', msg: 'words of the first user' };
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
 		const quote = deferred<never>();
-		const parseQuote = jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(() => quote.promise);
+		const parseQuote = jest.spyOn(clientDependencies, 'resolveQuotes').mockImplementation(() => quote.promise);
 
 		await becomeReady();
 		const decrypting = e2e.decryptMessage(encrypted as never);

@@ -2,7 +2,7 @@ import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useUserId, useSetting, useRouter, useLayout } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import { e2e } from '../../../../lib/e2ee';
+import { e2e, startE2EE } from '../../../../lib/e2ee';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
 import { useE2EEState } from '../../../room/hooks/useE2EEState';
@@ -20,7 +20,7 @@ export const useE2EEncryption = () => {
 		}
 
 		if (enabled && !adminEmbedded) {
-			e2e.startClient(userId).catch((error) => console.error('Error starting E2EE', error));
+			startE2EE(userId).catch((error) => console.error('Error starting E2EE', error));
 		} else {
 			e2e.setState('DISABLED');
 		}

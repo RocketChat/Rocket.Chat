@@ -8,6 +8,7 @@ import { roomCoordinator } from '../rooms/roomCoordinator';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../sdk/storage';
 import { sdk } from '../SDKClient';
 import { createLogger } from './logger';
+import { resolveQuotes } from './resolveQuotes';
 
 const storageKeys = {
 	publicKey: STORAGE_KEYS.E2EE_PUBLIC_KEY,
@@ -45,5 +46,6 @@ export const clientDependencies: E2EDependencies = {
 	},
 	supportsRoomType: (type) => roomCoordinator.getRoomDirectives(type).allowRoomSettingChange({}, RoomSettingsEnum.E2E),
 	describeFailure: (failure) => (failure === 'wrong-key' ? t('E2E_Key_Error') : t('E2E_indecipherable')),
+	resolveQuotes,
 	createLogger,
 };
