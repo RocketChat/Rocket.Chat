@@ -993,6 +993,22 @@ export class FileUploadClass {
 			return this._doInsert(fileData, streamOrBuffer, options);
 		};
 
-		return fileData.visitorToken ? withGuestHistoryWriteLease(fileData.visitorToken, insert) : insert();
+		if (!fileData.visitorToken) {
+			return insert();
+		}
+
+		let uploadedFile: IUpload | undefined;
+		try {
+			return await withGuestHistoryWriteLease(fileData.visitorToken, async () => {
+				uploadedFile = await insert();
+				return uploadedFile;
+			});
+		} catch (error) {
+			// Lease finalization can fail after storage succeeds, before the caller gets the upload.
+			if (uploadedFile) {
+				await Uploads.expireById(uploadedFile._id).catch((err) => SystemLogger.error({ err }));
+			}
+			throw error;
+		}
 	}
 }

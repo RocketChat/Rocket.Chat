@@ -96,13 +96,13 @@ export interface ILivechatVisitorsModel extends IBaseModel<ILivechatVisitor> {
 	renewGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean>;
 	releaseGuestHistoryWriteLeaseByToken(token: string, leaseId: string): Promise<void>;
 	beginGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date, now: Date): Promise<boolean>;
+	startGuestHistorySweepById(_id: string, ownerId: string): Promise<boolean>;
 	renewGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date): Promise<boolean>;
 	releaseGuestHistoryCleanupOwnerById(_id: string, ownerId: string): Promise<void>;
-	removeExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<void>;
+	hasExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<boolean>;
 	hasGuestHistoryWriteLeasesById(_id: string): Promise<boolean>;
-	finishGuestHistoryCleanupById(_id: string, ownerId: string): Promise<void>;
 
-	disableById(_id: string): Promise<UpdateResult>;
+	disableById(_id: string, ownerId: string): Promise<UpdateResult>;
 
 	findEnabled<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		query: Filter<ILivechatVisitor>,

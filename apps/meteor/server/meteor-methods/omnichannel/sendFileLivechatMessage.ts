@@ -7,7 +7,7 @@ import type {
 	IMessage,
 	IUpload,
 } from '@rocket.chat/core-typings';
-import { LivechatVisitors, LivechatRooms, Uploads } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, Messages, Uploads } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { ajv } from '@rocket.chat/rest-typings';
 
@@ -40,6 +40,7 @@ export const sendFileLivechatMessage = async ({
 	file,
 	msgData = {},
 }: ISendFileLivechatMessage): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false> => {
+	let sendAttempted = false;
 	let sent = false;
 	try {
 		return await withGuestHistoryWriteLease(visitorToken, async () => {
@@ -110,12 +111,14 @@ export const sendFileLivechatMessage = async ({
 				msgData,
 			);
 
+			sendAttempted = true;
 			const result = await sendMessageLivechat({ message: msg, guestHistoryWriteLeaseHeld: true });
 			sent = true;
 			return result;
 		});
 	} finally {
-		if (!sent) {
+		// A post-save hook can throw after the message has already been inserted.
+		if (!sent && (!sendAttempted || !(await Messages.getMessageByFileId(file._id)))) {
 			await Uploads.expireById(file._id);
 		}
 	}

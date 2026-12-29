@@ -493,7 +493,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 				$or: [
 					{ '__guestHistoryCleanup.active': { $ne: true } },
 					{ '__guestHistoryCleanup.owner': { $exists: false } },
-					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now } },
+					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now }, '__guestHistoryCleanup.owner.sweeping': { $ne: true } },
 				],
 			},
 			{
@@ -504,6 +504,15 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			},
 		);
 
+		return result.modifiedCount > 0;
+	}
+
+	async startGuestHistorySweepById(_id: string, ownerId: string): Promise<boolean> {
+		// Once destructive work starts, only its completion or explicit release can permit another sweep.
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId, '__guestHistoryCleanup.leases.0': { $exists: false } },
+			{ $set: { '__guestHistoryCleanup.owner.sweeping': true } },
+		);
 		return result.modifiedCount > 0;
 	}
 
@@ -520,11 +529,8 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { '__guestHistoryCleanup.owner': 1 } });
 	}
 
-	async removeExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<void> {
-		await this.updateOne(
-			{ _id, '__guestHistoryCleanup.active': true },
-			{ $pull: { '__guestHistoryCleanup.leases': { expiresAt: { $lte: now } } } },
-		);
+	async hasExpiredGuestHistoryWriteLeasesById(_id: string, now: Date): Promise<boolean> {
+		return Boolean(await this.findOne({ _id, '__guestHistoryCleanup.leases.expiresAt': { $lte: now } }, { projection: { _id: 1 } }));
 	}
 
 	async hasGuestHistoryWriteLeasesById(_id: string): Promise<boolean> {
@@ -540,13 +546,9 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		);
 	}
 
-	async finishGuestHistoryCleanupById(_id: string, ownerId: string): Promise<void> {
-		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { __guestHistoryCleanup: 1 } });
-	}
-
-	disableById(_id: string): Promise<UpdateResult> {
+	disableById(_id: string, ownerId: string): Promise<UpdateResult> {
 		return this.updateOne(
-			{ _id },
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId, '__guestHistoryCleanup.leases.0': { $exists: false } },
 			{
 				$set: { disabled: true },
 				$unset: {

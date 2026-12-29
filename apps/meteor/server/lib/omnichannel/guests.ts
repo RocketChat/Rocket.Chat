@@ -19,7 +19,7 @@ import { hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged, notifyOnLivechatInquiryChanged, notifyOnLivechatInquiryChangedByToken } from '../notifyListener';
-import { waitForGuestHistoryWritesToFinish, withGuestHistoryCleanupLease } from './guestHistoryWriteLease';
+import { withGuestHistoryCleanupLease } from './guestHistoryWriteLease';
 import { parseAgentCustomFields } from './Helper';
 import type { ICRMData } from './localTypes';
 import { livechatLogger } from './logger';
@@ -79,11 +79,7 @@ export async function saveGuest(
 }
 
 export async function removeGuest({ _id }: { _id: string }) {
-	return withGuestHistoryCleanupLease(_id, async () => {
-		await waitForGuestHistoryWritesToFinish(_id);
-		await cleanGuestHistory(_id);
-		return LivechatVisitors.disableById(_id);
-	});
+	return withGuestHistoryCleanupLease(_id, () => cleanGuestHistory(_id));
 }
 
 export async function removeContactsByVisitorId({ _id }: { _id: string }) {

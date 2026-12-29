@@ -223,11 +223,11 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 				visitorToken: token,
 			};
 
+			let uploadedFile: IUpload | undefined;
 			try {
-				const uploadedFile = await getUploadFile(details, smsUrl);
+				uploadedFile = await getUploadFile(details, smsUrl);
 				// The guest's history may have been removed while the media was downloading.
 				if (rid && !(await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, token, { projection: { _id: 1 } }))) {
-					await Uploads.expireById(uploadedFile._id);
 					throw new Error('error-invalid-room');
 				}
 				file = {
@@ -298,6 +298,12 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 				}
 			} catch (err) {
 				logger.error({ msg: 'Attachment upload failed', err });
+				if (uploadedFile) {
+					file = undefined;
+					await Uploads.expireById(uploadedFile._id).catch((error) => {
+						logger.error({ msg: 'Failed to expire rejected SMS upload', err: error });
+					});
+				}
 				const attachment = {
 					title: 'Attachment upload failed',
 					type: 'file',

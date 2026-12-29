@@ -6,7 +6,13 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const modelsMock = {
-	LivechatVisitors: { disableById: sinon.stub() },
+	LivechatVisitors: {
+		beginGuestHistoryCleanupById: sinon.stub().resolves(true),
+		startGuestHistorySweepById: sinon.stub().resolves(true),
+		releaseGuestHistoryCleanupOwnerById: sinon.stub().resolves(),
+		hasGuestHistoryWriteLeasesById: sinon.stub(),
+		disableById: sinon.stub(),
+	},
 	LivechatInquiry: { findByVisitorIds: sinon.stub(), removeByIds: sinon.stub() },
 	LivechatRooms: { findByVisitorId: sinon.stub(), closeOpenRoomsByVisitorId: sinon.stub(), removeByVisitorId: sinon.stub() },
 	Messages: { removeByRoomIds: sinon.stub() },
@@ -15,7 +21,6 @@ const modelsMock = {
 	Uploads: { findByRoomIds: sinon.stub() },
 };
 
-const waitForGuestHistoryWritesToFinish = sinon.stub();
 const roomServiceMock = { removeRoomSubscriptions: sinon.stub() };
 const deleteUploadMock = sinon.stub();
 const fileUploadMock = { removeFilesByRoomId: sinon.stub(), getStore: sinon.stub().returns({ deleteById: deleteUploadMock }) };
@@ -28,12 +33,7 @@ describe('removeGuest', () => {
 	before(async () => {
 		mock.module('@rocket.chat/apps', { exports: { Apps: {}, AppEvents: {} } });
 		mock.module('@rocket.chat/core-services', { exports: { Room: roomServiceMock } });
-		mock.module('./guestHistoryWriteLease', {
-			exports: {
-				waitForGuestHistoryWritesToFinish,
-				withGuestHistoryCleanupLease: async (_id: string, operation: () => Promise<unknown>) => operation(),
-			},
-		});
+		mock.module('@rocket.chat/random', { exports: { Random: { id: () => 'cleanup-owner' } } });
 		mock.module('./Helper', { exports: { parseAgentCustomFields: sinon.stub() } });
 		mock.module('./logger', { exports: { livechatLogger: { debug: sinon.stub() } } });
 		mock.module('../authorization/hasPermission', { exports: { hasPermissionAsync: sinon.stub() } });
@@ -68,15 +68,15 @@ describe('removeGuest', () => {
 	let remainingUploads: { _id: string }[];
 
 	beforeEach(() => {
-		waitForGuestHistoryWritesToFinish.reset();
-		waitForGuestHistoryWritesToFinish.resolves();
+		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.reset();
+		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.resolves(false);
 		rooms = [];
 		inquiries = [];
 		subscriptions = [];
 		remainingUploads = [];
 
 		modelsMock.LivechatVisitors.disableById.reset();
-		modelsMock.LivechatVisitors.disableById.resolves({ _id: 'visitor-id' });
+		modelsMock.LivechatVisitors.disableById.resolves({ matchedCount: 1 });
 		modelsMock.LivechatInquiry.findByVisitorIds.reset();
 		modelsMock.LivechatInquiry.findByVisitorIds.callsFake(() => ({ toArray: async () => inquiries }));
 		modelsMock.LivechatInquiry.removeByIds.reset();
@@ -125,7 +125,7 @@ describe('removeGuest', () => {
 		expect(fileUploadMock.removeFilesByRoomId.notCalled).to.be.true;
 		expect(modelsMock.Uploads.findByRoomIds.notCalled).to.be.true;
 		expect(modelsMock.LivechatRooms.removeByVisitorId.calledOnceWithExactly('visitor-id')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('cleans a single room before disabling the visitor', async () => {
@@ -145,7 +145,7 @@ describe('removeGuest', () => {
 		expect(deleteUploadMock.notCalled).to.be.true;
 		expect(modelsMock.LivechatInquiry.removeByIds.calledOnceWithExactly(['inquiry-one'])).to.be.true;
 		expect(notifyOnLivechatInquiryChangedMock.calledOnceWithExactly(inquiries, 'removed')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('batches multiple rooms and emits subscription notifications during cleanup', async () => {
@@ -173,17 +173,17 @@ describe('removeGuest', () => {
 		expect(modelsMock.LivechatInquiry.findByVisitorIds.calledOnceWithExactly(['visitor-id'])).to.be.true;
 		expect(modelsMock.LivechatInquiry.removeByIds.calledOnceWithExactly(['inquiry-one'])).to.be.true;
 		expect(notifyOnLivechatInquiryChangedMock.calledOnceWithExactly(inquiries, 'removed')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('waits for accepted writes before looking up rooms', async () => {
 		const { promise, resolve } = Promise.withResolvers<void>();
-		waitForGuestHistoryWritesToFinish.returns(promise);
+		modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.returns(promise);
 
 		const cleanup = removeGuest({ _id: 'visitor-id' });
 		try {
 			await new Promise<void>((done) => setImmediate(done));
-			expect(waitForGuestHistoryWritesToFinish.calledOnceWithExactly('visitor-id')).to.be.true;
+			expect(modelsMock.LivechatVisitors.hasGuestHistoryWriteLeasesById.calledOnceWithExactly('visitor-id')).to.be.true;
 			expect(modelsMock.LivechatRooms.findByVisitorId.notCalled).to.be.true;
 		} finally {
 			resolve();
@@ -242,7 +242,7 @@ describe('removeGuest', () => {
 
 		expect(deleteUploadMock.getCalls().map(({ args }) => args[0])).to.deep.equal(['late-upload', 'late-upload']);
 		expect(modelsMock.LivechatRooms.removeByVisitorId.calledOnceWithExactly('visitor-id')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('finds the remaining uploads again on retry when listing them failed', async () => {
@@ -255,7 +255,7 @@ describe('removeGuest', () => {
 		await removeGuest({ _id: 'visitor-id' });
 
 		expect(deleteUploadMock.calledOnceWithExactly('late-upload')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('reports a failed final upload sweep and leaves the visitor enabled', async () => {
@@ -284,7 +284,7 @@ describe('removeGuest', () => {
 
 		expect(modelsMock.Messages.removeByRoomIds.callCount).to.equal(2);
 		expect(modelsMock.LivechatRooms.removeByVisitorId.calledOnceWithExactly('visitor-id')).to.be.true;
-		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id')).to.be.true;
+		expect(modelsMock.LivechatVisitors.disableById.calledOnceWithExactly('visitor-id', 'cleanup-owner')).to.be.true;
 	});
 
 	it('limits concurrent file cleanup and attempts all rooms', async () => {

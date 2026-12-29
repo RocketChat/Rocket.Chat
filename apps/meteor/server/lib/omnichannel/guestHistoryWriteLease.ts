@@ -21,40 +21,62 @@ export async function withGuestHistoryWriteLease<T>(visitorToken: string, operat
 	);
 }
 
-export async function withGuestHistoryCleanupLease<T>(_id: string, operation: () => Promise<T>): Promise<T> {
+export async function withGuestHistoryCleanupLease(_id: string, operation: () => Promise<void>): Promise<void> {
 	const ownerId = Random.id();
 	const acquired = await LivechatVisitors.beginGuestHistoryCleanupById(_id, ownerId, new Date(Date.now() + LEASE_TTL_MS), new Date());
 
 	if (!acquired) {
+		// A contact deletion may retry channels that a previous attempt already removed.
+		if ((await LivechatVisitors.findOneById(_id, { projection: { disabled: 1 } }))?.disabled) {
+			return;
+		}
 		throw new ClientSafeError('error-guest-history-cleanup-in-progress');
 	}
 
-	let operationCompleted = false;
 	return withHeartbeat(
 		() => LivechatVisitors.renewGuestHistoryCleanupById(_id, ownerId, new Date(Date.now() + LEASE_TTL_MS)),
 		async () => {
-			const result = await operation();
-			operationCompleted = true;
-			return result;
+			await waitForGuestHistoryWritesToFinish(_id);
+			if (!(await LivechatVisitors.startGuestHistorySweepById(_id, ownerId))) {
+				throw new Error('Guest history lease was lost');
+			}
+			await operation();
 		},
-		() =>
-			operationCompleted
-				? LivechatVisitors.finishGuestHistoryCleanupById(_id, ownerId)
-				: LivechatVisitors.releaseGuestHistoryCleanupOwnerById(_id, ownerId),
+		async (succeeded) => {
+			let disabled = false;
+			try {
+				if (succeeded) {
+					// Disabling clears the lease, so finish any pending renewal first.
+					const { matchedCount } = await LivechatVisitors.disableById(_id, ownerId);
+					if (!matchedCount) {
+						throw new Error('Guest history lease was lost');
+					}
+					disabled = true;
+				}
+			} finally {
+				if (!disabled) {
+					await LivechatVisitors.releaseGuestHistoryCleanupOwnerById(_id, ownerId);
+				}
+			}
+		},
 	);
 }
 
-export async function waitForGuestHistoryWritesToFinish(_id: string): Promise<void> {
-	while (true) {
-		await LivechatVisitors.removeExpiredGuestHistoryWriteLeasesById(_id, new Date());
-		if (!(await LivechatVisitors.hasGuestHistoryWriteLeasesById(_id))) {
-			return;
+async function waitForGuestHistoryWritesToFinish(_id: string): Promise<void> {
+	while (await LivechatVisitors.hasGuestHistoryWriteLeasesById(_id)) {
+		// A stalled writer can still resume. Only its explicit release proves it has stopped.
+		if (await LivechatVisitors.hasExpiredGuestHistoryWriteLeasesById(_id, new Date())) {
+			throw new ClientSafeError('error-guest-history-cleanup-in-progress');
 		}
 		await new Promise<void>((resolve) => setTimeout(resolve, CLEANUP_POLL_MS));
 	}
 }
 
-async function withHeartbeat<T>(renew: () => Promise<boolean>, operation: () => Promise<T>, release: () => Promise<void>): Promise<T> {
+async function withHeartbeat<T>(
+	renew: () => Promise<boolean>,
+	operation: () => Promise<T>,
+	release: (succeeded: boolean) => Promise<void>,
+): Promise<T> {
 	let renewalError: unknown;
 	let renewalFailed = false;
 	let renewal: Promise<void> = Promise.resolve();
@@ -90,7 +112,7 @@ async function withHeartbeat<T>(renew: () => Promise<boolean>, operation: () => 
 	let releaseError: unknown;
 	let releaseFailed = false;
 	try {
-		await release();
+		await release(!operationFailed && !renewalFailed);
 	} catch (error) {
 		releaseError = error;
 		releaseFailed = true;

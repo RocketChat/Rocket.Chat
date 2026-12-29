@@ -6,6 +6,7 @@ import sinon from 'sinon';
 
 const withGuestHistoryWriteLease = sinon.stub();
 const expireUpload = sinon.stub();
+const getMessageByFileId = sinon.stub();
 const getVisitorByToken = sinon.stub();
 const findOneOpenByRoomIdAndVisitorToken = sinon.stub();
 const sendMessageLivechat = sinon.stub();
@@ -34,6 +35,7 @@ describe('sendFileLivechatMessage', () => {
 		mockModel('LivechatVisitors', { getVisitorByToken });
 		mockModel('LivechatRooms', { findOneOpenByRoomIdAndVisitorToken });
 		mockModel('Uploads', { expireById: expireUpload });
+		mockModel('Messages', { getMessageByFileId });
 	});
 
 	const file = { _id: 'upload-one', name: 'file.txt', type: 'text/plain', size: 3, _updatedAt: new Date() };
@@ -43,6 +45,7 @@ describe('sendFileLivechatMessage', () => {
 		withGuestHistoryWriteLease.callsFake(async (_token, operation) => operation());
 		expireUpload.reset();
 		expireUpload.resolves();
+		getMessageByFileId.reset();
 		getVisitorByToken.reset();
 		findOneOpenByRoomIdAndVisitorToken.reset();
 		sendMessageLivechat.reset();
@@ -58,6 +61,23 @@ describe('sendFileLivechatMessage', () => {
 		expect(sendMessageLivechat.calledOnce).to.be.true;
 		expect(sendMessageLivechat.firstCall.args[0].message.file._id).to.equal('upload-one');
 		expect(expireUpload.notCalled).to.be.true;
+	});
+
+	it('keeps the upload when a post-save hook rejects after message insertion', async () => {
+		sendMessageLivechat.rejects(new Error('hook failed'));
+		getMessageByFileId.resolves({ _id: 'saved-message' });
+
+		await expect(sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.rejectedWith('hook failed');
+		expect(getMessageByFileId.calledOnceWithExactly(file._id)).to.be.true;
+		expect(expireUpload.notCalled).to.be.true;
+	});
+
+	it('expires the upload when the send failed before message insertion', async () => {
+		sendMessageLivechat.rejects(new Error('send failed'));
+		getMessageByFileId.resolves(null);
+
+		await expect(sendFileLivechatMessage({ roomId: 'room-one', visitorToken: 'visitor-token', file })).to.be.rejectedWith('send failed');
+		expect(expireUpload.calledOnceWithExactly(file._id)).to.be.true;
 	});
 
 	it('expires the stored upload when the guest history was removed after the file was stored', async () => {

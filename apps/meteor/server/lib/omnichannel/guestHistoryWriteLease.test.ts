@@ -8,9 +8,11 @@ const acquireWriteLease = sinon.stub();
 const renewWriteLease = sinon.stub();
 const releaseWriteLease = sinon.stub();
 const beginCleanup = sinon.stub();
+const startSweep = sinon.stub();
 const renewCleanup = sinon.stub();
 const releaseCleanupOwner = sinon.stub();
-const removeExpiredLeases = sinon.stub();
+const hasExpiredLeases = sinon.stub();
+const findVisitor = sinon.stub();
 const hasWriteLeases = sinon.stub();
 const finishCleanup = sinon.stub();
 
@@ -25,11 +27,13 @@ describe('guest history write leases', () => {
 			renewGuestHistoryWriteLeaseByToken: renewWriteLease,
 			releaseGuestHistoryWriteLeaseByToken: releaseWriteLease,
 			beginGuestHistoryCleanupById: beginCleanup,
+			startGuestHistorySweepById: startSweep,
 			renewGuestHistoryCleanupById: renewCleanup,
 			releaseGuestHistoryCleanupOwnerById: releaseCleanupOwner,
-			removeExpiredGuestHistoryWriteLeasesById: removeExpiredLeases,
+			hasExpiredGuestHistoryWriteLeasesById: hasExpiredLeases,
+			findOneById: findVisitor,
 			hasGuestHistoryWriteLeasesById: hasWriteLeases,
-			finishGuestHistoryCleanupById: finishCleanup,
+			disableById: finishCleanup,
 		});
 	});
 
@@ -44,16 +48,19 @@ describe('guest history write leases', () => {
 		releaseWriteLease.resolves();
 		beginCleanup.reset();
 		beginCleanup.resolves(true);
+		startSweep.reset();
+		startSweep.resolves(true);
 		renewCleanup.reset();
 		renewCleanup.resolves(true);
 		releaseCleanupOwner.reset();
 		releaseCleanupOwner.resolves();
-		removeExpiredLeases.reset();
-		removeExpiredLeases.resolves();
+		hasExpiredLeases.reset();
+		hasExpiredLeases.resolves(false);
+		findVisitor.reset();
 		hasWriteLeases.reset();
 		hasWriteLeases.resolves(false);
 		finishCleanup.reset();
-		finishCleanup.resolves();
+		finishCleanup.resolves({ matchedCount: 1 });
 	});
 
 	it('holds an accepted write lease until the operation settles', async () => {
@@ -94,11 +101,91 @@ describe('guest history write leases', () => {
 		hasWriteLeases.onFirstCall().resolves(true);
 		hasWriteLeases.onSecondCall().resolves(false);
 
-		await leases.withGuestHistoryCleanupLease('visitor-one', leases.waitForGuestHistoryWritesToFinish.bind(null, 'visitor-one'));
+		await leases.withGuestHistoryCleanupLease('visitor-one', async () => undefined);
 
 		expect(beginCleanup.calledOnce).to.be.true;
-		expect(removeExpiredLeases.calledTwice).to.be.true;
+		expect(hasExpiredLeases.calledOnce).to.be.true;
+		expect(finishCleanup.calledOnceWithExactly('visitor-one', 'lease-one')).to.be.true;
+	});
+
+	it('skips an already disabled visitor when retrying contact removal', async () => {
+		beginCleanup.resolves(false);
+		findVisitor.resolves({ disabled: true });
+		const operation = sinon.stub().resolves();
+
+		await leases.withGuestHistoryCleanupLease('visitor-one', operation);
+
+		expect(operation.notCalled).to.be.true;
+		expect(finishCleanup.notCalled).to.be.true;
+	});
+
+	it('still rejects competing cleanup of an enabled visitor', async () => {
+		beginCleanup.resolves(false);
+		findVisitor.resolves({ disabled: false });
+		const operation = sinon.stub().resolves();
+
+		await expect(leases.withGuestHistoryCleanupLease('visitor-one', operation)).to.be.rejectedWith(
+			'error-guest-history-cleanup-in-progress',
+		);
+		expect(operation.notCalled).to.be.true;
+	});
+
+	it('does not sweep history when a writer has expired but has not released its lease', async () => {
+		hasWriteLeases.resolves(true);
+		hasExpiredLeases.resolves(true);
+		const sweep = sinon.stub().resolves();
+		const cleanup = () => leases.withGuestHistoryCleanupLease('visitor-one', sweep);
+
+		await expect(cleanup()).to.be.rejectedWith('error-guest-history-cleanup-in-progress');
+		expect(sweep.notCalled).to.be.true;
+		expect(finishCleanup.notCalled).to.be.true;
+		expect(releaseCleanupOwner.calledOnce).to.be.true;
+
+		hasWriteLeases.resolves(false);
+		await cleanup();
+		expect(sweep.calledOnce).to.be.true;
 		expect(finishCleanup.calledOnce).to.be.true;
+	});
+
+	it('does not start deleting records if another owner took over while waiting for writers', async () => {
+		startSweep.resolves(false);
+		const sweep = sinon.stub().resolves();
+		await expect(leases.withGuestHistoryCleanupLease('visitor-one', sweep)).to.be.rejectedWith('Guest history lease was lost');
+		expect(sweep.notCalled).to.be.true;
+		expect(finishCleanup.notCalled).to.be.true;
+	});
+
+	it('waits for a pending renewal before disabling the visitor', async () => {
+		const clock = sinon.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		try {
+			const renewal = Promise.withResolvers<boolean>();
+			renewCleanup.returns(renewal.promise);
+			const cleanup = leases.withGuestHistoryCleanupLease('visitor-one', async () => {
+				clock.tick(60_000);
+			});
+			await new Promise<void>((resolve) => setImmediate(resolve));
+			expect(renewCleanup.calledOnce).to.be.true;
+			expect(finishCleanup.notCalled).to.be.true;
+
+			renewal.resolve(true);
+			await cleanup;
+			expect(finishCleanup.calledOnce).to.be.true;
+		} finally {
+			clock.restore();
+		}
+	});
+
+	it('releases the owner for retry if disabling fails', async () => {
+		finishCleanup.rejects(new Error('disable failed'));
+		await expect(leases.withGuestHistoryCleanupLease('visitor-one', async () => undefined)).to.be.rejectedWith('disable failed');
+		expect(releaseCleanupOwner.calledOnceWithExactly('visitor-one', 'lease-one')).to.be.true;
+	});
+
+	it('rejects finalization if another owner has taken over', async () => {
+		finishCleanup.resolves({ matchedCount: 0 });
+		await expect(leases.withGuestHistoryCleanupLease('visitor-one', async () => undefined)).to.be.rejectedWith(
+			'Guest history lease was lost',
+		);
 	});
 
 	it('keeps cleanup waiting when an upload was accepted before the gate closed', async () => {
@@ -121,7 +208,6 @@ describe('guest history write leases', () => {
 		const upload = leases.withGuestHistoryWriteLease('visitor-token', () => uploadGate);
 		await new Promise<void>((resolve) => setImmediate(resolve));
 		const cleanup = leases.withGuestHistoryCleanupLease('visitor-one', async () => {
-			await leases.waitForGuestHistoryWritesToFinish('visitor-one');
 			cleanupStarted();
 			cleanupOperationFinished = true;
 		});

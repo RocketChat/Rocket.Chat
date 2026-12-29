@@ -21,7 +21,7 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 		);
 	});
 
-	it('allows cleanup to claim an idle visitor or take over an expired cleanup owner', async () => {
+	it('allows takeover of an expired owner only before destructive cleanup starts', async () => {
 		const updateOne = jest.fn().mockResolvedValue({ acknowledged: true, modifiedCount: 1 });
 		const model = makeModel(updateOne);
 		const expiresAt = new Date(2000);
@@ -35,7 +35,7 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 				$or: [
 					{ '__guestHistoryCleanup.active': { $ne: true } },
 					{ '__guestHistoryCleanup.owner': { $exists: false } },
-					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now } },
+					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now }, '__guestHistoryCleanup.owner.sweeping': { $ne: true } },
 				],
 			},
 			{
@@ -47,23 +47,38 @@ describe('LivechatVisitorsRaw guest history write fencing', () => {
 		);
 	});
 
-	it('removes expired writer leases and clears the cleanup state when cleanup ends', async () => {
-		const updateOne = jest.fn().mockResolvedValue({ acknowledged: true, modifiedCount: 1 });
+	it('claims the sweep only for the current owner after all writers have left', async () => {
+		const updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
 		const model = makeModel(updateOne);
+		expect(await model.startGuestHistorySweepById('visitor-one', 'owner-one')).toBe(true);
+		expect(updateOne).toHaveBeenCalledWith(
+			{ '_id': 'visitor-one', '__guestHistoryCleanup.owner.id': 'owner-one', '__guestHistoryCleanup.leases.0': { $exists: false } },
+			{ $set: { '__guestHistoryCleanup.owner.sweeping': true } },
+		);
+	});
+
+	it('detects expired writers without discarding their leases', async () => {
+		const updateOne = jest.fn();
+		const findOne = jest.fn().mockResolvedValue({ _id: 'visitor-one' });
+		const model = makeModel(updateOne, findOne);
 		const now = new Date(1000);
 
-		await model.removeExpiredGuestHistoryWriteLeasesById('visitor-one', now);
-		await model.finishGuestHistoryCleanupById('visitor-one', 'owner-one');
-
-		expect(updateOne).toHaveBeenNthCalledWith(
-			1,
-			{ '_id': 'visitor-one', '__guestHistoryCleanup.active': true },
-			{ $pull: { '__guestHistoryCleanup.leases': { expiresAt: { $lte: now } } } },
+		expect(await model.hasExpiredGuestHistoryWriteLeasesById('visitor-one', now)).toBe(true);
+		expect(findOne).toHaveBeenCalledWith(
+			{ '_id': 'visitor-one', '__guestHistoryCleanup.leases.expiresAt': { $lte: now } },
+			{ projection: { _id: 1 } },
 		);
-		expect(updateOne).toHaveBeenNthCalledWith(
-			2,
-			{ '_id': 'visitor-one', '__guestHistoryCleanup.owner.id': 'owner-one' },
-			{ $unset: { __guestHistoryCleanup: 1 } },
+		expect(updateOne).not.toHaveBeenCalled();
+	});
+
+	it('only lets the current cleanup owner disable a visitor with no remaining writers', async () => {
+		const updateOne = jest.fn();
+		const model = makeModel(updateOne);
+
+		await model.disableById('visitor-one', 'owner-one');
+		expect(updateOne).toHaveBeenCalledWith(
+			{ '_id': 'visitor-one', '__guestHistoryCleanup.owner.id': 'owner-one', '__guestHistoryCleanup.leases.0': { $exists: false } },
+			{ $set: { disabled: true }, $unset: expect.objectContaining({ __guestHistoryCleanup: 1 }) },
 		);
 	});
 
