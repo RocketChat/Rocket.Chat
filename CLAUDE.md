@@ -56,7 +56,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
   - [adding-icons.md](docs/frontend/adding-icons.md) — adding an icon to `@rocket.chat/icons`: SVG cleanup, shape-based naming, directional icons, glyph mapping, changeset
 - [docs/form-validation.md](docs/form-validation.md) — standardized form validation patterns
 - [docs/anchor-navigation.md](docs/anchor-navigation.md) — deep-linking to a field via URL hash fragments
-- [docs/bundle-optimization-react-aria.md](docs/bundle-optimization-react-aria.md) — barrel-import patches that keep the client bundle small
+- [docs/bundle-optimization-react-aria.md](docs/bundle-optimization-react-aria.md) — barrel imports: react-aria sub-package imports, the zod locale-barrel patch
 
 ### Backend
 
