@@ -55,8 +55,20 @@ export const Queued: Story = {
 	args: { status: 'queued' },
 };
 
-const OwnMessage = ({ pending, time, children, status }: { pending?: boolean; time: string; children: ReactNode; status?: ReactNode }) => (
-	<Message isPending={pending}>
+const OwnMessage = ({
+	pending,
+	failed,
+	time,
+	children,
+	status,
+}: {
+	pending?: boolean;
+	failed?: boolean;
+	time: string;
+	children: ReactNode;
+	status?: ReactNode;
+}) => (
+	<Message isPending={pending} isFailed={failed}>
 		<MessageLeftContainer>
 			<Avatar url={avatarUrl} size='x36' />
 		</MessageLeftContainer>
@@ -95,6 +107,7 @@ export const InARoom: Story = {
 				QA sign-off is due Friday.
 			</OwnMessage>
 			<OwnMessage
+				failed
 				time='10:04 AM'
 				status={statusOf({
 					status: 'failed',
