@@ -5,16 +5,21 @@ import { useState } from 'react';
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
 import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
+import { IconButton } from '../Button';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
+import VideoPlayerThumb from './VideoPlayerThumb';
+import VideoPlayerVolume from './VideoPlayerVolume';
 
 type VideoPlayerControlsProps = {
 	videoRef: RefObject<WebVideoElement | null>;
+	audibleVolume: RefObject<number>;
+	canFullScreen: boolean;
 	playButtonRef: RefObject<WebButtonElement | null>;
 	visible: boolean;
 	playing: boolean;
 	muted: boolean;
+	volume: number;
 	fullScreen: boolean;
 	currentTime: number;
 	duration: number;
@@ -28,6 +33,7 @@ type VideoPlayerControlsProps = {
 	pauseLabel?: string;
 	muteLabel?: string;
 	unmuteLabel?: string;
+	volumeLabel?: string;
 	videoPlaybackRangeLabel?: string;
 	changePlaybackSpeedLabel?: string;
 	pictureInPictureLabel?: string;
@@ -123,13 +129,13 @@ const videoPlayerSeekInput = {
 	render: 'input',
 	position: 'absolute',
 	top: 0,
-	right: 0,
 	bottom: 0,
-	left: 0,
-	width: '100%',
+	start: -8,
+	width: 'calc(100% + 16px)',
 	height: '100%',
 	margin: 0,
 	opacity: 0,
+	cursor: 'pointer',
 } as const;
 
 const videoPlayerButtons = {
@@ -180,10 +186,13 @@ const TimeFrame = styled(Text, videoPlayerTime);
 
 const VideoPlayerControls = ({
 	videoRef,
+	audibleVolume,
+	canFullScreen,
 	playButtonRef,
 	visible,
 	playing,
 	muted,
+	volume,
 	fullScreen,
 	currentTime,
 	duration,
@@ -197,6 +206,7 @@ const VideoPlayerControls = ({
 	pauseLabel = 'Pause',
 	muteLabel = 'Mute',
 	unmuteLabel = 'Unmute',
+	volumeLabel = 'Volume',
 	videoPlaybackRangeLabel = 'Video Playback Range',
 	changePlaybackSpeedLabel = 'Change Playback Speed',
 	pictureInPictureLabel = 'Picture in picture',
@@ -213,6 +223,7 @@ const VideoPlayerControls = ({
 			<SeekFrame className='rcx-box rcx-box--full'>
 				<SeekLineFrame className='rcx-box rcx-box--full'>
 					<VideoPlayerSeekTrack buffered={buffered} progress={progress} />
+					<VideoPlayerThumb position={progress} />
 				</SeekLineFrame>
 				{focusVisible && <SeekFocusRingFrame className='rcx-box rcx-box--full' render={<div aria-hidden />} />}
 				<SeekInputFrame
@@ -237,32 +248,47 @@ const VideoPlayerControls = ({
 				/>
 			</SeekFrame>
 			<ButtonsFrame className='rcx-box rcx-box--full'>
-				<VideoPlayerButton ref={playButtonRef} label={playing ? pauseLabel : playLabel} onClick={onTogglePlay}>
-					<Icon name={playing ? 'pause-shape-filled' : 'play-shape-filled'} size='x20' />
-				</VideoPlayerButton>
-				<VideoPlayerButton
-					label={muted ? unmuteLabel : muteLabel}
-					onClick={() => {
-						if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
-					}}
-				>
-					<Icon name={muted ? 'volume-off' : 'volume'} size='x20' />
-				</VideoPlayerButton>
+				<IconButton
+					ref={playButtonRef}
+					variant='inverted'
+					size='medium'
+					icon={playing ? 'pause-shape-filled' : 'play-shape-filled'}
+					aria-label={playing ? pauseLabel : playLabel}
+					onClick={onTogglePlay}
+				/>
+				<VideoPlayerVolume
+					videoRef={videoRef}
+					audibleVolume={audibleVolume}
+					volume={volume}
+					muted={muted}
+					alwaysExpanded={fullScreen}
+					muteLabel={muteLabel}
+					unmuteLabel={unmuteLabel}
+					volumeLabel={volumeLabel}
+				/>
 				<TimeFrame className='rcx-box rcx-box--full'>
 					{formatMediaTime(currentTime)} / {formatMediaTime(duration)}
 				</TimeFrame>
-				<VideoPlayerButton kind='speed' label={changePlaybackSpeedLabel} onClick={onCyclePlaybackSpeed}>
+				<VideoPlayerButton kind='speed' label={`${changePlaybackSpeedLabel}, ${playbackSpeed}x`} onClick={onCyclePlaybackSpeed}>
 					{playbackSpeed}x
 				</VideoPlayerButton>
 				{ownerDocument.pictureInPictureEnabled && (
-					<VideoPlayerButton label={pictureInPictureLabel} onClick={() => void videoRef.current?.requestPictureInPicture()}>
-						<Icon name='new-window' size='x20' />
-					</VideoPlayerButton>
+					<IconButton
+						variant='inverted'
+						size='medium'
+						icon='new-window'
+						aria-label={pictureInPictureLabel}
+						onClick={() => void videoRef.current?.requestPictureInPicture()}
+					/>
 				)}
-				{ownerDocument.fullscreenEnabled && (
-					<VideoPlayerButton label={fullScreen ? exitFullScreenLabel : fullScreenLabel} onClick={onToggleFullScreen}>
-						<Icon name={fullScreen ? 'arrow-collapse' : 'arrow-expand'} size='x20' />
-					</VideoPlayerButton>
+				{canFullScreen && (
+					<IconButton
+						variant='inverted'
+						size='medium'
+						icon={fullScreen ? 'arrow-collapse' : 'arrow-expand'}
+						aria-label={fullScreen ? exitFullScreenLabel : fullScreenLabel}
+						onClick={onToggleFullScreen}
+					/>
 				)}
 			</ButtonsFrame>
 		</ControlsFrame>

@@ -14,6 +14,7 @@ import { useUserDisplayName } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import { useAudioWaveform } from '../../components/message/content/attachments/file/hooks/useAudioWaveform';
+import { useAudioPlayerLabels } from '../../hooks/useAudioPlayerLabels';
 import { useFormatMemorySize } from '../../hooks/useFormatMemorySize';
 import { useJumpToMessage } from '../../hooks/useJumpToMessage';
 import { useMediaPlayer } from '../../providers/MediaPlayerProvider';
@@ -30,6 +31,7 @@ const NowPlayingSection = () => {
 	const { t } = useTranslation();
 	const { track, playing, currentTime, duration, playbackRate, loading, error, toggle, seek, cyclePlaybackRate, retry, close } =
 		useMediaPlayer();
+	const audioPlayerLabels = useAudioPlayerLabels();
 	const goToRoom = useGoToRoom();
 	const jumpToMessage = useJumpToMessage();
 	const formatMemorySize = useFormatMemorySize();
@@ -80,6 +82,7 @@ const NowPlayingSection = () => {
 			}
 		>
 			<AudioPlayerControls
+				{...audioPlayerLabels}
 				isPlaying={playing}
 				currentTime={currentTime}
 				durationTime={duration}
