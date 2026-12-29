@@ -7,18 +7,19 @@ import {
 } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
+import { mockAppRoot } from '@rocket.chat/mock-providers';
 
 import '../../../lib/e2ee/matrixHost';
-import { mockAppRoot } from '@rocket.chat/mock-providers';
+import MatrixDevices from '@rocket.chat/ui-e2ee/devices/MatrixDevices';
+import MatrixLogoutModal from '@rocket.chat/ui-e2ee/logout/MatrixLogoutModal';
 import { render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import { withMatrixClient } from '../../../lib/e2ee/tests/withMatrixClient';
 import { removeStoredItem, setStoredItem, STORAGE_KEYS } from '../../../lib/sdk/storage';
 import MatrixEncryptionDetails from '../../room/Header/icons/MatrixEncryptionDetails';
 import { useMatrixIdentityAlert } from '../../root/hooks/loggedIn/useMatrixIdentityAlert';
-import MatrixDevices from './MatrixDevices';
-import MatrixLogoutModal from './MatrixLogoutModal';
 
 const mockLogout = jest.fn();
 const mockToast = jest.fn();
@@ -40,7 +41,7 @@ const userId = '@me:local';
 const current = { deviceId: 'NEW', status: 'pending', fingerprint: 'A'.repeat(43) } as const;
 const sibling = { deviceId: 'HOME', status: 'active', fingerprint: 'B'.repeat(43) } as const;
 const list = { userId, primaryDeviceId: sibling.deviceId, currentDeviceId: current.deviceId, devices: [current, sibling] };
-const wrapper = mockAppRoot().withJohnDoe().build();
+const wrapper = mockAppRoot().wrap(withMatrixClient).withJohnDoe().build();
 
 afterEach(() => {
 	removeStoredItem(STORAGE_KEYS.MATRIX_DEVICE);
@@ -115,7 +116,7 @@ it('directs logout to Matrix devices instead of offering a key check while my si
 	const onCancel = jest.fn();
 	const onExit = jest.fn();
 	render(<MatrixLogoutModal device={device} reset={false} onCancel={onCancel} onExit={onExit} />, {
-		wrapper: mockAppRoot().build(),
+		wrapper: mockAppRoot().wrap(withMatrixClient).build(),
 	});
 	expect(await screen.findByText('Federation_Matrix_Own_identity_changed')).toBeVisible();
 	expect(screen.queryByTestId('matrix-logout-check')).not.toBeInTheDocument();

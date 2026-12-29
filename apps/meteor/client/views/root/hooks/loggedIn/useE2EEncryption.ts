@@ -10,16 +10,16 @@ import {
 	useStream,
 	useToastMessageDispatch,
 } from '@rocket.chat/ui-contexts';
+import { useMatrixSessionUserId } from '@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus';
 import { useEffect, useRef } from 'react';
 
 import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
 import { useStoredItem } from '../../../../hooks/useStoredItem';
-import { e2e, e2eeEngines, startE2EE } from '../../../../lib/e2ee';
 import '../../../../lib/e2ee/matrixHost';
+import { e2e, e2eeEngines, startE2EE } from '../../../../lib/e2ee';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
 import { STORAGE_KEYS } from '../../../../lib/sdk/storage';
-import { useMatrixSessionUserId } from '../../../e2e/useMatrixRecoveryStatus';
 import { useE2EEState } from '../../../room/hooks/useE2EEState';
 
 export const useE2EEncryption = () => {

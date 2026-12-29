@@ -2,12 +2,13 @@ import { readMatrixDeviceStatus, startMatrix, type MatrixDeviceList } from '@roc
 import { MatrixStream } from '@rocket.chat/e2ee-matrix/MatrixStream';
 import { markMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { onMatrixWake } from '@rocket.chat/e2ee-matrix/MatrixWake';
+import { recoveryTasks } from '@rocket.chat/ui-e2ee/recovery/recoveryTasks';
+import { useMatrixRecoveryStatus } from '@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, type PropsWithChildren } from 'react';
 
-import { recoveryTasks } from '../../../e2e/recoveryTasks';
-import { useMatrixRecoveryStatus } from '../../../e2e/useMatrixRecoveryStatus';
+import { withMatrixClient } from '../../../../lib/e2ee/tests/withMatrixClient';
 import { useE2EEncryption } from './useE2EEncryption';
 
 const streams = new Map<string, () => void>();
@@ -58,7 +59,7 @@ it('offers both recovery actions when the banner mounts before the Matrix sessio
 	const read = jest.mocked(readMatrixDeviceStatus);
 	read.mockRejectedValue(new Error('Matrix session ended'));
 	const { result, unmount } = renderHook(() => recoveryTasks('ENTER_PASSWORD', useMatrixRecoveryStatus(true, device).status), {
-		wrapper: ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client }, children),
+		wrapper: ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client }, withMatrixClient(children)),
 	});
 	try {
 		await waitFor(() => expect(client.isFetching()).toBe(0));

@@ -8,6 +8,7 @@ import { createElement } from 'react';
 
 import FakeRoomProvider from '../../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription } from '../../../../../tests/mocks/data';
+import { withMatrixClient } from '../../../../lib/e2ee/tests/withMatrixClient';
 import { mapRoomFromApi } from '../../../../lib/utils/mapRoomFromApi';
 import UserInfoWithData from '../../contextualBar/UserInfo/UserInfoWithData';
 import UserCardProvider from '../../providers/UserCardProvider';
@@ -42,7 +43,7 @@ jest.mock('./actions/useReportUser', () => ({ useReportUser: () => undefined }))
 it('groups the menu as communication, management, room roles and moderation', () => {
 	const { result } = renderHook(
 		() => useUserInfoActions({ user: { _id: 'member-id', username: 'member' }, rid: 'room-1', isMember: true, size: 0 }),
-		{ wrapper: mockAppRoot().withPermission('create-d').withPermission('view-moderation-console').build() },
+		{ wrapper: mockAppRoot().withPermission('create-d').withPermission('view-moderation-console').wrap(withMatrixClient).build() },
 	);
 
 	expect(result.current.menuActions?.map(({ id, title, items }) => ({ id, title, items: items.map((item) => item.content) }))).toEqual([
@@ -126,7 +127,9 @@ describe('Matrix member verification', () => {
 		if (canCreate) app.withPermission('create-d');
 		if (canView) app.withPermission('view-d-room');
 		if (existing) app.withSubscription(createFakeSubscription({ t: 'd', rid: dm._id, name: peer, blocked }));
-		const { result } = renderHook(() => useUserInfoActions({ user: target, rid: room._id, isMember, isInvited }), { wrapper: app.build() });
+		const { result } = renderHook(() => useUserInfoActions({ user: target, rid: room._id, isMember, isInvited }), {
+			wrapper: app.wrap(withMatrixClient).build(),
+		});
 		return result;
 	};
 
@@ -153,6 +156,7 @@ describe('Matrix member verification', () => {
 			.withEndpoint('GET', '/v1/rooms.roles', () => ({ roles: [] }))
 			.withEndpoint('GET', '/v1/rooms.isMember', () => ({ isMember: true }))
 			.withEndpoint('GET', '/v1/rooms.info', () => ({ room: directRoom }))
+			.wrap(withMatrixClient)
 			.build();
 		const props = { rid: room._id, onClose: jest.fn() };
 		render(
@@ -176,6 +180,7 @@ describe('Matrix member verification', () => {
 			.withEndpoint('GET', '/v1/rooms.roles', () => ({ roles: [] }))
 			.withEndpoint('GET', '/v1/rooms.isMember', () => ({ isMember: true }))
 			.wrap((children) => createElement(FakeRoomProvider, { roomOverrides: dm }, createElement(UserCardProvider, null, children)))
+			.wrap(withMatrixClient)
 			.build();
 		render(createElement(UserInfoWithData, { rid: dm._id, uid: user._id, onClose: jest.fn() }), { wrapper });
 		await userEvent.click(await screen.findByRole('button', { name: 'User_card' }));
@@ -192,6 +197,7 @@ describe('Matrix member verification', () => {
 			.withEndpoint('GET', '/v1/users.info', jest.fn().mockResolvedValue({ user: { ...user, roles: [] } }))
 			.withEndpoint('GET', '/v1/rooms.roles', () => ({ roles: [] }))
 			.withEndpoint('GET', '/v1/rooms.isMember', () => ({ isMember: true }))
+			.wrap(withMatrixClient)
 			.build();
 		render(createElement(UserInfoWithData, { rid: dm._id, uid: user._id, onClose: jest.fn() }), { wrapper });
 		expect(await screen.findByText('E2E_room_matrix_identity')).toBeVisible();
@@ -218,7 +224,13 @@ describe('Matrix member verification', () => {
 					? []
 					: [{ userId: peer, deviceId: 'ALICE', verified: false, ...(state === 'unsigned' && { unsigned: true as const }) }],
 		});
-		const wrapper = mockAppRoot().withJohnDoe().withRoom(channel).withPermission('view-d-room').withPermission('create-d').build();
+		const wrapper = mockAppRoot()
+			.withJohnDoe()
+			.withRoom(channel)
+			.withPermission('view-d-room')
+			.withPermission('create-d')
+			.wrap(withMatrixClient)
+			.build();
 		const { result } = renderHook(() => useUserInfoActions({ user, rid: channel._id, isMember: true, size: 0 }), { wrapper });
 		await waitFor(() => expect(result.current.matrixIdentity).toBeDefined());
 		const labels = result.current.menuActions?.flatMap(({ items }) => items.map(({ content }) => content));

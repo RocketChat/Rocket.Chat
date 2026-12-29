@@ -2,10 +2,10 @@ import type { IOAuthApps, IUser } from '@rocket.chat/core-typings';
 import { Button, ButtonGroup, Callout, Stack, Text } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormTitle } from '@rocket.chat/layout';
 import { useLoginToken, useLogout, useRoute } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useEffect, useId, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 import CurrentUserDisplay from './CurrentUserDisplay';
 import Layout from './Layout';
 

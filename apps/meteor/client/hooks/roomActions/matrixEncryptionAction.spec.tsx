@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { fakeE2EEStore, withE2EE } from '../../../tests/mocks/client/fakeE2EE';
 import FakeRoomProvider from '../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeLicenseInfo } from '../../../tests/mocks/data';
+import { withMatrixClient } from '../../lib/e2ee/tests/withMatrixClient';
 import { useRoomEncryption } from '../../views/room/Header/icons/useRoomEncryption';
 import { useE2EERoomAction, useEncryptionDetailsRoomAction } from './useE2EERoomAction';
 
@@ -31,6 +32,7 @@ function show(
 ) {
 	const room = { _id: 'room', t: 'd' as const, usersCount: 2, encrypted: false, federated: true, federation, ...overrides };
 	const root = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withJohnDoe()
 		.withPermission('access-federation')
 		.withSetting('Federation_Service_Enabled', true)
@@ -136,6 +138,7 @@ it.each(['checking', 'unknown', 'matrix'] as const)('never offers an encryption 
 
 it('opens details from More only for a confirmed encrypted room, without offering a Matrix toggle', async () => {
 	const wrapper = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withJohnDoe()
 		.wrap((children) => <FakeRoomProvider roomOverrides={{ t: 'd', federated: true, federation }}>{children}</FakeRoomProvider>)
 		.build();

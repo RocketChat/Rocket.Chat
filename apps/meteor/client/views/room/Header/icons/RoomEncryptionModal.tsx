@@ -1,9 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Button, Text } from '@rocket.chat/fuselage';
+import EncryptionModal from '@rocket.chat/ui-e2ee/layout/EncryptionModal';
 import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import EncryptionModal from '../../../e2e/EncryptionModal';
 import type { RoomEncryption } from './useRoomEncryption';
 
 const MatrixEncryptionDetails = lazy(() => import('./MatrixEncryptionDetails'));

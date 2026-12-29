@@ -5,10 +5,9 @@ import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailure
 import { watchPeerTrust } from '@rocket.chat/e2ee-matrix/MatrixPeerChanges';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserId } from '@rocket.chat/ui-contexts';
+import { useMatrixDevicesRefresh } from '@rocket.chat/ui-e2ee/devices/useMatrixDevicesRefresh';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-
-import { useMatrixDevicesRefresh } from '../../../account/security/useMatrixDevicesRefresh';
 
 export type MatrixRoomPerson = { peer: string; sessions: MatrixRoomDirectory['devices']; changed: boolean };
 

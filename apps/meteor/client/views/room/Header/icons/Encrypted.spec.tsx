@@ -8,6 +8,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import { withMatrixClient } from '../../../../lib/e2ee/tests/withMatrixClient';
 import Encrypted from './Encrypted';
 
 jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
@@ -46,7 +47,13 @@ const directory = {
 };
 const show = (room = matrix) =>
 	render(<Encrypted room={room} />, {
-		wrapper: mockAppRoot().withJohnDoe().withSetting('E2E_Enable', true).withPermission('view-d-room').withPermission('create-d').build(),
+		wrapper: mockAppRoot()
+			.wrap(withMatrixClient)
+			.withJohnDoe()
+			.withSetting('E2E_Enable', true)
+			.withPermission('view-d-room')
+			.withPermission('create-d')
+			.build(),
 	});
 const open = async (label = 'E2E_room_matrix_short') => userEvent.click(screen.getByRole('button', { name: label }));
 
@@ -82,7 +89,7 @@ it('shows the key tooltip on keyboard focus and dismisses it on blur', async () 
 		<TooltipContext.Provider value={tooltip}>
 			<Encrypted room={matrix} />
 		</TooltipContext.Provider>,
-		{ wrapper: mockAppRoot().build() },
+		{ wrapper: mockAppRoot().wrap(withMatrixClient).build() },
 	);
 	await userEvent.tab();
 	expect(showTooltip).toHaveBeenCalledWith('E2E_room_matrix_short', screen.getByRole('button'));

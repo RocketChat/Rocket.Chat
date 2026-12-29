@@ -1,12 +1,12 @@
 import type { E2EEState } from '@rocket.chat/ddp-client/e2ee';
 import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import type { RecoveryStatus } from '@rocket.chat/ui-e2ee/recovery/recoveryTasks';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { STORAGE_KEYS, setStoredItem, removeStoredItem } from '../../lib/sdk/storage';
 import BannerRegion from '../banners/BannerRegion';
-import type { RecoveryStatus } from './recoveryTasks';
 
 const mockActive: MatrixDeviceList = {
 	userId: '@john:rc',
@@ -33,10 +33,10 @@ const mockRefresh = jest.fn();
 jest.mock('../../lib/banners', () => ({ firstSubscription: [() => () => undefined, () => undefined] }));
 jest.mock('../banners/hooks/useUserBanners', () => ({ useUserBanners: () => undefined }));
 jest.mock('../room/hooks/useE2EEState', () => ({ useE2EEState: () => mockNative }));
-jest.mock('./useMatrixRecoveryStatus', () => ({
+jest.mock('@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus', () => ({
 	useMatrixRecoveryStatus: (enabled: boolean) => ({ status: enabled ? mockStatus : undefined, offline: mockOffline, refresh: mockRefresh }),
 }));
-jest.mock('./matrixKeyConfirmation', () => ({ hasUnconfirmedKey: () => mockUnconfirmed }));
+jest.mock('@rocket.chat/ui-e2ee/recovery/matrixKeyConfirmation', () => ({ hasUnconfirmedKey: () => mockUnconfirmed }));
 
 type Step = { action: string; onDone: () => void; onClose: () => void };
 jest.mock('./NativeRecoveryStep', () => ({
@@ -55,7 +55,7 @@ jest.mock('./NativeRecoveryStep', () => ({
 		</>
 	),
 }));
-jest.mock('./MatrixRecoveryStep', () => ({
+jest.mock('@rocket.chat/ui-e2ee/recovery/MatrixRecoveryStep', () => ({
 	__esModule: true,
 	default: ({ action, onDone, onClose }: Step) => (
 		<>

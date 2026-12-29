@@ -1,7 +1,7 @@
 import { Button, Text } from '@rocket.chat/fuselage';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useTranslation } from 'react-i18next';
 
-import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 import { useResetE2EPasswordMutation } from '../../hooks/useResetE2EPasswordMutation';
 import SecuritySection from './layout/SecuritySection';
 

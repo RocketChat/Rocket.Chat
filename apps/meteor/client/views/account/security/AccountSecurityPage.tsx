@@ -2,6 +2,7 @@ import { css } from '@rocket.chat/css-in-js';
 import { Accordion, AccordionItem, ButtonGroup, Button, Callout, Stack, Text, useStyle } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
 import { useLocationHash, useSetting, useUser } from '@rocket.chat/ui-contexts';
+import MatrixDevices from '@rocket.chat/ui-e2ee/devices/MatrixDevices';
 import { useId } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,6 @@ import ContentColumn from '../../../components/ContentColumn';
 import { useRequire2faSetup } from '../../hooks/useRequire2faSetup';
 import ChangePassword from './ChangePassword';
 import EndToEnd from './EndToEnd';
-import MatrixDevices from './MatrixDevices';
 import TwoFactorEmail from './TwoFactorEmail';
 import TwoFactorTOTP from './TwoFactorTOTP';
 

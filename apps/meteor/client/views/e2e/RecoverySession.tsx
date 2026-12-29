@@ -1,17 +1,23 @@
 import { Banner, Button, Icon, Stack, Text } from '@rocket.chat/fuselage';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { hasUnconfirmedKey } from '@rocket.chat/ui-e2ee/recovery/matrixKeyConfirmation';
+import RecoveryChecklist from '@rocket.chat/ui-e2ee/recovery/RecoveryChecklist';
+import { recoveryHint } from '@rocket.chat/ui-e2ee/recovery/recoveryLabels';
+import {
+	isBackupComplete,
+	isNativeAction,
+	recoveryTasks,
+	type RecoveryAction,
+	type RecoveryStatus,
+} from '@rocket.chat/ui-e2ee/recovery/recoveryTasks';
+import { useMatrixRecoveryStatus } from '@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useE2EEState } from '../room/hooks/useE2EEState';
-import { hasUnconfirmedKey } from './matrixKeyConfirmation';
-import RecoveryChecklist from './RecoveryChecklist';
-import { recoveryHint } from './recoveryLabels';
-import { isBackupComplete, isNativeAction, recoveryTasks, type RecoveryAction, type RecoveryStatus } from './recoveryTasks';
-import { useMatrixRecoveryStatus } from './useMatrixRecoveryStatus';
 
 const NativeRecoveryStep = lazy(() => import('./NativeRecoveryStep'));
-const MatrixRecoveryStep = lazy(() => import('./MatrixRecoveryStep'));
+const MatrixRecoveryStep = lazy(() => import('@rocket.chat/ui-e2ee/recovery/MatrixRecoveryStep'));
 
 export type RecoverySessionProps = { native: boolean; matrix: boolean; device: string | null };
 

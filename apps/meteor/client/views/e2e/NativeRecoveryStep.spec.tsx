@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { e2e } from '../../lib/e2ee';
+import { withMatrixClient } from '../../lib/e2ee/tests/withMatrixClient';
 import { getStoredItem, STORAGE_KEYS } from '../../lib/sdk/storage';
 import { sdk } from '../../lib/SDKClient';
 import { dispatchToastMessage } from '../../lib/toast';
@@ -23,6 +24,7 @@ const post = jest.fn().mockResolvedValue(undefined);
 const open = (action: 'save' | 'enter') =>
 	render(<NativeRecoveryStep action={action} onClose={onClose} onDone={onDone} />, {
 		wrapper: mockAppRoot()
+			.wrap(withMatrixClient)
 			.withJohnDoe()
 			.wrap((children) => <E2EEProvider>{children}</E2EEProvider>)
 			.build(),

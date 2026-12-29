@@ -3,12 +3,12 @@ import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { matrixFailure } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { Button, Callout, Text } from '@rocket.chat/fuselage';
 import { useRouter, useUserId } from '@rocket.chat/ui-contexts';
+import EncryptionModal from '@rocket.chat/ui-e2ee/layout/EncryptionModal';
+import MatrixVerificationEvent from '@rocket.chat/ui-e2ee/verification/MatrixVerificationEvent';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixVerificationEvent from '../../../../account/security/MatrixVerificationEvent';
-import EncryptionModal from '../../../../e2e/EncryptionModal';
 import { MatrixMemberUnavailable, useVerificationDm } from './useVerificationDm';
 
 export type VerifyUserModalProps = {

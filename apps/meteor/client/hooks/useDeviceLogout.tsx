@@ -8,12 +8,12 @@ import {
 	useEndpoint,
 	UserContext,
 } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { deviceManagementQueryKeys } from '../lib/queryKeys';
-import { useProtectMatrixLogout } from './useProtectMatrixLogout';
 
 export const useDeviceLogout = (
 	sessionId: string,

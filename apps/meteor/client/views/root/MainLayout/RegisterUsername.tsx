@@ -21,12 +21,12 @@ import {
 	useAssetWithDarkModePath,
 	useAccountsCustomFields,
 } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import MarkdownText from '../../../components/MarkdownText';
-import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 
 type RegisterUsernamePayload = {
 	username: Exclude<IUser['username'], undefined>;

@@ -1,13 +1,13 @@
 import { FieldGroup, FieldRow, FieldLink } from '@rocket.chat/fuselage';
 import { GenericModal, SecretField } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import ModalBody from '../../../components/ModalBody';
 import ModalParagraph from '../../../components/ModalParagraph';
-import { useProtectMatrixLogout } from '../../../hooks/useProtectMatrixLogout';
 import { useResetE2EPasswordMutation } from '../../hooks/useResetE2EPasswordMutation';
 
 const isInvalidE2EEPasswordError = (error: unknown): boolean =>

@@ -8,15 +8,16 @@ import {
 } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { hasMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
+import { mockAppRoot } from '@rocket.chat/mock-providers';
 
 import '../../lib/e2ee/matrixHost';
-import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { useMatrixSessionUserId } from '@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom, createFakeUser } from '../../../tests/mocks/data';
+import { withMatrixClient } from '../../lib/e2ee/tests/withMatrixClient';
 import { removeStoredItem, setStoredItem, STORAGE_KEYS } from '../../lib/sdk/storage';
-import { useMatrixSessionUserId } from '../e2e/useMatrixRecoveryStatus';
 import MatrixRecoveryPrompt from './MatrixRecoveryPrompt';
 
 jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
@@ -68,6 +69,7 @@ afterEach(() => {
 it('marks only Matrix rooms as use and leaves recovery setup to the global checklist', async () => {
 	setStoredItem(STORAGE_KEYS.MATRIX_DEVICE, login);
 	const wrapper = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withUser(createFakeUser({ _id: 'john' }))
 		.build();
 	const view = render(<MatrixRecoveryPrompt room={createFakeRoom({ t: 'p', encrypted: true, federated: false })} />, { wrapper });
@@ -83,6 +85,7 @@ it('marks only Matrix rooms as use and leaves recovery setup to the global check
 it('checks the replacement login even when the previous device could enter the room', async () => {
 	setStoredItem(STORAGE_KEYS.MATRIX_DEVICE, login);
 	const wrapper = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withUser(createFakeUser({ _id: 'john' }))
 		.build();
 	render(<MatrixRecoveryPrompt room={room}>Composer</MatrixRecoveryPrompt>, { wrapper });
@@ -113,6 +116,7 @@ it('offers approval and recovery for a confirmed pending device, then returns to
 		.mockResolvedValueOnce(pending)
 		.mockResolvedValue({ ...active, recoveryEnabled: true });
 	const wrapper = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withUser(createFakeUser({ _id: 'john' }))
 		.build();
 	render(<MatrixRecoveryPrompt room={room}>Composer</MatrixRecoveryPrompt>, { wrapper });
@@ -143,6 +147,7 @@ it('does not promise a backup when only approval is available and returns to cha
 			})
 			.mockResolvedValue({ ...active, recoveryEnabled: true });
 		const wrapper = mockAppRoot()
+			.wrap(withMatrixClient)
 			.withUser(createFakeUser({ _id: 'john' }))
 			.build();
 		render(<MatrixRecoveryPrompt room={room}>Composer</MatrixRecoveryPrompt>, { wrapper });
@@ -165,6 +170,7 @@ it('does not offer recovery or pretend another device can verify when neither is
 		recoveryEnabled: false,
 	});
 	const wrapper = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withUser(createFakeUser({ _id: 'john' }))
 		.build();
 	render(<MatrixRecoveryPrompt room={room}>Composer</MatrixRecoveryPrompt>, { wrapper });
@@ -188,6 +194,7 @@ const openRoom = () => {
 		</MatrixRecoveryPrompt>,
 		{
 			wrapper: mockAppRoot()
+				.wrap(withMatrixClient)
 				.withUser(createFakeUser({ _id: 'john' }))
 				.build(),
 		},

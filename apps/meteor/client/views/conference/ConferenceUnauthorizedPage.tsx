@@ -1,9 +1,8 @@
 import { ConferenceStatePage } from '@rocket.chat/ui-conference/window';
 import { UserContext, useUser, useRoute } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { useProtectMatrixLogout } from '../../hooks/useProtectMatrixLogout';
 
 const ConferenceUnauthorizedPage = () => {
 	const { t } = useTranslation();

@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { build } from 'vite';
 
 const input = resolve(process.env.MATRIX_SOURCE || resolve(import.meta.dirname, '../src'), 'MatrixVerification.ts');
-const qrHelpers = resolve(import.meta.dirname, '../../../apps/meteor/client/views/account/security/matrixVerificationQr.ts');
+const qrHelpers = resolve(import.meta.dirname, '../../ui-e2ee/src/verification/matrixVerificationQr.ts');
 
 async function browser(t) {
 	assert(existsSync(input), 'Interactive Matrix verification is not implemented');

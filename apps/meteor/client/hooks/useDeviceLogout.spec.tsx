@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { withMatrixClient } from '../lib/e2ee/tests/withMatrixClient';
 import { removeStoredItem, STORAGE_KEYS } from '../lib/sdk/storage';
 import { useDeviceLogout } from './useDeviceLogout';
 
@@ -39,6 +40,7 @@ const setup = ({
 	const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
 
 	let builder = mockAppRoot()
+		.wrap(withMatrixClient)
 		.withQueryClient(queryClient)
 		.withConnectionStatus({ sessionId: connectionId })
 		.withEndpoint('POST', endpoint, logoutEndpoint)

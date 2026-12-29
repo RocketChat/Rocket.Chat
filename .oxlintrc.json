@@ -277,7 +277,7 @@
 			}
 		},
 		{
-			"files": ["packages/e2ee-matrix/**/*"],
+			"files": ["packages/{e2ee-matrix,ui-e2ee}/**/*"],
 			"env": {
 				"browser": true
 			}

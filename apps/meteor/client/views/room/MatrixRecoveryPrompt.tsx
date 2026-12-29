@@ -2,17 +2,17 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { markMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { States, StatesAction, StatesActions, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useUserId } from '@rocket.chat/ui-contexts';
+import MatrixAccessLayout from '@rocket.chat/ui-e2ee/layout/MatrixAccessLayout';
+import { recoveryHint } from '@rocket.chat/ui-e2ee/recovery/recoveryLabels';
+import { useMatrixRoomAccess } from '@rocket.chat/ui-e2ee/recovery/useMatrixRecoveryStatus';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useStoredItem } from '../../hooks/useStoredItem';
 import { STORAGE_KEYS } from '../../lib/sdk/storage';
-import { recoveryHint } from '../e2e/recoveryLabels';
-import { useMatrixRoomAccess } from '../e2e/useMatrixRecoveryStatus';
 import { useRoomEncryption } from './Header/icons/useRoomEncryption';
-import MatrixAccessLayout from './layout/MatrixAccessLayout';
 
-const MatrixRoomAccess = lazy(() => import('./MatrixRoomAccess'));
+const MatrixRoomAccess = lazy(() => import('@rocket.chat/ui-e2ee/access/MatrixRoomAccess'));
 
 export type MatrixRecoveryPromptProps = { room: IRoom; children?: ReactNode };
 

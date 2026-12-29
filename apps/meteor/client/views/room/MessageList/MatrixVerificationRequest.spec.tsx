@@ -2,12 +2,13 @@ import { resolveMatrixRoom, verifyMatrixIdentity, type VerificationState } from 
 import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { ModalContext } from '@rocket.chat/ui-contexts';
+import MatrixVerificationEvent from '@rocket.chat/ui-e2ee/verification/MatrixVerificationEvent';
 import { focusManager } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
-import MatrixVerificationEvent from '../../account/security/MatrixVerificationEvent';
+import { withMatrixClient } from '../../../lib/e2ee/tests/withMatrixClient';
 import MatrixVerificationRequest from './MatrixVerificationRequest';
 
 jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({ resolveMatrixRoom: jest.fn(), verifyMatrixIdentity: jest.fn() }));
@@ -46,7 +47,7 @@ const incoming: VerificationState = {
 };
 const show = (subscription = joined) =>
 	render(<MatrixVerificationRequest room={room} subscription={subscription} />, {
-		wrapper: mockAppRoot().withJohnDoe().build(),
+		wrapper: mockAppRoot().wrap(withMatrixClient).withJohnDoe().build(),
 	});
 const wake = async () => {
 	await act(async () => {
@@ -205,7 +206,7 @@ it('leaves one active transaction in the details panel and suspends checks in a 
 			{open && <MatrixVerificationEvent userId={userId} room={room} peer={peer} onClose={jest.fn()} onTrustChange={jest.fn()} />}
 		</ModalContext.Provider>
 	);
-	const { rerender } = render(view(false), { wrapper: mockAppRoot().withJohnDoe().build() });
+	const { rerender } = render(view(false), { wrapper: mockAppRoot().wrap(withMatrixClient).withJohnDoe().build() });
 	expect(await screen.findByRole('listitem')).toBeVisible();
 	rerender(view(true));
 	expect(await screen.findByRole('button', { name: 'Accept' })).toBeEnabled();
