@@ -36,6 +36,7 @@ import './lib/bugsnag';
 import './lib/methods/meteorFallback';
 import './hooks/messages/mentionUserNotInChannel';
 import './hooks/afterUserActions';
+import './hooks/scheduledMessages';
 import './hooks/messages/notifyUsersOnMessage';
 import './hooks/messages/notifyAuthorOnReaction';
 import './lib/auth/token-login';

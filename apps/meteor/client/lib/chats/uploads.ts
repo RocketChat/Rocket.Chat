@@ -278,6 +278,8 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 
 	private expiryTimer?: ReturnType<typeof setTimeout>;
 
+	private savingPaused = false;
+
 	attach = (): void => {
 		this.attachments++;
 		if (this.attachments > 1) {
@@ -318,6 +320,10 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 	// An open composer shows what is kept for its room or thread: uploads kept elsewhere appear, and uploads discarded
 	// elsewhere or expired disappear.
 	private syncWithStorage = ({ removed }: PersistedUploadsChange = { removed: [] }): void => {
+		if (this.savingPaused) {
+			return;
+		}
+
 		const entries = readPersistedUploads(this.storageKey);
 		const kept = this.uploads
 			.filter((upload) => !removed.includes(upload.id))
@@ -360,6 +366,10 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 	}
 
 	private persistUpload(upload: Upload): void {
+		if (this.savingPaused) {
+			return;
+		}
+
 		const entries = readPersistedUploads(this.storageKey);
 		const existing = entries.find((entry) => entry.id === upload.id);
 		const entry = toPersistedUpload(upload, existing?.expiresAt ?? Date.now() + PERSISTED_UPLOAD_TTL);
@@ -371,6 +381,10 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 	}
 
 	private forgetUpload(id: Upload['id']): void {
+		if (this.savingPaused) {
+			return;
+		}
+
 		const entries = readPersistedUploads(this.storageKey);
 		if (!entries.some((entry) => entry.id === id)) {
 			return;
@@ -390,6 +404,14 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 		}
 	}
 
+	setSavingPaused = (paused: boolean): void => {
+		this.savingPaused = paused;
+		if (!paused) {
+			this.uploads.forEach((upload) => this.persistUpload(upload));
+			this.syncWithStorage();
+		}
+	};
+
 	set = (uploads: Upload[]): void => {
 		this.uploads = uploads;
 		this.emit('update');
@@ -408,6 +430,10 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 
 	cancel = (id: Upload['id']): void => {
 		this.emit(`cancelling-${id}`);
+	};
+
+	add = (upload: Upload): void => {
+		this.set([...this.uploads, upload]);
 	};
 
 	wipeFailedOnes = (): void => {

@@ -19,6 +19,7 @@ import { useOmnichannelPriorities } from '../../views/omnichannel/hooks/useOmnic
 import SidebarItemBadges from '../badges/SidebarItemBadges';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 import RoomMenu from '../RoomMenu';
+import ScheduledMessagesIndicator from './ScheduledMessagesIndicator';
 
 export type RoomListRowDraft = {
 	/** Absent for the room's own draft. */
@@ -82,10 +83,12 @@ const SidebarItemTemplateWithData = ({
 	const iconLabel = useRoomIconLabel(room, isIncomingCall);
 
 	const isThreadDraft = draft ? Boolean(draft.tmid) : !room.draft;
-	const titleIcon =
-		draft || getSubscriptionDraft(room) ? (
-			<Icon name='pencil' size='x12' title={isThreadDraft ? t('Thread_draft') : t('Draft')} />
-		) : undefined;
+	const titleIcon = (
+		<>
+			{(draft || getSubscriptionDraft(room)) && <Icon name='pencil' size='x12' title={isThreadDraft ? t('Thread_draft') : t('Draft')} />}
+			<ScheduledMessagesIndicator rid={rid} />
+		</>
+	);
 
 	const actions = useMemo(
 		() =>
