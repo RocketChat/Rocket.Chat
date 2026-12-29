@@ -266,9 +266,9 @@ export class E2ERoom extends Emitter {
 		try {
 			const groupKey = this.records.getSubscription(this.roomId)?.E2EKey;
 			if (groupKey && this.isCurrentRoomKey(groupKey)) {
-				await this.importGroupKey(groupKey);
-				this.setState('READY');
-				span.info('Group key imported');
+				const imported = await this.importGroupKey(groupKey);
+				this.setState(imported ? 'READY' : 'WAITING_KEYS');
+				span.info(imported ? 'Group key imported' : 'Group key not imported');
 				return;
 			}
 		} catch (error) {
@@ -286,6 +286,9 @@ export class E2ERoom extends Emitter {
 				if (!created) {
 					// another member won the race
 					this.setState('WAITING_KEYS');
+					if (this.records.getSubscription(this.roomId)?.E2EKey) {
+						this.keyReceived();
+					}
 					return;
 				}
 				this.setState('READY');
