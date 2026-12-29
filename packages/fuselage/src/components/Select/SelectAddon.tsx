@@ -52,12 +52,16 @@ const toneOf = (field: 'enabled' | 'disabled' | undefined) => {
 	return field === 'disabled' ? 'field-disabled' : 'field';
 };
 
-/** The icon at the end of a select. */
+/** The icon at the end of a select. Pressing it leaves the focus on the select, so a click can close an open list. */
 function SelectAddon({ children }: SelectAddonProps) {
 	const { field } = use(SelectWrapperContext);
 
 	return (
-		<SelectAddonFrame className='rcx-box rcx-box--full rcx-select__addon' tone={toneOf(field)}>
+		<SelectAddonFrame
+			className='rcx-box rcx-box--full rcx-select__addon'
+			tone={toneOf(field)}
+			onMouseDown={(event) => event.preventDefault()}
+		>
 			{children}
 		</SelectAddonFrame>
 	);
