@@ -54,7 +54,7 @@ it('should mark the added users membership as outdated', async () => {
 });
 
 it('should mark the membership as outdated when banned users are unbanned and added', async () => {
-	const invite = jest.fn().mockRejectedValueOnce({ error: 'error-user-is-banned' }).mockResolvedValue({ channel: room });
+	const invite = jest.fn().mockRejectedValueOnce({ errorType: 'error-user-is-banned' }).mockResolvedValue({ channel: room });
 	const { isOutdated } = renderAddUsers(invite);
 
 	await userEvent.click(screen.getByRole('button', { name: 'Pick carol' }));
