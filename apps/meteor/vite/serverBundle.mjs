@@ -2,7 +2,7 @@
 import { exec } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -85,23 +85,51 @@ const external = [
 ];
 
 // Packages the server loads by a name or path built at runtime, which the bundle never sees imported.
-const runtimePackages = ['@rocket.chat/background-effects-assets', '@rocket.chat/i18n'];
-
-const externalPackages = new Set(runtimePackages);
+const runtimePackages = [
+	'@mediapipe/tasks-vision',
+	'@rocket.chat/background-effects-assets',
+	'@rocket.chat/i18n',
+	'@sapphi-red/web-noise-suppressor',
+];
 
 const isExternal = (id) =>
 	external.some((entry) => (typeof entry === 'string' ? id === entry || id.startsWith(`${entry}/`) : entry.test(id)));
+
+const packageName = (id) =>
+	id
+		.split('/')
+		.slice(0, id.startsWith('@') ? 2 : 1)
+		.join('/');
 
 // Node's ES module resolver needs the file extension that some deep imports of external packages leave out.
 const externalSubpaths = {
 	name: 'external-subpaths',
 	resolveId(source) {
-		if (!isExternal(source) || source.startsWith('.')) return null;
-		const parts = source.split('/');
-		const nameLength = source.startsWith('@') ? 2 : 1;
-		externalPackages.add(parts.slice(0, nameLength).join('/'));
-		const extensionless = parts.length > nameLength && !/\.([cm]?js|json)$/.test(source);
+		if (!isExternal(source)) return null;
+		const extensionless = source.split('/').length > packageName(source).split('/').length && !/\.([cm]?js|json)$/.test(source);
 		return { id: extensionless ? `${source}.js` : source, external: true };
+	},
+};
+
+// The packages a built server loads from node_modules, for the production install to keep. CommonJS code bundled from
+// dependencies requires some packages only when they are installed, such as the MongoDB driver's compression and
+// encryption add-ons: those are optional.
+let externals;
+const externalsManifest = {
+	name: 'externals-manifest',
+	generateBundle(_, bundle) {
+		const required = new Set(runtimePackages);
+		const optional = new Set();
+		for (const chunk of Object.values(bundle)) {
+			if (chunk.type !== 'chunk') continue;
+			for (const id of [...chunk.imports, ...chunk.dynamicImports]) {
+				if (!(id in bundle) && !isBuiltin(id)) required.add(packageName(id));
+			}
+			for (const [, id] of chunk.code.matchAll(/__require\("([^"]+)"\)/g)) {
+				if (!isBuiltin(id)) (isExternal(id) ? required : optional).add(packageName(id));
+			}
+		}
+		externals = { required: [...required].sort(), optional: [...optional].filter((name) => !required.has(name)).sort() };
 	},
 };
 
@@ -170,7 +198,7 @@ const options = {
 	cwd: appRoot,
 	platform: 'node',
 	tsconfig: join(appRoot, 'tsconfig.json'),
-	plugins: [externalSubpaths, generatedModules, sourcesAsEsm, coverage && coverageInstrumentation].filter(Boolean),
+	plugins: [externalSubpaths, externalsManifest, generatedModules, sourcesAsEsm, coverage && coverageInstrumentation].filter(Boolean),
 	transform: { target: 'esnext' },
 	output: {
 		dir: distDir,
@@ -190,7 +218,7 @@ const options = {
 
 const writeEntryFiles = async () => {
 	await writeFile(join(distDir, 'package.json'), '{ "type": "module" }\n');
-	await writeFile(join(distDir, 'externals.json'), `${JSON.stringify([...externalPackages].sort(), null, '\t')}\n`);
+	await writeFile(join(distDir, 'externals.json'), `${JSON.stringify(externals, null, '\t')}\n`);
 	await writeFile(join(distDir, 'start.js'), coverage ? `import './coverage.js';\n${startModule}` : startModule);
 	if (coverage) await writeFile(join(distDir, 'coverage.js'), coverageReport);
 };

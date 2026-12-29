@@ -1,10 +1,10 @@
 // Leaves in node_modules only the packages the server bundle loads at runtime (dist/server/externals.json) and what
-// they depend on.
+// they depend on. The bundle loads its optional packages only when they are installed.
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const [appRoot] = process.argv.slice(2);
-const externals = JSON.parse(readFileSync(join(appRoot, 'dist/server/externals.json'), 'utf8'));
+const { required, optional } = JSON.parse(readFileSync(join(appRoot, 'dist/server/externals.json'), 'utf8'));
 
 const findPackage = (name, from) => {
 	for (let dir = from; ; dir = dirname(dir)) {
@@ -25,11 +25,12 @@ const keep = (dir) => {
 	} = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 	for (const name of Object.keys({ ...dependencies, ...optionalDependencies, ...peerDependencies })) keep(findPackage(name, dir));
 };
-for (const name of externals) {
+for (const name of required) {
 	const dir = findPackage(name, appRoot);
 	if (!dir) throw new Error(`${name} is not installed`);
 	keep(dir);
 }
+for (const name of optional) keep(findPackage(name, appRoot));
 
 let removed = 0;
 const prune = (modulesDir) => {
