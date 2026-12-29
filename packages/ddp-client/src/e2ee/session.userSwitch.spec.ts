@@ -88,6 +88,7 @@ describe('E2ESession on a user switch with no logout', () => {
 	});
 
 	afterEach(() => {
+		Reflect.deleteProperty(navigator, 'locks');
 		jest.restoreAllMocks();
 		jest.clearAllMocks();
 	});
@@ -306,6 +307,51 @@ describe('E2ESession on a user switch with no logout', () => {
 
 		await expect(change).rejects.toThrow('The session ended');
 		expect(rest.post).not.toHaveBeenCalled();
+	});
+
+	it.each<[string, (pause: () => Promise<any>) => void]>([
+		[
+			'waits for another tab that creates the keys',
+			(pause) =>
+				Object.defineProperty(navigator, 'locks', {
+					value: { request: (_name: string, create: () => Promise<void>) => pause().then(create) },
+					configurable: true,
+				}),
+		],
+		[
+			'encrypts the new keys',
+			(pause) => {
+				rest.get.mockResolvedValueOnce({});
+				mockEncryptKey.mockImplementationOnce(pause);
+			},
+		],
+		[
+			'reads the keys of the device that was first',
+			(pause) => {
+				rest.get.mockResolvedValueOnce({});
+				rest.post.mockRejectedValueOnce(new Error('error-keys-already-set'));
+				rest.get.mockImplementationOnce(pause);
+			},
+		],
+	])('keeps the second user ready when the user switches while the first start of the first user %s', async (_, pauseAt) => {
+		const paused = deferred<object>();
+		const pause = jest.fn(() => paused.promise);
+		rest.get.mockResolvedValueOnce({});
+		pauseAt(pause);
+		jest.spyOn(e2e, 'createAndLoadKeys').mockImplementation(async () => {
+			setStoredItem('publicKey', publicKeyOf('user-a'));
+			setStoredItem('privateKey', privateKeyOf('user-a'));
+		});
+		const firstStart = e2e.startClient('user-a');
+		await untilCalled(pause);
+
+		loggedInUser = 'user-b';
+		await startWithPassword('user-b');
+		paused.resolve({});
+		await firstStart;
+
+		expect(e2e.getState()).toBe('READY');
+		expect(getStoredItem('privateKey')).toBe(privateKeyOf('user-b'));
 	});
 
 	it('is not ready when the new keys of the user could not be sent', async () => {

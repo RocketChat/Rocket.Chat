@@ -2474,16 +2474,20 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne(query, options);
 	}
 
-	setE2EPublicAndPrivateKeysByUserId(userId: IUser['_id'], { public_key, private_key }: { public_key: string; private_key: string }) {
-		return this.updateOne(
-			{ _id: userId },
-			{
-				$set: {
-					'e2e.public_key': public_key,
-					'e2e.private_key': private_key,
-				},
+	setE2EPublicAndPrivateKeysByUserId(
+		userId: IUser['_id'],
+		{ public_key, private_key, force }: { public_key: string; private_key: string; force?: boolean },
+	) {
+		const filter: Filter<IUser> = force
+			? { '_id': userId, 'e2e.public_key': public_key }
+			: { _id: userId, $or: [{ 'e2e.public_key': { $in: [null, ''] } }, { 'e2e.private_key': { $in: [null, ''] } }] };
+
+		return this.updateOne(filter, {
+			$set: {
+				'e2e.public_key': public_key,
+				'e2e.private_key': private_key,
 			},
-		);
+		});
 	}
 
 	async rocketMailUnsubscribe(_id: IUser['_id'], createdAt: string) {

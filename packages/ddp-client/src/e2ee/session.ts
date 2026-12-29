@@ -463,11 +463,12 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			throw new Error('The session ended before the keys were sent');
 		}
 
-		await this.dependencies.rest.post('/v1/e2e.setUserPublicAndPrivateKeys', {
-			public_key,
-			private_key: JSON.stringify(encodedPrivateKey),
-			force,
-		});
+		const encoded = JSON.stringify(encodedPrivateKey);
+		await this.dependencies.rest.post('/v1/e2e.setUserPublicAndPrivateKeys', { public_key, private_key: encoded, force });
+		if (!this.isStale(generation)) {
+			this.db_public_key = public_key;
+			this.db_private_key = encoded;
+		}
 	}
 
 	async acceptSuggestedKey(rid: string): Promise<void> {
@@ -566,6 +567,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return;
 		}
 
+		if (!this.db_public_key || !this.db_private_key) {
+			await this.runInSession(generation, () => this.createAccountKeys(generation));
+		}
+
 		const keys = await this.failingAsError(generation, () => this.loadStoredKeys(generation));
 		if (this.isStale(generation)) {
 			return;
@@ -576,7 +581,34 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return;
 		}
 
-		await this.finishStart(keys, generation);
+		await this.runInSession(generation, () => this.useKeys(keys, generation));
+	}
+
+	/** Gives the account its first keys. When another tab or device is faster, the server keeps the keys of that one. */
+	private async createAccountKeys(generation: number): Promise<void> {
+		const create = async () => {
+			await this.loadKeysFromDB(generation);
+			if (this.db_private_key) {
+				return;
+			}
+
+			await this.createAndLoadKeys(generation);
+			const keys = await this.getStoredKeys();
+			const password = await this.createRandomPassword(generation);
+			if (this.isStale(generation)) {
+				return;
+			}
+
+			await this.persistKeys(keys, password, generation).catch(async (error) => {
+				await this.loadKeysFromDB(generation);
+				if (!this.db_private_key) {
+					throw error;
+				}
+			});
+		};
+
+		const locks = globalThis.navigator?.locks;
+		await (locks ? locks.request(`e2ee-keys-${this.userId}`, create) : create());
 	}
 
 	/** Drops stored keys that are not this account's: the logout of another user can have failed to remove them. */
@@ -642,14 +674,15 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return false;
 		}
 
-		await this.finishStart({ public_key: this.db_public_key ?? null, private_key }, generation);
+		const keys = { public_key: this.db_public_key ?? null, private_key };
+		await this.runInSession(generation, () => this.useKeys(keys, generation));
 		return !this.isStale(generation);
 	}
 
-	private finishStart(keys: KeyPair, generation: number): Promise<void> {
+	private runInSession(generation: number, run: () => Promise<void>): Promise<void> {
 		return this.failingAsError(generation, async () => {
 			try {
-				await this.useKeys(keys, generation);
+				await run();
 			} catch (error) {
 				// The session ended meanwhile: the failure belongs to the previous one.
 				if (!this.isStale(generation)) {
@@ -662,25 +695,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	private async useKeys({ public_key, private_key }: KeyPair, generation: number): Promise<void> {
 		if (public_key && private_key) {
 			await this.loadKeys({ public_key, private_key }, generation);
-		} else {
-			await this.createAndLoadKeys(generation);
 		}
 
 		if (this.isStale(generation)) {
 			return;
-		}
-
-		// Room keys are shared once READY, so the server must have the public key they are encrypted for.
-		if (!this.db_public_key || !this.db_private_key) {
-			const keys = await this.getStoredKeys();
-			const password = await this.createRandomPassword(generation);
-			if (this.isStale(generation)) {
-				return;
-			}
-			await this.persistKeys(keys, password, generation);
-			if (this.isStale(generation)) {
-				return;
-			}
 		}
 
 		this.setState('READY');
@@ -741,6 +759,9 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 
 	async loadKeysFromDB(generation = this.startGeneration): Promise<void> {
 		const span = this.log.span('loadKeysFromDB');
+		if (this.isStale(generation)) {
+			return;
+		}
 		try {
 			this.setState('LOADING_KEYS');
 			const { public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
