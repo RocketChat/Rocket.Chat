@@ -1,4 +1,3 @@
-/* oxlint-disable complexity */
 import { isRoomFederated, isRoomNativeFederated, type IMessage, type ISubscription } from '@rocket.chat/core-typings';
 import { useContentBoxSize, useStableCallback, useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { useFormatDateAndTime, useMergedRefsV2 } from '@rocket.chat/ui-client';
@@ -25,7 +24,7 @@ import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
-import { createComposerAPI } from './createComposerAPI';
+import { createComposerEditor } from './createComposerEditor';
 import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
@@ -109,7 +108,7 @@ const MessageBox = ({
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {
 			if (!chat.composer) {
-				chat.setComposerAPI(createComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue));
+				chat.setComposerEditor(createComposerEditor(node, persistLocal, discardDraft, isEditingMessage, initialValue));
 			}
 
 			return () => {
@@ -118,7 +117,7 @@ const MessageBox = ({
 				}
 
 				flushDraft();
-				chat.setComposerAPI();
+				chat.setComposerEditor();
 			};
 		},
 		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal],

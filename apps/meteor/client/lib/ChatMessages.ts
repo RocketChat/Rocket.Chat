@@ -4,7 +4,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
 import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
-import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery, QuotedMessagesAPI, UploadsAPI } from './chats/ChatAPI';
+import type { ChatAPI, ComposerEditor, DataAPI, MessageDelivery, QuotedMessagesAPI, UploadsAPI } from './chats/ChatAPI';
 import type { ChatServices } from './chats/ChatServices';
 import { createDataAPI } from './chats/data';
 import { createMessageDelivery } from './chats/delivery';
@@ -30,11 +30,11 @@ export class ChatMessages implements ChatAPI {
 
 	public tmid?: IMessage['_id'];
 
-	public composer: ComposerAPI | undefined;
+	public composer: ComposerEditor | undefined;
 
 	private composerEvents = new Emitter<{ change: void }>();
 
-	public setComposerAPI = (composer?: ComposerAPI): void => {
+	public setComposerEditor = (composer?: ComposerEditor): void => {
 		this.composer?.release();
 		this.composer = composer;
 		this.composerEvents.emit('change');

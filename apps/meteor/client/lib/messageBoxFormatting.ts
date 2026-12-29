@@ -4,7 +4,7 @@ import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { flushSync } from 'react-dom';
 
 import AddLinkComposerActionModal from '../views/composer/AddLinkComposerActionModal';
-import type { ComposerAPI } from './chats/ChatAPI';
+import type { ComposerEditor } from './chats/ChatAPI';
 import { settings } from './settings';
 import type { LinePrefix } from './toggleLinePrefix';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX } from './toggleLinePrefix';
@@ -25,7 +25,7 @@ type PatternButton = {
 } & FormattingButtonDefault;
 
 type PromptButton = {
-	prompt: (composer: ComposerAPI) => void;
+	prompt: (composer: ComposerEditor) => void;
 	icon: IconName;
 } & FormattingButtonDefault;
 
@@ -98,7 +98,7 @@ export const formattingButtons: readonly FormattingButton[] = [
 	{
 		label: 'Link',
 		icon: 'link',
-		prompt: (composerApi: ComposerAPI) => {
+		prompt: (composerApi: ComposerEditor) => {
 			const { selection } = composerApi;
 
 			const selectedText = composerApi.text.substring(selection.start, selection.end);

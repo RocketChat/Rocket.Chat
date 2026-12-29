@@ -12,7 +12,7 @@ type Subscribable<T> = {
 	subscribe(callback: () => void): () => void;
 };
 
-export type ComposerAPI = {
+export type ComposerEditor = {
 	release(): void;
 	readonly text: string;
 	readonly selection: { readonly start: number; readonly end: number };
@@ -121,8 +121,8 @@ export type MessageDelivery = {
 export type ChatAPI = {
 	readonly uid: string | undefined;
 	readonly services: ChatServices;
-	readonly composer?: ComposerAPI;
-	readonly setComposerAPI: (composer?: ComposerAPI) => void;
+	readonly composer?: ComposerEditor;
+	readonly setComposerEditor: (composer?: ComposerEditor) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
 	readonly quotedMessages: QuotedMessagesAPI;
 	readonly uploads: UploadsAPI;

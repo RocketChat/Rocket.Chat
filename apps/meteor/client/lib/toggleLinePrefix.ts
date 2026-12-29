@@ -1,4 +1,4 @@
-import type { ComposerAPI } from './chats/ChatAPI';
+import type { ComposerEditor } from './chats/ChatAPI';
 
 const UNORDERED_MARKER = String.raw`[-*][ \t]+(?!\[[ x]\][ \t]+)`;
 const ORDERED_MARKER = String.raw`\d+\.[ \t]+`;
@@ -96,7 +96,7 @@ export const applyLinePrefix = (
 	return { value, blockStart, blockEnd };
 };
 
-export const toggleLinePrefix = (composer: ComposerAPI, prefix: LinePrefix): void => {
+export const toggleLinePrefix = (composer: ComposerEditor, prefix: LinePrefix): void => {
 	const { value, blockStart, blockEnd } = applyLinePrefix(composer.text, composer.selection, prefix);
 
 	composer.replaceText(value, { start: blockStart, end: blockEnd });

@@ -10,7 +10,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
-import type { createComposerAPI } from './createComposerAPI';
+import type { createComposerEditor } from './createComposerEditor';
 import MessageBox from './MessageBox';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
@@ -26,8 +26,8 @@ jest.mock('../../body/hooks/useFileUpload', () => ({ useFileUpload: jest.fn() })
 const createChatStub = () => {
 	const composerEvents = new Emitter<{ change: void }>();
 	const chat = {
-		composer: undefined as ReturnType<typeof createComposerAPI> | undefined,
-		setComposerAPI: (composer?: ReturnType<typeof createComposerAPI>) => {
+		composer: undefined as ReturnType<typeof createComposerEditor> | undefined,
+		setComposerEditor: (composer?: ReturnType<typeof createComposerEditor>) => {
 			chat.composer?.release();
 			chat.composer = composer;
 			composerEvents.emit('change');
@@ -42,7 +42,7 @@ const createChatStub = () => {
 
 	chat.currentEditingMessage = new CurrentEditingMessage(chat as unknown as ChatAPI);
 
-	return chat as unknown as ChatAPI & { composer?: ReturnType<typeof createComposerAPI> };
+	return chat as unknown as ChatAPI & { composer?: ReturnType<typeof createComposerEditor> };
 };
 
 const renderMessageBox = (onSend: jest.Mock, endpointHandler: jest.Mock) => {

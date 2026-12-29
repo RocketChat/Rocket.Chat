@@ -12,7 +12,7 @@ import {
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../lib/chats/ChatAPI';
 import AudioMessageRecorder from '../../../composer/AudioMessageRecorder';
 import VideoMessageRecorder from '../../../composer/VideoMessageRecorder';
 import ComposerBoxPopup from '../ComposerBoxPopup';
@@ -32,7 +32,7 @@ type MessageBoxBaseProps = {
 	input: ReactNode;
 	hint?: ReactNode;
 	files?: ReactNode;
-	composer?: ComposerAPI;
+	composer?: ComposerEditor;
 	messageComposerRef: RefObject<HTMLElement | null>;
 	popup: ReturnType<typeof useComposerBoxPopup>;
 	shouldPopupPreview?: boolean;

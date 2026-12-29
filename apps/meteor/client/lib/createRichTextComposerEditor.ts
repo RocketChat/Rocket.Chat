@@ -1,20 +1,20 @@
 import type { Options } from '@rocket.chat/message-parser';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import type { ComposerAPI } from './chats/ChatAPI';
-import { createComposerAPICore, triggerEvent, type SetText } from './createComposerAPICore';
+import type { ComposerEditor } from './chats/ChatAPI';
+import { createComposerEditorCore, triggerEvent, type SetText } from './createComposerEditorCore';
 import { createComposerRenderer, renderComposerContent } from './messageStateHandler';
 import { getContentEndOffset, getSelectionRange, setSelectionRange } from './selectionRange';
 import { bareLinePrefixRange, continueLinePrefix } from './toggleLinePrefix';
 
-export const createRichTextComposerAPI = (
+export const createRichTextComposerEditor = (
 	input: HTMLDivElement,
 	persistDraft: (value: string) => void,
 	discardDraft: () => void,
 	isEditing: () => boolean,
 	initialDraft: string,
 	parseOptions: Options,
-): ComposerAPI => {
+): ComposerEditor => {
 	const focus = (): void => {
 		input.focus();
 	};
@@ -75,7 +75,7 @@ export const createRichTextComposerAPI = (
 
 	const renderer = createComposerRenderer(input, parseOptions);
 
-	const core = createComposerAPICore({
+	const core = createComposerEditorCore({
 		input,
 		initialValue: initialDraft,
 		save: () => persistDraft(getText()),

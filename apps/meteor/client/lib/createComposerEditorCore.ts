@@ -1,5 +1,5 @@
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
-import type { ComposerAPI } from './chats/ChatAPI';
+import type { ComposerEditor } from './chats/ChatAPI';
 
 export type SetText = (
 	text: string,
@@ -21,19 +21,19 @@ export const triggerEvent = (input: HTMLElement, evt: string): void => {
 	input.dispatchEvent(event);
 };
 
-type ComposerAPICoreParams = {
+type ComposerEditorCoreParams = {
 	input: HTMLElement;
 	initialValue: string;
 	save: () => void;
 	discardDraft: () => void;
 	isEditing: () => boolean;
 	setText: SetText;
-	focus: ComposerAPI['focus'];
+	focus: ComposerEditor['focus'];
 };
 
-type ComposerAPICore = Pick<ComposerAPI, 'release' | 'insertText' | 'insertNewLine' | 'clear' | 'focus'>;
+type ComposerEditorCore = Pick<ComposerEditor, 'release' | 'insertText' | 'insertNewLine' | 'clear' | 'focus'>;
 
-export const createComposerAPICore = ({
+export const createComposerEditorCore = ({
 	input,
 	initialValue,
 	save,
@@ -41,7 +41,7 @@ export const createComposerAPICore = ({
 	isEditing,
 	setText,
 	focus,
-}: ComposerAPICoreParams): ComposerAPICore => {
+}: ComposerEditorCoreParams): ComposerEditorCore => {
 	const insertText = (text: string): void => {
 		setText(text, {
 			selection: ({ start }) => ({

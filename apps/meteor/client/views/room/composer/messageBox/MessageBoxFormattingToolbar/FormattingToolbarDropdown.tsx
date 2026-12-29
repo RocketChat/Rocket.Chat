@@ -3,12 +3,12 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import { useExternalLink } from '../../../../../hooks/useExternalLink';
-import type { ComposerAPI } from '../../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../../lib/chats/ChatAPI';
 import { isLinePrefixButton, isPromptButton, type FormattingButton } from '../../../../../lib/messageBoxFormatting';
 import { toggleLinePrefix } from '../../../../../lib/toggleLinePrefix';
 
 export type FormattingToolbarDropdownProps = {
-	composer: ComposerAPI;
+	composer: ComposerEditor;
 	items: readonly FormattingButton[];
 	disabled: boolean;
 };

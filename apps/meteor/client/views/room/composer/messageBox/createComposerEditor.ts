@@ -1,13 +1,13 @@
-import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
-import { createComposerAPICore, triggerEvent, type SetText } from '../../../../lib/createComposerAPICore';
+import type { ComposerEditor } from '../../../../lib/chats/ChatAPI';
+import { createComposerEditorCore, triggerEvent, type SetText } from '../../../../lib/createComposerEditorCore';
 
-export const createComposerAPI = (
+export const createComposerEditor = (
 	input: HTMLTextAreaElement,
 	persistDraft: (value: string) => void,
 	discardDraft: () => void,
 	isEditing: () => boolean,
 	initialDraft: string,
-): ComposerAPI => {
+): ComposerEditor => {
 	const focus = (): void => {
 		input.focus();
 	};
@@ -46,7 +46,7 @@ export const createComposerAPI = (
 		}
 	};
 
-	const core = createComposerAPICore({
+	const core = createComposerEditorCore({
 		input,
 		initialValue: initialDraft,
 		save: () => persistDraft(input.value),

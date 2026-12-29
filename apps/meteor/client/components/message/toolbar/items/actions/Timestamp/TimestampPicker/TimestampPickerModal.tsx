@@ -3,7 +3,7 @@ import { GenericModal } from '@rocket.chat/ui-client';
 import { useForm, Controller, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { ComposerAPI } from '../../../../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../../../../lib/chats/ChatAPI';
 import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
 import type { TimezoneKey, TimestampFormat } from '../../../../../../../lib/utils/timestamp/types';
 import DatePicker from './DatePicker';
@@ -20,7 +20,7 @@ type TimestampForm = {
 
 type TimestampPickerProps = {
 	onClose: () => void;
-	composer?: ComposerAPI;
+	composer?: ComposerEditor;
 };
 
 export const TimestampPickerModal = ({ onClose, composer }: TimestampPickerProps) => {

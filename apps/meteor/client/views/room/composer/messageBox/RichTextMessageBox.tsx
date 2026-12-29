@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useExternalLink } from '../../../../hooks/useExternalLink';
 import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled';
-import { createRichTextComposerAPI } from '../../../../lib/createRichTextComposerAPI';
+import { createRichTextComposerEditor } from '../../../../lib/createRichTextComposerEditor';
 import { emoji } from '../../../../lib/emoji';
 import { formattingButtons } from '../../../../lib/messageBoxFormatting';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
@@ -174,7 +174,9 @@ const RichTextMessageBox = ({
 	const callbackRef = useCallback(
 		(node: HTMLDivElement) => {
 			if (!chat.composer) {
-				chat.setComposerAPI(createRichTextComposerAPI(node, persistLocal, discardDraft, isEditingMessage, initialValue, parseOptions));
+				chat.setComposerEditor(
+					createRichTextComposerEditor(node, persistLocal, discardDraft, isEditingMessage, initialValue, parseOptions),
+				);
 			}
 
 			return () => {
@@ -183,7 +185,7 @@ const RichTextMessageBox = ({
 				}
 
 				flushDraft();
-				chat.setComposerAPI();
+				chat.setComposerEditor();
 			};
 		},
 		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal, parseOptions],

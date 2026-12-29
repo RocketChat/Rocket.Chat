@@ -2,7 +2,7 @@ import type { Options } from '@rocket.chat/message-parser';
 import { useCallback } from 'react';
 
 import { createComposerHistory } from '../../../../../lib/composerHistory';
-import { triggerEvent } from '../../../../../lib/createComposerAPICore';
+import { triggerEvent } from '../../../../../lib/createComposerEditorCore';
 import { renderComposerContent } from '../../../../../lib/messageStateHandler';
 
 export const useComposerHistory = (parseOptions: Options) =>
