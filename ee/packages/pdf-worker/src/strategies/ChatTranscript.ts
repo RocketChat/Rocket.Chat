@@ -11,7 +11,7 @@ import type { MessageData, WorkerData } from '../types/WorkerData';
 const toZone = (date: Date | string | undefined, timezone: string): TZDate => new TZDate(new Date(date ?? Date.now()), timezone);
 
 const formatInZone = (date: Date | string | undefined, momentFormat: string, timezone: string): string =>
-	format(toZone(date, timezone), momentFormatToDateFns(momentFormat), {
+	format(toZone(date, timezone), momentFormatToDateFns(momentFormat) || "yyyy-MM-dd'T'HH:mm:ssxxx", {
 		useAdditionalWeekYearTokens: true,
 		useAdditionalDayOfYearTokens: true,
 	});

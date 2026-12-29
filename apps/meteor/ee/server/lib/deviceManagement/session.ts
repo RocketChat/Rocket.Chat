@@ -28,6 +28,12 @@ const uaParser = (uaString: ISocketConnection['httpHeaders']['user-agent']) => {
 	};
 };
 
+const formatLoginDate = (dateFormat: string): string =>
+	format(new Date(), momentFormatToDateFns(dateFormat) || "yyyy-MM-dd'T'HH:mm:ssxxx", {
+		useAdditionalWeekYearTokens: true,
+		useAdditionalDayOfYearTokens: true,
+	});
+
 export const listenSessionLogin = () => {
 	return deviceManagementEvents.on('device-login', async ({ userId, userAgent, clientAddress }) => {
 		const deviceEnabled = settings.get('Device_Management_Enable_Login_Emails');
@@ -72,10 +78,7 @@ export const listenSessionLogin = () => {
 			}`,
 			ipInfo: clientAddress,
 			userAgent: '',
-			date: format(new Date(), momentFormatToDateFns(dateFormat), {
-				useAdditionalWeekYearTokens: true,
-				useAdditionalDayOfYearTokens: true,
-			}),
+			date: formatLoginDate(dateFormat),
 		};
 
 		switch (device.type) {

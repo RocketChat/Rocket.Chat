@@ -59,6 +59,11 @@ describe('Strategies/ChatTranscript', () => {
 		expect(result.messages[1]).not.toHaveProperty('divider');
 	});
 
+	it('should use the ISO 8601 format when the workspace has no date format', () => {
+		const result = chatTranscript.parseTemplateData({ ...newDayData, dateFormat: '', timeAndDateFormat: '' }, i18next);
+		expect(result.messages[1].divider).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+	});
+
 	it('should returns the correct translation value for a given key', () => {
 		const result = chatTranscript.parseTemplateData(validData, i18next);
 		expect(result.i18n.t('transcript')).toEqual('Transcript');

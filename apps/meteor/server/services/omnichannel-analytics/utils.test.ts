@@ -23,6 +23,12 @@ describe('parseDayRange', () => {
 		expect(from.toISOString()).to.equal('2026-01-09T18:30:00.000Z');
 	});
 
+	for (const day of ['2026/01/10', '20260110', '2026-1-10']) {
+		it(`should accept ${day}`, () => {
+			expect(parseDayRange(day, day, 'UTC').from.toISOString()).to.equal('2026-01-10T00:00:00.000Z');
+		});
+	}
+
 	it('should return invalid dates for missing or malformed inputs', () => {
 		const { from, to } = parseDayRange(undefined, '2026-13-40', 'UTC');
 		expect(isValid(from)).to.be.false;

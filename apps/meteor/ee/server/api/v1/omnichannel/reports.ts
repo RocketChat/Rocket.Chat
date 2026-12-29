@@ -6,10 +6,11 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { addYears, differenceInCalendarDays, isAfter, isValid, parseISO } from 'date-fns';
+import { addYears, differenceInCalendarDays, isAfter, isValid } from 'date-fns';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { parseDate } from '../../../../../server/lib/utils/parseDate';
 import { restrictQuery } from '../../../lib/omnichannel/restrictQuery';
 import {
 	findAllConversationsBySourceCached,
@@ -114,8 +115,8 @@ Use this endpoint to view the list of sources of Omnichannel conversation during
 		async function action() {
 			const { start, end } = this.queryParams;
 
-			const startDate = parseISO(start);
-			const endDate = parseISO(end);
+			const startDate = parseDate(start);
+			const endDate = parseDate(end);
 
 			checkDates(startDate, endDate);
 
@@ -188,8 +189,8 @@ Permission required: \`view-livechat-reports\`
 		async function action() {
 			const { start, end } = this.queryParams;
 
-			const startDate = parseISO(start);
-			const endDate = parseISO(end);
+			const startDate = parseDate(start);
+			const endDate = parseDate(end);
 
 			checkDates(startDate, endDate);
 			const extraQuery = await restrictQuery({ userId: this.userId });
@@ -260,8 +261,8 @@ Permission required: \`view-livechat-reports\`
 			const { start, end } = this.queryParams;
 			const { sort } = await this.parseJsonQuery();
 
-			const startDate = parseISO(start);
-			const endDate = parseISO(end);
+			const startDate = parseDate(start);
+			const endDate = parseDate(end);
 
 			checkDates(startDate, endDate);
 			const extraQuery = await restrictQuery({ userId: this.userId });
@@ -335,8 +336,8 @@ Permission required: \`view-livechat-reports\`
 			const { start, end } = this.queryParams;
 			const { sort } = await this.parseJsonQuery();
 
-			const startDate = parseISO(start);
-			const endDate = parseISO(end);
+			const startDate = parseDate(start);
+			const endDate = parseDate(end);
 
 			checkDates(startDate, endDate);
 			const extraQuery = await restrictQuery({ userId: this.userId });
@@ -435,8 +436,8 @@ Permission required: \`view-livechat-reports\`
 			const { start, end } = this.queryParams;
 			const { sort } = await this.parseJsonQuery();
 
-			const startDate = parseISO(start);
-			const endDate = parseISO(end);
+			const startDate = parseDate(start);
+			const endDate = parseDate(end);
 
 			checkDates(startDate, endDate);
 			const extraQuery = await restrictQuery({ userId: this.userId });

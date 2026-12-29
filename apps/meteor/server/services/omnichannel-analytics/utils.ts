@@ -5,7 +5,10 @@ export const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 /** The first and last instants of a range of days in a time zone. The time part of the inputs, if any, is ignored. */
 export const parseDayRange = (from = '', to = '', timezone: string): { from: Date; to: Date } => {
-	const parseDay = (value: string) => parse(value.split(/[T ]/)[0], 'yyyy-MM-dd', new Date(), { in: tz(timezone) });
+	const parseDay = (value: string) => {
+		const [, year = '', month = '1', day = '1'] = /^(\d{4})(?:\D*(\d{1,2}))?(?:\D*(\d{1,2}))?/.exec(value) ?? [];
+		return parse(`${year}-${month}-${day}`, 'yyyy-M-d', new Date(), { in: tz(timezone) });
+	};
 	return {
 		from: new Date(startOfDay(parseDay(from)).getTime()),
 		to: new Date(endOfDay(parseDay(to)).getTime()),
