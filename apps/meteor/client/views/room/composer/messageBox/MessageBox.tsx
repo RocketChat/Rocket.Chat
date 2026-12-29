@@ -29,7 +29,7 @@ import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
 import MessageBoxBase from './MessageBoxBase';
-import { emptySubscribe, getEmptyFalse, getEmptyArray, handleFormattingShortcut } from './messageBoxHelpers';
+import { emptySubscribe, getEmptyFalse, handleFormattingShortcut } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
 import { handleSelectionWrapping } from './wrapSelection';
 
@@ -205,7 +205,7 @@ const MessageBox = ({
 			return false;
 		}
 
-		if (chat.composer && handleFormattingShortcut(event, [...formattingButtons], chat.composer)) {
+		if (chat.composer && handleFormattingShortcut(event, formattingButtons, chat.composer)) {
 			return;
 		}
 
@@ -259,19 +259,9 @@ const MessageBox = ({
 		chat.composer?.recording.get ?? getEmptyFalse,
 	);
 
-	const isMicrophoneDenied = useSyncExternalStore(
-		chat.composer?.isMicrophoneDenied.subscribe ?? emptySubscribe,
-		chat.composer?.isMicrophoneDenied.get ?? getEmptyFalse,
-	);
-
 	const isRecordingVideo = useSyncExternalStore(
 		chat.composer?.recordingVideo.subscribe ?? emptySubscribe,
 		chat.composer?.recordingVideo.get ?? getEmptyFalse,
-	);
-
-	const formatters = useSyncExternalStore(
-		chat.composer?.formatters.subscribe ?? emptySubscribe,
-		chat.composer?.formatters.get ?? getEmptyArray,
 	);
 
 	const isRecording = isRecordingAudio || isRecordingVideo;
@@ -404,8 +394,6 @@ const MessageBox = ({
 			isRecording={isRecording}
 			isRecordingAudio={isRecordingAudio}
 			isRecordingVideo={isRecordingVideo}
-			isMicrophoneDenied={isMicrophoneDenied}
-			formatters={formatters}
 			canSend={canSend}
 			useEmojis={useEmojis}
 			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}

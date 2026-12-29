@@ -4,7 +4,6 @@ import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
-import type { FormattingButton } from '../messageBoxFormatting';
 import type { ReadStateManager } from './readStateManager';
 import type { Upload, EncryptedFile } from './Upload';
 
@@ -60,11 +59,6 @@ export type ComposerAPI = {
 
 	setRecordingVideo(recording: boolean): void;
 	readonly recordingVideo: Subscribable<boolean>;
-
-	setIsMicrophoneDenied(isMicrophoneDenied: boolean): void;
-	readonly isMicrophoneDenied: Subscribable<boolean>;
-
-	readonly formatters: Subscribable<FormattingButton[]>;
 
 	readonly composerRef: RefObject<HTMLElement | null>;
 

@@ -20,7 +20,6 @@ import { useVideoMessageAction } from './hooks/useVideoMessageAction';
 
 export type MessageBoxActionsToolbarProps = {
 	canSend: boolean;
-	isMicrophoneDenied: boolean;
 	variant: 'small' | 'large';
 	isRecording: boolean;
 	rid: IRoom['_id'];
@@ -41,7 +40,6 @@ const MessageBoxActionsToolbar = ({
 	rid,
 	tmid,
 	variant = 'large',
-	isMicrophoneDenied,
 	isEditing = false,
 }: MessageBoxActionsToolbarProps) => {
 	const { t } = useTranslation();
@@ -55,7 +53,7 @@ const MessageBoxActionsToolbar = ({
 
 	const disableBasicActions = !canSend || isRecording || isEditing;
 
-	const audioMessageAction = useAudioMessageAction(disableBasicActions || isMicrophoneDenied, isMicrophoneDenied);
+	const audioMessageAction = useAudioMessageAction(disableBasicActions);
 	const videoMessageAction = useVideoMessageAction(disableBasicActions);
 	const fileUploadAction = useFileUploadAction(disableBasicActions);
 	const createDiscussionAction = useCreateDiscussionAction(disableBasicActions, room);

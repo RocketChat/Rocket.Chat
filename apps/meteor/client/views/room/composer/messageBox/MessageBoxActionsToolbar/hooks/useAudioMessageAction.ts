@@ -10,7 +10,7 @@ import { useMediaPermissions } from '../../hooks/useMediaPermissions';
 
 const audioRecorder = new AudioRecorder();
 
-export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boolean): GenericMenuItemProps => {
+export const useAudioMessageAction = (disabled: boolean): GenericMenuItemProps => {
 	const isFileUploadEnabled = useSetting('FileUpload_Enabled', true);
 	const isAudioRecorderEnabled = useSetting('Message_AudioRecorderEnabled', true);
 	const fileUploadMediaTypeBlackList = useSetting('FileUpload_MediaTypeBlackList', '');
@@ -21,13 +21,13 @@ export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boo
 		() =>
 			Boolean(
 				audioRecorder.isSupported() &&
-				!isMicrophoneDenied &&
+				!isPermissionDenied &&
 				isFileUploadEnabled &&
 				isAudioRecorderEnabled &&
 				!fileUploadMediaTypeBlackList?.match(/audio\/mp3|audio\/\*/i) &&
 				(!fileUploadMediaTypeWhiteList || fileUploadMediaTypeWhiteList.match(/audio\/mp3|audio\/\*/i)),
 			),
-		[fileUploadMediaTypeBlackList, fileUploadMediaTypeWhiteList, isAudioRecorderEnabled, isFileUploadEnabled, isMicrophoneDenied],
+		[fileUploadMediaTypeBlackList, fileUploadMediaTypeWhiteList, isAudioRecorderEnabled, isFileUploadEnabled, isPermissionDenied],
 	);
 
 	const getMediaActionTitle = useMediaActionTitle('audio', isPermissionDenied, isFileUploadEnabled, isAudioRecorderEnabled, isAllowed);
@@ -40,17 +40,11 @@ export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boo
 		chat?.composer?.setRecordingMode(false);
 	});
 
-	const setMicrophoneDenied = useStableCallback((isDenied: boolean) => {
-		if (isDenied) {
+	useEffect(() => {
+		if (isPermissionDenied) {
 			stopRecording();
 		}
-
-		chat?.composer?.setIsMicrophoneDenied(isDenied);
-	});
-
-	useEffect(() => {
-		setMicrophoneDenied(isPermissionDenied);
-	}, [setMicrophoneDenied, isPermissionDenied]);
+	}, [stopRecording, isPermissionDenied]);
 
 	const handleRecordButtonClick = () => chat?.composer?.setRecordingMode(true);
 

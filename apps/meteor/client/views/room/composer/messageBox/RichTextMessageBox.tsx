@@ -36,7 +36,6 @@ import MessageBoxBase from './MessageBoxBase';
 import {
 	emptySubscribe,
 	getEmptyFalse,
-	getEmptyArray,
 	handleFormattingShortcut,
 	extractImageFilesFromClipboard,
 	extractPastedPlainText,
@@ -269,19 +268,9 @@ const RichTextMessageBox = ({
 		chat.composer?.recording.get ?? getEmptyFalse,
 	);
 
-	const isMicrophoneDenied = useSyncExternalStore(
-		chat.composer?.isMicrophoneDenied.subscribe ?? emptySubscribe,
-		chat.composer?.isMicrophoneDenied.get ?? getEmptyFalse,
-	);
-
 	const isRecordingVideo = useSyncExternalStore(
 		chat.composer?.recordingVideo.subscribe ?? emptySubscribe,
 		chat.composer?.recordingVideo.get ?? getEmptyFalse,
-	);
-
-	const formatters = useSyncExternalStore(
-		chat.composer?.formatters.subscribe ?? emptySubscribe,
-		chat.composer?.formatters.get ?? getEmptyArray,
 	);
 
 	const isRecording = isRecordingAudio || isRecordingVideo;
@@ -343,7 +332,7 @@ const RichTextMessageBox = ({
 			return false;
 		}
 
-		if (chat.composer && handleFormattingShortcut(event, [...formattingButtons], chat.composer, true)) {
+		if (chat.composer && handleFormattingShortcut(event, formattingButtons, chat.composer, true)) {
 			return;
 		}
 
@@ -503,8 +492,6 @@ const RichTextMessageBox = ({
 			isRecording={isRecording}
 			isRecordingAudio={isRecordingAudio}
 			isRecordingVideo={isRecordingVideo}
-			isMicrophoneDenied={isMicrophoneDenied}
-			formatters={formatters}
 			canSend={canSend}
 			useEmojis={useEmojis}
 			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}

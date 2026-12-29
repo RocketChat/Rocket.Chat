@@ -9,7 +9,7 @@ import { toggleLinePrefix } from '../../../../../lib/toggleLinePrefix';
 
 export type FormattingToolbarDropdownProps = {
 	composer: ComposerAPI;
-	items: FormattingButton[];
+	items: readonly FormattingButton[];
 	disabled: boolean;
 };
 

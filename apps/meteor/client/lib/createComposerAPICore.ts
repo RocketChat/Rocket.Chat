@@ -5,9 +5,6 @@ import type { RefObject } from 'react';
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createUploadsAPI } from './chats/uploads';
-import type { FormattingButton } from './messageBoxFormatting';
-import { formattingButtons } from './messageBoxFormatting';
-import { settings } from './settings';
 
 export type SetText = (
 	text: string,
@@ -58,9 +55,6 @@ type ComposerAPICore = Pick<
 	| 'recording'
 	| 'setRecordingVideo'
 	| 'recordingVideo'
-	| 'setIsMicrophoneDenied'
-	| 'isMicrophoneDenied'
-	| 'formatters'
 	| 'composerRef'
 	| 'uploads'
 >;
@@ -81,8 +75,6 @@ export const createComposerAPICore = ({
 		editing: void;
 		recording: void;
 		recordingVideo: void;
-		formatting: void;
-		mircophoneDenied: void;
 	}>();
 
 	let _quotedMessages: IMessage[] = [];
@@ -181,50 +173,12 @@ export const createComposerAPICore = ({
 		] as const;
 	})();
 
-	const [isMicrophoneDenied, setIsMicrophoneDenied] = (() => {
-		let isMicrophoneDenied = false;
-
-		return [
-			{
-				get: () => isMicrophoneDenied,
-				subscribe: (callback: () => void) => emitter.on('mircophoneDenied', callback),
-			},
-			(value: boolean) => {
-				isMicrophoneDenied = value;
-				emitter.emit('mircophoneDenied');
-			},
-		] as const;
-	})();
-
 	const setEditingMode = (editing: boolean): void => {
 		setEditing(editing);
 	};
 
-	const [formatters, stopFormatterSubscription] = (() => {
-		let actions: FormattingButton[] = [];
-
-		const recompute = (): void => {
-			actions = formattingButtons.filter((button) => !button.condition || button.condition());
-			emitter.emit('formatting');
-		};
-		recompute();
-		// Coarse-grained: fires on every setting change, but the only condition()
-		// today is Katex_Enabled and the recompute is a cheap zustand read, so the
-		// extra work per unrelated setting change is negligible.
-		const stop = settings.observe('*', recompute);
-
-		return [
-			{
-				get: () => actions,
-				subscribe: (callback: () => void) => emitter.on('formatting', callback),
-			},
-			stop,
-		] as const;
-	})();
-
 	const release = (): void => {
 		input.removeEventListener('input', persist);
-		stopFormatterSubscription();
 	};
 
 	setText(initialValue, {
@@ -249,9 +203,6 @@ export const createComposerAPICore = ({
 		recording,
 		setRecordingVideo,
 		recordingVideo,
-		setIsMicrophoneDenied,
-		isMicrophoneDenied,
-		formatters,
 		composerRef,
 		uploads: createUploadsAPI({ rid, tmid }),
 	};

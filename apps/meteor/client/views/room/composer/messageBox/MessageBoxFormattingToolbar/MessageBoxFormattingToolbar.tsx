@@ -12,7 +12,7 @@ import FormattingToolbarDropdown from './FormattingToolbarDropdown';
 export type MessageBoxFormattingToolbarProps = {
 	composer: ComposerAPI;
 	variant?: 'small' | 'large';
-	items: FormattingButton[];
+	items: readonly FormattingButton[];
 	disabled: boolean;
 };
 

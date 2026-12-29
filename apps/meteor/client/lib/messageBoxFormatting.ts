@@ -9,7 +9,7 @@ import { settings } from './settings';
 import type { LinePrefix } from './toggleLinePrefix';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX } from './toggleLinePrefix';
 
-type FormattingButtonDefault = { label: TranslationKey; condition?: () => boolean };
+type FormattingButtonDefault = { label: TranslationKey };
 
 type TextButton = {
 	text: () => string | undefined;
@@ -40,7 +40,24 @@ export const isPromptButton = (button: FormattingButton): button is PromptButton
 
 export const isLinePrefixButton = (button: FormattingButton): button is LinePrefixButton => 'linePrefix' in button;
 
-export const formattingButtons: ReadonlyArray<FormattingButton> = [
+export const katexButton: FormattingButton = {
+	label: 'KaTeX' as TranslationKey,
+	icon: 'katex',
+	text: () => {
+		if (!settings.peek('Katex_Enabled')) {
+			return;
+		}
+		if (settings.peek('Katex_Dollar_Syntax')) {
+			return '$$KaTeX$$';
+		}
+		if (settings.peek('Katex_Parenthesis_Syntax')) {
+			return '\\[KaTeX\\]';
+		}
+	},
+	link: 'https://khan.github.io/KaTeX/function-support.html',
+};
+
+export const formattingButtons: readonly FormattingButton[] = [
 	{
 		label: 'Bold',
 		icon: 'bold',
@@ -104,22 +121,5 @@ export const formattingButtons: ReadonlyArray<FormattingButton> = [
 
 			imperativeModal.open({ component: AddLinkComposerActionModal, props: { onConfirm, selectedText, onClose } });
 		},
-	},
-	{
-		label: 'KaTeX' as TranslationKey,
-		icon: 'katex',
-		text: () => {
-			if (!settings.peek('Katex_Enabled')) {
-				return;
-			}
-			if (settings.peek('Katex_Dollar_Syntax')) {
-				return '$$KaTeX$$';
-			}
-			if (settings.peek('Katex_Parenthesis_Syntax')) {
-				return '\\[KaTeX\\]';
-			}
-		},
-		link: 'https://khan.github.io/KaTeX/function-support.html',
-		condition: () => settings.peek('Katex_Enabled') ?? true,
 	},
 ] as const;

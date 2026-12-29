@@ -6,18 +6,19 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AudioRecorder } from '../../../lib/AudioRecorder';
+import { useMediaPermissions } from '../../room/composer/messageBox/hooks/useMediaPermissions';
 import { useChat } from '../../room/contexts/ChatContext';
 
 const audioRecorder = new AudioRecorder();
 
 export type AudioMessageRecorderProps = {
 	rid: IRoom['_id'];
-	isMicrophoneDenied?: boolean;
 };
 
-const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderProps) => {
+const AudioMessageRecorder = ({ rid }: AudioMessageRecorderProps) => {
 	const { t } = useTranslation();
 	const chat = useChat();
+	const [isMicrophoneDenied] = useMediaPermissions('microphone');
 
 	const [state, setState] = useState<'loading' | 'recording'>('recording');
 	const [time, setTime] = useState('00:00');

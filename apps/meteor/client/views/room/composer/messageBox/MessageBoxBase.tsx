@@ -13,13 +13,13 @@ import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
-import type { FormattingButton } from '../../../../lib/messageBoxFormatting';
 import AudioMessageRecorder from '../../../composer/AudioMessageRecorder';
 import VideoMessageRecorder from '../../../composer/VideoMessageRecorder';
 import ComposerBoxPopup from '../ComposerBoxPopup';
 import ComposerBoxPopupPreview from '../ComposerBoxPopupPreview';
 import ComposerUserActionIndicator from '../ComposerUserActionIndicator';
 import type { useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import { useFormattingButtons } from './hooks/useFormattingButtons';
 import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
 import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
 import MessageBoxHint from './MessageBoxHint';
@@ -39,8 +39,6 @@ type MessageBoxBaseProps = {
 	isRecording: boolean;
 	isRecordingAudio: boolean;
 	isRecordingVideo: boolean;
-	isMicrophoneDenied: boolean;
-	formatters: FormattingButton[];
 	canSend: boolean;
 	useEmojis?: boolean;
 	sendEnabled: boolean;
@@ -70,8 +68,6 @@ const MessageBoxBase = ({
 	isRecording,
 	isRecordingAudio,
 	isRecordingVideo,
-	isMicrophoneDenied,
-	formatters,
 	canSend,
 	useEmojis,
 	sendEnabled,
@@ -87,6 +83,7 @@ const MessageBoxBase = ({
 	closeEditing,
 }: MessageBoxBaseProps) => {
 	const { t } = useTranslation();
+	const formatters = useFormattingButtons();
 
 	const variant = inlineSize < 480 ? 'small' : 'large';
 
@@ -135,7 +132,7 @@ const MessageBoxBase = ({
 			/>
 			{isRecordingVideo && <VideoMessageRecorder reference={messageComposerRef} rid={rid} tmid={tmid} />}
 			<MessageComposer ref={messageComposerRef} variant={isEditing ? 'editing' : undefined}>
-				{isRecordingAudio && <AudioMessageRecorder rid={rid} isMicrophoneDenied={isMicrophoneDenied} />}
+				{isRecordingAudio && <AudioMessageRecorder rid={rid} />}
 				{input}
 				{files}
 				<MessageComposerToolbar>
@@ -147,12 +144,11 @@ const MessageBoxBase = ({
 							title={t('Emoji')}
 						/>
 						<MessageComposerActionsDivider />
-						{composer && formatters.length > 0 && (
+						{composer && (
 							<MessageBoxFormattingToolbar composer={composer} variant={variant} items={formatters} disabled={isRecording || !canSend} />
 						)}
 						<MessageBoxActionsToolbar
 							canSend={canSend}
-							isMicrophoneDenied={isMicrophoneDenied}
 							rid={rid}
 							tmid={tmid}
 							isRecording={isRecording}
