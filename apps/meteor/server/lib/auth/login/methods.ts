@@ -34,21 +34,24 @@ registerAccountMethod('login', (invocation, [options], context) => loginMethod(i
 registerAccountMethod('logout', (invocation, _args, context) => logoutMethod(invocation, context));
 /** @deprecated use `POST /v1/users.resetPassword` */
 registerAccountMethod('resetPassword', resetPasswordMethod);
-/** @deprecated use `POST /v1/users.verifyEmail` */
-registerAccountMethod('verifyEmail', verifyEmailMethod);
-/** @deprecated use `POST /v1/users.register` */
-registerAccountMethod('createUser', createUserMethod);
-/** @deprecated use `POST /v1/users.updateOwnBasicInfo` */
-registerAccountMethod('changePassword', (invocation, [oldPassword, newPassword], context) =>
-	changePasswordMethod(invocation, oldPassword, newPassword, context),
-);
-/** @deprecated use `POST /v1/users.forgotPassword` */
-registerAccountMethod('forgotPassword', (_invocation, [options]) => forgotPasswordMethod(options, sendResetPasswordEmail));
-/** @deprecated has no REST replacement */
-registerAccountMethod('getNewToken', (invocation, _args, context) => getNewTokenMethod(invocation, context));
-/** @deprecated use `POST /v1/users.removeOtherTokens` */
-registerAccountMethod('removeOtherTokens', (invocation, _args, context) => removeOtherTokensMethod(invocation, context));
-/** @deprecated use `POST /v1/users.removeOtherTokens`, which keeps the caller's token */
-registerAccountMethod('logoutAllClients', (invocation, _args, context) => logoutAllClientsMethod(invocation, context));
 
 startTokenExpiry(onError);
+
+if (['yes', 'true'].includes(String(process.env.ENABLE_DEPRECATED_ACCOUNT_METHODS).toLowerCase())) {
+	/** @deprecated use `POST /v1/users.verifyEmail` */
+	registerAccountMethod('verifyEmail', verifyEmailMethod);
+	/** @deprecated use `POST /v1/users.register` */
+	registerAccountMethod('createUser', createUserMethod);
+	/** @deprecated use `POST /v1/users.updateOwnBasicInfo` */
+	registerAccountMethod('changePassword', (invocation, [oldPassword, newPassword], context) =>
+		changePasswordMethod(invocation, oldPassword, newPassword, context),
+	);
+	/** @deprecated use `POST /v1/users.forgotPassword` */
+	registerAccountMethod('forgotPassword', (_invocation, [options]) => forgotPasswordMethod(options, sendResetPasswordEmail));
+	/** @deprecated has no REST replacement */
+	registerAccountMethod('getNewToken', (invocation, _args, context) => getNewTokenMethod(invocation, context));
+	/** @deprecated use `POST /v1/users.removeOtherTokens` */
+	registerAccountMethod('removeOtherTokens', (invocation, _args, context) => removeOtherTokensMethod(invocation, context));
+	/** @deprecated use `POST /v1/users.removeOtherTokens`, which keeps the caller's token */
+	registerAccountMethod('logoutAllClients', (invocation, _args, context) => logoutAllClientsMethod(invocation, context));
+}
