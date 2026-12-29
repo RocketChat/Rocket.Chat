@@ -240,7 +240,8 @@ export async function createDirectRoom(
 		ts: new Date(),
 		uids,
 		...roomExtraData,
-		...(isReadOnlyForDeactivatedMember && { ro: true, reactWhenReadOnly: false }),
+		// while a member isn't a local user yet the member list is incomplete, so read-only waits for the full list
+		...(isReadOnlyForDeactivatedMember && !unknownUsernames.length && { ro: true, reactWhenReadOnly: false }),
 	};
 
 	if (isNewRoom) {

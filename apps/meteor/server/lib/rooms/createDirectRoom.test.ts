@@ -457,6 +457,26 @@ describe('createDirectRoom', () => {
 			expect(result.usernames).to.deep.equal(['@zed:remote.org', 'bob']);
 		});
 
+		it('does not make a group DM read-only because of an inactive member when its remote member is added later', async () => {
+			Users.findUsersByUsernames.onFirstCall().returns({ toArray: async () => [{ ...bob }, { ...alice, active: false }] });
+			Users.findUsersByUsernames.onSecondCall().returns({ toArray: async () => [{ ...bob }, { ...alice, active: false }, { ...remote }] });
+			Users.find.returns({ toArray: async () => [{ ...bob }, { ...alice, active: false }, { ...remote }] });
+
+			await createDirectRoom(['bob', 'alice', '@zed:remote.org'], federatedDm, { creator: 'u1' });
+
+			expect(Rooms.insertOne.firstCall.args[0]).to.not.have.any.keys('ro', 'reactWhenReadOnly');
+		});
+
+		it('makes a 1-on-1 federated DM read-only when its member resolved after the Matrix room is inactive', async () => {
+			Users.findUsersByUsernames.onFirstCall().returns({ toArray: async () => [{ ...bob }] });
+			Users.findUsersByUsernames.onSecondCall().returns({ toArray: async () => [{ ...bob }, { ...remote, active: false }] });
+			Users.find.returns({ toArray: async () => [{ ...bob }, { ...remote, active: false }] });
+
+			await createDirectRoom(['bob', '@zed:remote.org'], federatedDm, { creator: 'u1' });
+
+			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include({ ro: true, reactWhenReadOnly: false });
+		});
+
 		it('opens an existing federated DM without creating a Matrix room', async () => {
 			Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'existing', t: 'd', ...federatedDm });
 
