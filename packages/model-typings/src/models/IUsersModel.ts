@@ -374,6 +374,12 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	removeLoginTokensOlderThan(date: Date): Promise<UpdateResult>;
 
+	unsetPasswordResetTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	unsetPasswordEnrollTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	removeEmailVerificationTokensOlderThan(date: Date): Promise<UpdateResult>;
+
 	unsetLoginTokens(userId: any): any;
 
 	unsetOneLoginToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
@@ -666,6 +672,30 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	setPasswordEnrollToken(_id: IUser['_id'], tokenRecord: PasswordTokenRecord): Promise<UpdateResult>;
 
+	findOneByPasswordResetToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findOneByPasswordEnrollToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	completePasswordReset(
+		_id: IUser['_id'],
+		tokenRecord: Pick<PasswordTokenRecord, 'token' | 'email'>,
+		passwordHash: string,
+	): Promise<UpdateResult>;
+
+	completePasswordEnroll(
+		_id: IUser['_id'],
+		tokenRecord: Pick<PasswordTokenRecord, 'token' | 'email'>,
+		passwordHash: string,
+	): Promise<UpdateResult>;
+
+	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined): Promise<UpdateResult>;
+
 	resetPasswordAndSetRequirePasswordChange(
 		userId: string,
 		requirePasswordChange: boolean,
@@ -729,6 +759,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	countActiveUsersByIds(ids: IUser['_id'][]): Promise<number>;
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord): Promise<UpdateResult>;
 	verifyEmailByAddress(_id: IUser['_id'], emailAddress: string): Promise<UpdateResult>;
+	verifyEmailByToken(
+		_id: IUser['_id'],
+		tokenRecord: Pick<EmailVerificationTokenRecord, 'token' | 'address'>,
+		emailIndex: number,
+	): Promise<UpdateResult>;
 	findOneByEmailVerificationToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		token: string,
 		options?: O,

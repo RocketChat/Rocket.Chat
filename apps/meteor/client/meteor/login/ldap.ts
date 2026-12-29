@@ -1,16 +1,5 @@
-import { handleLogin, type LoginCallback } from '../../lib/2fa/overrideLoginMethod';
+import { handleLogin } from '../../lib/2fa/overrideLoginMethod';
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
-
-declare module 'meteor/meteor' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Meteor {
-		function loginWithLDAP(
-			username: string | { username: string } | { email: string } | { id: string },
-			ldapPass: string,
-			callback?: LoginCallback,
-		): void;
-	}
-}
 
 const loginWithLDAP = (username: string | { username: string } | { email: string } | { id: string }, ldapPass: string) =>
 	callLoginMethod({

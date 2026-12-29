@@ -2,14 +2,14 @@ import { hashLoginToken, loginMethod, logoutMethod } from '@rocket.chat/accounts
 import type { SessionAccounts, Session } from '@rocket.chat/ddp-server';
 
 import { getLoginContext } from '../auth/login/loginContext';
-import { getMeteorConnection } from './meteorConnection';
 import { toClientSafeError } from './meteorMethods';
+import { getMethodConnection } from './methodConnection';
 import { connectionTokens } from './sessions';
 
 const sessionInvocation = (session: Session) => {
-	const connection = getMeteorConnection(session);
+	const connection = getMethodConnection(session);
 	connectionTokens.seed(connection, session.userToken);
-	return { connection, userId: session.userId ?? null, setUserId: () => undefined };
+	return { connection, userId: session.userId ?? null };
 };
 
 const rethrowClientSafe = (error: unknown): never => {

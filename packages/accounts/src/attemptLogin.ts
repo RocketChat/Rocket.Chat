@@ -13,7 +13,6 @@ import { isLoginMethodOptions } from './schemas.js';
 export type LoginInvocation = {
 	connection: IMethodConnection;
 	userId?: string | null;
-	setUserId?(userId: string | null): Promise<void> | void;
 };
 
 /**
@@ -26,7 +25,7 @@ export type ConnectionTokens = {
 
 export type LoginContext = LoginHandlerContext & { connectionTokens: ConnectionTokens };
 
-type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
+export type LoginResult = { id: string; token: string; tokenExpires: Date; type: string; [k: string]: unknown };
 
 /**
  * Logs the connection in as the user with the given token, or a new one, and answers with the token and its expiry.
@@ -44,7 +43,6 @@ export const loginUser = async (
 	}
 
 	connectionTokens.set(userId, invocation.connection, hashLoginToken(stamped.token), onError);
-	await invocation.setUserId?.(userId);
 
 	return {
 		id: userId,
@@ -82,7 +80,6 @@ export const attemptLogin = async (
 
 	if (!attempt.allowed || !result.userId) {
 		await runOnLoginFailure(connection, attempt, context.onError);
-		// oxlint-disable-next-line typescript/only-throw-error -- the attempt keeps whatever a handler or validator threw
 		throw attempt.error;
 	}
 
@@ -119,5 +116,4 @@ export const logoutMethod = async (
 		}
 	}
 	await runOnLogout({ connection, userId }, onError);
-	await invocation.setUserId?.(null);
 };

@@ -23,9 +23,8 @@ describe('sessionAccounts', () => {
 		({ hashLoginToken } = accounts);
 		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod, logoutMethod } });
 		mock.module('./sessions', { exports: { connectionTokens } });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('../methods/invokeMethod', { exports: { invokeMethod: sinon.stub() } });
-		mock.module('./meteorConnection', { exports: { getMeteorConnection: () => connection } });
+		mock.module('./methodConnection', { exports: { getMethodConnection: () => connection } });
 		mock.module('../error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../../settings', { exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } } });
 		({ onError } = await import('../auth/login/loginContext'));
@@ -45,7 +44,7 @@ describe('sessionAccounts', () => {
 		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
 		sinon.assert.calledOnceWithExactly(
 			loginMethod,
-			{ connection, userId: 'user-id', setUserId: sinon.match.func },
+			{ connection, userId: 'user-id' },
 			{ resume: 'token' },
 			{ onError, loginExpirationInDays: 30, connectionTokens },
 		);
@@ -58,11 +57,7 @@ describe('sessionAccounts', () => {
 		await sessionAccounts.logout(session);
 
 		sinon.assert.calledOnceWithExactly(connectionTokens.seed, connection, 'hashed-token');
-		sinon.assert.calledOnceWithExactly(
-			logoutMethod,
-			{ connection, userId: 'user-id', setUserId: sinon.match.func },
-			sinon.match({ onError, connectionTokens }),
-		);
+		sinon.assert.calledOnceWithExactly(logoutMethod, { connection, userId: 'user-id' }, sinon.match({ onError, connectionTokens }));
 		sinon.assert.callOrder(connectionTokens.seed, logoutMethod);
 	});
 

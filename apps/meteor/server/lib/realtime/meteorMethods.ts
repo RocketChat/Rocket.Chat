@@ -2,9 +2,9 @@ import { ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
 import type { RemoteMethodCall } from '@rocket.chat/ddp-server';
 
 import { invokeMethod } from '../methods/invokeMethod';
-import { getMeteorConnection } from './meteorConnection';
+import { getMethodConnection } from './methodConnection';
 
-// accounts-base still throws Meteor.Error, which the DDP server would otherwise hide behind a generic 500
+// The DDP server hides anything but a ClientSafeError behind a generic 500, even an error with its shape
 export const toClientSafeError = (err: unknown): unknown => {
 	if (err instanceof ClientSafeError || !isClientSafeError(err)) {
 		return err;
@@ -13,12 +13,12 @@ export const toClientSafeError = (err: unknown): unknown => {
 };
 
 /**
- * Runs a method registered with Meteor as the session's user.
+ * Runs a method the DDP server does not implement itself as the session's user.
  */
 export const callMeteorMethod: RemoteMethodCall = async (session, method, params) => {
 	try {
 		return await invokeMethod(
-			{ userId: session.userId, token: session.userToken, connection: getMeteorConnection(session) },
+			{ userId: session.userId, token: session.userToken, connection: getMethodConnection(session) },
 			method,
 			params,
 		);

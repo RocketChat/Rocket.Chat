@@ -23,16 +23,6 @@ export class ConnectionLoginTokens {
 		return this.connections.get(connectionId)?.token;
 	}
 
-	stopWatcher(connectionId: string): void {
-		const entry = this.connections.get(connectionId);
-		if (!entry) {
-			return;
-		}
-		entry.armCount++;
-		entry.watcher?.stop();
-		delete entry.watcher;
-	}
-
 	/** Logs the connection in with the token, or out with `null`, closing it once the user no longer holds the token. */
 	set(
 		userId: string | null | undefined,
@@ -45,9 +35,10 @@ export class ConnectionLoginTokens {
 			return;
 		}
 
-		this.stopWatcher(connection.id);
-		entry.token = hashedToken ?? undefined;
 		const armCount = ++entry.armCount;
+		entry.watcher?.stop();
+		delete entry.watcher;
+		entry.token = hashedToken ?? undefined;
 		if (!hashedToken) {
 			return;
 		}
@@ -71,8 +62,9 @@ export class ConnectionLoginTokens {
 	}
 
 	release(connectionId: string): void {
-		this.stopWatcher(connectionId);
+		const entry = this.connections.get(connectionId);
 		this.connections.delete(connectionId);
+		entry?.watcher?.stop();
 	}
 
 	private getOrCreate(connectionId: string): ConnectionEntry {

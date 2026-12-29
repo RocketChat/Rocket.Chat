@@ -28,7 +28,6 @@ import { getNestedProp } from '../lib/getNestedProp';
 import { notifyOnUserChangeAsync } from '../lib/notifyListener';
 import { connectionTokens } from '../lib/realtime/sessions';
 import { shouldBreakInVersion } from '../lib/shouldBreakInVersion';
-import { createMeteorInvocation } from '../lib/utils/createMeteorInvocation';
 import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserFields';
 import { settings } from '../settings';
 import { canBypassRateLimit, checkPermissions, parseDeprecation } from './api.helpers';
@@ -223,8 +222,6 @@ export const generateConnection = (ipAddress: string, httpHeaders: Record<string
 	id: Random.id(),
 	// oxlint-disable-next-line @typescript-eslint/no-empty-function
 	close() {},
-	// oxlint-disable-next-line @typescript-eslint/no-empty-function
-	onClose() {},
 	httpHeaders,
 	clientAddress: ipAddress,
 });
@@ -782,11 +779,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 
 				this.parseJsonQuery = () => api.parseJsonQuery(this);
 
-				if (options.applyMeteorContext) {
-					result = await createMeteorInvocation(connection, this.userId, this.token).applyInvocation(() => originalAction.apply(this));
-				} else {
-					result = await originalAction.apply(this);
-				}
+				result = await originalAction.apply(this);
 			} catch (e: any) {
 				result = api.errorResult(e);
 			} finally {

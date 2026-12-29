@@ -43,13 +43,15 @@ describe('invokeMethod', () => {
 		await assert.rejects(module.invokeMethod({ connection: null }, 'missing', []), /Method 'missing' not found/);
 	});
 
-	it('hands any other method to the call that runs them, untimed', async () => {
-		const call = sinon.stub().resolves('elsewhere');
-		module.setUnregisteredMethodCall(call);
-		const context = { userId: 'alice', connection };
-		assert.equal(await module.invokeMethod(context, 'login', [{}]), 'elsewhere');
-		assert.deepEqual(call.lastCall.args, [context, 'login', [{}]]);
+	it('runs an untraced method with the whole context of the caller, without timing it', async () => {
+		const handler = sinon.stub().resolves('done');
+		module.registerUntracedMethod('secretive', handler);
+		const context = { userId: 'alice', token: 't', connection };
+		assert.equal(await module.invokeMethod(context, 'secretive', ['password']), 'done');
+		assert.deepEqual(handler.lastCall.args, [context, ['password']]);
 		assert.equal(end.callCount, 0);
+		assert.throws(() => module.registerUntracedMethod('secretive', handler), /already defined/);
+		assert.throws(() => module.registerUntracedMethod('echo', handler), /already defined/);
 	});
 
 	it('refuses a method registered twice', () => {

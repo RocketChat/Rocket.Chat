@@ -1834,6 +1834,37 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	unsetPasswordResetTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$and: [
+					{ $or: [{ 'services.password.reset.reason': 'reset' }, { 'services.password.reset.reason': { $exists: false } }] },
+					{ $or: [{ 'services.password.reset.when': { $lt: date } }, { 'services.password.reset.when': { $lt: +date } }] },
+				],
+			},
+			{ $unset: { 'services.password.reset': 1 } },
+		);
+	}
+
+	unsetPasswordEnrollTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				'services.password.enroll.reason': 'enroll',
+				'$or': [{ 'services.password.enroll.when': { $lt: date } }, { 'services.password.enroll.when': { $lt: +date } }],
+			},
+			{ $unset: { 'services.password.enroll': 1 } },
+		);
+	}
+
+	removeEmailVerificationTokensOlderThan(date: Date) {
+		return this.updateManyWithoutTimestamp(
+			{
+				$or: [{ 'services.email.verificationTokens.when': { $lt: date } }, { 'services.email.verificationTokens.when': { $lt: +date } }],
+			},
+			{ $pull: { 'services.email.verificationTokens': { $or: [{ when: { $lt: date } }, { when: { $lt: +date } }] } } },
+		);
+	}
+
 	unsetLoginTokens(userId: IUser['_id']) {
 		return this.updateOneWithoutTimestamp(
 			{
@@ -3376,6 +3407,51 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.updateOne({ _id }, { $set: { 'services.password.enroll': tokenRecord } });
 	}
 
+	findOneByPasswordResetToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ 'services.password.reset.token': token }, options);
+	}
+
+	findOneByPasswordEnrollToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ 'services.password.enroll.token': token }, options);
+	}
+
+	completePasswordReset(_id: IUser['_id'], { token, email }: Pick<PasswordTokenRecord, 'token' | 'email'>, passwordHash: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id, 'emails.address': email, 'services.password.reset.token': token },
+			{
+				$set: { 'emails.$.verified': true, 'services.password.bcrypt': passwordHash },
+				$unset: { 'services.password.reset': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
+	completePasswordEnroll(_id: IUser['_id'], { token, email }: Pick<PasswordTokenRecord, 'token' | 'email'>, passwordHash: string) {
+		return this.updateOneWithoutTimestamp(
+			{ _id, 'emails.address': email, 'services.password.enroll.token': token },
+			{
+				$set: { 'emails.$.verified': true, 'services.password.bcrypt': passwordHash },
+				$unset: { 'services.password.enroll': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
+	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined) {
+		return this.updateOneWithoutTimestamp(
+			{ _id },
+			{
+				$set: { 'services.password.bcrypt': passwordHash },
+				$pull: { 'services.resume.loginTokens': { hashedToken: { $ne: hashedToken } } },
+				$unset: { 'services.password.reset': 1, 'services.email.verificationTokens': 1, 'services.password.argon2': 1 },
+			},
+		);
+	}
+
 	resetPasswordAndSetRequirePasswordChange(_id: IUser['_id'], requirePasswordChange: boolean, requirePasswordChangeReason: string) {
 		const update = {
 			$unset: {
@@ -3767,6 +3843,20 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{
 				$set: { 'emails.$.verified': true },
 				$pull: { 'services.email.verificationTokens': { address: emailAddress } },
+			},
+		);
+	}
+
+	verifyEmailByToken(_id: IUser['_id'], { token, address }: Pick<EmailVerificationTokenRecord, 'token' | 'address'>, emailIndex: number) {
+		return this.updateOneWithoutTimestamp(
+			{
+				_id,
+				[`emails.${emailIndex}.address`]: address,
+				'services.email.verificationTokens': { $elemMatch: { token, address } },
+			},
+			{
+				$set: { [`emails.${emailIndex}.verified`]: true },
+				$pull: { 'services.email.verificationTokens': { address } },
 			},
 		);
 	}

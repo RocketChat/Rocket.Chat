@@ -1,15 +1,15 @@
 # Proposal: finish moving HTTP and DDP off Meteor
 
-Status: in progress. The HTTP side is done: no request reaches Meteor's `webapp`. The DDP side (steps 4 and 5) and
-dropping the packages (step 7) remain.
+Status: in progress. The HTTP side is done: no request reaches Meteor's `webapp`. Nothing runs on Meteor's DDP server
+anymore (step 4). The DDP differences (step 5) and dropping the packages (step 7) remain.
 
 ## Context
 
 The server owns its HTTP server and serves DDP with `@rocket.chat/ddp-server`
 ([ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md)). Meteor's `webapp` no longer receives requests: the root
-app answers the ones it does not route itself. Meteor's DDP code still runs the methods and accounts behind the DDP server
+app answers the ones it does not route itself. None of Meteor's DDP code is used
 ([features/http-server.md](../features/http-server.md), [features/ddp-sessions.md](../features/ddp-sessions.md)).
-The goal is a server where nothing reaches Meteor, so `webapp`, Meteor's `ddp-server` and the packages around them
+The goal is a server where nothing reaches Meteor, so `webapp` and the packages around it
 can be dropped.
 
 ## Proposal
@@ -34,17 +34,11 @@ manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 
 ### 4. Retire Meteor's DDP server
 
-- **Readers of `Meteor.server.sessions`**, which is now always empty:
-  - `server/startup/rateLimiter.js` sets `broadcastAuth` from it, so it is always false;
-  - `MeteorService` closes Meteor sessions on `user.forceLogout`; `RealtimeService` already does it for the real ones.
-- **The method registry:** methods still registered with `Meteor.methods` run through the DDP server's fallback.
-  Move each to the DDP server or to REST, with its rate-limit rule.
-- **Accounts:** `login` and `logout` go through Meteor's methods so the `Accounts` hooks run, and sessions are
-  announced to `Meteor.onConnection`. Move those consumers (the SAU monitor, livechat agent activity and business hours, the
-  logout clean-up, failed-login logging) to the session lifecycle or the `accounts.*` events, then log in through the `accounts` service as
-  ddp-streamer does.
-- **`server/lib/debug.js`** wraps `Meteor.methods` and `Meteor.publish` for logging and tracing; move that to the DDP
-  server's method dispatch.
+- **Readers of `Meteor.server.sessions`:** done. Nothing reads it.
+- **The method registry:** done. Methods run on the app's own registry (`server/lib/methods/invokeMethod.ts`).
+- **Accounts:** logins, logouts and the account methods run in `@rocket.chat/accounts`
+  ([features/login-pipeline.md](../features/login-pipeline.md)), and the accounts packages are gone.
+- **`Meteor.onConnection`:** done. Its consumers follow the session lifecycle ([features/ddp-sessions.md](../features/ddp-sessions.md)).
 
 ### 5. Close the DDP differences
 
@@ -65,7 +59,7 @@ same exclusions, before the larger responses (files, the page) move to it.
 
 The root app's `notFound` answers what Meteor's fallback answered and unclaimed upgrades get a 404, so the fallback
 receives nothing. Still to
-do: remove `webapp`, Meteor's `ddp-server`, `ddp-rate-limiter` and `packages/meteor-inject-initial`. `webapp` stays
+do: remove `webapp`; Meteor's DDP and Mongo packages are gone. `webapp` stays
 until Meteor's boot no longer runs its `main`, which calls the `WebApp.startListening` override that starts our server.
 
 ## Risks
