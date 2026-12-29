@@ -7,6 +7,7 @@ import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { beforeAddUsersToRoom } from '../../lib/callbacks/beforeAddUserToRoom';
 import { i18n } from '../../lib/i18n';
 import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
+import { assertFederationDomainsAllowed } from '../../services/federation/assertFederationDomainsAllowed';
 
 export const sanitizeUsername = (username: string) => {
 	const isFederatedUsername = username.includes('@') && username.includes(':');
@@ -79,6 +80,10 @@ export const addUsersToRoomMethod = async (userId: string, data: { rid: string; 
 
 	// A typed JID names the user record of that XMPP account, however its domain was spelled
 	const usernames = isRoomXMPPHostedMuc(room) ? data.users.map((username) => normalizeBareJid(username) ?? username) : data.users;
+
+	if (isRoomNativeFederated(room)) {
+		await assertFederationDomainsAllowed(usernames);
+	}
 
 	await beforeAddUsersToRoom.run({ usernames, inviter: user }, room);
 

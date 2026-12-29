@@ -20,6 +20,7 @@ describe('/invite', () => {
 	let subscription: sinon.SinonStub;
 	let addUsers: sinon.SinonStub;
 	let ensureFederatedUsers: sinon.SinonStub;
+	let findDisallowed: sinon.SinonStub;
 	let shouldFederate: sinon.SinonStub;
 	let sanitize: sinon.SinonStub;
 	let broadcast: sinon.SinonStub;
@@ -33,6 +34,7 @@ describe('/invite', () => {
 		subscription = sinon.stub().resolves(null);
 		addUsers = sinon.stub().resolves();
 		ensureFederatedUsers = sinon.stub().resolves();
+		findDisallowed = sinon.stub().resolves([]);
 		shouldFederate = sinon.stub().returns(true);
 		sanitize = sinon.stub();
 		sanitize.withArgs('').returns('');
@@ -46,7 +48,7 @@ describe('/invite', () => {
 		slashCommand = loadSlashCommand('invite/server', {
 			'@rocket.chat/core-services': {
 				api: { broadcast },
-				FederationMatrix: { ensureFederatedUsersExistLocally: ensureFederatedUsers },
+				FederationMatrix: { ensureFederatedUsersExistLocally: ensureFederatedUsers, findUsersFromDisallowedDomains: findDisallowed },
 				isClientSafeError,
 			},
 			'@rocket.chat/core-typings': { isBannedSubscription },
@@ -97,6 +99,23 @@ describe('/invite', () => {
 		slashCommand.expectTranslatedFeedback('User_doesnt_exist');
 		expect(slashCommand.translate.firstCall.args[1]).to.include({ username: 'bob @carol', lng: 'en' });
 		sinon.assert.notCalled(addUsers);
+	});
+
+	it('refuses an external user whose domain is not allowed before creating a local record', async () => {
+		findDisallowed.resolves([external.username]);
+		await slashCommand.runCommand('invite', { params: external.username });
+		slashCommand.expectTranslatedFeedback('error-federation-domain-not-allowed');
+		sinon.assert.notCalled(ensureFederatedUsers);
+		sinon.assert.notCalled(findUsers);
+		sinon.assert.notCalled(addUsers);
+	});
+
+	it('still invites the others when one domain is not allowed', async () => {
+		findDisallowed.resolves([external.username]);
+		await slashCommand.runCommand('invite', { params: `${external.username} @bob` });
+		slashCommand.expectTranslatedFeedback('error-federation-domain-not-allowed');
+		sinon.assert.calledOnceWithExactly(ensureFederatedUsers, []);
+		sinon.assert.calledOnceWithExactly(addUsers, 'actor', { rid: 'current-room', users: ['bob'] }, actor);
 	});
 
 	it('skips existing members while inviting users without subscriptions', async () => {

@@ -9,6 +9,7 @@ import { Random } from '@rocket.chat/random';
 import { isTruthy } from '@rocket.chat/tools';
 import type { MatchKeysAndValues } from 'mongodb';
 
+import { assertFederationDomainsAllowed } from '../../services/federation/assertFederationDomainsAllowed';
 import { isFederationEnabled } from '../../services/federation/utils';
 import { getNameForDMs } from '../../services/room/getNameForDMs';
 import { settings } from '../../settings';
@@ -179,6 +180,8 @@ async function ensureMatrixDirectRoom(
 	if (!creatorId || !localMembers.some((member) => member._id === creatorId)) {
 		throw new ClientSafeError('error-creator-not-in-room', 'The creator user must be part of the direct room');
 	}
+
+	await assertFederationDomainsAllowed(members);
 
 	const { mrid, origin } = await FederationMatrix.createDirectMessageRoom(members, creatorId);
 

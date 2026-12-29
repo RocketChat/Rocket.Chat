@@ -11,6 +11,7 @@ class AbacContractError extends Error {}
 const sandbox = sinon.createSandbox();
 
 const triggerEvent = sandbox.stub();
+const FederationMatrix = { findUsersFromDisallowedDomains: sandbox.stub() };
 const Message = { saveSystemMessage: sandbox.stub() };
 const Team = { addMember: sandbox.stub() };
 const Room = { createUserSubscription: sandbox.stub(), removeSubscription: sandbox.stub() };
@@ -42,7 +43,7 @@ describe('addUserToRoom', () => {
 	before(async () => {
 		mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
 		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
-		mock.module('@rocket.chat/core-services', { exports: { Message, Team, Room, ClientSafeError, isClientSafeError } });
+		mock.module('@rocket.chat/core-services', { exports: { FederationMatrix, Message, Team, Room, ClientSafeError, isClientSafeError } });
 		mock.module('./roomCoordinator', { exports: { roomCoordinator: { getRoomDirectives } } });
 		mock.module('../../hooks/rooms/beforeAddUserToRoom', { exports: { beforeAddUserToRoom: beforeAddUserToRoomPatch } });
 		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
@@ -109,6 +110,49 @@ describe('addUserToRoom', () => {
 
 		expect(result).to.be.true;
 		expect(Room.createUserSubscription.calledOnce).to.be.true;
+	});
+
+	describe('federation allow list', () => {
+		const federatedRoom = { ...room, federated: true, federation: { version: 1, mrid: '!room:local.test', origin: 'local.test' } };
+		const eve = { _id: 'u1', username: '@eve:blocked.test' };
+
+		beforeEach(() => {
+			Rooms.findOneById.resolves(federatedRoom);
+			Users.findOneById.withArgs('u1').resolves(eve);
+			FederationMatrix.findUsersFromDisallowedDomains.resolves([eve.username]);
+		});
+
+		it('refuses to invite a user from a domain that is not allowed', async () => {
+			const error = await addUserToRoom('rid1', eve, inviter).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-domain-not-allowed' });
+			expect(beforeAddUserToRoom.run.called).to.be.false;
+		});
+
+		it('refuses to invite a banned user, leaving the ban in place', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub', status: 'BANNED' });
+
+			const error = await addUserToRoom('rid1', eve, inviter).catch((e: unknown) => e);
+
+			expect(error).to.include({ error: 'error-federation-domain-not-allowed' });
+			expect(beforeAddUserToRoom.run.called).to.be.false;
+		});
+
+		it('leaves alone a user who is already in the room', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub' });
+
+			await addUserToRoom('rid1', eve, inviter);
+
+			expect(FederationMatrix.findUsersFromDisallowedDomains.called).to.be.false;
+		});
+
+		it('does not check an invite made by a remote user', async () => {
+			Users.findOneById.withArgs('inv1').resolves({ ...inviterDoc, federated: true, federation: { version: 1 } });
+
+			await addUserToRoom('rid1', eve, inviter);
+
+			expect(FederationMatrix.findUsersFromDisallowedDomains.called).to.be.false;
+		});
 	});
 
 	describe('before-add hooks', () => {

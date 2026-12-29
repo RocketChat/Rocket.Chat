@@ -39,6 +39,7 @@ import type { EventID, FileMessageType, PduForType, PresenceState } from '@rocke
 import { Logger } from '@rocket.chat/logger';
 import { Users, Subscriptions, Messages, Rooms } from '@rocket.chat/models';
 
+import { findDisallowedDomains } from './allowList';
 import { createOrUpdateFederatedUser } from './helpers/createOrUpdateFederatedUser';
 import { extractDomainFromMatrixUserId } from './helpers/extractDomainFromMatrixUserId';
 import { getThreadMessageId } from './helpers/getThreadMessageId';
@@ -262,6 +263,19 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 			this.logger.error({ msg: 'Failed to create room', err });
 			throw err;
 		}
+	}
+
+	async findUsersFromDisallowedDomains(usernames: string[]): Promise<string[]> {
+		const remoteUsers = usernames
+			.filter(validateFederatedUsername)
+			.map((username) => ({ username, domain: extractDomainFromMatrixUserId(username) }))
+			.filter(({ domain }) => domain.toLowerCase() !== this.serverName.toLowerCase());
+		if (!remoteUsers.length) {
+			return [];
+		}
+
+		const disallowedDomains = await findDisallowedDomains(remoteUsers.map(({ domain }) => domain));
+		return remoteUsers.filter(({ domain }) => disallowedDomains.includes(domain)).map(({ username }) => username);
 	}
 
 	async ensureFederatedUsersExistLocally(usernames: string[]): Promise<void> {

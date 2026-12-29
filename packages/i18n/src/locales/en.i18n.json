@@ -2750,6 +2750,7 @@
   "error-extension-not-assigned": "Extension not assigned",
   "error-extension-not-available": "Extension not available",
   "error-failed-to-delete-department": "Failed to delete department",
+  "error-federation-domain-not-allowed": "This domain isn't allowed for federation by your administrator",
   "error-field-unavailable": "<strong>{{field}}</strong> is already in use :(",
   "error-file-too-large": "File is too large",
   "error-forwarding-chat": "Something went wrong while forwarding the chat, please try again later.",

@@ -7,12 +7,14 @@ import {
 	type IUser,
 	type IRoom,
 	type RoomType,
+	isRoomNativeFederated,
 	isRoomXMPPHostedMuc,
 	isUserNativeFederated,
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
+import { assertFederationDomainsAllowed } from '../../services/federation/assertFederationDomainsAllowed';
 import { resolveXMPPUsernames } from '../../services/federation/utils';
 import { callbacks } from '../callbacks';
 import { afterCreateRoomCallback } from '../callbacks/afterCreateRoomCallback';
@@ -344,6 +346,11 @@ export const createRoom = async <T extends RoomType>(
 	}
 
 	await runPreRoomCreateAppEvents(roomProps, memberList);
+
+	// A room that already has a Matrix ID was created elsewhere, and its members come from there
+	if (isRoomNativeFederated(roomProps) && !roomProps.federation.mrid) {
+		await assertFederationDomainsAllowed(memberList);
+	}
 
 	await beforeCreateRoomCallback.run({
 		owner,
