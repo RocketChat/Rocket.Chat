@@ -3,6 +3,8 @@
 **/node_modules/*
 **/tmp/*
 /.local
+# Meteor's build output, left behind in checkouts that ran it
+/.meteor
 /private/certs/*
 *.bak
 *.iml

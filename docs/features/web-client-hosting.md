@@ -57,7 +57,7 @@ workspace:
 1. Download the tarball of the build the workspace runs and extract the maps. `<version>` is `info.version` and
    `<commit>` is the full `info.commit.hash` that `/api/info` returns to a user with `view-statistics`; anonymous
    callers only get the major and minor version.
-   `tar xzf rocket.chat-<version>[.<commit>].tgz --wildcards 'apps/meteor/dist/_public/bundle/*.map'`.
+   `tar xzf rocket.chat-<version>[.<commit>].tgz --wildcards './apps/meteor/dist/_public/bundle/*.map'`.
 2. Serve them with CORS, for example `npx http-server apps/meteor/dist/_public/bundle --cors -p 8080`.
 3. In Chrome DevTools, open the chunk under Sources, right-click its code, choose **Add source map…** and enter
    `http://localhost:8080/<chunk>.js.map`. Firefox has the same entry in its debugger.
