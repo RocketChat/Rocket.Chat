@@ -31,6 +31,12 @@ describe('parseMessageSearchQuery', () => {
 		});
 	}
 
+	it('should apply an uppercase descending filter after an ascending filter', () => {
+		const { query, options } = parseMessageSearchQuery('from:me order:asc SORT:DESCENDING', params);
+		expect(query).to.deep.equal({ 'u.username': { $regex: params.user.username, $options: 'i' } });
+		expect(options.sort).to.deep.equal({ ts: -1 });
+	});
+
 	for (const filter of ['order:ascendingfoo', 'sort:descendingfoo', 'disorder:asc', 'resort:desc']) {
 		it(`should leave ${filter} as search text`, () => {
 			const { query, options } = parseMessageSearchQuery(`from:me ${filter}`, params);

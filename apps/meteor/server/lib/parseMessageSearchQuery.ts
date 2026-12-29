@@ -223,12 +223,13 @@ class MessageSearchQueryParser {
 	 */
 	consumeOrder(text: string) {
 		return text.replace(/(?<!\S)(?:order|sort):(ascending|ascend|asc|descending|descend|desc)(?!\S)/gi, (_: string, direction: string) => {
-			if (direction.toLowerCase().startsWith('asc')) {
+			const normalizedDirection = direction.toLowerCase();
+			if (normalizedDirection.startsWith('asc')) {
 				this.options.sort = {
 					...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
 					ts: 1,
 				};
-			} else if (direction.startsWith('desc')) {
+			} else if (normalizedDirection.startsWith('desc')) {
 				this.options.sort = {
 					...(typeof this.options.sort === 'object' && !Array.isArray(this.options.sort) ? this.options.sort : {}),
 					ts: -1,
