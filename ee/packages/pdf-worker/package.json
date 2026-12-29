@@ -20,12 +20,13 @@
 		"typecheck": "tsc --noEmit && tsc --noEmit -p .storybook"
 	},
 	"dependencies": {
+		"@date-fns/tz": "^1.4.1",
 		"@react-pdf/renderer": "~4.5.1",
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/fuselage-tokens": "workspace:^",
+		"@rocket.chat/tools": "workspace:^",
+		"date-fns": "~4.1.0",
 		"emojibase-data": "^17.0.0",
-		"moment": "^2.31.0",
-		"moment-timezone": "^0.5.48",
 		"react": "~19.2.9",
 		"react-i18next": "~17.0.21"
 	},
