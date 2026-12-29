@@ -32,7 +32,7 @@ async function openClient(t, post, userAgent, base = '') {
 					export * from '${source}/MatrixQuoteCache.ts';
 					export * from '${source}/MatrixFailures.ts';
 					export * from '${source}/MatrixDevice.ts';
-					export { onMatrixIdentityAlert } from '${source}/MatrixIdentity.ts';
+					export { onMatrixIdentityAlert } from '${source}/MatrixIdentityAlerts.ts';
 					export { parkMatrixLogin } from '${source}/MatrixLogin.ts';
 					export { recoveryJournal } from '${source}/MatrixRecoveryJournal.ts';
 					export { clearLocalSession } from '${client}/meteor/accounts.ts';
@@ -2551,9 +2551,11 @@ test('Login lifetime: a replacement login cannot inherit rendered Matrix text or
 	const { page } = await openClient(t, () => assert.fail('unexpected REST request'));
 	await page.goto('https://matrix.test/');
 	const result = await page.evaluate(async () => {
-		const { Messages, startMatrix } = await import('/client.js');
+		const { Messages, startMatrix, inspectMatrixRoom } = await import('/client.js');
 		localStorage.setItem('Meteor.loginToken', 'original');
 		const stop = startMatrix();
+		// Rendered Matrix text only exists once the engine is running.
+		await inspectMatrixRoom({ t: 'c' }).catch(() => undefined);
 		const content = { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'encrypted' };
 		Messages.state.store({
 			_id: 'matrix',

@@ -14,7 +14,7 @@ import {
 	setupMatrixRecovery,
 	type MatrixDeviceList,
 } from '@rocket.chat/e2ee-matrix/MatrixClient';
-import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
+import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentityAlerts';
 import { setMatrixKeyPending } from '@rocket.chat/e2ee-matrix/MatrixUse';
 import { onlineManager } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';

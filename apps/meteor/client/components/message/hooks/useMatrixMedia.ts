@@ -1,6 +1,6 @@
 import { downloadMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixClient';
-import type { MatrixMediaContent } from '@rocket.chat/e2ee-matrix/MatrixMedia';
-import { parseMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixMedia';
+import type { MatrixMediaContent } from '@rocket.chat/e2ee-matrix/MatrixMediaContent';
+import { parseMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixMediaContent';
 import { useEffect, useMemo, useState } from 'react';
 
 type MediaRequest = { rid: string; media: MatrixMediaContent; retry: boolean };

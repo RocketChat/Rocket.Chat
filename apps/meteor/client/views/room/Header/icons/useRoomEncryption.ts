@@ -1,4 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
+import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { skipToken, useQuery } from '@tanstack/react-query';
 
@@ -20,14 +21,7 @@ export const useRoomEncryption = (room?: IRoom): RoomEncryption => {
 	// The room projection can arrive before Matrix's encryption event.
 	const check = useQuery({
 		queryKey: ['room-encryption', uid, room?._id, mrid],
-		queryFn:
-			matrixRoom && mrid && !marker && !room.encrypted
-				? async () => {
-						// Keep the web-only Matrix SDK out of the shared room toolbar until a room needs it.
-						const { resolveMatrixRoom } = await import('@rocket.chat/e2ee-matrix/MatrixClient');
-						return Boolean(await resolveMatrixRoom(room));
-					}
-				: skipToken,
+		queryFn: matrixRoom && mrid && !marker && !room.encrypted ? async () => Boolean(await resolveMatrixRoom(room)) : skipToken,
 		staleTime: ({ state }) => (state.data ? Infinity : 0),
 		gcTime: 0,
 		retry: false,

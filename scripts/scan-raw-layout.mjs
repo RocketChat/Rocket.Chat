@@ -1,5 +1,5 @@
 // Usage, from the repository root: node scripts/scan-raw-layout.mjs [--max <n>] [out.json]
-// Lists every raw layout element (`Box`, `div`, `span`, `section`) a screen under apps/meteor/client/views renders
+// Lists every raw layout element (`Box`, `div`, `span`, `section`) a screen under apps/meteor/client/views or packages/ui-e2ee/src renders
 // itself, instead of composing a named layout container. Containers in a `layout/` folder are where those elements
 // belong, so they are not reported. See docs/frontend/layout.md.
 // With `--max`, fails when there are more than `n` findings, so CI keeps the count from growing.
@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { parseAst } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
-const views = join(root, 'apps/meteor/client/views');
+const screens = [join(root, 'apps/meteor/client/views'), join(root, 'packages/ui-e2ee/src')];
 const { values: options, positionals } = parseArgs({ options: { max: { type: 'string' } }, allowPositionals: true });
 const out = positionals[0] ?? 'raw-layout-findings.json';
 
@@ -27,7 +27,7 @@ const walk = (dir, files = []) => {
 };
 
 const findings = [];
-for (const file of walk(views)) {
+for (const file of screens.flatMap((dir) => walk(dir))) {
 	const source = readFileSync(file, 'utf8');
 	let ast;
 	try {

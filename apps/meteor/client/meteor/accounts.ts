@@ -1,5 +1,5 @@
-import { isMatrixLoginParked, parkMatrixLogin, resumeMatrixCleanup, retireMatrixLogin } from '@rocket.chat/e2ee-matrix/MatrixLogin';
 // The login lifecycle on top of DDPSDK, with no accounts-base underneath.
+import { isMatrixLoginParked, parkMatrixLogin, resumeMatrixCleanup, retireMatrixLogin } from '@rocket.chat/e2ee-matrix/MatrixLogin';
 import { create } from 'zustand';
 
 import '../lib/e2ee/matrixStorage';

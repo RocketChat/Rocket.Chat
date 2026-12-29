@@ -11,6 +11,12 @@ The engine knows nothing about the application around it. The application connec
 
 The web client does it in `apps/meteor/client/lib/e2ee/matrixStorage.ts` and `matrixHost.ts`.
 
+## Loading
+
+`MatrixClient` is light: it loads the engine (`MatrixEngine`, with the WebAssembly crypto) when a session needs it. A login
+that neither publishes a Matrix device nor has one only loads it for the first Matrix message or operation. Import
+`MatrixClient`, never `MatrixEngine`.
+
 ## Imports
 
 There is no index: import each module by its path (`@rocket.chat/e2ee-matrix/MatrixClient`). The modules that reach the

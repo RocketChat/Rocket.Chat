@@ -1,4 +1,4 @@
-import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
+import { onMatrixIdentityAlert } from '@rocket.chat/e2ee-matrix/MatrixIdentityAlerts';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';

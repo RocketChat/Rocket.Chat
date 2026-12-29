@@ -6,6 +6,7 @@ import { startMatrix } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import '../../e2ee/matrixHost';
 import { MatrixDevice, MatrixIdentityChangedError } from '@rocket.chat/e2ee-matrix/MatrixDevice';
 import * as MatrixMedia from '@rocket.chat/e2ee-matrix/MatrixMedia';
+import type { MatrixMediaContent } from '@rocket.chat/e2ee-matrix/MatrixMediaContent';
 import { deleteOutbox, hasOutbox, readOutbox, saveOutbox } from '@rocket.chat/e2ee-matrix/MatrixOutboxJournal';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
@@ -1300,7 +1301,7 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 				({
 					body: file.name,
 					file: { url: `mxc://matrix.test/${file.name}` },
-				}) as MatrixMedia.MatrixMediaContent;
+				}) as MatrixMediaContent;
 			const prepare = jest.mocked(MatrixMedia.prepareMatrixMedia).mockImplementationOnce(prepared).mockImplementationOnce(prepared);
 			mockedPost
 				.mockResolvedValueOnce(ready as never)
@@ -1991,7 +1992,7 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 						body: file.name,
 						filename: file.name,
 						file: { url: `mxc://matrix.test/${id}` },
-					} as MatrixMedia.MatrixMediaContent);
+					} as MatrixMediaContent);
 				}
 				encrypt.mockResolvedValueOnce(content).mockResolvedValueOnce(ordinary);
 				expect(await sendMessage(chat, { text })).toBe(true);
@@ -2138,7 +2139,7 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 				body: upload.file.name,
 				filename: upload.file.name,
 				file: { url: 'mxc://matrix.test/media-id' },
-			} as MatrixMedia.MatrixMediaContent);
+			} as MatrixMediaContent);
 			expect(await sendMessage(chat, input)).toBe(true);
 			expect(requests()[0]).toMatchObject({ matrixMediaId: 'media-id', message: { tmid: root._id, tshow: true, content: sealed } });
 			expect(encrypt.mock.calls[0][2]).toMatchObject({ body: input.text, filename: upload.file.name });

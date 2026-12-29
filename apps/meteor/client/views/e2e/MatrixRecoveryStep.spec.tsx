@@ -11,7 +11,7 @@ import {
 	verifyMatrixIdentity,
 } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { MatrixDeviceRevokedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
-import { alertMatrixIdentity } from '@rocket.chat/e2ee-matrix/MatrixIdentity';
+import { alertMatrixIdentity } from '@rocket.chat/e2ee-matrix/MatrixIdentityAlerts';
 import { MatrixLocalKeysError } from '@rocket.chat/e2ee-matrix/MatrixLocalKeys';
 import { wakeMatrix } from '@rocket.chat/e2ee-matrix/MatrixWake';
 import { mockAppRoot } from '@rocket.chat/mock-providers';

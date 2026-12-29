@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { build } from 'vite';
 
 const input = resolve(process.env.MATRIX_SOURCE || resolve(import.meta.dirname, '../src'), 'MatrixMedia.ts');
+const content = resolve(input, '../MatrixMediaContent.ts');
 
 test('Matrix encrypted attachments v2 in Chromium', async (t) => {
 	assert(existsSync(input), 'No Matrix encrypted media capability');
@@ -14,7 +15,17 @@ test('Matrix encrypted attachments v2 in Chromium', async (t) => {
 		configFile: false,
 		base: './',
 		logLevel: 'error',
-		build: { write: false, rolldownOptions: { input, preserveEntrySignatures: 'strict', output: { entryFileNames: 'media.js' } } },
+		plugins: [
+			{
+				name: 'matrix-media-test',
+				resolveId: (id) => (id === 'media-test' ? `\0${id}` : undefined),
+				load: (id) => (id === '\0media-test' ? `export * from '${input}'; export * from '${content}';` : undefined),
+			},
+		],
+		build: {
+			write: false,
+			rolldownOptions: { input: 'media-test', preserveEntrySignatures: 'strict', output: { entryFileNames: 'media.js' } },
+		},
 	});
 	const browser = await chromium.launch();
 	t.after(() => browser.close());

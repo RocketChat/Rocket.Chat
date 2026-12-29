@@ -8,7 +8,7 @@
 		// The app this code came from does not enforce it.
 		"noImplicitReturns": false,
 	},
-	"include": ["./src/**/*", "./tests/**/*.ts", "./jest.config.ts", "./.storybook/**/*"],
+	"include": ["./src/**/*", "./tests/**/*.ts", "./jest.config.ts"],
 	// Specs are typechecked too; the base config leaves them out.
 	"exclude": [],
 }

@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isPrivateMatrixRoom, matrixMediaLimit, resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
-import { inspectMatrixUpload, MatrixMediaError } from '@rocket.chat/e2ee-matrix/MatrixMedia';
+import { inspectMatrixUpload, MatrixMediaError } from '@rocket.chat/e2ee-matrix/MatrixMediaContent';
 
 import { t } from '../../../../lib/i18n';
 import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
