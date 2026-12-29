@@ -58,19 +58,19 @@ describe('Agenda', () => {
 		await completed;
 	};
 
-	 it('should skip only the current run when the save at the start fails', async () => {
-	 	await startWithFailingSave(0);
-	 	assert.equal(processor.mock.callCount(), 0);
+	it('should skip only the current run when the save at the start fails', async () => {
+		await startWithFailingSave(0);
+		assert.equal(processor.mock.callCount(), 0);
 
-	 	await runAgainAfterLockExpires();
-	 	assert.equal(processor.mock.callCount(), 1);
-	 });
+		await runAgainAfterLockExpires();
+		assert.equal(processor.mock.callCount(), 1);
+	});
 
-	 it('should run the job again when the save at the end fails', async () => {
-	 	await startWithFailingSave(1);
-	 	assert.equal(processor.mock.callCount(), 1);
+	it('should run the job again when the save at the end fails', async () => {
+		await startWithFailingSave(1);
+		assert.equal(processor.mock.callCount(), 1);
 
-	 	await runAgainAfterLockExpires();
-	 	assert.equal(processor.mock.callCount(), 2);
-	 });
+		await runAgainAfterLockExpires();
+		assert.equal(processor.mock.callCount(), 2);
+	});
 });
