@@ -1,0 +1,41 @@
+name: 'Package Affected'
+description: 'Tells whether a workspace is affected by the changes between a base commit and HEAD'
+
+inputs:
+  package:
+    required: true
+    description: 'Workspace name, such as @rocket.chat/fuselage'
+  base:
+    required: false
+    description: 'Commit to compare HEAD with. Without one, the package counts as affected'
+
+outputs:
+  affected:
+    description: 'true or false'
+    value: ${{ steps.affected.outputs.affected }}
+
+runs:
+  using: 'composite'
+  steps:
+    # Affected covers the package's own files, its workspace dependencies and its locked external dependencies;
+    # an unresolvable base makes turbo treat every package as affected.
+    - name: Check whether ${{ inputs.package }} is affected
+      id: affected
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        TURBO_SCM_BASE: ${{ inputs.base }}
+        TURBO_SCM_HEAD: HEAD
+        TURBO_TELEMETRY_DISABLED: 1
+      run: |
+        affected=true
+
+        if [[ -n "$TURBO_SCM_BASE" ]]; then
+          git cat-file -e "$TURBO_SCM_BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$TURBO_SCM_BASE" || true
+
+          version="$(node -p "require('./package.json').devDependencies.turbo")"
+          affected="$(npx --yes "turbo@${version}" ls --affected --output=json | jq --arg package "$PACKAGE" '[.packages.items[].name] | index($package) != null')"
+        fi
+
+        echo "${PACKAGE} affected: ${affected}"
+        echo "affected=${affected}" >> "$GITHUB_OUTPUT"

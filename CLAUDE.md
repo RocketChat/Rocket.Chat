@@ -82,6 +82,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 
 - [Unit tests](docs/backend-folder-structure.md#tests) — where a spec goes, which runner, model mocks with `mockModel` in a `describe` hook
 - [Playwright E2E testing guide](apps/meteor/tests/e2e/README.md) — setup, locators, page objects, cleanup, performance patterns, and testing conventions
+- [Visual regression tests](packages/fuselage/README.md#development) — Fuselage only: comparing stories with the published baselines (no PNGs in git), how a visual change is reviewed and approved, leaving a story out
 
 ### Other
 

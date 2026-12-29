@@ -92,7 +92,7 @@ Verified: `ToastBar.spec.tsx` and `ToastBar.characterization.stories.tsx` pass u
 
 ### Not done
 
-- **Design review** of the deltas under "Compatibility": inline padding, gaps, touch padding and the hover surface with a link. If design changes any of them, regenerate the baselines again.
+- **Design review** of the deltas under "Compatibility": inline padding, gaps, touch padding and the hover surface with a link. If design changes any of them, the pull request needs the [`visual-change-approved` label](../frontend/fuselage-tamagui-components.md#approval).
 - **App e2e** (`apps/meteor/tests/e2e`) has not run against the branch.
 - **Tamagui L1 batch** (#43653) adds `ToastBar.classContract.stories.tsx` on the old inner classes, so it needs a rebase after this lands.
 

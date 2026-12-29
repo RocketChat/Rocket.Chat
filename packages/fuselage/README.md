@@ -198,12 +198,31 @@ node packages/fuselage/scripts/verify/story-computed.mjs packages/fuselage/story
 
 The zero build leaves out the MDX documentation pages (`Box.mdx`, `Flex.mdx`), which need the docs addon.
 
-Visual regression tests compare Storybook screenshots:
+Visual regression tests compare a screenshot of each story with its baseline. They need Docker, which renders the
+screenshots the same way on every machine:
 
 ```sh
+yarn workspace @rocket.chat/fuselage visual-regression-pull
 yarn workspace @rocket.chat/fuselage visual-regression
-yarn workspace @rocket.chat/fuselage visual-regression-update
 ```
+
+The baselines are not in git. CI publishes the ones of each `develop` commit to
+`ghcr.io/rocketchat/visual-baselines`, and `visual-regression-pull` replaces `packages/fuselage/test/snapshots` with the
+ones of the commit your branch started from. If that commit has none, it warns and uses the nearest ancestor that does.
+Pass a full commit SHA to get the baselines of that commit only.
+
+`visual-regression` writes a full report to `packages/fuselage/playwright-report/index.html` and, when stories are new or
+look different, a page with only those to `packages/fuselage/visual-changes.html`. A story with no baseline is new and
+passes. To compare with your own screenshots instead of the published ones, for example between two steps of a refactor,
+render them first with `yarn workspace @rocket.chat/fuselage visual-regression-update`.
+
+On a pull request, CI compares with the base commit and, when stories are new or look different, publishes the same page to
+the pull request's Artifacts tab. To see that tab, turn on "Pull Request Artifacts" in the feature preview settings of your
+GitHub account. The job summary also links the page, which is the only way to it on a pull request from a fork.
+
+If a change is intended, have the pull request labelled `visual-change-approved` and re-run the failed jobs, or all of them
+if the run is more than five days old and its artifacts have expired. There is nothing to commit: merging it publishes the
+new baselines.
 
 To leave a story out of these tests, for example because it moves for a long time, give it the `no-visual-regression` tag.
 
