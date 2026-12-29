@@ -1,15 +1,13 @@
 # HTTP server
 
-The Rocket.Chat server answers HTTP on a server of its own, not on Meteor's. Meteor's `webapp` still builds its
-server and app but never binds the server or hands the app a request: our server owns the listening socket and
-answers what it does not route itself (see below).
+The Rocket.Chat server answers HTTP on a server of its own.
 This page explains how a request finds its handler and where to add a new one. The decision is recorded in
 [ADR 0010](../adr/0010-own-http-server-in-front-of-meteor.md).
 
 ## How a request is answered
 
 The server (`apps/meteor/server/lib/http/httpServer.ts`) is a Node `http.Server` answered by a root Hono app,
-`httpApp`. It listens when Meteor's boot calls `WebApp.startListening`, a hook Meteor documents as overridable, on
+`httpApp`. It listens once `server/main.ts` has started the server's modules, on
 the address it reads from the environment itself (see [Connection handling](#connection-handling)).
 
 Every request goes through two stages:
@@ -28,7 +26,7 @@ Every request goes through two stages:
      seats (`/requestSeats/*`, `/links/manage-subscription/*`), the swagger page (`/api-docs/*`) and SAML
      (`/_saml/*`), which answers only with the `saml-enterprise` module;
    - the CAS ticket callback (`/_cas/*`), under the path prefix. It and SAML answer 404 for any path under them they
-     do not serve, so those paths never reach Meteor or the page;
+     do not serve, so those paths never reach the page;
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
      sounds, `/assets/`, RNNoise, background effects, `/i18n/`, `/robots.txt` (also at the root) and the page's
@@ -52,7 +50,7 @@ DDP server claims its endpoints. Any other upgrade gets a 404 and its connection
 
 The root app serves the web client's files with the `serve-static` package (`server/lib/http/clientFiles.ts`):
 `apps/meteor/_public/` and the Vite chunks under `/bundle/`, under the path prefix, and `/favicon.ico` also at the root.
-They come from `bundle/programs/client` in a server bundle and from `apps/meteor/_public` under `yarn dev`, whose dev
+They come from `dist/_public` in a build and from `apps/meteor/_public` under `yarn dev`, whose dev
 server proxies `/assets` to the server. At startup the server lists that directory. Only a file on the list, with the
 exact case, is served; dotfiles and files behind a link to a directory are not. Any other path outside `/bundle/` goes
 on to the next route, which ends at the client page.
@@ -84,14 +82,13 @@ A hit under `/bundle/` gets `Cache-Control: public, max-age=31536000, immutable`
     `req.ip`, `req.baseUrl`), unless it is an Express app itself;
   - a mount path matched in another case: Meteor served `/AVATAR/ROOM/x` from `/avatar/room/`, a mounted
     handler answers in the registered case only;
-  - the error's stack on the error page when `NODE_ENV` is unset: Meteor counts an unset `NODE_ENV` as production,
+  - the error's stack on the error page when `NODE_ENV` is unset: Meteor counted an unset `NODE_ENV` as production,
     so the page shows only the status text;
   - Meteor's compression.
 - **A header or check for every response:** `addBaseMiddlewares(...)`. It runs ahead of every route, including routes
   registered before it, so it does not depend on module evaluation order.
-- **A `WebApp.connectHandlers` or `WebApp.handlers` handler** is never reached: Meteor's app gets no request.
 
-Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix, so each keeps the URL the
+Routes on the root app see the request with the `ROOT_URL` path prefix, so each keeps the URL the
 handler it replaced answered at. A route moved off `WebApp.connectHandlers`, which Meteor reached with the prefix
 stripped, adds the prefix to its path, such as `/theme.css`, the OAuth2 server and the file handlers; so do the DDP
 endpoints, as Meteor's did. A route that replaced a raw handler answers at the root, such as the REST API, webhooks and
@@ -99,9 +96,7 @@ health probes ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-ser
 root as well: it reads a prefix global that is never set.
 
 The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`,
-`mountNodeHandler`) lives in `@rocket.chat/http-router`: Meteor's bundler cannot load ESM-only packages or package
-`exports` subpaths, such as `@hono/node-server` or `hono/router/trie-router`, from app code, while workspace packages
-load through Node.
+`mountNodeHandler`) lives in `@rocket.chat/http-router`.
 
 ## Connection handling
 
@@ -127,13 +122,6 @@ load through Node.
     - the error for a file that is not a socket at `UNIX_SOCKET_PATH` names `PORT`, word for word as Meteor's;
   - marked inline, where the order of the steps is decided: an invalid mode or group stops the boot only once the
     server is listening, and before the file's removal is registered, so the socket file stays behind.
-- **Meteor's `main`, until the boot cutover:** Meteor's boot still runs `webapp`'s `main`, which reads the same
-  variables and calls the server's `WebApp.startListening` override. While loading, the server takes
-  `UNIX_SOCKET_PATH`, `UNIX_SOCKET_PERMISSIONS` and `UNIX_SOCKET_GROUP` out of the environment for itself
-  (`listening/takeSocketSettingsFromMeteorMain.ts`), so `main` takes its `PORT` path, whose options the override
-  ignores, and never touches the socket file: it would otherwise remove it on `SIGHUP`. With a socket path, a `PORT`
-  that `main` would refuse (neither a number nor a pipe name) is taken out too, so it keeps being ignored as before.
-  This piece goes away with Meteor's boot.
 - **Idle sockets:** `HTTP_SOCKET_TIMEOUT_MS`, when set, is the socket and keep-alive timeout, so it can be put above a
   proxy's idle timeout. Otherwise a socket closes after 5 seconds without data, and gets 2 minutes while a request on
   it is being answered, the values Meteor's webapp used.
@@ -182,7 +170,7 @@ client receives less of the body than the handler wrote.
 
 ## Deployment
 
-The production bundle only ships the third-party dependencies listed in `apps/meteor/package.json`. A workspace
-package the server loads, such as `@rocket.chat/http-router` or `@rocket.chat/ddp-server`, has its own dependencies
-repeated there; otherwise the container fails at startup with `MODULE_NOT_FOUND`. `yarn dev` does not show this,
-because it loads packages from the hoisted root `node_modules`.
+The server bundle carries the third-party code it imports, including what the workspace packages import, so their
+dependencies need not be repeated in `apps/meteor/package.json`. The packages the bundle leaves in `node_modules`,
+listed in `dist/server/externals.json`, come from the production install of the workspace, and the image build fails
+when one of them is missing.

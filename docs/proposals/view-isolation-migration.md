@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Make the screens under `apps/meteor/client/views/` reusable on React Native and testable without Meteor or a browser, by following [view-isolation.md](../frontend/view-isolation.md): presentation takes props, each subpart with data has its own container, screen orchestration in named hooks, no `meteor/*` or `app/**` imports (a lint rule), browser APIs behind named hooks, web-only widgets behind app-owned components. React Native is planned work; every step pays off in tests today.
+Make the screens under `apps/meteor/client/views/` reusable on React Native and testable without the app's client internals or a browser, by following [view-isolation.md](../frontend/view-isolation.md): presentation takes props, each subpart with data has its own container, screen orchestration in named hooks, no `meteor/*` or `app/**` imports (a lint rule), browser APIs behind named hooks, web-only widgets behind app-owned components. React Native is planned work; every step pays off in tests today.
 
 ## Current state
 

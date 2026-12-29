@@ -64,5 +64,4 @@ Rejected alternatives:
 - New HTTP code registers on the root app; `WebApp.connectHandlers` is legacy.
 - A workspace package the server loads has its third-party dependencies repeated in `apps/meteor/package.json`, or
   the production bundle fails at startup with `MODULE_NOT_FOUND`.
-- What remains on Meteor, and the order to move it, is in
-  [proposals/finish-moving-http-and-ddp-off-meteor.md](../proposals/finish-moving-http-and-ddp-off-meteor.md).
+- Nothing remains on Meteor: the server runs without it since [#44974](https://github.com/RocketChat/Rocket.Chat/pull/44974).

@@ -20,7 +20,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `ee/server/` | Enterprise server code — an exact mirror of `server/`'s responsibility layout. See [License boundary](#the-ee-tree-eeserver-and-the-license-boundary). |
 | `client/`, `ee/client/` | Frontend (React) code. |
 | `app/`      | **Legacy remnant, do not add server code here.** What's left is genuinely shared client+server code (`app/*/lib/`), and client-only feature code (`app/*/client/`). |
-| `lib/`      | Small utilities shared between client and server (isomorphic, no Meteor/server imports). |
+| `lib/`      | Small utilities shared between client and server (isomorphic, no server imports). |
 | `imports/`  | Legacy Meteor-style feature folders (`personal-access-tokens`, message-read-receipt client parts). Avoid adding to it. |
 | `packages/` (repo root) | Workspace packages (`@rocket.chat/*`). Cross-app logic, typings (`core-typings`, `rest-typings`), and services SDK (`core-services`) live here — prefer a package when code must be shared beyond `apps/meteor`. |
 | `tests/`    | Test suites — see [Tests](#tests). |

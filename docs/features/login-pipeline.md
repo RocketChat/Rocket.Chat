@@ -2,7 +2,7 @@
 
 Logins and the account methods of the monolith run through `@rocket.chat/accounts` (`packages/accounts`);
 `POST /v1/logout` and `POST /v1/users.removeOtherTokens` remove login tokens through the `Users` model directly.
-The package imports neither Meteor nor the app: callers hand it a login context with the login expiration, the error
+The package does not import the app: callers hand it a login context with the login expiration, the error
 handler and the store of connection tokens (`apps/meteor/server/lib/auth/login/loginContext.ts`).
 
 ## How a login runs
