@@ -28,8 +28,8 @@ const isWindows = process.platform === 'win32';
 
 // Each child leads its own process group so stopping it also stops what it spawned.
 // Windows has no process groups; there the tree is stopped with taskkill instead.
-const run = (command, args, env) =>
-	spawn(command, args, { cwd: appRoot, stdio: 'inherit', detached: !isWindows, shell: isWindows, env: { ...process.env, ...env } });
+const run = (command, args, env, stdio = 'inherit') =>
+	spawn(command, args, { cwd: appRoot, stdio, detached: !isWindows, shell: isWindows, env: { ...process.env, ...env } });
 
 const stopTree = (child) => {
 	if (isWindows) {
@@ -117,14 +117,6 @@ const watchServerPackages = (restartServer) => {
 };
 
 const startServer = async () => {
-	const processes = [];
-	let mongoUrl = process.env.MONGO_URL;
-	if (!mongoUrl) {
-		const devMongo = await startDevMongo({ appRoot, port: Number(serverPort) + 1, spawnOptions: { detached: !isWindows } });
-		processes.push(devMongo.mongod);
-		mongoUrl = devMongo.url;
-	}
-
 	const serverBuild = join(appRoot, 'vite/serverBuild.mjs');
 	const env = { NODE_ENV: 'development' };
 	if (
@@ -135,6 +127,14 @@ const startServer = async () => {
 		}).status !== 0
 	) {
 		process.exit(1);
+	}
+
+	const processes = [];
+	let mongoUrl = process.env.MONGO_URL;
+	if (!mongoUrl) {
+		const devMongo = await startDevMongo({ appRoot, port: Number(serverPort) + 1, spawnOptions: { detached: !isWindows } });
+		processes.push(devMongo.mongod);
+		mongoUrl = devMongo.url;
 	}
 
 	const serverDist = join(appRoot, 'dist/server');
@@ -154,20 +154,31 @@ const startServer = async () => {
 		);
 	};
 	let restartTimer;
+	let restarting = false;
 	const restartServer = () => {
 		clearTimeout(restartTimer);
 		restartTimer = setTimeout(() => {
-			if (stopping) return;
+			if (stopping || restarting) return;
 			if (server.exitCode !== null || server.signalCode !== null) return startServerProcess();
-			server.once('exit', startServerProcess);
+			restarting = true;
+			server.once('exit', () => {
+				restarting = false;
+				if (!stopping) startServerProcess();
+			});
 			stopTree(server);
 		}, 300);
 	};
-	watch(serverDist, { recursive: true }, restartServer);
 	watchServerPackages(restartServer);
 	startServerProcess();
 
-	return [...processes, run(process.execPath, ['--experimental-import-meta-resolve', serverBuild, '--watch'], env)];
+	const watcher = run(process.execPath, ['--experimental-import-meta-resolve', serverBuild, '--watch'], env, [
+		'inherit',
+		'inherit',
+		'inherit',
+		'ipc',
+	]);
+	watcher.on('message', (message) => message === 'built' && restartServer());
+	return [...processes, watcher];
 };
 
 const children = [
@@ -191,6 +202,8 @@ const stopAll = (code = 0) => {
 			// already gone
 		}
 	}
+	// the file watchers would otherwise keep this process running
+	process.exit(code);
 };
 
 for (const child of children) {

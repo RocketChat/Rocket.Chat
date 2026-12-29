@@ -4,7 +4,7 @@ import { exec } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync, watch } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire, isBuiltin } from 'node:module';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -123,12 +123,15 @@ await import('./server/main.js');
 `;
 
 // The e2e tests of a coverage build read the counters of the app's modules from the report it writes when it stops.
-const coverageReport = `import { writeFileSync } from 'node:fs';
+const coverageReport = `import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const { COVERAGE_DIR, COVERAGE_FILE_NAME, COVERAGE_REPORTER } = process.env;
 if (COVERAGE_DIR && COVERAGE_FILE_NAME && COVERAGE_REPORTER === 'json') {
-	process.on('exit', () => writeFileSync(join(COVERAGE_DIR, COVERAGE_FILE_NAME), JSON.stringify(globalThis.__coverage__ ?? {})));
+	process.on('exit', () => {
+		mkdirSync(COVERAGE_DIR, { recursive: true });
+		writeFileSync(join(COVERAGE_DIR, COVERAGE_FILE_NAME), JSON.stringify(globalThis.__coverage__ ?? {}));
+	});
 }
 `;
 
@@ -146,11 +149,16 @@ const resolveSource = (from, specifier) => {
 	]);
 };
 
+const isAppSource = (source) => {
+	const path = relative(appRoot, source);
+	return !path.startsWith('..') && !isAbsolute(path);
+};
+
 const outputPath = (source) =>
-	(source.startsWith(`${appRoot}/`)
-		? join(distDir, relative(appRoot, source))
-		: join(distDir, 'workspace', relative(workspaceRoot, source))
-	).replace(/\.(ts|tsx|mjs|cjs)$/, '.js');
+	(isAppSource(source) ? join(distDir, relative(appRoot, source)) : join(distDir, 'workspace', relative(workspaceRoot, source))).replace(
+		/\.(ts|tsx|mjs|cjs)$/,
+		'.js',
+	);
 
 const specifierPattern = /((?:from|import)\s*\(?\s*)"([^"]+)"/g;
 
@@ -276,7 +284,9 @@ if (process.argv.includes('--watch')) {
 				const started = Date.now();
 				try {
 					const { written } = await buildServer();
-					if (written) console.log(`server rebuilt in ${Date.now() - started} ms (${written} files)`);
+					if (!written) return;
+					console.log(`server rebuilt in ${Date.now() - started} ms (${written} files)`);
+					process.send?.('built');
 				} catch (err) {
 					console.error(err);
 				}
