@@ -1,10 +1,11 @@
-import { isE2EEMessage, type IMessage } from '@rocket.chat/core-typings';
+import type { IMessage } from '@rocket.chat/core-typings';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useMessageActionAppsActionButtons } from './useMessageActionAppsActionButtons';
+import { useUnavailableActionReason } from './useUnavailableActionReason';
 
 type MessageActionSection = {
 	id: string;
@@ -21,13 +22,12 @@ type MessageActionMenuProps = {
 const MessageToolbarStarsActionMenu = ({ message, context, onChangeMenuVisibility }: MessageActionMenuProps) => {
 	const starsAction = useMessageActionAppsActionButtons(message, context, 'ai');
 	const { t } = useTranslation();
+	const appsUnavailableReason = useUnavailableActionReason('apps', message);
 	const id = useId();
 
 	if (!starsAction.data?.length) {
 		return null;
 	}
-
-	const isMessageEncrypted = isE2EEMessage(message);
 
 	const groupOptions = starsAction.data.reduce((acc, option) => {
 		const transformedOption = {
@@ -52,15 +52,15 @@ const MessageToolbarStarsActionMenu = ({ message, context, onChangeMenuVisibilit
 		// Add option to the appropriate section
 		section.items.push(transformedOption);
 
-		// Handle the "apps" section if message is encrypted
-		if (group === 'apps' && isMessageEncrypted) {
+		// Handle the "apps" section if apps are unavailable
+		if (group === 'apps' && appsUnavailableReason) {
 			section.items = [
 				{
 					content: t('Unavailable'),
 					id,
 					disabled: true,
 					gap: false,
-					tooltip: t('Action_not_available_encrypted_content', { action: t('Apps') }),
+					tooltip: appsUnavailableReason,
 				},
 			];
 		}
