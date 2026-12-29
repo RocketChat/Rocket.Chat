@@ -81,14 +81,12 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 			method: settings.get('Livechat_Routing_Method'),
 		});
 
-		const { modifiedCount } = await updateAuditedBySystem({ reason: 'resetUnknownRoutingMethod' })(
+		await updateAuditedBySystem({ reason: 'resetUnknownRoutingMethod' })(
 			Settings.updateValueById,
 			'Livechat_Routing_Method',
 			'Auto_Selection',
 		);
-		if (modifiedCount) {
-			await notifyOnSettingChangedById('Livechat_Routing_Method');
-		}
+		await notifyOnSettingChangedById('Livechat_Routing_Method');
 	}
 
 	async isWithinMACLimit(room: AtLeast<IOmnichannelRoom, 'v'>): Promise<boolean> {
