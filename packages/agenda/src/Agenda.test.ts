@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { Collection } from 'mongodb';
@@ -72,5 +72,31 @@ describe('Agenda', () => {
 
 		await runAgainAfterLockExpires();
 		assert.equal(processor.mock.callCount(), 2);
+	});
+
+	it('should run other jobs while one that outlived its lock deadline is still running', async () => {
+		const gate = new EventEmitter();
+		const unblocked = once(gate, 'unblock');
+		agenda.define('job', async () => {
+			await unblocked;
+		});
+		agenda.define('other', async () => processor());
+
+		const started = once(agenda, 'start:job');
+		await agenda.start();
+		await started;
+
+		try {
+			await collection.updateOne({ name: 'job' }, { $set: { nextRunAt: minutesAgo(2), lockedAt: minutesAgo(11) } });
+			const completed = once(agenda, 'complete:other', { signal: AbortSignal.timeout(2000) });
+			await collection.insertOne({ name: 'other', nextRunAt: new Date(Date.now() + 300), lockedAt: null });
+			agenda.processJobs();
+			await completed;
+			assert.equal(processor.mock.callCount(), 1);
+		} finally {
+			const finished = once(agenda, 'complete:job');
+			gate.emit('unblock');
+			await finished;
+		}
 	});
 });

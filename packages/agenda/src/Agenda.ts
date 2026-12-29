@@ -852,15 +852,12 @@ export class Agenda extends EventEmitter {
 		}
 	}
 
-	private async _runOrRetry(): Promise<void> {
+	private async _runOrRetry(job: Job): Promise<void> {
 		if (!this._processInterval) {
 			return;
 		}
 
-		const job = this._jobQueue.pop();
-		if (!job) {
-			return;
-		}
+		this._jobQueue.remove(job);
 
 		const jobDefinition = this._definitions[job.attrs.name];
 		if (jobDefinition.concurrency > jobDefinition.running && this._runningJobs.length < this._maxConcurrency) {
@@ -910,7 +907,7 @@ export class Agenda extends EventEmitter {
 		// Get the next job that is not blocked by concurrency
 		const job = this._jobQueue.returnNextConcurrencyFreeJob(this._definitions);
 
-		if (!job.attrs.nextRunAt) {
+		if (!job?.attrs.nextRunAt) {
 			return;
 		}
 
@@ -920,7 +917,7 @@ export class Agenda extends EventEmitter {
 		// Otherwise, setTimeout that gets called at the time of 'nextRunAt'
 		if (job.attrs.nextRunAt <= now) {
 			debug('[%s:%s] nextRunAt is in the past, run the job immediately', job.attrs.name, job.attrs._id);
-			void this._runOrRetry();
+			void this._runOrRetry(job);
 		} else {
 			const runIn = job.attrs.nextRunAt.valueOf() - now.valueOf();
 			debug('[%s:%s] nextRunAt is in the future, calling setTimeout(%d)', job.attrs.name, job.attrs._id, runIn);
