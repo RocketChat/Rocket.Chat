@@ -48,7 +48,7 @@ export const reportServerRunning = async (): Promise<void> => {
 			`     NodeJS Version: ${process.versions.node} - ${process.arch}`,
 			`    MongoDB Version: ${mongoVersion}`,
 			`     MongoDB Engine: ${mongoStorageEngine}`,
-			`     MongoDB Server: ${describeMongoServer()}`,
+			...(process.env.NODE_ENV === 'development' ? [`     MongoDB Server: ${describeMongoServer()}`] : []),
 			`           Platform: ${process.platform}`,
 			`       Process Port: ${process.env.PORT}`,
 			`           Site URL: ${settings.get<string>('Site_Url')}`,
