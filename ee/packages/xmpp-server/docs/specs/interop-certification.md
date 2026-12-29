@@ -164,8 +164,9 @@ Every requirement here is a Rocket.Chat decision; none implements a standard.
   places: as the alert of the `Federation_XMPP_Bridge_URL` setting in the admin UI, in the
   release notes of the release that deprecates the bridge, and as a warning in the server
   log each time Rocket.Chat configures the Matrix federation service with
-  `Federation_XMPP_Enabled` on: when the server starts and again each time a federation
-  setting changes (Q6). That service is configured only while the license has the
+  `Federation_XMPP_Enabled` on: when the server starts and again each time one of the
+  settings that service is configured from changes, which the `XMPP_Server_*` ones are not
+  (Q6). That service is configured only while the license has the
   `federation` module and `Federation_Service_Enabled` is on, so a server without either
   logs no warning, whatever `Federation_XMPP_Enabled` holds (Q12).
 
