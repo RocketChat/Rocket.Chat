@@ -2,6 +2,7 @@ import { AudioPlayer, Box, Icon } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAudioPlayerLabels } from '../../../../hooks/useAudioPlayerLabels';
 import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETypeFallback';
 import { useFileAsDataURL } from '../../hooks/useFileAsDataURL';
 import { FilePreviewType } from './FilePreview';
@@ -20,6 +21,7 @@ const MediaPreview = ({ file, url: remoteUrl, fileType, altText }: MediaPreviewP
 	const loaded = remoteUrl ? true : dataURLLoaded;
 	const url = remoteUrl ?? dataURL;
 	const { t } = useTranslation();
+	const audioPlayerLabels = useAudioPlayerLabels();
 
 	if (!loaded) {
 		return <PreviewSkeleton />;
@@ -48,7 +50,7 @@ const MediaPreview = ({ file, url: remoteUrl, fileType, altText }: MediaPreviewP
 	}
 
 	if (fileType === FilePreviewType.AUDIO) {
-		return <AudioPlayer src={url} />;
+		return <AudioPlayer src={url} {...audioPlayerLabels} />;
 	}
 
 	throw new Error('Wrong props provided for MediaPreview');

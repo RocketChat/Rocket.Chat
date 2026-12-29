@@ -3,6 +3,7 @@ import { AudioPlayerControls, Box } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 
+import { useAudioPlayerLabels } from '../../../../../hooks/useAudioPlayerLabels';
 import { useMediaPlayer } from '../../../../../providers/MediaPlayerProvider';
 import type { PersistentAudioTrack } from '../../../../../providers/MediaPlayerProvider';
 import MarkdownText from '../../../../MarkdownText';
@@ -34,6 +35,7 @@ const AudioAttachment = ({
 	collapsed,
 	source,
 }: AudioAttachmentComponentProps) => {
+	const audioPlayerLabels = useAudioPlayerLabels();
 	const getURL = useMediaUrl();
 	const src = useMemo(() => getURL(url), [getURL, url]);
 
@@ -85,6 +87,7 @@ const AudioAttachment = ({
 					maxWidth='x368'
 				>
 					<AudioPlayerControls
+						{...audioPlayerLabels}
 						isPlaying={active && playing}
 						currentTime={active ? currentTime : inactiveSeekTime}
 						durationTime={active && duration ? duration : previewDuration}
