@@ -1,4 +1,13 @@
-import type { AtLeast, IRole, IRoom, ISubscription, IUser, RocketChatRecordDeleted, SpotlightUser } from '@rocket.chat/core-typings';
+import type {
+	AtLeast,
+	IRole,
+	IRoom,
+	ISubscription,
+	IUser,
+	IUserE2EPublicKey,
+	RocketChatRecordDeleted,
+	SpotlightUser,
+} from '@rocket.chat/core-typings';
 import type {
 	SubscriptionAggregation,
 	ISubscriptionsModel,
@@ -775,7 +784,10 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		rids: IRoom['_id'][],
 		excludeUserId: IUser['_id'],
 		usersLimit = 50,
-	): AggregationCursor<{ rid: IRoom['_id']; users: { _id: IUser['_id']; public_key: string }[] }> {
+	): AggregationCursor<{
+		rid: IRoom['_id'];
+		users: { _id: IUser['_id']; public_key: string; keys?: IUserE2EPublicKey[] }[];
+	}> {
 		return this.aggregate([
 			{
 				$match: {
@@ -810,11 +822,20 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 				},
 			},
 			{
+				$project: {
+					'rid': 1,
+					'user._id': 1,
+					'user.e2e.public_key': 1,
+					'user.e2e.keys.type': 1,
+					'user.e2e.keys.public_key': 1,
+				},
+			},
+			{
 				$group: {
 					_id: {
 						rid: '$rid',
 					},
-					users: { $push: { _id: '$user._id', public_key: '$user.e2e.public_key' } },
+					users: { $push: { _id: '$user._id', public_key: '$user.e2e.public_key', keys: '$user.e2e.keys' } },
 				},
 			},
 			{

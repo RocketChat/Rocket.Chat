@@ -1,4 +1,4 @@
-import type { IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
 import type { e2eSetUserPublicAndPrivateKeysParamsPOST } from './e2e/e2eSetUserPublicAndPrivateKeysParamsPOST';
@@ -163,7 +163,7 @@ export type E2eEndpoints = {
 		POST: (params?: never) => void;
 	};
 	'/v1/e2e.fetchMyKeys': {
-		GET: (params?: never) => { public_key?: string; private_key?: string };
+		GET: (params?: never) => { public_key?: string; private_key?: string; keys?: IUserE2EKey[] };
 	};
 	'/v1/e2e.getUsersOfRoomWithoutKey': {
 		GET: (params: e2eGetUsersOfRoomWithoutKeyParamsGET) => { users: Pick<IUser, '_id' | 'e2e'>[] };
@@ -176,7 +176,7 @@ export type E2eEndpoints = {
 	};
 	'/v1/e2e.fetchUsersWaitingForGroupKey': {
 		GET: (params: E2EFetchUsersWaitingForGroupKeyProps) => {
-			usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>;
+			usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string; keys?: IUserE2EPublicKey[] }[]>;
 		};
 	};
 	'/v1/e2e.updateGroupKey': {
