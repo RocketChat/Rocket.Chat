@@ -9,11 +9,13 @@ export class JobProcessingQueue {
 	}
 
 	/**
-	 * Pops and returns last queue element (next job to be processed) without checking concurrency.
-	 * @returns {Job} Next Job to be processed
+	 * Removes job from the queue
 	 */
-	pop(): Job | undefined {
-		return this._queue.pop();
+	remove(job: Job): void {
+		const index = this._queue.indexOf(job);
+		if (index !== -1) {
+			this._queue.splice(index, 1);
+		}
 	}
 
 	/**
@@ -58,9 +60,9 @@ export class JobProcessingQueue {
 	 * Returns (does not pop, element remains in queue) first element (always from the right)
 	 * that can be processed (not blocked by concurrency execution)
 	 */
-	returnNextConcurrencyFreeJob(agendaDefinitions: Record<string, JobDefinition>): Job {
+	returnNextConcurrencyFreeJob(agendaDefinitions: Record<string, JobDefinition>): Job | undefined {
 		let next;
-		for (next = this._queue.length - 1; next > 0; next -= 1) {
+		for (next = this._queue.length - 1; next >= 0; next -= 1) {
 			const def = agendaDefinitions[this._queue[next].attrs.name];
 			if (def.concurrency > def.running) {
 				break;
