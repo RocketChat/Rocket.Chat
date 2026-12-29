@@ -3,6 +3,7 @@ import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, MessageDelivery } from '../ChatAPI';
+import { stageMatrixFiles } from './stageMatrixFiles';
 import { uploadFiles } from './uploadFiles';
 
 jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
@@ -21,6 +22,7 @@ it('does not upload a clear file when the thread root is encrypted but room stat
 			findMessageByID: async () => ({ _id: 'root', rid: room._id, t: 'e2e', content: { algorithm: 'm.megolm.v1.aes-sha2' } }),
 		},
 		composer: { uploads: { get: () => [], send }, focus: jest.fn() },
+		delivery: { stageFiles: stageMatrixFiles },
 		action: { performContinuously: jest.fn(), stop: jest.fn() },
 	} as unknown as ChatAPI;
 	const result = { roomId: '!dm:hs1', userId: '@me:hs1', peers: ['@me:hs1', '@peer:hs1'], encryption: null };
@@ -45,6 +47,7 @@ it.each(['d', 'p'] as const)('stages Matrix %s files in memory even before encry
 	const resetFileInput = jest.fn();
 	const chat = {
 		data: { getRoom: async () => room },
+		delivery: { stageFiles: stageMatrixFiles },
 		composer: { uploads: { get: () => [], send, stageMatrix }, focus: jest.fn() },
 		action: { performContinuously: jest.fn() },
 	} as unknown as ChatAPI;
@@ -93,6 +96,23 @@ it.each(['d', 'p'] as const)('stages Matrix %s files in memory even before encry
 		expect(resetFileInput).toHaveBeenCalled();
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: 'Federation_Matrix_Media_unsupported' });
 
+		jest.mocked(settings.peek).mockReturnValueOnce(-1);
+		jest.mocked(sdk.rest.post).mockResolvedValueOnce({ success: true, result } as never);
+		const stageElsewhere = jest.fn();
+		const switching = {
+			...chat,
+			data: {
+				getRoom: async () => {
+					Object.assign(switching, { composer: { uploads: { get: () => [], send, stageMatrix: stageElsewhere }, focus: jest.fn() } });
+					return room;
+				},
+			},
+		} as unknown as ChatAPI;
+		await uploadFiles(switching, { files: [file] });
+		expect(stageMatrix).not.toHaveBeenCalled();
+		expect(stageElsewhere).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
+
 		jest.mocked(sdk.rest.post).mockRejectedValueOnce(new Error('private server detail'));
 		await uploadFiles(chat, { files: [file], resetFileInput });
 		expect(stageMatrix).not.toHaveBeenCalled();
@@ -109,7 +129,7 @@ const createChat = (getFileEncryption: MessageDelivery['getFileEncryption']) => 
 	const chat = {
 		composer: { uploads: { get: () => [], send }, focus: jest.fn() },
 		data: { getRoom: async () => ({ _id: 'room-1', encrypted: true }) },
-		delivery: { getFileEncryption },
+		delivery: { getFileEncryption, stageFiles: async () => false },
 		action: { performContinuously: jest.fn() },
 	} as unknown as ChatAPI;
 	return { chat, send };

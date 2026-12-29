@@ -5,8 +5,12 @@ import { e2eeEngines } from '../e2ee';
 import { onClientBeforeSendMessage } from '../onClientBeforeSendMessage';
 import { sdk } from '../SDKClient';
 import type { MessageDelivery } from './ChatAPI';
+import { sendMatrixDraft } from './flows/sendMatrixDraft';
+import { stageMatrixFiles } from './flows/stageMatrixFiles';
 
 export const messageDelivery: MessageDelivery = {
+	submitDraft: sendMatrixDraft,
+	stageFiles: stageMatrixFiles,
 	assertCanSend(rid) {
 		if (!e2eeEngines.canSend(rid)) {
 			throw new Error(t('E2E_unsupported_room_encryption'));

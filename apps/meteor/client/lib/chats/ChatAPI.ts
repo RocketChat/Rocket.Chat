@@ -131,7 +131,32 @@ export type UploadsAPI = {
 	send(file: File, encrypted: EncryptedFileUploadContent): Promise<void>;
 };
 
+export type SubmittedEdit = { mid: string; composer: ComposerAPI; text: string };
+
+/** What the user submitted, taken before the composer can change. */
+export type SubmittedDraft = {
+	text: string;
+	submittedText: string;
+	composer?: ComposerAPI;
+	quotes: IMessage[];
+	edit?: SubmittedEdit;
+	hasFiles: boolean;
+	tmid?: IMessage['_id'];
+	tshow?: boolean;
+	fromComposer: boolean;
+};
+
 export type MessageDelivery = {
+	/**
+	 * Sends the draft when its room does not take messages through the ordinary flow, and tells whether it went. Otherwise
+	 * resolves to the message being edited, or `null` for a new one, for the ordinary flow to go on.
+	 */
+	submitDraft(chat: ChatAPI, draft: SubmittedDraft): Promise<boolean | IMessage | null>;
+	/**
+	 * Resolves to `true` when nothing is left for the ordinary upload to do, also after a refusal. `uploads` is where the user
+	 * added the files, as the composer can change meanwhile.
+	 */
+	stageFiles(chat: ChatAPI, room: IRoom, uploads: UploadsAPI, options: { files: readonly File[]; voice: boolean }): Promise<boolean>;
 	assertCanSend(rid: IRoom['_id']): void;
 	/** Encrypts the message when the room asks for it, and rejects when it must not be sent. */
 	prepare(message: IMessage): Promise<IMessage>;
@@ -140,7 +165,6 @@ export type MessageDelivery = {
 	getFileEncryption(rid: IRoom['_id']): Promise<FileEncryption | null>;
 	confirmFile(rid: IRoom['_id'], fileId: string, message: RoomsMediaConfirmProps): Promise<void>;
 };
-export type SubmittedEdit = { mid: string; composer: ComposerAPI; text: string };
 
 export type ChatAPI = {
 	readonly uid: string | undefined;

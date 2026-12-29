@@ -26,6 +26,7 @@ import { processMessageUploads } from './processMessageUploads';
 import { processSetReaction } from './processSetReaction';
 import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
+import { sendMatrixDraft } from './sendMatrixDraft';
 import { sendMessage } from './sendMessage';
 
 jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
@@ -86,7 +87,7 @@ jest.mock('./processSetReaction', () => ({ processSetReaction: jest.fn() }));
 jest.mock('./processSlashCommand', () => ({ processSlashCommand: jest.fn() }));
 jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }));
 
-const delivery = { assertCanSend: jest.fn(), prepare: jest.fn(), send: jest.fn() };
+const delivery = { submitDraft: sendMatrixDraft, assertCanSend: jest.fn(), prepare: jest.fn(), send: jest.fn() };
 const mockedPost = jest.mocked(sdk.rest.post);
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
 const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
@@ -217,6 +218,7 @@ describe('sendMessage', () => {
 				composeMessage: jest.fn(),
 				findMessageByID: jest.fn().mockResolvedValue(original),
 			},
+			delivery,
 			flows: { processMessageEditing: processEditing },
 		} as unknown as ChatAPI;
 
