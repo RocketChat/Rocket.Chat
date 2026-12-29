@@ -1,6 +1,6 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { remoteAuthorUsername } from './remoteRoom';
+import { remoteAuthorUsername } from './remoteRoom.js';
 
 export type ActivityNamedUser = Pick<IUser, 'username' | 'name'>;
 

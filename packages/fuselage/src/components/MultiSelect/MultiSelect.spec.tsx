@@ -1,14 +1,14 @@
 import { composeStories } from '@storybook/react';
 import { act, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
-import { render } from '../../testing';
-import { Chip } from '../Chip';
-import MultiSelect from './MultiSelect';
-import * as stories from './MultiSelect.stories';
-import MultiSelectFiltered from './MultiSelectFiltered';
+import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock.js';
+import { render } from '../../testing.js';
+import { Chip } from '../Chip/index.js';
+import MultiSelect from './MultiSelect.js';
+import * as stories from './MultiSelect.stories.js';
+import MultiSelectFiltered from './MultiSelectFiltered.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

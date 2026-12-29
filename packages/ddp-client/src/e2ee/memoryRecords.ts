@@ -1,7 +1,7 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import type { E2ERecords, E2ESubscription } from './dependencies';
+import type { E2ERecords, E2ESubscription } from './dependencies.js';
 
 /** Rooms and subscriptions for a client without a store of its own, which pushes them here as the server sends them. */
 export class E2EMemoryRecords implements E2ERecords {

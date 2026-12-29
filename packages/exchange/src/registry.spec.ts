@@ -1,4 +1,4 @@
-import type { IExchangeProvider } from './definition/IExchangeProvider';
+import type { IExchangeProvider } from './definition/IExchangeProvider.js';
 import {
 	detachExchangeProvider,
 	getCalendarSyncWindow,
@@ -6,7 +6,7 @@ import {
 	isServerSyncEnabled,
 	setCalendarSyncWindowDays,
 	setExchangeProvider,
-} from './registry';
+} from './registry.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;

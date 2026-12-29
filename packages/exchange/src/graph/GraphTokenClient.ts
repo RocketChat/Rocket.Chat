@@ -1,6 +1,6 @@
-import { ExchangeError } from '../errors';
-import { fetchGraphWithRetry } from '../http/fetchGraphWithRetry';
-import { logger } from '../logger';
+import { ExchangeError } from '../errors.js';
+import { fetchGraphWithRetry } from '../http/fetchGraphWithRetry.js';
+import { logger } from '../logger.js';
 
 export type GraphTokenClientConfig = {
 	tenantId: string;

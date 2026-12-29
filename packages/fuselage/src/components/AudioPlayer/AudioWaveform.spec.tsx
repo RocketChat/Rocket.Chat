@@ -1,4 +1,4 @@
-import { fitPeaks, layoutBars } from './AudioWaveform';
+import { fitPeaks, layoutBars } from './AudioWaveform.js';
 
 describe('layoutBars', () => {
 	const used = ({ count, gap }: { count: number; gap: number }) => count * 3 + (count - 1) * gap;

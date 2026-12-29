@@ -1,9 +1,9 @@
 import type { IBaseModel } from '@rocket.chat/model-typings';
 import type { Db, MongoClient } from 'mongodb';
 
-import { type Database, setDatabase } from '../database/database';
-import type * as models from '../index';
-import { registerModel } from '../proxify';
+import { type Database, setDatabase } from '../database/database.js';
+import type * as models from '../index.js';
+import { registerModel } from '../proxify.js';
 
 type Models = typeof models;
 

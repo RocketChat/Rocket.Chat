@@ -4,11 +4,11 @@ import type { ICalendarEvent, IUser } from '@rocket.chat/core-typings';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { ExchangeCalendarSyncState } from '@rocket.chat/models';
 
-import type { IExchangeProvider } from '../../definition/IExchangeProvider';
-import type { DateRange, ExchangeEventUpsert } from '../../definition/types';
-import { isExchangeError } from '../../errors';
-import { logger } from '../../logger';
-import { scrubText } from '../../scrub';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider.js';
+import type { DateRange, ExchangeEventUpsert } from '../../definition/types.js';
+import { isExchangeError } from '../../errors.js';
+import { logger } from '../../logger.js';
+import { scrubText } from '../../scrub.js';
 
 export const MAX_EVENT_PAGES = 50;
 

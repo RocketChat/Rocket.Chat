@@ -10,14 +10,14 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import * as Rsa from './crypto/rsa';
-import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
-import { generatePassphrase } from './helper';
-import { Keychain } from './keychain';
-import { createSilentLogger, type E2ELogger } from './logger';
-import { getE2EMentions } from './mentions';
-import { E2ERoom } from './room';
-import { isE2EEReady, type E2EEState } from './states';
+import * as Rsa from './crypto/rsa.js';
+import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies.js';
+import { generatePassphrase } from './helper.js';
+import { Keychain } from './keychain.js';
+import { createSilentLogger, type E2ELogger } from './logger.js';
+import { getE2EMentions } from './mentions.js';
+import { E2ERoom } from './room.js';
+import { isE2EEReady, type E2EEState } from './states.js';
 
 /** Whether both stringified JWKs are of the same RSA pair. The private key alone tells its public one, by the modulus `n`. */
 const isKeyPair = (privateKey: string, publicKey: string): boolean => {

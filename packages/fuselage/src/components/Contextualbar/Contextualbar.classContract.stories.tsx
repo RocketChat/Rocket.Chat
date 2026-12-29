@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
+import { classContract } from '../../testing/g0.js';
 import {
 	Contextualbar,
 	ContextualbarAction,
@@ -12,8 +13,7 @@ import {
 	ContextualbarIcon,
 	ContextualbarSection,
 	ContextualbarTitle,
-} from '.';
-import { classContract } from '../../testing/g0';
+} from './index.js';
 
 // The class contract of Contextualbar, including the IconButtons in it.
 export default {

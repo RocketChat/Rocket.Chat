@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 
-import type { ActionContract, ChangeEvents, CommonAttributes, Handle, LongPressEvents } from './Attributes.contract';
-import type { WebLinkAttributes, WebPressAlias, WebProps, WebTagAttributes } from './WebAttributes';
+import type { ActionContract, ChangeEvents, CommonAttributes, Handle, LongPressEvents } from './Attributes.contract.js';
+import type { WebLinkAttributes, WebPressAlias, WebProps, WebTagAttributes } from './WebAttributes.js';
 
 // What a component declares: the contract every renderer takes, and the props its web renderer takes.
 type ButtonContract = ActionContract & LongPressEvents & { variant?: 'primary' | 'danger' };

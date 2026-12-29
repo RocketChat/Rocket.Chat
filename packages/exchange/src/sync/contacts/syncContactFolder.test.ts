@@ -4,9 +4,9 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { IExchangeProvider } from '../../definition/IExchangeProvider';
-import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, Page } from '../../definition/types';
-import { ExchangeError } from '../../errors';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider.js';
+import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, Page } from '../../definition/types.js';
+import { ExchangeError } from '../../errors.js';
 
 const bulkUpsertImported = sinon.stub();
 const deleteImportedByExternalIds = sinon.stub();
@@ -96,7 +96,7 @@ const syncedState = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('syncContactFolder', () => {
-	let syncContactFolder: (typeof import('./syncContactFolder'))['syncContactFolder'];
+	let syncContactFolder: (typeof import('./syncContactFolder.js'))['syncContactFolder'];
 
 	before(async () => {
 		mockModel('Contacts', {
@@ -112,14 +112,14 @@ describe('syncContactFolder', () => {
 			clearCursor,
 		});
 		mock.module('@rocket.chat/core-services', { exports: { Settings: { get: settingsGet } } });
-		mock.module('./contactAvatars', {
+		mock.module('./contactAvatars.js', {
 			exports: {
 				saveContactAvatar,
 				deleteContactAvatars,
 				deleteFolderContactAvatars,
 			},
 		});
-		({ syncContactFolder } = await import('./syncContactFolder'));
+		({ syncContactFolder } = await import('./syncContactFolder.js'));
 	});
 
 	after(() => {

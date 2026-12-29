@@ -3,8 +3,8 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import type { ReactNode } from 'react';
 import { Platform, Text, View, useColorScheme } from 'react-native';
 
-import { Button } from '../Button';
-import type { CodeSnippetContract } from './CodeSnippet.contract';
+import { Button } from '../Button/index.js';
+import type { CodeSnippetContract } from './CodeSnippet.contract.js';
 
 export type CodeSnippetProps = CodeSnippetContract & {
 	children?: ReactNode;

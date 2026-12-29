@@ -7,9 +7,9 @@ import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
 import { Pressable, Text, useColorScheme } from 'react-native';
 
-import BottomSheet from '../../helpers/BottomSheet.native';
-import { CheckBox } from '../CheckBox';
-import type { SelectOption } from '../Select';
+import BottomSheet from '../../helpers/BottomSheet.native.js';
+import { CheckBox } from '../CheckBox/index.js';
+import type { SelectOption } from '../Select/index.js';
 
 export type MultiSelectProps = {
 	'options': SelectOption[];

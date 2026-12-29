@@ -1,6 +1,6 @@
-import { checkSession } from '../__vectors__/checkSession';
-import { checkVectors } from '../__vectors__/checkVectors';
-import * as e2ee from '../src/e2ee';
+import { checkSession } from '../__vectors__/checkSession.js';
+import { checkVectors } from '../__vectors__/checkVectors.js';
+import * as e2ee from '../src/e2ee/index.js';
 
 describe('E2EE compatibility vectors', () => {
 	afterEach(() => {

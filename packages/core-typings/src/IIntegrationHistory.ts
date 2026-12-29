@@ -1,9 +1,9 @@
 import * as z from 'zod';
 
-import { OutgoingIntegrationEventSchema } from './IIntegration';
-import { IMessageSchema } from './IMessage';
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { TimestampSchema } from './utils';
+import { OutgoingIntegrationEventSchema } from './IIntegration.js';
+import { IMessageSchema } from './IMessage/index.js';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { TimestampSchema } from './utils.js';
 
 const IntegrationHistorySentMessageSchema = z.object({ channel: z.string(), message: IMessageSchema.partial() });
 

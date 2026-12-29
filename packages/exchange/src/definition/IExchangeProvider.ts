@@ -7,7 +7,7 @@ import type {
 	Page,
 	ExchangeProviderId,
 	ExchangeProviderCapabilities,
-} from './types';
+} from './types.js';
 
 export interface IExchangeProvider {
 	readonly id: ExchangeProviderId;

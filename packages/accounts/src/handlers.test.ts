@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const context = { onError: sinon.stub(), loginExpirationInDays: undefined };
 

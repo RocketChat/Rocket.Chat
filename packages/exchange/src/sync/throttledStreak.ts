@@ -1,6 +1,6 @@
-import { isExchangeError } from '../errors';
-import { logger } from '../logger';
-import { MAX_THROTTLED_MAILBOXES_IN_A_ROW } from './limits';
+import { isExchangeError } from '../errors.js';
+import { logger } from '../logger.js';
+import { MAX_THROTTLED_MAILBOXES_IN_A_ROW } from './limits.js';
 
 export const createThrottledStreak = (): ((error: unknown) => boolean) => {
 	let inARow = 0;

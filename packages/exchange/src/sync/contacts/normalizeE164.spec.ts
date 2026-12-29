@@ -1,4 +1,4 @@
-import { normalizeE164 } from './normalizeE164';
+import { normalizeE164 } from './normalizeE164.js';
 
 describe('normalizeE164', () => {
 	it('keys a national number off the given region', () => {

@@ -1,6 +1,6 @@
 import hljs from 'highlight.js';
 
-import { codeBlockClassName, highlightCode } from './highlightCode';
+import { codeBlockClassName, highlightCode } from './highlightCode.js';
 
 const highlightMounted = (className: string, code: string) => {
 	const wrapper = document.createElement('pre');

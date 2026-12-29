@@ -1,6 +1,6 @@
-import { cx } from '../../../helpers/composeClassNames';
-import Item from '../../Item/Item';
-import type { ItemAttributes } from '../../Item/types';
+import { cx } from '../../../helpers/composeClassNames.js';
+import Item from '../../Item/Item.js';
+import type { ItemAttributes } from '../../Item/types.js';
 
 export type MessageSystemProps = {
 	isSelected?: boolean;

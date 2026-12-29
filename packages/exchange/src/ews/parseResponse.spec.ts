@@ -1,4 +1,4 @@
-import { MESSAGES_NS, TYPES_NS, parseEwsDateTime, parseEwsResponse } from './parseResponse';
+import { MESSAGES_NS, TYPES_NS, parseEwsDateTime, parseEwsResponse } from './parseResponse.js';
 
 describe('parseEwsDateTime', () => {
 	it('parses the EWS UTC format', () => {

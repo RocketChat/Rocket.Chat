@@ -1,5 +1,5 @@
-import { Skeleton } from '../Skeleton';
-import Option from './Option';
+import { Skeleton } from '../Skeleton/index.js';
+import Option from './Option.js';
 
 const OptionSkeleton = () => (
 	<Option aria-hidden>

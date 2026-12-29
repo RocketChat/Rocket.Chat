@@ -1,6 +1,6 @@
 import type { IMatrixRTCOpenIdToken } from '@rocket.chat/core-typings';
 
-import type { IBaseModel } from './IBaseModel';
+import type { IBaseModel } from './IBaseModel.js';
 
 export interface IMatrixRTCOpenIdTokensModel extends IBaseModel<IMatrixRTCOpenIdToken> {
 	/** Keeps an issued token, by its hash, until it expires. */

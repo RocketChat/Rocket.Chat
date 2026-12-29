@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import { openStyle } from '../../../helpers/openStyle';
-import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
-import type { WebEverySpanAttribute } from '../../../types/WebBoundProps';
+import { openStyle } from '../../../helpers/openStyle.js';
+import { pickWebAttributes } from '../../../helpers/pickWebAttributes.js';
+import type { WebEverySpanAttribute } from '../../../types/WebBoundProps.js';
 
 export type MessageReactionEmojiProps = {
 	/** The emoji sprite's class name, added to the element as is. */

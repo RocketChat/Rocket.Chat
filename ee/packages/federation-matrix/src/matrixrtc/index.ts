@@ -1,5 +1,5 @@
-export * from './derive';
-export * from './issuer';
+export * from './derive.js';
+export * from './issuer.js';
 export {
 	closeRTCMediaRoom,
 	joinRTCSession,
@@ -8,6 +8,6 @@ export {
 	declineRTCSession,
 	sendRTCHand,
 	sendRTCReaction,
-} from './session';
-export { getRemoteLiveKitToken } from './tokens';
-export { MATRIXRTC_TOKEN_SERVICE_PATH } from './tokens/service';
+} from './session.js';
+export { getRemoteLiveKitToken } from './tokens.js';
+export { MATRIXRTC_TOKEN_SERVICE_PATH } from './tokens/service.js';

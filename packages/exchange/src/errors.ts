@@ -1,4 +1,4 @@
-import { scrubText } from './scrub';
+import { scrubText } from './scrub.js';
 
 export type ExchangeErrorCode =
 	/** Settings are missing or empty. Never reached the network. */

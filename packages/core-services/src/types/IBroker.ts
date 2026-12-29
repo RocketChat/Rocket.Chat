@@ -1,5 +1,5 @@
-import type { EventSignatures } from '../events/Events';
-import type { IServiceClass } from './ServiceClass';
+import type { EventSignatures } from '../events/Events.js';
+import type { IServiceClass } from './ServiceClass.js';
 
 export interface IBrokerNode {
 	id: string;

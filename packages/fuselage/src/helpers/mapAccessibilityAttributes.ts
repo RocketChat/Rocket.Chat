@@ -1,6 +1,6 @@
 import type { AriaAttributes } from 'react';
 
-import type { ActionAccessibilityAttributes } from '../types/Attributes.contract';
+import type { ActionAccessibilityAttributes } from '../types/Attributes.contract.js';
 
 export type WebStyleAccessibilityProps = ActionAccessibilityAttributes &
 	Pick<AriaAttributes, 'aria-checked'> & {

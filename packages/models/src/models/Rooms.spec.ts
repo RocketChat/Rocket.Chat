@@ -1,9 +1,9 @@
 import type { Db } from 'mongodb';
 
-import { RoomsRaw } from './Rooms';
+import { RoomsRaw } from './Rooms.js';
 
 // `Rooms` imports `..`, whose barrel pulls in every model and cycles back here.
-jest.mock('..', () => ({ getCollectionName: (name: string) => name }));
+jest.mock('../index.js', () => ({ getCollectionName: (name: string) => name }));
 
 const db = { collection: () => ({ createIndexes: jest.fn().mockResolvedValue(undefined) }) } as unknown as Db;
 

@@ -1,5 +1,5 @@
-import { virtualizedListStyleKeys } from '../types/WebElementAttributes';
-import type { VirtualizedListStyle } from '../types/WebElementAttributes';
+import { virtualizedListStyleKeys } from '../types/WebElementAttributes.js';
+import type { VirtualizedListStyle } from '../types/WebElementAttributes.js';
 
 /**
  * The `style` a virtualizer handed the list it renders, narrowed to the offsets it computes, to spread on the literal

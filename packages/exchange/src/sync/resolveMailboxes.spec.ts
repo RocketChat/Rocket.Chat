@@ -1,4 +1,4 @@
-import { iterateMailboxCandidates, resolveMailbox } from './resolveMailboxes';
+import { iterateMailboxCandidates, resolveMailbox } from './resolveMailboxes.js';
 
 const findActive = jest.fn();
 

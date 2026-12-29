@@ -1,4 +1,4 @@
-import { generateKeyPair, exportKey, importJwk, type IKeyPair, encryptBuffer, decryptBuffer } from './shared';
+import { generateKeyPair, exportKey, importJwk, type IKeyPair, encryptBuffer, decryptBuffer } from './shared.js';
 
 export type KeyPair = IKeyPair<
 	{

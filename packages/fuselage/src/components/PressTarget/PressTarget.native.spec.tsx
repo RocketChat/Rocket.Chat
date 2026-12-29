@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { PressTarget as renderPressTarget } from './PressTarget.native';
+import { PressTarget as renderPressTarget } from './PressTarget.native.js';
 
 jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
 

@@ -1,9 +1,9 @@
 import type { ChangeEvent, RefAttributes } from 'react';
 import { useMemo } from 'react';
 
-import SelectFilter, { type SelectFilterProps } from '../Select/SelectFilter';
-import type { PaginatedSelectProps } from './PaginatedSelect';
-import { PaginatedSelect } from './PaginatedSelect';
+import SelectFilter, { type SelectFilterProps } from '../Select/SelectFilter.js';
+import type { PaginatedSelectProps } from './PaginatedSelect.js';
+import { PaginatedSelect } from './PaginatedSelect.js';
 
 export type PaginatedSelectFilteredProps = Omit<PaginatedSelectProps, 'setFilter'> &
 	RefAttributes<HTMLInputElement> & {

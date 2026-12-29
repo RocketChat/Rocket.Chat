@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { render } from '../../../testing';
-import ThreadMessageOrigin from './ThreadMessageOrigin';
+import { render } from '../../../testing.js';
+import ThreadMessageOrigin from './ThreadMessageOrigin.js';
 
 describe('ThreadMessageOrigin', () => {
 	it('should render without the system variation by default', () => {

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { request } from 'node:https';
 import { Readable } from 'node:stream';
 
-import { BodyTooLargeError, checkedLookup, isPublicAddress, readBoundedBody, requestJson } from './outbound';
+import { BodyTooLargeError, checkedLookup, isPublicAddress, readBoundedBody, requestJson } from './outbound.js';
 
 jest.mock('node:dns', () => ({ lookup: jest.fn() }));
 jest.mock('node:https', () => ({ request: jest.fn() }));

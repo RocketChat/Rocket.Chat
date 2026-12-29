@@ -1,8 +1,8 @@
-import { cx, cxx } from '../../helpers/composeClassNames';
-import Item from '../Item/Item';
-import type { ItemAttributes, ItemInset } from '../Item/types';
-import type { MessageContract } from './Message.contract';
-import { MessagePendingContext } from './MessageContext';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import Item from '../Item/Item.js';
+import type { ItemAttributes, ItemInset } from '../Item/types.js';
+import type { MessageContract } from './Message.contract.js';
+import { MessagePendingContext } from './MessageContext.js';
 
 export type MessageProps = Omit<MessageContract, 'ref'> &
 	ItemAttributes & {

@@ -3,9 +3,9 @@ import type { IMatrixRTCMembership, IUser, IVideoConference, MatrixRTCMembership
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { configureMatrixRTC } from './config';
-import { liveKitRoomAliasFor } from './derive';
-import { setMatrixRTCLiveKitIssuer } from './issuer';
+import { configureMatrixRTC } from './config.js';
+import { liveKitRoomAliasFor } from './derive.js';
+import { setMatrixRTCLiveKitIssuer } from './issuer.js';
 import {
 	ANNOUNCEMENT_CLAIM_MS,
 	MEMBERSHIP_REFRESH_HEADROOM_MS,
@@ -16,7 +16,7 @@ import {
 	notifyRTCSession,
 	sendRTCHand,
 	sendRTCReaction,
-} from './session';
+} from './session.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	VideoConf: { setMemberFederation: jest.fn() },

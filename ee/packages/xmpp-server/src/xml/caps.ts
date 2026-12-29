@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { xml } from './build';
-import { NS_CAPS, NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING } from './namespaces';
+import { xml } from './build.js';
+import { NS_CAPS, NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING } from './namespaces.js';
 
 /** The node a local user's caps name: the software, the same on every workspace (chat-states R13). */
 export const CAPS_NODE = 'https://rocket.chat';

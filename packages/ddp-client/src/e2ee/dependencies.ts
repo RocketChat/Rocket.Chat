@@ -1,8 +1,8 @@
 import type { RestClientInterface } from '@rocket.chat/api-client';
 import type { IE2EEMessage, IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 
-import type { E2ELogger } from './logger';
-import type { DecryptFailure } from './roomCipher';
+import type { E2ELogger } from './logger.js';
+import type { DecryptFailure } from './roomCipher.js';
 
 /** A subscription together with the last message of its room, which the client shows in the room list. */
 export type E2ESubscription = ISubscription & Pick<IRoom, 'lastMessage'>;

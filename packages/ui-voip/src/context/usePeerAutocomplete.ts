@@ -3,10 +3,10 @@ import { useUserPresence } from '@rocket.chat/ui-contexts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import type { PeerAutocompleteOptions } from '../components';
-import { mediaCallQueryKeys } from '../utils/queryKeys';
-import type { PeerInfo } from './definitions';
-import { useMediaCallInstance } from './MediaCallInstanceContext';
+import type { PeerAutocompleteOptions } from '../components/index.js';
+import { mediaCallQueryKeys } from '../utils/queryKeys.js';
+import type { PeerInfo } from './definitions.js';
+import { useMediaCallInstance } from './MediaCallInstanceContext.js';
 
 const PREFIX_FIRST_OPTION = 'rcx-first-option-';
 

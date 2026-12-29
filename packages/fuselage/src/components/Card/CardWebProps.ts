@@ -1,6 +1,6 @@
 import type { AllHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 
-import type { ElementProps } from '../../types/ElementProps';
+import type { ElementProps } from '../../types/ElementProps.js';
 
 // Kept out of the frame modules: they name no DOM type
 export type CardProps = {

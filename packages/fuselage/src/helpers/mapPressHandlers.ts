@@ -1,4 +1,4 @@
-import type { LongPressEvents, PressEvents } from '../types/Attributes.contract';
+import type { LongPressEvents, PressEvents } from '../types/Attributes.contract.js';
 
 export type NativePressHandlers = {
 	onPress?: () => void;

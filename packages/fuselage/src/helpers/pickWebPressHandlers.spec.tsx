@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { pickWebPressHandlers } from './pickWebPressHandlers';
+import { pickWebPressHandlers } from './pickWebPressHandlers.js';
 
 it('fires onPress, without an event, on a click and on the keyboard activation', async () => {
 	const onPress = jest.fn();

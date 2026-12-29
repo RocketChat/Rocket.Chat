@@ -1,27 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import { Avatar } from '../../Avatar';
-import { Box } from '../../Box';
-import { IconButton } from '../../Button';
-import { LinkButton } from '../../LinkButton';
-import { avatarUrl } from '../helpers';
-import Message from '../Message';
-import MessageBody from '../MessageBody';
-import MessageContainer from '../MessageContainer';
-import MessageHeader from '../MessageHeader';
-import MessageLeftContainer from '../MessageLeftContainer';
-import MessageName from '../MessageName';
-import MessageNameContainer from '../MessageNameContainer';
-import { MessageReaction, MessageReactionCounter, MessageReactionEmoji, MessageReactions } from '../MessageReactions';
-import MessageTimestamp from '../MessageTimestamp';
-import { MessageToolbar, MessageToolbarItem } from '../MessageToolbar';
-import MessageUsername from '../MessageUsername';
-import MessageFileList from './MessageFileList';
-import MessageFileListItem from './MessageFileListItem';
-import MessageMediaMeta from './MessageMediaMeta';
-import MessageMediaMosaic from './MessageMediaMosaic';
-import MessageMediaTile from './MessageMediaTile';
+import { Avatar } from '../../Avatar/index.js';
+import { Box } from '../../Box/index.js';
+import { IconButton } from '../../Button/index.js';
+import { LinkButton } from '../../LinkButton/index.js';
+import { avatarUrl } from '../helpers.js';
+import Message from '../Message.js';
+import MessageBody from '../MessageBody.js';
+import MessageContainer from '../MessageContainer.js';
+import MessageHeader from '../MessageHeader.js';
+import MessageLeftContainer from '../MessageLeftContainer.js';
+import MessageName from '../MessageName.js';
+import MessageNameContainer from '../MessageNameContainer.js';
+import { MessageReaction, MessageReactionCounter, MessageReactionEmoji, MessageReactions } from '../MessageReactions/index.js';
+import MessageTimestamp from '../MessageTimestamp.js';
+import { MessageToolbar, MessageToolbarItem } from '../MessageToolbar/index.js';
+import MessageUsername from '../MessageUsername.js';
+import MessageFileList from './MessageFileList.js';
+import MessageFileListItem from './MessageFileListItem.js';
+import MessageMediaMeta from './MessageMediaMeta.js';
+import MessageMediaMosaic from './MessageMediaMosaic.js';
+import MessageMediaTile from './MessageMediaTile.js';
 
 export default {
 	title: 'Message/MessageMedia',

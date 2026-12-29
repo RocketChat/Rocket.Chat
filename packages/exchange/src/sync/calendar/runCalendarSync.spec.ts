@@ -1,9 +1,9 @@
 import { MongoServerError } from 'mongodb';
 
-import { ExchangeError } from '../../errors';
-import { MAILBOX_CONCURRENCY } from '../limits';
-import { runCalendarSync } from './runCalendarSync';
-import type { CalendarSyncOutcome } from './syncCalendarWindow';
+import { ExchangeError } from '../../errors.js';
+import { MAILBOX_CONCURRENCY } from '../limits.js';
+import { runCalendarSync } from './runCalendarSync.js';
+import type { CalendarSyncOutcome } from './syncCalendarWindow.js';
 
 const syncCalendarWindow = jest.fn();
 const applyDeferredSideEffects = jest.fn();
@@ -22,17 +22,17 @@ jest.mock('@rocket.chat/models', () => ({
 	},
 	Users: { findOneById: (...args: unknown[]) => findOneUserById(...args) },
 }));
-jest.mock('./syncCalendarWindow', () => ({ syncCalendarWindow: (...args: unknown[]) => syncCalendarWindow(...args) }));
-jest.mock('./applyDeferredSideEffects', () => ({
+jest.mock('./syncCalendarWindow.js', () => ({ syncCalendarWindow: (...args: unknown[]) => syncCalendarWindow(...args) }));
+jest.mock('./applyDeferredSideEffects.js', () => ({
 	applyDeferredSideEffects: (...args: unknown[]) => applyDeferredSideEffects(...args),
 }));
-jest.mock('../resolveMailboxes', () => ({ iterateMailboxCandidates: () => candidates() }));
-jest.mock('../../registry', () => ({
+jest.mock('../resolveMailboxes.js', () => ({ iterateMailboxCandidates: () => candidates() }));
+jest.mock('../../registry.js', () => ({
 	getExchangeProvider: () => getExchangeProvider(),
 	getCalendarSyncWindow: (...args: unknown[]) => getCalendarSyncWindow(...args),
 	isServerSyncEnabled: () => isServerSyncEnabled(),
 }));
-jest.mock('../limits', () => ({ ...jest.requireActual('../limits'), MAX_THROTTLED_MAILBOXES_IN_A_ROW: 3 }));
+jest.mock('../limits.js', () => ({ ...jest.requireActual('../limits.js'), MAX_THROTTLED_MAILBOXES_IN_A_ROW: 3 }));
 
 const outcome = (over: Partial<CalendarSyncOutcome> = {}): CalendarSyncOutcome => ({
 	upserted: 0,

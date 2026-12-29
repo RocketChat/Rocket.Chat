@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { PressTarget } from '../../PressTarget';
-import type { MessageNameProps } from '../MessageName';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import { PressTarget } from '../../PressTarget/index.js';
+import type { MessageNameProps } from '../MessageName.js';
 
 export type MessageSystemNameProps = MessageNameProps;
 

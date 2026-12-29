@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Box } from '../Box';
-import Chevron from './Chevron';
+import { Box } from '../Box/index.js';
+import Chevron from './Chevron.js';
 
 export default {
 	title: 'Data Display/Chevron',

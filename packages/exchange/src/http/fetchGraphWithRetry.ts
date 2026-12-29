@@ -1,9 +1,9 @@
 import type { ExtendedFetchOptions, Response } from '@rocket.chat/server-fetch';
 import { serverFetch } from '@rocket.chat/server-fetch';
 
-import { ExchangeError } from '../errors';
-import { logger } from '../logger';
-import { sleep } from '../sleep';
+import { ExchangeError } from '../errors.js';
+import { logger } from '../logger.js';
+import { sleep } from '../sleep.js';
 
 /**
  * Retry policy for Microsoft Graph

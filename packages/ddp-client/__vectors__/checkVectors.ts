@@ -1,7 +1,7 @@
-import vectors from './vectors.json';
+import vectors from './vectors.json' with { type: 'json' };
 
-type CryptoProvider = import('../src/e2ee').CryptoProvider;
-type Entry = typeof import('../src/e2ee');
+type CryptoProvider = import('../src/e2ee/index.js').CryptoProvider;
+type Entry = typeof import('../src/e2ee/index.js');
 // The built entry declares its own classes, whose private fields make them different types from the source's.
 type E2EE = Pick<
 	Entry,

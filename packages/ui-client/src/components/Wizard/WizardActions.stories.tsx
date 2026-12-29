@@ -1,11 +1,11 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { useWizard } from './useWizard';
-import Wizard from './Wizard';
-import WizardActions from './WizardActions';
-import WizardBackButton from './WizardBackButton';
-import WizardNextButton from './WizardNextButton';
+import { useWizard } from './useWizard.js';
+import Wizard from './Wizard.js';
+import WizardActions from './WizardActions.js';
+import WizardBackButton from './WizardBackButton.js';
+import WizardNextButton from './WizardNextButton.js';
 
 export default {
 	component: WizardActions,

@@ -1,8 +1,8 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
 
-import type { ActionContract } from '../../../types/Attributes.contract';
-import type { ContainerContract } from '../../../types/Container.contract';
+import type { ActionContract } from '../../../types/Attributes.contract.js';
+import type { ContainerContract } from '../../../types/Container.contract.js';
 
 export type MessageMediaTileContract = ActionContract & {
 	src?: string;

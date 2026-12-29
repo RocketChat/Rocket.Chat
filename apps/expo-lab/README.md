@@ -31,6 +31,7 @@ The command starts Metro with the sweep as the first screen and a local receiver
 `metro.config.js` is the mechanism, and it applies to native only:
 
 - `@rocket.chat/fuselage` resolves to the **source** `packages/fuselage/src/index.runtime.ts`, not to `dist`. Editing a component under `packages/fuselage/src` reloads in the app. `packages/fuselage` is added to `watchFolders`.
+- Relative `./x.js` imports in TypeScript sources fall back to `./x`. ES module packages import by the compiled file name, which only exists in `dist`, and Metro does not map it to `x.ts` or `x.tsx` by itself.
 - `*.css` and `*.scss` imports resolve to an empty module (`stubs/empty.js`). The web CSS is not available natively, which is the point of the baseline.
 - `react`, `react-dom`, `react-native` and `scheduler` always resolve from the lab, so the monorepo's hoisted React and Expo's pinned React never both load.
 - `@tamagui/core` and `@tamagui/web`, subpaths included, also always resolve from the lab, so each loads once.

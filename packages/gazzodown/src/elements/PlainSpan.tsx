@@ -1,7 +1,7 @@
 import { memo, useContext } from 'react';
 
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
-import HighlightedSpan from './HighlightedSpan';
+import { MarkupInteractionContext } from '../MarkupInteractionContext.js';
+import HighlightedSpan from './HighlightedSpan.js';
 
 export type PlainSpanProps = {
 	text: string;

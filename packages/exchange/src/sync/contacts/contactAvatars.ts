@@ -2,9 +2,9 @@ import { Upload } from '@rocket.chat/core-services';
 import type { IContact, IUser } from '@rocket.chat/core-typings';
 import { Avatars, Contacts } from '@rocket.chat/models';
 
-import type { ExchangeContactPhotoUpsert } from '../../definition/types';
-import { forEachWithConcurrency } from '../forEachWithConcurrency';
-import { AVATAR_DELETE_CONCURRENCY } from '../limits';
+import type { ExchangeContactPhotoUpsert } from '../../definition/types.js';
+import { forEachWithConcurrency } from '../forEachWithConcurrency.js';
+import { AVATAR_DELETE_CONCURRENCY } from '../limits.js';
 
 export const saveContactAvatar = async (
 	ownerId: IUser['_id'],

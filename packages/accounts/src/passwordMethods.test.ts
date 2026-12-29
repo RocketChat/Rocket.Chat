@@ -1,8 +1,8 @@
-import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
 import { SHA256 } from '@rocket.chat/sha256';
 import bcrypt from 'bcrypt';
 import { expect } from 'chai';
@@ -10,8 +10,6 @@ import sinon from 'sinon';
 
 import type { ILoginAttempt } from './ILoginAttempt.js';
 import { LoginValidationError } from './schemas.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const DAY = 24 * 60 * 60 * 1000;
 const EMAIL = 'john@example.com';

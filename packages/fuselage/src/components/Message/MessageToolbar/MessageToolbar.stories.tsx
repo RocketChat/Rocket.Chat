@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { expect, userEvent } from 'storybook/test';
 
-import { Box } from '../../Box';
-import { BasicMessageTemplate } from '../helpers';
-import MessageToolbar from './MessageToolbar';
-import MessageToolbarItem from './MessageToolbarItem';
-import MessageToolbarWrapper from './MessageToolbarWrapper';
+import { Box } from '../../Box/index.js';
+import { BasicMessageTemplate } from '../helpers.js';
+import MessageToolbar from './MessageToolbar.js';
+import MessageToolbarItem from './MessageToolbarItem.js';
+import MessageToolbarWrapper from './MessageToolbarWrapper.js';
 
 export default {
 	title: 'Message/MessageToolbar',

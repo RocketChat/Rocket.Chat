@@ -1,7 +1,7 @@
-import { mergeRefs } from '../../helpers/mergeRefs';
-import type { FieldProps } from '../InputBox/InputField';
-import InputField from '../InputBox/InputField';
-import { useInputValidity } from '../InputBox/useInputValidity';
+import { mergeRefs } from '../../helpers/mergeRefs.js';
+import type { FieldProps } from '../InputBox/InputField.js';
+import InputField from '../InputBox/InputField.js';
+import { useInputValidity } from '../InputBox/useInputValidity.js';
 
 export type AutoCompleteInputProps = FieldProps<HTMLInputElement>;
 

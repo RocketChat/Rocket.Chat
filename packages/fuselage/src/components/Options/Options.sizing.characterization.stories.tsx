@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, within } from 'storybook/test';
 
-import { Listbox, ListboxOption } from '../Listbox';
-import Options from './Options';
-import type { OptionType } from './OptionType';
+import { Listbox, ListboxOption } from '../Listbox/index.js';
+import Options from './Options.js';
+import type { OptionType } from './OptionType.js';
 
 // G0 characterization of how the option lists are sized: a closed set of heights on Options, and no inline size on a
 // list that nothing places; see src/testing/README.md.

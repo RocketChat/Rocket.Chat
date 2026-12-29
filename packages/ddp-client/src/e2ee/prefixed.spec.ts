@@ -1,5 +1,5 @@
-import { Base64 } from './base64';
-import { PrefixedBase64 } from './prefixed';
+import { Base64 } from './base64.js';
+import { PrefixedBase64 } from './prefixed.js';
 
 const prefix = '32c9e7917b78';
 const base64 =

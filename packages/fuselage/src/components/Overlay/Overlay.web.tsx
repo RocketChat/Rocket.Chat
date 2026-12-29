@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useOwnerDocument } from '../../contexts';
+import { useOwnerDocument } from '../../contexts/index.js';
 
 export type OverlayProps = {
 	children: ReactNode;

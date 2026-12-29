@@ -2,7 +2,7 @@ import { isTracingEnabled } from '@rocket.chat/tracing';
 import { MongoClient } from 'mongodb';
 import type { MongoClientOptions } from 'mongodb';
 
-import { type Database, setDatabase } from './database';
+import { type Database, setDatabase } from './database.js';
 
 const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 

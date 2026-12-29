@@ -1,4 +1,4 @@
-import { Binary } from './binary';
+import { Binary } from './binary.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 

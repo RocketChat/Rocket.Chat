@@ -1,4 +1,4 @@
-import { ConnectionLoginTokens } from './ConnectionLoginTokens';
+import { ConnectionLoginTokens } from './ConnectionLoginTokens.js';
 
 const userId = 'user-id';
 

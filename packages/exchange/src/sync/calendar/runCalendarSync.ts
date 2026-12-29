@@ -1,16 +1,16 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { isExchangeError } from '../../errors';
-import { logger } from '../../logger';
-import { getExchangeProvider, getCalendarSyncWindow, isServerSyncEnabled } from '../../registry';
-import { forEachWithConcurrency } from '../forEachWithConcurrency';
-import { MAILBOX_CONCURRENCY } from '../limits';
-import { iterateMailboxCandidates } from '../resolveMailboxes';
-import { acquireSyncLease } from '../syncLease';
-import { createThrottledStreak } from '../throttledStreak';
-import { applyDeferredSideEffects } from './applyDeferredSideEffects';
-import { syncCalendarWindow } from './syncCalendarWindow';
+import { isExchangeError } from '../../errors.js';
+import { logger } from '../../logger.js';
+import { getExchangeProvider, getCalendarSyncWindow, isServerSyncEnabled } from '../../registry.js';
+import { forEachWithConcurrency } from '../forEachWithConcurrency.js';
+import { MAILBOX_CONCURRENCY } from '../limits.js';
+import { iterateMailboxCandidates } from '../resolveMailboxes.js';
+import { acquireSyncLease } from '../syncLease.js';
+import { createThrottledStreak } from '../throttledStreak.js';
+import { applyDeferredSideEffects } from './applyDeferredSideEffects.js';
+import { syncCalendarWindow } from './syncCalendarWindow.js';
 
 export type CalendarSyncRunSummary = {
 	mailboxes: number;

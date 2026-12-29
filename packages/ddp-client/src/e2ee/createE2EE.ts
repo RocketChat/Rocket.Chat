@@ -1,6 +1,6 @@
-import type { SDK } from '../types/SDK';
-import type { E2EDependencies } from './dependencies';
-import { E2ESession } from './session';
+import type { SDK } from '../types/SDK.js';
+import type { E2EDependencies } from './dependencies.js';
+import { E2ESession } from './session.js';
 
 export type E2EEOptions = Omit<E2EDependencies, 'rest' | 'supportsRoomType'> & Partial<Pick<E2EDependencies, 'supportsRoomType'>>;
 

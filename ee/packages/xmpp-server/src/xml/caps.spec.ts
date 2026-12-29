@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { buildCaps, capsNodeOf, computeCapsVer, localUserCapsVer, localUserFeatures } from './caps';
+import { buildCaps, capsNodeOf, computeCapsVer, localUserCapsVer, localUserFeatures } from './caps.js';
 
 const sha1Base64 = (input: string): string => createHash('sha1').update(input, 'utf8').digest('base64');
 

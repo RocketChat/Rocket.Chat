@@ -1,6 +1,6 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { ClientSafeError } from '@rocket.chat/core-services/dist/ClientSafeError';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { SettingValue } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import bcrypt from 'bcrypt';

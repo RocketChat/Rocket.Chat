@@ -2,7 +2,7 @@ import { ClientSafeError, Presence } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 
-import type { Server } from '../Server';
+import type { Server } from '../Server.js';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {

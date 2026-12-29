@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Option, OptionDescription } from '../Option';
-import PaginatedSelectFiltered from './PaginatedSelectFiltered';
+import { Option, OptionDescription } from '../Option/index.js';
+import PaginatedSelectFiltered from './PaginatedSelectFiltered.js';
 
 export default {
 	title: 'Inputs/PaginatedSelectFiltered',

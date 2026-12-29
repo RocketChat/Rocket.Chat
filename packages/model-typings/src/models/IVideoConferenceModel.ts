@@ -11,8 +11,8 @@ import type {
 } from '@rocket.chat/core-typings';
 import type { FindCursor, UpdateOptions, UpdateFilter, UpdateResult, FindOptions, Document } from 'mongodb';
 
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
-import type { FindPaginated, IBaseModel, InsertionModel } from './IBaseModel';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection.js';
+import type { FindPaginated, IBaseModel, InsertionModel } from './IBaseModel.js';
 
 export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	findPaginatedByRoomId(

@@ -15,8 +15,8 @@ const deleteContactAvatar = sandbox.stub<[...args: unknown[]], Promise<unknown>>
 const photo = { kind: 'upsert' as const, externalId: 'e1', data: new Uint8Array([1, 2, 3]), contentType: 'image/png' };
 
 describe('contactAvatars', () => {
-	let deleteContactAvatars: (typeof import('./contactAvatars'))['deleteContactAvatars'];
-	let saveContactAvatar: (typeof import('./contactAvatars'))['saveContactAvatar'];
+	let deleteContactAvatars: (typeof import('./contactAvatars.js'))['deleteContactAvatars'];
+	let saveContactAvatar: (typeof import('./contactAvatars.js'))['saveContactAvatar'];
 
 	before(async () => {
 		mockModel('Avatars', {
@@ -32,7 +32,7 @@ describe('contactAvatars', () => {
 				Upload: { insertContactAvatar, deleteContactAvatar },
 			},
 		});
-		({ deleteContactAvatars, saveContactAvatar } = await import('./contactAvatars'));
+		({ deleteContactAvatars, saveContactAvatar } = await import('./contactAvatars.js'));
 	});
 
 	after(() => {

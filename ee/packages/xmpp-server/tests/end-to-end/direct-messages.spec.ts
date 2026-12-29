@@ -4,9 +4,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 
-import { escapeLocalpart } from '../../src/jid/escaping';
-import { uniqueSuffix, withUppercaseDomain } from './helper/config';
-import { isChat, replacedId } from './helper/predicates';
+import { escapeLocalpart } from '../../src/jid/escaping.js';
+import { uniqueSuffix, withUppercaseDomain } from './helper/config.js';
+import { isChat, replacedId } from './helper/predicates.js';
 import {
 	createDirectMessage,
 	createLocalUser,
@@ -21,10 +21,10 @@ import {
 	waitForDirectMessageWith,
 	waitForMessage,
 	WIDENED_USERNAMES,
-} from './helper/rocketchat';
-import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
-import type { XmppUser } from './helper/xmpp-client';
+} from './helper/rocketchat.js';
+import type { LocalUser, RocketChat } from './helper/rocketchat.js';
+import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite.js';
+import type { XmppUser } from './helper/xmpp-client.js';
 
 describe('XMPP federation: direct messages', () => {
 	let rc: RocketChat;

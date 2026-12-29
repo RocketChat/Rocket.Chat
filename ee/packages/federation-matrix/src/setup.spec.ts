@@ -1,8 +1,8 @@
 import { federationSDK } from '@rocket.chat/federation-sdk';
 
-import { isMatrixRTCEnabled } from './matrixrtc/config';
-import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
-import { configureFederationMatrixSettings, disableFederationMatrixRTC } from './setup';
+import { isMatrixRTCEnabled } from './matrixrtc/config.js';
+import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound.js';
+import { configureFederationMatrixSettings, disableFederationMatrixRTC } from './setup.js';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: {
@@ -13,9 +13,9 @@ jest.mock('@rocket.chat/federation-sdk', () => ({
 	init: jest.fn(),
 }));
 
-jest.mock('./events', () => ({ registerEvents: jest.fn() }));
+jest.mock('./events/index.js', () => ({ registerEvents: jest.fn() }));
 
-jest.mock('./matrixrtc/inbound', () => ({ scheduleRTCSessionsRebuild: jest.fn() }));
+jest.mock('./matrixrtc/inbound.js', () => ({ scheduleRTCSessionsRebuild: jest.fn() }));
 
 jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockImplementation(() => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() })),

@@ -1,8 +1,8 @@
 import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
 
-type Entry = typeof import('../src/e2ee');
-type E2ESubscription = import('../src/e2ee').E2ESubscription;
-type E2EStorageKey = import('../src/e2ee').E2EStorageKey;
+type Entry = typeof import('../src/e2ee/index.js');
+type E2ESubscription = import('../src/e2ee/index.js').E2ESubscription;
+type E2EStorageKey = import('../src/e2ee/index.js').E2EStorageKey;
 
 // Only what the scenarios use: the built entry's classes have private fields, which make them different types from the source's.
 type Room = { isReady(): boolean; encryptMessage(message: IMessage): Promise<IE2EEMessage> };

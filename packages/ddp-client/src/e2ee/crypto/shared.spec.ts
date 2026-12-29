@@ -1,4 +1,4 @@
-import { generateKey, generateKeyPair, exportKey, importJwk, encryptBuffer, decryptBuffer, getRandomValues } from './shared';
+import { generateKey, generateKeyPair, exportKey, importJwk, encryptBuffer, decryptBuffer, getRandomValues } from './shared.js';
 
 describe('Shared Crypto Functions', () => {
 	describe('generateKey', () => {
@@ -150,6 +150,6 @@ describe('Loading on an insecure page', () => {
 		Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
 		Object.defineProperty(crypto, 'subtle', { value: undefined, configurable: true });
 
-		expect(() => jest.isolateModules(() => jest.requireActual('./shared'))).not.toThrow();
+		expect(() => jest.isolateModules(() => jest.requireActual('./shared.js'))).not.toThrow();
 	});
 });

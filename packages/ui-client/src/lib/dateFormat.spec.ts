@@ -2,7 +2,7 @@
  * @jest-environment <rootDir>/tests/environments/timezone.ts
  * @jest-environment-options {"timezone": "America/Argentina/Buenos_Aires"}
  */
-import { formatDate, toDate } from './dateFormat';
+import { formatDate, toDate } from './dateFormat.js';
 
 describe('formatDate', () => {
 	const sample = new Date('2026-04-24T20:30:45');

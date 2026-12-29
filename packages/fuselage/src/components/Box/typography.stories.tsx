@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Divider } from '../Divider';
-import Box from './Box';
+import { Divider } from '../Divider/index.js';
+import Box from './Box.js';
 
 export default {
 	title: 'Layout/Box/Typography',

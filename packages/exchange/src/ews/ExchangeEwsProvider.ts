@@ -1,4 +1,4 @@
-import type { IExchangeProvider } from '../definition/IExchangeProvider';
+import type { IExchangeProvider } from '../definition/IExchangeProvider.js';
 import type {
 	ContactFolder,
 	ContactFolderListing,
@@ -11,12 +11,12 @@ import type {
 	ExchangeEvent,
 	ExchangeProviderCapabilities,
 	Page,
-} from '../definition/types';
-import { ExchangeError } from '../errors';
-import { fetchEwsWithRetry } from '../http/fetchEwsWithRetry';
-import { logger } from '../logger';
-import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
-import type { IEwsTransport } from './IEwsTransport';
+} from '../definition/types.js';
+import { ExchangeError } from '../errors.js';
+import { fetchEwsWithRetry } from '../http/fetchEwsWithRetry.js';
+import { logger } from '../logger.js';
+import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits.js';
+import type { IEwsTransport } from './IEwsTransport.js';
 import {
 	allByTag,
 	attributeOf,
@@ -27,7 +27,7 @@ import {
 	parseEwsResponse,
 	textOf,
 	TYPES_NS,
-} from './parseResponse';
+} from './parseResponse.js';
 import {
 	DEFAULT_CONTACT_FOLDER_ID,
 	FAVORITE_PROPERTY_NAME,
@@ -40,7 +40,7 @@ import {
 	resolveNamesRequest,
 	syncContactFolderItemsRequest,
 	syncFolderItemsRequest,
-} from './templates';
+} from './templates.js';
 
 const PHONE_LABELS: Record<string, string> = {
 	MobilePhone: 'mobile',

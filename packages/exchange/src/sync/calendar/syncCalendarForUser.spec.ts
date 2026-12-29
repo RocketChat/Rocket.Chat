@@ -1,8 +1,8 @@
 import { MongoServerError } from 'mongodb';
 
-import { ExchangeError } from '../../errors';
-import { syncCalendarForUser } from './syncCalendarForUser';
-import type { CalendarSyncOutcome } from './syncCalendarWindow';
+import { ExchangeError } from '../../errors.js';
+import { syncCalendarForUser } from './syncCalendarForUser.js';
+import type { CalendarSyncOutcome } from './syncCalendarWindow.js';
 
 const findOneById = jest.fn();
 const syncCalendarWindow = jest.fn();
@@ -20,12 +20,12 @@ jest.mock('@rocket.chat/models', () => ({
 		releaseLease: (...args: unknown[]) => releaseLease(...args),
 	},
 }));
-jest.mock('./syncCalendarWindow', () => ({ syncCalendarWindow: (...args: unknown[]) => syncCalendarWindow(...args) }));
-jest.mock('./applyDeferredSideEffects', () => ({
+jest.mock('./syncCalendarWindow.js', () => ({ syncCalendarWindow: (...args: unknown[]) => syncCalendarWindow(...args) }));
+jest.mock('./applyDeferredSideEffects.js', () => ({
 	applyDeferredSideEffects: (...args: unknown[]) => applyDeferredSideEffects(...args),
 }));
-jest.mock('../resolveMailboxes', () => ({ resolveMailbox: (...args: unknown[]) => resolveMailbox(...args) }));
-jest.mock('../../registry', () => ({
+jest.mock('../resolveMailboxes.js', () => ({ resolveMailbox: (...args: unknown[]) => resolveMailbox(...args) }));
+jest.mock('../../registry.js', () => ({
 	getExchangeProvider: () => getExchangeProvider(),
 	getCalendarSyncWindow: () => ({ start: new Date('2026-09-07T00:00:00Z'), end: new Date('2026-09-09T00:00:00Z') }),
 }));

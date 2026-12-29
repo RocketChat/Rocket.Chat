@@ -1,4 +1,4 @@
-import { ariaAndDataAttributes } from './ariaAndDataAttributes';
+import { ariaAndDataAttributes } from './ariaAndDataAttributes.js';
 
 it('keeps every aria-* and data-* attribute and nothing else', () => {
 	const props = { 'aria-label': 'Save', 'aria-colcount': 2, 'data-qa': 'save', 'className': 'mine', 'onPress': () => undefined };

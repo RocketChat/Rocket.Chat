@@ -1,5 +1,5 @@
-import { Base64 } from './base64';
-import type { ICodec } from './codec';
+import { Base64 } from './base64.js';
+import type { ICodec } from './codec.js';
 
 // A 256-byte array always encodes to 344 characters in Base64.
 const DECODED_LENGTH = 256;

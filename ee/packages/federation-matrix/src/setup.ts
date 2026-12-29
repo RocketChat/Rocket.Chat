@@ -1,10 +1,10 @@
 import { federationSDK, init } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
-import { registerEvents } from './events';
-import { configureMatrixRTC, isMatrixRTCEnabled } from './matrixrtc/config';
-import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
-import { allowsPrivateTokenServices } from './matrixrtc/tokens/outbound';
+import { registerEvents } from './events/index.js';
+import { configureMatrixRTC, isMatrixRTCEnabled } from './matrixrtc/config.js';
+import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound.js';
+import { allowsPrivateTokenServices } from './matrixrtc/tokens/outbound.js';
 
 const logger = new Logger('FederationSetup');
 

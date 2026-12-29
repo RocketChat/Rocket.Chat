@@ -1,1 +1,1 @@
-export { default as StepperCollapsed, type StepperCollapsedProps } from './StepperCollapsed';
+export { default as StepperCollapsed, type StepperCollapsedProps } from './StepperCollapsed.js';

@@ -1,7 +1,7 @@
-import { makeSession, makeSubscription, sentPackets } from '../__tests__/helpers';
-import { MeteorCollection } from '../lib/MeteorCollection';
-import { Server } from '../Server';
-import { publishMeteorCollection } from './meteorCollection';
+import { makeSession, makeSubscription, sentPackets } from '../__tests__/helpers.js';
+import { MeteorCollection } from '../lib/MeteorCollection.js';
+import { Server } from '../Server.js';
+import { publishMeteorCollection } from './meteorCollection.js';
 
 jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockReturnValue({

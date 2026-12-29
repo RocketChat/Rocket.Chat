@@ -1,7 +1,7 @@
-import { createRequire } from 'node:module';
 import { after, before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { SHA256 } from '@rocket.chat/sha256';
 import bcrypt from 'bcrypt';
 import { expect } from 'chai';
@@ -9,8 +9,6 @@ import sinon from 'sinon';
 
 import { passwordLoginHandler } from './passwordHandler.js';
 import { LoginValidationError } from './schemas.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const findOneById = sinon.stub();
 const findOneByUsernameIgnoringCase = sinon.stub();

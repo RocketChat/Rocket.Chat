@@ -1,5 +1,5 @@
-import { decryptFile, encryptFile } from './file';
-import { createSha256HashFromText, sha256HashFromArrayBuffer } from './helper';
+import { decryptFile, encryptFile } from './file.js';
+import { createSha256HashFromText, sha256HashFromArrayBuffer } from './helper.js';
 
 describe('encryptFile', () => {
 	it('gives back the original bytes, and hides the name', async () => {

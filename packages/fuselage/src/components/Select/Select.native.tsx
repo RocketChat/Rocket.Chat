@@ -7,8 +7,8 @@ import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
 import { Pressable, Text, useColorScheme } from 'react-native';
 
-import BottomSheet from '../../helpers/BottomSheet.native';
-import type { SelectOption } from './SelectLegacy';
+import BottomSheet from '../../helpers/BottomSheet.native.js';
+import type { SelectOption } from './SelectLegacy.js';
 
 export type SelectProps = {
 	'options': SelectOption[];

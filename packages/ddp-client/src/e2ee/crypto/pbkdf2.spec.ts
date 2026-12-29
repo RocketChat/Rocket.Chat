@@ -1,4 +1,4 @@
-import { importBaseKey, derive, importKey } from './pbkdf2';
+import { importBaseKey, derive, importKey } from './pbkdf2.js';
 
 describe('pbkdf2', () => {
 	it('should import a base key', async () => {

@@ -1,6 +1,6 @@
-import { Base64 } from './base64';
-import { createSha256HashFromText, encryptAESCTR, generateAESCTRKey, sha256HashFromArrayBuffer } from './helper';
-import { getCrypto } from './provider';
+import { Base64 } from './base64.js';
+import { createSha256HashFromText, encryptAESCTR, generateAESCTRKey, sha256HashFromArrayBuffer } from './helper.js';
+import { getCrypto } from './provider.js';
 
 export type FileKey = { key: JsonWebKey; iv: string };
 

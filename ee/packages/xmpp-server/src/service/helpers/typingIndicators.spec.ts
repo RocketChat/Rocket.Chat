@@ -1,6 +1,6 @@
-import type { ChatState } from '../../xml/chatStates';
-import { TypingIndicators } from './typingIndicators';
-import type { ChatStateConversation, TypingIndicatorKey, TypingIndicatorPlace, UserActivity } from './typingIndicators';
+import type { ChatState } from '../../xml/chatStates.js';
+import { TypingIndicators } from './typingIndicators.js';
+import type { ChatStateConversation, TypingIndicatorKey, TypingIndicatorPlace, UserActivity } from './typingIndicators.js';
 
 const BOB: TypingIndicatorKey = { room: 'alice@a.example', user: 'bob@b.example' };
 const DAVE: TypingIndicatorKey = { room: 'team@conference.a.example', user: 'dave@b.example' };

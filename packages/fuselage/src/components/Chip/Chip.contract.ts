@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { ActionContract } from '../../types/Attributes.contract';
+import type { ActionContract } from '../../types/Attributes.contract.js';
 
 export type ChipContract = ActionContract & {
 	children?: ReactNode;

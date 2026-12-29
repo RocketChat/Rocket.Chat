@@ -2,9 +2,9 @@ import { styled } from '@tamagui/core';
 import { useContext } from 'react';
 import { Image } from 'react-native';
 
-import { PressTarget } from '../PressTarget';
-import type { AvatarContract } from './Avatar.contract';
-import { AvatarStackContext } from './AvatarStackContext';
+import { PressTarget } from '../PressTarget/index.js';
+import type { AvatarContract } from './Avatar.contract.js';
+import { AvatarStackContext } from './AvatarStackContext.js';
 
 export type AvatarImageProps = AvatarContract;
 

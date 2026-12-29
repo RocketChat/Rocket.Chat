@@ -1,6 +1,6 @@
 import type { IMeApiUser } from '@rocket.chat/core-typings';
 
-import { ajv } from './Ajv';
+import { ajv } from './Ajv.js';
 
 type Password = string | { hashed: string };
 

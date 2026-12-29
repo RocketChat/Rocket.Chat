@@ -11,9 +11,9 @@ import {
 	expectTabOrder,
 	forcePseudo,
 	isJsdom,
-} from '../../testing/g0';
-import Accordion from './Accordion';
-import AccordionItem from './AccordionItem';
+} from '../../testing/g0.js';
+import Accordion from './Accordion.js';
+import AccordionItem from './AccordionItem.js';
 
 // G0 characterization of Accordion and AccordionItem on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md.

@@ -1,4 +1,4 @@
-import type { ICodec } from './codec';
+import type { ICodec } from './codec.js';
 
 export const Binary: ICodec<string, ArrayBuffer> = {
 	encode(buffer: ArrayBuffer): string {

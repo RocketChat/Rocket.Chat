@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import type { ChangeEvents } from '../../types/Attributes.contract';
-import type { ToggleSwitchContract } from './ToggleSwitch.contract';
-import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame, toggleSwitchParts } from './ToggleSwitch.frames';
+import type { ChangeEvents } from '../../types/Attributes.contract.js';
+import type { ToggleSwitchContract } from './ToggleSwitch.contract.js';
+import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame, toggleSwitchParts } from './ToggleSwitch.frames.js';
 
 export type ToggleSwitchProps = ToggleSwitchContract & ChangeEvents<boolean>;
 

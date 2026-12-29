@@ -3,6 +3,17 @@
 	"version": "0.1.0",
 	"private": true,
 	"description": "Server-to-server Exchange connection: Microsoft Graph and EWS providers behind one interface",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./dist/registry": {
+			"types": "./dist/registry.d.ts",
+			"default": "./dist/registry.js"
+		}
+	},
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"scripts": {
@@ -13,7 +24,7 @@
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		".testunit:jest": "TZ=UTC jest",
-		".testunit:node": "TZ=UTC node --test --experimental-test-module-mocks --require tsx --require ./tests/setup/chaiPlugins.ts 'src/**/*.test.ts'",
+		".testunit:node": "TZ=UTC node --test --experimental-test-module-mocks --import tsx --import ./tests/setup/chaiPlugins.ts 'src/**/*.test.ts'",
 		"test": "yarn .testunit:jest && yarn .testunit:node",
 		"testunit": "yarn .testunit:jest && yarn .testunit:node",
 		"typecheck": "tsc --noEmit"

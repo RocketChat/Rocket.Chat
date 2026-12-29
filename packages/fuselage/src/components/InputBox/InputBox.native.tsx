@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { Pressable, Text as RNText, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import type { InputBoxContract } from './InputBox.contract';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers.js';
+import type { InputBoxContract } from './InputBox.contract.js';
 
 export type InputBoxProps = InputBoxContract & {
 	type?: 'text' | 'password' | 'number' | 'email' | 'url' | 'tel' | 'search' | 'textarea';

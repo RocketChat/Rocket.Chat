@@ -1,4 +1,4 @@
-import { localLiveKitIdentityFor, remoteLiveKitIdentityFor } from './identities';
+import { localLiveKitIdentityFor, remoteLiveKitIdentityFor } from './identities.js';
 
 // Test vectors from protocol.md §4.3, the identity Element Call derives from a membership (§4.1).
 const MEMBER = { userId: '@alice:example.com', deviceId: 'DEVICE123' };

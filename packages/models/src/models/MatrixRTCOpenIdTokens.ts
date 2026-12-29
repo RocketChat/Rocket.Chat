@@ -2,7 +2,7 @@ import type { IMatrixRTCOpenIdToken } from '@rocket.chat/core-typings';
 import type { IMatrixRTCOpenIdTokensModel } from '@rocket.chat/model-typings';
 import type { Db, IndexDescription } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw } from './BaseRaw.js';
 
 export class MatrixRTCOpenIdTokensRaw extends BaseRaw<IMatrixRTCOpenIdToken> implements IMatrixRTCOpenIdTokensModel {
 	constructor(db: Db) {

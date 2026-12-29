@@ -1,7 +1,7 @@
-import type { DateRange } from '../definition/types';
-import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
-import { ExchangeEwsProvider } from './ExchangeEwsProvider';
-import type { IEwsTransport } from './IEwsTransport';
+import type { DateRange } from '../definition/types.js';
+import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits.js';
+import { ExchangeEwsProvider } from './ExchangeEwsProvider.js';
+import type { IEwsTransport } from './IEwsTransport.js';
 
 const T = 'http://schemas.microsoft.com/exchange/services/2006/types';
 const M = 'http://schemas.microsoft.com/exchange/services/2006/messages';

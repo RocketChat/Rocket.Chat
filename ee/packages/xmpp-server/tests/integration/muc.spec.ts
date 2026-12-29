@@ -3,10 +3,10 @@ import path from 'node:path';
 
 import type Element from 'ltx/lib/Element';
 
-import type { XMPPServerEventMap } from '../../src/events';
-import type { Logger } from '../../src/logger';
-import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
-import { XMPPServer } from '../../src/XMPPServer';
+import type { XMPPServerEventMap } from '../../src/events.js';
+import type { Logger } from '../../src/logger.js';
+import type { XmppDnsResolver } from '../../src/s2s/dnsResolver.js';
+import { XMPPServer } from '../../src/XMPPServer.js';
 
 jest.setTimeout(30000);
 

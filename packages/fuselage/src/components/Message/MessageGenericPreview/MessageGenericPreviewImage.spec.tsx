@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { render } from '../../../testing';
-import MessageGenericPreviewImage from './MessageGenericPreviewImage';
+import { render } from '../../../testing.js';
+import MessageGenericPreviewImage from './MessageGenericPreviewImage.js';
 
 describe('MessageGenericPreviewImage', () => {
 	it('should render image', () => {

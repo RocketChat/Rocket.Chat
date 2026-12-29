@@ -1,5 +1,5 @@
-import type { LicenseLimitKind } from './ILicenseV3';
-import type { LicenseModule } from './LicenseModule';
+import type { LicenseLimitKind } from './ILicenseV3.js';
+import type { LicenseModule } from './LicenseModule.js';
 
 export type LicenseBehavior =
 	| 'invalidate_license'

@@ -6,9 +6,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { xml } from '@xmpp/client';
 
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
-import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config';
-import { capsOf, chatStateOf, isChat, isChatState, isGroupchat, isOccupantPresence, isPresenceFrom } from './helper/predicates';
+import { retry } from '../../../../../apps/meteor/tests/data/retry.js';
+import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config.js';
+import { capsOf, chatStateOf, isChat, isChatState, isGroupchat, isOccupantPresence, isPresenceFrom } from './helper/predicates.js';
 import {
 	assertDomainAllowed,
 	connectSession,
@@ -30,12 +30,12 @@ import {
 	teardown,
 	waitForDirectMessageWith,
 	waitForMessage,
-} from './helper/rocketchat';
-import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { NS } from './helper/stanza';
-import type { Stanza } from './helper/stanza';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
-import type { XmppUser } from './helper/xmpp-client';
+} from './helper/rocketchat.js';
+import type { LocalUser, RocketChat } from './helper/rocketchat.js';
+import { NS } from './helper/stanza.js';
+import type { Stanza } from './helper/stanza.js';
+import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite.js';
+import type { XmppUser } from './helper/xmpp-client.js';
 
 /** The XEP-0115 §5.1 verification string of a disco#info answer, computed apart from `src/xml/caps.ts`. */
 function verificationStringOf(query: Stanza): string {

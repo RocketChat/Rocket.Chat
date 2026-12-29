@@ -1,10 +1,10 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import vectors from '../../__vectors__/vectors.json';
-import * as Aes from './crypto/aes';
-import * as Rsa from './crypto/rsa';
-import { PrefixedBase64 } from './prefixed';
-import { RoomCipher } from './roomCipher';
+import vectors from '../../__vectors__/vectors.json' with { type: 'json' };
+import * as Aes from './crypto/aes.js';
+import * as Rsa from './crypto/rsa.js';
+import { PrefixedBase64 } from './prefixed.js';
+import { RoomCipher } from './roomCipher.js';
 
 const [, { privateKey: accountKey }] = vectors.backups;
 const { n, e, kty, alg } = JSON.parse(accountKey);

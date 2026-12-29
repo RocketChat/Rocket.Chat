@@ -1,9 +1,9 @@
 import { Calendar } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { logger } from '../../logger';
-import { forEachWithConcurrency } from '../forEachWithConcurrency';
-import { PRESENCE_REFRESH_CONCURRENCY } from '../limits';
+import { logger } from '../../logger.js';
+import { forEachWithConcurrency } from '../forEachWithConcurrency.js';
+import { PRESENCE_REFRESH_CONCURRENCY } from '../limits.js';
 
 export const applyDeferredSideEffects = async (dirty: Set<IUser['_id']>): Promise<void> => {
 	await forEachWithConcurrency(dirty, PRESENCE_REFRESH_CONCURRENCY, async (uid) => {

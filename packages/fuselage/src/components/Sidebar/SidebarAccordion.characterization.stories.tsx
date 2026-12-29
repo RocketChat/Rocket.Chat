@@ -10,10 +10,10 @@ import {
 	forcePseudo,
 	isJsdom,
 	shellClasses,
-} from '../../testing/g0';
-import SidebarAccordion from './SidebarAccordion';
-import SidebarAccordionItem from './SidebarAccordionItem';
-import { SidebarItemBadge } from './SidebarItem';
+} from '../../testing/g0.js';
+import SidebarAccordion from './SidebarAccordion.js';
+import SidebarAccordionItem from './SidebarAccordionItem.js';
+import { SidebarItemBadge } from './SidebarItem/index.js';
 
 // G0 characterization of SidebarAccordion and SidebarAccordionItem on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

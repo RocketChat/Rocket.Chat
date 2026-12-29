@@ -1,11 +1,11 @@
 import { parse } from 'ltx';
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { resolveConfig } from '../config';
-import type { XMPPServerDelegates } from '../config';
-import type { Logger } from '../logger';
-import { localUserCapsVer } from '../xml/caps';
-import { buildDiscoReply, buildUserDiscoReply } from './disco';
+import { resolveConfig } from '../config.js';
+import type { XMPPServerDelegates } from '../config.js';
+import type { Logger } from '../logger.js';
+import { localUserCapsVer } from '../xml/caps.js';
+import { buildDiscoReply, buildUserDiscoReply } from './disco.js';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

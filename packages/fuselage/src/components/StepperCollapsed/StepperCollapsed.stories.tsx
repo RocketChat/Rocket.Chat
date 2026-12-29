@@ -1,10 +1,10 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
-import { Box } from '../Box';
-import { IconButton } from '../Button';
-import { StepperButton, StepperValue } from '../Stepper';
-import StepperCollapsed, { type StepperCollapsedProps } from './StepperCollapsed';
+import { Box } from '../Box/index.js';
+import { IconButton } from '../Button/index.js';
+import { StepperButton, StepperValue } from '../Stepper/index.js';
+import StepperCollapsed, { type StepperCollapsedProps } from './StepperCollapsed.js';
 
 export default {
 	title: 'Inputs/StepperCollapsed',

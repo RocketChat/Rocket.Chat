@@ -1,15 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import {
-	Sidepanel,
-	SidepanelHeader,
-	SidepanelHeaderActions,
-	SidepanelHeaderTitle,
-	SidepanelList,
-	SidepanelListItem,
-	SidepanelSearch,
-} from '.';
-import {
 	Avatar,
 	Box,
 	Icon,
@@ -25,9 +16,18 @@ import {
 	SidebarItem,
 	SidebarItemTimestamp,
 	Tag,
-} from '../..';
-import { MenuTemplate, leterAvatarUrls, names } from '../Sidebar/helpers';
-import { SidebarItemAvatarWrapper } from '../Sidebar/SidebarItem/SidebarItemAvatarWrapper';
+} from '../../index.js';
+import { MenuTemplate, leterAvatarUrls, names } from '../Sidebar/helpers.js';
+import { SidebarItemAvatarWrapper } from '../Sidebar/SidebarItem/SidebarItemAvatarWrapper.js';
+import {
+	Sidepanel,
+	SidepanelHeader,
+	SidepanelHeaderActions,
+	SidepanelHeaderTitle,
+	SidepanelList,
+	SidepanelListItem,
+	SidepanelSearch,
+} from './index.js';
 
 export default {
 	title: 'Navigation/Sidepanel',

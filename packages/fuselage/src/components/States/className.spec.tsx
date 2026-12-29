@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
+import { render } from '../../testing.js';
 import {
 	States,
 	StatesIcon,
@@ -10,8 +11,7 @@ import {
 	StatesSuggestionListItem,
 	StatesSuggestionText,
 	StatesTitle,
-} from '.';
-import { render } from '../../testing';
+} from './index.js';
 
 const cases: [string, () => ReactElement, string][] = [
 	['States', () => <States data-testid='part' className='custom' />, 'rcx-states'],

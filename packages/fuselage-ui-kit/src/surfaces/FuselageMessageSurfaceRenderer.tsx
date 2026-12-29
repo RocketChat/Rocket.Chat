@@ -1,10 +1,10 @@
 import * as UiKit from '@rocket.chat/ui-kit';
 import type { ReactNode } from 'react';
 
-import FileBlock from '../blocks/FileBlock';
-import VideoConferenceBlock from '../blocks/VideoConferenceBlock';
-import { AppIdProvider } from '../contexts/AppIdContext';
-import { FuselageSurfaceRenderer, renderTextObject } from './FuselageSurfaceRenderer';
+import FileBlock from '../blocks/FileBlock.js';
+import VideoConferenceBlock from '../blocks/VideoConferenceBlock/index.js';
+import { AppIdProvider } from '../contexts/AppIdContext.js';
+import { FuselageSurfaceRenderer, renderTextObject } from './FuselageSurfaceRenderer.js';
 
 export class FuselageMessageSurfaceRenderer extends FuselageSurfaceRenderer {
 	public constructor() {

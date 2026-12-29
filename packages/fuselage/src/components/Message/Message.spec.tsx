@@ -1,9 +1,9 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import Message from './Message';
-import * as stories from './Messages.stories';
+import { render } from '../../testing.js';
+import Message from './Message.js';
+import * as stories from './Messages.stories.js';
 
 const { Default } = composeStories(stories);
 

@@ -1,7 +1,7 @@
 import { styled, View } from '@tamagui/core';
 
-import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
-import type { WebEveryDivAttribute } from '../../../types/WebBoundProps';
+import { pickWebAttributes } from '../../../helpers/pickWebAttributes.js';
+import type { WebEveryDivAttribute } from '../../../types/WebBoundProps.js';
 
 export type MessageGenericPreviewThumbProps = WebEveryDivAttribute;
 

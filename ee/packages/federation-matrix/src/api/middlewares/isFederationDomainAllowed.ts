@@ -1,8 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
-import { createMiddleware } from 'hono/factory';
 
-import { getAllowList } from '../../allowList';
-import { logger } from '../logger';
+import { getAllowList } from '../../allowList.js';
+import { logger } from '../logger.js';
 
 // values may be quoted strings or bare tokens (RFC 9110), as servers built on ruma only quote values that need it
 const AUTH_PARAM_REGEX = /(?<![\w!#$%&'*+.^`|~-])([\w!#$%&'*+.^`|~-]+)=(?:"((?:[^"\\]|\\.)*)"|([^\s,"]+))/g;
@@ -16,7 +15,7 @@ function parseMatrixAuthorizationHeader(header: string): Record<string, string> 
 	return result;
 }
 
-export const isFederationDomainAllowedMiddleware: MiddlewareHandler = createMiddleware(async (c, next) => {
+export const isFederationDomainAllowedMiddleware: MiddlewareHandler = async (c, next) => {
 	const allowList = await getAllowList();
 	if (!allowList || allowList.length === 0) {
 		// No restriction, allow all
@@ -49,4 +48,4 @@ export const isFederationDomainAllowedMiddleware: MiddlewareHandler = createMidd
 
 	logger.info({ msg: 'Domain not allowed', method: c.req.method, path: c.req.path, origin: domain });
 	return c.json({ errcode: 'M_FORBIDDEN', error: 'Federation from this domain is not allowed.' }, 403);
-});
+};

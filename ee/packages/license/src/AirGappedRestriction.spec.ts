@@ -1,6 +1,6 @@
-import { AirGappedRestriction } from './AirGappedRestriction';
-import { License } from './licenseImp';
-import { StatsTokenBuilder } from './MockedLicenseBuilder';
+import { AirGappedRestriction } from './AirGappedRestriction.js';
+import { License } from './licenseImp.js';
+import { StatsTokenBuilder } from './MockedLicenseBuilder.js';
 
 jest.mock('./licenseImp', () => ({
 	License: {

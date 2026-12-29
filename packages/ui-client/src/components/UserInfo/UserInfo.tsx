@@ -4,17 +4,17 @@ import type { ReactNode } from 'react';
 import { memo, useContext, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTimeAgo } from '../../hooks/useTimeAgo';
-import { useUserCustomFields } from '../../hooks/useUserCustomFields';
-import { useUserDisplayName } from '../../hooks/useUserDisplayName';
-import { ContextualbarScrollableContent } from '../Contextualbar';
-import { InfoPanel, InfoPanelActionGroup, InfoPanelField, InfoPanelLabel, InfoPanelSection, InfoPanelText } from '../InfoPanel';
-import { MarkdownTextContext } from '../MarkdownTextContext';
-import { UserCardHeader, UserCardRoles } from '../UserCard';
-import UTCClock from '../UTCClock';
-import UserInfoABACAttributes from './UserInfoABACAttributes';
-import UserInfoCopyableText from './UserInfoCopyableText';
-import UserInfoZoomableAvatar from './UserInfoZoomableAvatar';
+import { useTimeAgo } from '../../hooks/useTimeAgo.js';
+import { useUserCustomFields } from '../../hooks/useUserCustomFields.js';
+import { useUserDisplayName } from '../../hooks/useUserDisplayName.js';
+import { ContextualbarScrollableContent } from '../Contextualbar/index.js';
+import { InfoPanel, InfoPanelActionGroup, InfoPanelField, InfoPanelLabel, InfoPanelSection, InfoPanelText } from '../InfoPanel/index.js';
+import { MarkdownTextContext } from '../MarkdownTextContext.js';
+import { UserCardHeader, UserCardRoles } from '../UserCard/index.js';
+import UTCClock from '../UTCClock.js';
+import UserInfoABACAttributes from './UserInfoABACAttributes.js';
+import UserInfoCopyableText from './UserInfoCopyableText.js';
+import UserInfoZoomableAvatar from './UserInfoZoomableAvatar.js';
 
 type UserInfoDataProps = Serialized<
 	Pick<

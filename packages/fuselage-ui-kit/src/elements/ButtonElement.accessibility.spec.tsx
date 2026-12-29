@@ -3,8 +3,8 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 
-import { messageParser } from '../surfaces';
-import ButtonElement from './ButtonElement';
+import { messageParser } from '../surfaces/index.js';
+import ButtonElement from './ButtonElement.js';
 
 const renderButton = (overrides: Partial<UiKit.ButtonElement>) => {
 	const block: UiKit.ButtonElement = {

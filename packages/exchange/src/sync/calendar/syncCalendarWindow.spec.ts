@@ -1,8 +1,8 @@
-import type { IExchangeProvider } from '../../definition/IExchangeProvider';
-import type { DateRange, EventPage, ExchangeEvent, ExchangeEventUpsert } from '../../definition/types';
-import { ExchangeError } from '../../errors';
-import type { ExchangeErrorCode } from '../../errors';
-import { MAX_EVENT_PAGES, syncCalendarWindow } from './syncCalendarWindow';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider.js';
+import type { DateRange, EventPage, ExchangeEvent, ExchangeEventUpsert } from '../../definition/types.js';
+import { ExchangeError } from '../../errors.js';
+import type { ExchangeErrorCode } from '../../errors.js';
+import { MAX_EVENT_PAGES, syncCalendarWindow } from './syncCalendarWindow.js';
 
 const importMany = jest.fn();
 const deleteImported = jest.fn();

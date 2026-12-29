@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { GridBreakpoint } from './Grid.contract';
+import type { GridBreakpoint } from './Grid.contract.js';
 
 /** How the cells of a `CardGrid` are laid out: a fixed gutter, and a minimum height for each row when it has one. */
 export type CardGridLayout = {

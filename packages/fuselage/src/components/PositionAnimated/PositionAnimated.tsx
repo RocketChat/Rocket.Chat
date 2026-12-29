@@ -1,9 +1,9 @@
 import type { UsePositionOptions } from '@rocket.chat/fuselage-hooks';
 import type { ReactElement, RefObject } from 'react';
 
-import type { ElementProps } from '../../types/ElementProps';
-import { AnimatedVisibility } from '../AnimatedVisibility';
-import Position from './Position';
+import type { ElementProps } from '../../types/ElementProps.js';
+import { AnimatedVisibility } from '../AnimatedVisibility/index.js';
+import Position from './Position.js';
 
 export type PositionAnimatedProps = Omit<ElementProps<HTMLElement>, 'children'> & {
 	anchor: RefObject<Element | null>;

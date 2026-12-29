@@ -1,8 +1,8 @@
 import { Children, useContext } from 'react';
 import { View } from 'react-native';
 
-import type { MarkupTableRowContract } from './Markup.contract';
-import { MarkupTableColumnContext, MarkupTableNativeContext } from './MarkupTable.native';
+import type { MarkupTableRowContract } from './Markup.contract.js';
+import { MarkupTableColumnContext, MarkupTableNativeContext } from './MarkupTable.native.js';
 
 export type MarkupTableRowProps = MarkupTableRowContract & { id?: string; className?: string };
 

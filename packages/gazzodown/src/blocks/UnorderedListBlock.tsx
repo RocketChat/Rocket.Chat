@@ -2,8 +2,8 @@ import { MarkupList, MarkupListItem } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 import { useContext } from 'react';
 
-import InlineElements from '../elements/InlineElements';
-import NestedListsBlock, { NestedListContext } from './NestedListsBlock';
+import InlineElements from '../elements/InlineElements.js';
+import NestedListsBlock, { NestedListContext } from './NestedListsBlock.js';
 
 export type UnorderedListBlockProps = {
 	items: MessageParser.ListItem[];

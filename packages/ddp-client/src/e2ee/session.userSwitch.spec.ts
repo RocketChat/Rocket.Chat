@@ -1,12 +1,12 @@
-import * as Rsa from './crypto/rsa';
-import type { E2EStorageKey } from './dependencies';
-import { E2EMemoryRecords } from './memoryRecords';
-import { E2ESession } from './session';
+import * as Rsa from './crypto/rsa.js';
+import type { E2EStorageKey } from './dependencies.js';
+import { E2EMemoryRecords } from './memoryRecords.js';
+import { E2ESession } from './session.js';
 
 const mockDecryptKey = jest.fn();
 const mockEncryptKey = jest.fn(async (): Promise<object> => ({}));
 
-jest.mock('./keychain', () => ({
+jest.mock('./keychain.js', () => ({
 	Keychain: class {
 		decryptKey = mockDecryptKey;
 
@@ -14,7 +14,7 @@ jest.mock('./keychain', () => ({
 	},
 }));
 
-jest.mock('./crypto/rsa', () => ({
+jest.mock('./crypto/rsa.js', () => ({
 	importPrivateKey: jest.fn(async (jwk: { owner: string }) => ({ owner: jwk.owner })),
 }));
 

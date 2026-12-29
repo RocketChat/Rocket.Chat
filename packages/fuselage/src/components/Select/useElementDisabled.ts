@@ -1,7 +1,7 @@
 import type { RefCallback } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { isElementDisabled, observeFieldsets } from '../../helpers/fieldsetDisabled';
+import { isElementDisabled, observeFieldsets } from '../../helpers/fieldsetDisabled.js';
 
 /**
  * Whether an element is disabled, by its own `disabled` or by a disabled fieldset around it, as the page reports it,

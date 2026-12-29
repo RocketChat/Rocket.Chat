@@ -9,9 +9,9 @@ import type {
 } from '@rocket.chat/rest-typings';
 import { stringify } from 'query-string';
 
-import type { Credentials } from './Credentials';
-import { hasRequiredTwoFactorMethod, isTotpInvalidError, isTotpRequiredError } from './errors';
-import type { Middleware, RestClientInterface } from './RestClientInterface';
+import type { Credentials } from './Credentials.js';
+import { hasRequiredTwoFactorMethod, isTotpInvalidError, isTotpRequiredError } from './errors.js';
+import type { Middleware, RestClientInterface } from './RestClientInterface.js';
 
 export type { RestClientInterface, Credentials };
 

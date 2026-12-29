@@ -9,10 +9,7 @@
 		"moduleResolution": "nodenext",
 		"target": "es2023",
 		"declaration": true,
-		"alwaysStrict": true,
-		"paths": {
-			"@rocket.chat/apps/*": ["../*"]
-		}
+		"alwaysStrict": true
 	},
 	"include": ["./src/**/*"]
 }

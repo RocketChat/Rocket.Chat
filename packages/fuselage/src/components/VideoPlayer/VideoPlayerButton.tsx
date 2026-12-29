@@ -1,7 +1,7 @@
 import { styled, Text } from '@tamagui/core';
 import type { ReactNode, Ref } from 'react';
 
-import type { WebButtonElement } from '../../types/WebElementProps';
+import type { WebButtonElement } from '../../types/WebElementProps.js';
 
 type VideoPlayerButtonProps = {
 	ref?: Ref<WebButtonElement>;

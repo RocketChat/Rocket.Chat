@@ -1,4 +1,4 @@
-import type { IEwsTransport } from './IEwsTransport';
+import type { IEwsTransport } from './IEwsTransport.js';
 
 /**
  * Talks to Exchange over several connections at once. Each one is a whole transport with its own socket

@@ -11,8 +11,8 @@ import {
 	forcePseudo,
 	isJsdom,
 	skipA11yRules,
-} from '../../testing/g0';
-import Pagination from './Pagination';
+} from '../../testing/g0.js';
+import Pagination from './Pagination.js';
 
 // G0 characterization of Pagination on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

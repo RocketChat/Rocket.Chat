@@ -1,4 +1,4 @@
-import { Avatar, type AvatarProps } from '../Avatar';
+import { Avatar, type AvatarProps } from '../Avatar/index.js';
 
 export type ModalThumbProps = AvatarProps;
 

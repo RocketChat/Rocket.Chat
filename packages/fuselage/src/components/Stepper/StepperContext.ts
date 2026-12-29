@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { StepperSize } from './Stepper.contract';
+import type { StepperSize } from './Stepper.contract.js';
 
 export type { StepperSize };
 

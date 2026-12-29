@@ -1,4 +1,4 @@
-import { getE2EMentions } from './mentions';
+import { getE2EMentions } from './mentions.js';
 
 describe('getE2EMentions', () => {
 	const pattern = '[0-9a-zA-Z-_.]+';

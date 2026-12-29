@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import TextAreaInput from './TextAreaInput';
+import { render } from '../../testing.js';
+import TextAreaInput from './TextAreaInput.js';
 
 describe('[TextAreaInput]', () => {
 	it('renders a textarea', () => {

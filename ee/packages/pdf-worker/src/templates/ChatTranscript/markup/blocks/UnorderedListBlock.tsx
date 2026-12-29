@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from '@react-pdf/renderer';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
-import InlineElements from '../elements/InlineElements';
-import NestedListsBlock from './NestedListsBlock';
+import InlineElements from '../elements/InlineElements.js';
+import NestedListsBlock from './NestedListsBlock.js';
 
 const styles = StyleSheet.create({
 	wrapper: {

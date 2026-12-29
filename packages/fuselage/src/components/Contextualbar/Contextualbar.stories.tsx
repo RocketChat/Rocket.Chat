@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import { Box } from '../Box';
-import { Button, IconButton } from '../Button';
-import { ButtonGroup } from '../ButtonGroup';
-import { Icon } from '../Icon';
-import { InputBox } from '../InputBox';
+import { Box } from '../Box/index.js';
+import { Button, IconButton } from '../Button/index.js';
+import { ButtonGroup } from '../ButtonGroup/index.js';
+import { Icon } from '../Icon/index.js';
+import { InputBox } from '../InputBox/index.js';
 import {
 	Contextualbar,
 	ContextualbarAction,
@@ -18,7 +18,7 @@ import {
 	ContextualbarSection,
 	ContextualbarSkeleton,
 	ContextualbarTitle,
-} from './index';
+} from './index.js';
 
 export default {
 	title: 'Containers/Contextualbar',

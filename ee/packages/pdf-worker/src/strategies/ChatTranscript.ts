@@ -3,10 +3,10 @@ import { momentFormatToDateFns } from '@rocket.chat/tools';
 import { format, isSameDay } from 'date-fns';
 import type { i18n } from 'i18next';
 
-import exportChatTranscript from '../templates/ChatTranscript';
-import type { ChatTranscriptData, PDFMessage } from '../types/ChatTranscriptData';
-import type { IStrategy } from '../types/IStrategy';
-import type { MessageData, WorkerData } from '../types/WorkerData';
+import exportChatTranscript from '../templates/ChatTranscript/index.js';
+import type { ChatTranscriptData, PDFMessage } from '../types/ChatTranscriptData.js';
+import type { IStrategy } from '../types/IStrategy.js';
+import type { MessageData, WorkerData } from '../types/WorkerData.js';
 
 const toZone = (date: Date | string | undefined, timezone: string): TZDate => new TZDate(new Date(date ?? Date.now()), timezone);
 

@@ -1,9 +1,9 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { prependClassName } from '../../../helpers/prependClassName';
-import type { ButtonGroupProps } from '../../ButtonGroup';
-import { SidebarButtonGroup } from '../SidebarButtonGroup';
+import { prependClassName } from '../../../helpers/prependClassName.js';
+import type { ButtonGroupProps } from '../../ButtonGroup/index.js';
+import { SidebarButtonGroup } from '../SidebarButtonGroup.js';
 
 export type SidebarMediaControllerProps = {
 	label?: string;

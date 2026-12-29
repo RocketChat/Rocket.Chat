@@ -1,10 +1,10 @@
 import * as z from 'zod';
 
-import { IAbacAttributeDefinitionSchema } from './IAbacAttribute';
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { PresenceSourceSchema, UserStatusSchema } from './UserStatus';
-import type { Serialized } from './utils';
-import { TimestampSchema } from './utils';
+import { IAbacAttributeDefinitionSchema } from './IAbacAttribute.js';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { PresenceSourceSchema, UserStatusSchema } from './UserStatus.js';
+import type { Serialized } from './utils.js';
+import { TimestampSchema } from './utils.js';
 
 export const ILoginTokenSchema = z.object({
 	hashedToken: z.string(),

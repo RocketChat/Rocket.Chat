@@ -1,11 +1,11 @@
 import { parse } from 'ltx';
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { OutboundChatStates } from '../chatstates/OutboundChatStates';
-import { parseChatState } from '../xml/chatStates';
-import { NS_CHATSTATES } from '../xml/namespaces';
-import { MucRoom } from './MucRoom';
-import type { MucRoomDeps } from './MucRoom';
+import { OutboundChatStates } from '../chatstates/OutboundChatStates.js';
+import { parseChatState } from '../xml/chatStates.js';
+import { NS_CHATSTATES } from '../xml/namespaces.js';
+import { MucRoom } from './MucRoom.js';
+import type { MucRoomDeps } from './MucRoom.js';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 

@@ -4,7 +4,7 @@ import type { IRoom, IUser, SettingValue } from '@rocket.chat/core-typings';
 import { FederationRequestError, federationSDK } from '@rocket.chat/federation-sdk';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { FederationMatrix } from './FederationMatrix';
+import { FederationMatrix } from './FederationMatrix.js';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
 	federationSDK: { acceptInvite: jest.fn(), rejectInvite: jest.fn() },

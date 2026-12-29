@@ -4,9 +4,9 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { IExchangeProvider } from '../../definition/IExchangeProvider';
-import type { ContactFolder } from '../../definition/types';
-import { ExchangeError } from '../../errors';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider.js';
+import type { ContactFolder } from '../../definition/types.js';
+import { ExchangeError } from '../../errors.js';
 
 const sandbox = sinon.createSandbox();
 const deleteImportedByFolder = sandbox.stub<unknown[], Promise<unknown>>();
@@ -40,7 +40,7 @@ const providerListing = (id: 'graph' | 'ews', folders: ContactFolder[], complete
 const folder = (id: string): ContactFolder => ({ id, displayName: id });
 
 describe('syncUserContacts', () => {
-	let syncUserContacts: (typeof import('./syncUserContacts'))['syncUserContacts'];
+	let syncUserContacts: (typeof import('./syncUserContacts.js'))['syncUserContacts'];
 
 	before(async () => {
 		mockModel('Contacts', { deleteImportedByFolder });
@@ -49,9 +49,9 @@ describe('syncUserContacts', () => {
 			deleteByUserIdAndFolders,
 			clearLastSyncByUserId,
 		});
-		mock.module('./syncContactFolder', { exports: { syncContactFolder } });
-		mock.module('./contactAvatars', { exports: { deleteFolderContactAvatars } });
-		({ syncUserContacts } = await import('./syncUserContacts'));
+		mock.module('./syncContactFolder.js', { exports: { syncContactFolder } });
+		mock.module('./contactAvatars.js', { exports: { deleteFolderContactAvatars } });
+		({ syncUserContacts } = await import('./syncUserContacts.js'));
 	});
 
 	after(() => mock.restoreAll());
