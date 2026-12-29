@@ -61,7 +61,7 @@ const exitCode = (child) => new Promise((resolve) => child.on('exit', (code) => 
 
 // A change to a package the server depends on rebuilds it (its dependencies come from turbo's cache); the server bundle
 // picks up its new `dist` and restarts the server.
-const watchServerPackages = () => {
+const watchServerPackages = (onRebuilt) => {
 	const dryRun = spawnSync('yarn', ['turbo', 'run', 'build', '--filter=@rocket.chat/meteor^...', '--dry=json'], {
 		cwd: workspaceRoot,
 		encoding: 'utf8',
@@ -91,6 +91,7 @@ const watchServerPackages = () => {
 				return;
 			}
 			console.log(`Rebuilt ${names.join(', ')} in ${Date.now() - started} ms.`);
+			onRebuilt();
 		});
 	};
 
@@ -139,6 +140,8 @@ const startServer = async () => {
 		// Links the server builds (emails, OAuth callbacks, Site_Url) point at the Vite origin.
 		ROOT_URL: process.env.ROOT_URL || `http://localhost:${port}`,
 	};
+	let restartTimer;
+	let restarting = false;
 	// Restarted here rather than with `node --watch`, whose flag reaches the server's worker threads and stops them.
 	const startServerProcess = () => {
 		server = run(process.execPath, ['--enable-source-maps', join(serverDist, 'start.js')], serverEnv);
@@ -148,8 +151,6 @@ const startServer = async () => {
 				!signal && !stopping && !restarting && console.log(`Server exited with code ${code}, restarting on the next change.`),
 		);
 	};
-	let restartTimer;
-	let restarting = false;
 	const restartServer = () => {
 		clearTimeout(restartTimer);
 		restartTimer = setTimeout(() => {
@@ -163,9 +164,8 @@ const startServer = async () => {
 			stopTree(server);
 		}, 300);
 	};
-	watchServerPackages();
-
 	const watcher = run(process.execPath, [serverBundle, '--watch'], env, ['inherit', 'inherit', 'inherit', 'ipc']);
+	watchServerPackages(() => watcher.send('rebuild'));
 	// The bundler cleans `dist/server` on every build, so the server starts only once the first build is written.
 	watcher.on('message', (message) => message === 'built' && (server ? restartServer() : startServerProcess()));
 	return [...processes, watcher];

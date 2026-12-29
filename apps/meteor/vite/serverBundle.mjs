@@ -210,15 +210,32 @@ const writeEntryFiles = async () => {
 };
 
 if (process.argv.includes('--watch')) {
-	const watcher = watch({ ...options, watch: { exclude: [/node_modules/, /apps[\\/]meteor[\\/](dist|\.local|tests|client)[\\/]/] } });
-	watcher.on('event', async (event) => {
-		if (event.code === 'ERROR') console.error(event.error);
-		if (event.code === 'BUNDLE_END') {
-			await event.result.close();
-			await writeEntryFiles();
-			console.log(`server rebuilt in ${event.duration} ms`);
-			process.send?.('built');
-		}
+	// A workspace package's build empties its `dist` before writing it again, so the watcher leaves package builds out and the
+	// dev runner asks for a fresh bundle once one has finished.
+	const startWatcher = () => {
+		const watcher = watch({
+			...options,
+			watch: {
+				buildDelay: 100,
+				exclude: [/node_modules/, /apps[\\/]meteor[\\/](dist|\.local|tests|client)[\\/]/, /packages[\\/][^\\/]+[\\/]dist[\\/]/],
+			},
+		});
+		watcher.on('event', async (event) => {
+			if (event.code === 'ERROR') console.error(event.error);
+			if (event.code === 'BUNDLE_END') {
+				await event.result.close();
+				await writeEntryFiles();
+				console.log(`server rebuilt in ${event.duration} ms`);
+				process.send?.('built');
+			}
+		});
+		return watcher;
+	};
+	let watcher = startWatcher();
+	process.on('message', async (message) => {
+		if (message !== 'rebuild') return;
+		await watcher.close();
+		watcher = startWatcher();
 	});
 } else {
 	const started = Date.now();
