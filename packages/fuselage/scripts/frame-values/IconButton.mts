@@ -18,7 +18,7 @@ import type { Colors, Kind } from './lib/buttonFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, themed } from './lib/tokens.mts';
+import { fontScale, themed, veil } from './lib/tokens.mts';
 
 const secondary = kindColors('secondary');
 
@@ -39,9 +39,6 @@ const status = (name: 'info' | 'success' | 'warning' | 'danger', owner: Kind) =>
 		focusShadow: name === 'info' ? secondary.focusShadow : kindColors(owner).focusShadow,
 		disabledColor: kindColors(owner).disabledBackground,
 	});
-
-/** A share of white over whatever is under the button. */
-const veil = (share: number) => `color-mix(in srgb, ${themed('font-pure-white')} ${share}%, transparent)`;
 
 // Drawn over a scrim that is dark in every theme, so nothing here follows the secondary Button
 const inverted: Colors = {

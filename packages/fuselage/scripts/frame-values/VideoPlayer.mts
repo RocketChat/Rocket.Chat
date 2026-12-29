@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, percent, radius, rem, size, space, themed } from './lib/tokens.mts';
+import { fontScale, percent, radius, rem, size, space, themed, veil } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const constant = (name: string, value: Value) => `const ${name} = ${literal(value)} as const;`;
@@ -41,9 +41,6 @@ const seekInput = webDefaults({
 	opacity: 0,
 	cursor: 'pointer',
 });
-
-// The same feedback as the inverted IconButton beside the speed button
-const veil = (share: number) => `color-mix(in srgb, ${themed('font-pure-white')} ${share}%, transparent)`;
 
 const darkened = (share: number) => `color-mix(in srgb, ${themed('font-pure-black')} ${share}%, ${themed('surface-overlay')})`;
 
