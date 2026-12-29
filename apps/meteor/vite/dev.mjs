@@ -3,7 +3,7 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, rmSync, symlinkSync, watch } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,15 +115,7 @@ const watchServerPackages = () => {
 const startServer = async () => {
 	const serverBundle = join(appRoot, 'vite/serverBundle.mjs');
 	const env = { NODE_ENV: 'development' };
-	if (
-		spawnSync(process.execPath, [serverBundle], {
-			cwd: appRoot,
-			stdio: 'inherit',
-			env: { ...process.env, ...env },
-		}).status !== 0
-	) {
-		process.exit(1);
-	}
+	mkdirSync(join(appRoot, 'dist'), { recursive: true });
 
 	// The server runs from `dist`, where a build has copies of the assets; under `yarn dev` it reads the live ones.
 	for (const assets of ['private', '_public']) {
@@ -152,7 +144,8 @@ const startServer = async () => {
 		server = run(process.execPath, ['--enable-source-maps', join(serverDist, 'start.js')], serverEnv);
 		server.on(
 			'exit',
-			(code, signal) => !signal && !stopping && console.log(`Server exited with code ${code}, restarting on the next change.`),
+			(code, signal) =>
+				!signal && !stopping && !restarting && console.log(`Server exited with code ${code}, restarting on the next change.`),
 		);
 	};
 	let restartTimer;
@@ -171,10 +164,10 @@ const startServer = async () => {
 		}, 300);
 	};
 	watchServerPackages();
-	startServerProcess();
 
 	const watcher = run(process.execPath, [serverBundle, '--watch'], env, ['inherit', 'inherit', 'inherit', 'ipc']);
-	watcher.on('message', (message) => message === 'built' && restartServer());
+	// The bundler cleans `dist/server` on every build, so the server starts only once the first build is written.
+	watcher.on('message', (message) => message === 'built' && (server ? restartServer() : startServerProcess()));
 	return [...processes, watcher];
 };
 

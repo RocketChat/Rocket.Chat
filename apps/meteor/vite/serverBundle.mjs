@@ -1,7 +1,7 @@
 // Bundles the server into `dist/server` with rolldown. `--watch` rebuilds on changes.
 import { exec } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { rm, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -190,6 +190,7 @@ const options = {
 		dir: distDir,
 		format: 'esm',
 		sourcemap: true,
+		cleanDir: true,
 		entryFileNames: '[name].js',
 		chunkFileNames: 'chunks/[name]-[hash].js',
 		codeSplitting: {
@@ -220,7 +221,6 @@ if (process.argv.includes('--watch')) {
 		}
 	});
 } else {
-	await rm(distDir, { recursive: true, force: true });
 	const started = Date.now();
 	await build(options);
 	await writeEntryFiles();
