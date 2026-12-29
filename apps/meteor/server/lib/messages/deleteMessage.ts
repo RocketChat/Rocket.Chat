@@ -6,8 +6,10 @@ import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Sub
 import { settings } from '../../settings';
 import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';
+import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnRoomChangedById, notifyOnMessageChange, notifyOnSubscriptionChangedByRoomIdAndUserIds } from '../notifyListener';
+import { getMessageRecipients } from './getMessageRecipients';
 
 export const deleteMessageValidatingPermission = async (message: AtLeast<IMessage, '_id'>, userId: IUser['_id']): Promise<void> => {
 	if (!message?._id) {
@@ -89,7 +91,9 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		void api.broadcast('notify.deleteMessage', message.rid, { _id: message._id });
 	}
 
-	await updateUnreadAfterDeletion(removed, deletedMsg, room);
+	await updateUnreadAfterDeletion(removed, deletedMsg, room).catch((err) => {
+		SystemLogger.error({ msg: 'Failed to update DM unread state after message deletion', err, rid: message.rid });
+	});
 
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
@@ -138,9 +142,9 @@ async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: I
 }
 
 async function decrementUnreadDirectMessage(message: IMessage, recipientId: string): Promise<void> {
-	const mentions = message.mentions ?? [];
-	const recipientMentioned = mentions.some(({ _id, type }) => _id === recipientId && (!type || type === 'user'));
-	const groupMentioned = !recipientMentioned && mentions.some(({ _id }) => _id === 'all' || _id === 'here');
+	const { toAll, toHere, userIds } = await getMessageRecipients(message.rid, message);
+	const recipientMentioned = userIds.includes(recipientId);
+	const groupMentioned = !recipientMentioned && (toAll || toHere);
 	// Check the read boundary in the same write, in case the recipient just opened the DM.
 	const { modifiedCount } = await Subscriptions.updateManyWithoutTimestamp(
 		{
@@ -165,12 +169,12 @@ async function decrementUnreadDirectMessage(message: IMessage, recipientId: stri
 	);
 
 	if (modifiedCount) {
-		void notifyOnSubscriptionChangedByRoomIdAndUserIds(message.rid, [recipientId]);
+		await notifyOnSubscriptionChangedByRoomIdAndUserIds(message.rid, [recipientId]);
 	}
 }
 
 async function updateUnreadAfterDeletion(removed: boolean, message: IMessage | null, room: IRoom | null): Promise<void> {
-	if (!removed || !message || message.t || message.tmid || (message.tcount ?? 0) > 0) {
+	if (!removed || !message || (message.t && message.t !== 'e2e') || message.tmid || (message.tcount ?? 0) > 0) {
 		return;
 	}
 	if (

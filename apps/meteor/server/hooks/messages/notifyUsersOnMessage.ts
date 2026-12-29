@@ -5,7 +5,7 @@ import { Messages, Subscriptions, Rooms } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { callbacks } from '../../lib/callbacks';
-import { messageContainsHighlight } from '../../lib/notifications/message/messageContainsHighlight';
+import { getMessageRecipients } from '../../lib/messages/getMessageRecipients';
 import {
 	notifyOnSubscriptionChanged,
 	notifyOnSubscriptionChangedByRoomIdAndUserId,
@@ -13,37 +13,7 @@ import {
 } from '../../lib/notifyListener';
 import { settings } from '../../settings';
 
-export async function getMentions(message: IMessage): Promise<{ toAll: boolean; toHere: boolean; mentionIds: string[] }> {
-	const {
-		mentions,
-		u: { _id: senderId },
-	} = message;
-
-	if (!mentions) {
-		return {
-			toAll: false,
-			toHere: false,
-			mentionIds: [],
-		};
-	}
-
-	const toAll = mentions.some(({ _id }) => _id === 'all');
-	const toHere = mentions.some(({ _id }) => _id === 'here');
-
-	const teamsMentions = mentions.filter((mention) => mention.type === 'team');
-	const filteredMentions = mentions
-		.filter((mention) => !mention.type || mention.type === 'user')
-		.filter(({ _id }) => _id !== senderId && !['all', 'here'].includes(_id))
-		.map(({ _id }) => _id);
-
-	const mentionIds = await callbacks.run('beforeGetMentions', filteredMentions, teamsMentions);
-
-	return {
-		toAll,
-		toHere,
-		mentionIds,
-	};
-}
+export { getMentions, getUserIdsFromHighlights } from '../../lib/messages/getMessageRecipients';
 
 type UnreadCountType = 'all_messages' | 'user_mentions_only' | 'group_mentions_only' | 'user_and_group_mentions_only';
 
@@ -55,17 +25,6 @@ const getGroupMentions = (roomType: RoomType, unreadCount: Exclude<UnreadCountTy
 const getUserMentions = (roomType: RoomType, unreadCount: Exclude<UnreadCountType, 'group_mentions_only'>): number => {
 	const incUnreadByUser = ['all_messages', 'user_mentions_only', 'user_and_group_mentions_only'].includes(unreadCount);
 	return roomType === 'd' || roomType === 'l' || incUnreadByUser ? 1 : 0;
-};
-
-export const getUserIdsFromHighlights = async (rid: IRoom['_id'], message: IMessage): Promise<string[]> => {
-	const highlightOptions = { projection: { 'userHighlights': 1, 'u._id': 1 } };
-	const subs = await Subscriptions.findByRoomWithUserHighlights(rid, highlightOptions).toArray();
-
-	return subs
-		.filter(
-			({ userHighlights, u: { _id: uid } }) => userHighlights && messageContainsHighlight(message, userHighlights) && uid !== message.u._id,
-		)
-		.map(({ u: { _id: uid } }) => uid);
 };
 
 const getUnreadSettingCount = (roomType: RoomType): UnreadCountType => {
@@ -106,10 +65,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 		return;
 	}
 
-	const [mentions, highlightIds] = await Promise.all([getMentions(message), getUserIdsFromHighlights(room._id, message)]);
-
-	const { toAll, toHere, mentionIds } = mentions;
-	const userIds = [...new Set([...mentionIds, ...highlightIds])];
+	const { toAll, toHere, userIds } = await getMessageRecipients(room._id, message);
 	const unreadInThreadUserIds = threadParentMessage ? getThreadUnreadUserIds(threadParentMessage, room, userIds, message.u._id) : [];
 	const roomMentionIds = threadParentMessage ? [] : userIds;
 	const unreadCount = getUnreadSettingCount(room.t);
