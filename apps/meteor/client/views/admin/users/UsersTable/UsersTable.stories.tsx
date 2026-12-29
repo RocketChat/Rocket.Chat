@@ -88,6 +88,7 @@ export const NoResults = {
 		isLoading: false,
 		isError: false,
 		isSuccess: true,
+		tab: 'all',
 		paginationData,
 	},
 };

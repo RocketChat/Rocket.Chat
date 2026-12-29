@@ -1,11 +1,9 @@
-import { Box } from '@rocket.chat/fuselage';
-import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { Contextualbar } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
 import { createFakeRoom } from '../../../../../tests/mocks/data';
-import '../../../../lib/rooms/roomTypes/public';
+import { appRoot } from '../../../../stories/appRoot';
+import { contextualbarDecorator } from '../../../../stories/decorators';
 import TeamsChannels from './TeamsChannels';
 
 const mainRoom = createFakeRoom({ name: 'Main Room', teamMain: true });
@@ -15,21 +13,9 @@ export default {
 	component: TeamsChannels,
 	parameters: {
 		layout: 'fullscreen',
+		...appRoot((root) => root.withPermission('remove-team-channel').withPermission('edit-team-channel')),
 	},
-	decorators: [
-		(Story) => {
-			const AppRoot = mockAppRoot().withPermission('remove-team-channel').withPermission('edit-team-channel').build();
-			return (
-				<AppRoot>
-					<Box height='100vh'>
-						<Contextualbar>
-							<Story />
-						</Contextualbar>
-					</Box>
-				</AppRoot>
-			);
-		},
-	],
+	decorators: [contextualbarDecorator],
 	args: {
 		text: '',
 		type: 'all',

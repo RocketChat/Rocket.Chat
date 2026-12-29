@@ -1,10 +1,10 @@
 import type { RoomType } from '@rocket.chat/core-typings';
 import { Box } from '@rocket.chat/fuselage';
-import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { Contextualbar } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
 import FakeRoomProvider from '../../../../../../tests/mocks/client/FakeRoomProvider';
+import { appRoot } from '../../../../../stories/appRoot';
 import RoomInfo from './RoomInfo';
 
 export default {
@@ -75,8 +75,8 @@ export const Broadcast = {
 };
 
 export const ABAC: StoryObj<typeof RoomInfo> = {
+	parameters: appRoot((root) => root.withSetting('ABAC_Enabled', true).withSetting('ABAC_ShowAttributesInRooms', true)),
 	decorators: [
-		mockAppRoot().withSetting('ABAC_Enabled', true).withSetting('ABAC_ShowAttributesInRooms', true).buildStoryDecorator(),
 		(fn) => (
 			<FakeRoomProvider roomOverrides={roomArgs}>
 				<Box height='100vh'>
