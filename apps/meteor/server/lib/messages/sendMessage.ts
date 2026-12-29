@@ -199,7 +199,7 @@ const isDuplicateKeyError = (err: unknown): boolean =>
 	typeof err === 'object' && err !== null && 'code' in err && err.code === DUPLICATE_KEY_ERROR_CODE;
 
 const resolveExistingMessage = (existing: IMessage, room: { _id: string }, user: { _id: string }): IMessage => {
-	if (existing.rid !== room._id || existing.u?._id !== user._id) {
+	if (existing.rid !== room._id || existing.u?._id !== user._id || existing._hidden) {
 		throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'sendMessage' });
 	}
 

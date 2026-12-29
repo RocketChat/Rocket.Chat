@@ -141,6 +141,15 @@ describe('sendMessage', () => {
 		expect(notifyOnRoomChangedById.called).to.equal(false);
 	});
 
+	it('should reject retries when the existing message is hidden', async () => {
+		findOneById.resolves(makeExistingMessage({ _hidden: true }));
+
+		await expect(sendMessage(user, { _id: 'msg-1', msg: 'hello' }, room)).to.be.rejectedWith(ClientSafeError, 'Not allowed');
+		expect(insertOne.called).to.equal(false);
+		expect(afterSaveMessage.called).to.equal(false);
+		expect(notifyOnRoomChangedById.called).to.equal(false);
+	});
+
 	it('should return the existing message when a concurrent insert fails with E11000 and sender and room match', async () => {
 		const existing = makeExistingMessage();
 		findOneById.onFirstCall().resolves(null);
