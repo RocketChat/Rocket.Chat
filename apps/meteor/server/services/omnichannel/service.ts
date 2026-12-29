@@ -1,15 +1,11 @@
-import { ClientSafeError, ServiceClassInternal } from '@rocket.chat/core-services';
+import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IOmnichannelService } from '@rocket.chat/core-services';
 import type { AtLeast, IOmnichannelQueue, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
-import { Settings } from '@rocket.chat/models';
 
-import { notifyOnSettingChangedById } from '../../lib/notifyListener';
 import { notifyAgentStatusChanged } from '../../lib/omnichannel/omni-users';
 import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { settings } from '../../settings';
-import { updateAuditedBySystem } from '../../settings/lib/auditedSettingUpdates';
-import { queueLogger } from './logger';
 import { OmnichannelQueue } from './queue';
 
 export class OmnichannelService extends ServiceClassInternal implements IOmnichannelService {
@@ -37,7 +33,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 
 	override async started() {
 		settings.watchMultiple(['Livechat_enabled', 'Livechat_Routing_Method'], () => {
-			void this.updateQueueState();
+			void this.queueWorker.shouldStart();
 		});
 
 		License.onLimitReached('monthlyActiveContacts', async (): Promise<void> => {
@@ -48,7 +44,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 
 		License.onValidateLicense(async (): Promise<void> => {
 			if (RoutingManager.isMethodSet()) {
-				await this.updateQueueState();
+				await this.queueWorker.shouldStart();
 			}
 		});
 
@@ -56,37 +52,9 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 		// CE behavior means there's no MAC limit, so we start the queue
 		License.onInvalidateLicense(async (): Promise<void> => {
 			if (this.queueWorker.isRunning()) {
-				await this.updateQueueState();
+				await this.queueWorker.shouldStart();
 			}
 		});
-	}
-
-	private async updateQueueState(): Promise<void> {
-		try {
-			await this.queueWorker.shouldStart();
-		} catch (err) {
-			if (err instanceof ClientSafeError && err.error === 'error-routing-method-not-available') {
-				await this.resetUnknownRoutingMethod().catch((resetErr) =>
-					queueLogger.error({ msg: 'Failed to reset the Omnichannel routing method', err: resetErr }),
-				);
-				return;
-			}
-			queueLogger.error({ msg: 'Failed to start or stop the Omnichannel queue', err });
-		}
-	}
-
-	private async resetUnknownRoutingMethod(): Promise<void> {
-		queueLogger.error({
-			msg: 'Unknown Omnichannel routing method, resetting it to Auto_Selection',
-			method: settings.get('Livechat_Routing_Method'),
-		});
-
-		await updateAuditedBySystem({ reason: 'resetUnknownRoutingMethod' })(
-			Settings.updateValueById,
-			'Livechat_Routing_Method',
-			'Auto_Selection',
-		);
-		await notifyOnSettingChangedById('Livechat_Routing_Method');
 	}
 
 	async isWithinMACLimit(room: AtLeast<IOmnichannelRoom, 'v'>): Promise<boolean> {
