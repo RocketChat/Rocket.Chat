@@ -6,11 +6,11 @@ import sinon from 'sinon';
 
 const settingValues: Record<string, unknown> = {};
 
-const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
+let rootUrlPathPrefix = '';
 
 const deploy = (siteUrl: string, { pathPrefix = '', mcpEnabled = true } = {}) => {
 	Object.assign(settingValues, { Site_Url: siteUrl, MCP_Enabled: mcpEnabled });
-	runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: pathPrefix };
+	rootUrlPathPrefix = pathPrefix;
 };
 
 describe('MCP protected resource metadata', () => {
@@ -19,9 +19,8 @@ describe('MCP protected resource metadata', () => {
 
 	let app: ReturnType<typeof createRootApp>;
 
-	let previousConfig: typeof runtimeGlobal.__meteor_runtime_config__;
-
 	before(async () => {
+		mock.module('../../../../server/lib/rootUrl', { exports: { getRootUrlPathPrefix: () => rootUrlPathPrefix } });
 		mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { get: sinon.stub<[string], unknown>() } } });
 		mock.module('../../../../server/settings', {
 			exports: {
@@ -33,18 +32,12 @@ describe('MCP protected resource metadata', () => {
 				settings: { get: (id: string) => settingValues[id] },
 			},
 		});
-		previousConfig = runtimeGlobal.__meteor_runtime_config__;
 		({ getProtectedResourceMetadataUrl, serveProtectedResourceMetadata } = await import('./metadata'));
 		app = createRootApp().get('/.well-known/oauth-protected-resource/*', serveProtectedResourceMetadata);
 	});
 
 	after(() => {
 		mock.restoreAll();
-		if (previousConfig === undefined) {
-			delete runtimeGlobal.__meteor_runtime_config__;
-		} else {
-			runtimeGlobal.__meteor_runtime_config__ = previousConfig;
-		}
 	});
 
 	beforeEach(() => {

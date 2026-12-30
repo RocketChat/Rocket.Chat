@@ -8,11 +8,9 @@ describe('livechat widget page', () => {
 	let httpApp: RootApp;
 	let allowedDomains = '';
 	let headers: Map<string, string>;
-	let inheritedConfig: unknown;
 
 	before(async () => {
-		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		httpApp = createRootApp();
 		httpApp.notFound((c) => c.text('page', 200));
 		mock.module('../http/httpServer', { exports: { httpApp } });
@@ -32,7 +30,6 @@ describe('livechat widget page', () => {
 
 	after(() => {
 		mock.restoreAll();
-		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
 	});
 
 	beforeEach(() => {

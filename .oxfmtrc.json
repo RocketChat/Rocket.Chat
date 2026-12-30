@@ -22,8 +22,6 @@
 		"apps/meteor/**/public",
 		"apps/meteor/_public",
 		"apps/meteor/**/imports",
-		"apps/meteor/**/packages",
-		"apps/meteor/.meteor/",
 		"packages/apps/client",
 		"packages/apps/definition",
 		"packages/apps/docs",

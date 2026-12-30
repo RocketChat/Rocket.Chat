@@ -1,9 +1,8 @@
-import { afterEach, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { createMcpResponseBudget, dispatchTool } from './dispatch';
 import type { McpAuth } from './server';
 
 const sandbox = sinon.createSandbox();
@@ -15,8 +14,15 @@ const auth: McpAuth = {
 
 describe('MCP tool dispatch', () => {
 	const originalPort = process.env.PORT;
-	const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
-	const originalRuntimeConfig = runtimeGlobal.__meteor_runtime_config__;
+	let createMcpResponseBudget: typeof import('./dispatch').createMcpResponseBudget;
+	let dispatchTool: typeof import('./dispatch').dispatchTool;
+
+	before(async () => {
+		mock.module('../../../../server/lib/rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
+		({ createMcpResponseBudget, dispatchTool } = await import('./dispatch'));
+	});
+
+	after(() => mock.restoreAll());
 
 	afterEach(() => {
 		sandbox.restore();
@@ -25,16 +31,10 @@ describe('MCP tool dispatch', () => {
 		} else {
 			process.env.PORT = originalPort;
 		}
-		if (originalRuntimeConfig === undefined) {
-			delete runtimeGlobal.__meteor_runtime_config__;
-		} else {
-			runtimeGlobal.__meteor_runtime_config__ = originalRuntimeConfig;
-		}
 	});
 
 	it('forwards GET arguments and caller identity to the local REST API', async () => {
 		process.env.PORT = '3100';
-		runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: '/chat' };
 		const fetchMock = sandbox
 			.stub(global, 'fetch')
 			.resolves(new Response(JSON.stringify({ message: { _id: 'message-id' } }), { status: 200 }));
