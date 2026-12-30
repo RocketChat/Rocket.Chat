@@ -13,6 +13,15 @@ class ModalStore extends Emitter<{ update: void }> {
 
 	private nextId = 0;
 
+	private dismissedByUser = new WeakSet<ModalWithRegion>();
+
+	// Records that the user closed this modal themselves, as opposed to the app closing or replacing it.
+	markDismissedByUser = (modal: ModalWithRegion): void => {
+		this.dismissedByUser.add(modal);
+	};
+
+	wasDismissedByUser = (modal: ModalWithRegion | null): boolean => modal !== null && this.dismissedByUser.has(modal);
+
 	update(): void {
 		this.emit('update');
 	}

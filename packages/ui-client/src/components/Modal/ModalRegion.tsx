@@ -12,11 +12,15 @@ const ModalRegion = () => {
 	const stack = useSyncExternalStore(modalStore.subscribe, modalStore.getStackSnapshot);
 	const context = useContext(ModalContext);
 	const { setModal } = useModal();
+	const regionStack = stack.filter((entry) => entry.node != null && entry.region === context?.region);
+
 	const handleDismiss = useStableCallback(() => {
+		const top = regionStack.at(-1);
+		if (top) {
+			modalStore.markDismissedByUser(top);
+		}
 		setModal(null);
 	});
-
-	const regionStack = stack.filter((entry) => entry.node != null && entry.region === context?.region);
 
 	if (regionStack.length === 0) {
 		return null;
