@@ -1,11 +1,11 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { AccordionItem, Button } from '@rocket.chat/fuselage';
+import { AccordionItem, Button, Callout } from '@rocket.chat/fuselage';
 import { Field, FieldGroup, FieldHint, FieldLabel, FieldRow, Select, ToggleSwitch } from '@rocket.chat/fuselage-forms';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { PreferencesViewModel } from '../logic/usePreferences.js';
+import type { AccountPreferencesData, PreferencesViewModel } from '../logic/usePreferences.js';
 
 export type PreferencesNotificationsSectionProps = {
 	notifications: PreferencesViewModel['notifications'];
@@ -27,7 +27,7 @@ const PreferencesNotificationsSection = ({
 	notifications: {
 		defaultDesktop: defaultDesktopNotifications,
 		defaultMobile: defaultMobileNotifications,
-		userEmailMode: userEmailNotificationMode,
+		userEmailMode: defaultEmailNotifications,
 		canChangeEmailNotification,
 		showNewLoginEmailPreference,
 		showCalendarPreference,
@@ -66,11 +66,17 @@ const PreferencesNotificationsSection = ({
 		const options = Object.entries(emailNotificationOptionsLabelMap).map(
 			([key, val]) => i18n.exists(val) && [key, t(val)],
 		) as SelectOption[];
-		options.unshift(['default', `${t('Default')} (${t(emailNotificationOptionsLabelMap[userEmailNotificationMode])})`]);
+		options.unshift(['default', `${t('Default')} (${t(emailNotificationOptionsLabelMap[defaultEmailNotifications])})`]);
 		return options;
-	}, [i18n, t, userEmailNotificationMode]);
+	}, [i18n, t, defaultEmailNotifications]);
 
-	const { control } = useFormContext();
+	const { control, watch, setValue } = useFormContext<AccountPreferencesData>();
+	const [push, email] = watch(['pushNotifications', 'emailNotificationMode']);
+	const pushMode = push === 'default' || push === undefined ? defaultMobileNotifications : push;
+	const emailMode = email === 'default' || email === undefined ? defaultEmailNotifications : email;
+	const showEmailSuggestion = canChangeEmailNotification && emailMode === 'mentions' && (pushMode === 'mentions' || pushMode === 'all');
+
+	const disableOfflineEmail = () => setValue('emailNotificationMode', 'nothing', { shouldDirty: true });
 
 	const desktopNotificationsLabelId = useId();
 
@@ -157,6 +163,18 @@ const PreferencesNotificationsSection = ({
 						{canChangeEmailNotification && t('You_need_to_verifiy_your_email_address_to_get_notications')}
 						{!canChangeEmailNotification && t('Email_Notifications_Change_Disabled')}
 					</FieldHint>
+					{showEmailSuggestion && (
+						<Callout
+							type='info'
+							actions={
+								<Button type='button' size='small' onPress={disableOfflineEmail}>
+									{t('Email_Notification_Mode_Disable_Action')}
+								</Button>
+							}
+						>
+							{t('Email_Notification_Mode_Push_Hint')}
+						</Callout>
+					)}
 				</Field>
 				{showNewLoginEmailPreference && (
 					<Field>
