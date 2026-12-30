@@ -26,13 +26,11 @@ const COMMAND_PONG = '_zPONG';
 export const JSONRPC_METHOD_NOT_FOUND = -32601;
 
 function getRuntimeTimeout() {
-	const defaultTimeout = 30000;
-	const envValue = isFinite(process.env.APPS_ENGINE_RUNTIME_TIMEOUT as any)
-		? Number(process.env.APPS_ENGINE_RUNTIME_TIMEOUT)
-		: defaultTimeout;
+	const defaultTimeout = 30_000;
+	const envValue = Number(process.env.APPS_ENGINE_RUNTIME_TIMEOUT ?? defaultTimeout);
 
-	if (envValue < 0) {
-		console.log('Environment variable APPS_ENGINE_RUNTIME_TIMEOUT has a negative value, ignoring...');
+	if (!Number.isInteger(envValue) || envValue < 1 || envValue > 2_147_483_647) {
+		console.log('Invalid APPS_ENGINE_RUNTIME_TIMEOUT, using the default of 30000ms');
 		return defaultTimeout;
 	}
 
@@ -82,7 +80,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 	protected readonly debug: debug.Debugger;
 
-	private readonly options = {
+	protected readonly options = {
 		timeout: getRuntimeTimeout(),
 	};
 
