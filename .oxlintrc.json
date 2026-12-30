@@ -17,7 +17,6 @@
 		".yarn/**",
 		"apps/meteor/**/public",
 		"apps/meteor/_public",
-		"apps/meteor/**/private/moment-locales",
 		"apps/meteor/**/imports",
 		"apps/meteor/**/packages",
 		"apps/meteor/.meteor/**",
@@ -371,7 +370,7 @@
 			}
 		},
 		{
-			"files": ["packages/{account-utils,sha256,models}/**/*"],
+			"files": ["packages/{accounts,sha256,models}/**/*"],
 			"rules": {
 				"new-cap": [
 					"error",

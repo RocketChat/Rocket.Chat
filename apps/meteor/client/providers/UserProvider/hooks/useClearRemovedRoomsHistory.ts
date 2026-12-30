@@ -2,7 +2,7 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { useStream } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import { e2eSearchIndexRuntime } from '../../../lib/e2ee/rocketchat.e2e';
+import { e2eSearchIndexRuntime } from '../../../lib/e2eeSearch/e2eSearchIndex';
 import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 
 export const useClearRemovedRoomsHistory = (userId: IUser['_id'] | undefined) => {

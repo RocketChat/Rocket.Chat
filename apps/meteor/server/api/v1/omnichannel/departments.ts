@@ -17,6 +17,7 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
@@ -29,6 +30,7 @@ import {
 } from '../../../lib/omnichannel/departmentsLib';
 import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import {
 	findDepartments,
@@ -156,8 +158,8 @@ const departmentListByIdsResponseSchema = ajv.compile<{ departments: ILivechatDe
 const isLivechatDepartmentListByIdsQuery = ajvQuery.compile<{ ids: string[]; fields?: string }>({
 	type: 'object',
 	properties: {
-		ids: { type: 'array', items: { type: 'string' } },
-		fields: { type: 'string' },
+		ids: { type: 'array', items: { type: 'string' }, description: 'The department ID.' },
+		fields: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
 	},
 	required: ['ids'],
 	additionalProperties: false,
@@ -249,19 +251,6 @@ At least one of the following permissions is required:
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				text: 'Filter the result with any text.',
-				enabled: 'Filter the result to only show enabled departments. The value can be boolean true or false.',
-				showArchived: 'You can include the archived departments in the result. The value can be boolean true or false.',
-				onlyMyDepartments:
-					'This parameter is for users with managers or admin roles. It only displays the departments that you are an agent of.',
-				excludeDepartmentId: 'The department ID that you want to exclude from the result.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
@@ -483,12 +472,7 @@ At least one of the following permissions is required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				onlyMyDepartments: 'Set to `true` to only return the department if it is one the caller is an agent of.',
-				includeAgents:
-					'If agents should be included in the result. By default, the value is true and the list of agents is returned. The agents field will only be returned if the user has the `view-livechat-departments` permission.',
-				_id: 'The department ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The department ID.') }),
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
 			query: isLivechatDepartmentIdProps,
@@ -597,9 +581,7 @@ Permissions required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The department ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The department ID.') }),
 			authRequired: true,
 			permissionsRequired: { PUT: { permissions: ['manage-livechat-departments', 'add-livechat-department-agents'], operation: 'hasAny' } },
 			body: isPUTLivechatDepartmentProps,
@@ -641,9 +623,7 @@ Permissions required:
 | Version      | Description |
 | ---------------- | ------------|
 |0.42.0            | Added       |`,
-			parameterDescriptions: {
-				_id: 'The department ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The department ID.') }),
 			authRequired: true,
 			permissionsRequired: { DELETE: { permissions: ['manage-livechat-departments', 'remove-livechat-department'], operation: 'hasAny' } },
 			response: {
@@ -668,14 +648,6 @@ Permissions required:
 		{
 			summary: 'Get Archived Departments',
 			tags: ['Omnichannel Departments'],
-			parameterDescriptions: {
-				enabled: 'Accepted for compatibility; not used by this endpoint.',
-				excludeDepartmentId: 'ID of a department to leave out of the result.',
-				onlyMyDepartments: 'Set to `true` to only list departments the caller is an agent of.',
-				showArchived: 'Accepted for compatibility; not used by this endpoint.',
-				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"name": 1}`.',
-				text: 'Text used to filter the departments.',
-			},
 			description: `Get the list of archived departments in the workspace. Any of the following permissions is required: 
  * \`view-livechat-departments\`
  * \`view-l-room\``,
@@ -793,9 +765,7 @@ Permission required: \`manage-livechat-departments\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'Enter the department ID that you want to archive.',
-			},
+			params: documentedParameters({ _id: z.string().describe('Enter the department ID that you want to archive.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-departments'],
 			response: {
@@ -833,9 +803,7 @@ Permission required: \`manage-livechat-departments\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'Enter the department ID that you want to unarchive.',
-			},
+			params: documentedParameters({ _id: z.string().describe('Enter the department ID that you want to unarchive.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-livechat-departments'],
 			response: {
@@ -896,11 +864,6 @@ At least one of the following permissions is required:
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				selector: 'A JSON string containing the search `term` and an optional array of department IDs to exclude in `exceptions`.',
-				onlyMyDepartments: 'Only displays the departments that you are assigned to. The value can be boolean `true` or `false`',
-				showArchived: 'The result includes archived departments. The value can be Boolean `true` or `false`.',
 			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
@@ -963,14 +926,7 @@ At least one of the following permissions is required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The department ID.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The department ID.') }),
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },
 			query: isLivechatDepartmentDepartmentIdAgentsGETProps,
@@ -1019,9 +975,7 @@ At least one of the following permissions is required:
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The department ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The department ID.') }),
 			authRequired: true,
 			permissionsRequired: {
 				POST: { permissions: ['manage-livechat-departments', 'add-livechat-department-agents'], operation: 'hasAny' },
@@ -1136,10 +1090,6 @@ At least one of the following permissions is required:
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				fields: 'Accepted for compatibility; not used by this endpoint.',
-				ids: 'The department ID.',
 			},
 			authRequired: true,
 			permissionsRequired: { GET: { permissions: ['view-livechat-departments', 'view-l-room'], operation: 'hasAny' } },

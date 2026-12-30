@@ -60,13 +60,7 @@ let getFingerprintFromConnection: any;
 
 describe('checkCodeForUser', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/accounts-base'), {
-			exports: {
-				Accounts: {
-					_getLoginToken: () => 'token-hash',
-				},
-			},
-		});
+		mock.module('../../realtime/sessions', { exports: { connectionTokens: { get: () => 'token-hash' } } });
 		mock.module('./TOTPCheck', { exports: { TOTPCheck } });
 		mock.module('./EmailCheck', { exports: { EmailCheck } });
 		mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback } });

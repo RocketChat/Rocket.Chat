@@ -1,8 +1,12 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface IEmojiCustom extends IRocketChatRecord {
-	name: string;
-	aliases: string[];
-	extension: string;
-	etag?: string;
-}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+
+export const IEmojiCustomSchema = IRocketChatRecordSchema.extend({
+	name: z.string(),
+	aliases: z.array(z.string()),
+	extension: z.string(),
+	etag: z.string().optional(),
+});
+
+export type IEmojiCustom = z.infer<typeof IEmojiCustomSchema>;

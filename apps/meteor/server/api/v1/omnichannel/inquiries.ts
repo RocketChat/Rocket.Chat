@@ -84,20 +84,6 @@ Permission required: \`view-livechat-manager\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				department: 'The department ID or name.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: `Sort the inquiries in ascending (\`1\`) or descending (\`-1\`) order. The available options are:
- * \`ts\`: Sort by timestamp. \`sort={"ts": 1}\` or \`sort={"ts": -1}\` (newest first, default)
- * \`name\`: Sort by inquiry name. \`sort={"name": 1}\` or \`sort={"name": -1}\`
- * \`priorityWeight\`: Sort by priority of the inquiry. \`sort={"priorityWeight": 1}\` or \`sort={"priorityWeight": -1}\`
- * \`estimatedWaitingTimeQueue\`: Sort by the estimated waiting time in the queue. \`sort={"estimatedWaitingTimeQueue": 1}\` or \`sort={"estimatedWaitingTimeQueue": -1}\`
- * \`status\`: Sort by inquiry status. \`sort={"status": 1}\` or \`sort={"status": 1}\`
- * You can also use multiple options for the sort query. For example, \`sort={"estimatedWaitingTimeQueue": 1, "priorityWeight": -1}\`.`,
-			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isGETLivechatInquiriesListParams,
@@ -272,14 +258,6 @@ The \`livechat/inquiries.queued\` endpoint has been removed from 7.0. Use this e
 					},
 				},
 			},
-			parameterDescriptions: {
-				department: 'The department ID or name.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isGETLivechatInquiriesQueuedForUserParams,
@@ -393,9 +371,6 @@ The \`livechat/inquiries.queued\` endpoint has been removed from 7.0. Use this e
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				roomId: 'The room ID.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],

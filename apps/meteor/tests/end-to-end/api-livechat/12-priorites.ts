@@ -19,6 +19,7 @@ import {
 	createVisitor,
 	createLivechatRoom,
 	bulkCreateLivechatRooms,
+	fetchInquiry,
 	startANewLivechatRoomAndTakeIt,
 	makeAgentAvailable,
 	deleteAgent,
@@ -401,6 +402,20 @@ import { generateRandomSLAData } from '../../e2e/utils/omnichannel/sla';
 				.expect('Content-Type', 'application/json')
 				.expect(200);
 			expect(response.body).to.have.property('success', true);
+		});
+		it('should give a queued inquiry the new due time when its SLA due time changes', async () => {
+			const visitor = await createVisitor();
+			const room = await createLivechatRoom(visitor.token);
+			const sla = await createSLA();
+			await request.put(api('livechat/inquiry.setSLA')).set(credentials).send({ roomId: room._id, sla: sla._id }).expect(200);
+
+			await request
+				.put(api(`livechat/sla/${sla._id}`))
+				.set(credentials)
+				.send({ name: sla.name, description: sla.description, dueTimeInMinutes: sla.dueTimeInMinutes + 1 })
+				.expect(200);
+
+			expect(await fetchInquiry(room._id)).to.include({ slaId: sla._id, estimatedWaitingTimeQueue: sla.dueTimeInMinutes + 1 });
 		});
 	});
 

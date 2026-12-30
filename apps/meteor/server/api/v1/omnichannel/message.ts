@@ -14,6 +14,7 @@ import {
 	isGETLivechatMessagesHistoryRidParams,
 	isGETLivechatMessagesParams,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { callbacks } from '../../../lib/callbacks';
@@ -22,6 +23,7 @@ import { updateMessage, deleteMessage, sendMessage } from '../../../lib/omnichan
 import { normalizeMessageFileUpload } from '../../../lib/utils/functions/normalizeMessageFileUpload';
 import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { isWidget } from '../../lib/isWidget';
 import { findGuest, findRoom, normalizeHttpHeaderData } from './lib/livechat';
@@ -231,11 +233,7 @@ const livechatMessageEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The message ID that you want to update.',
-				token: 'The visitor token.',
-				rid: 'The room ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The message ID that you want to update.') }),
 			query: isGETLivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -319,9 +317,7 @@ const livechatMessageEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The message ID that you want to update.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The message ID that you want to update.') }),
 			body: isPUTLivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -422,9 +418,7 @@ const livechatMessageEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The message ID that you want to update.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The message ID that you want to update.') }),
 			body: isDELETELivechatMessageIdParams,
 			response: {
 				200: ajv.compile<{ message: { _id: string; ts: string } }>({
@@ -535,15 +529,7 @@ const livechatMessageEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				searchText: 'Accepted for compatibility; not used by this endpoint.',
-				sort: 'Accepted for compatibility; not used by this endpoint.',
-				rid: 'The room ID.',
-				token: 'The visitor token.',
-				ls: 'The timestamp to start loading the messages.',
-				end: 'Returns only messages sent before this timestamp.',
-				limit: 'The number of messages to load.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 			query: isGETLivechatMessagesHistoryRidParams,
 			response: {
 				200: ajv.compile<{ messages: Omit<IMessage, '_updatedAt'>[] }>({

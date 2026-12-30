@@ -9,7 +9,7 @@ import { finished } from 'node:stream/promises';
 import URL from 'node:url';
 import { isArrayBufferView } from 'node:util/types';
 
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -681,7 +681,12 @@ export const FileUpload = {
 		const { range, 'if-range': ifRange } = req.headers;
 		const headers: http.OutgoingHttpHeaders = { ...(range && { range }), ...(typeof ifRange === 'string' && { 'if-range': ifRange }) };
 
-		request.get(fileUrl, { headers }, (fileRes) => {
+		const storageRequest = request.get(fileUrl, { headers }, (fileRes) => {
+			if (res.destroyed) {
+				fileRes.destroy();
+				return;
+			}
+
 			const { statusCode = 500 } = fileRes;
 
 			if (statusCode === 416) {
@@ -724,6 +729,29 @@ export const FileUpload = {
 
 			res.statusCode = statusCode;
 			stream.pipeline(fileRes, res, () => undefined);
+		});
+
+		storageRequest.on('error', (err) => {
+			if (res.destroyed) {
+				return;
+			}
+
+			SystemLogger.error({ msg: 'Error proxying a file from the storage', err });
+
+			if (res.headersSent) {
+				res.destroy();
+				return;
+			}
+
+			res.setHeader('content-length', 0);
+			res.writeHead(500);
+			res.end();
+		});
+
+		res.once('close', () => {
+			if (!res.writableFinished) {
+				storageRequest.destroy();
+			}
 		});
 	},
 

@@ -1,5 +1,7 @@
 import { ajv } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import type { AppsRestApi } from '../rest';
 
 // This might be a good candidate for a default validator function exported by @rocket.chat/rest-typings
@@ -35,9 +37,7 @@ export const registerAppLogsDistinctInstanceHandler = ({ api, _orch }: AppsRestA
 		{
 			summary: "Get the Distinct Values in an App's Logs",
 			tags: ['Apps'],
-			parameterDescriptions: {
-				id: 'ID of the app whose distinct log instances and methods are listed.',
-			},
+			params: documentedParameters({ id: z.string().describe('ID of the app whose distinct log instances and methods are listed.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			response: {

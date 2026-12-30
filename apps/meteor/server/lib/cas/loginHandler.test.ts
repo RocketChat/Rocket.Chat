@@ -13,20 +13,13 @@ const setRealName = sinon.stub().resolves();
 
 let handler: any;
 
-describe('loginHandlerCAS', () => {
+describe('casLoginHandler', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/accounts-base'), {
-			exports: {
-				Accounts: {
-					LoginCancelledError: { numericError: 403 },
-				},
-			},
-		});
 		mock.module('./createNewUser', { exports: { createNewUser } });
 		mock.module('./findExistingCASUser', { exports: { findExistingCASUser } });
 		mock.module('../users/setRealName', { exports: { setRealName } });
 		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-		({ loginHandlerCAS: handler } = await import('./loginHandler'));
+		({ casLoginHandler: handler } = await import('./loginHandler'));
 	});
 
 	after(() => mock.restoreAll());

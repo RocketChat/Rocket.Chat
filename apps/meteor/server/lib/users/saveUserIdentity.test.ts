@@ -25,7 +25,6 @@ let saveUserIdentity: any;
 
 describe('Users - saveUserIdentity', () => {
 	before(async () => {
-		mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
 		mock.module('../media/file-upload', {
 			exports: {
 				FileUpload: stubs.FileUpload,
@@ -151,7 +150,7 @@ describe('Users - saveUserIdentity', () => {
 	});
 
 	it('rewrites outgoing webhooks on the old @username within the rename, before the background reference updates', async () => {
-		const session = {};
+		const session = { inTransaction: () => true, onceSuccesfulCommit: (cb: () => void) => cb() };
 		stubs.findOneUserById.returns({ _id: 'valid_id', username: 'oldUsername' });
 		stubs.validateName.returns(true);
 		stubs.setUsername.returns(true);

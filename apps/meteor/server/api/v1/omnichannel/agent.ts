@@ -13,6 +13,7 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
@@ -21,6 +22,7 @@ import { saveAgentInfo } from '../../../lib/omnichannel/omni-users';
 import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { setUserStatusLivechat, allowAgentChangeServiceStatus } from '../../../lib/omnichannel/utils';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { findRoom, findGuest, findAgent, findOpenRoom } from './lib/livechat';
 
 const livechatAgentsEndpoints = API.v1
@@ -61,10 +63,7 @@ const livechatAgentsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				rid: 'The room ID.',
-				token: 'The visitor token.',
-			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.'), token: z.string().describe('The visitor token.') }),
 			response: {
 				200: ajv.compile<{ agent: ILivechatAgent | { hiddenInfo: boolean } }>({
 					type: 'object',
@@ -126,11 +125,7 @@ const livechatAgentsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				department:
-					'ID of the department to pick the next agent from; defaults to the required department when the workspace enforces one.',
-				token: 'The visitor token.',
-			},
+			params: documentedParameters({ token: z.string().describe('The visitor token.') }),
 			query: isGETAgentNextToken,
 			response: {
 				200: ajv.compile<{ agent?: ILivechatAgent | { hiddenInfo: boolean } }>({

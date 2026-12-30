@@ -26,7 +26,7 @@ type CommandsGetParams = { command: string };
 const CommandsGetParamsSchema = {
 	type: 'object',
 	properties: {
-		command: { type: 'string' },
+		command: { type: 'string', description: 'The name of the command.' },
 	},
 	required: ['command'],
 	additionalProperties: false,
@@ -65,7 +65,13 @@ const isCommandsListParams = ajvQuery.compile<CommandsListParams>({
 	type: 'object',
 	properties: {
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
+		sort: {
+			type: 'string',
+			nullable: true,
+			description: `Sort the commands in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON string. The options are as follows:
+ * \`command\`: Sort by command name. For example, \`sort={"command":1}\`
+ * \`description\`: Sort by description. For example, \`sort={"description":-1}\``,
+		},
 	},
 	additionalProperties: false,
 });
@@ -108,9 +114,6 @@ const commandsEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				command: 'The name of the command.',
 			},
 			authRequired: true,
 			query: isCommandsGetParams,
@@ -299,15 +302,6 @@ const commandsEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				count:
-					'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: `Sort the commands in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON string. The options are as follows:
- * \`command\`: Sort by command name. For example, \`sort={"command":1}\`
- * \`description\`: Sort by description. For example, \`sort={"description":-1}\``,
-			},
 			authRequired: true,
 			query: isCommandsListParams,
 			response: {
@@ -490,9 +484,9 @@ const commandsRunResponseSchema = ajv.compile<{ result: unknown }>({
 const isCommandsPreviewGetProps = ajvQuery.compile<{ command: string; params?: string; roomId: string }>({
 	type: 'object',
 	properties: {
-		command: { type: 'string', minLength: 1 },
-		params: { type: 'string', nullable: true },
-		roomId: { type: 'string', minLength: 1 },
+		command: { type: 'string', minLength: 1, description: 'The name of the command to be executed.' },
+		params: { type: 'string', nullable: true, description: 'Parameters of the command if required. It is `undefined` by default.' },
+		roomId: { type: 'string', minLength: 1, description: 'The ID of the room.' },
 	},
 	required: ['command', 'roomId'],
 	additionalProperties: false,
@@ -674,11 +668,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			command: 'The name of the command to be executed.',
-			roomId: 'The ID of the room.',
-			params: 'Parameters of the command if required. It is `undefined` by default.',
 		},
 		authRequired: true,
 		query: isCommandsPreviewGetProps,

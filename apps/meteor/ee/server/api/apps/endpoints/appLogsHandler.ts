@@ -1,5 +1,7 @@
 import { isAppLogsProps, ajv } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import type { AppsRestApi } from '../rest';
 import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
@@ -25,19 +27,7 @@ export const registerAppLogsHandler = ({ api, _manager, _orch }: AppsRestApi) =>
 		{
 			summary: 'Get App Logs',
 			tags: ['Apps'],
-			parameterDescriptions: {
-				appId: 'Optional; when sent it must equal the app `id` in the path, otherwise the request fails with not found.',
-				count: 'Maximum number of log entries to return.',
-				endDate: 'Only returns logs updated up to this ISO 8601 date and time; must be later than `startDate`.',
-				id: 'ID of the app whose logs are returned.',
-				instanceId: 'Only returns logs recorded by this server instance.',
-				logLevel:
-					'Verbosity of the entries to include: `0` for errors only, `1` to add warning, info and log entries, `2` to also add debug and success entries.',
-				method: 'Only returns logs produced by this app method.',
-				offset: 'Number of log entries to skip before returning results.',
-				sort: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"_updatedAt": -1}` (the default).',
-				startDate: 'Only returns logs updated since this ISO 8601 date and time.',
-			},
+			params: documentedParameters({ id: z.string().describe('ID of the app whose logs are returned.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,

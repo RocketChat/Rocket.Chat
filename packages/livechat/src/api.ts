@@ -1,5 +1,7 @@
 import { LivechatClientImpl } from '@rocket.chat/ddp-client';
-import { parse } from 'query-string';
+import queryString from 'query-string';
+
+const { parse } = queryString;
 
 const host =
 	window.SERVER_URL ?? parse(window.location.search).serverUrl ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : null);

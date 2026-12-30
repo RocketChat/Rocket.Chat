@@ -42,7 +42,7 @@ const videoPlayerSeekFillTones = {
 		backgroundColor: 'rcx-badge-background-level-1',
 	},
 	played: {
-		backgroundColor: 'rcx-badge-background-level-2',
+		backgroundColor: 'rcx-stroke-highlight',
 	},
 } as const;
 

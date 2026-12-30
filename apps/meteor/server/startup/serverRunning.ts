@@ -7,6 +7,7 @@ import { License } from '@rocket.chat/license';
 import semver from 'semver';
 
 import { Info } from '../../rocketchat.info';
+import { describeMongoServer } from '../database/connection';
 import { showErrorBox, showSuccessBox, showWarningBox } from '../lib/logger/showBox';
 import { getMongoInfo } from '../lib/utils/functions/getMongoInfo';
 // import { i18n } from '../lib/i18n';
@@ -47,6 +48,7 @@ export const reportServerRunning = async (): Promise<void> => {
 			`     NodeJS Version: ${process.versions.node} - ${process.arch}`,
 			`    MongoDB Version: ${mongoVersion}`,
 			`     MongoDB Engine: ${mongoStorageEngine}`,
+			...(process.env.NODE_ENV === 'development' ? [`     MongoDB Server: ${describeMongoServer()}`] : []),
 			`           Platform: ${process.platform}`,
 			`       Process Port: ${process.env.PORT}`,
 			`           Site URL: ${settings.get<string>('Site_Url')}`,

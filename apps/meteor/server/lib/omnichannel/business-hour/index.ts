@@ -1,6 +1,5 @@
-import type { IUser } from '@rocket.chat/core-typings';
+import { loginHooks } from '@rocket.chat/accounts';
 import { cronJobs } from '@rocket.chat/cron';
-import { Accounts } from 'meteor/accounts-base';
 
 import { callbacks } from '../../callbacks';
 import { BusinessHourManager } from './BusinessHourManager';
@@ -16,7 +15,7 @@ export const setupBusinessHours = async (): Promise<void> => {
 	businessHourManager.registerBusinessHourBehavior(new BusinessHourBehaviorClass());
 	businessHourManager.registerBusinessHourType(new DefaultBusinessHour());
 
-	Accounts.onLogin(({ user }: { user: IUser }) => {
+	loginHooks.onLogin(({ user }) => {
 		void (user?.roles?.includes('livechat-agent') && !user?.roles?.includes('bot') && businessHourManager.onLogin(user._id));
 	});
 };

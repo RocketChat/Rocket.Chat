@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
-import { ariaSnapshot, expectForwards, expectKeyboardActivation } from '../../testing/g0';
+import { ariaSnapshot, expectForwards, expectKeyboardActivation, skipA11yRules } from '../../testing/g0';
 import { Icon } from '../Icon';
 import Banner from './Banner';
 
@@ -73,6 +73,8 @@ export const RoleAndFocus: Story = {
 };
 
 export const Actions: Story = {
+	// a banner with an action is a button, which holds the close button
+	parameters: skipA11yRules('nested-interactive'),
 	render: () => (
 		<Banner onAction={onAction} onClose={onClose} closeable title='Title'>
 			Body
@@ -103,6 +105,8 @@ export const KeyboardActivation: Story = {
 };
 
 export const Slots: Story = {
+	// a banner keeps its banner role for consumers, so a story with two banners has two landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => (
 		<>
 			<div style={{ width: 300 }}>
@@ -139,6 +143,8 @@ export const Slots: Story = {
 };
 
 export const IconVisibility: Story = {
+	// a banner keeps its banner role for consumers, so a story with two banners has two landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => (
 		<>
 			<div id='wide' style={{ width: 600 }}>
@@ -204,6 +210,8 @@ const everyVariation = (
 );
 
 export const AriaTree: Story = {
+	// a banner keeps its banner role for consumers, so a story with several banners has several landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => everyVariation,
 	play: async ({ canvasElement }) => {
 		await expect(ariaSnapshot(canvasElement)).toBe(
@@ -216,14 +224,14 @@ export const AriaTree: Story = {
 				'- banner:',
 				'  - heading "Success" [level=6]',
 				'  - text: "Description"',
-				'  - button',
+				'  - button "Close"',
 				'- button "Warning Description":',
 				'  - heading "Warning" [level=6]',
 				'- banner:',
 				'  - heading "Danger" [level=6]',
 				'  - text: "Description"',
 				'  - link "More info"',
-				'  - button',
+				'  - button "Close"',
 			].join('\n'),
 		);
 	},

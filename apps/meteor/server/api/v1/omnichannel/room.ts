@@ -171,13 +171,6 @@ const livechatRoomEndpoints = API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				priority: 'ID of the priority to set on the room when a new room is created.',
-				sla: 'ID of the SLA policy to set on the room when a new room is created.',
-				token: 'The visitor token.',
-				rid: 'The room ID.',
-				agentId: 'The agent ID.',
-			},
 			rateLimiterOptions: {
 				numRequestsAllowed: 5,
 				intervalTimeInMS: 60000,
@@ -667,9 +660,6 @@ Permission required: \`view-l-room\``,
 					},
 				},
 			},
-			parameterDescriptions: {
-				roomId: 'The room ID that you want to join.',
-			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			query: isLiveChatRoomJoinProps,
@@ -718,11 +708,12 @@ Permission required: \`view-l-room\``,
 			summary: 'Update Omnichannel Room',
 			tags: ['Omnichannel Rooms'],
 			description: `Edit an Omnichannel room. Update the topic, tags, and other details.
-Permission required: \`view-l-room\`
+Permission required: \`view-l-room\`. Changing \`roomData.livechatData\` also requires \`edit-livechat-room-customfields\`.
 
 ### Changelog
 | Version      | Description |
 | ---------------- | ------------|
+|9.2.0            | \`roomData.livechatData\` is ignored when the caller does not have the \`edit-livechat-room-customfields\` permission. |
 |5.3.0            | Added       |`,
 			examples: {
 				body: {
@@ -787,7 +778,7 @@ Permission required: \`view-l-room\`
 			}
 
 			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
-			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
+			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData, undefined, this.userId)]);
 
 			const firstError = result.find((item) => item.status === 'rejected');
 			if (firstError) {

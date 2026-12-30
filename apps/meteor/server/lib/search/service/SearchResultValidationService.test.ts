@@ -8,7 +8,6 @@ let SearchResultValidationService: any;
 
 describe('SearchResultValidationService', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { userId: () => 'viewer' } } });
 		mock.module('../../authorization', { exports: { canAccessRoomAsync: sinon.stub().resolves(true) } });
 		mock.module('../logger/logger', { exports: { SearchLogger: { debug: sinon.stub() } } });
 		({ SearchResultValidationService } = await import('./SearchResultValidationService'));
@@ -22,18 +21,21 @@ describe('SearchResultValidationService', () => {
 	});
 
 	it('should return only the public identity of message authors', async () => {
-		const result = await new SearchResultValidationService().validateSearchResult({
-			message: {
-				docs: [
-					{
-						_id: 'msg1',
-						rid: 'room1',
-						msg: 'hello',
-						u: { _id: 'author', username: 'alice', name: 'Alice', emails: [{ address: 'alice@example.com', verified: true }] },
-					},
-				],
+		const result = await new SearchResultValidationService().validateSearchResult(
+			{
+				message: {
+					docs: [
+						{
+							_id: 'msg1',
+							rid: 'room1',
+							msg: 'hello',
+							u: { _id: 'author', username: 'alice', name: 'Alice', emails: [{ address: 'alice@example.com', verified: true }] },
+						},
+					],
+				},
 			},
-		});
+			'viewer',
+		);
 
 		expect(result.message.docs[0].u).to.deep.equal({ _id: 'author', username: 'alice', name: 'Alice' });
 	});

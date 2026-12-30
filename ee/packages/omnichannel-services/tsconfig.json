@@ -5,6 +5,6 @@
 		"rootDir": "./src",
 		"declaration": true,
 	},
-	"include": ["./src/**/*", "../../../apps/meteor/definition/externals/meteor"],
+	"include": ["./src/**/*"],
 	"exclude": ["./dist"]
 }

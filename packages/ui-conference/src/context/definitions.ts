@@ -54,6 +54,8 @@ export type ConferenceCall = {
 	createdAt?: Date;
 	/** Naming a call is the creator's to do, and only a group call has a name of its own. */
 	canRename: boolean;
+	/** Whether people from outside the room can be added. A federated call takes only the room's members, who can already join. */
+	canAddPeople: boolean;
 	/** Which devices the provider can actually be told about, which is all the preflight offers. */
 	capabilities: VideoConferenceCapabilities;
 	/**

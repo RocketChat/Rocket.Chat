@@ -9,10 +9,10 @@ import {
 	Users,
 	CallHistory,
 	Integrations,
+	onceTransactionCommitedSuccessfully,
 } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import {

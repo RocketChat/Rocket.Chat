@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
 import type { IUser } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';

@@ -104,25 +104,27 @@ const isPreviewData = (data: PreviewData | false): data is PreviewData => !!data
 
 const isMetaPreview = (_data: PreviewData['data'], type: PreviewTypes): _data is OEmbedPreviewMetadata => type === 'oembed';
 
-export type UrlPreviewsProps = { urls: OembedUrlLegacy[] };
+export type UrlPreviewsProps = { mid: IMessage['_id']; urls: OembedUrlLegacy[] };
 
-const UrlPreviews = ({ urls }: UrlPreviewsProps) => {
+const UrlPreviews = ({ mid, urls }: UrlPreviewsProps) => {
 	const { isMobile } = useLayout();
 	const metaAndHeaders = urls.map(processMetaAndHeaders).filter(isPreviewData);
 
 	return (
 		<>
 			{metaAndHeaders.map(({ type, data }, index) => {
+				const collapseKey = `${mid}-${data.url}`;
+
 				if (isMetaPreview(data, type)) {
 					return (
 						<MessageBlock fixedWidth={!isMobile} key={index}>
-							<OEmbedResolver meta={data} />
+							<OEmbedResolver meta={{ ...data, collapseKey }} />
 						</MessageBlock>
 					);
 				}
 				return (
 					<MessageBlock fixedWidth={!isMobile} key={index}>
-						<UrlPreview {...data} />
+						<UrlPreview {...data} collapseKey={collapseKey} />
 					</MessageBlock>
 				);
 			})}

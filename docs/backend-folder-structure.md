@@ -20,7 +20,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `ee/server/` | Enterprise server code — an exact mirror of `server/`'s responsibility layout. See [License boundary](#the-ee-tree-eeserver-and-the-license-boundary). |
 | `client/`, `ee/client/` | Frontend (React) code. |
 | `app/`      | **Legacy remnant, do not add server code here.** What's left is genuinely shared client+server code (`app/*/lib/`), and client-only feature code (`app/*/client/`). |
-| `lib/`      | Small utilities shared between client and server (isomorphic, no Meteor/server imports). |
+| `lib/`      | Small utilities shared between client and server (isomorphic, no server imports). |
 | `imports/`  | Legacy Meteor-style feature folders (`personal-access-tokens`, message-read-receipt client parts). Avoid adding to it. |
 | `packages/` (repo root) | Workspace packages (`@rocket.chat/*`). Cross-app logic, typings (`core-typings`, `rest-typings`), and services SDK (`core-services`) live here — prefer a package when code must be shared beyond `apps/meteor`. |
 | `tests/`    | Test suites — see [Tests](#tests). |
@@ -49,7 +49,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `cron/` | Scheduled jobs. |
 | `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
-| `database/` | Mongo connection utilities (`trash`, `readSecondaryPreferred`, transaction helpers). |
+| `database/` | The main app's `trash` store, and `connection.ts`, which opens the Mongo connection of `@rocket.chat/models` with its options before anything uses a model. `getDb`, `getMongoClient`, `readSecondaryPreferred` and the transaction helpers live in that package. |
 | `modules/` | Larger self-contained subsystems: `apps/` (the Apps-Engine host: bridges and converters) and `core-apps/`. |
 | `features/` | Feature-flag style subsystems (e.g. `EmailInbox/`). |
 | `configuration/` | Runtime configuration glue (OAuth, CAS, LDAP wiring). |
@@ -128,7 +128,6 @@ Anti-patterns to avoid:
 - From its first `mock.module` until `mock.restoreAll()`, a suite gets fresh copies of the app modules its test file does not import itself, so `await import()` loads the module under test against the suite's mocks. `tests/setup/moduleCachePerSuite.cjs` does this, and puts back the copies other files had loaded when the mocks are restored. A suite that mocks nothing shares its modules with the other files.
 - The test file imports the module under test only with `await import()` after its mocks, and imports from it at the top only with `import type`. A module the test file imports at the top is loaded before the mocks and keeps its real dependencies.
 - A test that loads a REST route file, or `ApiClass`, loads `server/api/api` first with `await import()`. The two import each other, and loading the route file first leaves the import waiting on itself.
-- Node does not resolve `meteor/*`. The unit test scripts put `tests/mocks/meteor-packages` on `NODE_PATH`, where a stub `meteor` package resolves each one to an empty module. Only `require` reads `NODE_PATH`, so the mock takes the resolved path: `mock.module(require.resolve('meteor/meteor'), { exports: { Meteor } })`. A Meteor package not stubbed yet needs a file there.
 - Only the server unit test scripts (`.testunit:server` and `testunit-watch`) pass `--experimental-test-module-mocks`, so `mock.module` is not available in the `.testapi` suites. A real `@rocket.chat/network-broker` in the suite registers a `beforeExit` handler that ends the process with code 0 and hides every failure.
 - `mock.module`/`jest.mock` keys are **string literals matched against the loaded module's import specifiers** (both resolve them from the test file) — lint and tsc cannot validate them. If you move a module, every mock key referencing it (or referencing its dependencies' specifiers) must be updated, and the affected suites actually run. A stale key silently loads the real dependency; if that dependency reaches `server/settings/index.ts`, the file fails to load with a top-level-await transform error — that error is the signature of a stale settings mock.
 - Specs must not depend on suite execution order (e.g. on another spec having installed a mocked core-services broker) — mock `@rocket.chat/core-services` locally.

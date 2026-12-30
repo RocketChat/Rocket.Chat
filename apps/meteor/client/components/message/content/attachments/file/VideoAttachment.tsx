@@ -1,8 +1,8 @@
 import type { VideoAttachmentProps } from '@rocket.chat/core-typings';
-import { Box, MessageBlock, MessageGenericPreview, VideoPlayer } from '@rocket.chat/fuselage';
-import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
+import { MessageBlock, MessageGenericPreview, VideoPlayer } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { userAgentMIMETypeFallback } from '../../../../../lib/utils/userAgentMIMETypeFallback';
 import MarkdownText from '../../../../MarkdownText';
@@ -21,10 +21,10 @@ const VideoAttachment = ({
 	title_link_download: hasDownload,
 	collapsed,
 }: VideoAttachmentProps) => {
+	const { t } = useTranslation();
 	const getURL = useMediaUrl();
 	const src = useMemo(() => getURL(url), [getURL, url]);
 	const { mediaRef } = useReloadOnError(src, 'video');
-	const [customPlayer] = useLocalStorage('feature.customVideoPlayer', false);
 
 	return (
 		<>
@@ -32,13 +32,24 @@ const VideoAttachment = ({
 			<MessageCollapsible title={title} hasDownload={hasDownload} link={getURL(link || url)} size={size} isCollapsed={collapsed}>
 				<MessageBlock fixedWidth>
 					<MessageGenericPreview>
-						{customPlayer ? (
-							<VideoPlayer ref={mediaRef} src={src} type={userAgentMIMETypeFallback(type)} />
-						) : (
-							<Box is='video' controls preload='metadata' ref={mediaRef} position='relative' minHeight='x158' maxHeight='x368'>
-								<source src={src} type={userAgentMIMETypeFallback(type)} />
-							</Box>
-						)}
+						<VideoPlayer
+							ref={mediaRef}
+							src={src}
+							type={userAgentMIMETypeFallback(type)}
+							playLabel={t('Play')}
+							pauseLabel={t('Pause')}
+							muteLabel={t('Mute')}
+							unmuteLabel={t('Unmute')}
+							volumeLabel={t('Volume')}
+							loadingLabel={t('Loading')}
+							videoPlaybackRangeLabel={t('Video_playback_position')}
+							changePlaybackSpeedLabel={t('Playback_speed')}
+							pictureInPictureLabel={t('Picture_in_picture')}
+							fullScreenLabel={t('Full_Screen')}
+							exitFullScreenLabel={t('Exit_fullscreen')}
+							errorLabel={t('Video_cannot_be_played_here')}
+							retryLabel={t('Retry')}
+						/>
 					</MessageGenericPreview>
 				</MessageBlock>
 			</MessageCollapsible>

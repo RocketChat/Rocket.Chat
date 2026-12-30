@@ -1,9 +1,14 @@
-import type { Actionable } from '../Actionable.js';
-import type { Option } from '../Option.js';
+import * as z from 'zod';
 
-export type RadioButtonElement = Actionable<{
-	type: 'radio_button' | 'radio_buttons';
-	options: Option[];
-	initialOption?: Option;
-	focus_on_load?: boolean;
-}>;
+import { actionableShape } from '../Actionable.js';
+import { OptionSchema } from '../Option.js';
+
+export const RadioButtonElementSchema = z.object({
+	type: z.enum(['radio_button', 'radio_buttons']),
+	options: z.array(OptionSchema),
+	initialOption: OptionSchema.optional(),
+	focus_on_load: z.boolean().optional(),
+	...actionableShape,
+});
+
+export type RadioButtonElement = z.infer<typeof RadioButtonElementSchema>;

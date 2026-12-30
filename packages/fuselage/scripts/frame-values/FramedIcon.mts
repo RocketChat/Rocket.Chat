@@ -25,4 +25,4 @@ const generate = () => {
 	].join('\n\n');
 };
 
-export default [{ file: join(import.meta.dirname, '../../src/components/FramedIcon/FramedIcon.web.tsx'), generate }] satisfies Target[];
+export default [{ file: join(import.meta.dirname, '../../src/components/FramedIcon/FramedIcon.tsx'), generate }] satisfies Target[];
