@@ -33,6 +33,7 @@
 	"devDependencies": {
 		"@rocket.chat/core-typings": "workspace:~",
 		"@rocket.chat/css-in-js": "workspace:~",
+		"@rocket.chat/desktop-api": "workspace:~",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/fuselage": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "workspace:^",

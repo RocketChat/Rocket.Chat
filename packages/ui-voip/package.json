@@ -37,6 +37,9 @@
 		"typecheck": "tsc --noEmit --skipLibCheck -p tsconfig.json"
 	},
 	"dependencies": {
+		"@react-aria/focus": "^3.19.1",
+		"@react-aria/interactions": "^3.23.0",
+		"@react-aria/utils": "^3.27.0",
 		"@rocket.chat/desktop-api": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/media-signaling": "workspace:~",

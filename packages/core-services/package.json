@@ -23,6 +23,7 @@
 		"@rocket.chat/federation-sdk": "0.10.0",
 		"@rocket.chat/http-router": "workspace:^",
 		"@rocket.chat/icons": "workspace:~",
+		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/media-signaling": "workspace:^",
 		"@rocket.chat/message-parser": "workspace:^",
 		"@rocket.chat/models": "workspace:^",
@@ -32,10 +33,13 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/apps": "workspace:^",
+		"@rocket.chat/apps-engine": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
+		"@rocket.chat/model-typings": "workspace:^",
 		"@rocket.chat/tsconfig": "workspace:*",
 		"jest": "~30.5.2",
 		"mongodb": "6.16.0",
+		"sharp": "^0.35.6",
 		"typescript": "~7.0.2"
 	},
 	"volta": {

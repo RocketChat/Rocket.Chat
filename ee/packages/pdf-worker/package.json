@@ -43,12 +43,14 @@
 		"@types/react-dom": "~19.2.7",
 		"buffer": "~6.0.3",
 		"emojibase": "^17.0.0",
+		"highlight.js": "11.8.0",
 		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
 		"path-browserify": "^1.0.1",
 		"react-dom": "~19.2.9",
 		"storybook": "~10.6.10",
-		"typescript": "~7.0.2"
+		"typescript": "~7.0.2",
+		"webpack": "~5.104.1"
 	},
 	"volta": {
 		"extends": "../../../package.json"

@@ -23,6 +23,7 @@
 		"@opentelemetry/sdk-trace-base": "2.9.0"
 	},
 	"devDependencies": {
+		"mongodb": "6.16.0",
 		"typescript": "~7.0.2"
 	},
 	"volta": {

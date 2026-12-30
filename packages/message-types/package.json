@@ -24,6 +24,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/core-typings": "workspace:~",
+		"@rocket.chat/jest-presets": "workspace:~",
 		"date-fns": "~4.1.0",
 		"i18next": "~26.4.7",
 		"jest": "~30.5.2",

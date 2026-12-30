@@ -5,6 +5,8 @@
 set -eu
 root="$(cd "$1" && pwd -P)"
 cd "$root"
+# The install creates this directory only when a dependency of the app can't be hoisted to the root
+mkdir -p apps/meteor/node_modules
 
 keep="$(find node_modules/@rocket.chat apps/meteor/node_modules/@rocket.chat -maxdepth 1 -type l -exec readlink -f {} \; 2>/dev/null | sed "s#^$root/##")"
 [ -n "$keep" ] || { echo 'trim: no linked workspace packages found, aborting' >&2; exit 1; }

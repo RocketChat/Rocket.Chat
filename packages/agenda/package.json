@@ -26,7 +26,7 @@
 	"dependencies": {
 		"cron": "~1.8.2",
 		"date.js": "~0.3.3",
-		"debug": "~4.3.7",
+		"debug": "^4.3.7",
 		"human-interval": "^2.0.1",
 		"mongodb": "6.16.0"
 	},

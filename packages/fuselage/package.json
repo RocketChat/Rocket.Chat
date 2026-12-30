@@ -83,6 +83,7 @@
 	},
 	"devDependencies": {
 		"@react-aria/ssr": "^3.9.7",
+		"@react-types/shared": "^3.37.1",
 		"@rocket.chat/fuselage-hooks": "workspace:^",
 		"@rocket.chat/icons": "workspace:~",
 		"@rocket.chat/jest-presets": "workspace:~",

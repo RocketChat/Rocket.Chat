@@ -20,11 +20,13 @@
 	"dependencies": {
 		"@rocket.chat/core-services": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
+		"@rocket.chat/tracing": "workspace:^",
 		"ejson": "^2.2.3",
 		"moleculer": "^0.14.36",
 		"pino": "10.3.1"
 	},
 	"devDependencies": {
+		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/chai": "~4.3.20",
 		"@types/ejson": "^2.2.2",

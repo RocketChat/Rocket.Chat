@@ -65,6 +65,7 @@
 		"@rocket.chat/fuselage-tokens": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/logo": "workspace:~",
+		"@rocket.chat/rest-typings": "workspace:^",
 		"@rocket.chat/storybook-config": "workspace:~",
 		"@rocket.chat/ui-contexts": "workspace:^",
 		"@storybook/addon-docs": "~10.6.10",
