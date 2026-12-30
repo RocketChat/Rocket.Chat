@@ -51,6 +51,18 @@ const isAbacError = (error: unknown): boolean => {
 	return error instanceof Error && error.message.startsWith('error-abac-');
 };
 
+const describeRoomJoinError = (error: unknown, lng: string): string => {
+	if (isClientSafeError(error)) {
+		if (error.error === 'error-app-prevented' && error.reason) {
+			return error.reason;
+		}
+		if (typeof error.error === 'string' && i18n.exists(error.error)) {
+			return i18n.t(error.error, { lng });
+		}
+	}
+	return i18n.t('Something_went_wrong', { lng });
+};
+
 export class TeamService extends ServiceClassInternal implements ITeamService {
 	protected name = 'team';
 
@@ -1049,14 +1061,14 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		for (const user of users) {
 			const joinable = await filterDefaultChannelsForUser(defaultRooms, user, { audit: false });
-			const notJoined: IRoom[] = [];
+			const notJoined: Array<{ room: IRoom; err: unknown }> = [];
 
 			// at this point, users are already part of the team so we won't check for membership
 			await Promise.all(
 				joinable.map((room) =>
 					addUserToRoom(room._id, user, inviter, { skipSystemMessage: false }).catch((err) => {
 						logger.error({ msg: 'Could not add the user to a default room of the team', teamId, roomId: room._id, userId: user._id, err });
-						notJoined.push(room);
+						notJoined.push({ room, err });
 					}),
 				),
 			);
@@ -1071,7 +1083,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		inviter: Pick<IUser, '_id'>,
 		teamId: string,
 		user: Pick<IUser, '_id' | 'username'>,
-		rooms: IRoom[],
+		failures: Array<{ room: IRoom; err: unknown }>,
 	): Promise<void> {
 		try {
 			const recipient = await Users.findOneById(inviter._id);
@@ -1079,9 +1091,9 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 				return;
 			}
 
-			const canAccess = await Promise.all(rooms.map((room) => Authorization.canAccessRoom(room, recipient)));
-			const visibleRooms = rooms.filter((_room, index) => canAccess[index]);
-			if (!visibleRooms.length) {
+			const canAccess = await Promise.all(failures.map(({ room }) => Authorization.canAccessRoom(room, recipient)));
+			const visibleFailures = failures.filter((_failure, index) => canAccess[index]);
+			if (!visibleFailures.length) {
 				return;
 			}
 
@@ -1090,15 +1102,26 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 				return;
 			}
 
+			const lng = recipient.language || settings.get<string>('Language') || 'en';
+			const failuresByReason = Map.groupBy(visibleFailures, ({ err }) => describeRoomJoinError(err, lng));
+
+			const lines = [...failuresByReason].map(
+				([reason, failuresWithReason]) =>
+					`- ${i18n.t('User_not_added_to_team_default_rooms_reason', {
+						interpolation: { escapeValue: false },
+						rooms: failuresWithReason.map(({ room }) => `#${room.name}`),
+						reason,
+						lng,
+					})}`,
+			);
+
 			void api.broadcast('notify.ephemeralMessage', inviter._id, team.roomId, {
-				msg: i18n.t('User_not_added_to_team_default_rooms', {
-					interpolation: { escapeValue: false },
-					username: user.username,
-					rooms: visibleRooms.map((room) => `#${room.name}`),
-					lng: recipient.language || settings.get<string>('Language') || 'en',
-				}),
+				msg: [
+					i18n.t('User_not_added_to_team_default_rooms', { interpolation: { escapeValue: false }, username: user.username, lng }),
+					...lines,
+				].join('\n'),
 				mentions: [{ _id: user._id, username: user.username, type: 'user' }],
-				channels: visibleRooms.map(({ _id, name, fname }) => ({ _id, name, fname })),
+				channels: visibleFailures.map(({ room: { _id, name, fname } }) => ({ _id, name, fname })),
 			});
 		} catch (err) {
 			logger.error({

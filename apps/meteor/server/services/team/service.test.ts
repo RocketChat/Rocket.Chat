@@ -41,6 +41,8 @@ const broadcast = sinon.stub();
 
 const translate = sinon.stub();
 
+const translationExists = sinon.stub();
+
 const canAccessRoom = sinon.stub();
 
 let service: any;
@@ -54,6 +56,7 @@ describe('Team service', () => {
 				Message,
 				ServiceClassInternal: class {},
 				api: { broadcast },
+				isClientSafeError: (error: any) => error?.errorType === 'Meteor.Error',
 			},
 		});
 		mock.module('@rocket.chat/logger', {
@@ -80,7 +83,7 @@ describe('Team service', () => {
 		});
 		mock.module('../../lib/i18n', {
 			exports: {
-				i18n: { t: translate },
+				i18n: { t: translate, exists: translationExists },
 			},
 		});
 		mock.module('../../lib/rooms/addUserToRoom', {
@@ -145,7 +148,11 @@ describe('Team service', () => {
 		logError.reset();
 		broadcast.reset();
 		translate.reset();
-		translate.callsFake((key: string) => key);
+		translate.callsFake((key: string, options: any) =>
+			key === 'User_not_added_to_team_default_rooms_reason' ? `${options.rooms.join(' and ')}: ${options.reason}` : key,
+		);
+		translationExists.reset();
+		translationExists.returns(false);
 		Team.findOneById.reset();
 		Users.findOneById.reset();
 		canAccessRoom.reset();
@@ -203,12 +210,13 @@ describe('Team service', () => {
 		expect(logError.calledOnce).to.be.true;
 		expect(logError.firstCall.args[0]).to.include({ teamId: 'team-id', roomId: 'room-a', userId: 'user-1', err: error });
 		expect(broadcast.calledOnceWith('notify.ephemeralMessage', 'inviter', 'team-main-room')).to.be.true;
-		expect(broadcast.firstCall.args[3]).to.deep.include({
+		expect(broadcast.firstCall.args[3]).to.deep.equal({
+			msg: 'User_not_added_to_team_default_rooms\n- #room-a: Something_went_wrong',
 			mentions: [{ _id: 'user-1', username: 'user-1', type: 'user' }],
 			channels: [{ _id: 'room-a', name: 'room-a', fname: undefined }],
 		});
-		expect(translate.firstCall.args[1]).to.include({ username: 'user-1', lng: 'pt-BR' });
-		expect(translate.firstCall.args[1].rooms).to.deep.equal(['#room-a']);
+		expect(translate.calledWithMatch('User_not_added_to_team_default_rooms', { username: 'user-1' })).to.be.true;
+		expect(translate.getCalls().every((call) => call.args[1].lng === 'pt-BR')).to.be.true;
 	});
 
 	it('should name only the failed default rooms the inviter can access', async () => {
@@ -232,8 +240,40 @@ describe('Team service', () => {
 
 		expect(Users.findOneById.calledOnceWithExactly('inviter')).to.be.true;
 		expect(canAccessRoom.firstCall.args[1]).to.equal(inviter);
-		expect(translate.firstCall.args[1].rooms).to.deep.equal(['#room-a']);
+		expect(broadcast.firstCall.args[3].msg).to.equal('User_not_added_to_team_default_rooms\n- #room-a: Something_went_wrong');
 		expect(broadcast.firstCall.args[3].channels).to.deep.equal([{ _id: 'room-a', name: 'room-a', fname: undefined }]);
+	});
+
+	it('should group the failed default rooms by the reason they could not be joined', async () => {
+		const guestLimit = { errorType: 'Meteor.Error', error: 'error-max-rooms-per-guest-reached', reason: 'Limit reached' };
+		const errors: Record<string, unknown> = {
+			'room-a': guestLimit,
+			'room-b': { errorType: 'Meteor.Error', error: 'error-app-prevented', reason: 'Blocked by an app' },
+			'room-c': guestLimit,
+			'room-d': new Error('db-down'),
+		};
+		addUserToRoom.callsFake((rid: string) => Promise.reject(errors[rid]));
+		translationExists.withArgs('error-max-rooms-per-guest-reached').returns(true);
+		Rooms.findDefaultRoomsForTeam.returns({
+			toArray: () => Promise.resolve(['room-a', 'room-b', 'room-c', 'room-d'].map((name) => ({ _id: name, name }))),
+		});
+		Users.findActiveByIds.returns({
+			toArray: () => Promise.resolve([{ _id: 'user-1', username: 'user-1' }]),
+		});
+		Users.findOneById.resolves({ _id: 'inviter' });
+		Team.findOneById.resolves({ roomId: 'team-main-room' });
+
+		await service.addMembersToDefaultRooms({ _id: 'inviter', username: 'inviter' }, 'team-id', [{ userId: 'user-1' }]);
+
+		expect(broadcast.calledOnce).to.be.true;
+		expect(broadcast.firstCall.args[3].msg).to.equal(
+			[
+				'User_not_added_to_team_default_rooms',
+				'- #room-a and #room-c: error-max-rooms-per-guest-reached',
+				'- #room-b: Blocked by an app',
+				'- #room-d: Something_went_wrong',
+			].join('\n'),
+		);
 	});
 
 	it('should still resolve when telling the inviter about the failed default rooms fails', async () => {
