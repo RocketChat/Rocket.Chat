@@ -16,8 +16,8 @@ import postcssNested from 'postcss-nested';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vite';
 
-import { reactCompilerPlugin } from './reactCompiler';
-import { staticBox } from './staticBox/plugin';
+import { reactCompilerPlugin } from './reactCompiler.mts';
+import { staticBox } from './staticBox/plugin.mts';
 import { distOnlyWorkspacePackages } from './workspacePackages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
