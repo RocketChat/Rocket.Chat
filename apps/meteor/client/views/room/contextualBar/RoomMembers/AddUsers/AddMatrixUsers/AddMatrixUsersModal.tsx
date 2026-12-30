@@ -68,7 +68,7 @@ const AddMatrixUsersModal = ({ onClose, matrixIdVerifiedStatus, onSave, complete
 			await onSave({ users: data.usersToInvite, unbanConfirmed });
 			onClose();
 		} catch (err: any) {
-			if (err?.error === 'error-user-is-banned') {
+			if (err?.errorType === 'error-user-is-banned') {
 				setBannedError(true);
 				setUnbanConfirmed(false);
 			} else {
