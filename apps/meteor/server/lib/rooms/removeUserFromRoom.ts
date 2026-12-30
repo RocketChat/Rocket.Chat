@@ -23,6 +23,10 @@ export const performUserRemoval = async function (
 		projection: { _id: 1, status: 1 },
 	});
 	if (!subscription) {
+		// finish a team removal that was interrupted after the subscription was deleted
+		if (room.teamId && room.teamMain) {
+			await Team.removeMember(room.teamId, user._id);
+		}
 		return;
 	}
 
