@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
 import { ConferenceChatNotShared, narrowRoomStyle } from '@rocket.chat/ui-conference/window';
 import { lazy, Suspense } from 'react';
@@ -6,6 +5,7 @@ import { lazy, Suspense } from 'react';
 import { NotSubscribedToRoomError } from '../../lib/errors/NotSubscribedToRoomError';
 import { RoomNotFoundError } from '../../lib/errors/RoomNotFoundError';
 import { useOpenRoomById } from '../room/hooks/useOpenRoomById';
+import RoomFrame from '../room/layout/RoomFrame';
 import ConferenceRoomError from './components/ConferenceRoomError';
 import ConferenceRoomSkeleton from './components/ConferenceRoomSkeleton';
 import ConferenceThreadChat from './ConferenceThreadChat';
@@ -55,7 +55,7 @@ const ConferenceRoomPanel = ({ rid, tmid, thread, onCloseThread, onEscape }: Con
 	})();
 
 	return (
-		<Box className={narrowRoomStyle} display='flex' width='full' height='full'>
+		<RoomFrame className={narrowRoomStyle}>
 			<Suspense fallback={<ConferenceRoomSkeleton />}>
 				{isLoading && <ConferenceRoomSkeleton />}
 				{/* `embedded` is said to the room rather than to the layout: this is a room rendered inside a panel,
@@ -81,7 +81,7 @@ const ConferenceRoomPanel = ({ rid, tmid, thread, onCloseThread, onEscape }: Con
 				)}
 				{errorState}
 			</Suspense>
-		</Box>
+		</RoomFrame>
 	);
 };
 

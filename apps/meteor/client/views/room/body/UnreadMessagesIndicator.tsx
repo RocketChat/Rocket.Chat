@@ -1,6 +1,7 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box, Bubble } from '@rocket.chat/fuselage';
+import { Bubble } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
+
+import FloatingBubbleRow from './layout/FloatingBubbleRow';
 
 export type UnreadMessagesIndicatorProps = {
 	count: number;
@@ -8,18 +9,11 @@ export type UnreadMessagesIndicatorProps = {
 	onMarkAsReadButtonClick: () => void;
 };
 
-const indicatorStyle = css`
-	position: relative;
-	display: flex;
-	justify-content: center;
-	z-index: 3;
-`;
-
 const UnreadMessagesIndicator = ({ count, onJumpButtonClick, onMarkAsReadButtonClick }: UnreadMessagesIndicatorProps) => {
 	const { t } = useTranslation();
 
 	return (
-		<Box className={indicatorStyle} marginBlockStart={8}>
+		<FloatingBubbleRow>
 			<Bubble
 				onClick={onJumpButtonClick}
 				onDismiss={onMarkAsReadButtonClick}
@@ -28,7 +22,7 @@ const UnreadMessagesIndicator = ({ count, onJumpButtonClick, onMarkAsReadButtonC
 			>
 				{t('unread_messages_counter', { count })}
 			</Bubble>
-		</Box>
+		</FloatingBubbleRow>
 	);
 };
 

@@ -1,5 +1,5 @@
 import type { ISubscription, RoomType } from '@rocket.chat/core-typings';
-import { Box, States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
+import { States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { Header } from '@rocket.chat/ui-client';
 import { useStream, useUserId } from '@rocket.chat/ui-contexts';
 import { lazy, Suspense, useEffect } from 'react';
@@ -12,6 +12,7 @@ import { NotSubscribedToRoomError } from '../../lib/errors/NotSubscribedToRoomEr
 import { OldUrlRoomError } from '../../lib/errors/OldUrlRoomError';
 import { RoomNotFoundError } from '../../lib/errors/RoomNotFoundError';
 import { useOpenRoom } from './hooks/useOpenRoom';
+import RoomFrame from './layout/RoomFrame';
 import NotSubscribedRoom from './NotSubscribedRoom';
 import RoomSkeleton from './RoomSkeleton';
 
@@ -50,7 +51,7 @@ const RoomOpenerEmbedded = ({ type, reference }: RoomOpenerProps) => {
 	const { t } = useTranslation();
 
 	return (
-		<Box display='flex' width='full' height='full'>
+		<RoomFrame>
 			<Suspense fallback={<RoomSkeleton />}>
 				{isLoading && <RoomSkeleton />}
 				{isSuccess && (
@@ -90,7 +91,7 @@ const RoomOpenerEmbedded = ({ type, reference }: RoomOpenerProps) => {
 						);
 					})()}
 			</Suspense>
-		</Box>
+		</RoomFrame>
 	);
 };
 

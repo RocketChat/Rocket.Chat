@@ -1,9 +1,10 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Bubble } from '@rocket.chat/fuselage';
+import { Bubble } from '@rocket.chat/fuselage';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Upload } from '../../../../lib/chats/Upload';
+import FloatingBubbleRow from '../layout/FloatingBubbleRow';
 
 export type UploadProgressIndicatorProps = {
 	uploads: readonly Upload[];
@@ -31,11 +32,6 @@ const UploadProgressIndicator = ({ uploads }: UploadProgressIndicatorProps) => {
 
 	const customClass = useMemo(
 		() => css`
-			position: relative;
-			display: flex;
-			justify-content: center;
-			z-index: 3;
-
 			& .rcx-bubble__item {
 				position: relative;
 
@@ -63,9 +59,9 @@ const UploadProgressIndicator = ({ uploads }: UploadProgressIndicatorProps) => {
 	}
 
 	return (
-		<Box className={customClass} marginBlockStart={8}>
+		<FloatingBubbleRow className={customClass}>
 			<Bubble role='status'>{`${percentage}% ${t('Uploading__count__file', { count })}`}</Bubble>
-		</Box>
+		</FloatingBubbleRow>
 	);
 };
 

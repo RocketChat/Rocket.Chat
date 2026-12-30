@@ -1,11 +1,12 @@
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
-import { Box, Dropdown, Option } from '@rocket.chat/fuselage';
+import { Dropdown, Option } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import { HeaderToolbarAction, useDropdownVisibility } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { QuickActionsActionOptions, QuickActionsEnum } from '../../../lib/quickActions';
+import QuickActionLabel from './layout/QuickActionLabel';
 
 export type QuickActionOptionsProps = {
 	options: QuickActionsActionOptions;
@@ -32,9 +33,7 @@ const QuickActionOptions = ({ options, room, action, icon, ...props }: QuickActi
 						const { value: valid = true, tooltip } = validate?.(room) || {};
 						return (
 							<Option key={id} onClick={handleClick(id)} disabled={!valid} title={!valid && tooltip ? t(tooltip) : undefined}>
-								<Box fontScale='p2m' minWidth='180px'>
-									{t(label)}
-								</Box>
+								<QuickActionLabel>{t(label)}</QuickActionLabel>
 							</Option>
 						);
 					})}

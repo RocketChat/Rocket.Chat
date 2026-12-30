@@ -235,14 +235,3 @@ code {
 		}
 	}
 }
-
-@keyframes zoom-in {
-	0% {
-		transform: scale3d(0.9, 0.9, 0.9);
-		opacity: 0;
-	}
-
-	50% {
-		opacity: 1;
-	}
-}

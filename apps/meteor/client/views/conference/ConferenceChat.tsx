@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isInVideoConference } from '@rocket.chat/core-typings';
-import { Box, Icon, IconButton } from '@rocket.chat/fuselage';
+import { Icon, IconButton } from '@rocket.chat/fuselage';
 import {
 	CallPanelHeader,
 	ChatAccessModal,
@@ -17,6 +17,7 @@ import PageLoading from '../../components/PageLoading';
 import NotFoundPage from '../notFound/NotFoundPage';
 import { useMainReady } from '../root/hooks/useMainReady';
 import ConferenceRoomPanel from './ConferenceRoomPanel';
+import ConferenceChatFrame from './layout/ConferenceChatFrame';
 
 const roomTypeIcon = (t?: IRoom['t']) => {
 	switch (t) {
@@ -76,7 +77,7 @@ const ConferenceChat = () => {
 	);
 
 	return (
-		<Box position='relative' display='flex' flexDirection='column' flexGrow={1} height='full'>
+		<ConferenceChatFrame>
 			{/* The icon sits between the words, so the heading's name is given rather than assembled from them. */}
 			{/* No `titleLabel` any more: the heading names itself from its own contents, and `Icon` renders
 			    `aria-hidden`, so the icon in the middle of the sentence contributes nothing to that name. The
@@ -112,7 +113,7 @@ const ConferenceChat = () => {
 				) : (
 					<PageLoading />
 				))}
-		</Box>
+		</ConferenceChatFrame>
 	);
 };
 
