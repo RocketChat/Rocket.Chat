@@ -1,10 +1,11 @@
+import { ExternalLink } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 /**
  * A setting's alert, translated when it is a translation key, with the few HTML tags alerts use.
  */
-export const useSettingAlert = (alert: string | undefined) => {
+export const useSettingAlert = (alert: string | undefined, alertLink?: string) => {
 	const { i18n } = useTranslation();
 
 	return useMemo(
@@ -19,9 +20,10 @@ export const useSettingAlert = (alert: string | undefined) => {
 						br: <br />,
 						ul: <ul />,
 						li: <li />,
+						...(alertLink && { docsLink: <ExternalLink to={alertLink} /> }),
 					}}
 				/>
 			),
-		[alert, i18n],
+		[alert, alertLink, i18n],
 	);
 };
