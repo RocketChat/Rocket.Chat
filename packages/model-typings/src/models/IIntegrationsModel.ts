@@ -1,5 +1,5 @@
 import type { IIntegration, IUser } from '@rocket.chat/core-typings';
-import type { AggregateOptions, FindCursor, FindOptions, Document, UpdateOptions } from 'mongodb';
+import type { AggregateOptions, FindCursor, Document, UpdateOptions } from 'mongodb';
 
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { IBaseModel } from './IBaseModel';
@@ -15,8 +15,8 @@ export type IntegrationsStatistics = {
 
 export interface IIntegrationsModel extends IBaseModel<IIntegration> {
 	disableByUserId(userId: IIntegration['userId']): ReturnType<IBaseModel<IIntegration>['updateMany']>;
-	removeUsernameFromChannels(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
-	findByChannels(channels: IIntegration['channel'], options?: FindOptions<IIntegration>): FindCursor<IIntegration>;
+	removeUsernameFromNextIntegration(username: string): Promise<Pick<IIntegration, '_id'> | null>;
+	findByChannels(channels: IIntegration['channel']): FindCursor<IIntegration>;
 	findByUserId(userId: IIntegration['userId']): FindCursor<IIntegration>;
 	findOneByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;
 	removeByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;

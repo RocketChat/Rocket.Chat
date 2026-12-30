@@ -157,12 +157,12 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
 
-		const integrationIds = await Integrations.findByChannels([`@${user.username}`], { projection: { _id: 1 } })
-			.map(({ _id }) => _id)
-			.toArray();
-		if (integrationIds.length) {
-			await Integrations.removeUsernameFromChannels(user.username);
-			integrationIds.forEach((id) => void notifyOnIntegrationChangedById(id));
+		for (
+			let integration = await Integrations.removeUsernameFromNextIntegration(user.username);
+			integration;
+			integration = await Integrations.removeUsernameFromNextIntegration(user.username)
+		) {
+			void notifyOnIntegrationChangedById(integration._id);
 		}
 
 		// Don't broadcast user.deleted for Erasure Type of 'Keep' so that messages don't disappear from logged in sessions
