@@ -22,6 +22,8 @@ import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
 import { useMessages } from './hooks/useMessages';
 import { usePrependShift } from './hooks/usePrependShift';
 import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
+import MessageListEdge from './layout/MessageListEdge';
+import MessageListRow from './layout/MessageListRow';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
 import { getMessageRows } from './lib/getMessageRows';
 import { MessageListItem } from './MessageListItem';
@@ -312,14 +314,12 @@ export const MessageList = function MessageList({
 					{canPreview ? (
 						<>
 							{hasMorePreviousMessages ? (
-								<div className='load-more' role='presentation'>
-									{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
-								</div>
+								<MessageListEdge>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</MessageListEdge>
 							) : (
-								<div role='listitem'>
+								<MessageListRow>
 									<RoomForeword user={user} room={room} />
 									{retentionPolicy?.isActive ? <RetentionPolicyWarning room={room} /> : null}
-								</div>
+								</MessageListRow>
 							)}
 						</>
 					) : null}
@@ -340,11 +340,7 @@ export const MessageList = function MessageList({
 							/>
 						</Fragment>
 					))}
-					{hasMoreNextMessages ? (
-						<div className='load-more' role='presentation'>
-							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
-						</div>
-					) : null}
+					{hasMoreNextMessages ? <MessageListEdge>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</MessageListEdge> : null}
 				</VList>
 			</SelectedMessagesProvider>
 		</MessageListProvider>
