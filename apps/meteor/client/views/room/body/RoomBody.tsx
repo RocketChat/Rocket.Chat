@@ -10,7 +10,7 @@ import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { BubbleDate } from '../BubbleDate';
 import { BubbleDateScope } from '../BubbleDate/BubbleDateScope';
 import ComposerContainer from '../composer/ComposerContainer';
-import RoomComposer from '../composer/RoomComposer/RoomComposer';
+import RoomComposer from '../composer/layout/RoomComposer';
 import { useChat } from '../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../contexts/RoomContext';
 import { useCanPreviewRoom } from '../hooks/useCanPreviewRoom';

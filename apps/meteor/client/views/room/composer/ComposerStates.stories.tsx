@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import ComposerAirGappedRestricted from './ComposerAirGappedRestricted';
 import ComposerAnonymous from './ComposerAnonymous';
 import ComposerSkeleton from './ComposerSkeleton';
-import RoomComposer from './RoomComposer/RoomComposer';
+import RoomComposer from './layout/RoomComposer';
 
 const meta = {
 	title: 'Room/Composer/States',

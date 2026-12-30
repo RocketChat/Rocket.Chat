@@ -32,6 +32,9 @@ const customStyle = css`
 	}
 `;
 
+/**
+ * A room's footer, holding its composer with the popups, recorders and notices around it.
+ */
 const RoomComposer = ({ children, ...props }: Omit<AllHTMLAttributes<HTMLElement>, 'is'>) => {
 	const { isEmbedded } = useLayout();
 

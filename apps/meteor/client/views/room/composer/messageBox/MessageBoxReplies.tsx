@@ -1,7 +1,7 @@
-import { Box } from '@rocket.chat/fuselage';
 import { memo, useSyncExternalStore } from 'react';
 
 import { useChat } from '../../contexts/ChatContext';
+import QuotedMessageList from '../layout/QuotedMessageList';
 import MessageBoxReply from './MessageBoxReply';
 
 const MessageBoxReplies = () => {
@@ -18,11 +18,11 @@ const MessageBoxReplies = () => {
 	}
 
 	return (
-		<Box marginBlockEnd={8} position='relative' overflowY='auto' maxHeight='x256'>
+		<QuotedMessageList>
 			{replies.map((reply) => (
 				<MessageBoxReply key={reply._id} reply={reply} />
 			))}
-		</Box>
+		</QuotedMessageList>
 	);
 };
 

@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Throbber, Icon } from '@rocket.chat/fuselage';
+import { Icon, Stack, Text, Throbber } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageComposerAction } from '@rocket.chat/ui-composer';
 import { useEffect, useState } from 'react';
@@ -7,8 +7,14 @@ import { useTranslation } from 'react-i18next';
 
 import { AudioRecorder } from '../../../lib/AudioRecorder';
 import { useChat } from '../../room/contexts/ChatContext';
+import AudioRecorderBar from '../layout/AudioRecorderBar';
 
 const audioRecorder = new AudioRecorder();
+
+const toDuration = (time: string) => {
+	const [minutes, seconds] = time.split(':').map(Number);
+	return `PT${minutes}M${seconds}S`;
+};
 
 export type AudioMessageRecorderProps = {
 	rid: IRoom['_id'];
@@ -103,29 +109,21 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 	}
 
 	return (
-		<Box
-			display='flex'
-			position='absolute'
-			color='default'
-			paddingInline={4}
-			paddingBlock={12}
-			role='group'
-			aria-label={t('Audio_recorder')}
-		>
+		<AudioRecorderBar role='group' aria-label={t('Audio_recorder')}>
 			{state === 'recording' && (
 				<>
 					<MessageComposerAction icon='circle-cross' title={t('Cancel_recording')} onClick={handleCancelButtonClick} />
-					<Box display='flex' alignItems='center' marginInline={4} justifyContent='center'>
+					<Stack direction='row' align='center' justify='center' gap='x4'>
 						<Icon name='rec' color='danger' />
-						<Box fontScale='p2' marginInlineStart={4} is='span' minWidth='x40'>
+						<Text is='time' dateTime={toDuration(time)} fontScale='p2'>
 							{time}
-						</Box>
-					</Box>
+						</Text>
+					</Stack>
 					<MessageComposerAction icon='circle-check' title={t('Finish_recording')} onClick={handleDoneButtonClick} />
 				</>
 			)}
 			{state === 'loading' && <Throbber inheritColor size='x12' />}
-		</Box>
+		</AudioRecorderBar>
 	);
 };
 

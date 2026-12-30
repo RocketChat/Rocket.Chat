@@ -1,4 +1,4 @@
-import { Box, Icon, Stack } from '@rocket.chat/fuselage';
+import { Icon, Stack, Text } from '@rocket.chat/fuselage';
 import { MessageFooterCallout } from '@rocket.chat/ui-composer';
 import { Trans } from 'react-i18next';
 
@@ -7,14 +7,14 @@ const ComposerAirGappedRestricted = () => {
 		<MessageFooterCallout color='default'>
 			<Stack direction='row' align='center' gap={4}>
 				<Icon name='warning' size={20} />
-				<span>
+				<Text is='span' fontScale='p2'>
 					<Trans i18nKey='Composer_readonly_airgapped'>
-						<Box is='span' fontWeight={600}>
+						<Text is='strong' fontScale='p2b'>
 							Workspace in read-only mode.
-						</Box>
+						</Text>
 						Admins can restore full functionality by connecting it to internet or upgrading to a premium plan.
 					</Trans>
-				</span>
+				</Text>
 			</Stack>
 		</MessageFooterCallout>
 	);

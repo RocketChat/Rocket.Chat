@@ -60,23 +60,18 @@ const MessageBoxFormattingToolbar = ({ items, variant = 'large', composer, disab
 
 	return (
 		<>
-			{items.map((formatter) =>
-				'icon' in formatter ? (
-					<MessageComposerAction
-						disabled={disabled}
-						icon={formatter.icon}
-						key={formatter.label}
-						data-id={formatter.label}
-						title={t(formatter.label)}
-						onClick={(): void => applyFormatter(formatter)}
-					/>
-				) : (
-					<span key={formatter.label} {...(disabled && { style: { pointerEvents: 'none' } })} title={formatter.label}>
-						<a href={formatter.link} target='_blank' rel='noopener noreferrer'>
-							{formatter.text()}
-						</a>
-					</span>
-				),
+			{items.map(
+				(formatter) =>
+					'icon' in formatter && (
+						<MessageComposerAction
+							disabled={disabled}
+							icon={formatter.icon}
+							key={formatter.label}
+							data-id={formatter.label}
+							title={t(formatter.label)}
+							onClick={(): void => applyFormatter(formatter)}
+						/>
+					),
 			)}
 		</>
 	);

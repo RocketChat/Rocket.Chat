@@ -1,11 +1,12 @@
-import { Box } from '@rocket.chat/fuselage';
 import { MessageComposerSkeleton } from '@rocket.chat/ui-composer';
+
+import ComposerStatusRow from './layout/ComposerStatusRow';
 
 const ComposerSkeleton = () => {
 	return (
 		<>
 			<MessageComposerSkeleton />
-			<Box height='x24' />
+			<ComposerStatusRow />
 		</>
 	);
 };

@@ -1,5 +1,4 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
 import {
 	MessageComposerAction,
 	MessageComposerToolbarActions,
@@ -20,6 +19,7 @@ import ComposerBoxPopup from '../ComposerBoxPopup';
 import ComposerBoxPopupPreview from '../ComposerBoxPopupPreview';
 import ComposerUserActionIndicator from '../ComposerUserActionIndicator';
 import type { useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import ComposerStatusRow from '../layout/ComposerStatusRow';
 import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
 import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
 import MessageBoxHint from './MessageBoxHint';
@@ -181,10 +181,10 @@ const MessageBoxBase = ({
 					</MessageComposerToolbarSubmit>
 				</MessageComposerToolbar>
 			</MessageComposer>
-			<Box display='flex' alignItems='center' justifyContent='space-between'>
+			<ComposerStatusRow>
 				<ComposerUserActionIndicator rid={rid} tmid={tmid} />
 				{hint}
-			</Box>
+			</ComposerStatusRow>
 		</>
 	);
 };
