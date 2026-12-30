@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react';
 
 import type { LegacyBannerPayload } from '../../lib/banners';
 import * as banners from '../../lib/banners';
+import BannerHtml from './layout/BannerHtml';
 
 export type LegacyBannerProps = {
 	config: LegacyBannerPayload;
@@ -51,9 +52,7 @@ const LegacyBanner = ({ config }: LegacyBannerProps) => {
 			onClose={handleClose}
 		>
 			{typeof text === 'function' ? text() : text}
-			{html && (
-				<div dangerouslySetInnerHTML={{ __html: typeof html === 'function' ? DOMPurify.sanitize(html()) : DOMPurify.sanitize(html) }} />
-			)}
+			{html && <BannerHtml html={typeof html === 'function' ? DOMPurify.sanitize(html()) : DOMPurify.sanitize(html)} />}
 		</Banner>
 	);
 };

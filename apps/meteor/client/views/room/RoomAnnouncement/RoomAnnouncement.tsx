@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { AnnouncementBanner, GenericModal } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
@@ -24,9 +23,7 @@ const RoomAnnouncement = ({ announcement }: RoomAnnouncementParams) => {
 				onConfirm={() => setModal(null)}
 				onClose={() => setModal(null)}
 			>
-				<Box>
-					<MarkdownText content={announcement} parseEmoji />
-				</Box>
+				<MarkdownText content={announcement} parseEmoji />
 			</GenericModal>,
 		);
 	});

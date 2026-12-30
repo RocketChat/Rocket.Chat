@@ -1,6 +1,5 @@
 import { isThreadMessage, type IMessage } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Box, Bubble, MessageDivider } from '@rocket.chat/fuselage';
+import { Bubble, MessageDivider } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,10 +8,8 @@ import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import ThreadMessagePreview from '../../../components/message/variants/ThreadMessagePreview';
 import { useDateRef } from '../providers/DateListProvider';
-
-const dividerClassName = css`
-	transition: opacity 0.2s ease-out;
-`;
+import MessageDividerRow from './layout/MessageDividerRow';
+import MessageListRow from './layout/MessageListRow';
 
 export type MessageListItemProps = {
 	message: IMessage;
@@ -53,11 +50,9 @@ export const MessageListItem = memo(function MessageListItem({
 	return (
 		<>
 			{showDivider && (
-				<Box
+				<MessageDividerRow
 					ref={ref}
 					data-id={message.ts}
-					role='listitem'
-					className={dividerClassName}
 					{...(newDay && {
 						'data-time': new Date(message.ts)
 							.toISOString()
@@ -72,7 +67,7 @@ export const MessageListItem = memo(function MessageListItem({
 							</Bubble>
 						)}
 					</MessageDivider>
-				</Box>
+				</MessageDividerRow>
 			)}
 			{visible && (
 				<RoomMessage
@@ -86,7 +81,7 @@ export const MessageListItem = memo(function MessageListItem({
 				/>
 			)}
 			{isThreadMessage(message) && (
-				<div role='listitem'>
+				<MessageListRow>
 					<ThreadMessagePreview
 						data-mid={message._id}
 						data-tmid={message.tmid}
@@ -96,7 +91,7 @@ export const MessageListItem = memo(function MessageListItem({
 						message={message}
 						showUserAvatar={showUserAvatar}
 					/>
-				</div>
+				</MessageListRow>
 			)}
 			{system && <SystemMessage showUserAvatar={showUserAvatar} message={message} />}
 		</>

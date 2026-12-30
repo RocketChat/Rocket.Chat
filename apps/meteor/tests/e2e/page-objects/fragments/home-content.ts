@@ -395,7 +395,7 @@ export class HomeContent {
 
 		const responsePromise = waitForResponse ? createMediaResponsePromise(this.page) : null;
 		await this.composer.inputMessage.dispatchEvent('dragenter', { dataTransfer });
-		await this.page.locator('[role=dialog][data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
+		await this.page.locator('[data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
 		if (responsePromise) {
 			await responsePromise;
 		}
@@ -424,7 +424,7 @@ export class HomeContent {
 
 		const responsePromise = waitForResponse ? createMediaResponsePromise(this.page) : null;
 		await this.composer.inputMessage.dispatchEvent('dragenter', { dataTransfer });
-		await this.page.locator('[role=dialog][data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
+		await this.page.locator('[data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
 		if (responsePromise) {
 			await responsePromise;
 		}
@@ -443,7 +443,7 @@ export class HomeContent {
 
 		const responsePromise = waitForResponse ? createMediaResponsePromise(this.page) : null;
 		await this.threadComposer.inputMessage.dispatchEvent('dragenter', { dataTransfer });
-		await this.page.locator('[role=dialog][data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
+		await this.page.locator('[data-qa="DropTargetOverlay"]').dispatchEvent('drop', { dataTransfer });
 		if (responsePromise) {
 			await responsePromise;
 		}

@@ -1,9 +1,10 @@
-import { Box, Text } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { useRoom } from '../contexts/RoomContext';
 import { useRoomAbacInfo } from '../hooks/useRoomAbacInfo';
+import ClassificationBannerBar from './layout/ClassificationBannerBar';
 
 const ClassificationBanner = () => {
 	const { t } = useTranslation();
@@ -19,24 +20,17 @@ const ClassificationBanner = () => {
 	}
 
 	return (
-		<Box
-			role='region'
-			aria-live='polite'
+		<ClassificationBannerBar
 			aria-label={t('ABAC_Classification_Banner')}
-			{...(banner.monospace && { fontFamily: 'mono' })}
 			backgroundColor={banner.backgroundColor}
 			color={banner.color}
-			textTransform={banner.uppercase ? 'uppercase' : 'none'}
-			fontScale='c2'
-			height='x20'
-			display='flex'
-			alignItems='center'
-			justifyContent='center'
+			uppercase={banner.uppercase}
+			monospace={banner.monospace}
 		>
 			<Text is='span' truncate>
 				{banner.text}
 			</Text>
-		</Box>
+		</ClassificationBannerBar>
 	);
 };
 

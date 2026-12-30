@@ -1,10 +1,10 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { DragEvent, ReactNode } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import DropTargetFrame from './layout/DropTargetFrame';
 
 export type DropTargetOverlayProps = {
 	enabled: boolean;
@@ -63,32 +63,9 @@ function DropTargetOverlay({ enabled, reason, onFileDrop, visible = true, onDism
 	}
 
 	return (
-		<Box
-			role='dialog'
-			data-qa='DropTargetOverlay'
-			position='absolute'
-			zIndex={1_000_000}
-			inset={0}
-			display='flex'
-			alignItems='center'
-			justifyContent='center'
-			fontScale='hero'
-			textAlign='center'
-			backgroundColor='surface-overlay'
-			borderWidth='large'
-			borderStyle='dashed'
-			borderColor='currentColor'
-			color={enabled ? 'default' : 'danger'}
-			className={css`
-				animation-name: zoom-in;
-				animation-duration: 0.1s;
-			`}
-			onDragLeave={handleDragLeave}
-			onDragOver={handleDragOver}
-			onDrop={handleDrop}
-		>
+		<DropTargetFrame danger={!enabled} onDragLeave={handleDragLeave} onDragOver={handleDragOver} onDrop={handleDrop}>
 			{enabled ? t('Drop_to_upload_file') : reason}
-		</Box>
+		</DropTargetFrame>
 	);
 }
 

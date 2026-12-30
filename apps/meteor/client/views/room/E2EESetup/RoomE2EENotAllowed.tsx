@@ -1,18 +1,10 @@
-import {
-	Box,
-	Button,
-	States,
-	StatesAction,
-	StatesActions,
-	StatesIcon,
-	StatesLink,
-	StatesSubtitle,
-	StatesTitle,
-} from '@rocket.chat/fuselage';
+import { Button, States, StatesAction, StatesActions, StatesIcon, StatesLink, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import { links } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
+
+import RoomStateFrame from '../layout/RoomStateFrame';
 
 const DOCS_URL = links.go.e2eeGuide;
 
@@ -32,7 +24,7 @@ const RoomE2EENotAllowed = ({ title, subTitle, action, btnText, icon }: RoomE2EE
 	};
 
 	return (
-		<Box display='flex' justifyContent='center' height='full'>
+		<RoomStateFrame>
 			<States>
 				<StatesIcon name={icon} variation='primary' />
 				<StatesTitle>{title}</StatesTitle>
@@ -51,7 +43,7 @@ const RoomE2EENotAllowed = ({ title, subTitle, action, btnText, icon }: RoomE2EE
 					{t('Learn_more_about_E2EE')}
 				</StatesLink>
 			</States>
-		</Box>
+		</RoomStateFrame>
 	);
 };
 

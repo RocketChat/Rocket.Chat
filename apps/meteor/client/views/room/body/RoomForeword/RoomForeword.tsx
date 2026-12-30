@@ -1,9 +1,11 @@
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { isDirectMessageRoom } from '@rocket.chat/core-typings';
-import { FlexItem, Box } from '@rocket.chat/fuselage';
+import { Stack, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { useTranslation } from 'react-i18next';
 
+import MessageListNotice from '../layout/MessageListNotice';
+import RoomForewordFrame from './layout/RoomForewordFrame';
 import RoomForewordUsernameList from './RoomForewordUsernameList';
 
 export type RoomForewordProps = { user: IUser | null; room: IRoom };
@@ -13,9 +15,11 @@ const RoomForeword = ({ user, room }: RoomForewordProps) => {
 
 	if (!isDirectMessageRoom(room)) {
 		return (
-			<Box fontScale='c1' color='default' display='flex' justifyContent='center' marginBlock={8}>
-				{t('Start_of_conversation')}
-			</Box>
+			<MessageListNotice>
+				<Text fontScale='c1' color='default'>
+					{t('Start_of_conversation')}
+				</Text>
+			</MessageListNotice>
 		);
 	}
 
@@ -26,23 +30,19 @@ const RoomForeword = ({ user, room }: RoomForewordProps) => {
 	}
 
 	return (
-		<Box is='div' flexGrow={1} display='flex' justifyContent='center' flexDirection='column' marginBlock={8}>
-			<FlexItem grow={1}>
-				<Box display='flex' alignItems='center' justifyContent='center'>
-					{usernames.map((username, index) => (
-						<Box is='span' marginInline={4} key={index}>
-							<UserAvatar size='x48' username={username} />
-						</Box>
-					))}
-				</Box>
-			</FlexItem>
-			<Box display='flex' color='default' fontScale='h4' flexGrow={1} justifyContent='center' marginBlock={16}>
+		<RoomForewordFrame>
+			<Stack direction='row' align='center' justify='center' gap='x8'>
+				{usernames.map((username, index) => (
+					<UserAvatar key={index} size='x48' username={username} />
+				))}
+			</Stack>
+			<Text fontScale='h4' color='default'>
 				{t('Direct_message_you_have_joined')}
-			</Box>
-			<Box is='div' flexGrow={1} display='flex' justifyContent='center' gap='x8'>
+			</Text>
+			<Stack direction='row' justify='center' gap='x8'>
 				<RoomForewordUsernameList usernames={usernames} />
-			</Box>
-		</Box>
+			</Stack>
+		</RoomForewordFrame>
 	);
 };
 

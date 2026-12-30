@@ -1,10 +1,10 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
 import type { BubbleDateStore } from './bubbleDateStore';
 import { useHiddenDayDivider } from './bubbleDateStore';
+import BubbleDateScopeFrame from './layout/BubbleDateScopeFrame';
 
 type BubbleDateScopeProps = {
 	store: BubbleDateStore;
@@ -29,5 +29,5 @@ export const BubbleDateScope = ({ store, className, children }: BubbleDateScopeP
 		[hiddenDayDivider],
 	);
 
-	return <Box className={[className, hiddenDividerClassName]}>{children}</Box>;
+	return <BubbleDateScopeFrame className={[className, hiddenDividerClassName]}>{children}</BubbleDateScopeFrame>;
 };
