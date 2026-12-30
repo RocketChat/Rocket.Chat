@@ -76,13 +76,7 @@ export class OverviewData {
 	}
 
 	getAllMapKeysSize<T>(map: Map<T, Map<T, number>>): number {
-		let size = 0;
-
-		[...map.keys()].forEach((key) => {
-			size += map.get(key)?.size || 0;
-		});
-
-		return size;
+		return map.values().reduce((size, keys) => size + keys.size, 0);
 	}
 
 	async Conversations(
@@ -117,8 +111,7 @@ export class OverviewData {
 			const creationDay = format(createdAt, 'dd-MM-yyyy'); // @string: 01-01-2021
 			const creationHour = createdAt.getHours();
 
-			const dayMap = analyticsMap.get(creationDay) ?? new Map<number, number>();
-			analyticsMap.set(creationDay, dayMap);
+			const dayMap = analyticsMap.getOrInsertComputed(creationDay, () => new Map());
 			dayMap.set(creationHour, (dayMap.get(creationHour) ?? 0) + room.msgs);
 			totalMessages += room.msgs;
 		}

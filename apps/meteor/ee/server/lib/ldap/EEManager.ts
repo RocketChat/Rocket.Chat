@@ -544,19 +544,19 @@ export class LDAPEEManager extends LDAPManager {
 		const allTeamNames = [...new Set(Object.values(map).flat())];
 		const allTeams = await Team.listByNames(allTeamNames, { projection: { _id: 1, name: 1 } });
 
-		const inTeamIds = allTeams.filter(({ name }) => teamNames.includes(name)).map(({ _id }) => _id);
-		const notInTeamIds = allTeams.filter(({ name }) => !teamNames.includes(name)).map(({ _id }) => _id);
+		const inTeamIds = new Set(allTeams.filter(({ name }) => teamNames.includes(name)).map(({ _id }) => _id));
+		const notInTeamIds = new Set(allTeams.map(({ _id }) => _id)).difference(inTeamIds);
 
 		const currentTeams = await Team.listTeamsBySubscriberUserId(user._id, {
 			projection: { teamId: 1 },
 		});
-		const currentTeamIds = currentTeams?.map(({ teamId }) => teamId);
-		const teamsToRemove = currentTeamIds?.filter((teamId) => notInTeamIds.includes(teamId));
-		let teamsToAdd = inTeamIds.filter((teamId) => !currentTeamIds?.includes(teamId));
+		const currentTeamIds = new Set(currentTeams?.map(({ teamId }) => teamId));
+		const teamsToRemove = currentTeamIds.intersection(notInTeamIds);
+		let teamsToAdd = inTeamIds.difference(currentTeamIds);
 
 		if (settings.get('ABAC_Enabled')) {
 			const roomsWithAbacAttributes = await Rooms.findPrivateRoomsByIdsWithAbacAttributes(
-				allTeams.filter((t) => teamsToAdd.includes(t._id)).map((t) => t.roomId),
+				allTeams.filter((t) => teamsToAdd.has(t._id)).map((t) => t.roomId),
 				{ projection: { teamId: 1 } },
 			)
 				.map((r) => r.teamId)
@@ -564,16 +564,14 @@ export class LDAPEEManager extends LDAPManager {
 
 			logger.debug({ msg: 'Some teams will be ignored from sync because they are abac managed', roomsWithAbacAttributes });
 
-			teamsToAdd = teamsToAdd.filter((teamId) => !roomsWithAbacAttributes.includes(teamId));
-			if (!teamsToAdd.length) {
+			teamsToAdd = teamsToAdd.difference(new Set(roomsWithAbacAttributes));
+			if (!teamsToAdd.size) {
 				return;
 			}
 		}
 
-		await Team.insertMemberOnTeams(user._id, teamsToAdd);
-		if (teamsToRemove) {
-			await Team.removeMemberFromTeams(user._id, teamsToRemove);
-		}
+		await Team.insertMemberOnTeams(user._id, [...teamsToAdd]);
+		await Team.removeMemberFromTeams(user._id, [...teamsToRemove]);
 	}
 
 	private static getDataMappedByLdapGroups(map: Record<string, string>, ldapGroups: Array<string>): Array<string> {

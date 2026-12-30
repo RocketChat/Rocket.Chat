@@ -73,6 +73,34 @@ describe('Create attachments for message URLs', () => {
 		expect(message).to.not.have.property('urls');
 	});
 
+	for (const [url, ids] of [
+		['https://open.rocket.chat/channel/general?msg=linked', ['linked']],
+		['https://open.rocket.chat/channel/general?layout=embedded&msg=a%20b#top', ['a b']],
+		['https://open.rocket.chat/channel/general?layout=embedded', []],
+		['https://open.rocket.chat/channel/general', []],
+	] as const) {
+		it(`should look for the messages [${ids}] linked by ${url}`, async () => {
+			const requested: string[][] = [];
+			const jumpToMessage = new BeforeSaveJumpToMessage({
+				getMessages: async (messageIds) => {
+					requested.push(messageIds);
+					return [];
+				},
+				getRooms: async () => [],
+				canAccessRoom: async () => true,
+				getUserAvatarURL: () => 'url',
+			});
+
+			await jumpToMessage.createAttachmentForMessageURLs({
+				message: createMessage('hey', { urls: [{ url, meta: {} }] }),
+				user: createUser(),
+				config: { chainLimit: 10, siteUrl: 'https://open.rocket.chat', useRealName: true },
+			});
+
+			expect(requested).to.deep.equal([ids]);
+		});
+	}
+
 	it('should do nothing if URL is not from SiteUrl', async () => {
 		const jumpToMessage = new BeforeSaveJumpToMessage({
 			getMessages: async () => [createMessage('linked message', { _id: 'linked' })],

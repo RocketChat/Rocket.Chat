@@ -5,7 +5,13 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const settingsStub = { get: sinon.stub() };
-const roomsStub = { findOneByNonValidatedName: sinon.stub() };
+const roomsStub = { findOneByNonValidatedName: sinon.stub(), findPrivateRoomsByIdsWithAbacAttributes: sinon.stub() };
+const teamStub = {
+	listByNames: sinon.stub(),
+	listTeamsBySubscriberUserId: sinon.stub(),
+	insertMemberOnTeams: sinon.stub(),
+	removeMemberFromTeams: sinon.stub(),
+};
 const subscriptionsStub = { findOneByRoomIdAndUserId: sinon.stub() };
 const addUserToRoomStub = sinon.stub();
 const removeUserFromRoomStub = sinon.stub();
@@ -23,7 +29,7 @@ let LDAPEEManager: typeof import('./EEManager').LDAPEEManager;
 
 describe('EEManager', () => {
 	before(async () => {
-		mock.module('@rocket.chat/core-services', { exports: { Abac: {}, Team: {} } });
+		mock.module('@rocket.chat/core-services', { exports: { Abac: {}, Team: teamStub } });
 		mock.module('@rocket.chat/license', { exports: { License: { hasModule: () => false } } });
 		mock.module('../../../../server/lib/import/definitions/IConversionCallbacks', { exports: {} });
 		mock.module('../../../../server/settings', { exports: { settings: settingsStub } });
@@ -130,6 +136,70 @@ describe('EEManager', () => {
 
 			expect(addUserToRoomStub.calledWith('ridA', user)).to.be.true;
 			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
+		});
+	});
+
+	describe('LDAPEEManager syncUserTeams', () => {
+		const syncUserTeams = (ldapUserTeams: string[]) => {
+			const groupsStub = sinon.stub(LDAPEEManager as any, 'getLdapGroupsByUsername').resolves(ldapUserTeams);
+			return (LDAPEEManager as any).syncUserTeams({ options: { baseDN: '' } }, user, 'dn', true).finally(() => groupsStub.restore());
+		};
+
+		before(() => mockModel('Rooms', roomsStub));
+
+		beforeEach(() => {
+			Object.values(teamStub).forEach((stub) => stub.reset());
+			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.reset();
+			settingsStub.get.reset();
+			settingsStub.get.withArgs('LDAP_Enable_LDAP_Groups_To_RC_Teams').returns(true);
+			settingsStub.get
+				.withArgs('LDAP_Groups_To_Rocket_Chat_Teams')
+				.returns(JSON.stringify({ groupA: 'team-a', groupB: ['team-b', 'team-c'], groupD: 'team-d', groupE: 'team-e' }));
+			teamStub.listByNames.resolves(['a', 'b', 'c', 'd', 'e'].map((id) => ({ _id: id, name: `team-${id}`, roomId: `room-${id}` })));
+			teamStub.listTeamsBySubscriberUserId.resolves([{ teamId: 'b' }, { teamId: 'd' }, { teamId: 'unmapped' }]);
+		});
+
+		it('should add the missing teams of the user groups and remove only the mapped teams of other groups', async () => {
+			await syncUserTeams(['groupA', 'groupB']);
+
+			sinon.assert.calledOnceWithExactly(teamStub.insertMemberOnTeams, 'userId', ['a', 'c']);
+			sinon.assert.calledOnceWithExactly(teamStub.removeMemberFromTeams, 'userId', ['d']);
+		});
+
+		it('should add every team and remove none when the user is in no team', async () => {
+			teamStub.listTeamsBySubscriberUserId.resolves([]);
+
+			await syncUserTeams(['groupA', 'groupB']);
+
+			sinon.assert.calledOnceWithExactly(teamStub.insertMemberOnTeams, 'userId', ['a', 'b', 'c']);
+			sinon.assert.calledOnceWithExactly(teamStub.removeMemberFromTeams, 'userId', []);
+		});
+
+		it('should not add teams whose room is managed by ABAC', async () => {
+			settingsStub.get.withArgs('ABAC_Enabled').returns(true);
+			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.returns({
+				map: (transform: (room: { teamId: string }) => string) => ({ toArray: async () => [{ teamId: 'a' }].map(transform) }),
+			});
+
+			await syncUserTeams(['groupA', 'groupB']);
+
+			expect(roomsStub.findPrivateRoomsByIdsWithAbacAttributes.firstCall.args[0]).to.deep.equal(['room-a', 'room-c']);
+			sinon.assert.calledOnceWithExactly(teamStub.insertMemberOnTeams, 'userId', ['c']);
+			sinon.assert.calledOnceWithExactly(teamStub.removeMemberFromTeams, 'userId', ['d']);
+		});
+
+		it('should change no team when ABAC manages every team to add', async () => {
+			settingsStub.get.withArgs('ABAC_Enabled').returns(true);
+			roomsStub.findPrivateRoomsByIdsWithAbacAttributes.returns({
+				map: (transform: (room: { teamId: string }) => string) => ({
+					toArray: async () => [{ teamId: 'a' }, { teamId: 'c' }].map(transform),
+				}),
+			});
+
+			await syncUserTeams(['groupA', 'groupB']);
+
+			sinon.assert.notCalled(teamStub.insertMemberOnTeams);
+			sinon.assert.notCalled(teamStub.removeMemberFromTeams);
 		});
 	});
 

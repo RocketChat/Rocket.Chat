@@ -6,7 +6,6 @@ import type * as http from 'node:http';
 import type * as https from 'node:https';
 import stream from 'node:stream';
 import { finished } from 'node:stream/promises';
-import URL from 'node:url';
 import { isArrayBufferView } from 'node:util/types';
 
 import { hashLoginToken } from '@rocket.chat/accounts';
@@ -32,6 +31,7 @@ import { UploadFS } from '../../../../ufs';
 import { ufsComplete } from '../../../../ufs/ufs-methods';
 import type { Store, StoreOptions } from '../../../../ufs/ufs-store';
 import { canAccessRoomAsync, canAccessRoomIdAsync } from '../../../authorization/canAccessRoom';
+import { searchParamsOf } from '../../../http/fallbackUrl';
 import { i18n } from '../../../i18n';
 import { SystemLogger } from '../../../logger/system';
 import { roomCoordinator } from '../../../rooms/roomCoordinator';
@@ -447,9 +447,10 @@ export const FileUpload = {
 			return undefined;
 		}
 
-		const { query } = URL.parse(url, true);
+		const query = searchParamsOf(url);
 
-		let { rc_uid, rc_token } = query as Record<string, string | undefined>;
+		let rc_uid: string | null | undefined = query.get('rc_uid');
+		let rc_token: string | null | undefined = query.get('rc_token');
 
 		if (!rc_uid && headers.cookie) {
 			({ rc_uid, rc_token } = parseCookie(headers.cookie));
@@ -471,10 +472,13 @@ export const FileUpload = {
 			return true;
 		}
 
-		const { query } = URL.parse(url, true);
+		const query = searchParamsOf(url);
 
-		let { rc_uid, rc_token, rc_rid, rc_room_type } = query as Record<string, string | undefined>;
-		const { token } = query;
+		let rc_uid: string | null | undefined = query.get('rc_uid');
+		let rc_token: string | null | undefined = query.get('rc_token');
+		let rc_rid: string | null | undefined = query.get('rc_rid');
+		let rc_room_type: string | null | undefined = query.get('rc_room_type');
+		const token = query.get('token');
 
 		if (!rc_uid && headers.cookie) {
 			({ rc_uid, rc_token, rc_rid, rc_room_type } = parseCookie(headers.cookie));

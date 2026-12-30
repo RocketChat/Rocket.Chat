@@ -1,5 +1,4 @@
 import type http from 'node:http';
-import url from 'node:url';
 
 import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
@@ -29,7 +28,7 @@ export const forceSsl: RootMiddleware = async (c, next) => {
 	logger.debug({ msg: 'CORS request info', url: req.url, remoteAddress, isLocal, isSsl, headers: req.headers });
 
 	if (!isLocal && !isSsl) {
-		let host = req.headers.host || url.parse(getWorkspaceURL()).hostname || '';
+		let host = req.headers.host || URL.parse(getWorkspaceURL())?.hostname || '';
 		host = host.replace(/:\d+$/, '');
 		return c.redirect(`https://${host}${req.url}`, 302);
 	}

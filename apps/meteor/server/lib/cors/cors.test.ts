@@ -18,6 +18,32 @@ const respond = (cookie?: string) => {
 	return Object.fromEntries(headers);
 };
 
+describe('forceSsl', () => {
+	const redirectOf = async (headers: IncomingMessage['headers']) => {
+		const redirect = mock.fn();
+		const context = { env: { incoming: { url: '/home?x=1', headers, socket: { remoteAddress: '10.0.0.1' } } }, redirect };
+		await cors.forceSsl(context as any, async () => undefined);
+		return redirect.mock.calls[0].arguments;
+	};
+
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => key === 'Force_SSL' } } });
+		mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://chat.example.com:3000/prefix' } });
+		cors = await import('./cors');
+	});
+
+	after(() => mock.restoreAll());
+
+	for (const [name, headers, location] of [
+		['the requested host', { host: 'other.example.com:8080' }, 'https://other.example.com/home?x=1'],
+		['the workspace host when the request names none', {}, 'https://chat.example.com/home?x=1'],
+	] as const) {
+		it(`should redirect an insecure request to ${name}, without its port`, async () => {
+			expect(await redirectOf(headers)).to.deep.equal([location, 302]);
+		});
+	}
+});
+
 describe('setStaticFilesHeaders', () => {
 	before(async () => {
 		mock.module('../../settings', { exports: { settings: { get: () => undefined } } });

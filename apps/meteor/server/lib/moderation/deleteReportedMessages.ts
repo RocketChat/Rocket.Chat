@@ -50,25 +50,14 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 		await Messages.setAsDeletedByIdsAndUser(messageIds, user as any);
 	}
 
-	const transformed = messages.reduce(
-		(acc, { rid, _id }) => {
-			if (!acc[rid]) {
-				acc[rid] = [];
-			}
-			acc[rid].push(_id);
-			return acc;
-		},
-		{} as Record<string, string[]>,
-	);
-
-	Object.entries(transformed).forEach(([rid, messageIds]) => {
+	Map.groupBy(messages, ({ rid }) => rid).forEach((roomMessages, rid) => {
 		void api.broadcast('notify.deleteMessageBulk', rid, {
 			rid,
 			excludePinned: true,
 			ignoreDiscussion: true,
 			ts: { $gt: new Date() },
 			users: [],
-			ids: messageIds,
+			ids: roomMessages.map(({ _id }) => _id),
 			showDeletedStatus,
 		});
 	});

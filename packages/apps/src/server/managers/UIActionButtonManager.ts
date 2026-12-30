@@ -24,11 +24,7 @@ export class UIActionButtonManager {
 			return false;
 		}
 
-		if (!this.registeredActionButtons.has(appId)) {
-			this.registeredActionButtons.set(appId, new Map());
-		}
-
-		this.registeredActionButtons.get(appId).set(button.actionId, button);
+		this.registeredActionButtons.getOrInsertComputed(appId, () => new Map()).set(button.actionId, button);
 
 		void this.activationBridge.doActionsChanged();
 

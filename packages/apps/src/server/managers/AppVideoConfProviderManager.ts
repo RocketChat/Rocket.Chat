@@ -65,11 +65,7 @@ export class AppVideoConfProviderManager {
 			throw new VideoConfProviderAlreadyExistsError(provider.name);
 		}
 
-		if (!this.videoConfProviders.has(appId)) {
-			this.videoConfProviders.set(appId, new Map<string, AppVideoConfProvider>());
-		}
-
-		this.videoConfProviders.get(appId).set(providerName, new AppVideoConfProvider(app, provider));
+		this.videoConfProviders.getOrInsertComputed(appId, () => new Map()).set(providerName, new AppVideoConfProvider(app, provider));
 		this.linkAppProvider(appId, providerName);
 	}
 

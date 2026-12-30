@@ -121,11 +121,7 @@ export class AppSlashCommandManager {
 			throw new Error('App must exist in order for a command to be added.');
 		}
 
-		if (!this.providedCommands.has(appId)) {
-			this.providedCommands.set(appId, new Map<string, AppSlashCommand>());
-		}
-
-		this.providedCommands.get(appId).set(command.command, new AppSlashCommand(app, command));
+		this.providedCommands.getOrInsertComputed(appId, () => new Map()).set(command.command, new AppSlashCommand(app, command));
 
 		// The app has now touched the command, so let's set it
 		this.setAsTouched(appId, command.command);
@@ -444,12 +440,9 @@ export class AppSlashCommandManager {
 	 * @param command the command, lowercase and trimmed, which has been touched
 	 */
 	private setAsTouched(appId: string, command: string): void {
-		if (!this.appsTouchedCommands.has(appId)) {
-			this.appsTouchedCommands.set(appId, []);
-		}
-
-		if (!this.appsTouchedCommands.get(appId).includes(command)) {
-			this.appsTouchedCommands.get(appId).push(command);
+		const touchedCommands = this.appsTouchedCommands.getOrInsertComputed(appId, () => []);
+		if (!touchedCommands.includes(command)) {
+			touchedCommands.push(command);
 		}
 
 		this.touchedCommandsToApps.set(command, appId);

@@ -39,10 +39,8 @@ export function parseAttributeFqns(fqns: string[]): { attributes: IAbacAttribute
 			continue;
 		}
 		const [, key, value] = m;
-		const bucket = grouped.get(key) ?? new Set<string>();
-		bucket.add(value);
-		grouped.set(key, bucket);
+		grouped.getOrInsertComputed(key, () => new Set()).add(value);
 	}
-	const attributes = [...grouped.entries()].map(([key, values]) => ({ key, values: [...values] }));
+	const attributes = Array.from(grouped, ([key, values]) => ({ key, values: [...values] }));
 	return { attributes, malformed };
 }

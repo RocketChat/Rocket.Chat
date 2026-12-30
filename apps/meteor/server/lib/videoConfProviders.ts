@@ -45,7 +45,7 @@ export const videoConfProviders = {
 	},
 
 	getProviderList(): { key: string; label: string }[] {
-		return [...providers.keys()].map((key) => ({ key, label: providers.get(key)?.label || key }));
+		return Array.from(providers, ([key, { label }]) => ({ key, label: label || key }));
 	},
 
 	isProviderAvailable(name: string): boolean {

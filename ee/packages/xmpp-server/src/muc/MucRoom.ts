@@ -122,7 +122,10 @@ export class MucRoom {
 		if (!user) {
 			return [];
 		}
-		return [...this.occupants.values()].filter((occupant) => userOf(occupant.realJid) === user);
+		return this.occupants
+			.values()
+			.filter((occupant) => userOf(occupant.realJid) === user)
+			.toArray();
 	}
 
 	addLocalOccupant(params: { nick: string; realJid: string; role?: MucRole }): void {
@@ -259,7 +262,7 @@ export class MucRoom {
 	handleGroupchatMessage(message: Element): void {
 		// A participant addresses the room with their real JID as `from`; identify the occupant by it.
 		const from = message.attrs.from ?? '';
-		const occupant = [...this.occupants.values()].find((o) => o.realJid === from);
+		const occupant = this.occupants.values().find((o) => o.realJid === from);
 		if (!occupant) {
 			return;
 		}
@@ -432,6 +435,9 @@ export class MucRoom {
 	}
 
 	private remoteOccupants(): MucOccupant[] {
-		return [...this.occupants.values()].filter((occupant) => !occupant.isLocal);
+		return this.occupants
+			.values()
+			.filter((occupant) => !occupant.isLocal)
+			.toArray();
 	}
 }

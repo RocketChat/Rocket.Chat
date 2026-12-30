@@ -6,7 +6,7 @@
 		"declaration": true,
 		"rootDir": "./src",
 		"outDir": "./dist",
-		"lib": ["es2023", "dom"],
+		"lib": ["es2026", "dom"],
 		"strict": false,
 		"noUnusedParameters": false,
 		"noImplicitOverride": false,

@@ -408,7 +408,10 @@ export class XMPPServer {
 	}
 
 	private remoteMucSessionsIn(roomJid: string): RemoteMucSession[] {
-		return [...this.remoteMucSessions.values()].filter((session) => session.roomJid === roomJid);
+		return this.remoteMucSessions
+			.values()
+			.filter((session) => session.roomJid === roomJid)
+			.toArray();
 	}
 
 	/** Keys a remote room session so that every spelling of the room's JID finds it. */

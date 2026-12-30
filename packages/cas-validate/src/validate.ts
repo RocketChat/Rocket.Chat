@@ -168,12 +168,14 @@ export function validate(options: CasOptions, ticket: string, callback: CasCallb
 		throw new Error('Required CAS option `base_url` missing.');
 	}
 
-	const casUrl = url.parse(options.base_url);
-	if (casUrl.protocol !== 'https:') {
+	const baseUrl = options.base_url.trim();
+	if (!/^https:/i.test(baseUrl)) {
 		throw new Error('Only https CAS servers are supported.');
 	}
 
-	if (!casUrl.hostname) {
+	// `URL` takes the first path segment of `https:///cas` as the host
+	const casUrl = /^https:\/\/[^/]/i.test(baseUrl) && URL.parse(baseUrl);
+	if (!casUrl) {
 		throw new Error('Option `base_url` must be a valid url like: https://example.com/cas');
 	}
 	const { service, version = 1.0 } = options;
@@ -181,7 +183,7 @@ export function validate(options: CasOptions, ticket: string, callback: CasCallb
 		throw new Error('Required CAS option `service` missing.');
 	}
 
-	const { hostname, port = '443', pathname = '' } = casUrl;
+	const { hostname, port = '443' } = url.urlToHttpOptions(casUrl);
 	const validatePath = version < 2.0 ? 'validate' : 'proxyValidate';
 
 	const query = {
@@ -190,7 +192,7 @@ export function validate(options: CasOptions, ticket: string, callback: CasCallb
 		...(renew ? { renew: 1 } : {}),
 	};
 
-	const queryPath = getQueryPath(pathname ?? '/', validatePath, query);
+	const queryPath = getQueryPath(casUrl.pathname, validatePath, query);
 
 	const req = https.get(
 		{

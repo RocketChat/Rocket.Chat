@@ -104,6 +104,14 @@ describe('middlewareCAS', () => {
 		expect(body).to.include('data-rc-cas-token="server-login-token"');
 	});
 
+	it('should validate the ticket as the CAS server issued it, decoded from the URL', async () => {
+		casAnswers(undefined, false);
+
+		await request('/_cas/credential-token?lang=en&ticket=ST-1%2Fa+b%3D');
+
+		expect(validate.firstCall.args[1]).to.equal('ST-1/a b=');
+	});
+
 	it('should never keep the login under the value taken from the URL, which the caller of the link chooses', async () => {
 		casAnswers(undefined, true, 'alice');
 
