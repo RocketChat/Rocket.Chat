@@ -193,7 +193,12 @@ process.chdir(join(import.meta.dirname, '..'));
 
 // Node ignores SIGINT and SIGTERM in a container's PID 1 unless they are handled, and exiting also runs the exit handlers.
 for (const signal of ['SIGINT', 'SIGTERM']) {
-	process.once(signal, () => process.exit(128 + constants.signals[signal]));
+	process.once(signal, () => {
+		const exit = () => process.exit(128 + constants.signals[signal]);
+		if (process.listenerCount(signal) === 0) return exit();
+		// Moleculer leaves the network and then exits; the limit stays under the 10 seconds Docker waits before killing.
+		setTimeout(exit, 8000);
+	});
 }
 
 await import('./main.js');
