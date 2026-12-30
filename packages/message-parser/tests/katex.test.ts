@@ -47,6 +47,18 @@ test.each([
 	expect(parse(input)).toEqual([paragraph([emphasis([plain(content)])])]);
 });
 
+test.each([
+	['*', bold],
+	['**', bold],
+	['_', italic],
+] as const)('keeps backticks after an ordinary backslash plain inside %s emphasis', (marker, emphasis) => {
+	const content = 'x\\`a`';
+	const input = marker + content + marker;
+	const expected = [paragraph([emphasis([plain(content)])])];
+	expect(parse(input)).toEqual(expected);
+	expect(parse(input, { katex: { parenthesisSyntax: true } })).toEqual(expected);
+});
+
 test('preserves doubled backslashes when only dollar syntax is enabled', () => {
 	const input = String.raw`\\(a\\)`;
 	expect(parse(input, { katex: { dollarSyntax: true } })).toEqual([paragraph([plain(input)])]);
