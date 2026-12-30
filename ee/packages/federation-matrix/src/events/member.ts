@@ -4,7 +4,7 @@ import type { IRoomNativeFederated, IRoom, IUser, RoomType } from '@rocket.chat/
 import { federationSDK, type HomeserverEventSignatures, type PduForType } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
-import debounce from 'lodash.debounce';
+import { debounce } from '@rocket.chat/tools';
 import mem from 'mem';
 
 import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
@@ -203,7 +203,7 @@ async function handleInvite({
 const getUpdateUserNameDebounced = mem((userId: string) => debounce((name: string) => Users.setName(userId, name), 1000));
 
 function updateUserNameDebounced(userId: string, newName: string): void {
-	void getUpdateUserNameDebounced(userId)(newName);
+	getUpdateUserNameDebounced(userId)(newName);
 }
 
 const getDownloadAndSetAvatarDebounced = mem((_userId: string) =>
@@ -211,7 +211,7 @@ const getDownloadAndSetAvatarDebounced = mem((_userId: string) =>
 );
 
 function downloadAndSetAvatarDebounced(userId: string, user: IUser, newAvatarUrl: string | null): void {
-	void getDownloadAndSetAvatarDebounced(userId)(user, newAvatarUrl);
+	getDownloadAndSetAvatarDebounced(userId)(user, newAvatarUrl);
 }
 
 async function handleJoin({
@@ -255,7 +255,7 @@ async function handleJoin({
 	if ('displayname' in content && content.displayname !== joiningUser.name) {
 		// whan a user changes the it's display name we receive a new join event for every room the user is in
 		// so we need to debounce the name update to avoid updating the name multiple times in a row
-		void updateUserNameDebounced(joiningUser._id, content.displayname || '');
+		updateUserNameDebounced(joiningUser._id, content.displayname || '');
 	}
 
 	if (room.t === 'd') {

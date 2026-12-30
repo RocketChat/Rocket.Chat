@@ -1,5 +1,5 @@
 import { License } from '@rocket.chat/license';
-import debounce from 'lodash.debounce';
+import { debounce } from '@rocket.chat/tools';
 
 import { settings } from '../../../../server/settings';
 import { loadSamlServiceProviders, updateGlobalSettings } from './lib/settings';

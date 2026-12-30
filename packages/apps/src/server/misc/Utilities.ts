@@ -1,8 +1,6 @@
-import cloneDeep from 'lodash.clonedeep';
-
 export class Utilities {
 	public static deepClone<T>(item: T): T {
-		return cloneDeep(item);
+		return structuredClone(item);
 	}
 
 	public static deepFreeze<T extends object>(item: T): T {

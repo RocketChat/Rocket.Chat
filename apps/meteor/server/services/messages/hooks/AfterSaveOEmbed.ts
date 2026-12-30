@@ -11,11 +11,11 @@ import { Logger } from '@rocket.chat/logger';
 import { OEmbedCache, Messages } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { isAbsoluteURL } from '@rocket.chat/tools';
+import { camelCase } from 'change-case';
 import he from 'he';
 import iconv from 'iconv-lite';
 import ipRangeCheck from 'ip-range-check';
 import jschardet from 'jschardet';
-import { camelCase } from 'lodash';
 
 import { Info } from '../../../../rocketchat.info';
 import { settings } from '../../../settings';

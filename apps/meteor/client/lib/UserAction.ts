@@ -1,6 +1,6 @@
 import type { IExtras, IRoomActivity, IUser } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { debounce } from 'lodash';
+import { debounce } from '@rocket.chat/tools';
 
 import { Users } from '../stores';
 import { sdk } from './SDKClient';
@@ -131,7 +131,7 @@ export const UserAction = new (class {
 		activities.add(activityType);
 		roomActivities.set(trid, activities);
 
-		void emitActivities(rid, extras);
+		emitActivities(rid, extras);
 
 		if (activityTimeouts.get(key)) {
 			clearTimeout(activityTimeouts.get(key));
@@ -165,7 +165,7 @@ export const UserAction = new (class {
 		const activities = roomActivities.get(trid) || new Set();
 		activities.delete(activityType);
 		roomActivities.set(trid, activities);
-		void emitActivities(rid, extras);
+		emitActivities(rid, extras);
 	}
 
 	get(roomId: string): IRoomActivity | undefined {

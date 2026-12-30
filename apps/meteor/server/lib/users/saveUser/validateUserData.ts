@@ -1,7 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { makeFunction } from '@rocket.chat/patch-injection';
-import escape from 'lodash.escape';
+import { escapeHTML } from '@rocket.chat/tools';
 
 import { trim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
@@ -19,14 +19,14 @@ async function checkNewUserAvailability(userData: SaveUserData): Promise<void> {
 	}
 
 	if (userData.username && !(await checkUsernameAvailability(userData.username))) {
-		throw new ClientSafeError('error-field-unavailable', `${escape(userData.username)} is already in use :(`, {
+		throw new ClientSafeError('error-field-unavailable', `${escapeHTML(userData.username)} is already in use :(`, {
 			method: 'insertOrUpdateUser',
 			field: userData.username,
 		});
 	}
 
 	if (userData.email && !(await checkEmailAvailability(userData.email))) {
-		throw new ClientSafeError('error-field-unavailable', `${escape(userData.email)} is already in use :(`, {
+		throw new ClientSafeError('error-field-unavailable', `${escapeHTML(userData.email)} is already in use :(`, {
 			method: 'insertOrUpdateUser',
 			field: userData.email,
 		});
@@ -105,7 +105,7 @@ export const validateUserData = makeFunction(async (userId: IUser['_id'], userDa
 	}
 
 	if (userData.username && !nameValidation.test(userData.username)) {
-		throw new ClientSafeError('error-input-is-not-a-valid-field', `${escape(userData.username)} is not a valid username`, {
+		throw new ClientSafeError('error-input-is-not-a-valid-field', `${escapeHTML(userData.username)} is not a valid username`, {
 			method: 'insertOrUpdateUser',
 			input: userData.username,
 			field: 'Username',

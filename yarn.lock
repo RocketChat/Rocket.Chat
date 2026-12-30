@@ -10111,7 +10111,6 @@ __metadata:
     "@rocket.chat/tsconfig": "workspace:*"
     "@rocket.chat/ui-kit": "workspace:~"
     "@types/debug": "npm:^4.1.13"
-    "@types/lodash.clonedeep": "npm:^4.5.9"
     "@types/node": "npm:~26.6.12"
     "@types/semver": "npm:^7.5.8"
     "@types/stack-trace": "npm:0.0.33"
@@ -10123,7 +10122,6 @@ __metadata:
     debug: "npm:^4.3.7"
     esbuild: "npm:~0.28.2"
     jose: "npm:^4.15.9"
-    lodash.clonedeep: "npm:^4.5.0"
     mem: "npm:^8.1.1"
     npm-run-all: "npm:^4.1.5"
     semver: "npm:^7.6.3"
@@ -10527,7 +10525,7 @@ __metadata:
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/network-broker": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
-    "@types/lodash.debounce": "npm:^4.0.9"
+    "@rocket.chat/tools": "workspace:^"
     "@types/node": "npm:~26.6.12"
     "@types/sanitize-html": "npm:~2.16.2"
     emojibase: "npm:^17.0.0"
@@ -10535,7 +10533,6 @@ __metadata:
     hono: "npm:4.13.26"
     jest: "npm:~30.5.2"
     jest-qase-reporter: "npm:^2.6.0"
-    lodash.debounce: "npm:^4.0.8"
     marked: "npm:^16.1.2"
     matrix-js-sdk: "npm:^38.4.0"
     mem: "npm:^8.1.1"
@@ -11409,9 +11406,6 @@ __metadata:
     "@types/later": "npm:^1.2.9"
     "@types/ldapjs": "npm:^2.2.5"
     "@types/less": "npm:~3.0.8"
-    "@types/lodash": "npm:~4.17.28"
-    "@types/lodash.debounce": "npm:^4.0.9"
-    "@types/lodash.escape": "npm:^4.0.9"
     "@types/mailparser": "npm:^3.4.6"
     "@types/marked": "npm:^4.3.2"
     "@types/mkdirp": "npm:^1.0.2"
@@ -11531,9 +11525,6 @@ __metadata:
     limax: "npm:^3.0.0"
     livekit-client: "npm:^2.20.1"
     localforage: "npm:^1.10.0"
-    lodash: "npm:^4.18.1"
-    lodash.debounce: "npm:^4.0.8"
-    lodash.escape: "npm:^4.0.1"
     ltx: "npm:^2.10.0"
     mailparser: "npm:3.9.43"
     marked: "npm:^4.3.0"
@@ -13067,14 +13058,12 @@ __metadata:
     "@rocket.chat/ui-contexts": "workspace:~"
     "@rocket.chat/ui-kit": "workspace:~"
     "@tanstack/react-query": "npm:~5.65.1"
-    "@types/lodash": "npm:~4.17.28"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
     "@vitejs/plugin-react": "npm:~6.0.5"
     codemirror: "npm:^6.0.2"
     date-fns: "npm:~4.1.0"
     json5: "npm:^2.2.3"
-    lodash: "npm:^4.18.1"
     prettier: "npm:~3.9.10"
     rc-scrollbars: "npm:^1.1.6"
     react: "npm:~19.2.9"
@@ -17756,40 +17745,6 @@ __metadata:
   version: 3.0.8
   resolution: "@types/less@npm:3.0.8"
   checksum: 10/7b4dd5d1fec813883c0f5e659a06cc0634da163925f3c9246cefcfb98f99682fd7135e2eb8dbba66ddfd582a8776a44ed78e06ebbfd89682771c8f12ebfe1146
-  languageName: node
-  linkType: hard
-
-"@types/lodash.clonedeep@npm:^4.5.9":
-  version: 4.5.9
-  resolution: "@types/lodash.clonedeep@npm:4.5.9"
-  dependencies:
-    "@types/lodash": "npm:*"
-  checksum: 10/ef85512b7dce7a4f981a818ae44d11982907e1f26b5b26bedf0957c35e8591eb8e1d24fa31ca851d4b40e0a1ee88563853d762412691fe5f357e8335cead2325
-  languageName: node
-  linkType: hard
-
-"@types/lodash.debounce@npm:^4.0.9":
-  version: 4.0.9
-  resolution: "@types/lodash.debounce@npm:4.0.9"
-  dependencies:
-    "@types/lodash": "npm:*"
-  checksum: 10/8183a152e01928e3b97ca773f6ae6038b8695e76493ba8bf6b743ec143948a62294fbc9d49fa4a78b52265b3ba4892ef57534e0c13d04aa0f111671b5a944feb
-  languageName: node
-  linkType: hard
-
-"@types/lodash.escape@npm:^4.0.9":
-  version: 4.0.9
-  resolution: "@types/lodash.escape@npm:4.0.9"
-  dependencies:
-    "@types/lodash": "npm:*"
-  checksum: 10/bae0be4bddefaacfb8e96afec895138643cb59d1d5d8c29fda0d61ed77468a8a2d9f913d51cd67ab08afc7a09f2602fec1a289abd9aab335821671a4b3c1245f
-  languageName: node
-  linkType: hard
-
-"@types/lodash@npm:*, @types/lodash@npm:~4.17.28":
-  version: 4.17.28
-  resolution: "@types/lodash@npm:4.17.28"
-  checksum: 10/8164e097e5439a891ce126de06aa917c40f7758902394d780ea9fac66c5d383dda70e79182cf682d0842dc6cc5f22aee3539fe813df2a368d25cc2944038c90d
   languageName: node
   linkType: hard
 
@@ -29826,24 +29781,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash.clonedeep@npm:^4.5.0":
-  version: 4.5.0
-  resolution: "lodash.clonedeep@npm:4.5.0"
-  checksum: 10/957ed243f84ba6791d4992d5c222ffffca339a3b79dbe81d2eaf0c90504160b500641c5a0f56e27630030b18b8e971ea10b44f928a977d5ced3c8948841b555f
-  languageName: node
-  linkType: hard
-
 "lodash.debounce@npm:^4.0.8":
   version: 4.0.8
   resolution: "lodash.debounce@npm:4.0.8"
   checksum: 10/cd0b2819786e6e80cb9f5cda26b1a8fc073daaf04e48d4cb462fa4663ec9adb3a5387aa22d7129e48eed1afa05b482e2a6b79bfc99b86886364449500cbb00fd
-  languageName: node
-  linkType: hard
-
-"lodash.escape@npm:^4.0.1":
-  version: 4.0.1
-  resolution: "lodash.escape@npm:4.0.1"
-  checksum: 10/ba1effab9aea7e20ee69b26cbfeb41c73da2eb4d2ab1c261aaf53dd0902ce1afc2f0b34fb24bc69c1d2dd201c332e1d1eb696092fc844a2c5c8e7ccd1ca32014
   languageName: node
   linkType: hard
 

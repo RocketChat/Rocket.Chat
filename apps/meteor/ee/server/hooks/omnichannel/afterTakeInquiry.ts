@@ -22,7 +22,7 @@ afterTakeInquiry.patch(
 
 		if (settings.get('Livechat_waiting_queue')) {
 			const { department } = inquiry;
-			void debouncedDispatchWaitingQueueStatus(department);
+			debouncedDispatchWaitingQueueStatus(department);
 			cbLogger.debug({
 				msg: 'Queue status updated',
 				queue: department || 'public',

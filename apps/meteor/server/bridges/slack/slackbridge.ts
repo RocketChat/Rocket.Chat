@@ -4,7 +4,7 @@
 /* oxlint-disable typescript/no-unsafe-call, typescript/no-unsafe-return -- the file is untyped until it gets properly converted */
 /* oxlint-disable-next-line @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
-import { debounce } from 'lodash';
+import { debounce } from '@rocket.chat/tools';
 
 import { settings } from '../../settings';
 import { classLogger, connLogger } from './logger';

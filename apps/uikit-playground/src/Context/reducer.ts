@@ -1,5 +1,3 @@
-import _ from 'lodash';
-
 import { SurfaceOptions } from '../Components/Preview/Display/Surface/constant';
 import { filterEdges } from '../utils/filterEdges';
 import getDate from '../utils/getDate';
@@ -278,7 +276,7 @@ const reducer = (state: initialStateType, action: IAction) => {
 			const activeProjectId = getUniqueId();
 			const screensIds = state.projects[action.payload.id].screens;
 			const newScreensIds = screensIds.map(() => getUniqueId());
-			const screens = _.cloneDeep(state.screens);
+			const screens = structuredClone(state.screens);
 			newScreensIds.forEach((id, index) => {
 				screens[id] = {
 					...screens[screensIds[index]],

@@ -4,7 +4,6 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import { UpdaterImpl, Users as UsersProxy } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import { set, unset } from 'lodash';
 import sinon from 'sinon';
 
 const session = { id: 'session' };
@@ -78,6 +77,17 @@ const loadSaveUser = () => {
 	}
 };
 
+const setPath = (target: Record<string, any>, path: string, value: unknown) => {
+	const keys = path.split('.');
+	const lastKey = keys.pop() as string;
+	let node = target;
+	for (const key of keys) {
+		node[key] ??= {};
+		node = node[key];
+	}
+	node[lastKey] = value;
+};
+
 let saveUser: any;
 let isUpdateUserData: any;
 
@@ -109,8 +119,8 @@ describe('saveUser', () => {
 			updateFromUpdater: sinon.stub().callsFake(async (_query: unknown, updater: UpdaterImpl<any>) => {
 				updateFilter = updater.getRawUpdateFilter();
 				const user = structuredClone(oldUser);
-				Object.entries(updateFilter.$set ?? {}).forEach(([path, value]) => set(user, path, value));
-				Object.keys(updateFilter.$unset ?? {}).forEach((path) => unset(user, path));
+				Object.entries(updateFilter.$set ?? {}).forEach(([path, value]) => setPath(user, path, value));
+				Object.keys(updateFilter.$unset ?? {}).forEach((path) => delete user[path]);
 				oldUser = user;
 			}),
 		};
