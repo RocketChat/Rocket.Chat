@@ -40,7 +40,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 
 	type HistoryData = Awaited<ReturnType<typeof fetchHistory>>;
 
-	const { data, isPending, refetch } = useQuery({
+	const { data, isPending, isFetching, refetch } = useQuery({
 		queryKey,
 		queryFn: async () => {
 			const result = await fetchHistory(query);
@@ -113,7 +113,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				onClickBack={() => router.navigate(`/admin/integrations/edit/outgoing/${id}`)}
 			>
 				<ButtonGroup>
-					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total || isClearing}>
+					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total || isClearing || isFetching}>
 						{t('clear_history')}
 					</Button>
 				</ButtonGroup>
