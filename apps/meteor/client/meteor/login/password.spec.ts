@@ -1,7 +1,12 @@
+import { SHA256 } from '@rocket.chat/sha256';
+
+import { process2faReturn } from '../../lib/2fa/process2faReturn';
 import { getLoginWithMethod } from '../accounts';
 import { loginWithPasswordAndTOTP } from './password';
 
 const mockCallLoginMethod = jest.fn();
+
+jest.mock('../../lib/2fa/process2faReturn', () => ({ process2faReturn: jest.fn() }));
 
 jest.mock('../accounts', () => {
 	const methods = new Map<string, (...args: any[]) => void>();
@@ -15,12 +20,16 @@ jest.mock('../accounts', () => {
 const sha256OfSecret = { digest: '2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b', algorithm: 'sha-256' };
 
 describe('loginWithPassword', () => {
+	const password = ' password with spaces ';
+	const digest = { digest: SHA256(password), algorithm: 'sha-256' };
+
 	beforeEach(() => {
-		mockCallLoginMethod.mockResolvedValue(undefined);
+		mockCallLoginMethod.mockReset().mockResolvedValue(undefined);
 	});
 
 	it.each([
 		['a username', 'alice', { username: 'alice' }],
+		['a username with spaces', ' user ', { username: ' user ' }],
 		['an email', 'alice@example.com', { email: 'alice@example.com' }],
 		['a user object', { id: 'user-id' }, { id: 'user-id' }],
 	])('sends %s as the user selector and the SHA-256 digest of the password', async (_, userDescriptor, user) => {
@@ -28,6 +37,30 @@ describe('loginWithPassword', () => {
 
 		expect(mockCallLoginMethod).toHaveBeenCalledWith({ user, password: sha256OfSecret });
 		expect(error).toBeUndefined();
+	});
+
+	it.each([
+		[' alice@example.org', 'alice@example.org'],
+		['alice@example.org ', 'alice@example.org'],
+		['\tAlice+tag@example.org\u00a0', 'Alice+tag@example.org'],
+		['alice smith@example.org', 'alice smith@example.org'],
+	])('trims only surrounding email whitespace for %p and preserves the password', (input, email) => {
+		getLoginWithMethod('loginWithPassword')?.(input, password);
+		expect(mockCallLoginMethod).toHaveBeenCalledWith({ user: { email }, password: digest });
+	});
+
+	it('uses the same trimmed email for the two-factor prompt and retry', async () => {
+		mockCallLoginMethod.mockRejectedValueOnce({ error: 'totp-required' });
+		jest.mocked(process2faReturn).mockImplementationOnce(async ({ onCode }) => onCode('123456', 'email'));
+
+		await new Promise<void>((resolve, reject) => {
+			getLoginWithMethod('loginWithPassword')?.(' alice@example.org ', password, (error: unknown) => (error ? reject(error) : resolve()));
+		});
+
+		expect(process2faReturn).toHaveBeenCalledWith(expect.objectContaining({ emailOrUsername: 'alice@example.org' }));
+		expect(mockCallLoginMethod).toHaveBeenLastCalledWith({
+			totp: { login: { user: { email: 'alice@example.org' }, password: digest }, code: '123456' },
+		});
 	});
 });
 
