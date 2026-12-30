@@ -2,16 +2,21 @@ import type { useUserIdStore as UserIdStore } from '../lib/user';
 
 const mockLogin = jest.fn();
 const mockRestLogin = jest.fn();
+const mockRevoke = jest.fn();
+let mockStatus = 'connected';
+let mockUid: string | undefined;
 
 jest.mock('../lib/RestApiClient', () => ({
 	APIClient: { post: (...args: unknown[]) => mockRestLogin(...args) },
 }));
 
+jest.mock('./revokeLoginToken', () => ({ revokeLoginToken: (...args: unknown[]) => mockRevoke(...args) }));
+
 jest.mock('../lib/sdk/ddpSdk', () => ({
 	getDdpSdk: () => ({
-		connection: { status: 'connected' },
+		connection: { status: mockStatus, connect: async () => undefined },
 		client: { callAsyncWithOptions: mockLogin },
-		account: { clearCredentials: jest.fn(), setCredentials: jest.fn() },
+		account: { uid: mockUid, clearCredentials: jest.fn(), setCredentials: jest.fn() },
 	}),
 	adoptAccountFromMeteorLoginResult: jest.fn(),
 }));
@@ -122,5 +127,50 @@ describe('logging in with credentials', () => {
 		const { accounts } = loadAccounts();
 
 		await expect(accounts.callLoginMethod(credentials)).rejects.toBe(error);
+	});
+});
+
+describe('logout', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		localStorage.setItem('Meteor.userId', 'user-id');
+		localStorage.setItem('Meteor.loginToken', 'token');
+		mockLogin.mockResolvedValue({ id: 'user-id', token: 'token' });
+	});
+
+	afterEach(() => {
+		mockStatus = 'connected';
+		mockUid = undefined;
+		localStorage.clear();
+	});
+
+	it('revokes the token over REST when the socket is down', async () => {
+		mockStatus = 'failed';
+		mockUid = 'user-id';
+		const { accounts } = loadAccounts();
+		await accounts.logout();
+		expect(mockRevoke).toHaveBeenCalledWith('user-id', 'token');
+		expect(localStorage.getItem('Meteor.loginToken')).toBeNull();
+	});
+
+	it('revokes the token over REST when the socket drops before the answer', async () => {
+		mockUid = 'user-id';
+		const { accounts } = loadAccounts();
+		mockLogin.mockRejectedValue(new Error('disconnected'));
+		await expect(accounts.logout()).rejects.toThrow('disconnected');
+		expect(mockRevoke).toHaveBeenCalledWith('user-id', 'token');
+	});
+
+	it('revokes the token over REST when the socket has not resumed its login', async () => {
+		const { accounts } = loadAccounts();
+		await accounts.logout();
+		expect(mockRevoke).toHaveBeenCalledWith('user-id', 'token');
+	});
+
+	it('leaves a token the socket ended alone', async () => {
+		mockUid = 'user-id';
+		const { accounts } = loadAccounts();
+		await accounts.logout();
+		expect(mockRevoke).not.toHaveBeenCalled();
 	});
 });

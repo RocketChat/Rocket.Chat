@@ -7,6 +7,7 @@ import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk'
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
 import { useUserIdStore } from '../lib/user';
 import { isRefusal } from '../lib/utils/isRefusal';
+import { revokeLoginToken } from './revokeLoginToken';
 
 type LoginResult = { id: string; token: string; tokenExpires?: Date | { $date: number } };
 
@@ -179,9 +180,19 @@ export const registerLoginWithMethod = (name: `loginWith${string}`, method: Logi
 export const getLoginWithMethod = (name: string): LoginWithFn | undefined => loginWithMethods.get(name);
 
 export const logout = async (): Promise<void> => {
+	const token = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	const userId = getStoredItem(STORAGE_KEYS.USER_ID);
+	let ended = false;
 	try {
-		await getDdpSdk().client.callAsyncWithOptions('logout', { wait: true });
+		const sdk = getDdpSdk();
+		if (sdk.connection.status === 'connected') {
+			// A socket still resuming its login has nothing to log out, and the server accepts the call all the same.
+			const loggedIn = Boolean(sdk.account.uid);
+			await sdk.client.callAsyncWithOptions('logout', { wait: true });
+			ended = loggedIn;
+		}
 	} finally {
+		if (!ended && userId && token) void revokeLoginToken(userId, token);
 		makeClientLoggedOut();
 	}
 };
