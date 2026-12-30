@@ -64,7 +64,7 @@ jobs:
           npm install -g npm@^11.15.0
           npm --version
 
-      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Build packages
         run: yarn build
