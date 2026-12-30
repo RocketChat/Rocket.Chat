@@ -41,6 +41,12 @@ export default {
 			description: 'Large size scale.',
 			table: { category: 'Size' },
 		},
+		weight: {
+			control: 'select',
+			options: ['bold', 'regular'],
+			description: 'Weight of the label. `regular` lightens a medium or large tag; the default size is always bold.',
+			table: { category: 'Size' },
+		},
 		pill: {
 			control: 'boolean',
 			description: 'Fully rounded shape. Use for interactive tags such as filters.',
@@ -177,6 +183,30 @@ export const Large: Story = {
 	render,
 	args: {
 		large: true,
+	},
+};
+
+export const RegularWeight: Story = {
+	render: (args) => (
+		<ButtonGroup>
+			<Tag {...args} medium>
+				{args.children || 'john.doe'}
+			</Tag>
+			<Tag {...args} large>
+				{args.children || 'john.doe'}
+			</Tag>
+		</ButtonGroup>
+	),
+	args: {
+		weight: 'regular',
+	},
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'A medium or large tag in the regular weight, for a row of tags that would read too heavy in bold, such as a set of filters. The default size has no regular weight.',
+			},
+		},
 	},
 };
 

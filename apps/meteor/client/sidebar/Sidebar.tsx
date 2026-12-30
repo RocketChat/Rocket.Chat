@@ -45,7 +45,7 @@ const Sidebar = () => {
 					{section === 'inbox' && <Inbox />}
 				</FeaturePreviewOn>
 				<FeaturePreviewOff>
-					<SidebarRoomList />
+					<SidebarRoomList filters />
 				</FeaturePreviewOff>
 			</FeaturePreview>
 			<NowPlayingSection />
