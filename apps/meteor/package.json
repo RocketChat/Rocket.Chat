@@ -468,7 +468,7 @@
 		"template-file": "^6.0.1",
 		"ts-node": "^10.9.2",
 		"tsx": "~4.22.5",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"vite": "~8.2.6",
 		"webpack": "~5.104.1"
 	},

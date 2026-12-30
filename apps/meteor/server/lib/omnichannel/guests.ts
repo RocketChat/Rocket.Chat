@@ -111,7 +111,7 @@ async function cleanGuestHistory(_id: string) {
 	for await (const room of cursor) {
 		await Promise.all([
 			Room.removeRoomSubscriptions(room._id, {
-				async onTrash(doc) {
+				onTrash(doc) {
 					void notifyOnSubscriptionChanged(doc, 'removed');
 				},
 			}),

@@ -202,7 +202,7 @@ async function doCloseRoom(
 	const subs = await Subscriptions.countByRoomId(rid, { session });
 	if (subs) {
 		const removedSubs = await Room.removeRoomSubscriptions(rid, {
-			async onTrash(doc) {
+			onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},
 			session,

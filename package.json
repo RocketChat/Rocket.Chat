@@ -260,11 +260,11 @@
 		"eslint-plugin-you-dont-need-lodash-underscore": "~6.14.0",
 		"oxfmt": "0.82.0",
 		"oxlint": "~1.97.0",
-		"oxlint-tsgolint": "~7.0.2009",
+		"oxlint-tsgolint": "~7.1.2000",
 		"ts-node": "^10.9.2",
 		"tsx": "~4.22.5",
 		"turbo": "2.11.14",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"config": {
 		"mongodbMemoryServer": {

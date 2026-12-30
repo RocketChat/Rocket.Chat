@@ -46,7 +46,7 @@
 		"jest": "~30.5.2",
 		"react": "~19.2.9",
 		"react-dom": "~19.2.9",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
 		"@react-aria/focus": "*",

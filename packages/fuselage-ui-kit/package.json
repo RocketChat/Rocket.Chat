@@ -81,7 +81,7 @@
 		"react-i18next": "~17.0.21",
 		"react-virtuoso": "~4.18.26",
 		"storybook": "~10.6.10",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"webpack": "~5.104.1"
 	},
 	"peerDependencies": {
