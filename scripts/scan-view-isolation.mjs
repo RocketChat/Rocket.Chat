@@ -148,7 +148,7 @@ for (const [kind, raw, flag] of ceilings) {
 		failed = true;
 	} else if (counts[kind] < max) {
 		console.log(
-			`\n${counts[kind]} ${kind} findings, fewer than the allowed ${max}: lower ${flag} to ${counts[kind]} in .github/workflows/ci-code-check.yml.`,
+			`\n${counts[kind]} ${kind} findings, fewer than the allowed ${max}: lower ${flag} to ${counts[kind]} in the lint:ci script of package.json.`,
 		);
 	}
 }

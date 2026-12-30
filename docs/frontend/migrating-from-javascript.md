@@ -2,7 +2,7 @@
 
 ## TypeScript is a superset of JavaScript
 
-TypeScript is an extension of JavaScript, meaning that when transitioning from JavaScript to TypeScript, you can employ the identical syntax used in JavaScript. Errors flagged by the TypeScript compiler (`tsc`) and oxlint enforce best practices, and both gate CI — [`ci-code-check`](../../.github/workflows/ci-code-check.yml) runs `turbo run typecheck` and `yarn oxlint` — so resolve them rather than leaving them in place.
+TypeScript is an extension of JavaScript, meaning that when transitioning from JavaScript to TypeScript, you can employ the identical syntax used in JavaScript. Errors flagged by the TypeScript compiler (`tsc`) and oxlint enforce best practices, and both gate CI — [`ci-code-check`](../../.github/workflows/ci-code-check.yml) runs `turbo run typecheck` and `yarn lint:ci` (oxlint among its checks) — so resolve them rather than leaving them in place.
 
 When a diagnostic is genuinely wrong about the code, suppress it explicitly and narrowly:
 
