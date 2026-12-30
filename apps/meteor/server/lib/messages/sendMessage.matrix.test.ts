@@ -316,6 +316,22 @@ describe('Matrix audience at message storage', () => {
 			}
 		});
 
+		it('keeps an inbound reply outside a thread that has no encrypted root here, but never a local one', async () => {
+			const incoming = (outer: object) => ({ ...draft(outer), tmid: undefined, federation: { eventId: '$incoming' } });
+			const bare = { rel_type: 'm.thread', event_id: '$unknown' };
+			await sendMessage({ ...user, federated: true }, incoming(bare), room);
+			expect(insertOne.lastCall.args[0].tmid).to.equal(undefined);
+			sinon.assert.calledOnce(insertOne);
+			await expect(sendMessage(user, { ...draft(bare), tmid: undefined }, room, options)).to.be.rejectedWith(ClientSafeError);
+			for (const outer of [
+				{ ...bare, key: 'clear' },
+				{ ...bare, event_id: 1 },
+			]) {
+				await expect(sendMessage({ ...user, federated: true }, incoming(outer), room)).to.be.rejectedWith(ClientSafeError);
+			}
+			sinon.assert.calledOnce(insertOne);
+		});
+
 		it('rejects missing, hidden, mismatched, nested and cross-room roots on both paths', async () => {
 			for (const parent of [
 				null,

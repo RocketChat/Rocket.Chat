@@ -161,7 +161,14 @@ function hasValidRouting(message: Partial<IMessage>, content: IEncryptedContentF
 	const relation = content['m.relates_to']?.rel_type;
 	if (inbound ? relation === 'm.replace' : message.federation) return false;
 	if (message.tshow && !message.tmid) return false;
-	return Boolean(message.tmid) === (relation === 'm.thread');
+	// A reply can arrive for a thread that has no encrypted root here. It is kept outside the thread.
+	return message.tmid ? relation === 'm.thread' : inbound || relation !== 'm.thread';
+}
+
+function hasValidFields(room: IRoom, message: Partial<IMessage>, content: IEncryptedContentFederation, inbound: boolean) {
+	const relation = content['m.relates_to'];
+	const strict = !inbound || message.tmid || relation?.rel_type === 'm.thread' || relation?.['m.in_reply_to'] !== undefined;
+	return !strict || Object.entries(content).every(([key, value]) => isEnvelopeField(room, key, value, inbound));
 }
 
 /** Never save clear text or a native room key payload as a Matrix encrypted message. */
@@ -194,8 +201,7 @@ export function requireMatrixEnvelope(
 		hasClearContent(message) ||
 		previewUrls?.length ||
 		!hasValidRouting(message, content, inbound) ||
-		((!inbound || message.tmid || content['m.relates_to']?.['m.in_reply_to'] !== undefined) &&
-			Object.entries(content).some(([key, value]) => !isEnvelopeField(room, key, value, inbound)))
+		!hasValidFields(room, message, content, inbound)
 	) {
 		throw new ClientSafeError('error-not-allowed', 'Expected a Matrix encrypted message', { method: 'sendMessage' });
 	}

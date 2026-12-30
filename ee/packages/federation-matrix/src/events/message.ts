@@ -1,5 +1,5 @@
 import { FederationMatrix, Message } from '@rocket.chat/core-services';
-import type { IEncryptedContentFederation } from '@rocket.chat/core-typings';
+import type { IEncryptedContentFederation, IMessage } from '@rocket.chat/core-typings';
 import { federationSDK, type PduForType } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { Users, Rooms, Messages } from '@rocket.chat/models';
@@ -28,6 +28,39 @@ async function refreshOriginal(roomId: string, eventId: string, sender?: string)
 	if (room?._id === original.rid) {
 		await Message.refreshMatrixReplacement(original);
 	}
+}
+
+/** Other clients may add their own fields next to the ciphertext. They are not authenticated, so they are never saved. */
+function knownEnvelopeFields(content: IEncryptedContentFederation): IEncryptedContentFederation {
+	const { algorithm, session_id, ciphertext, sender_key, device_id, 'm.relates_to': relation } = content;
+	const reply = relation?.['m.in_reply_to'];
+	return {
+		algorithm,
+		session_id,
+		ciphertext,
+		...(sender_key !== undefined && { sender_key }),
+		...(device_id !== undefined && { device_id }),
+		...(relation && {
+			'm.relates_to': {
+				...(relation.rel_type !== undefined && { rel_type: relation.rel_type }),
+				...(relation.event_id !== undefined && { event_id: relation.event_id }),
+				...(relation.is_falling_back !== undefined && { is_falling_back: relation.is_falling_back }),
+				...(reply !== undefined && {
+					'm.in_reply_to': reply && typeof reply === 'object' && 'event_id' in reply ? { event_id: reply.event_id } : reply,
+				}),
+			},
+		}),
+	};
+}
+
+/** A reply whose thread is unknown or not encrypted is still a message. One aimed at an unavailable message is not shown. */
+function threadPlacement(root: IMessage | null | undefined, rid: string): 'thread' | 'room' | 'refused' {
+	if (root === undefined) return 'refused';
+	if (!root) return 'room';
+	if (root.rid !== rid || root.tmid || root._hidden || root.t === 'rm') return 'refused';
+	if (root.t !== 'e2e' || root.content?.algorithm !== 'm.megolm.v1.aes-sha2') return 'room';
+	const parent = root.content['m.relates_to'];
+	return parent && (Object.keys(parent).length !== 1 || !parent['m.in_reply_to']) ? 'refused' : 'thread';
 }
 
 export function message() {
@@ -94,25 +127,18 @@ export function message() {
 
 			let thread;
 			if (relation?.rel_type === 'm.thread') {
-				if (!relation.event_id) return;
-				const root = await Messages.findOneByFederationId(relation.event_id);
-				if (
-					!root ||
-					root.rid !== room._id ||
-					root.tmid ||
-					root._hidden ||
-					root.t !== 'e2e' ||
-					root.content?.algorithm !== 'm.megolm.v1.aes-sha2'
-				)
-					return;
-				const parent = root.content['m.relates_to'];
-				if (parent && (Object.keys(parent).length !== 1 || !parent['m.in_reply_to'])) return;
-				thread = { tmid: root._id, tshow: !root.tcount };
+				const root = typeof relation.event_id === 'string' ? await Messages.findOneByFederationId(relation.event_id) : undefined;
+				const placement = threadPlacement(root, room._id);
+				if (placement !== 'thread') {
+					logger.warn({ msg: 'Encrypted reply has no usable thread', eventId, root: relation.event_id, placement });
+				}
+				if (placement === 'refused') return;
+				if (root && placement === 'thread') thread = { tmid: root._id, tshow: !root.tcount };
 			}
 			const original = await Message.saveMessageFromFederation({
 				fromId: user._id,
 				rid: room._id,
-				encrypted: { sender, content },
+				encrypted: { sender, content: knownEnvelopeFields(content) },
 				federation_event_id: eventId,
 				thread,
 				ts: new Date(event.origin_server_ts),

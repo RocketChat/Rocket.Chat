@@ -10,6 +10,7 @@ import { isRelativeURL } from '../../../lib/utils/isRelativeURL';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';
 import { hasPermissionAsync } from '../authorization/hasPermission';
+import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
 import { notifyOnRoomChangedById } from '../notifyListener';
@@ -202,7 +203,7 @@ export function prepareMessageObject(
 }
 
 function notifyAppsAfterInsert(message: IMessage) {
-	if (!Apps.self?.isLoaded()) return;
+	if (isMatrixEncryptedMessage(message) || !Apps.self?.isLoaded()) return;
 	const messageEvent = message.t ? AppEvents.IPostSystemMessageSent : AppEvents.IPostMessageSent;
 	void Apps.self.triggerEvent(messageEvent, message);
 }
@@ -221,7 +222,8 @@ async function admitMatrixMessage(message: IMessage, room: IRoom, user: IMessage
 async function deliverMatrixMessage(message: IMessage, room: IRoom, user: IUser, options: SendMessageOptions, admission: MatrixAdmission) {
 	try {
 		await afterSaveMessage(message, room, user, { options });
-	} catch {
+	} catch (err) {
+		SystemLogger.error({ msg: 'A hook failed after saving a Matrix message', err, messageId: message._id });
 		// An interrupted hook is not a rejection if this exact send is still recoverable.
 		return acknowledgeMatrixMessage(message, admission.proof, options.matrixMediaId);
 	}
@@ -306,9 +308,7 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		message._id = insertedId;
 	}
 
-	if (!matrix) {
-		notifyAppsAfterInsert(message);
-	}
+	notifyAppsAfterInsert(message);
 
 	if (admission) {
 		message = await deliverMatrixMessage(message, room, user, options, admission);

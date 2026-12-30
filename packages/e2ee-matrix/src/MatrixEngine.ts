@@ -30,8 +30,8 @@ import { MatrixOwner, type DeviceContext } from './MatrixOwner.js';
 import { clearMatrixQuotes, refreshMatrixQuotes, startMatrixQuoteCache } from './MatrixQuoteCache.js';
 import type { MatrixRecoveryProof } from './MatrixRecovery.js';
 import type { DeviceCall, DeviceOperations } from './MatrixRequest.js';
-import { resolveLoginDevice } from './MatrixResume.js';
 import { isPrivateMatrixRoom, matrixMediaLimit } from './MatrixRoom.js';
+import { getDeviceId, postMatrixRequest } from './MatrixRoomRequest.js';
 import { matrixResetLock } from './MatrixStorage.js';
 import { MatrixStream } from './MatrixStream.js';
 import { matrixReplyTarget, matrixThreadTarget } from './MatrixThread.js';
@@ -71,41 +71,27 @@ type Context = {
 	attempt?: MatrixSendAttempt;
 };
 
-async function getDeviceId(): Promise<string> {
-	const token = getMatrixStorage().getLiveLoginToken();
-	if (!token) throw new Error('Matrix device requires an active login');
-	const encoder = new TextEncoder();
-	const hash = async (value: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
-	const tokenHash = btoa(String.fromCharCode(...(await hash(token))));
-	const digest = await hash(`matrix-device:${tokenHash}`);
-	const loginId = `RC${Array.from(digest.subarray(0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-	return resolveLoginDevice(token, loginId);
-}
-
 function directoryUnavailable(error: unknown): error is { matrixAudience?: unknown } {
 	return !!error && typeof error === 'object' && 'errorType' in error && error.errorType === 'error-matrix-directory-unavailable';
 }
 
 async function request<T extends MatrixDeviceRequest>(params: T): Promise<MatrixDeviceResult<T>> {
 	const { rid, op } = params;
-	const { result } = await getMatrixHost()
-		.rest.post('/v1/federation.e2ee', params)
-		.catch((error: unknown) => {
-			if (rid && directoryUnavailable(error)) {
-				if (op === 'info' && typeof error.matrixAudience === 'string' && REVISION.test(error.matrixAudience)) {
-					throw new MatrixDirectoryUnavailableError(error.matrixAudience);
-				}
-				if (op === 'query' || op === 'send') throw new MatrixDirectoryUnavailableError();
+	return postMatrixRequest(params).catch((error: unknown) => {
+		if (rid && directoryUnavailable(error)) {
+			if (op === 'info' && typeof error.matrixAudience === 'string' && REVISION.test(error.matrixAudience)) {
+				throw new MatrixDirectoryUnavailableError(error.matrixAudience);
 			}
-			if (error && typeof error === 'object' && 'errorType' in error) {
-				if (error.errorType === 'error-matrix-unsigned-device') throw new Error('Matrix device is not signed by its owner');
-				if (rid && (op === 'query' || op === 'claim' || op === 'send') && error.errorType === 'error-forbidden') {
-					throw new MatrixRoomKeyDeniedError();
-				}
+			if (op === 'query' || op === 'send') throw new MatrixDirectoryUnavailableError();
+		}
+		if (error && typeof error === 'object' && 'errorType' in error) {
+			if (error.errorType === 'error-matrix-unsigned-device') throw new Error('Matrix device is not signed by its owner');
+			if (rid && (op === 'query' || op === 'claim' || op === 'send') && error.errorType === 'error-forbidden') {
+				throw new MatrixRoomKeyDeniedError();
 			}
-			throw error;
-		});
-	return result as MatrixDeviceResult<T>;
+		}
+		throw error;
+	});
 }
 
 function deviceRequest<Call extends DeviceCall>(
@@ -898,8 +884,9 @@ async function decryptMessage(
 }
 
 function checkThreadMapping(message: MatrixMessage, relation: Record<string, unknown> | undefined, eventId: string) {
-	if (!message.tmid && relation?.rel_type !== 'm.thread') return;
 	const rootId = matrixThreadTarget(relation, eventId);
+	// The server keeps a reply out of a thread it cannot show, such as one that started before the encryption.
+	if (!message.tmid && (rootId || relation?.rel_type !== 'm.thread')) return;
 	const parent = message.tmid && getMatrixHost().messages.get(message.tmid);
 	if (
 		!message.tmid ||

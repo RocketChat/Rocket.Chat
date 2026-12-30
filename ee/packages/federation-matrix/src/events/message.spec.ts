@@ -121,9 +121,35 @@ describe('Incoming encrypted Matrix replacements', () => {
 		expect(Message.saveMessageFromFederation).toHaveBeenCalledTimes(1);
 	});
 
+	it.each([
+		['is not known here', null],
+		['was sent before the encryption', { ...original, t: undefined, msg: 'hello', content: undefined }],
+	])('keeps a reply outside the thread when its root %s', async (_, root) => {
+		lookup.mockImplementation(async (id: string) => (id === '$original' ? root : null));
+		await encrypted('$reply', thread);
+		expect(Message.saveMessageFromFederation).toHaveBeenCalledWith(
+			expect.objectContaining({
+				federation_event_id: '$reply',
+				thread: undefined,
+				encrypted: { sender, content: { ...content, ...thread } },
+			}),
+		);
+	});
+
+	it('drops the fields other clients add beside the ciphertext', async () => {
+		const { 'm.relates_to': relation } = thread;
+		await encrypted('$reply', {
+			'org.example.hint': 'clear',
+			'body': 'clear',
+			'm.relates_to': { ...relation, 'org.example.hint': 'clear', 'm.in_reply_to': { event_id: '$original', extra: 'clear' } },
+		});
+		expect(Message.saveMessageFromFederation).toHaveBeenCalledWith(
+			expect.objectContaining({ encrypted: { sender, content: { ...content, ...thread } } }),
+		);
+	});
+
 	it('never promotes an invalid encrypted reply to the main timeline', async () => {
 		for (const root of [
-			null,
 			{ ...original, rid: 'other' },
 			{ ...original, tmid: 'nested' },
 			{ ...original, _hidden: true },
