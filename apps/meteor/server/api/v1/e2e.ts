@@ -849,6 +849,12 @@ Permission required: \`toggle-room-e2e-encryption\`
 		{
 			summary: 'Set User Key',
 			tags: ['E2E'],
+			description: `Stores the end-to-end encryption keys of the caller. When the caller already has keys, the request must have \`force\` and the same public key, as it does when the user changes the password.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Refuses \`force\` with a public key that is not the stored one. |`,
 			examples: {
 				body: {
 					Example: {

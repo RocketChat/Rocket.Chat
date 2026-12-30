@@ -77,6 +77,62 @@ describe('[E2E]', () => {
 		await Promise.all([deleteUser(owner), deleteUser(member), deleteUser(outsider)]);
 	});
 
+	describe('[/e2e.setUserPublicAndPrivateKeys]', () => {
+		it('should store the keys of only one of the devices that send them at the same time', async () => {
+			const newUser = await createUser();
+			const newUserCredentials = await login(newUser.username, password);
+
+			const responses = await Promise.all(
+				Array.from({ length: 10 }, (_, device) =>
+					request
+						.post(api('e2e.setUserPublicAndPrivateKeys'))
+						.set(newUserCredentials)
+						.send({ public_key: 'public', private_key: `private-${device}` }),
+				),
+			);
+			const stored = await request.get(api('e2e.fetchMyKeys')).set(newUserCredentials).expect(200);
+			await deleteUser(newUser);
+
+			const accepted = responses.flatMap(({ status }, device) => (status === 200 ? [`private-${device}`] : []));
+			expect(accepted).to.deep.equal([stored.body.private_key]);
+		});
+
+		it('should replace the stored private key only when the request has `force` and the same public key', async () => {
+			const newUser = await createUser();
+			const newUserCredentials = await login(newUser.username, password);
+			const sendKeys = (keys: { public_key: string; private_key: string; force?: boolean }) =>
+				request.post(api('e2e.setUserPublicAndPrivateKeys')).set(newUserCredentials).send(keys);
+			await sendKeys({ public_key: 'public', private_key: 'private' }).expect(200);
+
+			const passwordChange = await sendKeys({ public_key: 'public', private_key: 'private-with-new-password', force: true });
+			const refused = [
+				await sendKeys({ public_key: 'public', private_key: 'no-force' }),
+				await sendKeys({ public_key: 'other-public', private_key: 'other-private', force: true }),
+			];
+			const stored = await request.get(api('e2e.fetchMyKeys')).set(newUserCredentials).expect(200);
+			await deleteUser(newUser);
+
+			expect(passwordChange.status).to.equal(200);
+			expect(refused.map(({ body }) => body.errorType)).to.deep.equal(['error-keys-already-set', 'error-keys-already-set']);
+			expect(stored.body).to.include({ public_key: 'public', private_key: 'private-with-new-password' });
+		});
+
+		it('should store the keys of an account that has only part of them', async () => {
+			const newUser = await createUser();
+			const newUserCredentials = await login(newUser.username, password);
+			const sendKeys = (keys: { public_key: string; private_key: string }) =>
+				request.post(api('e2e.setUserPublicAndPrivateKeys')).set(newUserCredentials).send(keys);
+			await sendKeys({ public_key: 'public', private_key: '' }).expect(200);
+
+			const { status } = await sendKeys({ public_key: 'new-public', private_key: 'new-private' });
+			const stored = await request.get(api('e2e.fetchMyKeys')).set(newUserCredentials).expect(200);
+			await deleteUser(newUser);
+
+			expect(status).to.equal(200);
+			expect(stored.body).to.include({ public_key: 'new-public', private_key: 'new-private' });
+		});
+	});
+
 	describe('[/e2e.setRoomKeyID]', () => {
 		it('should store the key ID on the room when a member sets it', async () => {
 			await request.post(api('e2e.setRoomKeyID')).set(ownerCredentials).send({ rid: room._id, keyID: 'first-key-id' }).expect(200);

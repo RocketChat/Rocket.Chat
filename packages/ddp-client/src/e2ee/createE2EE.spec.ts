@@ -2,15 +2,25 @@ import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
 
 import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until } from '../../__vectors__/fakeServer';
 import { createE2EE } from './createE2EE';
-import type { E2ESubscription } from './dependencies';
+import type { E2EStorageKey, E2ESubscription } from './dependencies';
 import { E2EMemoryRecords } from './memoryRecords';
 import type { E2ERoom } from './room';
 import type { E2ESession } from './session';
 
+const createLocks = () => {
+	let last = Promise.resolve();
+	return {
+		request: (_name: string, create: () => Promise<void>) => {
+			last = last.then(create);
+			return last;
+		},
+	};
+};
+
 describe('createE2EE', () => {
 	const sessions: { stopClient(): Promise<void> }[] = [];
-	const start = (server: FakeServer, userId: string) => {
-		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId);
+	const start = (server: FakeServer, userId: string, stored?: Map<E2EStorageKey, string>) => {
+		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId, stored);
 		sessions.push(device.e2ee);
 		return device;
 	};
@@ -68,6 +78,59 @@ describe('createE2EE', () => {
 
 		await roomReady(laptop.e2ee);
 		await expect(laptop.e2ee.decryptMessage(message)).resolves.toMatchObject({ msg: 'hello', e2e: 'done' });
+	});
+
+	describe('when the first start of an account runs in two places at the same time', () => {
+		afterEach(() => Reflect.deleteProperty(navigator, 'locks'));
+
+		it('asks the slower device for the password of the keys of the faster one', async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			const devices = [start(server, 'alice'), start(server, 'alice')];
+
+			await Promise.all(devices.map(({ e2ee }) => e2ee.startClient('alice')));
+
+			const faster = devices.find(({ e2ee }) => e2ee.getState() === 'SAVE_PASSWORD');
+			const slower = devices.find(({ e2ee }) => e2ee.getState() === 'ENTER_PASSWORD');
+			await expect(slower?.e2ee.getPasswordToSave()).resolves.toBeNull();
+			await expect(slower?.e2ee.unlock(String(await faster?.e2ee.getPasswordToSave()))).resolves.toBe(true);
+			expect(slower?.stored.get('privateKey')).toBe(faster?.stored.get('privateKey'));
+		});
+
+		it('gives two tabs the same keys and the same password', async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			Object.defineProperty(navigator, 'locks', { value: createLocks(), configurable: true });
+			const stored = new Map<E2EStorageKey, string>();
+			const tabs = [start(server, 'alice', stored), start(server, 'alice', stored)];
+
+			await Promise.all(tabs.map(({ e2ee }) => e2ee.startClient('alice')));
+
+			expect(tabs.map(({ e2ee }) => e2ee.getState())).toEqual(['SAVE_PASSWORD', 'SAVE_PASSWORD']);
+			const laptop = start(server, 'alice');
+			await laptop.e2ee.startClient('alice');
+			await expect(laptop.e2ee.unlock(String(await tabs[0].e2ee.getPasswordToSave()))).resolves.toBe(true);
+		});
+
+		it('keeps the keys and the password when the server stored them and the response was lost', async () => {
+			const server = new FakeServer();
+			server.addMember('alice');
+			const { e2ee } = start(server, 'alice');
+			const { rest } = (e2ee as E2ESession).dependencies;
+			const { post } = rest;
+			jest.spyOn(rest, 'post').mockImplementation(async (...request) => {
+				const response = await post(...request);
+				if (request[0].endsWith('setUserPublicAndPrivateKeys')) throw new Error('network');
+				return response;
+			});
+
+			await e2ee.startClient('alice');
+
+			expect(e2ee.getState()).toBe('SAVE_PASSWORD');
+			const laptop = start(server, 'alice');
+			await laptop.e2ee.startClient('alice');
+			await expect(laptop.e2ee.unlock(String(await e2ee.getPasswordToSave()))).resolves.toBe(true);
+		});
 	});
 
 	it('leaves an upload with malformed encrypted content as it is', async () => {
