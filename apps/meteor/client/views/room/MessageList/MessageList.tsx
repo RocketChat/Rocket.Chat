@@ -389,7 +389,7 @@ export const MessageList = function MessageList({
 								newDay={isMessageNewDay(message, previous)}
 								showUnreadDivider={false}
 								showUserAvatar={showUserAvatar}
-								sequential={isMessageSequential(message, previous, messageGroupingPeriod)}
+								sequential={previous?.u._id === message.u._id && isMessageSequential(message, previous, messageGroupingPeriod)}
 								visible
 								unread={false}
 								mention={false}

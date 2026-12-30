@@ -3,10 +3,10 @@ import { getMatrixQuote, invalidateMatrixQuote, subscribeMatrixQuote } from '@ro
 import { type QueryCache, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
-import { useMatrixNotice, visibleMatrixRevision } from '../chats/matrixSendWait';
-import type { ThreadMessagesInfiniteData } from '../utils/threadMessageUtils';
 import { Messages } from '../../stores/Messages';
 import { useChat } from '../../views/room/contexts/ChatContext';
+import { useMatrixNotice, visibleMatrixRevision } from '../chats/matrixSendWait';
+import type { ThreadMessagesInfiniteData } from '../utils/threadMessageUtils';
 
 const isRoomThread = (key: readonly unknown[], rid: string) => key[0] === 'rooms' && key[1] === rid && key[2] === 'threads';
 

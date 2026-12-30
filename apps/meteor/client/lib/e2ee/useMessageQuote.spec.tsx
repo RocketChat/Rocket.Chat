@@ -4,11 +4,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 
-import { roomsQueryKeys } from '../queryKeys';
-import { Messages } from '../../stores/Messages';
 import RoomMessageContent from '../../components/message/variants/room/RoomMessageContent';
 import ThreadMessageContent from '../../components/message/variants/thread/ThreadMessageContent';
 import ThreadMessagePreview from '../../components/message/variants/ThreadMessagePreview';
+import { Messages } from '../../stores/Messages';
+import { roomsQueryKeys } from '../queryKeys';
 
 jest.mock('../../views/room/MessageList/hooks/useParentMessage', () => ({ useParentMessage: () => ({}) }));
 jest.mock(

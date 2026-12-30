@@ -53,7 +53,7 @@ export const QuoteAttachment = ({ attachment, source, path }: QuoteAttachmentPro
 					borderColor='extra-light'
 					borderInlineStartColor='light'
 				>
-					{attachment.author_name && (
+					{(attachment.author_name || attachment.ts || attachment.message_link) && (
 						<AttachmentAuthor>
 							{displayAvatarPreference && attachment.author_icon && <AttachmentAuthorAvatar url={attachment.author_icon} />}
 							<AttachmentAuthorName

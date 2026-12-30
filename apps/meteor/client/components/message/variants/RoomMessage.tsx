@@ -4,10 +4,11 @@ import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useUserId, useUserCard } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, KeyboardEvent } from 'react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 
+import { toDisplayMessage } from '../../../lib/e2ee/toDisplayMessage';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/MessageHighlightContext';
 import {
@@ -81,6 +82,7 @@ const RoomMessage = ({
 }: RoomMessageProps) => {
 	const { t } = useTranslation();
 	const uid = useUserId();
+	const display = useMemo(() => toDisplayMessage(message), [message]);
 	const editing = useIsMessageHighlight(message._id);
 	const [displayIgnoredMessage, toggleDisplayIgnoredMessage] = useToggle(false);
 	const ignored = (ignoredUser || message.ignored) && !displayIgnoredMessage;
@@ -131,8 +133,8 @@ const RoomMessage = ({
 			<MessageLeftContainer>
 				{!sequential && message.u.username && !selecting && showUserAvatar && (
 					<MessageAvatar
-						emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
-						avatarUrl={message.avatar}
+						emoji={display.emoji ? <Emoji emojiHandle={display.emoji} fillContainer /> : undefined}
+						avatarUrl={display.avatar}
 						username={message.u.username}
 						title=''
 						size='x36'
@@ -149,7 +151,7 @@ const RoomMessage = ({
 				{sequential && <StatusIndicators message={message} />}
 			</MessageLeftContainer>
 			<MessageContainer>
-				{!sequential && <MessageHeader message={message} />}
+				{!sequential && <MessageHeader message={display} />}
 				{ignored ? (
 					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />
 				) : (
@@ -159,7 +161,9 @@ const RoomMessage = ({
 				)}
 				{delivery && <MessageDelivery delivery={delivery} />}
 			</MessageContainer>
-			{!message.private && message?.e2e !== 'pending' && !selecting && !delivery && <MessageToolbarHolder message={message} context={context} />}
+			{!message.private && message?.e2e !== 'pending' && !selecting && !delivery && (
+				<MessageToolbarHolder message={message} context={context} />
+			)}
 		</Message>
 	);
 };

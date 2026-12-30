@@ -1,6 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import type { RefObject } from 'react';
 import { useUser } from '@rocket.chat/ui-contexts';
+import type { RefObject } from 'react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { VirtualizerHandle } from 'virtua';
 

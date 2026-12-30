@@ -1,12 +1,13 @@
-import { type IThreadMessage, type IThreadMainMessage, isVideoConfMessage } from '@rocket.chat/core-typings';
+import { type IMessage, type IThreadMessage, type IThreadMainMessage, isVideoConfMessage } from '@rocket.chat/core-typings';
 import { Message, MessageLeftContainer, MessageContainer } from '@rocket.chat/fuselage';
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useUserId, useUserCard } from '@rocket.chat/ui-contexts';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 
+import { toDisplayMessage } from '../../../lib/e2ee/toDisplayMessage';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/MessageHighlightContext';
 import Emoji from '../../Emoji';
@@ -32,6 +33,7 @@ export type ThreadMessageProps = {
 const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUser, delivery }: ThreadMessageProps) => {
 	const { t } = useTranslation();
 	const uid = useUserId();
+	const display = useMemo(() => toDisplayMessage<IMessage>(message), [message]);
 	const editing = useIsMessageHighlight(message._id);
 	const [displayIgnoredMessage, toggleDisplayIgnoredMessage] = useToggle(false);
 	const ignored = ignoredUser && !displayIgnoredMessage;
@@ -60,8 +62,8 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 			<MessageLeftContainer>
 				{!sequential && message.u.username && showUserAvatar && (
 					<MessageAvatar
-						emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
-						avatarUrl={message.avatar}
+						emoji={display.emoji ? <Emoji emojiHandle={display.emoji} fillContainer /> : undefined}
+						avatarUrl={display.avatar}
 						username={message.u.username}
 						title=''
 						size='x36'
@@ -75,7 +77,7 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 			</MessageLeftContainer>
 
 			<MessageContainer>
-				{!sequential && <MessageHeader message={message} />}
+				{!sequential && <MessageHeader message={display} />}
 
 				{ignored ? (
 					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />

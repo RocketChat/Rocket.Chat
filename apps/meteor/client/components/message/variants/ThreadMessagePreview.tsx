@@ -125,7 +125,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 				<MessageLeftContainer>
 					{!isSelecting && showUserAvatar && (
 						<MessageAvatar
-							emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
+							emoji={reply.emoji ? <Emoji emojiHandle={reply.emoji} fillContainer /> : undefined}
 							username={message.u.username}
 							size='x18'
 						/>

@@ -25,9 +25,7 @@ const wrapper = mockAppRoot().build();
 
 const row = (fields: Partial<MatrixPending> = {}) => {
 	const { message, delivery } = toOutboxRow({ ...entry, ...fields }, user);
-	return (
-		<RoomMessage message={message} delivery={delivery} sequential={false} showUserAvatar unread={false} mention={false} all={false} />
-	);
+	return <RoomMessage message={message} delivery={delivery} sequential={false} showUserAvatar unread={false} mention={false} all={false} />;
 };
 
 const threadRow = (fields: Partial<MatrixPending> = {}) => {
@@ -76,7 +74,9 @@ it.each([
 	expect(entry.retry).toHaveBeenCalledTimes(1);
 	await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 	expect(entry.dismiss).toHaveBeenCalledTimes(1);
-	expect(await axe(container, { rules: { listitem: { enabled: false }, 'aria-required-parent': { enabled: false } } })).toHaveNoViolations();
+	expect(
+		await axe(container, { rules: { 'listitem': { enabled: false }, 'aria-required-parent': { enabled: false } } }),
+	).toHaveNoViolations();
 });
 
 it('separates reviewing sealed recipients from sending to them', async () => {

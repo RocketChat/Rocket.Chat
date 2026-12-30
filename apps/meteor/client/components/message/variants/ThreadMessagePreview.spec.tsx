@@ -153,7 +153,13 @@ it.each(['{Enter}', ' '])('should open the thread at the reply when %s is presse
 });
 
 it('explains why a reply cannot be read, and shows a file by the text every file has', () => {
-	const reply = { ...encryptedParent, _id: 'encrypted', tmid: 'threadId', e2e: 'pending', matrixError: 'before-reset' } satisfies MatrixMessage;
+	const reply = {
+		...encryptedParent,
+		_id: 'encrypted',
+		tmid: 'threadId',
+		e2e: 'pending',
+		matrixError: 'before-reset',
+	} satisfies MatrixMessage;
 	const { rerender } = render(<ThreadMessagePreview message={reply} sequential showUserAvatar />, { wrapper: mockAppRoot().build() });
 	expect(screen.getByText('Federation_Matrix_Key_before_reset')).toBeVisible();
 	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
