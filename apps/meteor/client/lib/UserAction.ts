@@ -1,6 +1,5 @@
 import type { IExtras, IRoomActivity, IUser } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { debounce } from 'lodash';
 
 import { Users } from '../stores';
 import { sdk } from './SDKClient';
@@ -38,10 +37,19 @@ const shownName = function (user: IUser | null | undefined): string | undefined 
 	return user.username;
 };
 
-const emitActivities = debounce(async (rid: string, extras: IExtras): Promise<void> => {
-	const activities = roomActivities.get(extras?.tmid || rid) || new Set();
-	sdk.publish('notify-room', [`${rid}/${USER_ACTIVITY}`, shownName(getUser()), [...activities], extras]);
-}, 500);
+const pendingActivityUpdates = new Map<string, ReturnType<typeof setTimeout>>();
+
+const emitActivities = (rid: string, extras: IExtras): void => {
+	const key = extras?.tmid || rid;
+	clearTimeout(pendingActivityUpdates.get(key));
+
+	const timer = setTimeout(() => {
+		pendingActivityUpdates.delete(key);
+		const activities = roomActivities.get(key) ?? [];
+		sdk.publish('notify-room', [`${rid}/${USER_ACTIVITY}`, shownName(getUser()), [...activities], extras]);
+	}, 500);
+	pendingActivityUpdates.set(key, timer);
+};
 
 function handleStreamAction(rid: string, username: string, activityTypes: string[], extras?: IExtras): void {
 	rid = extras?.tmid || rid;
@@ -131,7 +139,7 @@ export const UserAction = new (class {
 		activities.add(activityType);
 		roomActivities.set(trid, activities);
 
-		void emitActivities(rid, extras);
+		emitActivities(rid, extras);
 
 		if (activityTimeouts.get(key)) {
 			clearTimeout(activityTimeouts.get(key));
@@ -165,7 +173,7 @@ export const UserAction = new (class {
 		const activities = roomActivities.get(trid) || new Set();
 		activities.delete(activityType);
 		roomActivities.set(trid, activities);
-		void emitActivities(rid, extras);
+		emitActivities(rid, extras);
 	}
 
 	get(roomId: string): IRoomActivity | undefined {
