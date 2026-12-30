@@ -684,6 +684,7 @@ type ChatSyncMessages = {
 	roomId: IRoom['_id'];
 	lastUpdate?: string;
 	fromTs?: string;
+	/** Target page size. Cursor pages include the complete boundary timestamp group and may exceed this value. */
 	count?: number;
 	next?: string;
 	previous?: string;
@@ -709,10 +710,10 @@ const ChatSyncMessagesSchema = {
 				'The inclusive date and time boundary for the original message timestamp. Only messages originally sent at or after this date are considered. You must use this parameter together with `lastUpdate`.',
 		},
 		count: {
+			description:
+				'Target page size. Cursor pages may exceed count to include all messages sharing the boundary timestamp. Follow the returned cursor until it is null. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			type: 'number',
 			nullable: true,
-			description:
-				'The number of items to return.  Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		next: {
 			type: 'string',
