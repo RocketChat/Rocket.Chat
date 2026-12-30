@@ -67,4 +67,29 @@ describe('getTimezoneNames', () => {
 		expect(names).toContain('Asia/Yangon');
 		expect(names).not.toContain('Asia/Rangoon');
 	});
+
+	it('includes US/Pacific and Etc/GMT offset zones without duplicates', () => {
+		const names = getTimezoneNames();
+		expect(names).toContain('US/Pacific');
+		expect(names).toContain('Etc/GMT+1');
+		expect(names).toContain('Etc/GMT+5');
+		expect(names).toContain('Etc/GMT+12');
+		expect(names).toContain('Etc/GMT-1');
+		expect(names).toContain('Etc/GMT-5');
+		expect(names).toContain('Etc/GMT-14');
+		expect(new Set(names).size).toBe(names.length);
+		expect(names).toEqual([...names].sort());
+	});
+
+	it('preserves the POSIX sign convention for Etc/GMT offsets', () => {
+		const sampleDate = new Date('2026-06-15T12:00:00Z');
+		const hourIn = (timeZone: string) =>
+			new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, hour: '2-digit' }).format(sampleDate);
+
+		expect(canonicalizeTimezone('Etc/GMT+5')).toBe('Etc/GMT+5');
+		expect(canonicalizeTimezone('Etc/GMT-5')).toBe('Etc/GMT-5');
+		// Etc/GMT+5 is UTC-5 (07:00); Etc/GMT-5 is UTC+5 (17:00)
+		expect(hourIn('Etc/GMT+5')).toBe('07');
+		expect(hourIn('Etc/GMT-5')).toBe('17');
+	});
 });

@@ -37,10 +37,19 @@ export const canonicalizeTimezone = (name: string): string => {
 	}
 };
 
+// Aliases and fixed-offset Etc/GMT zones omitted by Intl.supportedValuesOf('timeZone')
+// that existing consumers and saved settings may still reference.
+// Note: IANA Etc/GMT uses POSIX sign inversion (Etc/GMT+5 is UTC-5; Etc/GMT-5 is UTC+5).
+const EXTRA_TIMEZONE_NAMES = [
+	'US/Pacific',
+	...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`),
+	...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`),
+];
+
 export const getTimezoneNames = (): string[] => {
 	const intl = Intl as typeof Intl & { supportedValuesOf?(key: 'timeZone'): string[] };
 	const zones = typeof intl.supportedValuesOf === 'function' ? intl.supportedValuesOf('timeZone') : [];
-	return zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name).sort();
+	return [...new Set([...zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name), ...EXTRA_TIMEZONE_NAMES])].sort();
 };
 
 export const guessTimezoneFromOffset = (offset: string | number): string => {
