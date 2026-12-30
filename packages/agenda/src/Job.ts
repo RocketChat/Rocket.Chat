@@ -183,7 +183,14 @@ export class Job {
 			this.attrs.lastRunAt = new Date();
 			debug('[%s:%s] setting lastRunAt to: %s', this.attrs.name, this.attrs._id, this.attrs.lastRunAt.toISOString());
 			this.computeNextRunAt();
-			await this.save();
+
+			try {
+				await this.save();
+			} catch (error) {
+				debug('[%s:%s] failed to be saved to MongoDB', this.attrs.name, this.attrs._id);
+				// oxlint-disable-next-line typescript/prefer-promise-reject-errors -- forwards the original database error
+				return reject(error);
+			}
 
 			let finished = false;
 			const jobCallback = async (err?: Error): Promise<void> => {

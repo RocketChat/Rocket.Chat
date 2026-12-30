@@ -929,11 +929,6 @@ export class Agenda extends EventEmitter {
 	}
 
 	private _processJobResult(err: Error | null, job: Job): void {
-		if (err) {
-			job.agenda.emit('error', err);
-			return;
-		}
-
 		const { name } = job.attrs;
 
 		// Job isn't in running jobs so throw an error
@@ -956,6 +951,10 @@ export class Agenda extends EventEmitter {
 
 		// Re-process jobs now that one has finished
 		this._jobProcessing();
+
+		if (err) {
+			this.emit('error', err);
+		}
 	}
 
 	public processJobs(extraJob?: Job): void {
