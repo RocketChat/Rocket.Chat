@@ -82,7 +82,7 @@ const runOptimisticSetReaction = (reaction: string, messageId: IMessage['_id']):
 };
 
 export const processSetReaction = async (chat: ChatAPI, { msg }: Pick<IMessage, 'msg'>): Promise<boolean> => {
-	const match = msg.trim().match(/^\+(:.*?:)$/m);
+	const match = msg.trim().match(/^\+(:.*?:)$/);
 	if (!match) {
 		return false;
 	}
