@@ -23,11 +23,14 @@ const roomCoordinatorStub = {
 	getRoomDirectives: sinon.stub(),
 };
 
+const withGuestHistoryWriteLeaseStub = sinon.stub();
+const expireUpload = sinon.stub();
 let FileUpload: any;
 let FileUploadClass: any;
 
 describe('FileUpload', () => {
 	before(async () => {
+		mock.module('../../../omnichannel/guestHistoryWriteLease', { exports: { withGuestHistoryWriteLease: withGuestHistoryWriteLeaseStub } });
 		mock.module('sharp', { exports: { default: sinon.stub() } });
 		mock.module('stream-buffers', { exports: { default: sinon.stub() } });
 		mock.module('@rocket.chat/tools', { exports: {} });
@@ -54,6 +57,7 @@ describe('FileUpload', () => {
 
 	before(() => {
 		mockModel('Messages', messagesModelStub);
+		mockModel('Uploads', { expireById: expireUpload });
 		new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 		settingsStub.get.callsFake((settingName) => settingsGetMap.get(settingName));
@@ -66,6 +70,10 @@ describe('FileUpload', () => {
 		validateAndDecodeJWTStub.reset();
 		systemLoggerStub.error.reset();
 		roomCoordinatorStub.getRoomDirectives.reset();
+		withGuestHistoryWriteLeaseStub.reset();
+		expireUpload.reset();
+		expireUpload.resolves();
+		withGuestHistoryWriteLeaseStub.callsFake(async (_token, operation) => operation());
 		settingsGetMap.clear();
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 	});
@@ -75,6 +83,64 @@ describe('FileUpload', () => {
 
 		expect(messagesModelStub.find.called).to.be.false;
 		expect(fakeStorageModel.findOneById.called).to.be.false;
+	});
+
+	it('holds a visitor write lease through upload storage insertion', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		const validateFile = sinon.stub().callsFake(async (_details, contents) => contents);
+		const doInsert = sinon.stub().resolves({ _id: 'guest-upload', visitorToken: 'visitor-token' });
+		Object.assign(fileStore, { _validateFile: validateFile, _doInsert: doInsert });
+
+		const inserted = await fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'));
+
+		expect(inserted._id).to.equal('guest-upload');
+		expect(withGuestHistoryWriteLeaseStub.calledOnce).to.be.true;
+		expect(withGuestHistoryWriteLeaseStub.firstCall.args[0]).to.equal('visitor-token');
+		expect(validateFile.calledOnce).to.be.true;
+		expect(doInsert.calledOnce).to.be.true;
+	});
+
+	it('expires an undelivered upload when lease release fails after insertion', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		Object.assign(fileStore, {
+			_validateFile: sinon.stub().resolves(),
+			_doInsert: sinon.stub().callsArgWith(3, 'guest-upload').resolves({ _id: 'guest-upload' }),
+		});
+		withGuestHistoryWriteLeaseStub.callsFake(async (_token, operation) => {
+			await operation();
+			throw new Error('lease release failed');
+		});
+
+		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith(
+			'lease release failed',
+		);
+		expect(expireUpload.calledOnceWithExactly('guest-upload')).to.be.true;
+	});
+
+	it('expires a guest upload if insertion fails after creating the record', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		Object.assign(fileStore, {
+			_validateFile: sinon.stub().resolves(),
+			_doInsert: sinon.stub().callsArgWith(3, 'guest-upload').rejects(new Error('metadata update failed')),
+		});
+
+		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith(
+			'metadata update failed',
+		);
+		expect(expireUpload.calledOnceWithExactly('guest-upload')).to.be.true;
+	});
+
+	it('rejects a visitor upload before storage if guest cleanup already closed the gate', async () => {
+		const fileStore = new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
+		const validateFile = sinon.stub();
+		const doInsert = sinon.stub();
+		Object.assign(fileStore, { _validateFile: validateFile, _doInsert: doInsert });
+		withGuestHistoryWriteLeaseStub.rejects(new Error('invalid-token'));
+
+		await expect(fileStore.insert({ visitorToken: 'visitor-token' } as any, Buffer.from('data'))).to.be.rejectedWith('invalid-token');
+
+		expect(validateFile.notCalled).to.be.true;
+		expect(doInsert.notCalled).to.be.true;
 	});
 
 	it('should not remove any file if an empty room id is provided', async () => {

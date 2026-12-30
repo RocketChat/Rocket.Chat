@@ -1,4 +1,4 @@
-import type { IVisitorExternalIdentifier, ILivechatVisitor } from '@rocket.chat/core-typings';
+import type { IGuestHistoryLease, IVisitorExternalIdentifier, ILivechatVisitor } from '@rocket.chat/core-typings';
 import type {
 	AggregationCursor,
 	FindCursor,
@@ -92,8 +92,16 @@ export interface ILivechatVisitorsModel extends IBaseModel<ILivechatVisitor> {
 		_id: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	acquireGuestHistoryWriteLeaseByToken(token: string, lease: IGuestHistoryLease): Promise<boolean>;
+	renewGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean>;
+	releaseGuestHistoryWriteLeaseByToken(token: string, leaseId: string): Promise<void>;
+	beginGuestHistoryCleanupById(_id: string, owner: IGuestHistoryLease, now: Date, abandonedOwnerId?: string): Promise<boolean>;
+	startGuestHistorySweepById(_id: string, ownerId: string): Promise<boolean>;
+	renewGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date): Promise<boolean>;
+	releaseGuestHistoryCleanupOwnerById(_id: string, ownerId: string): Promise<void>;
+	releaseAbandonedGuestHistoryWritersById(_id: string, ownerId: string, leaseIds: string[], now: Date): Promise<boolean>;
 
-	disableById(_id: string): Promise<UpdateResult>;
+	disableById(_id: string, ownerId: string): Promise<UpdateResult>;
 
 	findEnabled<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		query: Filter<ILivechatVisitor>,

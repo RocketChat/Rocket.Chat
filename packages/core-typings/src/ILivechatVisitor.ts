@@ -20,7 +20,19 @@ export interface IVisitorExternalIdentifier {
 	metadata?: Record<string, unknown>;
 }
 
+export interface IGuestHistoryLease {
+	id: string;
+	expiresAt: Date;
+	worker?: { scope: string; pid: number };
+}
+
 export interface ILivechatVisitor extends IRocketChatRecord {
+	/** Internal synchronization state used while guest history is being cleaned up. */
+	__guestHistoryCleanup?: {
+		active?: boolean;
+		owner?: IGuestHistoryLease & { sweeping?: boolean };
+		leases?: IGuestHistoryLease[];
+	};
 	username: string;
 	ts: Date;
 	token: string;

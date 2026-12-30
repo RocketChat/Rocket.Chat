@@ -1,4 +1,10 @@
-import type { DeepWritable, IVisitorExternalIdentifier, ILivechatVisitor, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
+import type {
+	DeepWritable,
+	IGuestHistoryLease,
+	IVisitorExternalIdentifier,
+	ILivechatVisitor,
+	RocketChatRecordDeleted,
+} from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatVisitorsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
@@ -463,12 +469,90 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		);
 	}
 
-	disableById(_id: string): Promise<UpdateResult> {
+	async acquireGuestHistoryWriteLeaseByToken(token: string, lease: IGuestHistoryLease): Promise<boolean> {
+		const result = await this.updateOne(
+			{ token, 'disabled': { $ne: true }, '__guestHistoryCleanup.active': { $ne: true } },
+			{ $push: { '__guestHistoryCleanup.leases': lease } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async renewGuestHistoryWriteLeaseByToken(token: string, leaseId: string, expiresAt: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ token, '__guestHistoryCleanup.leases.id': leaseId },
+			{ $set: { '__guestHistoryCleanup.leases.$.expiresAt': expiresAt } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async releaseGuestHistoryWriteLeaseByToken(token: string, leaseId: string): Promise<void> {
+		await this.updateOne({ token }, { $pull: { '__guestHistoryCleanup.leases': { id: leaseId } } });
+	}
+
+	async beginGuestHistoryCleanupById(_id: string, owner: IGuestHistoryLease, now: Date, abandonedOwnerId?: string): Promise<boolean> {
+		const result = await this.updateOne(
+			{
+				_id,
+				disabled: { $ne: true },
+				$or: [
+					{ '__guestHistoryCleanup.active': { $ne: true } },
+					{ '__guestHistoryCleanup.owner': { $exists: false } },
+					{ '__guestHistoryCleanup.owner.expiresAt': { $lte: now }, '__guestHistoryCleanup.owner.sweeping': { $ne: true } },
+					...(abandonedOwnerId
+						? [{ '__guestHistoryCleanup.owner.id': abandonedOwnerId, '__guestHistoryCleanup.owner.expiresAt': { $lte: now } }]
+						: []),
+				],
+			},
+			{
+				$set: {
+					'__guestHistoryCleanup.active': true,
+					'__guestHistoryCleanup.owner': owner,
+				},
+			},
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async startGuestHistorySweepById(_id: string, ownerId: string): Promise<boolean> {
+		// Once destructive work starts, renewal timeout alone cannot permit another sweep.
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId, '__guestHistoryCleanup.leases.0': { $exists: false } },
+			{ $set: { '__guestHistoryCleanup.owner.sweeping': true } },
+		);
+		return result.modifiedCount > 0;
+	}
+
+	async renewGuestHistoryCleanupById(_id: string, ownerId: string, expiresAt: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.active': true, '__guestHistoryCleanup.owner.id': ownerId },
+			{ $set: { '__guestHistoryCleanup.owner.expiresAt': expiresAt } },
+		);
+
+		return result.modifiedCount > 0;
+	}
+
+	async releaseGuestHistoryCleanupOwnerById(_id: string, ownerId: string): Promise<void> {
+		await this.updateOne({ _id, '__guestHistoryCleanup.owner.id': ownerId }, { $unset: { '__guestHistoryCleanup.owner': 1 } });
+	}
+
+	async releaseAbandonedGuestHistoryWritersById(_id: string, ownerId: string, leaseIds: string[], now: Date): Promise<boolean> {
+		const result = await this.updateOne(
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId },
+			{ $pull: { '__guestHistoryCleanup.leases': { id: { $in: leaseIds }, expiresAt: { $lte: now } } } },
+		);
+		return result.matchedCount > 0;
+	}
+
+	disableById(_id: string, ownerId: string): Promise<UpdateResult> {
 		return this.updateOne(
-			{ _id },
+			{ _id, '__guestHistoryCleanup.owner.id': ownerId, '__guestHistoryCleanup.leases.0': { $exists: false } },
 			{
 				$set: { disabled: true },
 				$unset: {
+					__guestHistoryCleanup: 1,
 					department: 1,
 					contactManager: 1,
 					token: 1,

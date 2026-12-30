@@ -11,6 +11,7 @@ import { deleteMessage as deleteMessageFunc } from '../messages/deleteMessage';
 import { sendMessage as sendMessageFunc } from '../messages/sendMessage';
 import { updateMessage as updateMessageFunc } from '../messages/updateMessage';
 import * as Mailer from '../notifications/email/api';
+import { withGuestHistoryWriteLease } from './guestHistoryWriteLease';
 import type { ILivechatMessage } from './localTypes';
 import { getRoom } from './rooms';
 import { showConnecting } from './utils';
@@ -138,17 +139,21 @@ export async function sendMessage({
 	message,
 	roomInfo,
 	agent,
+	guestHistoryWriteLeaseHeld = false,
 }: {
 	guest: ILivechatVisitor;
 	message: ILivechatMessage;
 	roomInfo: IOmnichannelRoomInfo;
 	agent?: SelectedAgent;
+	guestHistoryWriteLeaseHeld?: boolean;
 }) {
-	const { room, newRoom } = await getRoom(guest, message, roomInfo, agent);
-	// oxlint-disable-next-line typescript/no-unsafe-return -- spreads the any-typed result of the legacy sendMessage that callers rely on
-	return {
-		...(await sendMessageFunc(guest, { ...message, token: guest.token, ...(guest.name && { alias: guest.name }) }, room)),
-		newRoom,
-		showConnecting: showConnecting(),
+	const send = async () => {
+		const { room, newRoom } = await getRoom(guest, message, roomInfo, agent);
+		const sentMessage = await sendMessageFunc(guest, { ...message, token: guest.token, ...(guest.name && { alias: guest.name }) }, room);
+		return { sentMessage, newRoom };
 	};
+
+	const { sentMessage, newRoom } = await (guestHistoryWriteLeaseHeld ? send() : withGuestHistoryWriteLease(guest.token, send));
+	// oxlint-disable-next-line typescript/no-unsafe-return -- spreads the any-typed result of the legacy sendMessage that callers rely on
+	return { ...sentMessage, newRoom, showConnecting: showConnecting() };
 }

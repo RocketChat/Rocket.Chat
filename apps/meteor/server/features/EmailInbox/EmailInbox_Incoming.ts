@@ -16,6 +16,7 @@ import { i18n } from '../../lib/i18n';
 import { FileUpload } from '../../lib/media/file-upload';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { setDepartmentForGuest } from '../../lib/omnichannel/departmentsLib';
+import { withGuestHistoryWriteLease } from '../../lib/omnichannel/guestHistoryWriteLease';
 import { sendMessage } from '../../lib/omnichannel/messages';
 import { QueueManager } from '../../lib/omnichannel/QueueManager';
 import { settings } from '../../settings';
@@ -119,22 +120,26 @@ export async function onEmailReceived(email: ParsedMail, inbox: string, departme
 		return;
 	}
 
-	let room: IOmnichannelRoom | null = await LivechatRooms.findOneByVisitorTokenAndEmailThreadAndDepartment(
-		guest.token,
-		thread,
-		department,
-		{},
-	);
+	const room: IOmnichannelRoom | null = await withGuestHistoryWriteLease(guest.token, async () => {
+		let currentRoom: IOmnichannelRoom | null = await LivechatRooms.findOneByVisitorTokenAndEmailThreadAndDepartment(
+			guest.token,
+			thread,
+			department,
+			{},
+		);
+
+		if (currentRoom?.closedAt) {
+			currentRoom = await QueueManager.unarchiveRoom(currentRoom);
+		}
+
+		return currentRoom;
+	});
 
 	logger.debug({
 		msg: 'Room found for guest',
 		room,
 		guest,
 	});
-
-	if (room?.closedAt) {
-		room = await QueueManager.unarchiveRoom(room);
-	}
 
 	// TODO: html => md with turndown
 	const msg = email.html

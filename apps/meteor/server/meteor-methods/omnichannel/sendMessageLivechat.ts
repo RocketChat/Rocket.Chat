@@ -15,11 +15,13 @@ interface ILivechatMessageAgent {
 interface ISendMessageLivechat {
 	message: ILivechatMessage;
 	agent?: ILivechatMessageAgent;
+	guestHistoryWriteLeaseHeld?: boolean;
 }
 
 export const sendMessageLivechat = async ({
 	message: { token, _id, rid, msg, file, files, attachments },
 	agent,
+	guestHistoryWriteLeaseHeld = false,
 }: ISendMessageLivechat): Promise<Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }> => {
 	// No projection: the guest is forwarded into the message-sending pipeline, which expects a full visitor.
 	const guest = await LivechatVisitors.getVisitorByToken(token);
@@ -50,5 +52,6 @@ export const sendMessageLivechat = async ({
 				type: OmnichannelSourceType.API,
 			},
 		},
+		guestHistoryWriteLeaseHeld,
 	});
 };

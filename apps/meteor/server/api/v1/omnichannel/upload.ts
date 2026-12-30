@@ -107,7 +107,7 @@ API.v1.post(
 		},
 		authRequired: false,
 		response: {
-			200: ajv.compile<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>({
+			200: ajv.compile<Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }>({
 				type: 'object',
 				description: 'The file message the visitor sent',
 				properties: {
@@ -176,7 +176,11 @@ API.v1.post(
 			visitorToken,
 		};
 
-		const uploadedFile = await fileStore.insert(details, file.tempFilePath);
+		const uploadedFile = await fileStore.insert(details, file.tempFilePath).catch(async (error: unknown) => {
+			// Guest cleanup can block insertion before the store consumes the parsed file.
+			await MultipartUploadHandler.cleanup(file.tempFilePath);
+			throw error;
+		});
 		if (!uploadedFile) {
 			return API.v1.failure('Invalid file');
 		}
@@ -185,6 +189,7 @@ API.v1.post(
 
 		delete fields.description;
 
-		return API.v1.success(await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields }));
+		const result = await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields });
+		return result === false ? API.v1.forbidden() : API.v1.success(result);
 	},
 );

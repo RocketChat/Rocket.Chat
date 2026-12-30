@@ -9,7 +9,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { LivechatVisitors, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
+import { LivechatVisitors, LivechatRooms, LivechatDepartment, Messages, Uploads } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
 import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
@@ -19,6 +19,7 @@ import * as z from 'zod';
 import { API } from '../..';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { FileUpload } from '../../../lib/media/file-upload';
+import { withGuestHistoryWriteLease } from '../../../lib/omnichannel/guestHistoryWriteLease';
 import type { ILivechatMessage } from '../../../lib/omnichannel/localTypes';
 import { sendMessage } from '../../../lib/omnichannel/messages';
 import { createRoom } from '../../../lib/omnichannel/rooms';
@@ -197,12 +198,15 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 		};
 
 		const { token } = visitor;
-		const room =
-			(await LivechatRooms.findOneOpenByVisitorTokenAndDepartmentIdAndSource(token, targetDepartment, OmnichannelSourceType.SMS)) ??
-			(await createRoom({
-				visitor,
-				roomInfo,
-			}));
+		const room = await withGuestHistoryWriteLease(
+			token,
+			async () =>
+				(await LivechatRooms.findOneOpenByVisitorTokenAndDepartmentIdAndSource(token, targetDepartment, OmnichannelSourceType.SMS)) ??
+				createRoom({
+					visitor,
+					roomInfo,
+				}),
+		);
 		const location = normalizeLocationSharing(sms);
 		const rid = room?._id;
 
@@ -219,8 +223,13 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 				visitorToken: token,
 			};
 
+			let uploadedFile: IUpload | undefined;
 			try {
-				const uploadedFile = await getUploadFile(details, smsUrl);
+				uploadedFile = await getUploadFile(details, smsUrl);
+				// The guest's history may have been removed while the media was downloading.
+				if (rid && !(await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, token, { projection: { _id: 1 } }))) {
+					throw new Error('error-invalid-room');
+				}
 				file = {
 					_id: uploadedFile._id,
 					name: uploadedFile.name || 'file',
@@ -289,6 +298,12 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 				}
 			} catch (err) {
 				logger.error({ msg: 'Attachment upload failed', err });
+				if (uploadedFile) {
+					file = undefined;
+					await Uploads.expireById(uploadedFile._id).catch((error) => {
+						logger.error({ msg: 'Failed to expire rejected SMS upload', err: error });
+					});
+				}
 				const attachment = {
 					title: 'Attachment upload failed',
 					type: 'file',
@@ -317,8 +332,24 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 			},
 		};
 
+		const expireUnreferencedUpload = async () => {
+			if (!file) {
+				return;
+			}
+			try {
+				if (!(await Messages.getMessageByFileId(file._id))) {
+					await Uploads.expireById(file._id);
+				}
+			} catch (err) {
+				logger.error({ msg: 'Failed to check or expire SMS upload', err });
+			}
+		};
+
 		try {
-			await sendMessage(messageToSend);
+			const sent = await sendMessage(messageToSend);
+			if (!sent?._id) {
+				await expireUnreferencedUpload();
+			}
 			const msg = SMSService.response();
 			setImmediate(async () => {
 				if (sms.extra) {
@@ -339,6 +370,7 @@ const livechatSmsIncomingEndpoints = API.v1.post(
 
 			return msg;
 		} catch (e: any) {
+			await expireUnreferencedUpload();
 			return SMSService.error(e);
 		}
 	},

@@ -44,6 +44,7 @@ describe('AppUploadBridge.createUpload', () => {
 			stub.reset();
 		}
 		insert.resolves({ _id: 'file-id' });
+		sendFileLivechatMessage.resolves({ _id: 'message-id' });
 		getSetting.withArgs('Threads_enabled').returns(true);
 		bridge = new AppUploadBridge(orchestrator);
 	});
@@ -91,6 +92,11 @@ describe('AppUploadBridge.createUpload', () => {
 		expect(insert.firstCall.args[0]).to.not.have.property('userId');
 		expect(sendFileLivechatMessage.firstCall.args[0]).to.deep.equal({ roomId: 'room-id', visitorToken: 'vtok', file: { _id: 'file-id' } });
 		expect(sendFileMessage.called).to.be.false;
+	});
+
+	it('throws when the visitor room closed and the stored file was removed', async () => {
+		sendFileLivechatMessage.resolves(false);
+		await expect(bridge.createUpload({ ...baseDetails, visitorToken: 'vtok' }, buffer, 'app-id')).to.be.rejectedWith('no longer open');
 	});
 
 	it('throws when a visitor upload sets threadId', async () => {

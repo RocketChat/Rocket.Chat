@@ -34,6 +34,7 @@ import type { Store, StoreOptions } from '../../../../ufs/ufs-store';
 import { canAccessRoomAsync, canAccessRoomIdAsync } from '../../../authorization/canAccessRoom';
 import { i18n } from '../../../i18n';
 import { SystemLogger } from '../../../logger/system';
+import { withGuestHistoryWriteLease } from '../../../omnichannel/guestHistoryWriteLease';
 import { roomCoordinator } from '../../../rooms/roomCoordinator';
 import { getURL } from '../../../utils/getURL';
 import { validateAndDecodeJWT, generateJWT } from '../../../utils/lib/JWTHelper';
@@ -933,8 +934,10 @@ export class FileUploadClass {
 		fileData: Omit<OptionalId<IUpload>, '_updatedAt'>,
 		content: stream.Readable | Buffer | string,
 		options?: { session?: ClientSession },
+		onCreated?: (id: string) => void,
 	): Promise<IUpload> {
 		const fileId = await this.store.create(fileData, { session: options?.session });
+		onCreated?.(fileId);
 		const tmpFile = UploadFS.getTempFilePath(fileId);
 
 		if (typeof content === 'string') {
@@ -983,11 +986,32 @@ export class FileUploadClass {
 	}
 
 	async insert(
-		fileData: Omit<OptionalId<IUpload>, '_updatedAt'>,
+		fileData: Omit<OptionalId<IUpload>, '_updatedAt'> & { visitorToken?: string },
 		streamOrBuffer: stream.Readable | Buffer | string,
 		options?: { session?: ClientSession },
 	): Promise<IUpload> {
-		streamOrBuffer = await this._validateFile(fileData, streamOrBuffer);
-		return this._doInsert(fileData, streamOrBuffer, options);
+		const insert = async (onCreated?: (id: string) => void) => {
+			streamOrBuffer = await this._validateFile(fileData, streamOrBuffer);
+			return this._doInsert(fileData, streamOrBuffer, options, onCreated);
+		};
+
+		if (!fileData.visitorToken) {
+			return insert();
+		}
+
+		let uploadId: string | undefined;
+		try {
+			return await withGuestHistoryWriteLease(fileData.visitorToken, () =>
+				insert((id) => {
+					uploadId = id;
+				}),
+			);
+		} catch (error) {
+			// Storage may have created a record before metadata updates or lease finalization failed.
+			if (uploadId) {
+				await Uploads.expireById(uploadId).catch((err) => SystemLogger.error({ err }));
+			}
+			throw error;
+		}
 	}
 }

@@ -651,12 +651,31 @@ describe('RoomService', () => {
 	});
 
 	describe('removeRoomSubscriptions', () => {
+		it('decrements the member count only for subscriptions deleted by concurrent removals', async () => {
+			Subscriptions.removeByRoomId.onFirstCall().resolves({ deletedCount: 2 });
+			Subscriptions.removeByRoomId.onSecondCall().resolves({ deletedCount: 0 });
+
+			await Promise.all([service.removeRoomSubscriptions('r1'), service.removeRoomSubscriptions('r1')]);
+
+			expect(Rooms.incUsersCountByIds.calledOnceWithExactly(['r1'], -2, { session: undefined })).to.be.true;
+		});
+
+		it('keeps the room linked when subscription deletion fails', async () => {
+			Subscriptions.removeByRoomId.rejects(new Error('room delete failed'));
+
+			await expect(service.removeRoomSubscriptions('r1')).to.be.rejectedWith('room delete failed');
+			expect(Rooms.incUsersCountByIds.notCalled).to.be.true;
+			expect(Users.removeRoomByRoomId.notCalled).to.be.true;
+		});
+
 		it('decrements the member count by the deleted subscriptions inside the given session', async () => {
 			const session = {} as any;
+			const onTrash = sandbox.stub();
 			Subscriptions.removeByRoomId.resolves({ deletedCount: 3 });
 
-			await service.removeRoomSubscriptions('r1', { session, onTrash: sandbox.stub() });
+			await service.removeRoomSubscriptions('r1', { session, onTrash });
 
+			expect(Subscriptions.removeByRoomId.calledOnceWithExactly('r1', { session, onTrash })).to.be.true;
 			expect(Rooms.incUsersCountByIds.calledOnceWithExactly(['r1'], -3, { session })).to.be.true;
 			expect(Users.removeRoomByRoomId.calledOnceWithExactly('r1', { session })).to.be.true;
 		});

@@ -57,6 +57,9 @@ describe('onEmailReceived', () => {
 		mock.module('../../lib/notifyListener', { exports: { notifyOnMessageChange } });
 		mock.module('../../lib/omnichannel/QueueManager', { exports: { QueueManager: { unarchiveRoom } } });
 		mock.module('../../lib/omnichannel/departmentsLib', { exports: { setDepartmentForGuest } });
+		mock.module('../../lib/omnichannel/guestHistoryWriteLease', {
+			exports: { withGuestHistoryWriteLease: async (_token: string, operation: () => Promise<unknown>) => operation() },
+		});
 		mock.module('../../lib/omnichannel/messages', { exports: { sendMessage } });
 		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
 		({ onEmailReceived } = await import('./EmailInbox_Incoming'));
