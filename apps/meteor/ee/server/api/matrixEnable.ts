@@ -42,6 +42,7 @@ async function enable(uid: string, sender: string, deviceId: string, target: Tar
 	let state = await federationSDK.getLatestRoomState(mrid);
 	const context = resolveMatrixDeviceRoom(sender, room, state, 'info');
 	if (!context || !matrixDeliveryEnabled()) return 'forbidden';
+	if (room.t === 'd' && (room.usersCount > 2 || context.peers.length > 2)) return 'forbidden';
 
 	if (!context.encryption) {
 		// The homeserver authorizes the actual member, never a service account or a caller-supplied sender.

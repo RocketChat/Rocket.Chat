@@ -191,6 +191,18 @@ for (const t of ['d', 'p'] as const) {
 			expect(resolveMatrixDeviceRoom(me, room, alone, 'downloadMedia')?.peers).to.deep.equal([me]);
 		});
 
+		it('describes a room without encryption whatever its size, and only through a full check', () => {
+			const clear = state().set('m.room.member:@third:hs3', event('$third', { membership: 'join' }));
+			clear.delete('m.room.encryption:');
+			const group = { ...room, usersCount: 3, federation: { mrid: roomId } } as IRoomNativeFederated;
+			expect(resolveMatrixDeviceRoom(me, group, clear, 'info')).to.deep.include({ encryption: null, peers: [me, peer, '@third:hs3'] });
+			for (const op of ['readInfo', 'send', 'uploadMedia']) expect(resolveMatrixDeviceRoom(me, group, clear, op)).to.equal(undefined);
+			if (t === 'd') {
+				const encrypted = state().set('m.room.member:@third:hs3', event('$third', { membership: 'join' }));
+				expect(resolveMatrixDeviceRoom(me, group, encrypted, 'info')).to.equal(undefined);
+			}
+		});
+
 		it('binds the room and device revision but ignores state insertion order and unrelated changes', () => {
 			const current = state();
 			const audience = matrixAudience(roomId, current, revision);

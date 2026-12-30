@@ -182,7 +182,7 @@ function joinedMembers(state: State, channel: boolean, encrypted: boolean) {
 				return;
 		}
 		const mxid = key.slice(memberPrefix.length);
-		if (!USERNAME_REGEX.test(mxid) || (!channel && peers.length === 2)) {
+		if (!USERNAME_REGEX.test(mxid) || (!channel && encrypted && peers.length === 2)) {
 			return;
 		}
 		peers.push(mxid);
@@ -199,7 +199,7 @@ function hasPrivateState(room: IRoomNativeFederated, state: State) {
 	if (room.t === 'p') {
 		return rule === 'invite';
 	}
-	if (room.t !== 'd' || room.usersCount > 2) {
+	if (room.t !== 'd' || (room.usersCount > 2 && state.has(encryptionKey))) {
 		return false;
 	}
 	return !rules || rule === 'invite' || rule === 'private';
