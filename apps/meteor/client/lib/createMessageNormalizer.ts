@@ -1,4 +1,4 @@
-import type { IMessage, MessageAttachment } from '@rocket.chat/core-typings';
+import type { IMessage, MessageAttachment, MessageQuoteAttachment } from '@rocket.chat/core-typings';
 import {
 	isFileImageAttachment,
 	isFileAttachment,
@@ -49,8 +49,13 @@ const normalizeAttachments = (attachments: MessageAttachment[], name?: string, t
 
 export const createMessageNormalizer =
 	(parseOptions: Options, autoTranslateOptions: AutoTranslateOptions) =>
-	<TMessage extends IMessage>(message: TMessage): MessageWithMdEnforced => {
-		const normalizedMessage = parseMessageTextToAstMarkdown(toDisplayMessage(message), parseOptions, autoTranslateOptions);
+	<TMessage extends IMessage>(message: TMessage, quote?: MessageQuoteAttachment): MessageWithMdEnforced => {
+		const display = toDisplayMessage(message);
+		const normalizedMessage = parseMessageTextToAstMarkdown(
+			quote ? { ...display, attachments: [quote, ...(display.attachments ?? [])] } : display,
+			parseOptions,
+			autoTranslateOptions,
+		);
 
 		if (normalizedMessage.attachments) {
 			normalizedMessage.attachments = normalizeAttachments(

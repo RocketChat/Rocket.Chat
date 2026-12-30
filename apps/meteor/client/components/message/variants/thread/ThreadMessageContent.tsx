@@ -1,5 +1,4 @@
 import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
-import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
@@ -8,7 +7,6 @@ import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachmen
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import Location from '../../content/Location';
-import MatrixQuote from '../../content/MatrixQuote';
 import MessageActions from '../../content/MessageActions';
 import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
@@ -19,7 +17,7 @@ import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type ThreadMessageContentProps = {
-	message: (IThreadMessage | IThreadMainMessage) & Pick<MatrixMessage, 'matrixError' | 'matrixMedia'>;
+	message: IThreadMessage | IThreadMainMessage;
 };
 
 const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
@@ -35,7 +33,6 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 
 	return (
 		<>
-			<MatrixQuote message={message} />
 			<MessageText message={message} normalizedMessage={normalizedMessage} quotes={quotes} />
 
 			{normalizedMessage.blocks && (

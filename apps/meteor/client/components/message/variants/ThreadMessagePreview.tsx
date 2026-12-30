@@ -31,7 +31,6 @@ import { useMessageBody } from '../../../views/room/MessageList/hooks/useMessage
 import { useParentMessage } from '../../../views/room/MessageList/hooks/useParentMessage';
 import { isParsedMessage } from '../../../views/room/MessageList/lib/isParsedMessage';
 import Emoji from '../../Emoji';
-import MatrixQuote from '../content/MatrixQuote';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import { useShowTranslated } from '../list/MessageListContext';
 import ThreadMessagePreviewBody from './threadPreview/ThreadMessagePreviewBody';
@@ -137,7 +136,6 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 						) : (
 							<>
 								<ThreadMessagePreviewBody message={message} />
-								{message.t === 'e2e' && <MatrixQuote message={message} compact />}
 								{translated && (
 									<>
 										{' '}

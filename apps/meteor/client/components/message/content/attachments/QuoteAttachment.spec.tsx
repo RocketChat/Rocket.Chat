@@ -48,6 +48,14 @@ describe('QuoteAttachment', () => {
 		expect(container).toHaveTextContent(/Can you send the report\?.*Replying with the file.*report\.pdf/);
 	});
 
+	it('should render only the text of a quote with no author, avatar or link', () => {
+		renderQuote(quote({ author_name: '', author_icon: '', message_link: '', text: 'Unavailable' }));
+
+		expect(screen.getByRole('blockquote')).toHaveTextContent(/^Unavailable$/);
+		expect(screen.queryByRole('link')).not.toBeInTheDocument();
+		expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+	});
+
 	it('should render the quoted text alone when the quote has no attachments', () => {
 		renderQuote(quote({ text: 'Just text' }));
 

@@ -4,13 +4,13 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 
-import { roomsQueryKeys } from '../../../lib/queryKeys';
-import { Messages } from '../../../stores/Messages';
-import RoomMessageContent from '../variants/room/RoomMessageContent';
-import ThreadMessageContent from '../variants/thread/ThreadMessageContent';
-import ThreadMessagePreview from '../variants/ThreadMessagePreview';
+import { roomsQueryKeys } from '../queryKeys';
+import { Messages } from '../../stores/Messages';
+import RoomMessageContent from '../../components/message/variants/room/RoomMessageContent';
+import ThreadMessageContent from '../../components/message/variants/thread/ThreadMessageContent';
+import ThreadMessagePreview from '../../components/message/variants/ThreadMessagePreview';
 
-jest.mock('../../../views/room/MessageList/hooks/useParentMessage', () => ({ useParentMessage: () => ({}) }));
+jest.mock('../../views/room/MessageList/hooks/useParentMessage', () => ({ useParentMessage: () => ({}) }));
 jest.mock(
 	'@rocket.chat/e2ee-matrix/MatrixQuoteCache',
 	() => ({
@@ -47,7 +47,8 @@ const reply = {
 const threadRelation = { ...replyTo, rel_type: 'm.thread', event_id: '$root', is_falling_back: false };
 const threadReply = { ...reply, tmid: 'root', content: { ...reply.content, 'm.relates_to': threadRelation } };
 const timeline = (message: MatrixMessage) => <RoomMessageContent message={message} unread={false} mention={false} all={false} />;
-const wrapper = mockAppRoot().build();
+const root = () => mockAppRoot().withSetting('UI_Use_Real_Name', true);
+const wrapper = root().build();
 const unavailable = 'Federation_Matrix_Quote_unavailable';
 
 const fetched = new Map<string, MatrixMessage>();
@@ -78,7 +79,7 @@ function publish(message: MatrixMessage & { ignored?: boolean }) {
 
 it('updates a missing quote when keys arrive and releases the old subscription on room change and unmount', () => {
 	const { rerender, unmount } = render(timeline(reply), { wrapper });
-	const quote = screen.getByTestId('matrix-quote');
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(unavailable);
 	publish({ ...original, matrixError: 'delayed' });
 	expect(quote).toHaveTextContent(unavailable);
@@ -92,7 +93,7 @@ it('updates a missing quote when keys arrive and releases the old subscription o
 	rerender(timeline({ ...reply, rid: 'other' }));
 	expect(listeners.has('room:$target')).toBe(false);
 	publish({ ...original, msg: 'Late old-room edit' });
-	const other = screen.getByTestId('matrix-quote');
+	const other = screen.getByRole('blockquote');
 	expect(other).toHaveTextContent(unavailable);
 	expect(other).not.toHaveTextContent(/Original text|Late old-room edit/);
 	publish({ ...original, rid: 'other', msg: 'Other room' });
@@ -104,7 +105,7 @@ it('updates a missing quote when keys arrive and releases the old subscription o
 it('does not request a target already in the timeline, even if unreadable or removed', () => {
 	Messages.state.store({ ...original, e2e: 'pending' });
 	render(timeline(reply), { wrapper });
-	const quote = screen.getByTestId('matrix-quote');
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(unavailable);
 	act(() => Messages.state.store(original));
 	expect(quote).toHaveTextContent(original.msg);
@@ -116,7 +117,7 @@ it('does not request a target already in the timeline, even if unreadable or rem
 it('discards fetched text when a local edit arrives and does not resurrect it after deletion', () => {
 	fetched.set('room:$target', original);
 	const { unmount } = render(timeline(reply), { wrapper });
-	const quote = screen.getByTestId('matrix-quote');
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(original.msg);
 	const edit = { ...original, msg: 'Local edit', federation: { ...original.federation, replacementRevision: 1 } };
 	act(() => Messages.state.store({ ...edit, e2e: 'pending' }));
@@ -129,15 +130,15 @@ it('discards fetched text when a local edit arrives and does not resurrect it af
 	expect(listeners.size).toBe(0);
 	unmount();
 	render(timeline(reply), { wrapper });
-	expect(screen.getByTestId('matrix-quote')).toHaveTextContent(unavailable);
+	expect(screen.getByRole('blockquote')).toHaveTextContent(unavailable);
 });
 
 it('prefers a loaded thread page without fetching, and can look up the event after page eviction', () => {
 	const client = new QueryClient();
 	const key = roomsQueryKeys.threadMessages('room', 'root');
 	client.setQueryData(key, { pages: [{ items: [{ ...original, tmid: 'root' }] }] });
-	const { unmount } = render(<ThreadMessageContent message={threadReply} />, { wrapper: mockAppRoot().withQueryClient(client).build() });
-	const quote = screen.getByTestId('matrix-quote');
+	const { unmount } = render(<ThreadMessageContent message={threadReply} />, { wrapper: root().withQueryClient(client).build() });
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(original.msg);
 	expect(subscribeMatrixQuote).not.toHaveBeenCalled();
 	act(() => client.removeQueries({ queryKey: key }));
@@ -153,12 +154,11 @@ it('prefers a loaded thread page without fetching, and can look up the event aft
 	client.clear();
 });
 
-it('previews only the same-room event as bounded, non-recursive plain text and follows edits and removal', () => {
+it('quotes only the same-room event, without its own quote, and follows edits and removal', () => {
 	Messages.state.store({ ...original, rid: 'another-room', _id: 'other', msg: 'Wrong room' });
 	Messages.state.store({ ...original, _id: '$target', federation: { eventId: '$different' }, msg: 'Wrong event' });
 	render(timeline(reply), { wrapper });
-	const quote = screen.getByTestId('matrix-quote');
-	expect(quote).toHaveAccessibleName('Quote');
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(unavailable);
 	expect(screen.getByText('My response')).toBeVisible();
 	act(() =>
@@ -170,10 +170,9 @@ it('previews only the same-room event as bounded, non-recursive plain text and f
 	);
 	expect(quote).toHaveTextContent('Alice');
 	expect(quote).toHaveTextContent('<img src="https://host">');
-	expect(quote).not.toHaveTextContent('end of secret');
+	expect(quote).toHaveTextContent('end of secret');
 	expect(within(quote).queryAllByRole('img', { hidden: true })).toHaveLength(0);
-	expect(within(quote).queryAllByRole('link', { hidden: true })).toHaveLength(0);
-	expect(screen.getAllByTestId('matrix-quote')).toHaveLength(1);
+	expect(screen.getAllByRole('blockquote')).toHaveLength(1);
 	act(() => Messages.state.store({ ...original, msg: 'Edited text', federation: { ...original.federation, replacementRevision: 1 } }));
 	expect(quote).toHaveTextContent('Edited text');
 	act(() => Messages.state.delete(original._id));
@@ -183,7 +182,7 @@ it('previews only the same-room event as bounded, non-recursive plain text and f
 
 it('never exposes unverifiable, undecrypted or deleted targets', () => {
 	render(timeline(reply), { wrapper });
-	const quote = screen.getByTestId('matrix-quote');
+	const quote = screen.getByRole('blockquote');
 	for (const target of [
 		{ ...original, e2e: 'pending' },
 		{ ...original, matrixText: false },
@@ -200,21 +199,21 @@ it('never exposes unverifiable, undecrypted or deleted targets', () => {
 it('ignores pending replies, self references, and implicit thread fallbacks', () => {
 	Messages.state.store(original);
 	const { rerender } = render(timeline({ ...reply, e2e: 'pending' }), { wrapper });
-	expect(screen.queryByTestId('matrix-quote')).not.toBeInTheDocument();
+	expect(screen.queryByRole('blockquote')).not.toBeInTheDocument();
 	rerender(timeline({ ...reply, federation: original.federation }));
-	expect(screen.queryByTestId('matrix-quote')).not.toBeInTheDocument();
+	expect(screen.queryByRole('blockquote')).not.toBeInTheDocument();
 	const fallback = { ...threadReply, content: { ...threadReply.content, 'm.relates_to': { ...threadRelation, is_falling_back: true } } };
 	rerender(<ThreadMessageContent message={fallback} />);
-	expect(screen.queryByTestId('matrix-quote')).not.toBeInTheDocument();
+	expect(screen.queryByRole('blockquote')).not.toBeInTheDocument();
 	rerender(<ThreadMessageContent message={threadReply} />);
-	expect(screen.getByTestId('matrix-quote')).toHaveTextContent(original.msg);
+	expect(screen.getByRole('blockquote')).toHaveTextContent(original.msg);
 });
 
 it('resolves explicit thread quotes from the thread pages and main message as the cache changes', () => {
 	const client = new QueryClient();
 	const key = roomsQueryKeys.threadMessages('room', 'root');
-	const { unmount } = render(<ThreadMessageContent message={threadReply} />, { wrapper: mockAppRoot().withQueryClient(client).build() });
-	const quote = screen.getByTestId('matrix-quote');
+	const { unmount } = render(<ThreadMessageContent message={threadReply} />, { wrapper: root().withQueryClient(client).build() });
+	const quote = screen.getByRole('blockquote');
 	expect(quote).toHaveTextContent(unavailable);
 	act(() => {
 		client.setQueryData(key, { pages: [{ items: [{ ...original, tmid: 'root' }] }] });
@@ -243,9 +242,23 @@ it('resolves explicit thread quotes from the thread pages and main message as th
 	client.clear();
 });
 
-it('keeps the explicit quote and response visible on the compact timeline thread row', () => {
+it('shows only the response on the compact timeline thread row, as for any other quote', () => {
 	Messages.state.store(original);
 	render(<ThreadMessagePreview message={threadReply} sequential showUserAvatar={false} />, { wrapper });
-	expect(screen.getByTestId('matrix-quote')).toHaveTextContent(original.msg);
+	expect(screen.queryByRole('blockquote')).not.toBeInTheDocument();
 	expect(screen.getByText(reply.msg)).toBeVisible();
+});
+
+it('names an encrypted file instead of showing it inside the quote', () => {
+	Messages.state.store({ ...original, msg: '', matrixMedia: { msgtype: 'm.image' } });
+	render(timeline(reply), { wrapper });
+	expect(screen.getByRole('blockquote')).toHaveTextContent('Message_with_attachment');
+});
+
+it('ignores the author and content the server writes beside the ciphertext', () => {
+	const md = [{ type: 'PARAGRAPH' as const, value: [{ type: 'PLAIN_TEXT' as const, value: 'Forged text' }] }];
+	Messages.state.store({ ...original, alias: 'Forged author', md: md as MatrixMessage['md'], attachments: [{ text: 'Forged file' }] });
+	render(timeline(reply), { wrapper });
+	expect(screen.getByRole('blockquote')).toHaveTextContent(original.msg);
+	expect(screen.getByRole('blockquote')).not.toHaveTextContent('Forged');
 });

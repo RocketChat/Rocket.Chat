@@ -1,5 +1,5 @@
+import type { IMessage } from '@rocket.chat/core-typings';
 import { isDiscussionMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
-import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
@@ -7,7 +7,6 @@ import { useChat } from '../../../../views/room/contexts/ChatContext';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
 import Location from '../../content/Location';
-import MatrixQuote from '../../content/MatrixQuote';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
@@ -16,7 +15,7 @@ import ReadReceiptIndicator from '../../ReadReceiptIndicator';
 import RoomMessageBody from './RoomMessageBody';
 
 export type RoomMessageContentProps = {
-	message: MatrixMessage;
+	message: IMessage;
 	unread: boolean;
 	mention: boolean;
 	all: boolean;
@@ -34,7 +33,6 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 
 	return (
 		<>
-			<MatrixQuote message={message} />
 
 			<RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />
 
