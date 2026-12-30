@@ -77,7 +77,7 @@ const InviteUsersWithData = ({ rid, onClickBack }: InviteUsersWithDataProps) => 
 	);
 
 	const { data, isSuccess, error, isError, isLoading } = useQuery({
-		queryKey: ['findOrCreateInvite', days, maxUses],
+		queryKey: ['findOrCreateInvite', rid, days, maxUses],
 		queryFn: async () => findOrCreateInvite({ rid, days: Number(days), maxUses: Number(maxUses) }),
 	});
 
