@@ -73,20 +73,26 @@ export const FilesDropTarget = ({
 		let filteredFiles = Array.from(files);
 
 		if (accept) {
-			const acceptMatchers = accept.split(',').map((acceptString) => {
-				if (acceptString.charAt(0) === '.') {
-					return ({ name }: { name: string }) => new RegExp(`${escapeForRegExp(acceptString)}$`, 'i').test(name);
-				}
+			const acceptMatchers = accept
+				.split(',')
+				.map((raw) => raw.trim())
+				.filter(Boolean)
+				.map((acceptString) => {
+					if (acceptString.charAt(0) === '.') {
+						return ({ name }: { name: string }) => new RegExp(`${escapeForRegExp(acceptString)}$`, 'i').test(name);
+					}
 
-				const matchTypeOnly = /^(.+)\/\*$/i.exec(acceptString);
-				if (matchTypeOnly) {
-					return ({ type }: { type: string }) => new RegExp(`^${escapeForRegExp(matchTypeOnly[1])}/.*$`, 'i').test(type);
-				}
+					const matchTypeOnly = /^(.+)\/\*$/i.exec(acceptString);
+					if (matchTypeOnly) {
+						return ({ type }: { type: string }) => new RegExp(`^${escapeForRegExp(matchTypeOnly[1])}/.*$`, 'i').test(type);
+					}
 
-				return ({ type }: { type: string }) => new RegExp(`^s${escapeForRegExp(acceptString)}$`, 'i').test(type);
-			});
+					return ({ type }: { type: string }) => new RegExp(`^${escapeForRegExp(acceptString)}$`, 'i').test(type);
+				});
 
-			filteredFiles = filteredFiles.filter((file) => acceptMatchers.some((acceptMatcher) => acceptMatcher(file)));
+			if (acceptMatchers.length) {
+				filteredFiles = filteredFiles.filter((file) => acceptMatchers.some((acceptMatcher) => acceptMatcher(file)));
+			}
 		}
 
 		if (!multiple) {
