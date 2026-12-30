@@ -31,7 +31,17 @@ export function validateCustomFields(
 		}
 
 		if (cf.regexp) {
-			const regex = new RegExp(cf.regexp);
+			let regex: RegExp;
+			try {
+				regex = new RegExp(cf.regexp);
+			} catch {
+				if (ignoreValidationErrors) {
+					continue;
+				}
+
+				throw new Error(i18n.t('error-invalid-custom-field-value', { field: cf.label || cf._id }));
+			}
+
 			if (!regex.test(cfValue)) {
 				if (ignoreValidationErrors) {
 					continue;
