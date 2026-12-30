@@ -1,5 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
+import { expect } from 'chai';
 import sinon from 'sinon';
 
 import type { MethodContext } from '../../methods/invokeMethod';
@@ -22,26 +23,51 @@ const startTokenExpiry = sandbox.stub();
 const connectionTokens = { seed: sandbox.stub() };
 const methods = new Map<string, (context: MethodContext, params: unknown[]) => unknown>();
 
-describe('account methods', () => {
-	let context: ReturnType<typeof import('./loginContext').getLoginContext>;
+const importMethods = async (enableDeprecated: boolean) => {
+	methods.clear();
+	sandbox.resetHistory();
+	if (enableDeprecated) {
+		process.env.ENABLE_DEPRECATED_ACCOUNT_METHODS = 'true';
+	}
+	const accounts = await import('@rocket.chat/accounts');
+	mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods, startTokenExpiry } });
+	mock.module('../../methods/invokeMethod', {
+		exports: { registerUntracedMethod: (name: string, handler: Parameters<typeof methods.set>[1]) => methods.set(name, handler) },
+	});
+	mock.module('../../realtime/sessions', { exports: { connectionTokens } });
+	mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
+	mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
+	mock.module('../../../settings', {
+		exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
+	});
+	const context = (await import('./loginContext')).getLoginContext();
+	await import('./methods');
+	return context;
+};
+
+const restore = () => {
+	delete process.env.ENABLE_DEPRECATED_ACCOUNT_METHODS;
+	mock.restoreAll();
+};
+
+describe('account methods without ENABLE_DEPRECATED_ACCOUNT_METHODS', () => {
+	before(() => importMethods(false));
+
+	after(restore);
+
+	it('registers only login, logout and resetPassword', () => {
+		expect([...methods.keys()]).to.deep.equal(['login', 'logout', 'resetPassword']);
+	});
+});
+
+describe('account methods with ENABLE_DEPRECATED_ACCOUNT_METHODS', () => {
+	let context: Awaited<ReturnType<typeof importMethods>>;
 
 	before(async () => {
-		const accounts = await import('@rocket.chat/accounts');
-		mock.module('@rocket.chat/accounts', { exports: { ...accounts, ...accountMethods, startTokenExpiry } });
-		mock.module('../../methods/invokeMethod', {
-			exports: { registerUntracedMethod: (name: string, handler: Parameters<typeof methods.set>[1]) => methods.set(name, handler) },
-		});
-		mock.module('../../realtime/sessions', { exports: { connectionTokens } });
-		mock.module('../accountEmails', { exports: { sendResetPasswordEmail } });
-		mock.module('../../error-handler/reportException', { exports: { reportException: sinon.stub() } });
-		mock.module('../../../settings', {
-			exports: { settings: { get: (id: string) => (id === 'Accounts_LoginExpiration' ? 30 : undefined) } },
-		});
-		context = (await import('./loginContext')).getLoginContext();
-		await import('./methods');
+		context = await importMethods(true);
 	});
 
-	after(() => mock.restoreAll());
+	after(restore);
 
 	it('starts the token expiry', () => {
 		sinon.assert.calledOnceWithExactly(startTokenExpiry, context.onError);
