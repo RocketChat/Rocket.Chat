@@ -17,7 +17,7 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 			files.push(message.file._id);
 		}
 		if (message.files && message.files.length > 0) {
-			files.concat(message.files.map((file) => file._id));
+			files.push(...message.files.map((file) => file._id));
 		}
 		messageIds.push(message._id);
 	}
