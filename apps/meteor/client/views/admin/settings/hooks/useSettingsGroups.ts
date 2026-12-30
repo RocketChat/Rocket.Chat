@@ -1,4 +1,5 @@
 import type { ISetting } from '@rocket.chat/core-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
 import { useSettings } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +16,7 @@ export const useSettingsGroups = (filter: string): ISetting[] => {
 		}
 
 		try {
-			const filterRegex = new RegExp(filter, 'i');
+			const filterRegex = new RegExp(escapeRegExp(filter), 'i');
 			return (setting) => getMatchableStrings(setting).some((text) => filterRegex.test(text));
 		} catch (e) {
 			return (setting) => getMatchableStrings(setting).some((text) => text.slice(0, filter.length) === filter);
