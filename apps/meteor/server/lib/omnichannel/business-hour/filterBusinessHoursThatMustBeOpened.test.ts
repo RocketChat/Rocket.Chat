@@ -551,3 +551,43 @@ describe('finish time boundary', () => {
 		expect(bh).to.have.lengthOf(1);
 	});
 });
+
+describe('business hour from Saturday night to Sunday morning', () => {
+	const businessHour = {
+		_id: 'weekend',
+		active: true,
+		type: LivechatBusinessHourTypes.DEFAULT,
+		workHours: [
+			{
+				day: 'Saturday',
+				start: { time: '22:00', utc: { dayOfWeek: 'Saturday', time: '22:00' }, cron: { dayOfWeek: 'Saturday', time: '22:00' } },
+				finish: { time: '02:00', utc: { dayOfWeek: 'Sunday', time: '02:00' }, cron: { dayOfWeek: 'Sunday', time: '02:00' } },
+				open: true,
+				code: '',
+			},
+		],
+	};
+
+	afterEach(() => clock.restore());
+
+	const isOpenAt = async (now: string) => {
+		clock = sinon.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+		return (await filterBusinessHoursThatMustBeOpened([businessHour])).length === 1;
+	};
+
+	it('should be closed on Saturday before the start time', async () => {
+		expect(await isOpenAt('2024-04-20T10:00:00')).to.be.false;
+	});
+
+	it('should be open on Saturday after the start time', async () => {
+		expect(await isOpenAt('2024-04-20T23:00:00')).to.be.true;
+	});
+
+	it('should be open on Sunday before the finish time', async () => {
+		expect(await isOpenAt('2024-04-21T01:00:00')).to.be.true;
+	});
+
+	it('should be closed on Sunday after the finish time', async () => {
+		expect(await isOpenAt('2024-04-21T03:00:00')).to.be.false;
+	});
+});

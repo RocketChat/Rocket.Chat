@@ -4,12 +4,6 @@ import { render, screen } from '@testing-library/react';
 
 import ThreadListItem from './ThreadListItem';
 
-jest.mock('../../../../../lib/e2ee/rocketchat.e2e', () => ({
-	e2e: {
-		decryptMessage: jest.fn(),
-	},
-}));
-
 const thread: IThreadMainMessage = {
 	_id: 'threadId',
 	rid: 'roomId',

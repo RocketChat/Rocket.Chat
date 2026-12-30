@@ -168,7 +168,7 @@ describe('login hooks', () => {
 		expect(onError.calledOnceWithExactly('Exception in onLogout callback', err)).to.be.true;
 	});
 
-	it('fetches the user once, only when a callback exists and none was given', async () => {
+	it('fetches the user once, only when a callback exists', async () => {
 		findOneById.resolves(user);
 
 		await hooks.runOnLogout({ connection, userId: 'user-id' }, onError);
@@ -185,12 +185,9 @@ describe('login hooks', () => {
 		expect(second.calledOnceWithExactly({ user, connection })).to.be.true;
 
 		findOneById.resetHistory();
-		const given = { _id: 'user-id', username: 'given' } as IUser;
-		await hooks.runOnLogout({ connection, userId: 'user-id', user: given }, onError);
 		await hooks.runOnLogout({ connection, userId: null }, onError);
 		expect(findOneById.called).to.be.false;
-		expect(first.secondCall.args[0]).to.deep.equal({ user: given, connection });
-		expect(first.thirdCall.args[0]).to.deep.equal({ user: undefined, connection });
+		expect(first.secondCall.args[0]).to.deep.equal({ user: undefined, connection });
 	});
 
 	it('passes user undefined when the fetched user does not exist', async () => {

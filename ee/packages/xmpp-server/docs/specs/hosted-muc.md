@@ -180,7 +180,7 @@ only: a kick or a ban is the echo of a removal, and an unreachable or displaced 
 their membership)
 and `muc.messageReceived`, and exposes
 `registerHostedRoom`, `addHostedRoomMember`, `removeHostedRoomMember` and
-`inviteToHostedRoom` to the Meteor hooks. Flows are drawn in
+`inviteToHostedRoom` to the Rocket.Chat server's hooks. Flows are drawn in
 [architecture.md](../architecture.md#message-flow-end-to-end).
 
 ## Out of scope

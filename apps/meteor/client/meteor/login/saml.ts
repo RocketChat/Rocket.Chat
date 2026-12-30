@@ -1,29 +1,10 @@
 import { Random } from '@rocket.chat/random';
-import type { Meteor } from 'meteor/meteor';
 
 import { handleLogin } from '../../lib/2fa/overrideLoginMethod';
 import { absoluteUrl } from '../../lib/absoluteUrl';
 import { STORAGE_KEYS, removeStoredItem } from '../../lib/sdk/storage';
 import { settings } from '../../lib/settings';
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
-
-declare module 'meteor/accounts-base' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Accounts {
-		/**
-		 * There is one case where the onlogout event is triggered with no user:
-		 * during the deletion, the user is logged out, and the framework try to get the user from the database.
-		 */
-		function onLogout(func: (options: { user?: Meteor.User; connection: Meteor.Connection }) => void): void;
-	}
-}
-
-declare module 'meteor/service-configuration' {
-	interface Configuration {
-		logoutBehaviour?: 'SAML' | 'Local';
-		idpSLORedirectURL?: string;
-	}
-}
 
 /** Ends the session at the SAML identity provider; resolves `false` when the caller should log out locally instead. */
 export const logoutFromSamlIdp = async (): Promise<boolean> => {
@@ -82,27 +63,19 @@ registerLoginWithMethod('loginWithSaml', (options: { provider: string; credentia
 
 const loginWithSamlTokenOnly = (credentialToken: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				saml: true,
-				credentialToken,
-			},
-		],
+		saml: true,
+		credentialToken,
 	});
 
 const loginWithSamlTokenAndTOTP = (credentialToken: string, code: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				totp: {
-					login: {
-						saml: true,
-						credentialToken,
-					},
-					code,
-				},
+		totp: {
+			login: {
+				saml: true,
+				credentialToken,
 			},
-		],
+			code,
+		},
 	});
 
 export const loginWithSamlToken = handleLogin(loginWithSamlTokenOnly, loginWithSamlTokenAndTOTP);

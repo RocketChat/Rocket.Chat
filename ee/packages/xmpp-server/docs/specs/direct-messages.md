@@ -74,7 +74,7 @@ pre-arranging anything.
 The router emits `message.received` for chat and normal messages with a body;
 `XMPPServerService.onIncomingDirectMessage` resolves the local user, upserts the remote one,
 calls `Room.createDirectMessage` (idempotent), stamps the room when it is new, and persists
-through the federation path. Outbound, the Meteor `afterSaveMessage` hook calls
+through the federation path. Outbound, the Rocket.Chat server's `afterSaveMessage` hook calls
 `XMPPServer.sendMessage`, which builds the stanza and hands it to the S2S routes. DM creation
 from the UI goes through `federation.beforeCreateDirectMessage` (stamps the room) and
 `beforeCreateDirectRoom` (materializes the user).

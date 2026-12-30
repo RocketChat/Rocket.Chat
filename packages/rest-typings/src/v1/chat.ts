@@ -425,7 +425,7 @@ const ChatIgnoreUserSchema = {
 export const isChatIgnoreUserProps = ajv.compile<ChatIgnoreUser>(ChatIgnoreUserSchema);
 
 type ChatSearch = PaginatedRequest<{
-	roomId: IRoom['_id'];
+	roomId?: IRoom['_id'];
 	searchText: string;
 }>;
 
@@ -434,7 +434,8 @@ const ChatSearchSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
-			description: 'The room ID.',
+			minLength: 1,
+			description: 'The room ID. Without it, the search covers every room the user is subscribed to.',
 		},
 		searchText: {
 			type: 'string',
@@ -442,7 +443,7 @@ const ChatSearchSchema = {
 		},
 		...paginationQueryProperties,
 	},
-	required: ['roomId', 'searchText'],
+	required: ['searchText'],
 	additionalProperties: false,
 };
 

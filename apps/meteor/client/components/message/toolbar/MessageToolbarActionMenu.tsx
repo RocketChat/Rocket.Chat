@@ -1,4 +1,4 @@
-import { isE2EEMessage, type IMessage, type IRoom, type ISubscription } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { isTruthy } from '@rocket.chat/tools';
 import { GenericMenu, type GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useLayoutHiddenActions } from '@rocket.chat/ui-contexts';
@@ -21,6 +21,7 @@ import { useReportMessageAction } from './useReportMessageAction';
 import { useShowMessageReactionsAction } from './useShowMessageReactionsAction';
 import { useStarMessageAction } from './useStarMessageAction';
 import { useTranslateAction } from './useTranslateAction';
+import { useUnavailableActionReason } from './useUnavailableActionReason';
 import { useUnFollowMessageAction } from './useUnFollowMessageAction';
 import { useUnpinMessageAction } from './useUnpinMessageAction';
 import { useUnstarMessageAction } from './useUnstarMessageAction';
@@ -84,14 +85,13 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 
 	const actionButtonApps = useMessageActionAppsActionButtons(message, context);
 
+	const appsUnavailableReason = useUnavailableActionReason('apps', message);
 	const id = useId();
 	const { t } = useTranslation();
 
 	if (data.length === 0) {
 		return null;
 	}
-
-	const isMessageEncrypted = isE2EEMessage(message);
 
 	const groupOptions = [...data, ...(actionButtonApps.data ?? [])]
 		.map((option) => ({
@@ -121,7 +121,7 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 				return section;
 			}
 
-			if (!isMessageEncrypted) {
+			if (!appsUnavailableReason) {
 				return section;
 			}
 
@@ -135,7 +135,7 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 						id,
 						disabled: true,
 						gap: false,
-						tooltip: t('Action_not_available_encrypted_content', { action: t('Apps') }),
+						tooltip: appsUnavailableReason,
 					},
 				],
 			};

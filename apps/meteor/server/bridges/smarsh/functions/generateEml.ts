@@ -62,6 +62,7 @@ export const generateEml = async (): Promise<void> => {
 
 				// The timestamp
 				rows.push(open20td);
+				// TODO(10.0.0): drop moment here; Intl shows offsets (GMT+9) where moment shows abbreviations (JST), which changes the archive format
 				rows.push(moment(message.ts).tz(timeZone).format('YYYY-MM-DD HH-mm-ss z'));
 				rows.push(closetd);
 

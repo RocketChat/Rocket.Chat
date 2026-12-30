@@ -3,11 +3,14 @@ import { License, ServiceClass } from '@rocket.chat/core-services';
 import type { IUser, IRole, IRoom, ISubscription, VideoConference } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users, Roles, Permissions } from '@rocket.chat/models';
 import mem from 'mem';
+import pLimit from 'p-limit';
 
 import { AuthorizationUtils } from './AuthorizationUtils';
 import { canAccessRoom } from './canAccessRoom';
 import { canReadRoom } from './canReadRoom';
 import './canAccessRoomLivechat';
+
+const MAX_CONCURRENT_ACCESS_CHECKS = 50;
 
 // Register as class
 export class Authorization extends ServiceClass implements IAuthorization {
@@ -105,18 +108,8 @@ export class Authorization extends ServiceClass implements IAuthorization {
 		return this.canAccessRoom(room, { _id: user });
 	}
 
-	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
-		const uniqueRids = [...new Set(rids)];
-
-		if (!uniqueRids.length) {
-			return false;
-		}
-
-		if (!user) {
-			return false;
-		}
-
-		const rooms = await Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(uniqueRids, {
+	private findRoomsForAccessCheck(rids: IRoom['_id'][]) {
+		return Rooms.findByIds<Pick<IRoom, '_id' | 't' | 'teamId' | 'prid' | 'abacAttributes'>>(rids, {
 			projection: {
 				_id: 1,
 				t: 1,
@@ -125,7 +118,24 @@ export class Authorization extends ServiceClass implements IAuthorization {
 				abacAttributes: 1,
 			},
 		}).toArray();
+	}
 
+	async filterAccessibleRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<IRoom['_id'][]> {
+		const limit = pLimit(MAX_CONCURRENT_ACCESS_CHECKS);
+		const rooms = await this.findRoomsForAccessCheck([...new Set(rids)]);
+		const allowed = await Promise.all(rooms.map((room) => limit(() => this.canAccessRoom(room, user))));
+
+		return rooms.filter((_, index) => allowed[index]).map(({ _id }) => _id);
+	}
+
+	async canAccessRoomIds(rids: IRoom['_id'][], user: UserWithRoles): Promise<boolean> {
+		const uniqueRids = [...new Set(rids)];
+
+		if (!uniqueRids.length || !user) {
+			return false;
+		}
+
+		const rooms = await this.findRoomsForAccessCheck(uniqueRids);
 		if (rooms.length !== uniqueRids.length) {
 			return false;
 		}

@@ -1,6 +1,6 @@
 import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../../lib/constants';
 import { t } from '../../../../lib/i18n';
-import { e2e } from '../../e2ee';
+import { encryptUpload } from '../../e2ee/encryptUpload';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getImageDimensions } from '../../utils/getImageDimensions';
@@ -38,20 +38,28 @@ export const uploadFiles = async (
 			value: file.name,
 		});
 
-		const e2eRoom = await e2e.getInstanceByRoomId(room._id);
+		const encryption = await chat.delivery.getFileEncryption(room._id).catch(() => undefined);
 
-		if (!e2eRoom || !settings.peek('E2E_Enable_Encrypt_Files')) {
+		if (encryption === undefined) {
+			dispatchToastMessage({
+				type: 'error',
+				message: t('Error_encrypting_file'),
+			});
+			return;
+		}
+
+		if (!encryption || !settings.peek('E2E_Enable_Encrypt_Files')) {
 			await uploadsStore.send(file);
 			return;
 		}
 
 		// Measured while the bytes are at hand: a file restored in the composer later has none.
 		const [encryptedFile, imageDimensions] = await Promise.all([
-			e2eRoom.encryptFile(file),
+			encryptUpload(file),
 			file.type.startsWith('image/') ? getImageDimensions(file).catch(() => undefined) : undefined,
 		]);
 
-		if (!e2eRoom.isReady() || !encryptedFile) {
+		if (!encryption.isReady() || !encryptedFile) {
 			dispatchToastMessage({
 				type: 'error',
 				message: t('Error_encrypting_file'),
@@ -74,7 +82,7 @@ export const uploadFiles = async (
 
 		const fileContent = {
 			raw: fileContentData,
-			encrypted: await e2eRoom.encryptMessageContent(fileContentData),
+			encrypted: await encryption.encryptMessageContent(fileContentData),
 		};
 
 		await uploadsStore.send(encryptedFile.file, { rawFile: file, fileContent, encryptedFile, imageDimensions });

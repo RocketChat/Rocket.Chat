@@ -31,10 +31,22 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 
 export const messagesBeingUpserted = new Set<IMessage['_id']>();
 
-export async function upsertMessage({ msg, subscription }: { msg: IMessage & { ignored?: boolean }; subscription?: ISubscription }) {
+type UpsertOptions = {
+	subscription?: ISubscription;
+	shouldStore?: () => boolean;
+};
+
+export async function upsertMessage({
+	msg,
+	subscription,
+	shouldStore = () => true,
+}: UpsertOptions & { msg: IMessage & { ignored?: boolean } }) {
 	messagesBeingUpserted.add(msg._id);
 	try {
-		Messages.state.store(await processMessage(msg, { subscription }));
+		const processedMsg = await processMessage(msg, { subscription });
+		if (shouldStore()) {
+			Messages.state.store(processedMsg);
+		}
 	} finally {
 		messagesBeingUpserted.delete(msg._id);
 	}
@@ -43,12 +55,12 @@ export async function upsertMessage({ msg, subscription }: { msg: IMessage & { i
 export async function upsertMessageBulk({
 	msgs,
 	subscription,
-}: {
-	msgs: (IMessage & { ignored?: boolean })[];
-	subscription?: ISubscription;
-}) {
+	shouldStore = () => true,
+}: UpsertOptions & { msgs: (IMessage & { ignored?: boolean })[] }) {
 	const processedMsgs = await Promise.all(msgs.map(async (msg) => processMessage(msg, { subscription })));
-	Messages.state.storeMany(processedMsgs);
+	if (shouldStore()) {
+		Messages.state.storeMany(processedMsgs);
+	}
 }
 
 const defaultLimit = parseInt(getConfig('roomListLimit') ?? '50') || 50;
@@ -202,6 +214,7 @@ class RoomHistoryManagerClass extends Emitter {
 			await upsertMessageBulk({
 				msgs: messages.filter((msg) => msg.t !== 'command'),
 				subscription,
+				shouldStore: () => generation === this.generation(rid),
 			});
 
 			if (generation !== this.generation(rid)) {
@@ -276,6 +289,7 @@ class RoomHistoryManagerClass extends Emitter {
 			await upsertMessageBulk({
 				msgs: messages.filter((msg) => msg.t !== 'command'),
 				subscription,
+				shouldStore: () => generation === this.generation(rid),
 			});
 
 			if (generation !== this.generation(rid)) {
@@ -400,7 +414,11 @@ class RoomHistoryManagerClass extends Emitter {
 
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 
-			await upsertMessageBulk({ msgs: messages.filter((msg) => msg.t !== 'command'), subscription });
+			await upsertMessageBulk({
+				msgs: messages.filter((msg) => msg.t !== 'command'),
+				subscription,
+				shouldStore: () => generation === this.generation(message.rid),
+			});
 
 			if (generation !== this.generation(message.rid)) {
 				return;

@@ -2,8 +2,8 @@ import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { getLoginOptions, hashLoginToken, loginHooks } from '@rocket.chat/accounts';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { getHeader } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 
+import { lifecycle } from '../lib/realtime/sessions';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 
@@ -54,12 +54,10 @@ loginHooks.onLogout((info) => {
 	sauEvents.emit('sau.accounts.logout', { userId: info.user._id, sessionId: info.connection?.id ?? '' });
 });
 
-Meteor.onConnection((connection) => {
-	connection.onClose(async () => {
-		sauEvents.emit('sau.socket.disconnected', { connectionId: connection.id, instanceId: InstanceStatus.id() });
-	});
+lifecycle.on('connected', ({ connection }) => {
+	sauEvents.emit('sau.socket.connected', { instanceId: InstanceStatus.id(), connectionId: connection.id });
 });
 
-Meteor.onConnection((connection) => {
-	sauEvents.emit('sau.socket.connected', { instanceId: InstanceStatus.id(), connectionId: connection.id });
+lifecycle.on('disconnected', ({ connection }) => {
+	sauEvents.emit('sau.socket.disconnected', { instanceId: InstanceStatus.id(), connectionId: connection.id });
 });
