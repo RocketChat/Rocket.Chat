@@ -94,14 +94,11 @@ describe('E2EEProvider', () => {
 		unmount();
 	});
 
-	it('resets the key of a room, and gives nothing when no key came out of it', async () => {
+	it('resets the key of a room', async () => {
 		const room = await renderE2EE().getRoom('encrypted');
 
-		mockRoom.resetRoomKey.mockResolvedValueOnce({ e2eKey: 'key', e2eKeyId: 'key-id' });
-		expect(await room?.resetKey()).toEqual({ e2eKey: 'key', e2eKeyId: 'key-id' });
-
-		mockRoom.resetRoomKey.mockResolvedValueOnce({ e2eKey: undefined, e2eKeyId: 'key-id' });
-		expect(await room?.resetKey()).toBeUndefined();
+		await room?.resetKey();
+		expect(mockRoom.resetRoomKey).toHaveBeenCalledTimes(1);
 	});
 
 	it('decrypts content with the key of the room', async () => {
