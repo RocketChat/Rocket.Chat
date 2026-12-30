@@ -264,10 +264,19 @@ const generateItemGroupHeader = () => {
 
 	const sticky = { position: 'sticky', zIndex: zIndex('overlap'), top: 0 };
 
+	const hover = { backgroundColor: { hover: themed('surface-hover') } };
+	// A tinted header keeps its tint under the hover surface, as a toast row does
+	const tint = { backgroundColor: themed('surface-tint') };
+	const tintHover = { backgroundColor: { default: themed('surface-tint'), hover: themed('surface-hover') } };
+
 	const surfaces = {
 		sticky,
-		'interactive': { backgroundColor: { hover: themed('surface-hover') } },
-		'sticky-interactive': { ...sticky, backgroundColor: { hover: themed('surface-hover') } },
+		'interactive': hover,
+		'sticky-interactive': { ...sticky, ...hover },
+		'tinted': tint,
+		'sticky-tinted': { ...sticky, ...tint },
+		'interactive-tinted': tintHover,
+		'sticky-interactive-tinted': { ...sticky, ...tintHover },
 	};
 
 	return [

@@ -400,6 +400,12 @@ describe('ItemGroupHeader', () => {
 
 		expect(screen.getByTestId('header')).toHaveClass('rcx-item-group-header--inset-lg', 'rcx-item-group-header--sticky');
 	});
+
+	it('maps tinted to a modifier, alone or with sticky', () => {
+		render(<ItemGroupHeader tinted sticky data-testid='header' />);
+
+		expect(screen.getByTestId('header')).toHaveClass('rcx-item-group-header--tinted', 'rcx-item-group-header--sticky');
+	});
 });
 
 describe('ItemGroupTitle', () => {
