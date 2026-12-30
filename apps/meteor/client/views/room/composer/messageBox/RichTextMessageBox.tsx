@@ -23,6 +23,7 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useRoomEncryption } from '../../Header/icons/useRoomEncryption';
 import { useAutoLinkDomains } from '../../MessageList/hooks/useAutoLinkDomains';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
@@ -148,13 +149,14 @@ const RichTextMessageBox = ({
 	const messageComposerRef = useRef<HTMLElement>(null);
 
 	const subscription = useRoomSubscription();
+	const encryption = useRoomEncryption(room);
 	const { initialValue, lateDraft, persistLocal, flushDraft, discardDraft } = useDraft(
 		room._id,
 		tmid ? subscription?.threadDrafts?.[tmid] : subscription?.draft,
 		tmid,
 		threadExists,
 		subscription?.hadDraft === true,
-		!!tmid && !!room.federated && (room.t === 'p' || room.t === 'd'),
+		encryption !== 'clear' && encryption !== 'native',
 	);
 	useApplyLateDraft(chat, initialValue, lateDraft);
 

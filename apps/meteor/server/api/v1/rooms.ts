@@ -644,6 +644,7 @@ To save a room draft, omit \`tmid\`. To save a thread draft, provide the ID of t
 ### Changelog
 | Version | Description |
 | ------- | ----------- |
+| 9.3.0   | Refuses a draft for a room with Matrix encryption |
 | 8.8.0   | Added the optional \`tmid\` parameter to save thread drafts |
 | 8.5.0   | Added |`,
 		examples: {
@@ -700,6 +701,10 @@ To save a room draft, omit \`tmid\`. To save a thread draft, provide the ID of t
 
 		if (draft.length > (settings.get<number>('Message_MaxAllowedSize') ?? 0)) {
 			return API.v1.failure('error-message-size-exceeded');
+		}
+
+		if (draft && (await Rooms.findOneById(rid, { projection: { 'federation.encryption': 1 } }))?.federation?.encryption) {
+			return API.v1.failure('error-not-allowed');
 		}
 
 		const subscription = await Subscriptions.updateDraftByRoomIdAndUserId(rid, this.userId, draft || undefined, tmid);

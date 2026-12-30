@@ -1,17 +1,19 @@
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { composerDraftStorage } from '../../../../../lib/composerDraftStorage';
 
-// While `draftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
+// With `memoryOnly` the text never leaves this composer. It may end once the room turns out not to need it.
+// While `serverDraftPending` is true the draft of the room is still being fetched: nothing is saved over it, and it is returned as `lateDraft` when it arrives.
 export const useDraft = (
 	rid: string,
 	serverDraft?: string,
 	tmid?: string,
 	threadExists = true,
-	draftPending = false,
+	serverDraftPending = false,
 	memoryOnly = false,
 ) => {
+	const draftPending = serverDraftPending || memoryOnly;
 	const storageKey = `messagebox_${rid}${tmid ? `-${tmid}` : ''}`;
 	const saveDraft = useEndpoint('POST', '/v1/rooms.saveDraft');
 
@@ -35,6 +37,13 @@ export const useDraft = (
 
 	const draftPendingRef = useRef(draftPending);
 	const waitedForDraftRef = useRef(draftPending);
+	const heldInMemoryRef = useRef(memoryOnly);
+	// The composer keeps the first callbacks it receives, so they read the current rule instead of closing over it.
+	const memoryOnlyRef = useRef(memoryOnly);
+
+	useLayoutEffect(() => {
+		memoryOnlyRef.current = memoryOnly;
+	}, [memoryOnly]);
 
 	useEffect(() => {
 		threadExistsRef.current = threadExists;
@@ -44,6 +53,7 @@ export const useDraft = (
 		draftPendingRef.current = draftPending;
 		if (draftPending) {
 			waitedForDraftRef.current = true;
+			heldInMemoryRef.current ||= memoryOnly;
 			return;
 		}
 		if (!waitedForDraftRef.current) {
@@ -51,33 +61,36 @@ export const useDraft = (
 		}
 
 		waitedForDraftRef.current = false;
-		if (memoryOnly || !serverDraft) {
+		const local = heldInMemoryRef.current ? composerDraftStorage.read(storageKey) : undefined;
+		heldInMemoryRef.current = false;
+		const draft = local?.text && local.pending ? local.text : serverDraft || local?.text;
+		if (!draft) {
 			return;
 		}
 
-		serverValueRef.current = serverDraft;
-		setLateDraft(serverDraft);
-	}, [draftPending, memoryOnly, serverDraft]);
+		serverValueRef.current = serverDraft ?? '';
+		setLateDraft(draft);
+	}, [draftPending, memoryOnly, serverDraft, storageKey]);
 
 	const persistLocal = useCallback(
 		(value: string) => {
-			if (memoryOnly) return;
 			draftRef.current = value;
+			if (memoryOnlyRef.current) return;
 			setLocalDraft(value);
 			composerDraftStorage.markPending(storageKey, !!value && draftPendingRef.current);
 		},
-		[memoryOnly, setLocalDraft, storageKey],
+		[setLocalDraft, storageKey],
 	);
 
 	const flushDraft = useCallback(
 		(value?: string) => {
 			const draft = value ?? draftRef.current;
 
-			if (memoryOnly || draft === null) {
+			if (draft === null) {
 				return;
 			}
 
-			if (draftPendingRef.current) {
+			if (memoryOnlyRef.current || draftPendingRef.current) {
 				// An empty value while pending is not a choice to clear the draft that has not arrived.
 				draftRef.current = draft || null;
 				return;
@@ -111,7 +124,7 @@ export const useDraft = (
 					console.warn(error);
 				});
 		},
-		[saveDraft, rid, tmid, setLocalDraft, memoryOnly],
+		[saveDraft, rid, tmid, setLocalDraft],
 	);
 
 	const discardDraft = useCallback(() => flushDraft(''), [flushDraft]);
