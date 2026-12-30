@@ -1,11 +1,11 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isPrivateRoom, isPublicRoom, isTeamRoom } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
 import { useLocationPathname } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../components/MarkdownText';
 import { useCanEditRoom } from '../contextualBar/Info/hooks/useCanEditRoom';
+import RoomTopicLink from './layout/RoomTopicLink';
 
 export type RoomTopicProps = {
 	room: IRoom;
@@ -25,11 +25,7 @@ const RoomTopic = ({ room }: RoomTopicProps) => {
 	}
 
 	if (!topic && canEditTopic) {
-		return (
-			<Box is='a' href={href}>
-				{t('Add_topic')}
-			</Box>
-		);
+		return <RoomTopicLink href={href}>{t('Add_topic')}</RoomTopicLink>;
 	}
 
 	return <MarkdownText color='default' parseEmoji={true} variant='inlineWithoutBreaks' withTruncatedText content={topic} />;

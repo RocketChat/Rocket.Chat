@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { ContextualbarSkeletonContent } from '@rocket.chat/ui-client';
 import { ConferenceErrorState } from '@rocket.chat/ui-conference/window';
 import { useEffect } from 'react';
@@ -6,6 +5,7 @@ import { useEffect } from 'react';
 import ThreadChat from '../room/contextualBar/Threads/components/ThreadChat';
 import { MESSAGE_NOT_FOUND } from '../room/contextualBar/Threads/hooks/useGetMessageByID';
 import { useThreadMainMessageQuery } from '../room/contextualBar/Threads/hooks/useThreadMainMessageQuery';
+import ConferenceThreadFrame from './layout/ConferenceThreadFrame';
 
 type ConferenceThreadChatProps = {
 	tmid: string;
@@ -52,11 +52,9 @@ const ConferenceThreadChat = ({ tmid, onEscape }: ConferenceThreadChatProps) => 
 	}
 
 	return (
-		// Positioned so the drop-target overlay covers the thread and not the panel around it, which is what it would find
-		// to anchor to otherwise.
-		<Box position='relative' display='flex' flexDirection='column' width='full' height='full' overflow='hidden'>
+		<ConferenceThreadFrame>
 			<ThreadChat mainMessage={data} onEscape={onEscape} />
-		</Box>
+		</ConferenceThreadFrame>
 	);
 };
 

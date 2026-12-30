@@ -1,8 +1,8 @@
-import { Box } from '@rocket.chat/fuselage';
 import { NotFoundState } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import RoomLayout from './layout/RoomLayout';
+import RoomStateFrame from './layout/RoomStateFrame';
 
 const RoomNotFound = () => {
 	const { t } = useTranslation();
@@ -10,9 +10,9 @@ const RoomNotFound = () => {
 	return (
 		<RoomLayout
 			body={
-				<Box display='flex' justifyContent='center' height='full'>
+				<RoomStateFrame>
 					<NotFoundState title={t('Room_not_found')} subtitle={t('Room_not_exist_or_not_permission')} />
-				</Box>
+				</RoomStateFrame>
 			}
 		/>
 	);
