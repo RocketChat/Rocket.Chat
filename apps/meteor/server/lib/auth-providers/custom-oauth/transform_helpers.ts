@@ -160,8 +160,9 @@ export const getRegexpMatch = (formula: string, data: unknown) => {
 };
 
 const templateStringRegex = /{{((?:(?!}}).)+)}}/g;
+const hasTemplateRegex = /{{((?:(?!}}).)+)}}/;
 export const fromTemplate = (template: string, data: unknown) => {
-	if (!templateStringRegex.test(template)) {
+	if (!hasTemplateRegex.test(template)) {
 		return getNestedValue(template, data);
 	}
 
