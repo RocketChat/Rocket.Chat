@@ -10,6 +10,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 cp -R "$context" "$work/bundle"
+# Ships what the Docker image keeps of the app: its build, its package.json for the install, and the install's scripts.
+find "$work/bundle/apps/meteor" -mindepth 1 -maxdepth 1 ! -name dist ! -name package.json ! -name .docker -exec rm -rf {} +
+find "$work/bundle/apps/meteor/dist/_public" -name '*.map' -type f -delete
 
 printf "import('./apps/meteor/dist/server/start.js');\n" >"$work/bundle/main.js"
 mkdir -p "$work/bundle/programs/server"
