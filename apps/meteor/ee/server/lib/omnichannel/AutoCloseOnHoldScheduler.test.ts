@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
-import moment from 'moment';
+import { addSeconds } from 'date-fns';
 import sinon from 'sinon';
 
 chai.use(chaiDateTime);
@@ -122,7 +122,7 @@ describe('AutoCloseOnHoldScheduler', () => {
 			await scheduler.init();
 			await scheduler.scheduleRoom('roomId', 5, 'test comment');
 
-			const myScheduleTime = moment(new Date()).add(5, 's').toDate();
+			const myScheduleTime = addSeconds(new Date(), 5);
 			expect(mockAgendaCancel.calledBefore(mockAgendaDefine)).to.be.true;
 			expect(mockAgendaCancel.calledWith({ name: 'omnichannel_auto_close_on_hold_scheduler-roomId' }));
 			expect(mockAgendaDefine.calledWithMatch('omnichannel_auto_close_on_hold_scheduler-roomId'));

@@ -18,36 +18,15 @@ The most active conversation on this package can be found in [Issue 216](https:/
 
 It is strongly encouraged to not enable this package in a production environment. There is currently no strict user account oversight, meaning problematic interoperation with an IRC server may interfere with Rocket.Chat's authentication and room behavior. 
 
-These *nix build notes are provided for development purposes only and do not include instructions on using SSL for encrypted authentication.  Additionally, the following must be installed:
+These build notes are provided for development purposes only and do not include instructions on using SSL for encrypted authentication.
 
-* [Node.js](http://nodejs.org)
-* [Meteor](http://www.meteor.com)
-* [mongoDB](http://www.mongodb.com)
+#### Run Rocket.Chat from source
 
-#### Clone the Rocket.Chat repo via Git
+Follow [getting-started.md](../../../../../docs/getting-started.md) to clone the repo, install it and start `yarn dev` in `apps/meteor`. It starts a local MongoDB unless `MONGO_URL` is set, and serves Rocket.Chat at http://localhost:3000.
 
-	git clone https://github.com/RocketChat/Rocket.Chat.git
+#### Enable IRC
 
-#### Edit the package list
-
-Change to the top-level directory of your Rocket.Chat repo. Edit .meteor/packages and uncomment the following:
-
-	#rocketchat:irc
-
-#### Export your environment variables
-Modify as necessary.
-
-	export ROOT_URL=http://localhost
-	export MONGO_URL=mongodb://localhost:27017/rocketchat
-	export PORT=3000
-
-#### Compile the development environment
-
-	meteor
-
-Once all dependencies are met and the compile has completed successfully, you can access your Rocket.Chat build via http://localhost:3000
-
-You will then need to create a new account, go into the admin settings, choose IRC, enable it, and restart Rocket.Chat. This complexity will decrease once the original codebase is retooled. 
+Create an account, go into the admin settings, choose IRC, enable it, and restart Rocket.Chat.
 
 As you use Rocket.Chat, be sure to monitor the console terminal (or Rocket.Chat's web admin log) for IRC errors and activity.
 

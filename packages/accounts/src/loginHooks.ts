@@ -11,7 +11,7 @@ type AttemptCallback = (attempt: ILoginAttempt) => unknown;
 
 type LogoutCallback = (info: { user?: IUser; connection: IMethodConnection }) => unknown;
 
-type ErrorHandler = (message: string, error: unknown) => void;
+export type ErrorHandler = (message: string, error: unknown) => void;
 
 const validators: AttemptCallback[] = [];
 const loginCallbacks: AttemptCallback[] = [];
@@ -47,7 +47,7 @@ export const validateLogin = async (connection: IMethodConnection, attempt: Atte
 			}
 		} catch (error) {
 			attempt.allowed = false;
-			attempt.error = error as ClientSafeError;
+			attempt.error = error;
 		}
 	}
 };
@@ -74,15 +74,13 @@ export const runOnLoginFailure = (connection: IMethodConnection, attempt: Attemp
  * Tells the logout callbacks who logged out, without waiting for them.
  */
 export const runOnLogout = async (
-	{ connection, userId, user }: { connection: IMethodConnection; userId?: string | null; user?: IUser },
+	{ connection, userId }: { connection: IMethodConnection; userId?: string | null },
 	onError: ErrorHandler,
 ): Promise<void> => {
 	if (!logoutCallbacks.length) {
 		return;
 	}
-	if (!user && userId) {
-		user = (await Users.findOneById(userId)) ?? undefined;
-	}
+	const user = userId ? ((await Users.findOneById(userId)) ?? undefined) : undefined;
 	for (const callback of logoutCallbacks) {
 		void runCatchingErrors('onLogout', () => callback({ user, connection }), onError);
 	}

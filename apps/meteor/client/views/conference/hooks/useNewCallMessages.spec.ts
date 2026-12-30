@@ -3,13 +3,11 @@ import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { withE2EE } from '../../../../tests/mocks/client/fakeE2EE';
 import { createFakeMessage } from '../../../../tests/mocks/data';
-import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 import { DECRYPT_TIMEOUT_MS, isIncomingCallMessage, useNewCallMessages } from './useNewCallMessages';
 
-jest.mock('../../../lib/e2ee/rocketchat.e2e', () => ({ e2e: { decryptMessage: jest.fn() } }));
-
-const decryptMessage = jest.mocked(e2e.decryptMessage);
+const decryptMessage = jest.fn<Promise<IMessage>, [IMessage]>();
 
 const rid = 'room-id';
 const joinedAt = new Date('2026-11-03T10:00:00.000Z');
@@ -90,7 +88,7 @@ describe('useNewCallMessages', () => {
 		const streamRef: StreamControllerRef<'room-messages'> = {};
 
 		const { result, rerender } = renderHook(() => useNewCallMessages({ rid, joinedAt }), {
-			wrapper: mockAppRoot().withJohnDoe().withStream('room-messages', streamRef).build(),
+			wrapper: mockAppRoot().wrap(withE2EE({ decryptMessage })).withJohnDoe().withStream('room-messages', streamRef).build(),
 		});
 
 		const listener = jest.fn();

@@ -1,5 +1,6 @@
 import type { ILoginAttempt } from '@rocket.chat/accounts';
 import { isLoginAttempt, loginHooks } from '@rocket.chat/accounts';
+import { isClientSafeError } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
 
 import { logFailedLoginAttempts } from '../../lib/auth/logLoginAttempts';
@@ -19,7 +20,7 @@ loginHooks.onLoginFailure(async (login: unknown) => {
 
 	if (
 		settings.get('Block_Multiple_Failed_Logins_Enabled') &&
-		login.error?.error &&
+		isClientSafeError(login.error) &&
 		!ignoredErrorTypes.includes(String(login.error.error))
 	) {
 		await saveFailedLoginAttempts(login);
