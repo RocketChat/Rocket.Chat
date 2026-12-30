@@ -260,12 +260,15 @@ export const SIDEBAR_SYSTEM_GROUP_KEYS = [
 	'Conversations',
 ] as const;
 
+export const SIDEBAR_CATEGORY_ACTIVITY_FILTER_MAX_HOURS = 24 * 365;
+
 export const ISidebarCategorySchema = z.object({
 	_id: z.string(),
 	name: z.string(),
 	default: z.boolean().optional(),
 	showUnreads: z.boolean().optional(),
 	keepUnreadsOnTop: z.boolean().optional(),
+	activityFilterHours: z.number().optional(),
 });
 
 export type ISidebarCategory = z.infer<typeof ISidebarCategorySchema>;

@@ -1,0 +1,75 @@
+import { Menu, MenuItem, MenuSection, MenuSubmenuTrigger } from '@rocket.chat/fuselage';
+import { GenericMenuItem, useHandleMenuAction } from '@rocket.chat/ui-client';
+import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
+import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useAllGroupsItems } from '../../sidebar/categories/hooks/useAllGroupsItems';
+import { useSortMenu } from './hooks/useSortMenu';
+
+type DisplayMenuProps = Omit<ComponentProps<typeof Menu>, 'children'>;
+
+const DisplayMenu = ({ title, ...props }: DisplayMenuProps) => {
+	const { t } = useTranslation();
+	const sections = useSortMenu();
+	const allGroups = useAllGroupsItems();
+
+	const allItems = [...sections.flatMap(({ items }) => items), ...allGroups.filterItems, ...allGroups.unreadItems];
+	const disabledKeys = allItems.filter(({ disabled }) => disabled).map(({ id }) => id);
+	const handleAction = useHandleMenuAction(allItems);
+
+	const hasIcon = allItems.some(({ icon }) => icon);
+	const withGap = (item: GenericMenuItemProps) => (hasIcon ? { ...item, gap: item.gap ?? (!item.icon && !item.status) } : item);
+
+	return (
+		<Menu
+			icon='sort'
+			title={title ?? t('Display')}
+			selectionMode='multiple'
+			{...props}
+			{...(disabledKeys.length ? { disabledKeys } : {})}
+			onAction={handleAction}
+		>
+			{[
+				...sections.map(({ title, items }) => (
+					<MenuSection key={title} title={title} items={items.map(withGap)}>
+						{(item) => (
+							<MenuItem key={item.id} textValue={item.textValue ?? (typeof item.content === 'string' ? item.content : undefined)}>
+								<GenericMenuItem {...item} />
+							</MenuItem>
+						)}
+					</MenuSection>
+				)),
+				<MenuSection key='all-groups' aria-label={t('All_groups')}>
+					<MenuSubmenuTrigger
+						key='all-groups'
+						textValue={t('All_groups')}
+						selectionMode='multiple'
+						selectedKeys={allGroups.selectedKeys}
+						disabledKeys={allGroups.disabledKeys}
+					>
+						<MenuItem>
+							<GenericMenuItem id='all-groups' icon='customize' content={t('All_groups')} />
+						</MenuItem>
+						<MenuSection title={t('Filter')} items={allGroups.filterItems}>
+							{(item) => (
+								<MenuItem key={item.id} textValue={typeof item.content === 'string' ? item.content : undefined}>
+									<GenericMenuItem {...item} />
+								</MenuItem>
+							)}
+						</MenuSection>
+						<MenuSection title={t('Unreads')} items={allGroups.unreadItems}>
+							{(item) => (
+								<MenuItem key={item.id} textValue={typeof item.content === 'string' ? item.content : undefined}>
+									<GenericMenuItem {...item} />
+								</MenuItem>
+							)}
+						</MenuSection>
+					</MenuSubmenuTrigger>
+				</MenuSection>,
+			]}
+		</Menu>
+	);
+};
+
+export default DisplayMenu;

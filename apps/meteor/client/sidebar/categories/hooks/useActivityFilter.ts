@@ -1,0 +1,52 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../../hooks/useCategoryList';
+import { useUpsertGroupEntry } from './useUpsertGroupEntry';
+import { useUserSidebarCategories } from './useUserSidebarCategories';
+
+export const HOUR = 60 * 60 * 1000;
+
+const CLOCK_INTERVAL = 5 * 60 * 1000;
+
+// Dynamic groups list rooms that need attention right now (calls, queued and open chats, unreads), so none of
+// them may be hidden for being quiet.
+export const isActivityFilterable = (groupKey: string): boolean => !SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groupKey);
+
+export const useActivityFilterHours = () => {
+	const { rawCategories } = useUserSidebarCategories();
+
+	const getActivityFilterHours = useCallback(
+		(id: string): number | undefined =>
+			isActivityFilterable(id) ? rawCategories.find((entry) => entry._id === id)?.activityFilterHours : undefined,
+		[rawCategories],
+	);
+
+	const hasActivityFilters = rawCategories.some((entry) => entry.activityFilterHours && isActivityFilterable(entry._id));
+
+	return { getActivityFilterHours, hasActivityFilters };
+};
+
+export const useSetActivityFilterHours = () => {
+	const upsertGroupEntry = useUpsertGroupEntry();
+
+	return useCallback(
+		(id: string, activityFilterHours: number | undefined) => upsertGroupEntry(id, { activityFilterHours }),
+		[upsertGroupEntry],
+	);
+};
+
+export const useActivityFilterClock = (enabled: boolean): number => {
+	const [now, setNow] = useState(() => Date.now());
+
+	useEffect(() => {
+		if (!enabled) {
+			return;
+		}
+
+		setNow(Date.now());
+		const interval = setInterval(() => setNow(Date.now()), CLOCK_INTERVAL);
+		return () => clearInterval(interval);
+	}, [enabled]);
+
+	return now;
+};

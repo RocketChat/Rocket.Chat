@@ -4,8 +4,9 @@
 
 Custom categories let each user group their sidebar rooms into personal, named collections that appear
 alongside the system groups (Favorites, Teams, Channels, Direct messages, …). A user can create, rename,
-delete and reorder categories; move rooms in and out of them via context menus; and toggle whether each
-category keeps showing unread rooms while collapsed.
+delete and reorder categories; move rooms in and out of them via context menus; toggle whether each
+category keeps showing unread rooms while collapsed; and filter an expanded category down to its recently
+active rooms.
 
 Categories are **per-user** and **client-only in meaning** — they are a presentation grouping of the user's
 own subscriptions. They carry **no access, security or membership semantics**: moving a room into a category
@@ -26,6 +27,7 @@ export interface ISidebarCategory {
     default?: boolean;         // true for system-group entries managed by the platform
     showUnreads?: boolean;     // when collapsed, keep listing unread rooms (default: false)
     keepUnreadsOnTop?: boolean; // when expanded, sort unread rooms to the top (default: false)
+    activityFilterHours?: number; // when expanded, hide read rooms inactive for this many hours (default: none)
 }
 ```
 
@@ -47,7 +49,7 @@ category a room belongs to; the category record only carries display metadata an
 The preference `sidebarCategories: ISidebarCategory[]` is the **single source of truth** for both the
 ordered list of all visible groups and the metadata of custom categories. It contains entries for custom
 categories *and* for any system group whose metadata has been touched (show-unreads, keep-unreads-on-top,
-or position).
+activity filter, or position).
 
 **Invariant enforced on every write:** all five dynamic groups (`Incoming_Calls`, `Incoming_Livechats`,
 `Open_Livechats`, `On_Hold_Chats`, `Unread`) are always stored first, in the order prescribed by
@@ -131,8 +133,30 @@ persisting — so dynamic groups are always re-sorted to the front regardless of
 
 ### Toggle show-unreads / keep-unreads-on-top — `useToggleUnreads`
 
-`upsertGroupEntry(id, patch)` — updates the matching `ISidebarCategory` entry in `sidebarCategories`
-(or creates a new one if the entry doesn't exist yet). Always calls `withDynamicFirst` before persisting.
+Both toggles go through `useUpsertGroupEntry` — `upsertGroupEntry(id, patch)` updates the matching
+`ISidebarCategory` entry in `sidebarCategories` (or creates a new one if the entry doesn't exist yet), and
+calls `withDynamicFirst` before persisting when it creates one.
+
+### Activity filter — `useActivityFilterHours` / `useSetActivityFilterHours`
+
+Stored as `activityFilterHours` on the group's entry, through `upsertGroupEntry`. Absent means "All".
+- Range: 1 to `SIDEBAR_CATEGORY_ACTIVITY_FILTER_MAX_HOURS` (24 × 365), checked by the REST schema and
+  `validateSidebarCategories`; `null` clears it. The UI offers 24h / 7d / 14d / 30d.
+- Applies only while the group is expanded, and never to dynamic groups (`isActivityFilterable`).
+- A room is hidden when it is read, not open, and its last activity is older than the window. Last activity
+  is `lm`, falling back to the latest of `lr` / `ls` / `ts`; a room with none of them is kept.
+- `group.inactiveCount` counts the hidden rooms.
+- `useActivityFilterClock` re-evaluates the cutoff every 5 minutes while any group has a filter.
+
+### Filter chip — `RoomListActivityFilterChip`
+
+Shown after the name of an expanded group with a filter. Shows a clock, plus the window ("7d") while the
+header is hovered, focused or its menu is open.
+- Clicking it lifts the filter for the session, and clicking again restores it (`aria-pressed`). Lifts live
+  in `useLiftedActivityFilters`, keyed by group and window; choosing a window for a group drops its lift.
+- Disabled when the filter hides nothing.
+- A window chosen from a menu is announced in a status region (`useActivityFilterAnnouncement`) once the
+  list reflects it.
 
 ### Delete — `useDeleteCategory`
 
@@ -167,15 +191,24 @@ in `sidebarCategories` can be silently dropped during a move.
 ### Category collapser kebab — `CategoryMenu.tsx`
 
 **Custom category:**
-- Order: Move up / Move down / New channel
-- Manage: Rename / Delete / New category
-- When collapsed: Show unreads toggle
-- When expanded: Keep unreads on top toggle
+- Main: Move up / Move down / Create new › / Manage / Delete / Filter ›
+- Unreads: Always display / Keep on top toggles
 
 **System group:**
-- Order: Move up / Move down (dynamic groups have both disabled)
-- When collapsed: Show unreads toggle
-- When expanded: Keep unreads on top toggle
+- Main: Move up / Move down (dynamic groups have both disabled) / Filter › (not on dynamic groups)
+- Unreads: Always display / Keep on top toggles
+
+**Filter ›**: All / Last 24 hours / Last 7 days / Last 14 days / Last 30 days, single selection.
+
+### Display menu — `DisplayMenu.tsx`
+
+The sort menu in the navbar and the sidebar rail. Below Display / Sort by / Group by, **All groups ›**
+sets every static and custom group at once:
+- Filter: same options as the kebab
+- Unreads: Always display / Keep on top toggles
+
+A value shows checked only while every group agrees (`useAllGroupsSettings`). Choosing one writes it to every
+group in a single `users.setPreferences` call.
 
 ### Room context menu — `CategoryRoomMenu.tsx`
 
@@ -210,28 +243,6 @@ Placed before the room title in `RoomHeader`, for subscribed non-omnichannel roo
 | POST | `/v1/users.setPreferences` | Persist `sidebarCategories` (ordering + metadata) |
 | POST | `/experimental/rooms.setCategory` | Assign / unassign rooms to a category |
 | POST | `/v1/rooms.favorite` | Favorite / unfavorite (used by the Favorites target) |
-
-## Key Files
-
-| Layer | File |
-|-------|------|
-| Types | `packages/core-typings/src/IUser.ts` (`ISidebarCategory`, `SIDEBAR_SYSTEM_GROUP_KEYS`) |
-| Category list + ordering | `apps/meteor/client/sidebar/hooks/useCategoryList.ts` |
-| Room list | `apps/meteor/client/sidebar/hooks/useRoomList.ts` |
-| Persist mutation | `apps/meteor/client/sidebar/categories/hooks/usePersistCategoriesMutation.ts` |
-| Create category | `apps/meteor/client/sidebar/categories/hooks/useCreateCustomCategory.ts` |
-| Move room | `apps/meteor/client/sidebar/categories/hooks/useMoveRoomCategory.ts` |
-| Move category position | `apps/meteor/client/sidebar/categories/hooks/useMoveCategoryPosition.ts` |
-| Toggle unreads | `apps/meteor/client/sidebar/categories/hooks/useToggleUnreads.ts` |
-| Name validation | `apps/meteor/client/sidebar/categories/hooks/useValidateCategoryName.ts` |
-| Custom categories list | `apps/meteor/client/sidebar/categories/hooks/useCustomCategories.ts` |
-| Set category (client) | `apps/meteor/client/sidebar/categories/hooks/useSetCategory.ts` |
-| Server endpoint | `apps/meteor/server/api/experimental/rooms.setCategory.ts` |
-| Category UI | `apps/meteor/client/sidebar/categories/` |
-| Room kebab | `apps/meteor/client/sidebar/RoomMenu.tsx` |
-| Navbar create menu | `apps/meteor/client/navbar/NavBarPagesGroup/hooks/useCreateNewMenu.ts` |
-| Room-header grouping | `apps/meteor/client/views/room/Header/icons/RoomHeaderCategoryMenu.tsx` |
-| i18n | `packages/i18n/src/locales/en.i18n.json` |
 
 ## Tests
 

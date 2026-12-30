@@ -1,0 +1,58 @@
+import { Icon } from '@rocket.chat/fuselage';
+import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
+import type { TranslationKey } from '@rocket.chat/ui-contexts';
+import type { TFunction } from 'i18next';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useSetActivityFilterHours } from './useActivityFilter';
+
+export const ACTIVITY_FILTER_PRESETS: { hours: number | undefined; label: TranslationKey }[] = [
+	{ hours: undefined, label: 'All' },
+	{ hours: 24, label: 'Last_24_hours' },
+	{ hours: 24 * 7, label: 'Last_7_days' },
+	{ hours: 24 * 14, label: 'Last_14_days' },
+	{ hours: 24 * 30, label: 'Last_30_days' },
+];
+
+const getActivityFilterWindow = (hours: number): { unit: 'day' | 'hour'; value: number } =>
+	hours >= 48 && hours % 24 === 0 ? { unit: 'day', value: hours / 24 } : { unit: 'hour', value: hours };
+
+export const getActivityFilterWindowLabel = (t: TFunction, hours: number): string => {
+	const { unit, value } = getActivityFilterWindow(hours);
+	return unit === 'day' ? t('Activity_filter_window_days', { count: value }) : t('Activity_filter_window_hours', { count: value });
+};
+
+export const getActivityFilterLabel = (t: TFunction, hours: number | undefined): string => {
+	const preset = ACTIVITY_FILTER_PRESETS.find((option) => option.hours === hours);
+	if (preset) {
+		return t(preset.label);
+	}
+	const { unit, value } = getActivityFilterWindow(hours ?? 0);
+	return unit === 'day' ? t('Activity_filter_days', { count: value }) : t('Activity_filter_hours', { count: value });
+};
+
+export const getActivityFilterItemId = (hours: number | undefined): string => `activity-filter-${hours ?? 'all'}`;
+
+export const useActivityFilterItems = (
+	groupId: string,
+	activityFilterHours: number | undefined,
+	onChoose?: (hours: number | undefined) => void,
+): GenericMenuItemProps[] => {
+	const { t } = useTranslation();
+	const setActivityFilterHours = useSetActivityFilterHours();
+
+	return useMemo(
+		() =>
+			ACTIVITY_FILTER_PRESETS.map(({ hours, label }) => ({
+				id: getActivityFilterItemId(hours),
+				content: t(label),
+				onClick: () => {
+					onChoose?.(hours);
+					setActivityFilterHours(groupId, hours);
+				},
+				addon: hours === activityFilterHours ? <Icon name='check' size='x16' /> : undefined,
+			})),
+		[t, groupId, activityFilterHours, onChoose, setActivityFilterHours],
+	);
+};
