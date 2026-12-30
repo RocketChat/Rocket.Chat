@@ -316,8 +316,8 @@ const proxyTo = (options: { ws?: boolean } = {}) => ({
 });
 
 // Lazy modules a page loads as it starts, whatever the route: the routes the client imports on startup and the layout
-// the root renders. They ship together, and each keeps its own initialization. The ones both pages load are apart from
-// the main app's own, so the conference window doesn't download those.
+// the root renders. They ship together, and each keeps its own initialization. What both pages start with is a group of
+// its own, so the conference window doesn't download the main app's screens.
 const toModuleSet = (files: string[]) => new Set(files.map((file) => join(appRoot, file)));
 
 const mainBootModules = toModuleSet([
@@ -326,19 +326,59 @@ const mainBootModules = toModuleSet([
 	'client/views/admin/index.ts',
 	'client/views/marketplace/index.ts',
 	'client/views/account/index.ts',
+	'client/views/root/MainLayout/MainLayout.tsx',
 ]);
 
 const sharedBootModules = toModuleSet([
 	'client/meteor/login/index.ts',
+	'client/lib/rooms/roomTypes/index.ts',
+	'client/startup/embeddedCallProviders.tsx',
+	'client/startup/appRoot.tsx',
+	'client/startup/incomingMessages.ts',
+	'client/startup/roles.ts',
+	'client/startup/slashCommands/index.ts',
+	'client/startup/startup.ts',
+	'client/startup/streamMessage/index.ts',
+	'client/startup/watchClientVersion.ts',
 	'client/providers/MeteorProvider.tsx',
 	'client/views/root/AppLayout.tsx',
-	'client/views/root/MainLayout/MainLayout.tsx',
 	'client/views/banners/BannerRegion.tsx',
 	'client/views/cloud/CloudAnnouncementsRegion.tsx',
 	'client/components/connectionStatus/ConnectionStatusBar.tsx',
 	'client/components/AppLayoutThemeWrapper.tsx',
 	'client/components/ActionManagerBusyState.tsx',
 ]);
+
+// The screens the conference window loads lazily.
+const conferenceScreens = toModuleSet([
+	'client/views/conference/ConferenceRouteContent.tsx',
+	'client/views/room/Room.tsx',
+	'client/views/room/providers/RoomProvider.tsx',
+	'client/views/room/providers/ChatProvider.tsx',
+	'client/components/GazzodownText.tsx',
+]);
+
+type ModuleGraph = { getModuleInfo(id: string): { importedIds: readonly string[] } | null };
+
+const importedBy = (roots: Set<string>, graph: ModuleGraph) => {
+	// A set yields what is added to it while it is being iterated.
+	const reached = new Set(roots);
+	for (const id of reached) {
+		graph.getModuleInfo(id)?.importedIds.forEach((importedId) => reached.add(importedId));
+	}
+	return reached;
+};
+
+let modulesOfBothPages: Set<string> | undefined;
+
+/** Whether the main app starts with a module that the conference window also uses, so it goes where both download it. */
+const isUsedByBothPages = (id: string, graph: ModuleGraph) => {
+	if (!modulesOfBothPages) {
+		const usedByConference = importedBy(conferenceScreens, graph);
+		modulesOfBothPages = new Set([...importedBy(mainBootModules, graph)].filter((moduleId) => usedByConference.has(moduleId)));
+	}
+	return modulesOfBothPages.has(id);
+};
 
 const distOnly = new Set(distOnlyWorkspacePackages);
 
@@ -571,8 +611,13 @@ export default defineConfig({
 						{ name: 'libphonenumber', test: /[\\/]google-libphonenumber[\\/]/, priority: 4 },
 						{ name: 'vendor', test: /node_modules/, tags: ['$initial'], entriesAware: true, priority: 3 },
 						{ name: 'app', tags: ['$initial'], entriesAware: true, priority: 2 },
-						{ name: 'boot', test: (id: string) => mainBootModules.has(id.split('?')[0]), priority: 1 },
-						{ name: 'boot-shared', test: (id: string) => sharedBootModules.has(id.split('?')[0]), priority: 1 },
+						{ name: 'boot', test: (id: string) => mainBootModules.has(id.split('?')[0]), priority: 0 },
+						{
+							name: (id: string, graph: ModuleGraph) =>
+								sharedBootModules.has(id.split('?')[0]) || isUsedByBothPages(id, graph) ? 'boot-shared' : null,
+							debugName: 'boot-shared',
+							priority: 1,
+						},
 					],
 				},
 			},

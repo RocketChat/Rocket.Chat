@@ -2,6 +2,7 @@ import { lazy } from 'react';
 
 import { appLayout } from '../lib/appLayout';
 import { preloadedLazy } from '../lib/preloadedLazy';
+import { roomCoordinator } from '../lib/rooms/roomCoordinator';
 import { router } from '../providers/RouterProvider';
 import WorkspacePage from './WorkspacePage';
 
@@ -18,5 +19,7 @@ router.defineRoutes([
 	},
 	{ path: '/home', id: 'home', element: workspacePage },
 	{ path: '/login', id: 'login', element: workspacePage },
+	// Registered so a link to a room still gets its address here.
+	...roomCoordinator.getRoomRoutes().map(({ id, path }) => ({ path, id, element: workspacePage })),
 	{ path: '*', id: 'not-found', element: workspacePage },
 ]);

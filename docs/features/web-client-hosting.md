@@ -49,8 +49,9 @@ The client is one build with an entry per page, so the pages share chunks instea
 
 - `index.html`, the main app, answers every path but the ones below;
 - `conference.html`, the conference window, answers `/conference/:id`. Its entry, `client/conferenceWindow`, starts the
-  same providers and stores as the main app but registers only the conference's route. When it navigates to a path of the
-  main app, such as `/home`, it reloads, and the server answers with `index.html`.
+  same providers and stores as the main app but only has the conference's screens. When it navigates to a path of the main
+  app, such as `/home` or a room, it reloads, and the server answers with `index.html`. Each page registers the room
+  routes `roomCoordinator` lists with what it shows there, so links to rooms have the same address in both.
 
 `lib/clientPages.ts` lists the pages and says which one answers a path, for the server, the build and `yarn dev`. Pages
 share the head and body injections and the runtime config; only the client's entry differs. The chunk groups that hold
