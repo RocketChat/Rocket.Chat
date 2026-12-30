@@ -67,7 +67,8 @@ describe('RoomTopic', () => {
 				.withPermission('edit-room')
 				.withUser(user)
 				.withRouter({
-					buildRoutePath: (to) => (typeof to === 'object' && 'name' in to ? `/${to.name}/${to.params?.name}/${to.params?.tab}` : '/') as LocationPathname,
+					buildRoutePath: (to) =>
+						(typeof to === 'object' && 'name' in to ? `/${to.name}/${to.params?.name}/${to.params?.tab}` : '/') as LocationPathname,
 				})
 				.build(),
 		});
