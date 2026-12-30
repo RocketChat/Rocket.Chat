@@ -1,4 +1,4 @@
-import { TZDate } from '@date-fns/tz';
+import { TZDate, tz } from '@date-fns/tz';
 import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type {
 	AgentOverviewDataOptions,
@@ -7,7 +7,7 @@ import type {
 	IOmnichannelAnalyticsService,
 } from '@rocket.chat/core-services';
 import { LivechatRooms } from '@rocket.chat/models';
-import { addHours, format, isValid } from 'date-fns';
+import { addHours, format, isEqual, isValid, min } from 'date-fns';
 
 import { callbacks } from '../../lib/callbacks';
 import { i18n } from '../../lib/i18n';
@@ -16,9 +16,7 @@ import { AgentOverviewData } from './AgentData';
 import { ChartData } from './ChartData';
 import { serviceLogger } from './logger';
 import { OverviewData } from './OverviewData';
-import { DAY_IN_MS, dayIterator, parseDayRange } from './utils';
-
-const HOURS_IN_DAY = 24;
+import { dayIterator, parseDayRange } from './utils';
 
 // TODO: move EE analytics to this service & remove callback usage
 export class OmnichannelAnalyticsService extends ServiceClassInternal implements IOmnichannelAnalyticsService {
@@ -73,7 +71,6 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 
 		const timezone = getTimezone({ utcOffset });
 		const { from, to } = parseDayRange(fDate, tDate, timezone);
-		const isSameDay = Math.abs(to.getTime() - from.getTime()) < DAY_IN_MS;
 
 		if (!isValid(from) || !isValid(to)) {
 			serviceLogger.error('ChartData -> Invalid dates');
@@ -91,31 +88,29 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 		};
 
 		const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: executedBy });
-		if (isSameDay) {
+		// Compared by where the days start, as a day can have 23 or 25 hours when the clocks change.
+		const { from: lastDay } = parseDayRange(tDate, tDate, timezone);
+		if (isEqual(from, lastDay)) {
 			// data for single day
 			const formatHour = (date: Date) => format(new TZDate(date, timezone), 'ha');
-			for (let index = 0; index < HOURS_IN_DAY; index++) {
-				const gte = addHours(from, index);
-				const lte = new Date(new Date(gte).setUTCMinutes(59, 59, 999));
+			for (let gte = from; gte <= to; gte = addHours(gte, 1)) {
+				const nextHour = addHours(gte, 1);
+				data.dataLabels.push(`${formatHour(gte)}-${formatHour(nextHour)}`);
 
-				const labelDate = new Date();
-				labelDate.setUTCHours(gte.getUTCHours());
-				data.dataLabels.push(`${formatHour(labelDate)}-${formatHour(new Date(new Date(labelDate).setUTCMinutes(59, 59, 999)))}`);
-
-				const date = { gte, lte };
+				const date = { gte, lte: min([new Date(nextHour.getTime() - 1), to]) };
 
 				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
 			}
 		} else {
-			for (const day of dayIterator(from, to)) {
+			// The dates of the reporting time zone, held as UTC days for the iterator.
+			const toUtcDay = (date: Date) => new Date(format(date, 'yyyy-MM-dd', { in: tz(timezone) }));
+			for (const day of dayIterator(toUtcDay(from), toUtcDay(lastDay))) {
 				data.dataLabels.push(`${day.getUTCMonth() + 1}/${day.getUTCDate()}`);
 
-				const date = {
-					gte: day,
-					lte: new Date(day.getTime() + DAY_IN_MS - 1),
-				};
+				const isoDay = day.toISOString().slice(0, 10);
+				const { from: gte, to: lte } = parseDayRange(isoDay, isoDay, timezone);
 
-				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
+				data.dataPoints.push(await this.chart.callAction(chartLabel, { gte, lte }, departmentId, extraQuery));
 			}
 		}
 

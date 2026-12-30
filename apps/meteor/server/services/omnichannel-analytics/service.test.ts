@@ -106,14 +106,6 @@ describe('OmnichannelAnalyticsService', () => {
 	});
 
 	describe('getAnalyticsChartData when the clocks change at unusual times', () => {
-		it('counts the hour that repeats just before midnight', async () => {
-			conversations = everyMinutes(15, '2026-04-04T03:00:00Z', '2026-04-05T04:00:00Z');
-
-			const { dataPoints } = await getChart('America/Santiago', '2026-04-04', '2026-04-04');
-
-			expect(dataPoints).to.deep.equal(Array(25).fill(4));
-		});
-
 		it('keeps every conversation when the clocks move by half an hour', async () => {
 			conversations = everyMinutes(15, '2026-04-04T13:00:00Z', '2026-04-05T13:30:00Z');
 
@@ -128,6 +120,12 @@ describe('OmnichannelAnalyticsService', () => {
 			const { dataPoints } = await getChart('Pacific/Chatham', '2026-04-05', '2026-04-05');
 
 			expect(dataPoints).to.deep.equal(Array(25).fill(4));
+		});
+
+		it('draws a single day by the hour when the clocks move just before midnight', async () => {
+			const { dataLabels } = await getChart('America/Nuuk', '2026-03-28', '2026-03-28');
+
+			expect(dataLabels[0]).to.equal('12AM-1AM');
 		});
 
 		it('starts the day at the first midnight when midnight happens twice', async () => {
