@@ -145,6 +145,23 @@
 			}
 		},
 		{
+			"files": ["apps/meteor/client/components/message/{content,variants}/**/*.{ts,tsx}"],
+			"excludeFiles": ["**/*.spec.{ts,tsx}"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["@rocket.chat/e2ee-matrix", "@rocket.chat/e2ee-matrix/*"],
+								"message": "Convert the message in `toDisplayMessage` instead, so every message uses the same components."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			"files": ["apps/meteor/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"],
 			"rules": {
 				"jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectListKeyboard"] }]
