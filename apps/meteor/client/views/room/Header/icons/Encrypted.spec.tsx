@@ -296,13 +296,20 @@ it('checks unmarked federated rooms instead of treating federation as encryption
 	expect(screen.queryByText('E2E_room_clear')).not.toBeInTheDocument();
 });
 
-it('does not present a group conversation as an unavailable one-to-one Matrix DM', async () => {
-	jest.mocked(resolveMatrixRoom).mockRejectedValue(new Error('unsupported group DM'));
+it('does not present a group conversation without encryption as an unavailable one-to-one Matrix DM', async () => {
+	jest.mocked(resolveMatrixRoom).mockResolvedValue(undefined);
 	await act(async () => {
 		show({ ...matrix, federation, usersCount: 3, uids: ['john.doe', 'alice', 'sam'] });
 	});
-	expect(resolveMatrixRoom).not.toHaveBeenCalled();
+	expect(resolveMatrixRoom).toHaveBeenCalled();
 	expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+it('does not show a room this browser saw encrypted as an ordinary one', () => {
+	localStorage.setItem('rc-matrix:encrypted-room:known', '1');
+	show({ ...matrix, _id: 'known', federated: false, federation: undefined } as unknown as typeof matrix);
+	expect(screen.getByRole('button', { name: 'E2E_room_unknown' })).toBeVisible();
+	localStorage.clear();
 });
 
 it('uses a compact Matrix key without a permanent text badge', () => {

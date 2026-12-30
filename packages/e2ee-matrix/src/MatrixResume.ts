@@ -1,4 +1,3 @@
-import { DeviceId, initAsync, OlmMachine, UserId } from '@matrix-org/matrix-sdk-crypto-wasm';
 import { matrixResumeStatement } from '@rocket.chat/core-typings';
 
 import { getMatrixHost } from './host.js';
@@ -10,6 +9,8 @@ import { getMatrixStorage } from './storage.js';
 async function sign(device: string, userId: string, deviceId: string, statement: string) {
 	const store = `rc-matrix:${device}`;
 	await requireMatrixAccount(store);
+	// Every login reaches this module, and only a parked one needs the bindings.
+	const { DeviceId, initAsync, OlmMachine, UserId } = await import('@matrix-org/matrix-sdk-crypto-wasm');
 	await initAsync();
 	const machine = await OlmMachine.initialize(new UserId(userId), new DeviceId(deviceId), store);
 	try {

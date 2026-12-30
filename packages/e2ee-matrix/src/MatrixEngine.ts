@@ -31,7 +31,7 @@ import { clearMatrixQuotes, refreshMatrixQuotes, startMatrixQuoteCache } from '.
 import type { MatrixRecoveryProof } from './MatrixRecovery.js';
 import type { DeviceCall, DeviceOperations } from './MatrixRequest.js';
 import { isPrivateMatrixRoom, matrixMediaLimit } from './MatrixRoom.js';
-import { getDeviceId, postMatrixRequest } from './MatrixRoomRequest.js';
+import { getDeviceId, postMatrixRequest, rememberMatrixEncryption, wasMatrixEncrypted } from './MatrixRoomRequest.js';
 import { matrixResetLock } from './MatrixStorage.js';
 import { MatrixStream } from './MatrixStream.js';
 import { matrixReplyTarget, matrixThreadTarget } from './MatrixThread.js';
@@ -116,8 +116,9 @@ async function deviceRequest(deviceId: string, current: () => DeviceContext, [op
 // A projection may lag the encryption event. Only resolved state may authorize a clear Matrix send.
 export async function resolveMatrixRoom(room: IRoom, operation: 'info' | 'readInfo' = 'info'): Promise<Context | undefined> {
 	const marker = room.federation?.encryption;
+	const known = wasMatrixEncrypted(room._id);
 	if (!isPrivateMatrixRoom(room)) {
-		if (marker) throw new Error('Matrix encryption requires a private federated room');
+		if (marker || known) throw new Error('Matrix encryption requires a private federated room');
 		return;
 	}
 	if (room.encrypted) throw new Error('Native encryption cannot be used in a Matrix room');
@@ -142,7 +143,7 @@ export async function resolveMatrixRoom(room: IRoom, operation: 'info' | 'readIn
 	if (!roomId || roomId !== room.federation?.mrid || !Array.isArray(peers) || !peers.includes(userId)) {
 		throw new Error('Invalid Matrix room');
 	}
-	if (!marker && encryption === null) return;
+	if (!marker && !known && encryption === null) return;
 	if (encryption?.algorithm !== MEGOLM_ALGORITHM || (marker && marker.algorithm !== MEGOLM_ALGORITHM))
 		throw new Error('Unsupported Matrix encryption');
 	if (typeof deviceRevision !== 'string' || !REVISION.test(deviceRevision)) throw new Error('Missing Matrix device revision');
@@ -152,6 +153,7 @@ export async function resolveMatrixRoom(room: IRoom, operation: 'info' | 'readIn
 	} else if (membership !== undefined || peers.length > 2) {
 		throw new Error('Invalid Matrix DM');
 	}
+	rememberMatrixEncryption(rid);
 	return { rid, deviceId, userId, roomId, peers, encryption, membership, deviceRevision, audience };
 }
 
@@ -958,12 +960,14 @@ export function startMatrix(publish = false) {
 					});
 				});
 				if (!preview) clearPendingRevision(_id, federation.replacementRevision);
-				if (typeof decrypted === 'string') return { ...message, msg: decrypted, matrixText: true, matrixError: undefined, e2e: 'done' };
+				if (typeof decrypted === 'string')
+					return { ...message, msg: decrypted, matrixText: true, matrixMedia: undefined, matrixError: undefined, e2e: 'done' };
 				if ('editedAt' in decrypted) {
 					return {
 						...message,
 						msg: decrypted.body,
 						matrixText: true,
+						matrixMedia: undefined,
 						matrixError: undefined,
 						e2e: 'done',
 						editedAt: decrypted.editedAt,
@@ -972,10 +976,17 @@ export function startMatrix(publish = false) {
 				}
 				if ('verification' in decrypted) {
 					if (decrypted.verification) wakeMatrix();
-					return { ...message, msg: getMatrixHost().getVerificationText(), matrixError: undefined, e2e: 'done' };
+					return {
+						...message,
+						msg: getMatrixHost().getVerificationText(),
+						matrixText: undefined,
+						matrixMedia: undefined,
+						matrixError: undefined,
+						e2e: 'done',
+					};
 				}
 				const msg = decrypted.filename === decrypted.body ? '' : decrypted.body;
-				return { ...message, msg, matrixMedia: decrypted, matrixError: undefined, e2e: 'done' };
+				return { ...message, msg, matrixText: undefined, matrixMedia: decrypted, matrixError: undefined, e2e: 'done' };
 			}
 		} catch (error) {
 			const matrixError = error instanceof MissingRoomKeyError ? error.reason : matrixFailure(error);

@@ -285,6 +285,7 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 	});
 
 	afterEach(() => {
+		localStorage.removeItem(`rc-matrix:encrypted-room:${rid}`);
 		localStorage.removeItem('Meteor.loginToken');
 		localStorage.removeItem('Meteor.userId');
 		localStorage.removeItem('rc-matrix:last-device');
@@ -1191,7 +1192,10 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 			expect(notice?.type === 'stopped' ? notice.reason : undefined).toBe(
 				['audience', 'second fence', 'clear'].includes(change) ? 'recipients' : undefined,
 			);
-			const labels: Record<string, string> = { unsigned: 'Federation_Matrix_Device_unsigned', denied: 'Federation_Matrix_Send_failed' };
+			const labels: Record<string, string> = {
+				unsigned: 'Federation_Matrix_Device_unsigned',
+				denied: 'Federation_Matrix_Send_failed',
+			};
 			const label = labels[change] ?? 'Federation_Matrix_Send_stopped';
 			expect(mockedDispatchToastMessage).toHaveBeenLastCalledWith({ type: 'error', message: label });
 		});
@@ -1794,6 +1798,15 @@ describe.each(['d', 'p'] as const)('Matrix %s send boundary', (type) => {
 		await sendMessage(chat, { text: 'private', previewUrls: ['https://private.invalid'] });
 		expect(mockedPost.mock.calls).toEqual([['/v1/federation.e2ee', { rid, deviceId, op: 'info', body: {} }]]);
 		expect(delivery.prepare).not.toHaveBeenCalled();
+		expect(clear).not.toHaveBeenCalled();
+	});
+
+	it('never sends in clear to a room that was encrypted, whatever the server says later', async () => {
+		localStorage.setItem(`rc-matrix:encrypted-room:${rid}`, '1');
+		const { chat, clear } = setup(false);
+		mockedPost.mockResolvedValueOnce({ success: true, result: { ...info, encryption: null } } as never);
+		expect(await sendMessage(chat, { text: 'private' })).toBe(false);
+		expect(delivery.send).not.toHaveBeenCalled();
 		expect(clear).not.toHaveBeenCalled();
 	});
 

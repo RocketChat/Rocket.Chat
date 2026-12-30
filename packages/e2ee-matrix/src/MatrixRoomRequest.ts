@@ -21,11 +21,18 @@ export const postMatrixRequest = async <T extends MatrixDeviceRequest>(params: T
 	return result as MatrixDeviceResult<T>;
 };
 
+const encryptedRoomKey = (rid: string) => `rc-matrix:encrypted-room:${rid}`;
+
+export const rememberMatrixEncryption = (rid: string): void => localStorage.setItem(encryptedRoomKey(rid), '1');
+
+/** Matrix encryption cannot be turned off, so a room this browser saw encrypted is never clear again. */
+export const wasMatrixEncrypted = (rid: string): boolean => localStorage.getItem(encryptedRoomKey(rid)) !== null;
+
 /** Asks the server whether the room has no encryption, so an ordinary room still works without the engine. */
 export const isClearMatrixRoom = async (room: IRoom): Promise<boolean> => {
-	if (room.encrypted || room.federation?.encryption) return false;
+	if (room.encrypted || room.federation?.encryption || wasMatrixEncrypted(room._id)) return false;
 	const token = getMatrixStorage().getLiveLoginToken();
-	const result = await postMatrixRequest({ rid: room._id, deviceId: await getDeviceId(), op: 'readInfo', body: {} });
+	const result = await postMatrixRequest({ rid: room._id, deviceId: await getDeviceId(), op: 'info', body: {} });
 	return (
 		token === getMatrixStorage().getLiveLoginToken() &&
 		result.encryption === null &&

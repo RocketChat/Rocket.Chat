@@ -571,7 +571,9 @@ test('Encrypted threads: delayed keys update thread-only history, preserve edits
 	await bob.page.evaluate(() => window.wake());
 	await bob.page.waitForFunction(() => window.thread()?.e2e === 'done' && window.root()?.e2e === 'done', null, { timeout: 8000 });
 	assert.deepEqual(await bob.page.evaluate(() => [window.thread().tmid, window.thread().msg]), [root._id, 'private-text-edit']);
-	assert.notEqual(await bob.page.evaluate(async (reply) => (await window.receive({ ...reply, tmid: undefined })).e2e, reply), 'done');
+	const receive = (tmid) => bob.page.evaluate(async (reply) => (await window.receive(reply)).e2e, { ...reply, tmid });
+	assert.equal(await receive(undefined), 'done');
+	assert.notEqual(await receive(reply._id), 'done');
 	assert.deepEqual(
 		await bob.page.evaluate(() => {
 			localStorage.setItem('Meteor.loginToken', 'changed');
