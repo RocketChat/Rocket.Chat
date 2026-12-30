@@ -1,9 +1,6 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { styled, View as TamaguiView } from '@tamagui/core';
 import { useState } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { RadioButtonContract } from './RadioButton.contract';
@@ -25,17 +22,14 @@ const RadioDot = styled(TamaguiView, {
 	borderRadius: 5,
 });
 
-const radioColors = (themeKey: 'light' | 'dark', active: boolean, disabled: boolean) => {
-	const button = buttonTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
-	const primary = disabled ? button.backgroundPrimaryDisabled : button.backgroundPrimaryDefault;
-	const inactiveBorder = disabled ? stroke.light : stroke.dark;
+const radioColors = (active: boolean, disabled: boolean) => {
+	const primary = disabled ? 'rcx-button-background-primary-disabled' : 'rcx-button-background-primary-default';
+	const inactiveBorder = disabled ? 'rcx-stroke-light' : 'rcx-stroke-dark';
 	return {
 		border: active ? primary : inactiveBorder,
-		background: disabled ? surface.disabled : surface.light,
+		background: disabled ? 'rcx-surface-disabled' : 'rcx-surface-light',
 		dot: primary,
-	};
+	} as const;
 };
 
 function RadioButton({
@@ -51,12 +45,9 @@ function RadioButton({
 	'aria-describedby': ariaDescribedBy,
 	'aria-hidden': ariaHidden,
 }: RadioButtonProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
-	const colors = radioColors(themeKey, isChecked, disabled);
+	const colors = radioColors(isChecked, disabled);
 
 	return (
 		<Pressable

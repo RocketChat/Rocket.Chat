@@ -21,7 +21,7 @@ const cardRowFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	gap: '$space.x8',
+	gap: 'x8',
 	flexGrow: 1,
 } as const;
 

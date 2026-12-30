@@ -1,10 +1,9 @@
 import { Agenda } from '@rocket.chat/agenda';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
-import { LivechatRooms, Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { LivechatRooms, Users, getDb } from '@rocket.chat/models';
+import { addSeconds } from 'date-fns';
 
-import { client } from '../../../../server/database/utils';
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
 import { schedulerLogger } from './logger';
 
@@ -29,7 +28,7 @@ export class AutoCloseOnHoldSchedulerClass {
 		}
 
 		this.scheduler = new Agenda({
-			mongo: client.db(),
+			mongo: getDb(),
 			db: { collection: SCHEDULER_NAME },
 			defaultConcurrency: 1,
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',
@@ -49,7 +48,7 @@ export class AutoCloseOnHoldSchedulerClass {
 		await this.unscheduleRoom(roomId);
 
 		const jobName = `${SCHEDULER_NAME}-${roomId}`;
-		const when = moment(new Date()).add(timeout, 's').toDate();
+		const when = addSeconds(new Date(), timeout);
 
 		this.scheduler.define(jobName, this.executeJob.bind(this));
 		await this.scheduler.schedule(when, jobName, { roomId, comment });

@@ -16,6 +16,29 @@ import type { ExtractRoutesFromAPI } from '../../ApiClass';
 const omnichannelIntegrationsEndpoints = API.v1.post(
 	'omnichannel/integrations',
 	{
+		summary: 'Set up Omnichannel webhook',
+		tags: ['Omnichannel Webhooks'],
+		description:
+			'Set up a [webhook](https://docs.rocket.chat/docs/webhooks) to easily integrate Omnichannel with your CRM. Permission required: `view-livechat-manager`.',
+		examples: {
+			body: {
+				WebhookData: {
+					value: {
+						LivechatWebhookUrl: 'https://webhook/d548683u3-7f38ow-48ba-ieooefa-oejiduiw',
+						LivechatSecretToken: '',
+						LivechatHttpTimeout: 5000,
+						LivechatWebhookOnStart: true,
+						LivechatWebhookOnClose: true,
+						LivechatWebhookOnChatTaken: true,
+						LivechatWebhookOnChatQueued: false,
+						LivechatWebhookOnForward: false,
+						LivechatWebhookOnOfflineMsg: true,
+						LivechatWebhookOnVisitorMessage: true,
+						LivechatWebhookOnAgentMessage: true,
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['view-livechat-manager'],
 		body: isPOSTomnichannelIntegrations,

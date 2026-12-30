@@ -14,13 +14,13 @@ export type AvatarStackProps = WebPressableDivProps<AvatarStackContract>;
 
 const avatarStackFrame = {
 	flexDirection: 'row-reverse',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
 	justifyContent: 'center',
-	backgroundColor: '$rcx-surface-light',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 
 // end of generated

@@ -21,8 +21,8 @@ const statesFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	justifyContent: 'center',
-	padding: '$space.x16',
-	color: '$rcx-font-secondary-info',
+	padding: 'x16',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 // end of generated

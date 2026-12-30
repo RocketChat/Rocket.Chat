@@ -22,13 +22,13 @@ export type ItemDividerProps = ItemPartProps<ItemDividerContract> & {
 const itemDividerFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	margin: 0,
-	paddingBlock: '$space.x4',
+	paddingBlock: 'x4',
 	paddingInline: 0,
 	listStyle: 'none',
 	borderWidth: 0,
@@ -38,15 +38,15 @@ const itemDividerFrame = {
 
 const itemDividerInsets = {
 	sm: {
-		marginInline: '$space.x8',
+		marginInline: 'x8',
 	},
 	md: {
-		marginInline: '$space.x12',
+		marginInline: 'x12',
 	},
 	lg: {
 		marginInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 	},
 } as const;

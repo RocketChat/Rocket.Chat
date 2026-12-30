@@ -44,7 +44,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "i18next": "~26.4.2",
+    "i18next": "~26.4.7",
     "react-hook-form": "~7.54.2"
   },
   "devDependencies": {
@@ -65,10 +65,10 @@
     "@types/react-dom": "~19.2.7",
     "countries-list": "^3.4.1",
     "jest": "~30.5.2",
-    "react": "~19.2.8",
-    "react-dom": "~19.2.8",
-    "react-i18next": "~17.0.16",
-    "storybook": "~10.6.5",
+    "react": "~19.2.9",
+    "react-dom": "~19.2.9",
+    "react-i18next": "~17.0.21",
+    "storybook": "~10.6.10",
     "typescript": "~7.0.2"
   },
   "peerDependencies": {

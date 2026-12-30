@@ -13,6 +13,7 @@ import {
 	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
@@ -21,12 +22,48 @@ import { saveAgentInfo } from '../../../lib/omnichannel/omni-users';
 import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { setUserStatusLivechat, allowAgentChangeServiceStatus } from '../../../lib/omnichannel/utils';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { findRoom, findGuest, findAgent, findOpenRoom } from './lib/livechat';
 
 const livechatAgentsEndpoints = API.v1
 	.get(
 		'livechat/agent.info/:rid/:token',
 		{
+			summary: 'Get Agent Information',
+			tags: ['Omnichannel Agents'],
+			description:
+				'Get the Livechat agent data according to the path variables. To get the `rid` and `token` values, call the <a href="https://docs.rocket.chat/apidocs/get-rooms" target="_blank">Get Rooms</a> endpoint to retrieve the details of all rooms.',
+			examples: {
+				params: {
+					rid: 'zRAeTszXor8CCPceB',
+					token: 'iNKE8a6k6cjbqWhWd',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								agent: {
+									_id: 'XycfA5CetCPuEjqxw',
+									emails: [
+										{
+											address: 'agent@rocket.chat',
+											verified: true,
+										},
+									],
+									status: 'online',
+									name: 'testAgent',
+									username: 'test.agent',
+									livechat: {
+										maxNumberSimultaneousChat: '5',
+									},
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({ rid: z.string().describe('The room ID.'), token: z.string().describe('The visitor token.') }),
 			response: {
 				200: ajv.compile<{ agent: ILivechatAgent | { hiddenInfo: boolean } }>({
 					type: 'object',
@@ -62,6 +99,33 @@ const livechatAgentsEndpoints = API.v1
 	.get(
 		'livechat/agent.next/:token',
 		{
+			summary: 'Get Next Agent Information',
+			tags: ['Omnichannel Agents'],
+			description:
+				'Get information about the next available agent for an incoming conversation. This endpoint returns the available agents who have not been assigned to any chat yet. To get the `token` value, call the <a href="https://docs.rocket.chat/apidocs/get-rooms" target="_blank">Get Rooms</a> endpoint to retrieve the details of all rooms.',
+			examples: {
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								agent: {
+									_id: '7Gm3PoFCJWTCJ68XR',
+									emails: [
+										{
+											address: 'agent@rocket.chat',
+											verified: true,
+										},
+									],
+									name: 'Livechat Agent',
+									username: 'livechat.agent',
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({ token: z.string().describe('The visitor token.') }),
 			query: isGETAgentNextToken,
 			response: {
 				200: ajv.compile<{ agent?: ILivechatAgent | { hiddenInfo: boolean } }>({
@@ -107,6 +171,29 @@ const livechatAgentsEndpoints = API.v1
 	.post(
 		'livechat/agent.status',
 		{
+			summary: 'Update Agent Status',
+			tags: ['Omnichannel Agents'],
+			description: `Update the agent's livechat status. If the agent is available, using this endpoint will set the status as unavailable, and vice versa. Permission required: \`view-l-room\`. 
+If you want to update the status of another agent, you need the \`manage-livechat-agents\` permission. If you have configured business hours, the agent status cannot be updated outside of business hours.`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							agentId: 'J6Q87AnWP5aNc9xhx',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								status: 'not-available',
+								success: true,
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['view-l-room'],
 			body: isPOSTLivechatAgentStatusProps,
@@ -183,6 +270,25 @@ const livechatAgentsEndpoints = API.v1
 	.post(
 		'livechat/agents.saveInfo',
 		{
+			summary: 'Update Agent Info',
+			tags: ['Omnichannel Agents'],
+			description: `Update an Omnichannel agent's information. Permission required: \`manage-livechat-agents\`.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|7.11.0            | Added       |`,
+			examples: {
+				body: {
+					'Example 1': {
+						value: {
+							agentId: '4zqiF9BSWmBTe6yvt',
+							agentData: {},
+							agentDepartments: [''],
+						},
+					},
+				},
+			},
 			response: {
 				200: POSTLivechatAgentSaveInfoSuccessResponse,
 				400: validateBadRequestErrorResponse,

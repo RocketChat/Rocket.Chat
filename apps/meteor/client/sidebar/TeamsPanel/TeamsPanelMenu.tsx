@@ -25,7 +25,7 @@ const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, on
 	const close = () => toggleOpen(false);
 
 	const { main, key: teamId, unreadOptions } = team;
-	const leaveTeam = useLeaveTeam({ teamId });
+	const leaveTeam = useLeaveTeam({ _id: main.rid, teamId });
 
 	const openTab = (tab: string) => {
 		close();

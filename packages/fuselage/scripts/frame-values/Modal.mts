@@ -23,7 +23,7 @@ const generateModal = () => {
 		position: 'static',
 		display: 'flex',
 		width: percent(100),
-		maxWidth: { default: 'none', sm: rem(640) },
+		maxWidth: { default: 'unset', sm: rem(640) },
 		maxHeight: percent(100),
 		margin: 'auto',
 		padding: { default: 0, sm: space('x16') },

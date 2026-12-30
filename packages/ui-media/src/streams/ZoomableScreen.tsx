@@ -3,7 +3,7 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box, Palette } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { useMergedRefsV2 } from '@rocket.chat/ui-client';
-import type { AriaAttributes } from 'react';
+import type { AriaAttributes, ReactNode, Ref } from 'react';
 import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,19 +47,32 @@ export type ZoomableScreenProps = {
 	stream: MediaStream;
 	zoom: ScreenZoom;
 	onZoomChange: (change: ScreenZoomChange) => void;
+	/** Off while something else is done over the screen: then no gesture zooms or moves it. */
+	zoomable?: boolean;
+	ref?: Ref<HTMLVideoElement>;
+	/** Laid over the picture, zoomed and moved with it. */
+	children?: ReactNode;
 } & Required<Pick<AriaAttributes, 'aria-labelledby'>>;
 
 /**
  * A shared screen filling its box, shown at `zoom`. Ctrl+wheel and trackpad pinches zoom it around the pointer; once
  * zoomed it joins the tab order, and dragging or the arrow keys move around it.
  */
-const ZoomableScreen = ({ stream, zoom, onZoomChange, 'aria-labelledby': labelledBy }: ZoomableScreenProps) => {
+const ZoomableScreen = ({
+	stream,
+	zoom,
+	onZoomChange,
+	zoomable = true,
+	'ref': videoRef,
+	children,
+	'aria-labelledby': labelledBy,
+}: ZoomableScreenProps) => {
 	const { t } = useTranslation();
 	const hintId = useId();
 	const [extentRef, extent] = usePictureExtent();
 	const shown = confineTo(zoom, extent);
 	const zoomed = shown.scale > UNZOOMED.scale;
-	const gesturesRef = useScreenZoomGestures({ zoomed, extent, onZoomChange });
+	const gesturesRef = useScreenZoomGestures({ zoomed, extent, onZoomChange, enabled: zoomable });
 	const ref = useMergedRefsV2(extentRef, gesturesRef);
 	const announcedPercent = useDebouncedValue(Math.round(shown.scale * 100), ANNOUNCE_DELAY_MS);
 
@@ -84,7 +97,10 @@ const ZoomableScreen = ({ stream, zoom, onZoomChange, 'aria-labelledby': labelle
 			tabIndex={zoomed ? 0 : -1}
 			data-zoomed={zoomed || undefined}
 		>
-			<StreamVideo stream={stream} style={{ transform: screenZoomTransform(shown) }} />
+			<Box position='absolute' inset={0} style={{ transform: screenZoomTransform(shown) }}>
+				<StreamVideo ref={videoRef} stream={stream} />
+				{children}
+			</Box>
 			<span id={hintId} hidden>
 				{t('Screen_share_zoomed_hint')}
 			</span>

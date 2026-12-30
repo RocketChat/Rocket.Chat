@@ -55,10 +55,10 @@
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"jest": "~30.5.2",
-		"prettier": "~3.9.9",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"sharp": "~0.35.5",
+		"prettier": "~3.9.10",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"sharp": "~0.35.6",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

@@ -1,7 +1,7 @@
 import type { ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import { LivechatBusinessHours, Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { format } from 'date-fns';
 
 import { notifyOnUserChangeAsync } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
@@ -12,7 +12,7 @@ export { filterBusinessHoursThatMustBeOpened };
 
 export const filterBusinessHoursThatMustBeOpenedByDay = async (
 	businessHours: Pick<ILivechatBusinessHour, '_id' | 'type' | 'active' | 'workHours'>[],
-	day: string, // Format: moment.format('dddd')
+	day: string, // English week day name, such as Monday
 ): Promise<Pick<ILivechatBusinessHour, '_id' | 'type'>[]> => {
 	return filterBusinessHoursThatMustBeOpened(
 		businessHours.filter((businessHour) =>
@@ -24,8 +24,7 @@ export const filterBusinessHoursThatMustBeOpenedByDay = async (
 export const openBusinessHourDefault = async (): Promise<void> => {
 	try {
 		await Users.removeBusinessHoursFromAllUsers();
-		const currentTime = moment(moment().format('dddd:HH:mm'), 'dddd:HH:mm');
-		const day = currentTime.format('dddd');
+		const day = format(new Date(), 'EEEE');
 		const activeBusinessHours = await LivechatBusinessHours.findDefaultActiveAndOpenBusinessHoursByDay(day, {
 			projection: {
 				workHours: 1,

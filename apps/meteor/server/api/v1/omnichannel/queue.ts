@@ -14,6 +14,57 @@ import { findQueueMetrics } from './lib/queue';
 const livechatQueueEndpoints = API.v1.get(
 	'livechat/queue',
 	{
+		summary: 'Get Livechat Queue',
+		tags: ['Livechat'],
+		description: `Permission required: \`view-l-room\`
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.4.0             | Added       |`,
+		examples: {
+			query: {
+				offset: 50,
+				count: 25,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							queue: [
+								{
+									chats: 1,
+									user: {
+										_id: 'CaevAPDbXN252kyXa',
+										username: 'marcos.defendi',
+										status: 'online',
+									},
+									department: {
+										_id: '457diLwcQMmdpaTjo',
+										name: 'Department 1',
+									},
+								},
+								{
+									chats: 2,
+									user: {
+										_id: 'CaevAPDbXN252kyXa',
+										username: 'marcos.defendi',
+										status: 'online',
+									},
+									department: {
+										_id: '5mt9oEtQxuMMH23Co',
+										name: 'Department 2',
+									},
+								},
+							],
+							count: 2,
+							offset: 0,
+							total: 2,
+							success: true,
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		permissionsRequired: ['view-l-room'],
 		query: isGETLivechatQueueParams,

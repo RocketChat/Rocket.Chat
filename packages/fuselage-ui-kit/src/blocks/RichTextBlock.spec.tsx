@@ -52,7 +52,7 @@ it('renders styled text, lists, quotes and code, and resolves mentions by id', a
 		expect(screen.getByText('Hello', { exact: false }).parentElement).toHaveTextContent('Hello @user-u1 in #room-c1 docs'),
 	);
 	expect(screen.getByText('Hello')).toBeInTheDocument();
-	expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['first', 'second']);
+	expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['•first', '•second']);
 	expect(screen.getByText('quoted')).toBeInTheDocument();
 	// oxlint-disable-next-line testing-library/no-node-access -- the highlighter splits the code into tokens, so no text query matches it whole
 	expect(document.querySelector('pre code')).toHaveTextContent('let a = 1');

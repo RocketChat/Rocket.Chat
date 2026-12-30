@@ -1,39 +1,11 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import { useState } from 'react';
-import { Pressable, Text, useColorScheme } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { ToggleSwitchContract } from './ToggleSwitch.contract';
-import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame } from './ToggleSwitch.frames';
+import { ToggleSwitchThumbFrame, ToggleSwitchTrackFrame, toggleSwitchParts } from './ToggleSwitch.frames';
 
 export type ToggleSwitchProps = ToggleSwitchContract & ChangeEvents<boolean>;
-
-const toggleColors = (themeKey: 'light' | 'dark', checked: boolean, disabled: boolean) => {
-	const button = buttonTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-	const trackColors = {
-		off: {
-			default: stroke.medium,
-			disabled: button.backgroundSecondaryDisabled,
-		},
-		on: {
-			default: button.backgroundPrimaryDefault,
-			disabled: button.backgroundPrimaryDisabled,
-		},
-	} as const;
-	const trackColor = trackColors[checked ? 'on' : 'off'][disabled ? 'disabled' : 'default'];
-	return {
-		track: {
-			backgroundColor: trackColor,
-			borderColor: trackColor,
-			justifyContent: checked ? 'flex-end' : 'flex-start',
-		},
-		thumb: {
-			backgroundColor: disabled && !checked ? button.fontOnSecondaryDisabled : button.fontOnPrimary,
-		},
-	} as const;
-};
 
 function ToggleSwitch({
 	checked,
@@ -48,12 +20,9 @@ function ToggleSwitch({
 	'aria-describedby': ariaDescribedBy,
 	'aria-hidden': ariaHidden,
 }: ToggleSwitchProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
-	const { track, thumb } = toggleColors(themeKey, isChecked, disabled);
+	const { track, thumb } = toggleSwitchParts({ checked: isChecked, disabled });
 
 	return (
 		<Pressable

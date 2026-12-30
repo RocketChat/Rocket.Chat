@@ -21,7 +21,7 @@ const itemRowFrame = {
 	minWidth: 0,
 	minHeight: 'auto',
 	render: 'div',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

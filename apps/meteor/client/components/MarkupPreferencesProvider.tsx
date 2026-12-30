@@ -1,7 +1,7 @@
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChannelMention, UserMention } from '@rocket.chat/gazzodown';
 import { escapeRegExp } from '@rocket.chat/tools';
-import { useLayout, useRouter, useUserPreference, useUserId, useUserCard } from '@rocket.chat/ui-contexts';
+import { useLayout, useRouter, useSetting, useUserPreference, useUserId, useUserCard } from '@rocket.chat/ui-contexts';
 import type { UIEvent, ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo } from 'react';
 
@@ -18,6 +18,7 @@ export type MarkupPreferences = {
 	isMobile: boolean;
 	ownUserId?: string | null;
 	showMentionSymbol: boolean;
+	searchTextIsRegExp?: boolean;
 	onUserMentionClick: (mention: UserMention) => ((event: UIEvent) => void) | undefined;
 	onUserMentionHover: (mention: UserMention) => ((event: UIEvent) => void) | undefined;
 	onChannelMentionClick: (channel: ChannelMention) => (event: UIEvent) => void;
@@ -61,6 +62,7 @@ const MarkupPreferencesProvider = ({ children }: { children: ReactNode }) => {
 	const useRealName = useMessageListShowRealName();
 	const ownUserId = useUserId();
 	const showMentionSymbol = Boolean(useUserPreference<boolean>('mentionsWithSymbol'));
+	const searchTextIsRegExp = useSetting('Message_AlwaysSearchRegExp', false);
 
 	const onUserMentionClick = useCallback(
 		({ username }: UserMention) => {
@@ -123,6 +125,7 @@ const MarkupPreferencesProvider = ({ children }: { children: ReactNode }) => {
 			isMobile,
 			ownUserId,
 			showMentionSymbol,
+			searchTextIsRegExp,
 			onUserMentionClick,
 			onUserMentionHover,
 			onChannelMentionClick,
@@ -136,6 +139,7 @@ const MarkupPreferencesProvider = ({ children }: { children: ReactNode }) => {
 			isMobile,
 			ownUserId,
 			showMentionSymbol,
+			searchTextIsRegExp,
 			onUserMentionClick,
 			onUserMentionHover,
 			onChannelMentionClick,

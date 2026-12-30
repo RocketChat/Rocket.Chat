@@ -1,7 +1,9 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
+import { RoomManager } from '../../../lib/RoomManager';
 import UrlPreviews from './UrlPreviews';
 
 type Url = Required<IMessage>['urls'][0];
@@ -9,7 +11,7 @@ type Url = Required<IMessage>['urls'][0];
 const url = 'https://example.com/page';
 
 const renderPreviews = (urls: Partial<Url>[]) =>
-	render(<UrlPreviews urls={urls.map((preview) => ({ url, ...preview }) as Url)} />, {
+	render(<UrlPreviews mid='mid' urls={urls.map((preview) => ({ url, ...preview }) as Url)} />, {
 		wrapper: mockAppRoot().build(),
 	});
 
@@ -155,5 +157,40 @@ describe('UrlPreviews', () => {
 
 		expect(screen.getByText('First')).toBeInTheDocument();
 		expect(screen.getByText('Second')).toBeInTheDocument();
+	});
+
+	describe('when the user collapses a preview', () => {
+		const first = { url: 'https://example.com/1', meta: { oembedType: 'video', oembedHtml: '<p>First player</p>' } };
+		const second = { url: 'https://example.com/2', meta: { oembedType: 'video', oembedHtml: '<p>Second player</p>' } };
+		const image = { url: 'https://example.com/3.png', headers: { contentType: 'image/png' } };
+
+		beforeEach(() => RoomManager.open('room'));
+
+		afterEach(() => {
+			RoomManager.back('room');
+			RoomManager.close('room');
+		});
+
+		it('should keep each preview as the user left it when the message mounts again', async () => {
+			const { unmount } = renderPreviews([first, second, image]);
+			const [firstToggle, , imageToggle] = screen.getAllByRole('button', { name: 'Collapse' });
+			await userEvent.click(firstToggle);
+			await userEvent.click(imageToggle);
+			unmount();
+			renderPreviews([first, second, image]);
+
+			expect(screen.queryByText('First player')).not.toBeInTheDocument();
+			expect(screen.getByText('Second player')).toBeInTheDocument();
+			expect(screen.queryByAltText('')).not.toBeInTheDocument();
+		});
+
+		it('should not collapse another preview when an edit removes the collapsed one', async () => {
+			const { unmount } = renderPreviews([first, second]);
+			await userEvent.click(screen.getAllByRole('button', { name: 'Collapse' })[0]);
+			unmount();
+			renderPreviews([second]);
+
+			expect(screen.getByText('Second player')).toBeInTheDocument();
+		});
 	});
 });

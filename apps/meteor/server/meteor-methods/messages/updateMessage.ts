@@ -1,7 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser, AtLeast } from '@rocket.chat/core-typings';
 import { Messages, Users } from '@rocket.chat/models';
-import moment from 'moment';
+import { differenceInMinutes } from 'date-fns';
 
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -62,13 +62,9 @@ export async function executeUpdateMessage(
 
 	if (!bypassBlockTimeLimit && typeof blockEditInMinutes === 'number' && blockEditInMinutes !== 0) {
 		let currentTsDiff = 0;
-		let msgTs;
 
 		if (originalMessage.ts instanceof Date || typeof originalMessage.ts === 'number') {
-			msgTs = moment(originalMessage.ts);
-		}
-		if (msgTs) {
-			currentTsDiff = moment().diff(msgTs, 'minutes');
+			currentTsDiff = differenceInMinutes(new Date(), originalMessage.ts);
 		}
 		if (currentTsDiff >= blockEditInMinutes) {
 			throw new ClientSafeError('error-message-editing-blocked', 'Message editing is blocked', {

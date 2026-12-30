@@ -28,7 +28,7 @@ const itemDescriptionFrame = {
 	flexGrow: 1,
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -56,7 +56,7 @@ const itemDescriptionVariants = {
 			letterSpacing: 0,
 		},
 		'highlighted': {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 		'large-highlighted': {
@@ -64,7 +64,7 @@ const itemDescriptionVariants = {
 			lineHeight: '1.25rem',
 			fontWeight: '500',
 			letterSpacing: 0,
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 		},
 	},
 	layout: {
@@ -77,7 +77,7 @@ const itemDescriptionVariants = {
 				'@narrow/rcx-item-group': 'block',
 			},
 			marginInlineStart: {
-				'default': '$space.x4',
+				'default': 'x4',
 				'@narrow/rcx-item-group': 0,
 			},
 		},

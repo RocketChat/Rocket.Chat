@@ -52,7 +52,7 @@ const generateButton = () => {
 			render: 'button',
 			display: 'inline-block',
 			flexShrink: 1,
-			alignItems: 'normal',
+			alignItems: 'unset',
 			fontVariantNumeric: 'tabular-nums',
 			...fontScale('p2m'),
 			...rectangularSize(40, 'x16', fontScale('p2').lineHeight),

@@ -18,19 +18,19 @@ const inputBoxAddonFrame = {
 	minHeight: 'auto',
 	cursor: 'pointer',
 	outlineWidth: 0,
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 } as const;
 const inputBoxAddonSides = {
 	start: {
-		marginInlineEnd: '$space.x8',
+		marginInlineEnd: 'x8',
 	},
 	end: {
-		marginInlineStart: '$space.x8',
+		marginInlineStart: 'x8',
 	},
 } as const;
 const inputBoxAddonMuted = {
 	true: {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 		pointerEvents: 'none',
 	},
 } as const;

@@ -463,7 +463,8 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	countDiscussions(): Promise<number>;
 	addUserIdToE2EEQueueByRoomIds(roomIds: IRoom['_id'][], uid: IUser['_id']): Promise<Document | UpdateResult>;
 	getSubscribedRoomIdsWithoutE2EKeys(uid: IUser['_id']): Promise<IRoom['_id'][]>;
-	removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][]): Promise<Document | UpdateResult>;
+	/** With `e2eKeyId`, only while it is the key of the room: a reset of the key starts a new queue. */
+	removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][], e2eKeyId?: string): Promise<Document | UpdateResult>;
 	removeUserFromE2EEQueue(uid: IUser['_id']): Promise<Document | UpdateResult>;
 	findChildrenOfTeam(
 		teamId: string,

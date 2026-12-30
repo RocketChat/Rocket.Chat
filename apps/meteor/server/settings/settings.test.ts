@@ -565,6 +565,35 @@ describe('Settings', () => {
 		expect(Settings.upsertCalls).to.be.equal(0);
 	});
 
+	it('should replace the stored value of an action setting with the value in code', async () => {
+		const settings = new CachedSettings();
+		Settings.settings = settings;
+		settings.initialized();
+		const settingsRegistry = new SettingsRegistry({ store: settings, model: Settings as any });
+
+		await settingsRegistry.add('my_action', 'removed_method', { type: 'action' });
+
+		const endpoint = { method: 'POST', path: '/v1/my.action' };
+		await settingsRegistry.add('my_action', endpoint, { type: 'action' });
+
+		expect(Settings.upsertCalls).to.be.equal(1);
+		expect(Settings.findOne({ _id: 'my_action' })).to.deep.include({ value: endpoint, packageValue: endpoint });
+		expect(settings.get('my_action')).to.deep.equal(endpoint);
+	});
+
+	it('should not rewrite an action setting whose stored value matches the code', async () => {
+		const settings = new CachedSettings();
+		Settings.settings = settings;
+		settings.initialized();
+		const settingsRegistry = new SettingsRegistry({ store: settings, model: Settings as any });
+
+		const endpoint = { method: 'POST', path: '/v1/my.action' };
+		await settingsRegistry.add('my_action', endpoint, { type: 'action' });
+		await settingsRegistry.add('my_action', { ...endpoint }, { type: 'action' });
+
+		expect(Settings.upsertCalls).to.be.equal(0);
+	});
+
 	it('should not update (reset) cached setting with value in code if some prop in code changes (including value)', async () => {
 		Settings.setDelay(1000);
 		const settings = new CachedSettings();

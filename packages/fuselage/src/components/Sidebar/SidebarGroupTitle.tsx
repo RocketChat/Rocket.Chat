@@ -46,7 +46,7 @@ const actionsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	marginInlineEnd: 'auto',
 } as const;
 
@@ -60,7 +60,7 @@ const toggleContentFrame = {
 	render: 'div',
 	flexGrow: 1,
 	padding: 1,
-	columnGap: '$space.x4',
+	columnGap: 'x4',
 } as const;
 
 const headingFrame = {
@@ -73,15 +73,15 @@ const headingFrame = {
 	render: 'div',
 	flexGrow: 1,
 	flexBasis: 0,
-	columnGap: '$space.x4',
+	columnGap: 'x4',
 } as const;
 
 const headingTones = {
 	empty: {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	unread: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 } as const;
 
@@ -89,7 +89,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

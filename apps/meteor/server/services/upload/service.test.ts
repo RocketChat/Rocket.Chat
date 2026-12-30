@@ -19,6 +19,7 @@ const canAccessRoomIdAsync = sinon.stub();
 const canDeleteMessageAsync = sinon.stub();
 const FileUpload = {
 	getStore: sinon.stub<['Uploads' | 'Avatars'], unknown>(),
+	getStoreByName: sinon.stub<[string], unknown>(),
 	getBuffer: sinon.stub(),
 };
 const updateMessage = sinon.stub();
@@ -34,7 +35,7 @@ const uploadsStore = {
 	deleteById: sinon.stub(),
 	_store: { getReadStream: sinon.stub() },
 };
-const avatarsStore = { deleteByName: sinon.stub() };
+const avatarsStore = { insert: sinon.stub(), deleteByName: sinon.stub() };
 
 const cursorOf = (ids: string[]) => ({
 	map: (fn: (doc: { _id: string }) => string) => ({ toArray: async () => ids.map((_id) => fn({ _id })) }),
@@ -86,6 +87,7 @@ describe('UploadService', () => {
 			canAccessRoomIdAsync,
 			canDeleteMessageAsync,
 			FileUpload.getStore,
+			FileUpload.getStoreByName,
 			FileUpload.getBuffer,
 			updateMessage,
 			setUserAvatar,
@@ -96,6 +98,7 @@ describe('UploadService', () => {
 			uploadsStore.insert,
 			uploadsStore.deleteById,
 			uploadsStore._store.getReadStream,
+			avatarsStore.insert,
 			avatarsStore.deleteByName,
 		].forEach((stub) => stub.reset());
 		FileUpload.getStore.callsFake((name) => ({ Uploads: uploadsStore, Avatars: avatarsStore })[name] as any);
@@ -422,6 +425,33 @@ describe('UploadService', () => {
 			sinon.assert.calledWithExactly(avatarsStore.deleteByName, 'jane');
 			sinon.assert.calledWithExactly(usersModel.unsetAvatarData, 'u1');
 			sinon.assert.calledWithExactly(api.broadcast, 'user.avatarUpdate', { username: 'jane', avatarETag: undefined });
+		});
+
+		it('stores a contact photo in the avatar store under its owner and contact', async () => {
+			const buffer = Buffer.from('a contact photo');
+			const avatar = { _id: 'a1', etag: 'etag1' };
+			avatarsStore.insert.resolves(avatar);
+
+			const stored = await service.insertContactAvatar({ userId: 'u1', contactId: 'c1', contentType: 'image/jpeg', buffer });
+
+			sinon.assert.calledWithExactly(FileUpload.getStore, 'Avatars');
+			sinon.assert.calledWithExactly(
+				avatarsStore.insert,
+				{ userId: 'u1', contactId: 'c1', type: 'image/jpeg', size: buffer.byteLength },
+				buffer,
+			);
+			expect(stored).to.equal(avatar);
+		});
+
+		it('deletes a contact photo from the store it was saved in, even after the storage type changed', async () => {
+			const savedIn = { delete: sinon.stub() };
+			FileUpload.getStoreByName.returns(savedIn);
+
+			await service.deleteContactAvatar({ _id: 'a1', store: 'GridFS:Avatars' });
+
+			sinon.assert.calledWithExactly(FileUpload.getStoreByName, 'GridFS:Avatars');
+			sinon.assert.calledWithExactly(savedIn.delete, 'a1');
+			expect(FileUpload.getStore.called).to.be.false;
 		});
 	});
 });

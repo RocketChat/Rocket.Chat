@@ -9,9 +9,11 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import type { PaginatedRequest, PaginatedResult } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findLivechatTransferHistory } from './lib/transfer';
 
@@ -19,7 +21,12 @@ const isLivechatTransferHistoryProps = ajvQuery.compile<PaginatedRequest>({
 	type: 'object',
 	properties: {
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
+		sort: {
+			type: 'string',
+			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	additionalProperties: false,
 });
@@ -27,6 +34,53 @@ const isLivechatTransferHistoryProps = ajvQuery.compile<PaginatedRequest>({
 const livechatTransferHistoryEndpoints = API.v1.get(
 	'livechat/transfer.history/:rid',
 	{
+		summary: 'Get Department Transfer History',
+		tags: ['Omnichannel Rooms'],
+		description: `Retrieve the conversation transfer history from one department to another.
+Permission required: \`view-livechat-rooms\``,
+		examples: {
+			query: {
+				count: 25,
+				offset: 50,
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							history: [{}],
+							count: 0,
+							offset: 0,
+							data: {
+								history: [
+									{
+										transferredBy: {
+											_id: 'string',
+											username: 'string',
+											name: 'string',
+											type: 'string',
+										},
+										ts: 'string',
+										scope: 'string',
+										previousDepartment: 'string',
+										nextDepartment: {
+											_id: 'string',
+											name: 'string',
+										},
+									},
+								],
+								count: 0,
+								offset: 0,
+								total: 0,
+								success: true,
+							},
+							total: 0,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		params: documentedParameters({ rid: z.string().describe('The room ID') }),
 		authRequired: true,
 		permissionsRequired: ['view-livechat-rooms'],
 		query: isLivechatTransferHistoryProps,

@@ -26,7 +26,7 @@ const statesSuggestionFrame = {
 	margin: 0,
 	padding: 0,
 	textAlign: 'center',
-	marginBlockEnd: '$space.x24',
+	marginBlockEnd: 'x24',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',

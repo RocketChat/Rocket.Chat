@@ -13,7 +13,7 @@ export type ChevronProps = WebFullSpanProps<ChevronContract>;
 
 const chevronFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

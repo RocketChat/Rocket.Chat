@@ -33,6 +33,7 @@ const buildAppRoot = (saveFn: jest.Mock, room: IRoomWithRetentionPolicy) =>
 	mockAppRoot()
 		.withJohnDoe()
 		.withPermission('edit-room')
+		.withPermission('create-c')
 		.withEndpoint('POST', '/v1/rooms.saveRoomSettings', saveFn as never)
 		.withEndpoint('POST', '/v1/rooms.changeArchivationState', () => ({ success: true }) as never)
 		.withEndpoint('GET', '/v1/rooms.nameExists', () => ({ exists: false }) as never)
@@ -44,6 +45,8 @@ const buildAppRoot = (saveFn: jest.Mock, room: IRoomWithRetentionPolicy) =>
 			Hide_System_Messages: 'Hide system messages',
 			Advanced_settings: 'Advanced settings',
 			Select_messages_to_hide: 'Select messages to hide',
+			Discussion_private_hint: 'Private discussion hint',
+			Discussion_public_hint: 'Public discussion hint',
 		})
 		.withRoom(room)
 		.build();
@@ -171,4 +174,16 @@ it('should NOT send systemMessages when something else changed', async () => {
 	await waitFor(() => expect(saveFn).toHaveBeenCalled());
 
 	expect(saveFn.mock.calls[0][0]).not.toHaveProperty('systemMessages');
+});
+
+it('should explain discussion access for both states of the Private toggle', async () => {
+	const room = createFakeRoom<IRoomWithRetentionPolicy>({ t: 'p', prid: 'parent-room-id', name: 'test-room' });
+
+	render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(jest.fn(), room) });
+
+	expect(await screen.findByText('Private discussion hint')).toBeInTheDocument();
+
+	await userEvent.click(screen.getByRole('checkbox', { name: 'Private' }));
+
+	expect(await screen.findByText('Public discussion hint')).toBeInTheDocument();
 });

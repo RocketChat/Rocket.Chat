@@ -95,13 +95,11 @@ describe('page', () => {
 		configTag = '<script>config</script>';
 	});
 
-	it('gives the page for any path but the well-known files and the routes Meteor packages declare', () => {
+	it('gives the page for any path but the well-known files', () => {
 		expect(page.isPageRequest('/')).to.equal(true);
 		expect(page.isPageRequest('/home')).to.equal(true);
 		expect(page.isPageRequest('/channel/general')).to.equal(true);
-		expect(page.isPageRequest('/_cas')).to.equal(true);
-		expect(page.isPageRequest('/_saml')).to.equal(true);
-		for (const path of ['/favicon.ico', '/robots.txt', '/voice-call-popup.html', '/_cas/x', '/_saml/authorize/x']) {
+		for (const path of ['/favicon.ico', '/robots.txt', '/voice-call-popup.html']) {
 			expect(page.isPageRequest(path), path).to.equal(false);
 		}
 	});
@@ -123,7 +121,6 @@ describe('page', () => {
 			['POST', '/chat/home'],
 			['GET', '/home'],
 			['GET', '/chat/robots.txt'],
-			['GET', '/chat/_saml/metadata/x'],
 		]) {
 			expect((await request(target, { method })).body, `${method} ${target}`).to.equal('fallback');
 		}

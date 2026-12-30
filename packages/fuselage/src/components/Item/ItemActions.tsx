@@ -23,7 +23,7 @@ const itemActionsFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	flexGrow: 0,
 	flexBasis: 'auto',
 	gap: 2,
@@ -38,7 +38,7 @@ const itemActionsHoverFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	position: 'relative',
-	zIndex: '$zIndex.raised',
+	zIndex: 'raised',
 	flexGrow: 0,
 	flexBasis: 'auto',
 	gap: 2,
@@ -85,8 +85,8 @@ const itemActionsReveals = {
 
 const itemActionsEnd = {
 	justifyContent: 'flex-end',
-	minWidth: '$size.x20',
-	minHeight: '$size.x20',
+	minWidth: 'x20',
+	minHeight: 'x20',
 } as const;
 
 const itemActionsOverhang = {

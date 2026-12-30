@@ -26,13 +26,15 @@ type ScreenZoomGestures = {
 	zoomed: boolean;
 	extent: PictureExtent;
 	onZoomChange: (change: ScreenZoomChange) => void;
+	/** Off while the screen is not to be zoomed: none of the gestures do anything. */
+	enabled?: boolean;
 };
 
 /**
  * The gestures over a shared screen, for the viewer the returned ref is on: ctrl+wheel and trackpad pinches zoom
  * around the pointer; once zoomed, dragging and the arrow keys move around the screen.
  */
-export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange }: ScreenZoomGestures): RefCallback<HTMLElement> => {
+export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange, enabled = true }: ScreenZoomGestures): RefCallback<HTMLElement> => {
 	const change = useStableCallback((change: (zoom: ScreenZoom, extent: PictureExtent) => ScreenZoom) =>
 		onZoomChange((zoom) => change(confineTo(zoom, extent), extent)),
 	);
@@ -89,6 +91,10 @@ export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange }: ScreenZo
 				change((zoom, extent) => panBy(zoom, ...pan, extent));
 			};
 
+			if (!enabled) {
+				return;
+			}
+
 			node.addEventListener('wheel', onWheel, { passive: false });
 			if (!zoomed) {
 				return () => node.removeEventListener('wheel', onWheel);
@@ -109,6 +115,6 @@ export const useScreenZoomGestures = ({ zoomed, extent, onZoomChange }: ScreenZo
 				node.removeEventListener('keydown', onKeyDown);
 			};
 		},
-		[zoomed, change],
+		[zoomed, enabled, change],
 	);
 };

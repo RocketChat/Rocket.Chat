@@ -24,7 +24,7 @@ const itemMetaFrame = {
 	render: 'div',
 	flexGrow: 0,
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -42,7 +42,7 @@ const itemMetaVariants = {
 	},
 	highlighted: {
 		true: {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 	},

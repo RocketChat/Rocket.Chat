@@ -19,9 +19,9 @@ const sectionFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	height: '$size.x44',
-	paddingInline: '$space.x16',
-	gap: '$space.x8',
+	height: 'x44',
+	paddingInline: 'x16',
+	gap: 'x8',
 } as const;
 
 // end of generated

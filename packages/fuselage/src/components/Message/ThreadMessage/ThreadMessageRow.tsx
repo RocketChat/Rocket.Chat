@@ -20,7 +20,7 @@ const threadRowFrame = {
 	minWidth: 0,
 	minHeight: 'auto',
 	render: 'div',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated

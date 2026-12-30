@@ -23,10 +23,10 @@ const headerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'space-between',
-	gap: '$space.x8',
-	height: '$size.x44',
+	gap: 'x8',
+	height: 'x44',
 	marginBlockEnd: -2,
-	paddingInline: '$space.x12',
+	paddingInline: 'x12',
 } as const;
 
 // end of generated

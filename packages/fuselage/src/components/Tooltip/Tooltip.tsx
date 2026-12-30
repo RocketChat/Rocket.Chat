@@ -17,7 +17,7 @@ const tooltipFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,12 +25,12 @@ const tooltipFrame = {
 	position: 'relative',
 	display: 'inline-block',
 	maxWidth: 240,
-	paddingBlock: '$space.x8',
-	paddingInline: '$space.x12',
+	paddingBlock: 'x8',
+	paddingInline: 'x12',
 	userSelect: 'none',
 	wordBreak: 'break-word',
 	pointerEvents: 'none',
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -39,12 +39,12 @@ const tooltipFrame = {
 
 const tooltipVariations = {
 	dark: {
-		color: '$rcx-font-white',
-		backgroundColor: '$rcx-surface-dark',
+		color: 'rcx-font-white',
+		backgroundColor: 'rcx-surface-dark',
 	},
 	light: {
-		color: '$rcx-font-default',
-		backgroundColor: '$rcx-surface-neutral',
+		color: 'rcx-font-default',
+		backgroundColor: 'rcx-surface-neutral',
 	},
 } as const;
 

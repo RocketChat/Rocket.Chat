@@ -10,11 +10,13 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { addManager, addAgent, removeAgent, removeManager } from '../../../lib/omnichannel/omni-users';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findAgents, findManagers } from './lib/users';
 
@@ -24,6 +26,106 @@ const livechatUsersEndpoints = API.v1
 	.get(
 		'livechat/users/:type',
 		{
+			summary: 'Get List of Agents or Managers',
+			tags: ['Omnichannel Users'],
+			description: `* If the \`type\` is \`manager\`, permission required: \`view-livechat-manager\`.
+* If the \`type\` is \`agent\`, permission required: at least one of \`transfer-livechat-guest\` or \`edit-omnichannel-contact\`.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|2.2.0             | Added support to pagination       |
+|0.42.0            | Added       |`,
+			examples: {
+				query: {
+					offset: 50,
+					count: 25,
+					onlyAvailable: true,
+					showIdleAgents: false,
+					excludeId: 'Ahgfwk9sasYEsMjwX',
+					text: true,
+				},
+				params: {
+					type: 'agent',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								users: [
+									{
+										_id: 'XLzGrYF9L2miSpPHP',
+										username: 'dialog.bot',
+										status: 'offline',
+										statusLivechat: 'not-available',
+										name: 'Dialog Bot',
+										emails: [
+											{
+												address: 'dialog.bot@test.com',
+												verified: true,
+											},
+										],
+										livechat: null,
+										departments: [],
+									},
+									{
+										_id: 'rbAXPnMktTFbNpwtJ',
+										username: 'john.doe',
+										status: 'offline',
+										statusLivechat: 'available',
+										name: 'John Doe',
+										emails: [
+											{
+												address: 'john.doe@gmail.com',
+												verified: true,
+											},
+										],
+										livechat: {
+											maxNumberSimultaneousChat: '',
+										},
+										departments: ['64181a0728384134ed600dcc'],
+									},
+									{
+										_id: 'hFDuCPam7sWziWFYa',
+										username: 'hookdeck.write',
+										status: 'offline',
+										statusLivechat: 'not-available',
+										name: 'Hookdeck Write',
+										emails: [
+											{
+												address: 'hookdeckwrite@gmail.com',
+												verified: true,
+											},
+										],
+										livechat: null,
+										departments: [],
+									},
+									{
+										_id: 'stjxrXYBWy3EcDugH',
+										username: 'rocket.agent',
+										status: 'offline',
+										statusLivechat: 'not-available',
+										name: 'Rocket Agent',
+										emails: [
+											{
+												address: 'rocket.agent@rocket.chat',
+												verified: false,
+											},
+										],
+										livechat: {
+											maxNumberSimultaneousChat: '',
+										},
+										departments: ['64181a0728384134ed600dcc'],
+									},
+								],
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user that you want to register. The value can either be `agent` or `manager`.'),
+			}),
 			authRequired: true,
 			query: isLivechatUsersManagerGETProps,
 			response: {
@@ -108,6 +210,65 @@ const livechatUsersEndpoints = API.v1
 	.post(
 		'livechat/users/:type',
 		{
+			summary: 'Register New Agent or Manager',
+			tags: ['Omnichannel Users'],
+			description: `Register a new <a href='https://docs.rocket.chat/use-rocket.chat/omnichannel/agents' target='_blank'>agent</a> or <a href='https://docs.rocket.chat/use-rocket.chat/omnichannel/managers' target='_blank'>manager</a>.
+Permission required:
+* If the \`type\` is \`agent\`: \`manage-livechat-agents\`.
+* If the \`type\` is \`manager\`: \`manage-livechat-managers\`.
+
+Requests without the required permission return a \`403\` response.
+
+### Changelog
+| Version      | Description |
+| ------------ | ------------|
+|8.9.0         | Required \`manage-livechat-agents\` for agents and \`manage-livechat-managers\` for managers. |
+|0.42.0        | Added       |`,
+			examples: {
+				params: {
+					type: 'agent',
+				},
+				body: {
+					'Example 1': {
+						value: {
+							username: 'john.doe',
+						},
+					},
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								user: {
+									_id: 'SQafHvoFPuB57NmBD',
+									username: 'john.doe',
+								},
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'username' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+					403: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: 'forbidden',
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user that you want to register. The value can either be `agent` or `manager`.'),
+			}),
 			authRequired: true,
 			body: isPOSTLivechatUsersTypeProps,
 			response: {
@@ -159,6 +320,49 @@ const livechatUsersEndpoints = API.v1
 	.get(
 		'livechat/users/:type/:_id',
 		{
+			summary: 'Get Agent or Manager Information',
+			tags: ['Omnichannel Users'],
+			description: `Get information about a particular agent or a manager.
+Permission required: \`view-livechat-manager\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|0.42.0            | Added       |`,
+			examples: {
+				params: {
+					_id: 'SQafHvoFPuB57NmBD',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								user: {
+									_id: 'SQafHvoFPuB57NmBD',
+									username: 'john.doe',
+									name: 'John Doe',
+									status: 'offline',
+									statusLivechat: 'available',
+									emails: [
+										{
+											address: 'john.doe@test.com',
+											verified: 'true',
+										},
+									],
+									livechat: {
+										maxNumberSimultaneousChat: '',
+									},
+								},
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user. The value can either be `agent` or `manager`.'),
+				_id: z.string().describe('The user ID.'),
+			}),
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
@@ -211,6 +415,39 @@ const livechatUsersEndpoints = API.v1
 	.delete(
 		'livechat/users/:type/:_id',
 		{
+			summary: 'Remove Agent or Manager',
+			tags: ['Omnichannel Users'],
+			description: `Remove a user as an agent or a manager.
+Permission required:
+* If the \`type\` is \`agent\`: \`manage-livechat-agents\`.
+* If the \`type\` is \`manager\`: \`manage-livechat-managers\`.
+
+Requests without the required permission return a \`403\` response.
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|8.9.0             | Required \`manage-livechat-agents\` for agents and \`manage-livechat-managers\` for managers. |
+|0.42.0            | Added       |`,
+			examples: {
+				params: {
+					_id: 'SQafHvoFPuB57NmBD',
+				},
+				response: {
+					403: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: 'forbidden',
+							},
+						},
+					},
+				},
+			},
+			params: documentedParameters({
+				type: z.string().describe('The type of user. The value can either be `agent` or `manager`.'),
+				_id: z.string().describe('The user ID.'),
+			}),
 			authRequired: true,
 			permissionsRequired: emptyStringArray,
 			response: {

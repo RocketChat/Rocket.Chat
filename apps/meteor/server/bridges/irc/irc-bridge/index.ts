@@ -1,6 +1,5 @@
 import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
-import moment from 'moment';
 import Queue from 'queue-fifo';
 
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
@@ -79,8 +78,12 @@ class Bridge {
 		this.loggedInUsers = [];
 
 		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		if (!this.server) {
+			return;
+		}
+
 		if (lastPing) {
-			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
+			if (Math.abs(new Date(lastPing.value).getTime() - Date.now()) < 1000 * 30) {
 				this.log('Not trying to connect.');
 				this.remove();
 				return;
@@ -103,6 +106,10 @@ class Bridge {
 	}
 
 	remove() {
+		if (!this.server) {
+			return;
+		}
+
 		this.log('Removing current connection.');
 		removed = true;
 		this.server = null;
@@ -138,8 +145,17 @@ class Bridge {
 			return;
 		}
 
-		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
-		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
+		let lastResetTime: { value: Date } | null = null;
+		try {
+			lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+		} catch (e) {
+			this.logQueue(e);
+		}
+
+		if (!this.server) {
+			return;
+		}
+
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();

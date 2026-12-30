@@ -70,6 +70,76 @@ const livechatAnalyticsStatisticsEndpoints = API.v1
 	.get(
 		'livechat/analytics/agent-overview',
 		{
+			summary: 'Get Agent Analytics Overview',
+			tags: ['Omnichannel Statistics'],
+			description: `Get the analytics overview for the agents in your workspace.
+Permission required: \`view-livechat-manager\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.4.0             | Added       |`,
+			examples: {
+				query: {
+					from: '2019-05-22T12:11:45.392Z',
+					to: '2023-05-22T12:11:45.392Z',
+					departmentId: 'The department ID to return results for.',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								head: [
+									{
+										name: 'Agent',
+									},
+									{
+										name: 'Total_messages',
+									},
+								],
+								data: [
+									{
+										name: 'kim',
+										value: '25',
+									},
+									{
+										name: 'jane',
+										value: '50',
+									},
+									{
+										name: 'baek',
+										value: '44',
+									},
+								],
+								success: true,
+							},
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'from' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 3': {
+							value: {
+								success: false,
+								error: "must have required property 'to' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsAgentOverviewProps,
@@ -102,6 +172,82 @@ const livechatAnalyticsStatisticsEndpoints = API.v1
 	.get(
 		'livechat/analytics/overview',
 		{
+			summary: 'Get Analytics Overview',
+			tags: ['Omnichannel Statistics'],
+			description: `Get the overview of omnichannel analytics in your workspace.
+Permission required: \`view-livechat-manager\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.4.0             | Added       |`,
+			examples: {
+				query: {
+					name: 'Conversations',
+					from: '2019-05-22T12:11:45.392Z',
+					to: '2023-05-22T12:11:45.392Z',
+					departmentId: 'jsi9w0oakusss',
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: [
+								{
+									title: 'Total_conversations',
+									value: 1086,
+								},
+								{
+									title: 'Open_conversations',
+									value: 119,
+								},
+								{
+									title: 'On_Hold_conversations',
+									value: 1,
+								},
+								{
+									title: 'Total_messages',
+									value: 4892,
+								},
+								{
+									title: 'Busiest_day',
+									value: 'Tuesday',
+								},
+								{
+									title: 'Conversations_per_day',
+									value: '0.74',
+								},
+								{
+									title: 'Busiest_time',
+									value: '7AM- 8AM',
+								},
+							],
+						},
+					},
+					400: {
+						'Example 1': {
+							value: {
+								success: false,
+								error: "must have required property 'name' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 2': {
+							value: {
+								success: false,
+								error: "must have required property 'from' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+						'Example 3': {
+							value: {
+								success: false,
+								error: "must have required property 'to' [error-invalid-params]",
+								errorType: 'error-invalid-params',
+							},
+						},
+					},
+				},
+			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			query: isLivechatAnalyticsOverviewProps,

@@ -14,14 +14,14 @@ const contentFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	overflowY: 'hidden',
 	height: '100%',
-	paddingInline: '$space.x24',
+	paddingInline: 'x24',
 } as const;
 
 const contentPaddings = {
@@ -30,11 +30,11 @@ const contentPaddings = {
 		paddingInline: 0,
 	},
 	'spaced': {
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 	'flush-spaced': {
 		paddingInline: 0,
-		paddingBlock: '$space.x12',
+		paddingBlock: 'x12',
 	},
 } as const;
 

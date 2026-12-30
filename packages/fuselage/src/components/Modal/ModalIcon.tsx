@@ -17,7 +17,7 @@ const iconFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x4',
+	paddingBlock: 'x4',
 } as const;
 
 const iconAlignments = {
@@ -30,16 +30,16 @@ const iconAlignments = {
 const iconVariants = {
 	default: {},
 	danger: {
-		color: '$rcx-font-danger',
+		color: 'rcx-font-danger',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	info: {
-		color: '$rcx-font-info',
+		color: 'rcx-font-info',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 } as const;
 

@@ -15,7 +15,7 @@ const threadBodyFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -23,7 +23,7 @@ const threadBodyFrame = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

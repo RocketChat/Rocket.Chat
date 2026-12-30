@@ -8,6 +8,7 @@ import type { BubbleDateStore } from './bubbleDateStore';
 import { useBubbleDate } from './bubbleDateStore';
 
 const bubbleDateClassName = css`
+	pointer-events: none;
 	opacity: 0;
 	transition: opacity 0.6s;
 	&.bubble-visible {

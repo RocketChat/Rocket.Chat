@@ -6,6 +6,8 @@ import { API } from '../api';
 API.v1.get(
 	'presence.getConnections',
 	{
+		summary: 'Get Presence Connections',
+		tags: ['Presence'],
 		authRequired: true,
 		permissionsRequired: ['manage-user-status'],
 		response: {
@@ -36,6 +38,8 @@ API.v1.get(
 API.v1.post(
 	'presence.enableBroadcast',
 	{
+		summary: 'Enable Presence Broadcast',
+		tags: ['Presence'],
 		authRequired: true,
 		permissionsRequired: ['manage-user-status'],
 		twoFactorRequired: true,

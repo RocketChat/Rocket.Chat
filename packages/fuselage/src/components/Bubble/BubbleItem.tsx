@@ -20,8 +20,8 @@ const bubbleItem = {
 	justifyContent: 'center',
 	margin: 0,
 	paddingBlock: 0,
-	paddingInlineStart: '$space.x8',
-	columnGap: '$space.x4',
+	paddingInlineStart: 'x8',
+	columnGap: 'x4',
 	overflow: 'hidden',
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
@@ -33,25 +33,25 @@ const bubbleItem = {
 
 const bubbleItemPaints = {
 	primary: {
-		color: '$rcx-button-font-on-primary',
-		backgroundColor: '$rcx-button-background-primary-default',
+		color: 'rcx-button-font-on-primary',
+		backgroundColor: 'rcx-button-background-primary-default',
 	},
 	secondary: {
-		color: '$rcx-button-font-on-secondary',
-		backgroundColor: '$rcx-button-background-secondary-default',
+		color: 'rcx-button-font-on-secondary',
+		backgroundColor: 'rcx-button-background-secondary-default',
 	},
 } as const;
 
 const bubbleSizes = {
 	regular: {
-		height: '$size.x28',
+		height: 'x28',
 		fontSize: '0.75rem',
 		lineHeight: '1rem',
 		fontWeight: '700',
 		letterSpacing: 0,
 	},
 	small: {
-		height: '$size.x20',
+		height: 'x20',
 		fontSize: '0.625rem',
 		lineHeight: '0.75rem',
 		fontWeight: '700',
@@ -61,31 +61,31 @@ const bubbleSizes = {
 
 const bubbleTrails = {
 	regular: {
-		paddingInlineEnd: '$space.x8',
+		paddingInlineEnd: 'x8',
 	},
 	wide: {
-		paddingInlineEnd: '$space.x12',
+		paddingInlineEnd: 'x12',
 	},
 } as const;
 
 const bubbleCorners = {
 	alone: {
-		borderTopLeftRadius: '$radius.extra-large',
-		borderBottomLeftRadius: '$radius.extra-large',
-		borderTopRightRadius: '$radius.extra-large',
-		borderBottomRightRadius: '$radius.extra-large',
+		borderTopLeftRadius: 'extra-large',
+		borderBottomLeftRadius: 'extra-large',
+		borderTopRightRadius: 'extra-large',
+		borderBottomRightRadius: 'extra-large',
 	},
 	first: {
-		borderTopLeftRadius: '$radius.extra-large',
-		borderBottomLeftRadius: '$radius.extra-large',
+		borderTopLeftRadius: 'extra-large',
+		borderBottomLeftRadius: 'extra-large',
 		borderTopRightRadius: 0,
 		borderBottomRightRadius: 0,
 	},
 	last: {
 		borderTopLeftRadius: 0,
 		borderBottomLeftRadius: 0,
-		borderTopRightRadius: '$radius.extra-large',
-		borderBottomRightRadius: '$radius.extra-large',
+		borderTopRightRadius: 'extra-large',
+		borderBottomRightRadius: 'extra-large',
 	},
 } as const;
 

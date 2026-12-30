@@ -23,7 +23,7 @@ const cardTitleFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 const cardTitleScales = {

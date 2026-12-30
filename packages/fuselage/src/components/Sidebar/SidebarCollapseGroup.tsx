@@ -16,7 +16,7 @@ export type SidebarCollapseGroupProps = WebDivProps<SidebarCollapseGroupContract
 const collapseGroupFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

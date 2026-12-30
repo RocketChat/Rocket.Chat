@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectForwards, skipA11yRules } from '../../testing/g0';
 import Chevron from './Chevron';
 
 // G0 characterization of Chevron on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
@@ -19,6 +19,8 @@ type Story = StoryObj<typeof Chevron>;
 const forwardedRef = createRef<HTMLSpanElement>();
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Chevron
 			ref={forwardedRef}

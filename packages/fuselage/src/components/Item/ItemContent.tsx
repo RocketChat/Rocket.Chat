@@ -18,7 +18,7 @@ export type ItemContentProps = ItemPartProps<ItemContentContract>;
 const itemContentFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',

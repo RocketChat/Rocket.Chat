@@ -1,8 +1,15 @@
-import type { LayoutBlockish } from '../LayoutBlockish.js';
-import type { PlainText } from '../text/PlainText.js';
+import * as z from 'zod';
+
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { PlainTextSchema } from '../text/PlainText.js';
 
 /** A large title that separates sections of a surface. */
-export type HeaderBlock = LayoutBlockish<{
-	type: 'header';
-	text: PlainText;
-}>;
+export const HeaderBlockSchema = z
+	.object({
+		type: z.literal('header'),
+		text: PlainTextSchema,
+		...layoutBlockishShape,
+	})
+	.describe('A large title that separates sections of a surface.');
+
+export type HeaderBlock = z.infer<typeof HeaderBlockSchema>;

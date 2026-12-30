@@ -23,9 +23,9 @@ const fieldRowFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginBlockStart: '$space.x4',
+	marginBlockStart: 'x4',
 	marginBlockEnd: 2,
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 const fieldRowEnd = {
