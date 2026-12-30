@@ -19,8 +19,7 @@
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
-		"testunit": "node --test --experimental-test-isolation=none --require tsx 'src/**/*.test.ts'",
-		"typecheck": "tsc --noEmit"
+		"testunit": "node --test --experimental-test-isolation=none --require tsx 'src/**/*.test.ts'"
 	},
 	"dependencies": {
 		"@rocket.chat/core-typings": "workspace:^",

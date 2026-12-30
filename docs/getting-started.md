@@ -226,6 +226,10 @@ export MONGO_URL='mongodb://localhost:27017/rocketchat?replicaSet=rs0'
 From the root, `yarn testunit` and `yarn lint` run via Turbo across all
 workspaces.
 
+`yarn turbo run build typecheck` checks the types of every workspace. A package whose build runs `tsc` on its own
+`tsconfig.json` has no `typecheck` script, because the build is already that check. One that builds with a narrower
+config, such as a `tsconfig.build.json` that leaves tests and stories out, needs the script.
+
 ---
 
 ## 8. Stuck?

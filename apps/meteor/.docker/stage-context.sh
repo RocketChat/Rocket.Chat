@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Builds the app with build:ci and stages the Docker build context of the Rocket.Chat image in the given directory: the
+# Stages the Docker build context of the Rocket.Chat image in the given directory, after build:ci built the app: the
 # workspace closure of the app as `turbo prune` lays it out, with its build output and without node_modules.
 set -euo pipefail
 
 out=$1
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$root"
-
-yarn workspace @rocket.chat/meteor build:ci
 
 turbo_version="$(node -p "require('./package.json').devDependencies.turbo")"
 rm -rf "$out"

@@ -13,8 +13,7 @@
 	"types": "./dist/index.d.ts",
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
-		"testunit": "node --test test/*.spec.ts",
-		"typecheck": "tsc --noEmit"
+		"testunit": "node --test test/*.spec.ts"
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",

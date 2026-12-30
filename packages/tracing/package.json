@@ -13,8 +13,7 @@
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
-		"lint:fix": "yarn run -T oxlint --fix",
-		"typecheck": "tsc --noEmit"
+		"lint:fix": "yarn run -T oxlint --fix"
 	},
 	"dependencies": {
 		"@opentelemetry/api": "^1.9.1",
