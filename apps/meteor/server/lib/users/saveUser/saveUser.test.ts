@@ -9,6 +9,7 @@ import sinon from 'sinon';
 
 const session = { id: 'session' };
 const triggerEvent = sinon.stub();
+const clearActiveState = sinon.stub();
 const setStatus = sinon.stub();
 const isPresenceDisabledFor = sinon.stub();
 const invalidate = sinon.stub();
@@ -37,7 +38,7 @@ const loadSaveUser = () => {
 	mock.module('@rocket.chat/core-services', {
 		exports: {
 			ClientSafeError,
-			Presence: { setStatus },
+			Presence: { setStatus, clearActiveState },
 			StatusVisibility: { isPresenceDisabledFor, invalidate, refresh },
 		},
 	});
@@ -117,6 +118,7 @@ describe('saveUser', () => {
 		mockModel('Users', Users);
 		[
 			triggerEvent,
+			clearActiveState,
 			setStatus,
 			isPresenceDisabledFor,
 			invalidate,
@@ -275,6 +277,15 @@ describe('saveUser', () => {
 			expect(updateFilter).to.deep.equal({ $set: { statusText: 'a'.repeat(120) } });
 			expect(setStatus.calledOnceWith('uid', 'busy', 'a'.repeat(120))).to.be.true;
 			expect(refresh.called).to.be.false;
+		});
+
+		it('clears the status of the user instead of setting them online when the text is removed', async () => {
+			oldUser.statusText = 'lunch';
+
+			await saveUser('admin', { _id: 'uid', statusText: '' });
+
+			expect(clearActiveState.calledOnceWith('uid')).to.be.true;
+			expect(setStatus.called).to.be.false;
 		});
 
 		it('does not set an unchanged text nor ask for the presence state', async () => {
