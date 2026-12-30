@@ -1,18 +1,6 @@
-import {
-	Button,
-	ButtonGroup,
-	FieldGroup,
-	LinkButton,
-	Modal,
-	ModalClose,
-	ModalContent,
-	ModalFooter,
-	ModalFooterControllers,
-	ModalHeader,
-	ModalTitle,
-	Text,
-} from '@rocket.chat/fuselage';
-import { useId, useState } from 'react';
+import { Button, ButtonGroup, FieldGroup, LinkButton, Text } from '@rocket.chat/fuselage';
+import { GenericModal } from '@rocket.chat/ui-client';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EncryptionNotices from '../layout/EncryptionNotices.js';
@@ -31,7 +19,6 @@ export type MatrixLogoutModalProps = {
 
 const MatrixLogoutModal = ({ device, reset, initial, onCancel, onExit }: MatrixLogoutModalProps) => {
 	const { t } = useTranslation();
-	const id = useId();
 	const [checking, setChecking] = useState(false);
 	const { state, run, direct, canCheck, manage } = useMatrixLogout(device, reset, onCancel, onExit, initial);
 	const refresh = () => void run({ type: 'refresh' });
@@ -60,55 +47,13 @@ const MatrixLogoutModal = ({ device, reset, initial, onCancel, onExit }: MatrixL
 	};
 
 	return (
-		<Modal data-testid='matrix-logout' aria-labelledby={id}>
-			<ModalHeader>
-				<ModalTitle id={id}>{title()}</ModalTitle>
-				<ModalClose aria-label={t('Close')} title={t('Close')} onPress={onCancel} />
-			</ModalHeader>
-			<ModalContent>
-				<FieldGroup>
-					{reset && <Text>{t('Federation_Matrix_Logout_reset')}</Text>}
-					<EncryptionNotices notices={[logoutNotices({ status, list, reset, notice }, t)]} />
-					{canCheck &&
-						(checking || reset ? (
-							<MatrixRecoveryInput
-								checkOnly
-								onRecover={(key) => {
-									setChecking(false);
-									return run({ type: 'check', key });
-								}}
-							/>
-						) : (
-							<Text>
-								<LinkButton data-testid='matrix-logout-open-check' onPress={() => setChecking(true)}>
-									{t('Federation_Matrix_Logout_check_my_key')}
-								</LinkButton>
-							</Text>
-						))}
-					{setup && (
-						<Button variant='primary' data-testid='matrix-logout-setup' onPress={() => run({ type: 'setup' })}>
-							{t('Federation_Matrix_Setup_recovery')}
-						</Button>
-					)}
-					{manage && !offerSetup && !checking && (
-						<ButtonGroup wrap>
-							{status === 'incomplete' && (
-								<Button variant='primary' data-testid='matrix-logout-backup' onPress={() => run({ type: 'backup' })}>
-									{t('Federation_Matrix_Logout_retry')}
-								</Button>
-							)}
-							<Button is='a' href={href} onPress={onCancel}>
-								{label}
-							</Button>
-							<Button data-testid='matrix-logout-refresh' onPress={refresh}>
-								{t('Federation_Matrix_Refresh_devices')}
-							</Button>
-						</ButtonGroup>
-					)}
-				</FieldGroup>
-			</ModalContent>
-			<ModalFooter>
-				<ModalFooterControllers wrap>
+		<GenericModal
+			title={title()}
+			icon={null}
+			onClose={onCancel}
+			data-testid='matrix-logout'
+			actions={
+				<>
 					<Button variant='secondary' data-testid='matrix-logout-cancel' onPress={onCancel}>
 						{t('Cancel')}
 					</Button>
@@ -123,9 +68,50 @@ const MatrixLogoutModal = ({ device, reset, initial, onCancel, onExit }: MatrixL
 							{reset ? t('Federation_Matrix_Logout_reset_anyway') : t('Federation_Matrix_Logout_anyway')}
 						</Button>
 					)}
-				</ModalFooterControllers>
-			</ModalFooter>
-		</Modal>
+				</>
+			}
+		>
+			<FieldGroup>
+				{reset && <Text>{t('Federation_Matrix_Logout_reset')}</Text>}
+				<EncryptionNotices notices={[logoutNotices({ status, list, reset, notice }, t)]} />
+				{canCheck &&
+					(checking || reset ? (
+						<MatrixRecoveryInput
+							checkOnly
+							onRecover={(key) => {
+								setChecking(false);
+								return run({ type: 'check', key });
+							}}
+						/>
+					) : (
+						<Text>
+							<LinkButton data-testid='matrix-logout-open-check' onPress={() => setChecking(true)}>
+								{t('Federation_Matrix_Logout_check_my_key')}
+							</LinkButton>
+						</Text>
+					))}
+				{setup && (
+					<Button variant='primary' data-testid='matrix-logout-setup' onPress={() => run({ type: 'setup' })}>
+						{t('Federation_Matrix_Setup_recovery')}
+					</Button>
+				)}
+				{manage && !offerSetup && !checking && (
+					<ButtonGroup wrap>
+						{status === 'incomplete' && (
+							<Button variant='primary' data-testid='matrix-logout-backup' onPress={() => run({ type: 'backup' })}>
+								{t('Federation_Matrix_Logout_retry')}
+							</Button>
+						)}
+						<Button is='a' href={href} onPress={onCancel}>
+							{label}
+						</Button>
+						<Button data-testid='matrix-logout-refresh' onPress={refresh}>
+							{t('Federation_Matrix_Refresh_devices')}
+						</Button>
+					</ButtonGroup>
+				)}
+			</FieldGroup>
+		</GenericModal>
 	);
 };
 

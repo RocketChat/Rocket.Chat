@@ -3,9 +3,9 @@ import { Button, ButtonGroup, FieldHint, FieldRow, Text } from '@rocket.chat/fus
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import MatrixVerificationEmoji from '../layout/MatrixVerificationEmoji.js';
 import MatrixQrDisplay from './MatrixQrDisplay.js';
-import MatrixVerificationDialog from './MatrixVerificationDialog.js';
 import MatrixVerificationMethods from './MatrixVerificationMethods.js';
 import type { MatrixVerificationIntent } from './useMatrixVerification.js';
 
@@ -151,7 +151,7 @@ const MatrixVerificationChallenge = ({
 		}
 	};
 	return (
-		<MatrixVerificationDialog
+		<EncryptionDialog
 			embedded={!!onClose}
 			phase={phase}
 			busy={busy}
@@ -161,7 +161,7 @@ const MatrixVerificationChallenge = ({
 			actions={actions}
 		>
 			{renderContent()}
-		</MatrixVerificationDialog>
+		</EncryptionDialog>
 	);
 };
 

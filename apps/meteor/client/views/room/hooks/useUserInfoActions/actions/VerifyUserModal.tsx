@@ -2,13 +2,14 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { matrixFailure } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { Button, Callout, Text } from '@rocket.chat/fuselage';
+import { GenericModal } from '@rocket.chat/ui-client';
 import { useRouter, useUserId } from '@rocket.chat/ui-contexts';
-import EncryptionModal from '@rocket.chat/ui-e2ee/layout/EncryptionModal';
 import MatrixVerificationEvent from '@rocket.chat/ui-e2ee/verification/MatrixVerificationEvent';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ModalBody from '../../../../../components/ModalBody';
 import { MatrixMemberUnavailable, useVerificationDm } from './useVerificationDm';
 
 export type VerifyUserModalProps = {
@@ -77,10 +78,10 @@ const VerifyUserModal = ({ room, memberId, peer, onClose }: VerifyUserModalProps
 		);
 	}
 	return (
-		<EncryptionModal
+		<GenericModal
+			icon={null}
 			title={invite ? t('Federation_Matrix_Verify_invite_title', { peer }) : t('Federation_Matrix_Verify_user')}
-			onClose={onClose}
-			closeDisabled={inviting}
+			onClose={inviting ? undefined : onClose}
 			actions={
 				<>
 					<Button disabled={inviting} onPress={onClose}>
@@ -94,16 +95,20 @@ const VerifyUserModal = ({ room, memberId, peer, onClose }: VerifyUserModalProps
 				</>
 			}
 		>
-			{invite && <Text>{t('Federation_Matrix_Verify_invite_description', { peer })}</Text>}
-			{!invite && !failed && membership.isPending && <Text role='status'>{t('Loading')}</Text>}
-			{failed && (
-				<Callout type='danger'>
-					{t(getErrorLabel(failed), { peer })}
-					{refresh && <Button onPress={() => void refresh()}>{t('Retry')}</Button>}
-				</Callout>
-			)}
-			{membership.isSuccess && !membership.data.joined && <Text role='status'>{t('Federation_Matrix_Verify_waiting_join', { peer })}</Text>}
-		</EncryptionModal>
+			<ModalBody>
+				{invite && <Text>{t('Federation_Matrix_Verify_invite_description', { peer })}</Text>}
+				{!invite && !failed && membership.isPending && <Text role='status'>{t('Loading')}</Text>}
+				{failed && (
+					<Callout type='danger'>
+						{t(getErrorLabel(failed), { peer })}
+						{refresh && <Button onPress={() => void refresh()}>{t('Retry')}</Button>}
+					</Callout>
+				)}
+				{membership.isSuccess && !membership.data.joined && (
+					<Text role='status'>{t('Federation_Matrix_Verify_waiting_join', { peer })}</Text>
+				)}
+			</ModalBody>
+		</GenericModal>
 	);
 };
 

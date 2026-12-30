@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { deviceName, ownVerificationDevices } from '../devices/ownVerificationDevices.js';
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import MatrixDevicePicker from '../verification/MatrixDevicePicker.js';
 import MatrixDeviceRequest from '../verification/MatrixDeviceRequest.js';
 import MatrixUnableToApprove from '../verification/MatrixUnableToApprove.js';
@@ -60,7 +60,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 
 	if (failed) {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				title={t('Federation_Matrix_Access_browser')}
 				onClose={onClose}
 				actions={
@@ -72,12 +72,12 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 				<Callout type='warning' data-testid='matrix-verify-error'>
 					{t('Federation_Matrix_Access_request_failed')}
 				</Callout>
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 	if (state?.phase === 'done' || (state?.phase === 'waiting' && !flowId)) {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				title={t('Federation_Matrix_Access_browser')}
 				onClose={onClose}
 				actions={
@@ -87,7 +87,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 				}
 			>
 				<Text role='status'>{state.verified ? t('Federation_Matrix_Access_check') : t('Federation_Matrix_Verify_pending')}</Text>
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 	if (active && state && label && flowId) {
@@ -111,7 +111,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 	if (state?.phase === 'cancelled' && attempt) {
 		if (state.mismatched) {
 			return (
-				<MatrixRecoveryDialog
+				<EncryptionDialog
 					title={t('Federation_Matrix_Access_mismatch')}
 					variant='danger'
 					onClose={onClose}
@@ -121,7 +121,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 						{t('Federation_Matrix_Access_not_verified')}
 					</Callout>
 					<Text>{t('Federation_Matrix_Access_review_devices')}</Text>
-				</MatrixRecoveryDialog>
+				</EncryptionDialog>
 			);
 		}
 		const back = () => setAttempt(undefined);
@@ -130,7 +130,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 		}
 		if (state.expired && sameDevice) {
 			return (
-				<MatrixRecoveryDialog
+				<EncryptionDialog
 					title={t('Federation_Matrix_Access_expired')}
 					variant='warning'
 					onClose={back}
@@ -143,7 +143,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 				>
 					<Text>{t('Federation_Matrix_Access_timeout')}</Text>
 					<Text breakWords>{t('Federation_Matrix_Access_retry_hint', { device: label })}</Text>
-				</MatrixRecoveryDialog>
+				</EncryptionDialog>
 			);
 		}
 	}

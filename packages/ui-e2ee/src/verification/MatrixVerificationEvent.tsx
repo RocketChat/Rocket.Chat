@@ -3,9 +3,9 @@ import { Button, ButtonGroup, Callout, FieldGroup, MessageSystem, MessageSystemC
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixVerificationChallenge from './MatrixVerificationChallenge.js';
-import MatrixVerificationDialog from './MatrixVerificationDialog.js';
 import { useMatrixVerification, type MatrixVerificationView } from './useMatrixVerification.js';
 import { verificationNotices } from './verificationNotices.js';
 
@@ -137,7 +137,7 @@ const MatrixVerificationEvent = ({ room, userId, peer, onTrustChange, onClose }:
 	const actionLabel = request ? t('Cancel') : t('Close');
 	const heading = request ? t('Federation_Matrix_Verify_user') : title;
 	return (
-		<MatrixVerificationDialog
+		<EncryptionDialog
 			embedded={embedded}
 			phase={state?.phase}
 			busy={busy}
@@ -153,7 +153,7 @@ const MatrixVerificationEvent = ({ room, userId, peer, onTrustChange, onClose }:
 			{failed && challenge}
 			{!embedded && completed ? <FieldGroup data-testid='matrix-verify-event'>{status()}</FieldGroup> : status()}
 			{prompt}
-		</MatrixVerificationDialog>
+		</EncryptionDialog>
 	);
 };
 

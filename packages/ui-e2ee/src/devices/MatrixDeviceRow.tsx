@@ -18,7 +18,7 @@ import { useClipboard } from '@rocket.chat/fuselage-hooks';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import DeviceSummary from './DeviceSummary.js';
 import MatrixDeviceName from './MatrixDeviceName.js';
 
@@ -165,7 +165,7 @@ const MatrixDeviceRow = ({
 				</Stack>
 			)}
 			{review === 'provide' && onProvide && (
-				<MatrixRecoveryDialog
+				<EncryptionDialog
 					title={t('Federation_Matrix_Provide_secrets')}
 					onClose={() => setReview(undefined)}
 					actions={
@@ -177,10 +177,10 @@ const MatrixDeviceRow = ({
 					<Text>{t('Federation_Matrix_Provide_description', { deviceId, currentDeviceId })}</Text>
 					<CodeSnippet aria-label={t('Federation_Matrix_Device_fingerprint')}>{fingerprint}</CodeSnippet>
 					<Text>{recoveryEnabled ? t('Federation_Matrix_Provide_backup') : t('Federation_Matrix_Provide_signing')}</Text>
-				</MatrixRecoveryDialog>
+				</EncryptionDialog>
 			)}
 			{review === 'revoke' && onRevoke && (
-				<MatrixRecoveryDialog
+				<EncryptionDialog
 					title={t('Federation_Matrix_Revoke_device')}
 					variant='danger'
 					onClose={() => setReview(undefined)}
@@ -192,7 +192,7 @@ const MatrixDeviceRow = ({
 				>
 					<Text>{t('Federation_Matrix_Revoke_description', { deviceId })}</Text>
 					{renderRevocationWarning()}
-				</MatrixRecoveryDialog>
+				</EncryptionDialog>
 			)}
 		</Stack>
 	);

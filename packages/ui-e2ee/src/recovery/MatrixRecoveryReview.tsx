@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useDeviceNotices } from '../devices/deviceNotices.js';
 import type { MatrixDeviceStatus } from '../devices/useMatrixDevices.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import EncryptionNotices from '../layout/EncryptionNotices.js';
-import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
 import MatrixRecoveryInput from './MatrixRecoveryInput.js';
 
 export type MatrixRecoveryStep = 'restore' | 'recovering' | 'rotate' | 'reset';
@@ -69,7 +69,7 @@ const MatrixRecoveryReview = ({
 
 	if (step === 'rotate') {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				variant='danger'
 				title={t('Federation_Matrix_Rotate_recovery')}
 				onClose={close}
@@ -80,13 +80,13 @@ const MatrixRecoveryReview = ({
 				}
 			>
 				<Callout type='warning'>{t('Federation_Matrix_Rotate_warning')}</Callout>
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 
 	if (step === 'reset') {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				variant='danger'
 				title={t('Federation_Matrix_Reset_identity')}
 				onClose={close}
@@ -103,12 +103,12 @@ const MatrixRecoveryReview = ({
 						<Button onPress={() => onStep('restore')}>{t('Federation_Matrix_Restore_history')}</Button>
 					</ButtonGroup>
 				)}
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={onFindKey ? t('Federation_Matrix_Access_recover_title') : t('Federation_Matrix_Restore_history')}
 			onClose={close}
 			cancel={onFindKey && <Button onPress={close}>{t('Back')}</Button>}
@@ -171,7 +171,7 @@ const MatrixRecoveryReview = ({
 					)}
 				</ButtonGroup>
 			)}
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

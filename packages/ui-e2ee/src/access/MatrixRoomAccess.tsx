@@ -16,8 +16,8 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMatrixClient } from '../client/MatrixClientContext.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import MatrixAccessLayout from '../layout/MatrixAccessLayout.js';
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
 import MatrixRecoveryStep from '../recovery/MatrixRecoveryStep.js';
 import MatrixAccessHelp from './MatrixAccessHelp.js';
 import MatrixRoomVerification from './MatrixRoomVerification.js';
@@ -52,7 +52,7 @@ const MatrixRoomAccess = ({ list, active, refresh, children }: MatrixRoomAccessP
 			<>
 				{children}
 				{step === 'ready' && !list.recoveryEnabled && (
-					<MatrixRecoveryDialog
+					<EncryptionDialog
 						title={t('Federation_Matrix_Access_ready')}
 						onClose={close}
 						cancel={<Button onPress={close}>{t('Do_It_Later')}</Button>}
@@ -63,7 +63,7 @@ const MatrixRoomAccess = ({ list, active, refresh, children }: MatrixRoomAccessP
 						}
 					>
 						<Text>{t('Federation_Matrix_Access_fresh_start')}</Text>
-					</MatrixRecoveryDialog>
+					</EncryptionDialog>
 				)}
 				{step === 'setup' && <MatrixRecoveryStep action='setup' onClose={close} onDone={done} />}
 			</>

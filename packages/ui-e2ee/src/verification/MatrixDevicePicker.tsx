@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import MatrixDeviceIdentity from '../devices/MatrixDeviceIdentity.js';
 import { deviceName } from '../devices/ownVerificationDevices.js';
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 
 export type MatrixDevicePickerProps = {
 	devices: MatrixDeviceList['devices'];
@@ -24,7 +24,7 @@ const MatrixDevicePicker = ({ devices, busy, onRequest, onRefresh, onClose, onRe
 	const help = devices.length === 1 ? t('Federation_Matrix_Access_cannot_access_device') : t('Federation_Matrix_Access_help');
 
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={t('Federation_Matrix_Access_choose_device')}
 			onClose={onClose}
 			cancel={<Button onPress={onClose}>{t('Back')}</Button>}
@@ -90,7 +90,7 @@ const MatrixDevicePicker = ({ devices, busy, onRequest, onRefresh, onClose, onRe
 					{onRecover ? t('Federation_Matrix_Access_key_instead') : help}
 				</LinkButton>
 			</Text>
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

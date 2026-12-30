@@ -1,7 +1,7 @@
 import { Button, Callout } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 
 type MatrixUnableToApproveProps = {
 	deviceId: string;
@@ -14,7 +14,7 @@ type MatrixUnableToApproveProps = {
 const MatrixUnableToApprove = ({ deviceId, busy, onHelp, onRecover, onBack }: MatrixUnableToApproveProps) => {
 	const { t } = useTranslation();
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={t('Federation_Matrix_Access_browser')}
 			variant='warning'
 			onClose={onBack}
@@ -28,7 +28,7 @@ const MatrixUnableToApprove = ({ deviceId, busy, onHelp, onRecover, onBack }: Ma
 			<Callout type='warning' data-testid='matrix-verify-missing-signing-peer'>
 				{t('Federation_Matrix_Verify_missing_signing_peer', { deviceId })}
 			</Callout>
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

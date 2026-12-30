@@ -4,7 +4,7 @@ import { useSetting } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 
 export type MatrixRecoveryKeyProps = {
 	recoveryKey: string;
@@ -31,7 +31,7 @@ const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replaceme
 
 	if (replacement && activating) {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				key='activate'
 				title={t('Federation_Matrix_Rotation_activate_title')}
 				variant='danger'
@@ -45,7 +45,7 @@ const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replaceme
 			>
 				{warning}
 				<Text>{t('Federation_Matrix_Rotation_activate_warning')}</Text>
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 
@@ -67,7 +67,7 @@ const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replaceme
 	);
 
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={replacement ? t('Federation_Matrix_Replacement_title') : t('Federation_Matrix_Recovery_save_title')}
 			variant='warning'
 			onClose={onDismiss}
@@ -93,7 +93,7 @@ const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replaceme
 			}
 		>
 			{content}
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

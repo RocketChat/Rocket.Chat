@@ -1,9 +1,10 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Button, Text } from '@rocket.chat/fuselage';
-import EncryptionModal from '@rocket.chat/ui-e2ee/layout/EncryptionModal';
+import { GenericModal } from '@rocket.chat/ui-client';
 import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ModalBody from '../../../../components/ModalBody';
 import type { RoomEncryption } from './useRoomEncryption';
 
 const MatrixEncryptionDetails = lazy(() => import('./MatrixEncryptionDetails'));
@@ -20,7 +21,8 @@ const RoomEncryptionModal = ({ room, mode, title, onClose }: RoomEncryptionModal
 	const { t } = useTranslation();
 
 	return (
-		<EncryptionModal
+		<GenericModal
+			icon={null}
 			title={title}
 			onClose={onClose}
 			actions={
@@ -36,10 +38,12 @@ const RoomEncryptionModal = ({ room, mode, title, onClose }: RoomEncryptionModal
 				</>
 			}
 		>
-			{mode === 'matrix' && <MatrixEncryptionDetails room={room} />}
-			{mode === 'native' && <NativeEncryptionDetails room={room} />}
-			{mode === 'unknown' && <Text>{t('E2E_room_unknown_description')}</Text>}
-		</EncryptionModal>
+			<ModalBody>
+				{mode === 'matrix' && <MatrixEncryptionDetails room={room} />}
+				{mode === 'native' && <NativeEncryptionDetails room={room} />}
+				{mode === 'unknown' && <Text>{t('E2E_room_unknown_description')}</Text>}
+			</ModalBody>
+		</GenericModal>
 	);
 };
 

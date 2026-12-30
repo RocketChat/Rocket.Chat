@@ -2,7 +2,7 @@ import { Button, Callout, CheckBox, Label, LinkButton, Stack, Text } from '@rock
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import MatrixAccessChoice from './MatrixAccessChoice.js';
 
 type MatrixAccessHelpProps = {
@@ -22,7 +22,7 @@ const MatrixAccessHelp = ({ initialStep, onVerify, onRecover, onReset, onClose }
 
 	if (step === 'reset') {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				variant='danger'
 				title={t('Federation_Matrix_Access_reset')}
 				onClose={onClose}
@@ -40,13 +40,13 @@ const MatrixAccessHelp = ({ initialStep, onVerify, onRecover, onReset, onClose }
 					<CheckBox id={id} checked={acknowledged} onChange={() => setAcknowledged(!acknowledged)} />
 					<Label htmlFor={id}>{t('Federation_Matrix_Access_acknowledge')}</Label>
 				</Stack>
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 
 	if (step === 'find' && onRecover) {
 		return (
-			<MatrixRecoveryDialog
+			<EncryptionDialog
 				title={t('Federation_Matrix_Access_find_title')}
 				onClose={onClose}
 				cancel={back}
@@ -62,12 +62,12 @@ const MatrixAccessHelp = ({ initialStep, onVerify, onRecover, onReset, onClose }
 						<LinkButton onPress={onVerify}>{t('Federation_Matrix_Access_use_device')}</LinkButton>
 					</Text>
 				)}
-			</MatrixRecoveryDialog>
+			</EncryptionDialog>
 		);
 	}
 
 	return (
-		<MatrixRecoveryDialog title={t('Federation_Matrix_Access_help_title')} onClose={onClose}>
+		<EncryptionDialog title={t('Federation_Matrix_Access_help_title')} onClose={onClose}>
 			<Text>{onVerify || onRecover ? t('Federation_Matrix_Access_help_intro') : t('Federation_Matrix_Access_help_none')}</Text>
 			<Stack>
 				{onVerify && (
@@ -96,7 +96,7 @@ const MatrixAccessHelp = ({ initialStep, onVerify, onRecover, onReset, onClose }
 					}}
 				/>
 			</Stack>
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

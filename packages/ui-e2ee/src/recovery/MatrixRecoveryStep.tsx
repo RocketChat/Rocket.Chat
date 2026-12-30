@@ -6,10 +6,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useDeviceNotices } from '../devices/deviceNotices.js';
 import { useMatrixDevices } from '../devices/useMatrixDevices.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import EncryptionNotices from '../layout/EncryptionNotices.js';
 import { backupNotices } from './backupNotices.js';
 import { hasUnconfirmedKey, matrixKeyDevice } from './matrixKeyConfirmation.js';
-import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
 import MatrixRecoveryKey from './MatrixRecoveryKey.js';
 import MatrixRecoveryReview from './MatrixRecoveryReview.js';
 import { recoveryHint } from './recoveryLabels.js';
@@ -122,7 +122,7 @@ const MatrixRecoveryStep = (props: MatrixRecoveryStepProps) => {
 	const retryRequest = ready && action === 'request' && task === action && notice === 'recovery-error';
 	const review = ready && task !== action;
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={t('Federation_Matrix_Recovery_open')}
 			onClose={onClose}
 			actions={
@@ -142,7 +142,7 @@ const MatrixRecoveryStep = (props: MatrixRecoveryStepProps) => {
 			<EncryptionNotices notices={notices} />
 			{review && task && <Text>{t(recoveryHint(task, list))}</Text>}
 			{progress && <EncryptionNotices notices={[backupNotices({ state: progress, failed: notice === 'backup-error' }, t)]} />}
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

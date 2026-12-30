@@ -1,8 +1,8 @@
 import { Button, ProgressBar, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 import RecoveryTaskRow from '../layout/RecoveryTaskRow.js';
-import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
 import { actionLabels, recoveryHint } from './recoveryLabels.js';
 import { isNativeAction, type RecoveryAction, type RecoveryStatus } from './recoveryTasks.js';
 
@@ -23,7 +23,7 @@ const RecoveryChecklist = ({ tasks, nativeReady, matrixProgress, status, onSelec
 	const nativeTitle = t('Message_recovery_native_encryption');
 	const matrixTitle = t('Message_recovery_matrix_encryption');
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={hasTasks || waiting ? t('Message_recovery_encryption_setup') : t('Message_recovery_finished')}
 			onClose={onClose}
 			cancel={
@@ -68,7 +68,7 @@ const RecoveryChecklist = ({ tasks, nativeReady, matrixProgress, status, onSelec
 				</RecoveryTaskRow>
 			))}
 			{tasks.length === 2 && <Text color='secondary-info'>{t('Message_recovery_separate')}</Text>}
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 

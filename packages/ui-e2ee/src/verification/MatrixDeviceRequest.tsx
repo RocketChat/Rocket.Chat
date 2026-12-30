@@ -2,7 +2,7 @@ import { Button, Callout, Icon, LinkButton, Stack, Text } from '@rocket.chat/fus
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixRecoveryDialog from '../recovery/MatrixRecoveryDialog.js';
+import EncryptionDialog from '../layout/EncryptionDialog.js';
 
 type MatrixDeviceRequestProps = {
 	label: string;
@@ -17,7 +17,7 @@ const MatrixDeviceRequest = ({ label, busy, onCancel }: MatrixDeviceRequestProps
 		if (!busy) onCancel();
 	};
 	return (
-		<MatrixRecoveryDialog
+		<EncryptionDialog
 			title={t('Federation_Matrix_Access_browser')}
 			onClose={cancel}
 			cancel={
@@ -48,7 +48,7 @@ const MatrixDeviceRequest = ({ label, busy, onCancel }: MatrixDeviceRequestProps
 				</Text>
 			</Stack>
 			{help && <Callout type='info'>{t('Federation_Matrix_Access_other_hint')}</Callout>}
-		</MatrixRecoveryDialog>
+		</EncryptionDialog>
 	);
 };
 
