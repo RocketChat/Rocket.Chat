@@ -861,8 +861,6 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 						throw new Error('last-owner-can-not-be-removed');
 					}
 				}
-
-				await TeamMember.removeById(existingMember._id);
 			}
 
 			const removedUser = usersToRemove.find((u) => u._id === (existingMember || member).userId);
@@ -876,6 +874,11 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 							}
 						: undefined,
 				);
+			}
+
+			// Last, so that a user whose removal the room refuses stays a member, whom LDAP sync can still remove
+			if (existingMember) {
+				await TeamMember.removeById(existingMember._id);
 			}
 		}
 
@@ -899,6 +902,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		);
 	}
 
+	/** Removes a user from the teams that LDAP sync no longer grants them. */
 	async removeMemberFromTeams(userId: string, teamIds: Array<string>): Promise<void> {
 		await Promise.all(
 			teamIds.map(async (teamId) => {
@@ -909,7 +913,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 					return;
 				}
 
-				await removeUserFromRoom(team.roomId, user);
+				await removeUserFromRoom(team.roomId, user, { automatic: true });
 			}),
 		);
 	}

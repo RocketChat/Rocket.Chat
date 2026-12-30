@@ -44,6 +44,7 @@ import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { documentedParameters, paginationQuery, sortQuery } from '../lib/documentedParameters';
 import { eraseTeam } from '../lib/eraseTeam';
 import { getPaginationItems } from '../lib/getPaginationItems';
+import { getTeamRoomsToLeave } from '../lib/getTeamRoomsToLeave';
 
 const paginatedTeamsResponseSchema = ajv.compile<{ teams: ITeam[]; total: number; count: number; offset: number }>({
 	type: 'object',
@@ -1701,21 +1702,21 @@ Permission required: \`edit-team-member\``,
 			return API.v1.failure('invalid-user');
 		}
 
+		// Before the membership, so that a room that refuses leaves the user in the team
+		const roomsToLeave = await getTeamRoomsToLeave(team._id, rooms);
+
 		if (!(await Team.removeMembers(this.userId, team._id, [{ userId }]))) {
 			return API.v1.failure('could-not-remove-member');
 		}
 
-		if (rooms?.length) {
-			const roomsFromTeam: string[] = await Team.getMatchingTeamRooms(team._id, rooms);
+		await Promise.all(
+			roomsToLeave.map((rid) =>
+				removeUserFromRoom(rid, user, {
+					byUser: this.user,
+				}),
+			),
+		);
 
-			await Promise.all(
-				roomsFromTeam.map((rid) =>
-					removeUserFromRoom(rid, user, {
-						byUser: this.user,
-					}),
-				),
-			);
-		}
 		return API.v1.success();
 	},
 );
@@ -1745,12 +1746,15 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const { rooms = [] } = this.bodyParams;
+		const { rooms } = this.bodyParams;
 
 		const team = await getTeamByIdOrName(this.bodyParams);
 		if (!team) {
 			return API.v1.failure('team-does-not-exist');
 		}
+
+		// Before the membership, so that a room that refuses leaves the user in the team
+		const roomsToLeave = await getTeamRoomsToLeave(team._id, rooms);
 
 		await Team.removeMembers(this.userId, team._id, [
 			{
@@ -1758,10 +1762,7 @@ API.v1.post(
 			},
 		]);
 
-		if (rooms.length) {
-			const roomsFromTeam: string[] = await Team.getMatchingTeamRooms(team._id, rooms);
-			await Promise.all(roomsFromTeam.map((rid) => removeUserFromRoom(rid, this.user)));
-		}
+		await Promise.all(roomsToLeave.map((rid) => removeUserFromRoom(rid, this.user)));
 
 		return API.v1.success();
 	},

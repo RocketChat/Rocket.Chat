@@ -11,10 +11,13 @@ import AddUsers from './AddUsers';
 
 jest.mock('../../../../../components/UserAutoCompleteMultiple', () => ({
 	__esModule: true,
-	default: ({ onChange }: { onChange: (value: string[]) => void }) => (
-		<button type='button' onClick={() => onChange(['carol'])}>
-			Pick carol
-		</button>
+	default: ({ onChange, xmpp }: { onChange: (value: string[]) => void; xmpp?: boolean }) => (
+		<>
+			<button type='button' onClick={() => onChange(['carol'])}>
+				Pick carol
+			</button>
+			{xmpp && <span>Accepts XMPP addresses</span>}
+		</>
 	),
 }));
 
@@ -66,4 +69,37 @@ it('should mark the membership as outdated when banned users are unbanned and ad
 	await userEvent.click(within(modal).getByRole('button', { name: 'Add_users' }));
 
 	await waitFor(() => expect(isOutdated()).toBe(true));
+});
+
+describe('in a hosted XMPP room', () => {
+	const renderInHostedRoom = (xmppEnabled: boolean) =>
+		render(<AddUsers rid='rid' onClickBack={jest.fn()} reload={jest.fn()} />, {
+			wrapper: mockAppRoot()
+				.withSetting('XMPP_Server_Enabled', xmppEnabled)
+				.wrap((children) => (
+					<FakeRoomProvider
+						roomOverrides={{
+							_id: 'rid',
+							t: 'c',
+							xmppFederation: { version: 1, role: 'host-muc', muc: 'room@conference.example.com', origin: 'example.com' },
+						}}
+					>
+						{children}
+					</FakeRoomProvider>
+				))
+				.build(),
+		});
+
+	it('should accept XMPP addresses while the XMPP server is enabled', () => {
+		renderInHostedRoom(true);
+
+		expect(screen.getByText('Accepts XMPP addresses')).toBeInTheDocument();
+	});
+
+	it('should not accept XMPP addresses while the XMPP server is off or unlicensed', () => {
+		renderInHostedRoom(false);
+
+		expect(screen.getByRole('button', { name: 'Pick carol' })).toBeInTheDocument();
+		expect(screen.queryByText('Accepts XMPP addresses')).not.toBeInTheDocument();
+	});
 });

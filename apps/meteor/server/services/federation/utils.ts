@@ -1,4 +1,6 @@
-import { isUserXMPPFederated } from '@rocket.chat/core-typings';
+import { ClientSafeError } from '@rocket.chat/core-services';
+import { isRoomXMPPFederated, isUserXMPPFederated } from '@rocket.chat/core-typings';
+import type { IRoom } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { isBareJid, normalizeBareJid } from '@rocket.chat/tools';
 import { normalizeDomain } from '@rocket.chat/xmpp-server';
@@ -11,6 +13,13 @@ export function isFederationEnabled(): boolean {
 
 export function isXMPPServerEnabled(): boolean {
 	return settings.get<boolean>('XMPP_Server_Enabled') && isServableDomain(settings.get<string>('XMPP_Server_Domain'));
+}
+
+/** Keeps an XMPP room read-only while the server is off (configuration-and-lifecycle R16). */
+export function throwIfXMPPRoomIsReadOnly(room: Partial<IRoom>): void {
+	if (isRoomXMPPFederated(room) && !isXMPPServerEnabled()) {
+		throw new ClientSafeError('error-xmpp-federation-disabled', 'XMPP federation is not enabled');
+	}
 }
 
 /** Whether the XMPP server would start with `domain`, so a blank or malformed one counts as unset. */

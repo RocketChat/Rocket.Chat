@@ -1,6 +1,7 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { Message, Team, Room, ClientSafeError } from '@rocket.chat/core-services';
+import { isRoomXMPPFederated } from '@rocket.chat/core-typings';
 import type { IRoom, IUser, MessageTypesValues } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms } from '@rocket.chat/models';
 
@@ -77,11 +78,18 @@ export const performUserRemoval = async function (
  * Removes a user from the given room by performing the required database updates
  * and triggering all standard callbacks. Used for local actions (UI or API)
  * that should propagate normally to federation and other subscribers.
+ * `automatic` marks a removal that no person makes, such as one by LDAP sync.
  */
 export const removeUserFromRoom = async function (
 	rid: string,
 	user: IUser,
-	options?: { byUser?: IUser; skipAppPreEvents?: boolean; customSystemMessage?: MessageTypesValues; skipSystemMessage?: boolean },
+	options?: {
+		byUser?: IUser;
+		skipAppPreEvents?: boolean;
+		customSystemMessage?: MessageTypesValues;
+		skipSystemMessage?: boolean;
+		automatic?: boolean;
+	},
 ): Promise<void> {
 	const room = await Rooms.findOneById(rid);
 	if (!room) {
@@ -101,7 +109,10 @@ export const removeUserFromRoom = async function (
 		}
 	}
 
-	await Room.beforeLeave(room);
+	// Losing access takes effect even while XMPP is off (configuration-and-lifecycle R16)
+	if (!options?.automatic || !isRoomXMPPFederated(room)) {
+		await Room.beforeLeave(room);
+	}
 
 	await performUserRemoval(room, user, options);
 
