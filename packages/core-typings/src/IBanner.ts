@@ -32,7 +32,10 @@ export const IBannerSchema = IRocketChatRecordSchema.extend({
 	surface: z.enum(['banner', 'modal']),
 });
 
-export interface IBanner extends z.infer<typeof IBannerSchema>, IRocketChatRecord {}
+export interface IBanner extends z.infer<typeof IBannerSchema>, IRocketChatRecord {
+	/** A pending notification revision ID, null after dispatch, or absent on legacy banners. */
+	pendingNotificationId?: string | null;
+}
 
 export type InactiveBanner = IBanner & {
 	active: false;

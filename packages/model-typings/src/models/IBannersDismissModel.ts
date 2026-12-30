@@ -1,5 +1,5 @@
 import type { IBannerDismiss } from '@rocket.chat/core-typings';
-import type { Document, FindCursor, FindOptions } from 'mongodb';
+import type { DeleteOptions, DeleteResult, Document, FindCursor, FindOptions } from 'mongodb';
 
 import type { IBaseModel } from './IBaseModel';
 
@@ -19,4 +19,6 @@ export interface IBannersDismissModel extends IBaseModel<IBannerDismiss> {
 		bannerIds: string[],
 		options?: FindOptions<IBannerDismiss> | FindOptions<P extends IBannerDismiss ? IBannerDismiss : P>,
 	): FindCursor<P> | FindCursor<IBannerDismiss>;
+
+	removeByBannerIds(bannerIds: IBannerDismiss['bannerId'][], options?: DeleteOptions): Promise<DeleteResult>;
 }

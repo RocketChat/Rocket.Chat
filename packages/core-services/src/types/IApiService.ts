@@ -13,6 +13,8 @@ export interface IApiService {
 
 	broadcast<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
 
+	broadcastAndWait<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
+
 	broadcastToServices<T extends keyof EventSignatures>(
 		services: string[],
 		event: T,

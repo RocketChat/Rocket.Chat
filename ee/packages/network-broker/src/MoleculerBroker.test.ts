@@ -1,5 +1,8 @@
+import assert from 'node:assert/strict';
+
 import { ServiceClass } from '@rocket.chat/core-services';
 import { expect } from 'chai';
+import { ServiceBroker } from 'moleculer';
 import sinon from 'sinon';
 
 import { MoleculerBroker } from './MoleculerBroker';
@@ -59,6 +62,19 @@ describe('MoleculerBroker', () => {
 		await failing.broadcast('notify.ephemeralMessage', 'u1', 'r1', { msg: 'Could not hide room' });
 
 		expect(logger.error.calledOnceWith('Failed to send event notify.ephemeralMessage', error)).to.be.true;
+	});
+
+	it('should propagate actual Moleculer transport failures only when publication confirmation is requested', async () => {
+		const network = new ServiceBroker({ nodeID: 'local', transporter: 'Fake', logger: false, skipProcessEventRegistration: true });
+		const adapter = new MoleculerBroker(network);
+		const error = new Error('cluster publication failed');
+		sinon.stub(network.registry.events, 'getAllEndpoints').returns([{ id: 'remote' }]);
+		assert.ok(network.transit);
+		const publish = sinon.stub(network.transit, 'publish').rejects(error);
+
+		await assert.rejects(adapter.broadcastAndWait('banner.enabled', 'banner-id'), (err) => err === error);
+		await adapter.broadcast('banner.enabled', 'banner-id');
+		expect(publish.callCount).to.be.equal(2);
 	});
 
 	it('should handle rejected sends when the caller does not await the event', async () => {

@@ -2,6 +2,11 @@ import { NPS, Banner } from '@rocket.chat/core-services';
 import type { Cloud, IBanner, Optional } from '@rocket.chat/core-typings';
 
 import { getAndCreateNpsSurvey } from '../../../services/nps/getAndCreateNpsSurvey';
+import { SystemLogger } from '../../logger/system';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// how long a client that loaded an announcement before it expired can still close it
+const EXPIRED_ANNOUNCEMENT_RETENTION_MS = 7 * DAY_MS;
 
 export const handleNpsOnWorkspaceSync = async (nps: Cloud.NpsSurveyAnnouncement) => {
 	const { id: npsId, startAt, expireAt } = nps;
@@ -29,6 +34,15 @@ export const handleBannerOnWorkspaceSync = async (banners: Optional<IBanner, '_u
 	}
 };
 
+/** Best effort: failing to clean up must not fail the sync that delivered the current announcements */
+const removeExpiredAnnouncements = async () => {
+	try {
+		await Banner.removeExpired('cloud', new Date(Date.now() - EXPIRED_ANNOUNCEMENT_RETENTION_MS));
+	} catch (err) {
+		SystemLogger.error({ msg: 'Failed to remove expired cloud announcements', function: 'handleAnnouncementsOnWorkspaceSync', err });
+	}
+};
+
 export const handleAnnouncementsOnWorkspaceSync = async (announcements: {
 	create: Cloud.Announcement[];
 	delete?: Cloud.Announcement['_id'][];
@@ -53,4 +67,7 @@ export const handleAnnouncementsOnWorkspaceSync = async (announcements: {
 			});
 		}),
 	);
+
+	// after the creates, so an expired announcement that Cloud renews in this sync is kept with its dismissals
+	await removeExpiredAnnouncements();
 };

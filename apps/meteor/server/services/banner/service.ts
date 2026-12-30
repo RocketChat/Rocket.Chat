@@ -1,21 +1,48 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IBannerService } from '@rocket.chat/core-services';
 import type { BannerPlatform, IBanner, IBannerDismiss, Optional, IUser } from '@rocket.chat/core-typings';
-import { Banners, BannersDismiss, Users } from '@rocket.chat/models';
+import { Banners, BannersDismiss, getMongoClient, Users } from '@rocket.chat/models';
 
+import { SystemLogger } from '../../lib/logger/system';
 import { notifyOnUserChange } from '../../lib/notifyListener';
+
+/**
+ * Whether notification has completed, the banner hasn't expired or started since the last write,
+ * and every field of `doc` already has the same value.
+ */
+const isAlreadyAnnounced = (stored: IBanner, doc: Optional<IBanner, '_id' | '_updatedAt'>, now: Date): boolean => {
+	const startedSinceLastWrite = stored._updatedAt < stored.startAt && stored.startAt <= now;
+	if (stored.pendingNotificationId !== null || stored.expireAt < now || startedSinceLastWrite) {
+		return false;
+	}
+
+	// the write activates the banner unless `doc` says otherwise
+	return Object.entries({ active: true, ...doc }).every(
+		([key, value]) => key === '_id' || key === '_updatedAt' || isDeepStrictEqual(stored[key as keyof IBanner], value),
+	);
+};
+
+const completeNotification = async (bannerId: string, pendingNotificationId: string | undefined, dispatch: () => Promise<unknown>) => {
+	try {
+		await dispatch();
+		await Banners.clearPendingNotification(bannerId, pendingNotificationId);
+	} catch (err) {
+		SystemLogger.error({ msg: 'Failed to complete banner notification', bannerId, err });
+	}
+};
 
 export class BannerService extends ServiceClassInternal implements IBannerService {
 	protected name = 'banner';
 
 	async getById(bannerId: string): Promise<null | IBanner> {
-		return Banners.findOneById(bannerId);
+		return Banners.findOneById(bannerId, { projection: { pendingNotificationId: 0 } });
 	}
 
 	async discardDismissal(bannerId: string): Promise<boolean> {
-		const result = await Banners.findOneById(bannerId);
+		const result = await this.getById(bannerId);
 
 		if (!result) {
 			return false;
@@ -35,17 +62,29 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		doc.view.appId = doc.view.appId ?? 'banner-core';
 		doc.view.viewId = bannerId;
 
+		const stored = doc._id ? await Banners.findOneById(bannerId) : null;
+		if (stored && isAlreadyAnnounced(stored, doc, new Date())) {
+			const { pendingNotificationId: _pendingNotificationId, ...banner } = stored;
+			return banner;
+		}
+
+		const pendingNotificationId = randomUUID();
 		await Banners.createOrUpdate({
 			...doc,
 			_id: bannerId,
+			pendingNotificationId,
 		});
 
-		const banner = await Banners.findOneById(bannerId);
-		if (!banner) {
+		const storedBanner = await Banners.findOneById(bannerId);
+		if (!storedBanner) {
 			throw new Error('error-creating-banner');
 		}
 
-		void this.sendToUsers(banner);
+		const { pendingNotificationId: storedNotificationId, ...banner } = storedBanner;
+		// A concurrent write owns its notification, including a disable that superseded this create.
+		if (storedNotificationId === pendingNotificationId) {
+			await completeNotification(bannerId, pendingNotificationId, () => this.sendToUsers(banner));
+		}
 
 		return banner;
 	}
@@ -57,7 +96,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		const { roles } = user || { roles: [] };
 
-		const banners = await Banners.findActiveByRoleOrId(roles, platform, bannerId).toArray();
+		const banners = await Banners.findActiveByRoleOrId(roles, platform, bannerId, { projection: { pendingNotificationId: 0 } }).toArray();
 
 		const bannerIds = banners.map(({ _id }) => _id);
 
@@ -134,17 +173,40 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 	}
 
 	async disable(bannerId: string): Promise<boolean> {
-		const result = await Banners.disable(bannerId);
-
-		if (result) {
-			void api.broadcast('banner.disabled', bannerId);
-			return true;
+		let pendingNotificationId: string | undefined = randomUUID();
+		const { modifiedCount } = await Banners.disable(bannerId, pendingNotificationId);
+		if (!modifiedCount) {
+			const stored = await Banners.findOneById(bannerId);
+			if (stored?.active !== false || stored.pendingNotificationId === null) {
+				return false;
+			}
+			pendingNotificationId = stored.pendingNotificationId;
 		}
-		return false;
+
+		await completeNotification(bannerId, pendingNotificationId, () => api.broadcastAndWait('banner.disabled', bannerId));
+		return true;
+	}
+
+	async removeExpired(createdBy: Extract<IBanner['createdBy'], string>, date: Date): Promise<void> {
+		await getMongoClient().withSession((session) =>
+			session.withTransaction(async () => {
+				const bannerIds = await Banners.findByCreatorExpiredBefore(createdBy, date, { projection: { _id: 1 }, session })
+					.map(({ _id }) => _id)
+					.toArray();
+
+				if (!bannerIds.length) {
+					return;
+				}
+
+				// A concurrent renewal must roll back the dismissal deletion along with the banner deletion.
+				await BannersDismiss.removeByBannerIds(bannerIds, { session });
+				await Banners.removeByCreatorExpiredBefore(createdBy, date, { session });
+			}),
+		);
 	}
 
 	async enable(bannerId: string, doc: Partial<Omit<IBanner, '_id'>> = {}): Promise<boolean> {
-		const result = await Banners.findOneById(bannerId);
+		const result = await this.getById(bannerId);
 
 		if (!result) {
 			return false;
@@ -153,10 +215,11 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		const { _id, ...banner } = result;
 
 		const newBanner = { ...banner, ...doc, active: true };
+		const pendingNotificationId = randomUUID();
 
-		await Banners.updateOne({ _id }, { $set: newBanner }); // reenable the banner
+		await Banners.updateOne({ _id }, { $set: { ...newBanner, pendingNotificationId } }); // reenable the banner
 
-		void this.sendToUsers({ _id, ...newBanner });
+		void completeNotification(bannerId, pendingNotificationId, () => this.sendToUsers({ _id, ...newBanner }));
 
 		return true;
 	}
@@ -168,7 +231,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		// no roles set, so it should be sent to all users
 		if (!banner.roles?.length) {
-			void api.broadcast('banner.enabled', banner._id);
+			await api.broadcastAndWait('banner.enabled', banner._id);
 			return true;
 		}
 
@@ -176,13 +239,12 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 
 		// if more than 100 users should receive the banner, send it to all users
 		if (total > 100) {
-			void api.broadcast('banner.enabled', banner._id);
+			await api.broadcastAndWait('banner.enabled', banner._id);
 			return true;
 		}
 
-		await Users.findActiveUsersInRoles(banner.roles, { projection: { _id: 1 } }).forEach((user) => {
-			void api.broadcast('banner.user', user._id, banner);
-		});
+		const users = await Users.findActiveUsersInRoles(banner.roles, { projection: { _id: 1 } }).toArray();
+		await Promise.all(users.map((user) => api.broadcastAndWait('banner.user', user._id, banner)));
 
 		return true;
 	}

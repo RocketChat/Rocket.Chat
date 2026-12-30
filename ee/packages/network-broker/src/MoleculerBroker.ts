@@ -175,6 +175,10 @@ export class MoleculerBroker implements IBroker {
 		return this.broker.broadcast(event, args).catch(this.logFailedEvent(event));
 	}
 
+	async broadcastAndWait<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
+		return this.broker.broadcast(event, args, { meta: { propagateEventErrors: true } });
+	}
+
 	async broadcastLocal<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void> {
 		void this.broker.broadcastLocal(event, args).catch(this.logFailedEvent(event));
 	}

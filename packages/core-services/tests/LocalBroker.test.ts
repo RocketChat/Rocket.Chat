@@ -210,6 +210,32 @@ describe('LocalBroker', () => {
 			expect(listener).toHaveBeenCalledWith('a');
 		});
 
+		it('should wait for cluster publication when requested and propagate a rejected publish', async () => {
+			const broker = new LocalBroker();
+			let rejectPublish!: (error: Error) => void;
+			const publication = new Promise<void>((_resolve, reject) => {
+				rejectPublish = reject;
+			});
+			broker.setClusterTransport({ publish: () => publication });
+			const completed = jest.fn();
+			const result = broker.broadcastAndWait('banner.enabled', 'banner-id').then(completed);
+			await Promise.resolve();
+			expect(completed).not.toHaveBeenCalled();
+			const error = new Error('cluster publication failed');
+			rejectPublish(error);
+			await expect(result).rejects.toThrow(error);
+		});
+
+		it('should preserve best-effort broadcasts when cluster publication fails', async () => {
+			const broker = new LocalBroker();
+			broker.setClusterTransport({
+				publish: async () => {
+					throw new Error('cluster publication failed');
+				},
+			});
+			await expect(broker.broadcast('banner.enabled', 'banner-id')).resolves.toBeUndefined();
+		});
+
 		it('should not hand broadcastLocal or broadcastToServices to the transport', async () => {
 			const { broker, publish } = brokerWithTransport();
 
