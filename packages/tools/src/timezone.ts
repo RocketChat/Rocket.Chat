@@ -18,6 +18,10 @@ const LEGACY_TO_CANONICAL: Record<string, string> = {
 	'Atlantic/Faeroe': 'Atlantic/Faroe',
 	'Europe/Kiev': 'Europe/Kyiv',
 	'Pacific/Enderbury': 'Pacific/Kanton',
+	'CST6CDT': 'America/Chicago',
+	'EST5EDT': 'America/New_York',
+	'MST7MDT': 'America/Denver',
+	'PST8PDT': 'America/Los_Angeles',
 };
 
 export const canonicalizeTimezone = (name: string): string => {

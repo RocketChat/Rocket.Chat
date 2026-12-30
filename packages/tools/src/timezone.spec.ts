@@ -32,6 +32,13 @@ describe('canonicalizeTimezone', () => {
 		expect(canonicalizeTimezone('Pacific/Enderbury')).toBe('Pacific/Kanton');
 	});
 
+	it('resolves POSIX timezone aliases to their canonical geographic names', () => {
+		expect(canonicalizeTimezone('CST6CDT')).toBe('America/Chicago');
+		expect(canonicalizeTimezone('EST5EDT')).toBe('America/New_York');
+		expect(canonicalizeTimezone('MST7MDT')).toBe('America/Denver');
+		expect(canonicalizeTimezone('PST8PDT')).toBe('America/Los_Angeles');
+	});
+
 	it('preserves modern canonical names as-is', () => {
 		expect(canonicalizeTimezone('Asia/Kolkata')).toBe('Asia/Kolkata');
 		expect(canonicalizeTimezone('Europe/Kyiv')).toBe('Europe/Kyiv');
