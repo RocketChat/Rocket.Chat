@@ -448,10 +448,11 @@ References
   = "[" title:LinkTitle* "](" href:MarkdownLinkRef ")" { return title.length ? link(href, reducePlainTexts(title)) : link(href); }
   / "<" href:LinkRef "|" title:LinkTitle2 ">" { return link(href, [plain(title)]); }
 
-// Fast-path: bulk consume chars that can't start ]( or ] [ and aren't emphasis markers
+// Markdown link labels should preserve literal KaTeX delimiters just like paragraph text.
 LinkTitle
   = (Whitespace / Emphasis)
-  / anyTitle:$[^\]()*_~ \t\r\n]+ { return plain(anyTitle) }
+  / EscapedKatexDelimiter
+  / anyTitle:$[^\]()*_~\\ \t\r\n]+ { return plain(anyTitle) }
   / anyTitle:$(!("](" .) !("] [" [^\]]* "](") .) { return plain(anyTitle) }
 
 LinkTitle2 = $([\x20-\x3B\x3D\x3F-\x60\x61-\x7B\x7D-\xFF] / NonASCII)+
@@ -635,9 +636,10 @@ ItalicContent = text:ItalicContentItems { return italic(text); }
 
 ItalicContentItems = text:ItalicContentItem+ { return reducePlainTexts(text); }
 
-ItalicContentItem = ItalicContentPreferentialItem / ItalicPlainRun / AnyItalic / Line
+ItalicContentItem = ItalicContentPreferentialItem / EmphasisPlainRun / AnyItalic / Line
 
 ItalicContentPreferentialItem = Whitespace
+  / EscapedKatexDelimiter
   / InlineCode
   / TimestampRules
   / MaybeReferences
@@ -657,9 +659,9 @@ Bold = [\x2A] [\x2A] @BoldContent [\x2A] [\x2A] / [\x2A] @BoldContent [\x2A]
 
 BoldContent = text:BoldContentItem+ { return bold(reducePlainTexts(text)); }
 
-BoldContentPreferentialItem = Whitespace / InlineCode / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
+BoldContentPreferentialItem = Whitespace / EscapedKatexDelimiter / InlineCode / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
 
-BoldContentItem = BoldContentPreferentialItem / BoldPlainRun / AnyBold / Line
+BoldContentItem = BoldContentPreferentialItem / EmphasisPlainRun / AnyBold / Line
 
 BoldEmoji = emo:Emoji { return emo; }
 
@@ -668,19 +670,18 @@ BoldEmoticon = emo:Emoticon & (EmoticonNeighbor / BoldContentPreferentialItem) {
 /* Strike */
 Strikethrough = [\x7E] [\x7E] @StrikethroughContent [\x7E] [\x7E] / [\x7E] @StrikethroughContent [\x7E]
 
-StrikethroughContent = text:(StrikePlainRunFull / EscapedTimestampRules / TimestampRules / Whitespace / InlineCode / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeBold / Emoji / Emoticon / AnyStrike / Line)+ {
+StrikethroughContent = text:(StrikePlainRunFull / EscapedKatexDelimiter / EscapedTimestampRules / TimestampRules / Whitespace / InlineCode / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeBold / Emoji / Emoticon / AnyStrike / Line)+ {
       return strike(reducePlainTexts(text));
     }
 
 // Like StrikePlainRun but also excludes chars that start inline rules inside strike
 StrikePlainRunFull = run:$[^\x0a\~ *_:`@#\[\]\\<!\x7C\uD83C\uD83D\uD83E\u2300-\u27BF\u2600-\u26FF]+ { return plain(run); }
 
-// Exclude _ and ~ so nested italic/strike can be parsed
-BoldPlainRun = run:$[^\x0a\* _~ \u00a0]+ { return plain(run); }
+// Keep ordinary backslashes in the run so the next character cannot start inline markup.
+EmphasisPlainRun = run:$([^\\\x0a*_~ \u00a0]+ / !EscapedKatexDelimiter "\\")+ { return plain(run); }
+
 AnyBold = t:[^\x0a\* ] { return plain(t); }
 
-// Exclude * and ~ so nested bold/strike can be parsed
-ItalicPlainRun = run:$[^\x0a\_ \u00a0*~]+ { return plain(run); }
 AnyItalic = t:[^\x0a\_ ] { return plain(t); }
 
 // Exclude * and _ so nested bold/italic can be parsed
@@ -949,7 +950,12 @@ EndOfLine = "\r\n" / "\n" / "\r"
 
 Space = " " / "\t" / "\u00a0"
 
-Escaped = "\\" t:[*_~`#.] { return plain(t); }
+Escaped
+  = "\\" t:[*_~`#.] { return plain(t); }
+  / EscapedKatexDelimiter
+
+EscapedKatexDelimiter
+  = & { return options.katex?.parenthesisSyntax; } "\\" delimiter:$("\\" [()]) { return plain(delimiter); }
 
 Any = t:[^\r\n] { return plain(t); }
 
