@@ -17,24 +17,24 @@ const excludeOtherShards = (): RegExp[] => {
 	// Pair two ranges per shard so slow suites in the same directory don't all land together.
 	const boundaries = constants.IS_EE
 		? [
-				'apps/uikit-capabilities.spec.ts',
-				'e2e-encryption/e2ee-pdf-export.spec.ts',
-				'jump-to-thread-message.spec.ts',
-				'omnichannel/omnichannel-auto-transfer-unanswered-chat.spec.ts',
-				'omnichannel/omnichannel-livechat-queue-management.spec.ts',
-				'omnichannel/omnichannel-triggers-after-registration.spec.ts',
-				'retention-policy.spec.ts',
-				'sidebar.spec.ts',
-				'translations.spec.ts',
+				'administration.spec.ts',
+				'e2e-encryption/e2ee-encryption-decryption.spec.ts',
+				'file-upload.spec.ts',
+				'omnichannel/omnichannel-canned-responses-sidebar.spec.ts',
+				'omnichannel/omnichannel-contact-center-chats.spec.ts',
+				'omnichannel/omnichannel-livechat-read-receipts.spec.ts',
+				'omnichannel/omnichannel-sla-policies-sidebar.spec.ts',
+				'reset-password.spec.ts',
+				'search-discussion.spec.ts',
 			]
 		: [
-				'anonymous-user.spec.ts',
 				'delete-account.spec.ts',
-				'files-management.spec.ts',
-				'message-composer.spec.ts',
-				'omnichannel/omnichannel-livechat-typing-indicator.spec.ts',
-				'sidebar-administration-menu.spec.ts',
-				'system-messages.spec.ts',
+				'forgot-password.spec.ts',
+				'message-attachment-collapse.spec.ts',
+				'omnichannel/omnichannel-chat-transfers.spec.ts',
+				'omnichannel/omnichannel-livechat.spec.ts',
+				'omnichannel/omnichannel-triggers-setDepartment.spec.ts',
+				'sidebar-menu.spec.ts',
 			];
 	const total = (boundaries.length + 1) / 2;
 	if (!Number.isInteger(total)) {
