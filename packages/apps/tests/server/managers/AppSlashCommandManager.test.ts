@@ -353,6 +353,30 @@ describe('AppSlashCommandManager', () => {
 		assert.strictEqual(doUnregisterCommandSpy.mock.calls.length, 1);
 	});
 
+	it('unregisterCommandsAfterEnableSystemCommand', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+
+		await ascm.enableCommand('testing', 'it-exists');
+
+		await assert.doesNotReject(() => ascm.unregisterCommands('testing'));
+		assert.strictEqual(ascm.canCommandBeTouchedBy('other-app', 'it-exists'), true);
+		assert.strictEqual((ascm as any).appsTouchedCommands.has('testing'), false);
+		assert.strictEqual((ascm as any).touchedCommandsToApps.has('it-exists'), false);
+	});
+
+	it('unregisterCommandsAfterDisableSystemCommand', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+
+		await ascm.disableCommand('testing', 'it-exists');
+
+		await assert.doesNotReject(() => ascm.unregisterCommands('testing'));
+		assert.strictEqual(ascm.canCommandBeTouchedBy('other-app', 'it-exists'), true);
+		assert.strictEqual((ascm as any).appsTouchedCommands.has('testing'), false);
+		assert.strictEqual((ascm as any).touchedCommandsToApps.has('it-exists'), false);
+	});
+
 	it('executeCommands', async () => {
 		setupMocks();
 		const ascm = new AppSlashCommandManager(mockManager);
