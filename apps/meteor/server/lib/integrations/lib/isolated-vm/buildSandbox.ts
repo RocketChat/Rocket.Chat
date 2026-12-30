@@ -16,16 +16,8 @@ const proxyObject = (obj: Record<string, any>, forbiddenKeys: string[] = []): Re
 			const value = obj[key];
 
 			if (typeof value === 'function') {
-				return new ivm.Reference(async (...args: any[]) => {
-					// oxlint-disable-next-line typescript/no-unsafe-call -- proxies calls to arbitrary host functions
-					const result = obj[key](...args);
-
-					if (result && result instanceof Promise) {
-						return makeTransferable(await result);
-					}
-
-					return makeTransferable(result);
-				});
+				// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- proxies calls to arbitrary host functions
+				return makeHostFunction(async (...args) => obj[key](...args));
 			}
 
 			return makeTransferable(value);
@@ -106,6 +98,17 @@ const copyData = <T extends ivm.Transferable | Record<string, any> | any[]>(data
 	isTransferable(data) ? data : copyObject(data);
 const makeTransferable = (data: any) => (isTransferable(data) ? data : new ivm.ExternalCopy(copyObject(data)).copyInto());
 
+// isolated-vm aborts the process when a host promise settles with more than the isolate can hold, so it settles with a handle.
+const makeHostFunction = (fn: (...args: any[]) => Promise<any>) =>
+	new ivm.Reference(async (...args: any[]) => {
+		try {
+			return makeTransferable({ value: new ivm.ExternalCopy(copyData(await fn(...args))) });
+		} catch (err) {
+			const { name, message, stack } = Object(err);
+			return makeTransferable({ error: new ivm.ExternalCopy({ name, message, stack }) });
+		}
+	});
+
 export const buildSandbox = (context: Context) => {
 	const { global: jail } = context;
 	jail.setSync('global', jail.derefInto());
@@ -116,10 +119,9 @@ export const buildSandbox = (context: Context) => {
 
 	jail.setSync(
 		'serverFetch',
-		new ivm.Reference(async (url: string, options?: any, allowSelfSignedCerts?: boolean) => {
+		makeHostFunction((url: string, options?: any, allowSelfSignedCerts?: boolean) =>
 			// SECURITY: Integrations can only be configured by users with enough privileges. It's ok to disable this check here.
-			const result = await fetch(url, { ...(options ?? {}), ignoreSsrfValidation: true }, allowSelfSignedCerts);
-			return makeTransferable(result);
-		}),
+			fetch(url, { ...(options ?? {}), ignoreSsrfValidation: true }, allowSelfSignedCerts),
+		),
 	);
 };
