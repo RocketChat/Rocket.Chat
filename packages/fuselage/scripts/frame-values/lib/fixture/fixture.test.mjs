@@ -116,4 +116,15 @@ test('the zero build resolves every reference of the fixture', async () => {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);
 	}
+
+	// What a frame made from another adds to it
+	for (const declaration of [
+		'{font-weight:700}',
+		'{opacity:0.25}',
+		'{transform:rotate(180deg)}',
+		'{z-index:var(--t-zIndex-overlay)}',
+		'{border-radius:var(--t-radius-full)}',
+	]) {
+		assert.ok(css.includes(declaration), `the stylesheet has no ${declaration}`);
+	}
 });

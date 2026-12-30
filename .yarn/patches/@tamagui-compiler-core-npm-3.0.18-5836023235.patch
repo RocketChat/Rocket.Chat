@@ -1,0 +1,116 @@
+diff --git a/dist/cjs/materialize.cjs b/dist/cjs/materialize.cjs
+index 7db05c4161084ccd726067012a0b58b2eeaaa346..53a16b82d88953753a308327fb24763c823369b9 100644
+--- a/dist/cjs/materialize.cjs
++++ b/dist/cjs/materialize.cjs
+@@ -129,7 +129,14 @@ function materializeElement(graph, element) {
+ 		bailouts: [...element.bailouts]
+ 	};
+ }
++function linkedStyledDefinition(graph, component) {
++	const linked = component.definition;
++	if (!linked) return null;
++	return graph.elementsOf(linked.id).styledDefinitions.find((candidate) => candidate.id === linked.id && candidate.name === linked.name) ?? null;
++}
+ function materializeStyledDefinition(graph, definition) {
++	// Rocket.Chat: a frame made from another carries the definition of its base (see styledStaticConfig in @tamagui/static)
++	const baseDefinition = linkedStyledDefinition(graph, definition.base);
+ 	return {
+ 		kind: definition.kind,
+ 		id: definition.id,
+@@ -138,6 +145,7 @@ function materializeStyledDefinition(graph, definition) {
+ 		definitionSpan: definition.definitionSpan,
+ 		factory: definition.factory,
+ 		base: definition.base,
++		baseDefinition: baseDefinition ? materializeStyledDefinition(graph, baseDefinition) : null,
+ 		baseClassName: definition.baseClassName ? materializeValue(graph, definition.baseClassName) : null,
+ 		options: materializeValue(graph, definition.options),
+ 		staticConfig: definition.staticConfig ? materializeValue(graph, definition.staticConfig) : null,
+@@ -145,6 +153,7 @@ function materializeStyledDefinition(graph, definition) {
+ 		bailouts: [...definition.bailouts]
+ 	};
+ }
++const withBases = (definition) => definition ? [definition, ...withBases(definition.baseDefinition)] : [];
+ function collectDependencies(module2) {
+ 	const dependencies = /* @__PURE__ */ new Set();
+ 	const collect = (value) => {
+@@ -173,7 +182,7 @@ function collectDependencies(module2) {
+ 			}
+ 		}
+ 	}
+-	for (const definition of module2.styledDefinitions) {
++	for (const definition of module2.styledDefinitions.flatMap(withBases)) {
+ 		dependencies.add(definition.factory.resolvedId);
+ 		if (definition.base.provenance) dependencies.add(definition.base.provenance.resolvedId);
+ 		if (definition.base.definition) dependencies.add(definition.base.definition.id);
+diff --git a/dist/cjs/zero.cjs b/dist/cjs/zero.cjs
+index bc56bfa19f99cac7d5f4f57b328cd752a8e23f68..b9c2b238c700d957a95bdca3e672584b209cc3c6 100644
+--- a/dist/cjs/zero.cjs
++++ b/dist/cjs/zero.cjs
+@@ -272,7 +272,8 @@ function planZeroErasure(input) {
+ 	const erasedStyledDefinitions = [];
+ 	const erasedExports = [];
+ 	const styledEdits = [];
+-	for (const definition of collectStyledDeclarators(program, styledLocals)) {
++	// Rocket.Chat: last first, so that a frame made from another is erased before the check that nothing uses its base
++	for (const definition of collectStyledDeclarators(program, styledLocals).reverse()) {
+ 		const references = referencesOf(definition.name);
+ 		if (references.length === 0) continue;
+ 		if (!references.every(isConsumed)) continue;
+diff --git a/dist/esm/materialize.mjs b/dist/esm/materialize.mjs
+index 4f0946e249b24628c961cf65ad8f096e24397dde..c182a9b0092590a847fdfb14f6da1724de8350ac 100644
+--- a/dist/esm/materialize.mjs
++++ b/dist/esm/materialize.mjs
+@@ -107,7 +107,14 @@ function materializeElement(graph, element) {
+ 		bailouts: [...element.bailouts]
+ 	};
+ }
++function linkedStyledDefinition(graph, component) {
++	const linked = component.definition;
++	if (!linked) return null;
++	return graph.elementsOf(linked.id).styledDefinitions.find((candidate) => candidate.id === linked.id && candidate.name === linked.name) ?? null;
++}
+ function materializeStyledDefinition(graph, definition) {
++	// Rocket.Chat: a frame made from another carries the definition of its base (see styledStaticConfig in @tamagui/static)
++	const baseDefinition = linkedStyledDefinition(graph, definition.base);
+ 	return {
+ 		kind: definition.kind,
+ 		id: definition.id,
+@@ -116,6 +123,7 @@ function materializeStyledDefinition(graph, definition) {
+ 		definitionSpan: definition.definitionSpan,
+ 		factory: definition.factory,
+ 		base: definition.base,
++		baseDefinition: baseDefinition ? materializeStyledDefinition(graph, baseDefinition) : null,
+ 		baseClassName: definition.baseClassName ? materializeValue(graph, definition.baseClassName) : null,
+ 		options: materializeValue(graph, definition.options),
+ 		staticConfig: definition.staticConfig ? materializeValue(graph, definition.staticConfig) : null,
+@@ -123,6 +131,7 @@ function materializeStyledDefinition(graph, definition) {
+ 		bailouts: [...definition.bailouts]
+ 	};
+ }
++const withBases = (definition) => definition ? [definition, ...withBases(definition.baseDefinition)] : [];
+ function collectDependencies(module) {
+ 	const dependencies = /* @__PURE__ */ new Set();
+ 	const collect = (value) => {
+@@ -151,7 +160,7 @@ function collectDependencies(module) {
+ 			}
+ 		}
+ 	}
+-	for (const definition of module.styledDefinitions) {
++	for (const definition of module.styledDefinitions.flatMap(withBases)) {
+ 		dependencies.add(definition.factory.resolvedId);
+ 		if (definition.base.provenance) dependencies.add(definition.base.provenance.resolvedId);
+ 		if (definition.base.definition) dependencies.add(definition.base.definition.id);
+diff --git a/dist/esm/zero.mjs b/dist/esm/zero.mjs
+index 6fc6d4097c864659a0e11f53f4353b56b3081682..cf6d98f55cf24331ec09f963a619efba42307dc6 100644
+--- a/dist/esm/zero.mjs
++++ b/dist/esm/zero.mjs
+@@ -234,7 +234,8 @@ function planZeroErasure(input) {
+ 	const erasedStyledDefinitions = [];
+ 	const erasedExports = [];
+ 	const styledEdits = [];
+-	for (const definition of collectStyledDeclarators(program, styledLocals)) {
++	// Rocket.Chat: last first, so that a frame made from another is erased before the check that nothing uses its base
++	for (const definition of collectStyledDeclarators(program, styledLocals).reverse()) {
+ 		const references = referencesOf(definition.name);
+ 		if (references.length === 0) continue;
+ 		if (!references.every(isConsumed)) continue;

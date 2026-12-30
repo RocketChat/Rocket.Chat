@@ -38,10 +38,26 @@ index cfad468d46ee618c33624c22d9cc9199a7003259..52efefe1b206a2851ad520a4cfa1f862
  
    // Each <Theme> is read once, then lowered against its own ancestry, so a
 diff --git a/dist/cjs/compilerHost.cjs b/dist/cjs/compilerHost.cjs
-index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a208547386 100644
+index 53270b93d46417dc87519c0edc9b50a5559f0ce7..5850138ed44e9aa8c5b9bc94ca32356faa2e5364 100644
 --- a/dist/cjs/compilerHost.cjs
 +++ b/dist/cjs/compilerHost.cjs
-@@ -1218,8 +1218,23 @@ function createTamaguiCompilerHost(options) {
+@@ -1163,6 +1163,15 @@ function createTamaguiCompilerHost(options) {
+ 			entries: [],
+ 			bailouts: []
+ 		});
++		if (!base && definition.baseDefinition && staticObject(definition.options.value)) {
++			// Rocket.Chat: a frame made from another resolves its base from that one's definition, and is merged with it by the runtime's own `styled`
++			const parent = styledStaticConfig(definition.baseDefinition);
++			return parent && !definition.baseClassName ? {
++				key: componentKey(definition.id, definition.name),
++				displayName: definition.options.value.displayName || parent.displayName,
++				staticConfig: normalizeStaticConfig(core.styled({ staticConfig: parent.staticConfig }, definition.options.value, staticConfig?.value).staticConfig)
++			} : null;
++		}
+ 		if (!base || !staticObject(definition.options.value)) return null;
+ 		const { variants, defaultVariants, displayName, context, contextProps, ...defaultProps } = definition.options.value;
+ 		const baseClassName = definition.baseClassName?.kind === "static" && typeof definition.baseClassName.value === "string" ? definition.baseClassName.value : void 0;
+@@ -1218,8 +1227,23 @@ function createTamaguiCompilerHost(options) {
  		"render"
  	]);
  	const isFrontendClassName = (name, component) => name === "className" && !!component.staticConfig.styleFrontend;
@@ -65,7 +81,7 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  		if (entry.kind !== "prop" || entry.value.kind !== "bailout" || !isFrontendClassName(entry.name, component)) {
  			return null;
  		}
-@@ -1382,12 +1397,18 @@ function createTamaguiCompilerHost(options) {
+@@ -1382,12 +1406,18 @@ function createTamaguiCompilerHost(options) {
  		resolveComponent: resolve,
  		isStyleProp,
  		canLowerDynamicStyleProp(name, component, valueKind, dynamic) {
@@ -84,7 +100,7 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  			if (!options.disablePartialExtraction && platform === "web" && isFrontendClassName(name, component)) {
  				return true;
  			}
-@@ -1421,6 +1442,24 @@ function createTamaguiCompilerHost(options) {
+@@ -1421,6 +1451,24 @@ function createTamaguiCompilerHost(options) {
  					props[entry.name] = entry.value.value;
  				}
  			}
@@ -109,7 +125,7 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  			if (component.staticConfig.resolvers?.length) {
  				const unresolvedProps = input.element.entries.filter((entry) => entry.kind === "prop" && entry.value.kind !== "static");
  				const onlyStaticBranchConditional = unresolvedProps.length === 1 && unresolvedProps[0]?.kind === "prop" && unresolvedProps[0].value.kind === "conditional" && canLowerConditionalStyleProp(unresolvedProps[0].name, component);
-@@ -1484,7 +1523,9 @@ function createTamaguiCompilerHost(options) {
+@@ -1484,7 +1532,9 @@ function createTamaguiCompilerHost(options) {
  				if (Object.keys(styleObjectStatic).length === 0) styleObjectStatic = null;
  			}
  			if (styleObjectStatic) props.style = styleObjectStatic;
@@ -120,7 +136,7 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  			{
  				const needsRuntimeMapping = (name) => runtimeEventProps.has(name) || platform === "web" && name === "onLayout" || platform === "native" && !component.domTag && nativePointerEventProps.has(name);
  				const directRuntimeEvent = input.element.entries.find((entry) => entry.kind === "prop" && needsRuntimeMapping(entry.name));
-@@ -1816,11 +1857,11 @@ function createTamaguiCompilerHost(options) {
+@@ -1816,11 +1866,11 @@ function createTamaguiCompilerHost(options) {
  					message: (0, import_compiler_core.zeroRuleMessage)(5, { detail: `an enter or exit style program on ${input.element.component.name}` })
  				});
  			}
@@ -134,7 +150,7 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  				origin: span
  			}));
  			const isPropIgnored = (name) => isStyleProp(name, component) || isInvalidHostStyleProp(name, component) || componentOnlyProps.has(name);
-@@ -2420,6 +2469,8 @@ const ${nativeLocal} = require('react-native').${nativeExport};`,
+@@ -2420,6 +2470,8 @@ const ${nativeLocal} = require('react-native').${nativeExport};`,
  			}
  			const programCSS = [];
  			const programClassSources = [];
@@ -144,10 +160,26 @@ index 53270b93d46417dc87519c0edc9b50a5559f0ce7..e499858e3add3b417b1878308d2a17a2
  				for (const item of domStyleProgram.value.items) {
  					if (item.value.kind !== "static" || !staticObject(item.value.value)) {
 diff --git a/dist/esm/compilerHost.mjs b/dist/esm/compilerHost.mjs
-index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a8ad32b66 100644
+index 6caef09479c8534cf2b3040a7af14777e909e2b3..0491fe799abba4549b2e5222bb33c240ddb4847a 100644
 --- a/dist/esm/compilerHost.mjs
 +++ b/dist/esm/compilerHost.mjs
-@@ -1193,8 +1193,23 @@ function createTamaguiCompilerHost(options) {
+@@ -1138,6 +1138,15 @@ function createTamaguiCompilerHost(options) {
+ 			entries: [],
+ 			bailouts: []
+ 		});
++		if (!base && definition.baseDefinition && staticObject(definition.options.value)) {
++			// Rocket.Chat: a frame made from another resolves its base from that one's definition, and is merged with it by the runtime's own `styled`
++			const parent = styledStaticConfig(definition.baseDefinition);
++			return parent && !definition.baseClassName ? {
++				key: componentKey(definition.id, definition.name),
++				displayName: definition.options.value.displayName || parent.displayName,
++				staticConfig: normalizeStaticConfig(core.styled({ staticConfig: parent.staticConfig }, definition.options.value, staticConfig?.value).staticConfig)
++			} : null;
++		}
+ 		if (!base || !staticObject(definition.options.value)) return null;
+ 		const { variants, defaultVariants, displayName, context, contextProps, ...defaultProps } = definition.options.value;
+ 		const baseClassName = definition.baseClassName?.kind === "static" && typeof definition.baseClassName.value === "string" ? definition.baseClassName.value : void 0;
+@@ -1193,8 +1202,23 @@ function createTamaguiCompilerHost(options) {
  		"render"
  	]);
  	const isFrontendClassName = (name, component) => name === "className" && !!component.staticConfig.styleFrontend;
@@ -171,7 +203,7 @@ index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a
  		if (entry.kind !== "prop" || entry.value.kind !== "bailout" || !isFrontendClassName(entry.name, component)) {
  			return null;
  		}
-@@ -1357,12 +1372,18 @@ function createTamaguiCompilerHost(options) {
+@@ -1357,12 +1381,18 @@ function createTamaguiCompilerHost(options) {
  		resolveComponent: resolve,
  		isStyleProp,
  		canLowerDynamicStyleProp(name, component, valueKind, dynamic) {
@@ -190,7 +222,7 @@ index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a
  			if (!options.disablePartialExtraction && platform === "web" && isFrontendClassName(name, component)) {
  				return true;
  			}
-@@ -1396,6 +1417,24 @@ function createTamaguiCompilerHost(options) {
+@@ -1396,6 +1426,24 @@ function createTamaguiCompilerHost(options) {
  					props[entry.name] = entry.value.value;
  				}
  			}
@@ -215,7 +247,7 @@ index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a
  			if (component.staticConfig.resolvers?.length) {
  				const unresolvedProps = input.element.entries.filter((entry) => entry.kind === "prop" && entry.value.kind !== "static");
  				const onlyStaticBranchConditional = unresolvedProps.length === 1 && unresolvedProps[0]?.kind === "prop" && unresolvedProps[0].value.kind === "conditional" && canLowerConditionalStyleProp(unresolvedProps[0].name, component);
-@@ -1459,7 +1498,9 @@ function createTamaguiCompilerHost(options) {
+@@ -1459,7 +1507,9 @@ function createTamaguiCompilerHost(options) {
  				if (Object.keys(styleObjectStatic).length === 0) styleObjectStatic = null;
  			}
  			if (styleObjectStatic) props.style = styleObjectStatic;
@@ -226,7 +258,7 @@ index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a
  			{
  				const needsRuntimeMapping = (name) => runtimeEventProps.has(name) || platform === "web" && name === "onLayout" || platform === "native" && !component.domTag && nativePointerEventProps.has(name);
  				const directRuntimeEvent = input.element.entries.find((entry) => entry.kind === "prop" && needsRuntimeMapping(entry.name));
-@@ -1791,11 +1832,11 @@ function createTamaguiCompilerHost(options) {
+@@ -1791,11 +1841,11 @@ function createTamaguiCompilerHost(options) {
  					message: zeroRuleMessage(5, { detail: `an enter or exit style program on ${input.element.component.name}` })
  				});
  			}
@@ -240,7 +272,7 @@ index 6caef09479c8534cf2b3040a7af14777e909e2b3..7f7117584d7a6c77d953db58767f869a
  				origin: span
  			}));
  			const isPropIgnored = (name) => isStyleProp(name, component) || isInvalidHostStyleProp(name, component) || componentOnlyProps.has(name);
-@@ -2395,6 +2444,8 @@ const ${nativeLocal} = require('react-native').${nativeExport};`,
+@@ -2395,6 +2445,8 @@ const ${nativeLocal} = require('react-native').${nativeExport};`,
  			}
  			const programCSS = [];
  			const programClassSources = [];

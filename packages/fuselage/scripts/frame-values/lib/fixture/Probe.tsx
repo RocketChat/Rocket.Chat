@@ -67,8 +67,23 @@ const ProbeFrame = styled(View, {
 
 const ProbeText = styled(Text, probeText);
 
+const ProbeStrongText = styled(ProbeText, { fontWeight: '700' });
+
+const ProbeRaised = styled(ProbeFrame, {
+	direction: 'rtl',
+	borderRadius: 'full',
+	variants: {
+		direction: { rtl: { opacity: 0.25 }, down: { transform: 'rotate(180deg)' } },
+		raised: { true: { zIndex: 'overlay' }, false: {} },
+	},
+});
+
 export const Probe = ({ direction }: { direction: 'ltr' | 'rtl' }) => (
 	<ProbeFrame direction={direction}>
 		<ProbeText>probe</ProbeText>
+		<ProbeStrongText>strong</ProbeStrongText>
+		<ProbeRaised raised />
+		<ProbeRaised direction='down' />
+		<ProbeRaised direction={direction} />
 	</ProbeFrame>
 );
