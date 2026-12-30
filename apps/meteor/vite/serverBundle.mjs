@@ -157,6 +157,16 @@ const sourcesAsEsm = {
 	},
 };
 
+// Stack traces map back to the app's own sources only, as under Meteor: maps of every bundled package cost memory and
+// time under --enable-source-maps.
+const unmappedPackages = {
+	name: 'unmapped-packages',
+	transform: {
+		filter: { id: /[\\/]node_modules[\\/]/ },
+		handler: (code) => ({ code, map: { version: 3, sources: [], names: [], mappings: '' } }),
+	},
+};
+
 const instrumenter = coverage && createInstrumenter({ esModules: true, compact: false, produceSourceMap: true });
 
 const coverageInstrumentation = {
@@ -206,12 +216,20 @@ const options = {
 	cwd: appRoot,
 	platform: 'node',
 	tsconfig: join(appRoot, 'tsconfig.json'),
-	plugins: [externalSubpaths, externalsManifest, generatedModules, sourcesAsEsm, coverage && coverageInstrumentation].filter(Boolean),
+	plugins: [
+		externalSubpaths,
+		externalsManifest,
+		generatedModules,
+		sourcesAsEsm,
+		unmappedPackages,
+		coverage && coverageInstrumentation,
+	].filter(Boolean),
 	transform: { target: 'esnext' },
 	output: {
 		dir: distDir,
 		format: 'esm',
 		sourcemap: true,
+		sourcemapExcludeSources: true,
 		cleanDir: true,
 		entryFileNames: '[name].js',
 		chunkFileNames: 'chunks/[name]-[hash].js',
