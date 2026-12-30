@@ -8,6 +8,7 @@ import {
 	ContextualbarSkeleton,
 } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
+import type { KeyboardEvent } from 'react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -61,8 +62,13 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 									key={key}
 									action
 									tabIndex={0}
-									role='link'
-									onKeyDown={(e) => {
+									onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
+										if (e.target !== e.currentTarget) {
+											return;
+										}
+										if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing) {
+											return;
+										}
 										if (e.key === 'Enter' || e.key === ' ') {
 											e.preventDefault();
 											handleOpenGame(game);
