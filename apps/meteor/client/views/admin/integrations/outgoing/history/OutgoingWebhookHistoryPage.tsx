@@ -84,12 +84,16 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 						if (!oldData) {
 							return;
 						}
-						const index = oldData.history.findIndex(({ _id }) => _id === id);
+						const index = oldData.history.findIndex(({ _id }) => _id === integration.id);
 						if (index === -1) {
-							return;
+							return oldData;
 						}
-						Object.assign(oldData.history[index], integration.diff);
-						return { ...oldData };
+						const nextHistory = [...oldData.history];
+						nextHistory[index] = {
+							...nextHistory[index],
+							...(typeof integration.diff === 'object' && integration.diff !== null ? integration.diff : {}),
+						};
+						return { ...oldData, history: nextHistory };
 					});
 					return;
 				}
