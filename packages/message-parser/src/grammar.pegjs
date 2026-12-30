@@ -639,6 +639,7 @@ ItalicContentItems = text:ItalicContentItem+ { return reducePlainTexts(text); }
 ItalicContentItem = ItalicContentPreferentialItem / ItalicPlainRun / AnyItalic / Line
 
 ItalicContentPreferentialItem = Whitespace
+  / EscapedKatexDelimiter
   / InlineCode
   / TimestampRules
   / MaybeReferences
@@ -658,7 +659,7 @@ Bold = [\x2A] [\x2A] @BoldContent [\x2A] [\x2A] / [\x2A] @BoldContent [\x2A]
 
 BoldContent = text:BoldContentItem+ { return bold(reducePlainTexts(text)); }
 
-BoldContentPreferentialItem = Whitespace / InlineCode / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
+BoldContentPreferentialItem = Whitespace / EscapedKatexDelimiter / InlineCode / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
 
 BoldContentItem = BoldContentPreferentialItem / BoldPlainRun / AnyBold / Line
 
@@ -677,11 +678,11 @@ StrikethroughContent = text:(StrikePlainRunFull / EscapedTimestampRules / Timest
 StrikePlainRunFull = run:$[^\x0a\~ *_:`@#\[\]\\<!\x7C\uD83C\uD83D\uD83E\u2300-\u27BF\u2600-\u26FF]+ { return plain(run); }
 
 // Exclude _ and ~ so nested italic/strike can be parsed
-BoldPlainRun = run:$[^\x0a\* _~ \u00a0]+ { return plain(run); }
+BoldPlainRun = run:$[^\\\x0a\* _~ \u00a0]+ { return plain(run); }
 AnyBold = t:[^\x0a\* ] { return plain(t); }
 
 // Exclude * and ~ so nested bold/strike can be parsed
-ItalicPlainRun = run:$[^\x0a\_ \u00a0*~]+ { return plain(run); }
+ItalicPlainRun = run:$[^\\\x0a\_ \u00a0*~]+ { return plain(run); }
 AnyItalic = t:[^\x0a\_ ] { return plain(t); }
 
 // Exclude * and _ so nested bold/italic can be parsed

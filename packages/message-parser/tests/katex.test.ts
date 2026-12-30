@@ -1,5 +1,5 @@
 import { parse } from '../src/index.js';
-import { inlineKatex, katex, link, paragraph, plain } from './helpers.js';
+import { bold, inlineKatex, italic, katex, link, paragraph, plain } from './helpers.js';
 
 test.each([
 	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\(a\)`)])]],
@@ -34,6 +34,17 @@ test.each([
 	const input = `[${label}](${href})`;
 	expect(parse(input, { katex: { parenthesisSyntax: true } })).toEqual([paragraph([link(href, [plain(expected)])])]);
 	expect(parse(input)).toEqual([paragraph([link(href, [plain(label)])])]);
+});
+
+test.each([
+	['*', bold],
+	['**', bold],
+	['_', italic],
+] as const)('handles escaped delimiters inside %s emphasis', (marker, emphasis) => {
+	const content = String.raw`x\\(a\\) and y\z`;
+	const input = marker + content + marker;
+	expect(parse(input, { katex: { parenthesisSyntax: true } })).toEqual([paragraph([emphasis([plain(String.raw`x\(a\) and y\z`)])])]);
+	expect(parse(input)).toEqual([paragraph([emphasis([plain(content)])])]);
 });
 
 test('preserves doubled backslashes when only dollar syntax is enabled', () => {
