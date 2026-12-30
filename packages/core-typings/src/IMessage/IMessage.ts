@@ -166,6 +166,7 @@ export const IMessageSchema = z.object({
 	...IRocketChatRecordSchema.shape,
 	rid: z.string(),
 	msg: z.string(),
+	editedAt: TimestampSchema.optional(),
 	tmid: z.string().optional(),
 	tshow: z.boolean().optional(),
 	ts: TimestampSchema,
@@ -178,6 +179,7 @@ export const IMessageSchema = z.object({
 	get u() {
 		return IUserSchema.pick({ _id: true, username: true, name: true }).required({ _id: true, username: true });
 	},
+	editedBy: IUserSchema.pick({ _id: true, username: true }).optional(),
 	blocks: MessageSurfaceLayoutSchema.optional(),
 	alias: z.string().optional(),
 	md: RootSchema.optional(),
@@ -300,6 +302,18 @@ export const IMessageSchema = z.object({
 });
 
 export type IMessage = z.infer<typeof IMessageSchema>;
+
+export const IMessageSyncResultSchema = IMessageSchema.extend({
+	text: z.string().optional(),
+});
+
+export type IMessageSyncResult = z.infer<typeof IMessageSyncResultSchema>;
+
+export const IMessageSearchResultSchema = IMessageSchema.extend({
+	score: z.number().optional(),
+});
+
+export type IMessageSearchResult = z.infer<typeof IMessageSearchResultSchema>;
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;
 

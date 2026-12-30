@@ -241,6 +241,9 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		return;
 	}
 
+	const { parseUrls } = message;
+	delete message.parseUrls;
+
 	if (message._id && upsert) {
 		const { _id } = message;
 		delete message._id;
@@ -265,7 +268,7 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 	if (Apps.self?.isLoaded()) {
 		// If the message has a type (system message), we should notify the listener about it
 		const messageEvent = message.t ? AppEvents.IPostSystemMessageSent : AppEvents.IPostMessageSent;
-		void Apps.self?.triggerEvent(messageEvent, message);
+		void Apps.self?.triggerEvent(messageEvent, parseUrls === undefined ? message : { ...message, parseUrls });
 	}
 
 	await afterSaveMessage(message, room, user, { options });

@@ -95,6 +95,7 @@ type BadRequestErrorResponse = {
 	error?: unknown;
 	errorType?: string;
 	stack?: string;
+	isClientSafe?: boolean;
 	details?: string | object | object[];
 };
 
@@ -106,6 +107,7 @@ export const BadRequestErrorResponseSchema = {
 		stack: { type: 'string' },
 		error: { type: 'string' },
 		errorType: { type: 'string' },
+		isClientSafe: { type: 'boolean' },
 		// `items` is empty on purpose: the spec requires the keyword on arrays, and the payload can
 		// hold anything the endpoint chose to attach
 		details: { anyOf: [{ type: 'string' }, { type: 'object' }, { type: 'array', items: {} }] },

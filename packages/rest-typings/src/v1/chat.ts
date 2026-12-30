@@ -1,4 +1,13 @@
-import type { IMessage, IRoom, MessageAttachment, IReadReceiptWithUser, MessageUrl, IThreadMainMessage } from '@rocket.chat/core-typings';
+import type {
+	IMessage,
+	IMessageSearchResult,
+	IMessageSyncResult,
+	IRoom,
+	MessageAttachment,
+	IReadReceiptWithUser,
+	MessageUrl,
+	IThreadMainMessage,
+} from '@rocket.chat/core-typings';
 
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import { ajv, ajvQuery } from './Ajv';
@@ -1052,7 +1061,7 @@ export type ChatEndpoints = {
 	'/v1/chat.syncMessages': {
 		GET: (params: ChatSyncMessages) => {
 			result: {
-				updated: IMessage[];
+				updated: IMessageSyncResult[];
 				deleted: { _id: string; _deletedAt: string }[];
 				cursor?: { next: string | null; previous: string | null };
 			};
@@ -1069,7 +1078,7 @@ export type ChatEndpoints = {
 		};
 	};
 	'/v1/chat.search': {
-		GET: (params: ChatSearch) => { messages: IMessage[] };
+		GET: (params: ChatSearch) => { messages: IMessageSearchResult[] };
 	};
 	'/v1/chat.sendMessage': {
 		POST: (params: ChatSendMessage) => { message: IMessage };

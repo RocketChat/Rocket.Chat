@@ -20,6 +20,32 @@ describe('REST component schemas', () => {
 		assert.equal(components.IRoom.properties.rolePrioritiesCreated.deprecated, true);
 	});
 
+	it('models message edit metadata and search-only score', () => {
+		const { properties: messageProperties } = components.IMessage;
+		const { properties: syncResultProperties } = components.IMessageSyncResult;
+		const { properties: searchResultProperties } = components.IMessageSearchResult;
+		const { properties: slashCommandProperties } = components.SlashCommand;
+		const { properties: outgoingIntegrationProperties } = components.IOutgoingIntegration;
+
+		assert.equal(messageProperties.editedAt.format, 'date-time');
+		assert.deepEqual(Object.keys(messageProperties.editedBy.properties).sort(), ['_id', 'username']);
+		assert.equal(messageProperties.text, undefined);
+		assert.equal(syncResultProperties.text.type, 'string');
+		assert.equal('score' in messageProperties, false);
+		assert.equal(searchResultProperties.score.type, 'number');
+		assert.ok(slashCommandProperties.result);
+		assert.ok(outgoingIntegrationProperties._updatedBy);
+	});
+
+	it('renders nullable primitive fields without overlapping oneOf branches', () => {
+		const {
+			properties: { meetingUrl },
+		} = components.ICalendarEvent;
+		const { type, oneOf } = meetingUrl;
+		assert.deepEqual(type, ['null', 'string']);
+		assert.equal(oneOf, undefined);
+	});
+
 	it('names the discriminator of encrypted content', () => {
 		assert.deepEqual(components.EncryptedContent.discriminator, { propertyName: 'algorithm' });
 		assert.equal(components.EncryptedContent.type, 'object');

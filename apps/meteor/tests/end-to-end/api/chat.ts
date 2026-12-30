@@ -687,6 +687,7 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.property('success', true);
 					expect(res.body).to.have.nested.property('message.msg', apiUrl);
 					expect(res.body.message).to.not.have.property('urls');
+					expect(res.body.message).to.not.have.property('parseUrls');
 				});
 		});
 
@@ -705,6 +706,7 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.property('success', true);
 					expect(res.body).to.have.nested.property('message.msg', apiUrl);
 					expect(res.body.message).to.have.property('urls');
+					expect(res.body.message).to.not.have.property('parseUrls');
 				});
 		});
 
@@ -723,6 +725,7 @@ describe('[Chat]', () => {
 					expect(res.body).to.have.property('success', true);
 					expect(res.body).to.have.nested.property('message.msg', apiUrl);
 					expect(res.body.message).to.have.property('urls');
+					expect(res.body.message).to.not.have.property('parseUrls');
 				});
 		});
 
@@ -1037,14 +1040,44 @@ describe('[Chat]', () => {
 			it('should keep accepting the fields that callers use', async () => {
 				const parent = await sendSimpleMessage({ roomId: testChannel._id });
 
-				await send({ rid: testChannel._id, msg: 'with parseUrls', parseUrls: false }).expect(200);
-				await send({ rid: testChannel._id, text: 'with text' }).expect(200);
+				const parseUrlsResponse = await send({ rid: testChannel._id, msg: 'with parseUrls', parseUrls: false }).expect(200);
+				expect(parseUrlsResponse.body.message).to.not.have.property('parseUrls');
+				const storedParseUrlsMessage = await request
+					.get(api('chat.getMessage'))
+					.set(credentials)
+					.query({ msgId: parseUrlsResponse.body.message._id })
+					.expect(200);
+				expect(storedParseUrlsMessage.body.message).to.not.have.property('parseUrls');
+
+				const textResponse = await send({ rid: testChannel._id, text: 'with text' }).expect(200);
+				expect(textResponse.body.message).to.have.property('msg', 'with text');
+				expect(textResponse.body.message).to.not.have.property('text');
+				const storedTextMessage = await request
+					.get(api('chat.getMessage'))
+					.set(credentials)
+					.query({ msgId: textResponse.body.message._id })
+					.expect(200);
+				expect(storedTextMessage.body.message).to.have.property('msg', 'with text');
+				expect(storedTextMessage.body.message).to.not.have.property('text');
+
 				await send({ rid: testChannel._id, msg: 'with attachments', attachments: [{ text: 'attachment text' }] }).expect(200);
 				await send({ tmid: parent.body.message._id, msg: 'thread reply that sends only the tmid' }).expect(200);
 
 				const location = { type: 'Point', coordinates: [-46.633, -23.55] };
 				const res = await send({ rid: testChannel._id, location }).expect(200);
 				expect(res.body.message.location).to.deep.equal(location);
+			});
+
+			it('should prefer msg over the legacy text alias when both are provided', async () => {
+				const res = await send({ rid: testChannel._id, msg: 'canonical message', text: 'legacy text' }).expect(200);
+
+				expect(res.body.message).to.have.property('msg', 'canonical message');
+				expect(res.body.message).to.not.have.property('text');
+
+				const storedMessage = await request.get(api('chat.getMessage')).set(credentials).query({ msgId: res.body.message._id }).expect(200);
+
+				expect(storedMessage.body.message).to.have.property('msg', 'canonical message');
+				expect(storedMessage.body.message).to.not.have.property('text');
 			});
 
 			it('should sanitize the names of rejected fields in the error', async () => {
@@ -2303,12 +2336,13 @@ describe('[Chat]', () => {
 		});
 
 		it('should update a message successfully', async () => {
+			const messageToEdit = await sendSimpleMessage({ roomId: testChannel._id });
 			const res = await request
 				.post(api('chat.update'))
 				.set(credentials)
 				.send({
 					roomId: testChannel._id,
-					msgId: message._id,
+					msgId: messageToEdit.body.message._id,
 					text: 'This message was edited via API',
 				})
 				.expect('Content-Type', 'application/json')
@@ -2316,6 +2350,8 @@ describe('[Chat]', () => {
 
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.nested.property('message.msg', 'This message was edited via API');
+			expect(res.body.message).to.have.property('editedAt');
+			expect(res.body.message).to.have.nested.property('editedBy._id', credentials['X-User-Id']);
 		});
 
 		it('should add quote attachments to a message', async () => {
@@ -3053,6 +3089,7 @@ describe('[Chat]', () => {
 
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.property('messages');
+			expect(res.body.messages[0]).to.have.property('score').that.is.a('number');
 		});
 		it('should return a list of messages(length=1) when is provided "count" query parameter execute successfully', async () => {
 			const res = await request
