@@ -24,11 +24,7 @@ const CardGrid = ({ children, breakpoints, minRowHeight, className, ...props }: 
 	return (
 		<CardGridLayoutContext.Provider value={layout}>
 			<Grid {...props} className={prependClassName(className, 'rcx-card-grid')}>
-				{Children.map(children, (child) => {
-					if (child === null) {
-						return null;
-					}
-
+				{Children.map(Children.toArray(children), (child) => {
 					if (isValidElement(child) && child.type === CardGridItem) {
 						return child;
 					}
