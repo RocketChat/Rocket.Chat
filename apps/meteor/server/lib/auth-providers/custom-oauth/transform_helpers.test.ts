@@ -70,6 +70,11 @@ describe('fromTemplate', () => {
 		const result = fromTemplate(template, normalizedData);
 		expect(result).to.equal(expected);
 	});
+
+	it('returns consistent results across consecutive calls with the same template', () => {
+		expect(fromTemplate('{{name}}', normalizedData)).to.equal('foo');
+		expect(fromTemplate('{{name}}', normalizedData)).to.equal('foo');
+	});
 });
 
 describe('getRegexpMatch', () => {
