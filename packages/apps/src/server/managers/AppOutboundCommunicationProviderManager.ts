@@ -48,11 +48,9 @@ export class AppOutboundCommunicationProviderManager {
 			});
 		}
 
-		if (!this.outboundMessageProviders.has(appId)) {
-			this.outboundMessageProviders.set(appId, new Map<ValidOutboundProvider, OutboundMessageProvider>());
-		}
-
-		this.outboundMessageProviders.get(appId).set(provider.type, new OutboundMessageProvider(app, provider));
+		this.outboundMessageProviders
+			.getOrInsertComputed(appId, () => new Map())
+			.set(provider.type, new OutboundMessageProvider(app, provider));
 	}
 
 	public async registerProviders(appId: string): Promise<void> {

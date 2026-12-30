@@ -33,7 +33,7 @@ function getMethodByNameOrFirstActiveForUser(user: TwoFactorUser, name?: string)
 		return checkMethods.get(name);
 	}
 
-	return Array.from(checkMethods.values()).find((method) => method.isEnabled(user));
+	return checkMethods.values().find((method) => method.isEnabled(user));
 }
 
 function getAvailableMethodNames(user: TwoFactorUser): string[] {

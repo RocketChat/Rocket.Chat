@@ -196,7 +196,10 @@ export class LocalBroker implements IBroker {
 				const elapsed = Date.now() - startTime;
 
 				if (this.pendingServices.size === 0) {
-					const availableServices = Array.from(this.services.values()).filter((service) => service.isStarted);
+					const availableServices = this.services
+						.values()
+						.filter((service) => service.isStarted)
+						.toArray();
 
 					logger.info({ msg: 'All services available', count: availableServices.length });
 					clearInterval(intervalId);

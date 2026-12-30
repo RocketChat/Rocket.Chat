@@ -114,7 +114,11 @@ export class MucService {
 	}
 
 	listPublicRooms(): { jid: string; name?: string }[] {
-		return [...this.rooms.entries()].filter(([roomId]) => this.publicRooms.has(roomId)).map(([, room]) => ({ jid: room.roomJid }));
+		return this.rooms
+			.entries()
+			.filter(([roomId]) => this.publicRooms.has(roomId))
+			.map(([, room]) => ({ jid: room.roomJid }))
+			.toArray();
 	}
 
 	/**

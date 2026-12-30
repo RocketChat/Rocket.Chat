@@ -66,9 +66,7 @@ export class AppExternalComponentManager {
 		const providedComponents: Array<IExternalComponent> = [];
 
 		registeredExternalComponents.forEach((appExternalComponents) => {
-			Array.from(appExternalComponents.values()).forEach((externalComponent) => {
-				providedComponents.push(externalComponent);
-			});
+			providedComponents.push(...appExternalComponents.values());
 		});
 
 		return providedComponents;

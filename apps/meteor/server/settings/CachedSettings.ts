@@ -159,7 +159,11 @@ export class CachedSettings
 			SystemLogger.warn({ msg: 'Settings not initialized yet. getting', _id });
 		}
 
-		return [...this.store.entries()].filter(([key]) => _id.test(key)).map(([key, setting]) => [key, setting.value]) as [string, T][];
+		return this.store
+			.entries()
+			.filter(([key]) => _id.test(key))
+			.map(([key, setting]): [string, T] => [key, setting.value as T])
+			.toArray();
 	}
 
 	/**

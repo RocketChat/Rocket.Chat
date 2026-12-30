@@ -6,7 +6,6 @@ import type * as http from 'node:http';
 import type * as https from 'node:https';
 import stream from 'node:stream';
 import { finished } from 'node:stream/promises';
-import URL from 'node:url';
 import { isArrayBufferView } from 'node:util/types';
 
 import { hashLoginToken } from '@rocket.chat/accounts';
@@ -32,6 +31,7 @@ import { UploadFS } from '../../../../ufs';
 import { ufsComplete } from '../../../../ufs/ufs-methods';
 import type { Store, StoreOptions } from '../../../../ufs/ufs-store';
 import { canAccessRoomAsync, canAccessRoomIdAsync } from '../../../authorization/canAccessRoom';
+import { searchParamsOf } from '../../../http/fallbackUrl';
 import { i18n } from '../../../i18n';
 import { SystemLogger } from '../../../logger/system';
 import { roomCoordinator } from '../../../rooms/roomCoordinator';
@@ -447,9 +447,9 @@ export const FileUpload = {
 			return undefined;
 		}
 
-		const { query } = URL.parse(url, true);
+		const query: Record<string, string | undefined> = Object.fromEntries(searchParamsOf(url));
 
-		let { rc_uid, rc_token } = query as Record<string, string | undefined>;
+		let { rc_uid, rc_token } = query;
 
 		if (!rc_uid && headers.cookie) {
 			({ rc_uid, rc_token } = parseCookie(headers.cookie));
@@ -471,9 +471,9 @@ export const FileUpload = {
 			return true;
 		}
 
-		const { query } = URL.parse(url, true);
+		const query: Record<string, string | undefined> = Object.fromEntries(searchParamsOf(url));
 
-		let { rc_uid, rc_token, rc_rid, rc_room_type } = query as Record<string, string | undefined>;
+		let { rc_uid, rc_token, rc_rid, rc_room_type } = query;
 		const { token } = query;
 
 		if (!rc_uid && headers.cookie) {
@@ -487,7 +487,7 @@ export const FileUpload = {
 				.canAccessUploadedFile({ rc_uid: rc_uid || '', rc_rid: rc_rid || '', rc_token: rc_token || '' }, file);
 
 		const isAuthorizedByJWT: () => boolean = () => {
-			if (!token || typeof token !== 'string' || !settings.get('FileUpload_Enable_json_web_token_for_files')) {
+			if (!token || !settings.get('FileUpload_Enable_json_web_token_for_files')) {
 				return false;
 			}
 

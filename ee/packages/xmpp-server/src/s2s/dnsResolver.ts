@@ -12,16 +12,10 @@ type SrvRecord = { priority: number; weight: number; name: string; port: number 
 
 /** RFC 2782: ascending priority; weighted random order within each priority group. */
 export function orderSrvRecords(records: SrvRecord[], random: () => number = Math.random): SrvRecord[] {
-	const byPriority = new Map<number, SrvRecord[]>();
-	for (const record of records) {
-		const group = byPriority.get(record.priority) ?? [];
-		group.push(record);
-		byPriority.set(record.priority, group);
-	}
+	const byPriority = Map.groupBy(records, ({ priority }) => priority);
 
 	const ordered: SrvRecord[] = [];
-	for (const priority of [...byPriority.keys()].sort((a, b) => a - b)) {
-		const group = [...(byPriority.get(priority) as SrvRecord[])];
+	for (const [, group] of [...byPriority].sort(([a], [b]) => a - b)) {
 		while (group.length > 0) {
 			const totalWeight = group.reduce((sum, r) => sum + r.weight, 0);
 			let threshold = random() * (totalWeight + group.length);

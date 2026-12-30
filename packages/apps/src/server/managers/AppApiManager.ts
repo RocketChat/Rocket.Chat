@@ -54,12 +54,9 @@ export class AppApiManager {
 			});
 		}
 
-		if (!this.providedApis.has(appId)) {
-			this.providedApis.set(appId, new Map<string, AppApi>());
-		}
-
+		const appApis = this.providedApis.getOrInsertComputed(appId, () => new Map());
 		api.endpoints.forEach((endpoint) => {
-			this.providedApis.get(appId).set(endpoint.path, new AppApi(app, api, endpoint));
+			appApis.set(endpoint.path, new AppApi(app, api, endpoint));
 		});
 	}
 

@@ -468,7 +468,7 @@ export class Presence extends ServiceClass implements IPresence {
 	}
 
 	private getTotalConnections(): number {
-		return Array.from(this.connsPerInstance.values()).reduce((acc, conns) => acc + conns, 0);
+		return this.connsPerInstance.values().reduce((acc, conns) => acc + conns, 0);
 	}
 
 	getPeakConnections(reset = false): number {

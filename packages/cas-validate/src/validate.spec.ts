@@ -237,9 +237,38 @@ describe('validate', () => {
 		});
 
 		it.each([
+			['the default port', 'https://cas.example.com/cas', 'cas.example.com', 443],
+			['the port of the base URL', 'https://cas.example.com:8443/cas/', 'cas.example.com', 8443],
+			['an IPv6 host without its brackets', 'https://[::1]:8443/cas', '::1', 8443],
+		])('connects to %s', async (_case, base_url, host, port) => {
+			const get = answer('no\n');
+
+			await validateTicket({ ...CAS1, base_url });
+
+			const options = get.mock.calls[0][0] as RequestOptions;
+			expect(options).toMatchObject({ host, path: '/cas/validate?ticket=ST-1&service=https%3A%2F%2Fchat.example.com' });
+			expect(Number(options.port ?? 443)).toBe(port);
+		});
+
+		it('asks the validate path at the root when the base URL has no path', async () => {
+			const get = answer('no\n');
+
+			await validateTicket({ ...CAS1, base_url: 'https://cas.example.com' });
+
+			expect(get.mock.calls[0][0]).toMatchObject({ path: '/validate?ticket=ST-1&service=https%3A%2F%2Fchat.example.com' });
+		});
+
+		it.each([
 			['without a base URL', { ...CAS2, base_url: '' }, 'Required CAS option `base_url` missing.'],
 			['without https', { ...CAS2, base_url: 'http://cas.example.com/cas' }, 'Only https CAS servers are supported.'],
 			['without a host', { ...CAS2, base_url: 'https:///cas' }, 'Option `base_url` must be a valid url like: https://example.com/cas'],
+			['with only a protocol', { ...CAS2, base_url: 'https://' }, 'Option `base_url` must be a valid url like: https://example.com/cas'],
+			[
+				'without the slashes before the host',
+				{ ...CAS2, base_url: 'https:cas.example.com/cas' },
+				'Option `base_url` must be a valid url like: https://example.com/cas',
+			],
+			['that is not a URL', { ...CAS2, base_url: 'cas' }, 'Only https CAS servers are supported.'],
 			['without a service', { ...CAS2, service: '' }, 'Required CAS option `service` missing.'],
 		])('refuses a configuration %s', (_case, options, message) => {
 			const get = jest.spyOn(https, 'get');

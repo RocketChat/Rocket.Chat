@@ -2,6 +2,7 @@
 	"$schema": "https://json.schemastore.org/tsconfig",
 	"extends": "@rocket.chat/tsconfig/server.json",
 	"compilerOptions": {
+		"lib": ["es2023"],
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"rootDirs": ["./src", "./"],

@@ -1,21 +1,12 @@
 import type http from 'node:http';
-import URL from 'node:url';
+
+import { searchParamsOf } from '../../../http/fallbackUrl';
 
 export const forceDownload = (req: http.IncomingMessage): boolean => {
-	const { query } = URL.parse(req.url || '', true);
+	const query = searchParamsOf(req.url || '');
 
-	const forceDownload = typeof query.download !== 'undefined';
-	if (forceDownload) {
-		return true;
-	}
-
-	return query.contentDisposition === 'attachment';
+	return query.has('download') || query.get('contentDisposition') === 'attachment';
 };
 
-export const getContentDisposition = (req: http.IncomingMessage): string => {
-	const { query } = URL.parse(req.url || '', true);
-	if (query.contentDisposition === 'inline') {
-		return 'inline';
-	}
-	return 'attachment';
-};
+export const getContentDisposition = (req: http.IncomingMessage): string =>
+	searchParamsOf(req.url || '').get('contentDisposition') === 'inline' ? 'inline' : 'attachment';

@@ -132,7 +132,11 @@ export class S2SManager {
 	getConnectionStatus(domain: string): ConnectionStatus {
 		try {
 			const target = normalizeDomain(domain);
-			const statuses = [...this.routes.values()].filter((route) => route.targetDomain === target).map((route) => route.status);
+			const statuses = this.routes
+				.values()
+				.filter((route) => route.targetDomain === target)
+				.map((route) => route.status)
+				.toArray();
 			if (statuses.includes('connected')) {
 				return 'connected';
 			}

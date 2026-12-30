@@ -1,6 +1,5 @@
 import type { IncomingMessage, RequestOptions, ServerResponse } from 'http';
 import http from 'http';
-import url from 'url';
 
 import type polka from 'polka';
 
@@ -20,12 +19,14 @@ export function proxy(): (req: IncomingMessage, res: ServerResponse, next: polka
 
 		req.pause();
 
-		const options: RequestOptions = url.parse(req.url || '');
-		options.headers = req.headers;
-		options.method = req.method;
-		options.agent = false;
-		options.hostname = 'localhost';
-		options.port = 3000;
+		const options: RequestOptions = {
+			hostname: 'localhost',
+			port: 3000,
+			path: req.url || '/',
+			method: req.method,
+			headers: req.headers,
+			agent: false,
+		};
 
 		const connector = http.request(options, function (serverResponse) {
 			serverResponse.pause();

@@ -94,7 +94,7 @@ export const startLicense = async () => {
 
 		// Check if this sync has already been done. Based on License, behavior.
 
-		if ([...contexts.values()].every((context) => existingData.signed === signed && existingData[context] === period)) {
+		if (contexts.every((context) => existingData.signed === signed && existingData[context] === period)) {
 			return;
 		}
 

@@ -2,7 +2,23 @@ import { describe, it } from 'node:test';
 
 import { expect } from 'chai';
 
-import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
+import { fallbackUrlUnder, pathnameOf, routePatternUnder, searchParamsOf } from './fallbackUrl';
+
+describe('searchParamsOf', () => {
+	for (const [url, params] of [
+		['/f?a=1&b=x+y%20z&c', { a: '1', b: 'x y z', c: '' }],
+		['/f?a=1?b', { a: '1?b' }],
+		['//?a=1', { a: '1' }],
+		['/f?a=%zz', { a: '%zz' }],
+		['/f', {}],
+		['//', {}],
+		['', {}],
+	] as const) {
+		it(`should read the query parameters of "${url}"`, () => {
+			expect(Object.fromEntries(searchParamsOf(url))).to.deep.equal(params);
+		});
+	}
+});
 
 describe('fallbackUrlUnder', () => {
 	describe('without a path prefix', () => {

@@ -22,6 +22,9 @@ export class ImportersContainer {
 	}
 
 	getAllVisible(): ImporterInfo[] {
-		return Array.from(this.importers.values()).filter(({ visible }) => visible);
+		return this.importers
+			.values()
+			.filter(({ visible }) => visible)
+			.toArray();
 	}
 }

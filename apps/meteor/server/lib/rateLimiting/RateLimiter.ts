@@ -82,7 +82,10 @@ export class RateLimiter<TInput extends object> {
 		const result: RateLimitResult = { allowed: true, timeToReset: 0, numInvocationsLeft: Infinity };
 
 		// a matcher that throws must leave every counter as it was
-		const matchedRules = [...this.rules.values()].filter((rule) => rule.matches(input));
+		const matchedRules = this.rules
+			.values()
+			.filter((rule) => rule.matches(input))
+			.toArray();
 
 		for (const rule of matchedRules) {
 			const { invocations, timeToReset } = rule.count(input, now);

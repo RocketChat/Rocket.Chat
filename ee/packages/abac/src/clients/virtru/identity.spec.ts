@@ -38,6 +38,15 @@ describe('virtru/identity', () => {
 		expect(parseAttributeFqns(fqns).attributes).toEqual([{ key: 'clearance', values: ['secret', 'topsecret'] }]);
 	});
 
+	it('parseAttributeFqns merges the values of a key and drops repeated ones', () => {
+		const fqn = (key: string, value: string) => `https://example.com/attr/${key}/value/${value}`;
+
+		expect(parseAttributeFqns([fqn('a', '1'), fqn('b', '1'), fqn('a', '2'), fqn('a', '1')]).attributes).toEqual([
+			{ key: 'a', values: ['1', '2'] },
+			{ key: 'b', values: ['1'] },
+		]);
+	});
+
 	it('buildAttributeFqns throws when namespace empty', () => {
 		expect(() => buildAttributeFqns('', [{ key: 'k', values: ['v'] }])).toThrow();
 	});

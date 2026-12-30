@@ -15,6 +15,7 @@ const settingsGetMap = new Map();
 const messagesModelStub = {
 	find: sinon.stub(),
 };
+const usersModelStub = { findOneByIdAndLoginToken: sinon.stub() };
 const validateAndDecodeJWTStub = sinon.stub();
 const systemLoggerStub = {
 	error: sinon.stub(),
@@ -54,6 +55,7 @@ describe('FileUpload', () => {
 
 	before(() => {
 		mockModel('Messages', messagesModelStub);
+		mockModel('Users', usersModelStub);
 		new FileUploadClass({ name: 'fakeStorage:Uploads', model: fakeStorageModel, store: {} });
 		settingsGetMap.set('FileUpload_Storage_Type', 'fakeStorage');
 		settingsStub.get.callsFake((settingName) => settingsGetMap.get(settingName));
@@ -137,6 +139,32 @@ describe('FileUpload', () => {
 			{ 'files._id': { $exists: true } },
 		]);
 		expect(fakeStorageModel.deleteFile.calledOnceWith('old-file')).to.be.true;
+	});
+
+	describe('getRequestUserId', () => {
+		const getRequestUserId = (request: object) => FileUpload.getRequestUserId(request);
+
+		beforeEach(() => {
+			usersModelStub.findOneByIdAndLoginToken.reset();
+			usersModelStub.findOneByIdAndLoginToken.withArgs('uid', 'hashed_to ken').resolves({ _id: 'uid' });
+		});
+
+		for (const [source, request] of [
+			['the query string', { url: '/file-upload/id/a.png?rc_uid=uid&rc_token=to%20ken' }],
+			['the query string of a path that starts with two slashes', { url: '//?rc_uid=uid&rc_token=to+ken' }],
+			['the cookies', { url: '/file-upload/id/a.png', headers: { cookie: 'rc_uid=uid; rc_token=to%20ken' } }],
+			['the headers', { url: '/file-upload/id/a.png?download', headers: { 'x-user-id': 'uid', 'x-auth-token': 'to ken' } }],
+			['the last of repeated parameters', { url: '/file-upload/id/a.png?rc_uid=other&rc_uid=uid&rc_token=other&rc_token=to%20ken' }],
+		] as const) {
+			it(`should find the user from the credentials in ${source}`, async () => {
+				expect(await getRequestUserId(request)).to.equal('uid');
+			});
+		}
+
+		it('should not look for a user when the request has no credentials', async () => {
+			expect(await getRequestUserId({ url: '/file-upload/id/a.png?rc_uid=&rc_token=', headers: {} })).to.be.undefined;
+			expect(usersModelStub.findOneByIdAndLoginToken.called).to.be.false;
+		});
 	});
 
 	describe('requestCanAccessFiles', () => {
@@ -314,7 +342,7 @@ describe('FileUpload', () => {
 
 				const result = await FileUpload.requestCanAccessFiles(request, file);
 				expect(result).to.be.true;
-				expect(canAccessUploadedFileStub.calledOnce).to.be.true;
+				expect(canAccessUploadedFileStub.calledOnceWith({ rc_uid: '', rc_rid: 'room-1', rc_token: 'visitor-token' }, file)).to.be.true;
 			});
 
 			it('should deny access when livechat credentials are valid but file belongs to a different room', async () => {

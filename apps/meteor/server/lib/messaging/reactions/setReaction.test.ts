@@ -348,6 +348,20 @@ describe('Reactions', () => {
 				),
 			).to.be.true;
 		});
+		it('should give afterUnsetReaction the message as it was before the change, with its dates', async () => {
+			const ts = new Date('2026-01-01T00:00:00.000Z');
+			const message = { _id: 'test', ts, reactions: { ':test:': { usernames: ['test'] } } };
+			callbacksRunMock.resetHistory();
+
+			await setReaction({ _id: 'test' }, { username: 'test' }, message, ':test:', true);
+
+			expect(message).to.not.have.property('reactions');
+			expect(callbacksRunMock.firstCall.args[2].oldMessage).to.deep.equal({
+				_id: 'test',
+				ts,
+				reactions: { ':test:': { usernames: ['test'] } },
+			});
+		});
 		it('should set reactions when userAlreadyReacted is false', async () => {
 			const room = {
 				_id: 'test',
