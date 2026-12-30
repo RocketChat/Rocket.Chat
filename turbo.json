@@ -26,6 +26,7 @@
 			"outputs": []
 		},
 		"typecheck": {
+			"dependsOn": ["^build"],
 			"outputs": []
 		},
 		"dev": {
@@ -45,7 +46,9 @@
 			"cache": false
 		},
 		"@rocket.chat/meteor#build:ci": {
+			"dependsOn": ["^build"],
 			"env": ["BABEL_ENV"],
+			"passThroughEnv": ["*"],
 			"cache": false
 		}
 	}
