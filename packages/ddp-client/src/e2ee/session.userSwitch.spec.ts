@@ -374,6 +374,25 @@ describe('E2ESession on a user switch with no logout', () => {
 		expect(e2e.publicKey).toBe(publicKeyOf('user-a'));
 	});
 
+	it('loads no key when the unlock is aborted, and takes another password meanwhile', async () => {
+		stored.clear();
+		await e2e.startClient('user-a');
+		const decryption = deferred<string>();
+		mockDecryptKey.mockReturnValueOnce(decryption.promise);
+		const controller = new AbortController();
+
+		const aborted = e2e.unlock('password', controller.signal);
+		controller.abort();
+		const unlocking = e2e.unlock('password');
+		expect(unlocking).not.toBe(aborted);
+		decryption.resolve(privateKeyOf('user-a'));
+
+		await expect(aborted).resolves.toBe(false);
+		await expect(unlocking).resolves.toBe(true);
+		expect(Rsa.importPrivateKey).toHaveBeenCalledTimes(1);
+		expect(e2e.getState()).toBe('READY');
+	});
+
 	it('loads no key when the user logs out while the password is being checked', async () => {
 		stored.clear();
 		await e2e.startClient('user-a');
