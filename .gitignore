@@ -30,6 +30,9 @@ yarn-error.log*
 .env.test.local
 .env.production.local
 
+# local Claude Code instructions
+CLAUDE.local.md
+
 storybook-static
 # turbo
 .turbo
