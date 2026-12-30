@@ -1,5 +1,5 @@
 import type { PresenceScope } from '@rocket.chat/core-services';
-import { type UserStatus } from '@rocket.chat/core-typings';
+import type { UserStatus } from '@rocket.chat/core-typings';
 import type { UserWithRoleAndSubscriptionData } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';

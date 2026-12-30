@@ -33,7 +33,7 @@ export function isBundle(moduleName: string): boolean {
 
 export function getBundleModules(moduleName: string): readonly string[] {
 	if (moduleName === '*') {
-		return Object.keys(bundles).reduce<string[]>((modules, bundle) => modules.concat(bundles[bundle]), []);
+		return Object.values(bundles).flat();
 	}
 
 	const bundle = getBundleFromModule(moduleName);

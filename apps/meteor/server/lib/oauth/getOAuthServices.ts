@@ -1,6 +1,6 @@
 import { isTruthy } from '@rocket.chat/tools';
 
-import { type ICachedSettings } from '../../settings/CachedSettings';
+import type { ICachedSettings } from '../../settings/CachedSettings';
 import { OAuthConfigs } from './oauthConfigs';
 
 export const getOAuthServices = (settings: ICachedSettings) => {

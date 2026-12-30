@@ -1,4 +1,4 @@
-import { type IThreadMainMessage } from '@rocket.chat/core-typings';
+import type { IThreadMainMessage } from '@rocket.chat/core-typings';
 import { toPlainText } from '@rocket.chat/message-parser';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { escapeHTML } from '@rocket.chat/tools';

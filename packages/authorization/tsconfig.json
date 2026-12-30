@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"lib": ["es2023"],
 		"declaration": true,
+		"noUncheckedIndexedAccess": true,
 		"rootDir": "./src",
 		"outDir": "./dist"
 	},
