@@ -82,7 +82,6 @@ out.txt
 dist
 *-session.json
 matrix-federation-config/*
-tsconfig.typecheck.tsbuildinfo
 
 # The web client the server serves, built by `yarn build:client`
 /private/vite-manifest.json
