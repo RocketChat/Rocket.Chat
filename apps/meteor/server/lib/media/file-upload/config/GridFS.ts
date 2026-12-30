@@ -1,60 +1,15 @@
 import type * as http from 'node:http';
-import type { TransformCallback, TransformOptions } from 'node:stream';
 import stream from 'node:stream';
 import zlib from 'node:zlib';
 
 import type { IUpload } from '@rocket.chat/core-typings';
-import { Logger } from '@rocket.chat/logger';
+import Negotiator from 'negotiator';
 
 import { UploadFS } from '../../../../ufs';
+import { negotiateEncoding } from '../../../http/compression';
 import { FileUploadClass, FileUpload } from '../lib/FileUpload';
 import { getFileRange, setRangeHeaders } from '../lib/ranges';
 import { getContentDisposition } from './helper';
-
-const logger = new Logger('FileUpload');
-
-class ExtractRange extends stream.Transform {
-	private start: number;
-
-	private stop: number;
-
-	private bytes_read: number;
-
-	constructor(options: TransformOptions & { start: number; stop: number }) {
-		super(options);
-
-		this.start = options.start;
-		this.stop = options.stop;
-		this.bytes_read = 0;
-	}
-
-	override _transform(chunk: Buffer, _enc: BufferEncoding, cb: TransformCallback) {
-		if (this.bytes_read > this.stop) {
-			// done reading
-			this.end();
-		} else if (this.bytes_read + chunk.length < this.start) {
-			// this chunk is still before the start byte
-		} else {
-			let start;
-			let stop;
-
-			if (this.start <= this.bytes_read) {
-				start = 0;
-			} else {
-				start = this.start - this.bytes_read;
-			}
-			if (this.stop - this.bytes_read + 1 < chunk.length) {
-				stop = this.stop - this.bytes_read + 1;
-			} else {
-				stop = chunk.length;
-			}
-			const newchunk = chunk.slice(start, stop);
-			this.push(newchunk);
-		}
-		this.bytes_read += chunk.length;
-		cb();
-	}
-}
 
 // code from: https://github.com/jalik/jalik-ufs/blob/master/ufs-server.js#L310
 const readFromGridFS = async function (
@@ -67,13 +22,39 @@ const readFromGridFS = async function (
 	if (!storeName) {
 		return;
 	}
+
+	res.setHeader('Accept-Ranges', 'bytes');
+	res.appendHeader('Vary', 'Accept-Encoding');
+
+	// Byte offsets refer to the stored representation. If identity is refused, serve the full encoded file instead.
+	const acceptsIdentity = new Negotiator(req).encoding(['identity']) === 'identity';
+	const encoding = acceptsIdentity ? undefined : negotiateEncoding(req);
+	if (encoding === 'identity' || (encoding && req.headers['x-no-compression'])) {
+		res.removeHeader('Content-Length');
+		res.writeHead(406);
+		res.end();
+		return;
+	}
+
+	const range = acceptsIdentity ? getFileRange(file, req) : undefined;
+	// The shared compressor treats octet-stream (including encrypted uploads) as compressible.
+	if (range || /^application\/octet-stream\s*(;|$)/i.test(String(res.getHeader('Content-Type') ?? ''))) {
+		res.appendHeader('Cache-Control', 'no-transform');
+	}
+
+	if (range) {
+		setRangeHeaders(range, file, res);
+
+		if (range.outOfRange) {
+			return;
+		}
+	}
+
 	const store = UploadFS.getStore(storeName);
-	const rs = await store.getReadStream(fileId, file);
+	const rs = await store.getReadStream(fileId, file, range ? { start: range.start, end: range.stop } : undefined);
 	const ws = new stream.PassThrough();
 
 	stream.finished(res, () => rs.destroy());
-
-	res.setHeader('Accept-Ranges', 'bytes');
 
 	[rs, ws].forEach((stream) =>
 		stream.on('error', (err) => {
@@ -82,49 +63,21 @@ const readFromGridFS = async function (
 		}),
 	);
 
-	ws.on('close', () => {
-		// Close output stream at the end
-		ws.emit('end');
-	});
-
 	// Transform stream
 	store.transformRead(rs, ws, fileId, file, req);
 
-	const range = getFileRange(file, req);
-	if (range) {
-		setRangeHeaders(range, file, res);
-
-		if (range.outOfRange) {
-			return;
-		}
-
-		logger.debug('File upload extracting range');
-		ws.pipe(new ExtractRange({ start: range.start, stop: range.stop })).pipe(res);
-		return;
-	}
-
-	const accept: string =
-		(Array.isArray(req.headers['accept-encoding']) ? req.headers['accept-encoding'][0] : req.headers['accept-encoding']) || '';
-
-	// Compress data using gzip
-	if (accept.match(/\bgzip\b/)) {
-		res.setHeader('Content-Encoding', 'gzip');
+	// Let the HTTP middleware handle normal compression, including MIME types and the size threshold.
+	if (encoding) {
+		res.setHeader('Content-Encoding', encoding);
 		res.removeHeader('Content-Length');
-		res.writeHead(200);
-		ws.pipe(zlib.createGzip()).pipe(res);
+		stream.pipeline(ws, encoding === 'gzip' ? zlib.createGzip() : zlib.createDeflate(), res, (err) => {
+			if (err && err.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+				store.onReadError.call(store, err, fileId, file);
+			}
+		});
 		return;
 	}
 
-	// Compress data using deflate
-	if (accept.match(/\bdeflate\b/)) {
-		res.setHeader('Content-Encoding', 'deflate');
-		res.removeHeader('Content-Length');
-		res.writeHead(200);
-		ws.pipe(zlib.createDeflate()).pipe(res);
-		return;
-	}
-
-	res.writeHead(200);
 	ws.pipe(res);
 };
 
