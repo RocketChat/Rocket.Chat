@@ -202,6 +202,27 @@ describe('E2ESession and the keys of the user', () => {
 		);
 	});
 
+	it.each([
+		['this device', (session: E2ESession) => session.changePassword('the new password')],
+		[
+			'another device',
+			async () => {
+				server.keys = [{ type: Rsa.KEY_TYPE, public_key: publicKey, private_key: await encryptWith(privateKey, 'the new password') }];
+			},
+		],
+	])('creates the key with the new password after a password change on %s', async (_, changePassword) => {
+		stored.set('publicKey', publicKey).set('privateKey', privateKey);
+		const session = createSession();
+		await session.startClient(userId);
+		await changePassword(session);
+
+		await expect(session.unlock(password)).rejects.toThrow();
+		await session.unlock('the new password');
+
+		const key = keyOfType(POST_QUANTUM_KEY_TYPE, server.keys);
+		await expect(keychain.decryptKey(key?.private_key ?? '', 'the new password')).resolves.toBe(storedPostQuantumKey()?.private_key);
+	});
+
 	it('removes the key from the device on a logout', async () => {
 		const session = await startWithPassword();
 

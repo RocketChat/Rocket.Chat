@@ -737,11 +737,19 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	}
 
 	private async openPrivateKey(password: string): Promise<boolean> {
+		const generation = this.startGeneration;
+		// The password can have changed since the start, here or on another device.
+		await this.fetchKeysFromDB(generation).catch((error) =>
+			this.log.span('openPrivateKey').set('error', error).warn('Using the loaded keys'),
+		);
+		if (this.isStale(generation)) {
+			return false;
+		}
+
 		if (!this.db_private_key) {
 			throw new Error('No private key to unlock');
 		}
 
-		const generation = this.startGeneration;
 		const private_key = await this.keychain.decryptKey(this.db_private_key, password);
 		if (this.isStale(generation)) {
 			return false;
@@ -851,21 +859,28 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		}
 	}
 
+	private async fetchKeysFromDB(generation: number): Promise<void> {
+		const { keys, public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
+		if (this.isStale(generation)) {
+			return;
+		}
+
+		const rsaKey = keys?.find(({ type }) => type === Rsa.KEY_TYPE) ?? { public_key, private_key };
+		this.db_public_key = rsaKey.public_key;
+		this.db_private_key = rsaKey.private_key;
+		this.db_keys = keys;
+	}
+
 	async loadKeysFromDB(generation = this.startGeneration): Promise<void> {
 		const span = this.log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
-			const { keys, public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
+			await this.fetchKeysFromDB(generation);
 
 			// The session ended while the request was in flight: these keys belong to the previous user.
 			if (this.isStale(generation)) {
 				return;
 			}
-
-			const rsaKey = keys?.find(({ type }) => type === Rsa.KEY_TYPE) ?? { public_key, private_key };
-			this.db_public_key = rsaKey.public_key;
-			this.db_private_key = rsaKey.private_key;
-			this.db_keys = keys;
 
 			span.info('fetched keys from db');
 		} catch (error) {
