@@ -1,13 +1,11 @@
 import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
-import { Button, Callout, Text } from '@rocket.chat/fuselage';
+import { Button, Callout, Icon, LinkButton, Stack, Text } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { deviceName, ownVerificationDevices } from '../devices/ownVerificationDevices.js';
 import EncryptionDialog from '../layout/EncryptionDialog.js';
 import MatrixDevicePicker from '../verification/MatrixDevicePicker.js';
-import MatrixDeviceRequest from '../verification/MatrixDeviceRequest.js';
-import MatrixUnableToApprove from '../verification/MatrixUnableToApprove.js';
 import MatrixVerificationChallenge from '../verification/MatrixVerificationChallenge.js';
 import { useMatrixVerification } from '../verification/useMatrixVerification.js';
 
@@ -29,6 +27,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 	const { t } = useTranslation();
 	const { state, active, busy, error, run } = useMatrixVerification(list.userId, onRefresh);
 	const [attempt, setAttempt] = useState<Attempt>();
+	const [helpFlow, setHelpFlow] = useState<string>();
 	const devices = state ? ownVerificationDevices(list.devices, list.currentDeviceId, state.devices) : [];
 	const target = devices.find(({ deviceId }) => deviceId === state?.deviceId);
 	const flowId = state?.flowId;
@@ -44,6 +43,69 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 			setAttempt({ flowId, fingerprint: target.fingerprint, deviceId: target.deviceId });
 		}
 	}, [active, flowId, target, attempt]);
+
+	const renderRequest = (flowId: string, label: string) => {
+		const help = helpFlow === flowId;
+		const cancel = () => {
+			if (!busy) void run({ type: 'cancel', flowId });
+		};
+		return (
+			<EncryptionDialog
+				key={flowId}
+				title={t('Federation_Matrix_Access_browser')}
+				onClose={cancel}
+				cancel={
+					<Button data-testid='matrix-verify-cancel' disabled={busy} onPress={cancel}>
+						{t('Federation_Matrix_Access_cancel_request')}
+					</Button>
+				}
+			>
+				<Stack align='center' gap='x16'>
+					<Stack direction='row' align='center' gap='x12'>
+						<Icon name='desktop' size='x32' color='info' />
+						<Icon name='arrow-right' size='x20' color='secondary-info' />
+						<Icon name='desktop' size='x32' color='info' />
+					</Stack>
+					<Stack align='center' gap='x8'>
+						<Text role='status' fontScale='h4'>
+							{t('Federation_Matrix_Access_waiting')}
+						</Text>
+						<Text color='secondary-info'>{t('Federation_Matrix_Access_accept_on')}</Text>
+						<Text fontScale='p2m' breakWords>
+							{label}
+						</Text>
+					</Stack>
+					<Text>
+						<LinkButton aria-expanded={help} onPress={() => setHelpFlow(help ? undefined : flowId)}>
+							{help ? t('Federation_Matrix_Access_hide_instructions') : t('Federation_Matrix_Access_missing_request')}
+						</LinkButton>
+					</Text>
+				</Stack>
+				{help && <Callout type='info'>{t('Federation_Matrix_Access_other_hint')}</Callout>}
+			</EncryptionDialog>
+		);
+	};
+
+	const renderUnableToApprove = (deviceId: string) => {
+		return (
+			<EncryptionDialog
+				key='unable-to-approve'
+				title={t('Federation_Matrix_Access_browser')}
+				variant='warning'
+				onClose={() => setAttempt(undefined)}
+				cancel={<Button onPress={() => setAttempt(undefined)}>{t('Back')}</Button>}
+				actions={
+					<Button variant='primary' disabled={busy} onPress={onRecover ?? onHelp}>
+						{onRecover ? t('Federation_Matrix_Access_key_instead') : t('Federation_Matrix_Access_help')}
+					</Button>
+				}
+			>
+				<Callout type='warning' data-testid='matrix-verify-missing-signing-peer'>
+					{t('Federation_Matrix_Verify_missing_signing_peer', { deviceId })}
+				</Callout>
+			</EncryptionDialog>
+		);
+	};
 
 	const refresh = () => {
 		onRefresh();
@@ -91,9 +153,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 		);
 	}
 	if (active && state && label && flowId) {
-		if (state.phase === 'requested') {
-			return <MatrixDeviceRequest key={flowId} label={label} busy={busy} onCancel={() => run({ type: 'cancel', flowId })} />;
-		}
+		if (state.phase === 'requested') return renderRequest(flowId, label);
 		return (
 			<MatrixVerificationChallenge
 				key={flowId}
@@ -125,9 +185,7 @@ const MatrixRoomVerification = ({ list, approved, onClose, onRefresh, onHelp, on
 			);
 		}
 		const back = () => setAttempt(undefined);
-		if (state.missingSelfSigning === 'peer' && sameDevice) {
-			return <MatrixUnableToApprove deviceId={attempt.deviceId} busy={busy} onBack={back} onHelp={onHelp} onRecover={onRecover} />;
-		}
+		if (state.missingSelfSigning === 'peer' && sameDevice) return renderUnableToApprove(attempt.deviceId);
 		if (state.expired && sameDevice) {
 			return (
 				<EncryptionDialog

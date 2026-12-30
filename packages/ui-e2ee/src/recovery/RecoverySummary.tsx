@@ -1,5 +1,5 @@
 import { watchMatrixUse } from '@rocket.chat/e2ee-matrix/MatrixUse';
-import { Button, Divider, Icon, Stack, Text } from '@rocket.chat/fuselage';
+import { Button, Icon, Text } from '@rocket.chat/fuselage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -127,14 +127,15 @@ const RecoverySummary = (props: RecoveryProps) => {
 
 	return (
 		<>
-			<Divider flush />
-			<Stack id='matrix-restore' direction='row' align='center' gap='x12' role='group' aria-label={t('Federation_Matrix_Message_recovery')}>
-				<Icon name={warning ? 'warning' : 'cloud'} size='x24' color={warning ? 'status-font-on-warning' : 'secondary-info'} />
-				<RecoveryRow id='matrix-rotate' action={renderAction()}>
-					<Text fontScale='p2m'>{t('Federation_Matrix_Message_recovery')}</Text>
-					{renderStatus()}
-				</RecoveryRow>
-			</Stack>
+			<RecoveryRow
+				id='matrix-restore'
+				keyId='matrix-rotate'
+				icon={<Icon name={warning ? 'warning' : 'cloud'} size='x24' color={warning ? 'status-font-on-warning' : 'secondary-info'} />}
+				title={t('Federation_Matrix_Message_recovery')}
+				action={renderAction()}
+			>
+				{renderStatus()}
+			</RecoveryRow>
 			{!reviewing && notice === 'setup-error' && review.canRotate && <Text>{t('Federation_Matrix_Review_replacement')}</Text>}
 			{review.showApproved && <Text>{t('Federation_Matrix_Recovery_approved')}</Text>}
 			{reviewing && progress}

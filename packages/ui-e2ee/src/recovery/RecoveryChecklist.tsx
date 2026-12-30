@@ -1,8 +1,8 @@
-import { Button, ProgressBar, Text } from '@rocket.chat/fuselage';
+import { Button, Icon, ProgressBar, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import EncryptionDialog from '../layout/EncryptionDialog.js';
-import RecoveryTaskRow from '../layout/RecoveryTaskRow.js';
+import RecoveryRow from '../layout/RecoveryRow.js';
 import { actionLabels, recoveryHint } from './recoveryLabels.js';
 import { isNativeAction, type RecoveryAction, type RecoveryStatus } from './recoveryTasks.js';
 
@@ -13,6 +13,12 @@ export type RecoveryChecklistProps = {
 	status: RecoveryStatus;
 	onSelect: (action: RecoveryAction) => void;
 	onClose: () => void;
+};
+
+const icons = {
+	complete: <Icon name='circle-check' size='x20' color='status-font-on-success' />,
+	waiting: <Icon name='clock' size='x20' color='secondary-info' />,
+	action: <Icon name='circle-exclamation' size='x20' color='status-font-on-warning' />,
 };
 
 const RecoveryChecklist = ({ tasks, nativeReady, matrixProgress, status, onSelect, onClose }: RecoveryChecklistProps) => {
@@ -34,38 +40,44 @@ const RecoveryChecklist = ({ tasks, nativeReady, matrixProgress, status, onSelec
 		>
 			{hasTasks && <Text role='status'>{t('Message_recovery_steps_remaining', { count: tasks.length })}</Text>}
 			{nativeReady && (
-				<RecoveryTaskRow state='complete' title={nativeTitle} hint={t('Message_recovery_native_unlocked')}>
-					<Text color='status-font-on-success'>{t('Completed')}</Text>
-				</RecoveryTaskRow>
+				<RecoveryRow
+					icon={icons.complete}
+					title={nativeTitle}
+					hint={t('Message_recovery_native_unlocked')}
+					action={<Text color='status-font-on-success'>{t('Completed')}</Text>}
+				/>
 			)}
 			{matrixProgress === 'complete' && (
-				<RecoveryTaskRow state='complete' title={matrixTitle} hint={t('Federation_Matrix_Backup_complete')}>
-					<Text color='status-font-on-success'>{t('Completed')}</Text>
-				</RecoveryTaskRow>
+				<RecoveryRow
+					icon={icons.complete}
+					title={matrixTitle}
+					hint={t('Federation_Matrix_Backup_complete')}
+					action={<Text color='status-font-on-success'>{t('Completed')}</Text>}
+				/>
 			)}
 			{waiting && (
-				<RecoveryTaskRow
-					state='waiting'
+				<RecoveryRow
+					icon={icons.waiting}
 					title={matrixTitle}
 					hint={backup ? t('Federation_Matrix_Backup_pending') : t('Message_recovery_checking')}
-				>
-					<Text role='status'>{t('In_progress')}</Text>
-				</RecoveryTaskRow>
+					action={<Text role='status'>{t('In_progress')}</Text>}
+				/>
 			)}
 			{backup && backup.total > 0 && (
 				<ProgressBar aria-label={t('Federation_Matrix_Backup_progress')} percentage={(100 * backup.backedUp) / backup.total} />
 			)}
 			{tasks.map((action) => (
-				<RecoveryTaskRow
+				<RecoveryRow
 					key={action}
-					state='action'
+					icon={icons.action}
 					title={isNativeAction(action) ? nativeTitle : matrixTitle}
 					hint={t(recoveryHint(action, status))}
-				>
-					<Button size='small' variant={tasks[0] === action ? 'primary' : 'secondary'} onPress={() => onSelect(action)}>
-						{t(actionLabels[action])}
-					</Button>
-				</RecoveryTaskRow>
+					action={
+						<Button size='small' variant={tasks[0] === action ? 'primary' : 'secondary'} onPress={() => onSelect(action)}>
+							{t(actionLabels[action])}
+						</Button>
+					}
+				/>
 			))}
 			{tasks.length === 2 && <Text color='secondary-info'>{t('Message_recovery_separate')}</Text>}
 		</EncryptionDialog>
