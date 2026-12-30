@@ -16,11 +16,12 @@
 		"/dist"
 	],
 	"scripts": {
-		"build": "rm -rf dist && tsc -p tsconfig.json",
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
+		"testunit": "node --test --import tsx 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -32,6 +33,9 @@
 	},
 	"devDependencies": {
 		"@types/debug": "^4.1.13",
+		"@types/node": "~26.6.12",
+		"mongodb-memory-server-core": "^10.2.3",
+		"tsx": "~4.22.5",
 		"typescript": "~7.0.2"
 	},
 	"volta": {
