@@ -357,7 +357,7 @@ jobs:
 
   build:
     name: 📦 Build Rocket.Chat (${{ matrix.type }})
-    needs: [release-versions, packages-build]
+    needs: [release-versions]
     runs-on: ubuntu-24.04-arm
 
     strategy:
