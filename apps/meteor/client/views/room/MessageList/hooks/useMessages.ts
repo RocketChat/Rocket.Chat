@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/shallow';
 
 import { Messages } from '../../../../stores';
 import { useRoom } from '../../contexts/RoomContext';
+import { createMessageSelector } from './createMessageSelector';
 
 const mergeHideSysMessages = (
 	sysMesArray1: Array<MessageTypesValues>,
@@ -36,5 +37,7 @@ export const useMessages = ({ rid }: { rid: IRoom['_id'] }): IMessage[] => {
 		[rid, hideSysMessages, showThreadsInMainChannel],
 	);
 
-	return Messages.useStore(useShallow((state) => state.filter(predicate).sort((a, b) => a.ts.getTime() - b.ts.getTime())));
+	const selectMessages = useMemo(() => createMessageSelector(predicate), [predicate]);
+
+	return Messages.useStore(useShallow(selectMessages));
 };
