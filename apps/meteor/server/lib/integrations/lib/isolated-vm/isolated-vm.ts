@@ -2,7 +2,7 @@ import type { IIntegration, ValueOf } from '@rocket.chat/core-typings';
 import { pick } from '@rocket.chat/tools';
 import ivm, { type Reference } from 'isolated-vm';
 
-import type { IScriptClass, CompatibilityScriptResult, FullScriptClass } from '../definition';
+import type { IScriptClass, CompatibilityScriptResult, FullScriptClass, CompiledScript } from '../definition';
 import { IntegrationScriptEngine } from '../ScriptEngine';
 import { buildSandbox } from './buildSandbox';
 import { getCompatibilityScript } from './getCompatibilityScript';
@@ -10,6 +10,10 @@ import { getCompatibilityScript } from './getCompatibilityScript';
 const DISABLE_INTEGRATION_SCRIPTS = ['yes', 'true', 'ivm'].includes(String(process.env.DISABLE_INTEGRATION_SCRIPTS).toLowerCase());
 
 export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends IntegrationScriptEngine<IsIncoming> {
+	declare protected compiledScripts: Record<IIntegration['_id'], CompiledScript & { isolate: ivm.Isolate }>;
+
+	private pendingScripts = new Map<string, Promise<Partial<IScriptClass>>>();
+
 	protected isDisabled(): boolean {
 		return DISABLE_INTEGRATION_SCRIPTS;
 	}
@@ -49,10 +53,19 @@ export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends Integrat
 		}
 
 		const compiledScript = this.compiledScripts[integration._id];
-		if (compiledScript && +compiledScript._updatedAt === +integration._updatedAt) {
+		if (compiledScript && +compiledScript._updatedAt === +integration._updatedAt && !compiledScript.isolate.isDisposed) {
 			return compiledScript.script;
 		}
 
+		const build = `${integration._id}:${+integration._updatedAt}`;
+		const pendingScript =
+			this.pendingScripts.get(build) ?? this.evaluateIntegrationScript(integration).finally(() => this.pendingScripts.delete(build));
+		this.pendingScripts.set(build, pendingScript);
+
+		return pendingScript;
+	}
+
+	private async evaluateIntegrationScript(integration: IIntegration): Promise<Partial<IScriptClass>> {
 		const script = integration.scriptCompiled;
 		try {
 			this.logger.info({ msg: 'Will evaluate the integration script', integration: pick(integration, 'name', '_id') });
@@ -81,6 +94,7 @@ export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends Integrat
 			this.compiledScripts[integration._id] = {
 				script: scriptFunctions,
 				store: {},
+				isolate,
 				_updatedAt: integration._updatedAt,
 			};
 
