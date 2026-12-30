@@ -3,7 +3,9 @@ import { UserStatus } from '@rocket.chat/core-typings';
 
 export type ClaimUpdate =
 	| { type: 'setActive'; newState: Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' | 'statusExpiresAt' | 'statusId'> }
-	| { type: 'endActive'; statusId?: string }
+	// expectedStatusExpiresAt pins the claim being ended: a Date must match its expiry, null means no
+	// such claim existed when the caller looked. A mismatch means a newer claim replaced it — leave it.
+	| { type: 'endActive'; statusId?: string; expectedStatusExpiresAt?: Date | null }
 	| { type: 'clearActive' };
 
 // Priority: internal > manual > external (lower number = higher priority).
@@ -69,10 +71,16 @@ type PresenceUser = Pick<IUser, 'statusDefault' | 'statusSource' | 'statusText' 
 type NewState = Extract<ClaimUpdate, { type: 'setActive' }>['newState'];
 type Intent = { set: Record<string, unknown> & { statusDefault?: UserStatus }; unset: string[] } | null;
 
-function resolveEndActive(user: PresenceUser, statusId?: string): Intent {
+function resolveEndActive(user: PresenceUser, statusId?: string, expectedStatusExpiresAt?: Date | null): Intent {
 	if (statusId) {
 		const matchesActive = user.statusId === statusId;
 		const matchesStash = user.previousState?.statusId === statusId;
+		if (expectedStatusExpiresAt !== undefined) {
+			const claimExpiresAt = matchesActive ? user.statusExpiresAt : matchesStash ? user.previousState?.statusExpiresAt : undefined;
+			if ((claimExpiresAt?.getTime() ?? null) !== (expectedStatusExpiresAt?.getTime() ?? null)) {
+				return null;
+			}
+		}
 		// stashed claim ended: drop it, keep displaying the still-active claim
 		if (matchesStash && !matchesActive) {
 			return { set: {}, unset: ['previousState'] };
@@ -188,7 +196,7 @@ function resolveIntent(user: PresenceUser, claimUpdate: ClaimUpdate): Intent {
 		case 'clearActive':
 			return RESET_TO_ONLINE;
 		case 'endActive':
-			return resolveEndActive(user, claimUpdate.statusId);
+			return resolveEndActive(user, claimUpdate.statusId, claimUpdate.expectedStatusExpiresAt);
 		case 'setActive':
 			return resolveSetActive(user, claimUpdate.newState);
 	}

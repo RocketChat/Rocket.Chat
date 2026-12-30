@@ -371,8 +371,12 @@ export class Presence extends ServiceClass implements IPresence {
 	 * Ends a presence claim. With `statusId`, only that claim is affected (so concurrent voice/video
 	 * claims end in either order); without it, the displaced claim is restored.
 	 */
-	async endActiveState(userId: string, statusId?: string): Promise<boolean> {
-		return this.updatePresenceAndReschedule(userId, { type: 'endActive', ...(statusId && { statusId }) });
+	async endActiveState(userId: string, statusId?: string, expectedStatusExpiresAt?: Date | null): Promise<boolean> {
+		return this.updatePresenceAndReschedule(userId, {
+			type: 'endActive',
+			...(statusId && { statusId }),
+			...(expectedStatusExpiresAt !== undefined && { expectedStatusExpiresAt }),
+		});
 	}
 
 	/**
@@ -395,51 +399,70 @@ export class Presence extends ServiceClass implements IPresence {
 	 * Prefer {@link updatePresenceAndReschedule} for public-facing methods.
 	 */
 	private async updateUserPresence(uidOrUser: string | PresenceUser, claimUpdate?: ClaimUpdate): Promise<boolean> {
-		const user =
-			typeof uidOrUser === 'string'
-				? await Users.findOneById<PresenceUser>(uidOrUser, {
-						projection: {
-							username: 1,
-							type: 1,
-							roles: 1,
-							status: 1,
-							statusDefault: 1,
-							statusSource: 1,
-							statusText: 1,
-							statusExpiresAt: 1,
-							statusConnection: 1,
-							statusId: 1,
-							previousState: 1,
-						},
-					})
-				: uidOrUser;
-		if (!user) {
-			return false;
-		}
+		// Claim writes are conditional on the precedence fields read for the decision: if a newer
+		// manual/external claim lands between the read and the write, the guard misses and we
+		// recompute against the fresh state instead of overwriting it (e.g. an external calendar
+		// refresh must not replace a just-chosen Invisible).
+		for (let attempt = 0; attempt < 3; attempt++) {
+			const user =
+				attempt === 0 && typeof uidOrUser !== 'string'
+					? uidOrUser
+					: await Users.findOneById<PresenceUser>(typeof uidOrUser === 'string' ? uidOrUser : uidOrUser._id, {
+							projection: {
+								username: 1,
+								type: 1,
+								roles: 1,
+								status: 1,
+								statusDefault: 1,
+								statusSource: 1,
+								statusText: 1,
+								statusExpiresAt: 1,
+								statusConnection: 1,
+								statusId: 1,
+								previousState: 1,
+							},
+						});
+			if (!user) {
+				return false;
+			}
 
-		const userSessions = await UsersSessions.findOneById(user._id);
-		const sessions = userSessions?.connections ?? [];
+			const userSessions = await UsersSessions.findOneById(user._id);
+			const sessions = userSessions?.connections ?? [];
 
-		const result = processPresence(user, sessions, claimUpdate);
-		if (Object.keys(result.values).length === 0) {
-			return false;
-		}
+			const result = processPresence(user, sessions, claimUpdate);
+			if (Object.keys(result.values).length === 0) {
+				return false;
+			}
 
-		// Only apply this update if statusExpiresAt and previousState haven't changed since we read them.
-		// Prevents two presence instances from processing the same expiration and overwriting each other.
-		const guard =
-			claimUpdate?.type === 'endActive' && user.statusExpiresAt
+			const snapshot = <T>(value: T | undefined) => (value === undefined ? { $exists: false } : value);
+			const guard = claimUpdate
 				? {
-						statusExpiresAt: user.statusExpiresAt,
-						...(user.previousState ? { previousState: user.previousState } : { previousState: { $exists: false } }),
+						statusDefault: snapshot(user.statusDefault),
+						statusSource: snapshot(user.statusSource),
+						statusId: snapshot(user.statusId),
+						statusExpiresAt: snapshot(user.statusExpiresAt),
+						previousState: snapshot(user.previousState),
 					}
 				: undefined;
 
-		const updatedUser = await Users.updatePresenceAndStatus(user._id, result.values, result.clear, guard);
-		if (updatedUser) {
-			this.broadcast(updatedUser, user.status);
+			const updatedUser = await Users.updatePresenceAndStatus(user._id, result.values, result.clear, guard);
+			if (updatedUser) {
+				this.broadcast(updatedUser, user.status);
+				return true;
+			}
+			if (!claimUpdate) {
+				return false;
+			}
+			// The expiration job passes the expired user snapshot with an endActive that has no
+			// statusId, so it names no specific claim: retrying against fresh state would end
+			// whatever claim is current then (a just-chosen Invisible, or the manual status
+			// another instance already restored) instead of the expired one. A guard miss
+			// means the expired claim is already gone, so stop here.
+			if (typeof uidOrUser !== 'string') {
+				return false;
+			}
 		}
-		return !!updatedUser;
+		return false;
 	}
 
 	private broadcast(

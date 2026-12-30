@@ -93,10 +93,16 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			return insertResult.insertedId;
 		}
 
+		const now = new Date();
+		const wasInProgress = this.isBusyAndInProgress(event, now);
 		const updateResult = await CalendarEvent.updateEvent(event._id, updateData);
 		if (updateResult.modifiedCount > 0) {
 			await this.setupNextNotification();
-			if (busy !== false) {
+			if (wasInProgress) {
+				await this.setupNextStatusChange();
+				// the event may have moved out of progress or been marked free: recompute from what is still active
+				await this.syncBusyPresence(uid);
+			} else if (busy !== false) {
 				await this.setupNextStatusChange();
 				await this.reconcileInProgressEvent(event._id);
 			}
@@ -140,12 +146,18 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			...(busy !== undefined && { busy }),
 		};
 
+		const now = new Date();
+		const wasInProgress = this.isBusyAndInProgress(event, now);
 		const updateResult = await CalendarEvent.updateEvent(eventId, updateData);
 
 		if (updateResult.modifiedCount > 0) {
 			await this.setupNextNotification();
 
-			if (startTime || endTime) {
+			if (wasInProgress) {
+				await this.setupNextStatusChange();
+				// the event may have moved out of progress or been marked free: recompute from what is still active
+				await this.syncBusyPresence(event.uid);
+			} else if (startTime || endTime) {
 				const isBusy = busy !== undefined ? busy : event.busy !== false;
 				if (isBusy) {
 					await this.setupNextStatusChange();
@@ -389,11 +401,14 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			return;
 		}
 
+		// Look up the replacement before cancelling the shared job: if the lookup fails, the
+		// existing job still fires for other users' upcoming meetings.
+		const nextStartEvent = await CalendarEvent.findNextFutureEvent(new Date());
+
 		if (await cronJobs.has(schedulerJobId)) {
 			await cronJobs.remove(schedulerJobId);
 		}
 
-		const nextStartEvent = await CalendarEvent.findNextFutureEvent(new Date());
 		if (!nextStartEvent) {
 			return;
 		}
@@ -454,6 +469,19 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 			return;
 		}
 
+		// Capture the calendar claim this recomputation is based on, so ending it below cannot
+		// clear a newer claim another meeting established while we were querying.
+		const user = await Users.findOneById<Pick<IUser, '_id' | 'language' | 'statusId' | 'statusExpiresAt' | 'previousState'>>(uid, {
+			projection: { language: 1, statusId: 1, statusExpiresAt: 1, previousState: 1 },
+		});
+		const expectedClaimExpiresAt =
+			user?.statusId === this.name
+				? (user.statusExpiresAt ?? null)
+				: user?.previousState?.statusId === this.name
+					? (user.previousState.statusExpiresAt ?? null)
+					: null;
+		const endClaim = () => Presence.endActiveState(uid, this.name, expectedClaimExpiresAt);
+
 		const overlappingEvents = await CalendarEvent.findOverlappingEvents(excludeEventId ?? '', uid, now, now, {
 			projection: { endTime: 1 },
 		}).toArray();
@@ -463,21 +491,34 @@ export class CalendarService extends ServiceClassInternal implements ICalendarSe
 
 		// No busy event left → end the calendar claim (no-op if a higher-priority status took over).
 		if (endTimes.length === 0) {
-			await Presence.endActiveState(uid, this.name);
+			await endClaim();
 			return;
 		}
 
 		const statusExpiresAt = endTimes.reduce((latest, date) => (date > latest ? date : latest));
-		const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(uid, { projection: { language: 1 } });
 		const lng = user?.language || settings.get<string>('Language') || 'en';
 
-		await Presence.setActiveState(uid, {
-			statusDefault: UserStatus.BUSY,
-			statusText: i18n.t('Presence_status_outlook_in_a_meeting', { lng }),
-			statusSource: 'external',
-			statusExpiresAt,
-			statusId: this.name,
-		});
+		// The remaining events may have ended while recalculating; an expired claim would be rejected.
+		if (statusExpiresAt <= new Date()) {
+			await endClaim();
+			return;
+		}
+		try {
+			await Presence.setActiveState(uid, {
+				statusDefault: UserStatus.BUSY,
+				statusText: i18n.t('Presence_status_outlook_in_a_meeting', { lng }),
+				statusSource: 'external',
+				statusExpiresAt,
+				statusId: this.name,
+			});
+		} catch (err) {
+			// The remaining events may also end between the guard above and the presence
+			// validation; that rejection means the claim should end, not fail the write.
+			if (statusExpiresAt > new Date()) {
+				throw err;
+			}
+			await endClaim();
+		}
 	}
 
 	private async sendCurrentNotifications(date: Date): Promise<void> {

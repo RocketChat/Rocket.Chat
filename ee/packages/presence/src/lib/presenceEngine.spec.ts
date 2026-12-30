@@ -415,6 +415,22 @@ describe('processPresence', () => {
 			expect(result.values).toStrictEqual({});
 		});
 
+		test('should no-op when the expected expiry no longer matches the active claim', () => {
+			const newerExpiry = new Date(Date.now() + 3600_000);
+			const result = processPresence(
+				user({
+					statusSource: 'external',
+					statusDefault: UserStatus.BUSY,
+					statusText: 'In a meeting',
+					statusId: 'calendar',
+					statusExpiresAt: newerExpiry,
+				}),
+				[session()],
+				{ type: 'endActive', statusId: 'calendar', expectedStatusExpiresAt: new Date(Date.now() + 60_000) },
+			);
+			expect(result.values).toStrictEqual({});
+		});
+
 		test('should reset to ONLINE when the active claim ends and there is no stash', () => {
 			const result = processPresence(
 				user({ statusSource: 'internal', statusDefault: UserStatus.BUSY, statusText: 'On a call', statusId: 'callA' }),
