@@ -1,7 +1,7 @@
-import { PasswordInput, Field, FieldGroup, FieldRow, FieldError, FieldLink } from '@rocket.chat/fuselage';
-import { GenericModal } from '@rocket.chat/ui-client';
+import { FieldGroup, FieldRow, FieldLink } from '@rocket.chat/fuselage';
+import { GenericModal, SecretField } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -23,13 +23,7 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 	const [confirmResetPassword, setConfirmResetPassword] = useState(false);
 	const resetE2EPassword = useResetE2EPasswordMutation({ options: { onSettled: () => onClose() } });
 
-	const {
-		handleSubmit,
-		control,
-		setFocus,
-		setError,
-		formState: { errors },
-	} = useForm({
+	const { handleSubmit, control, setFocus, setError } = useForm({
 		defaultValues: {
 			password: '',
 		},
@@ -47,8 +41,6 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 			onClose();
 		}
 	});
-
-	const passwordInputId = useId();
 
 	useEffect(() => {
 		setFocus('password');
@@ -84,42 +76,36 @@ const EnterE2EPasswordModal = ({ onConfirm, onClose, onCancel }: EnterE2EPasswor
 			<ModalBody>
 				<ModalParagraph>{t('E2E_password_request_text')}</ModalParagraph>
 				<FieldGroup>
-					<Field>
-						<FieldRow>
-							<Controller
-								name='password'
-								control={control}
-								rules={{ required: t('Invalid_pass') }}
-								render={({ field, fieldState: { error, invalid } }) => (
-									<PasswordInput
-										{...field}
-										error={error?.message}
-										aria-invalid={invalid ? 'true' : 'false'}
-										aria-required='true'
-										aria-describedby={error ? `${passwordInputId}-error` : undefined}
-										placeholder={t('Please_enter_E2EE_password')}
-									/>
-								)}
-							/>
-						</FieldRow>
-						{errors.password && (
-							<FieldError id={`${passwordInputId}-error`} role='alert'>
-								{errors.password.message}
-							</FieldError>
-						)}
-						<FieldRow justify='end'>
-							<FieldLink
-								href='#'
-								target={undefined}
-								onClick={(e) => {
-									e.preventDefault();
-									setConfirmResetPassword(true);
-								}}
+					<Controller
+						name='password'
+						control={control}
+						rules={{ required: t('Invalid_pass') }}
+						render={({ field: { ref, name, value, onChange, onBlur }, fieldState: { error } }) => (
+							<SecretField
+								ref={ref}
+								name={name}
+								value={value}
+								onChange={onChange}
+								onBlur={onBlur}
+								error={error?.message}
+								required
+								placeholder={t('Please_enter_E2EE_password')}
 							>
-								{t('Forgot_E2EE_Password')}
-							</FieldLink>
-						</FieldRow>
-					</Field>
+								<FieldRow justify='end'>
+									<FieldLink
+										href='#'
+										target={undefined}
+										onClick={(e) => {
+											e.preventDefault();
+											setConfirmResetPassword(true);
+										}}
+									>
+										{t('Forgot_E2EE_Password')}
+									</FieldLink>
+								</FieldRow>
+							</SecretField>
+						)}
+					/>
 				</FieldGroup>
 			</ModalBody>
 		</GenericModal>

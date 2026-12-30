@@ -1756,6 +1756,7 @@
   "Copied": "Copied",
   "Copy": "Copy",
   "Copy_error_details": "Copy error details",
+  "Copy_failed": "Could not copy. Select the text and copy it manually.",
   "Copy_field": "Copy {{field}}",
   "Copy_Link": "Copy link",
   "Copy_link": "Copy link",
