@@ -22,6 +22,10 @@ const toStoredUsername = (mention: string): string => {
 	return isFederatedUserId ? `@${bare}` : bare;
 };
 
+const isGroupMention = (mention: string): boolean => mention === 'all' || mention === 'here';
+
+const withoutTrailingPeriods = (mention: string): string => mention.replace(/(?<!\.)\.+$/, '');
+
 export class MentionsServer extends MentionsParser {
 	messageMaxAll: MentionsServerArgs['messageMaxAll'];
 
@@ -62,33 +66,39 @@ export class MentionsServer extends MentionsParser {
 	}
 
 	async convertMentionsToUsers(mentions: string[], rid: string, sender: IMessage['u']): Promise<IMessage['mentions']> {
-		const mentionsAll: { _id: string; username: string }[] = [];
-		const userMentions = new Set<string>();
+		const names = new Set(mentions.map(toStoredUsername));
+		const usernames = [...names].filter((name) => !isGroupMention(name));
 
-		// A message may mention both @all and @here; fetch the member count at
-		// most once per message instead of once per mention.
-		let totalChannelMembers: number | undefined;
+		const users = usernames.length ? await this.getUsers(usernames) : [];
 
-		for (const m of mentions) {
-			const mention = toStoredUsername(m);
-			if (mention !== 'all' && mention !== 'here') {
-				userMentions.add(mention);
-				continue;
-			}
-			if (this.messageMaxAll() > 0) {
-				totalChannelMembers ??= await this.getTotalChannelMembers(rid);
-				if (totalChannelMembers > this.messageMaxAll()) {
-					await this.onMaxRoomMembersExceeded({ sender, rid });
-					continue;
-				}
-			}
-			mentionsAll.push({
-				_id: mention,
-				username: mention,
-			});
+		// Usernames may end with a period, so it only counts as the end of the sentence when nobody has that exact name
+		const found = new Set(users.map(({ type, username, name }) => (type === 'team' ? name : username)));
+		const namesBeforePeriod = new Set(
+			usernames
+				.filter((name) => name.endsWith('.') && !found.has(name))
+				.map(withoutTrailingPeriods)
+				.filter((name) => name && !names.has(name)),
+		);
+		const usernamesBeforePeriod = [...namesBeforePeriod].filter((name) => !isGroupMention(name));
+
+		return [
+			...(await this.convertGroupMentions([...names, ...namesBeforePeriod].filter(isGroupMention), rid, sender)),
+			...users,
+			...(usernamesBeforePeriod.length ? await this.getUsers(usernamesBeforePeriod) : []),
+		];
+	}
+
+	private async convertGroupMentions(mentions: string[], rid: string, sender: IMessage['u']): Promise<{ _id: string; username: string }[]> {
+		if (mentions.length === 0) {
+			return [];
 		}
 
-		return [...mentionsAll, ...(userMentions.size ? await this.getUsers(Array.from(userMentions)) : [])];
+		if (this.messageMaxAll() > 0 && (await this.getTotalChannelMembers(rid)) > this.messageMaxAll()) {
+			await this.onMaxRoomMembersExceeded({ sender, rid });
+			return [];
+		}
+
+		return mentions.map((mention) => ({ _id: mention, username: mention }));
 	}
 
 	async getChannelbyMentions(message: IMessage) {
