@@ -8,6 +8,7 @@ import {
 	ContextualbarSkeleton,
 } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
+import type { KeyboardEvent } from 'react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +21,12 @@ interface IGameCenterListProps {
 	games?: IGame[];
 	isLoading: boolean;
 }
+
+const preventModifiedActivation = (e: KeyboardEvent<HTMLElement>): void => {
+	if ((e.key === 'Enter' || e.key === ' ') && (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing)) {
+		e.preventDefault();
+	}
+};
 
 const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGameCenterListProps) => {
 	const { t } = useTranslation();
@@ -73,6 +80,8 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 											fontScale='p2'
 											cursor='pointer'
 											focusable
+											onKeyDown={preventModifiedActivation}
+											onKeyUp={preventModifiedActivation}
 											onClick={(e) => {
 												e.stopPropagation();
 												handleOpenGame(game);
@@ -88,6 +97,8 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 											size='small'
 											title={t('Apps_Game_Center_Invite_Friends')}
 											aria-label={t('Apps_Game_Center_Invite_Friends')}
+											onKeyDown={preventModifiedActivation}
+											onKeyUp={preventModifiedActivation}
 											onClick={(e) => {
 												e.stopPropagation();
 												handleInvitePlayer(game);

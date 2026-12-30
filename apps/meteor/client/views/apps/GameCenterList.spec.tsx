@@ -66,6 +66,46 @@ describe('GameCenterList', () => {
 		expect(mockSetModal).not.toHaveBeenCalled();
 	});
 
+	it('does not open game when Enter is pressed with a modifier key (Ctrl, Shift, Alt, Meta)', async () => {
+		const handleOpenGame = jest.fn();
+
+		render(<GameCenterList handleClose={jest.fn()} handleOpenGame={handleOpenGame} games={[sampleGame]} isLoading={false} />, {
+			wrapper: mockAppRoot().build(),
+		});
+
+		const openButton = screen.getByRole('button', { name: 'Chess' });
+		act(() => {
+			openButton.focus();
+		});
+		expect(openButton).toHaveFocus();
+
+		for (const mod of ['Control', 'Shift', 'Alt', 'Meta']) {
+			await userEvent.keyboard(`{${mod}>}{Enter}{/${mod}}`);
+		}
+
+		expect(handleOpenGame).not.toHaveBeenCalled();
+	});
+
+	it('does not open game when Space is pressed with a modifier key (Ctrl, Shift, Alt, Meta)', async () => {
+		const handleOpenGame = jest.fn();
+
+		render(<GameCenterList handleClose={jest.fn()} handleOpenGame={handleOpenGame} games={[sampleGame]} isLoading={false} />, {
+			wrapper: mockAppRoot().build(),
+		});
+
+		const openButton = screen.getByRole('button', { name: 'Chess' });
+		act(() => {
+			openButton.focus();
+		});
+		expect(openButton).toHaveFocus();
+
+		for (const mod of ['Control', 'Shift', 'Alt', 'Meta']) {
+			await userEvent.keyboard(`{${mod}>} {/${mod}}`);
+		}
+
+		expect(handleOpenGame).not.toHaveBeenCalled();
+	});
+
 	it('opens game once each on Enter, Space, button click, and row click', async () => {
 		const handleOpenGame = jest.fn();
 
