@@ -1,4 +1,5 @@
 import type { CloudRegistrationIntentData, CloudConfirmationPollData, CloudRegistrationStatus } from '@rocket.chat/core-typings';
+import { AirGappedRestriction } from '@rocket.chat/license';
 import {
 	isCloudConfirmationPollProps,
 	isCloudConnectWorkspaceProps,
@@ -24,6 +25,7 @@ import { saveRegistrationData, saveRegistrationDataManual } from '../../lib/clou
 import { startRegisterWorkspaceSetupWizard } from '../../lib/cloud/startRegisterWorkspaceSetupWizard';
 import { syncWorkspace } from '../../lib/cloud/syncWorkspace';
 import { SystemLogger } from '../../lib/logger/system';
+import { settings } from '../../settings';
 import { API } from '../api';
 
 const successResponseSchema = ajv.compile<void>({
@@ -344,6 +346,11 @@ API.v1.post(
 			if (error instanceof CloudOfflineLicenseError) {
 				return API.v1.failure('error-cloud-sync-airgapped');
 			}
+
+			if (AirGappedRestriction.isWarningPeriod(settings.get<number>('Cloud_Workspace_AirGapped_Restrictions_Remaining_Days'))) {
+				return API.v1.failure('Cloud_Sync_Error_Air_Gapped');
+			}
+
 			return API.v1.failure('Error during workspace sync');
 		}
 	},

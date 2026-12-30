@@ -125,7 +125,7 @@ describe('airgappedRestrictions', () => {
 		expect(mocks.settingsUpdate.calledWith('Cloud_Workspace_AirGapped_Restrictions_Remaining_Days', 1)).to.be.true;
 		expect(mocks.notifySetting.calledWith('Cloud_Workspace_AirGapped_Restrictions_Remaining_Days')).to.be.true;
 		expect(airgappedRestrictionObj.isWarningPeriod.called).to.be.true;
-		expect(mocks.i18n.calledWith('AirGapped_Restriction_Warning', { lng: 'pt-br' }));
+		expect(mocks.i18n.calledWith('AirGapped_Restriction_Warning', sinon.match({ lng: 'pt-br' }))).to.be.true;
 	});
 
 	it('should recompute restriction if license is applied', async () => {
