@@ -1,18 +1,24 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { isDiscussionMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
+import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 
+import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
+import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
 import Location from '../../content/Location';
+import MessageActions from '../../content/MessageActions';
+import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
+import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
-import { useMessageListIsBroadcast, useMessageListReadReceipts } from '../../list/MessageListContext';
+import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
-import RoomMessageBody from './RoomMessageBody';
+import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type RoomMessageContentProps = {
 	message: IMessage;
@@ -23,6 +29,7 @@ export type RoomMessageContentProps = {
 };
 
 const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
+	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
@@ -30,11 +37,47 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 	const chat = useChat();
 
 	const normalizedMessage = useNormalizedMessage(message);
+	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 
 	return (
 		<>
+			<MessageText
+				message={message}
+				normalizedMessage={normalizedMessage}
+				quotes={quotes}
+				id={`${normalizedMessage._id}-content`}
+				searchText={searchText}
+			/>
 
-			<RoomMessageBody message={message} normalizedMessage={normalizedMessage} searchText={searchText} />
+			{!!attachments && (
+				<Attachments
+					id={message.files?.[0]?._id}
+					attachments={attachments}
+					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
+				/>
+			)}
+
+			{normalizedMessage.blocks && (
+				<UiKitMessageBlock
+					rid={normalizedMessage.rid}
+					mid={normalizedMessage._id}
+					blocks={normalizedMessage.blocks}
+					mentions={normalizedMessage.mentions}
+				/>
+			)}
+
+			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews mid={normalizedMessage._id} urls={normalizedMessage.urls} />}
+
+			{normalizedMessage.actionLinks?.length && (
+				<MessageActions
+					message={normalizedMessage}
+					actions={normalizedMessage.actionLinks.map(({ method_id: methodId, i18nLabel, ...action }) => ({
+						methodId,
+						i18nLabel: i18nLabel as TranslationKey,
+						...action,
+					}))}
+				/>
+			)}
 
 			{normalizedMessage.reactions && Object.keys(normalizedMessage.reactions).length && <Reactions message={normalizedMessage} />}
 
