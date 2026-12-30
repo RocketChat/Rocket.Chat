@@ -1,5 +1,5 @@
 import { parse } from '../src/index.js';
-import { bold, inlineKatex, italic, katex, link, paragraph, plain } from './helpers.js';
+import { bold, inlineKatex, italic, katex, link, paragraph, plain, strike } from './helpers.js';
 
 test.each([
 	[String.raw`\\(a\\)`, [paragraph([plain(String.raw`\(a\)`)])]],
@@ -40,6 +40,8 @@ test.each([
 	['*', bold],
 	['**', bold],
 	['_', italic],
+	['~', strike],
+	['~~', strike],
 ] as const)('handles escaped delimiters inside %s emphasis', (marker, emphasis) => {
 	const content = String.raw`x\\(a\\) and y\z`;
 	const input = marker + content + marker;
