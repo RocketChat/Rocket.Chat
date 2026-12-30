@@ -49,8 +49,10 @@ export class LocalStore extends Store {
 			if (err) {
 				// Create the directory
 				mkdirp(path, { mode })
-					.then(() => {
-						console.info(`LocalStore: store created at ${path}`);
+					.then((created) => {
+						if (created) {
+							console.info(`LocalStore: store created at ${path}`);
+						}
 					})
 					.catch((err) => {
 						console.error(`LocalStore: cannot create store at ${path} (${err.message})`);
