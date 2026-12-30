@@ -10,6 +10,8 @@ it('exposes saved preferences and the settings that shape the notifications sect
 		wrapper: mockAppRoot()
 			.withJohnDoe()
 			.withUserPreference('highlights', ['foo', 'bar'])
+			.withUserPreference('emailNotificationMode', 'nothing')
+			.withSetting('Accounts_Default_User_Preferences_emailNotificationMode', 'mentions')
 			.withSetting('Accounts_Default_User_Preferences_desktopNotifications', 'mentions')
 			.withSetting('Device_Management_Enable_Login_Emails', true)
 			.withSetting('Device_Management_Allow_Login_Email_preference', false)
@@ -18,8 +20,10 @@ it('exposes saved preferences and the settings that shape the notifications sect
 	});
 
 	expect(result.current.values.highlights).toBe('foo,\nbar');
+	expect(result.current.values.emailNotificationMode).toBe('nothing');
 	expect(result.current.notifications).toMatchObject({
 		defaultDesktop: 'mentions',
+		userEmailMode: 'mentions',
 		showNewLoginEmailPreference: false,
 		showMobileRinging: true,
 	});
