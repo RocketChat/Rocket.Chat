@@ -72,7 +72,7 @@ runs:
     - name: Prepare build
       shell: bash
       if: steps.cache-build.outputs.cache-hit != 'true'
-      run: tar czf /tmp/Rocket.Chat.tar.gz -C /tmp/build-context .
+      run: tar --use-compress-program="$(command -v pigz || command -v gzip)" -cf /tmp/Rocket.Chat.tar.gz -C /tmp/build-context .
 
     - name: Pack release tarball
       shell: bash
@@ -86,6 +86,7 @@ runs:
       with:
         name: build-${{ inputs.type }}
         path: /tmp/Rocket.Chat.tar.gz
+        compression-level: 0
         overwrite: true
         include-hidden-files: true
 
