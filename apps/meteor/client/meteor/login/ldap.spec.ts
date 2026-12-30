@@ -26,9 +26,6 @@ describe('loginWithLDAP', () => {
 
 		await new Promise((resolve) => getLoginWithMethod('loginWithLDAP')?.('alice', 'secret', resolve));
 
-		expect(mockCallLoginMethod.mock.calls).toEqual([
-			[{ methodArguments: [ldapLogin] }],
-			[{ methodArguments: [{ totp: { login: ldapLogin, code: '123456' } }] }],
-		]);
+		expect(mockCallLoginMethod.mock.calls).toEqual([[ldapLogin], [{ totp: { login: ldapLogin, code: '123456' } }]]);
 	});
 });

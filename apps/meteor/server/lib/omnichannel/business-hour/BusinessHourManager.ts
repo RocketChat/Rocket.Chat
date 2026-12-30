@@ -2,7 +2,6 @@ import type { ILivechatBusinessHour, IBusinessHourTimezone } from '@rocket.chat/
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AgendaCronJobs } from '@rocket.chat/cron';
 import { LivechatBusinessHours, LivechatDepartment, Users } from '@rocket.chat/models';
-import moment from 'moment-timezone';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -10,6 +9,7 @@ import { notifyOnUserChange } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
 import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
 import { closeBusinessHour } from './closeBusinessHour';
+import { getUtcOffset, getWeekDayIndex } from './weekDayTime';
 
 const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
@@ -27,10 +27,10 @@ const toWorkHoursCronJob = (
 	type: 'open' | 'close',
 	callback: (day: string, hour: string) => Promise<void>,
 ): WorkHoursCronJob => {
-	const time = moment(hour, 'HH:mm').day(day);
+	const [hours, minutes] = hour.split(':').map(Number);
 	return {
-		name: `${time.format('dddd')}/${time.format('HH:mm')}/${type}`,
-		schedule: `${time.minutes()} ${time.hours()} * * ${time.day()}`,
+		name: `${day}/${hour}/${type}`,
+		schedule: `${minutes} ${hours} * * ${getWeekDayIndex(day)}`,
 		callback: () => callback(day, hour),
 	};
 };
@@ -278,12 +278,7 @@ export class BusinessHourManager {
 	}
 
 	hasDaylightSavingTimeChanged(timezone: IBusinessHourTimezone): boolean {
-		const now = moment().utc().tz(timezone.name);
-		const currentUTC = now.format('Z');
-		const existingTimezoneUTC = moment(timezone.utc, 'Z').utc().tz(timezone.name);
-		const DSTHasChanged = !moment(currentUTC, 'Z').utc().tz(timezone.name).isSame(existingTimezoneUTC);
-
-		return currentUTC !== timezone.utc && DSTHasChanged;
+		return getUtcOffset(timezone.name) !== timezone.utc;
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {

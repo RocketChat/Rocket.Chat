@@ -24,7 +24,6 @@ describe('meteorRuntimeConfig', () => {
 		renderBlock({
 			ROOT_URL: 'https://chat.example.com/chat/',
 			ROOT_URL_PATH_PREFIX: '/chat',
-			isModern: true,
 			autoupdate: { versions: { 'web.browser': { versionRefreshable: 'a', versionNonRefreshable: 'b' } } },
 		});
 		const config = loadModule();

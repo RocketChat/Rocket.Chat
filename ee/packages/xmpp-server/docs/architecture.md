@@ -45,7 +45,7 @@ Exports only the deliberate API:
 - `XMPPServerService` for the microservice entrypoint.
 - Types: `XMPPServerConfig`, `TlsConfig`, `XMPPServerDelegates`, `XMPPServerEventMap` and event payloads.
 - `escapeLocalpart`/`unescapeLocalpart` (XEP-0106) and `normalizeDomain`, needed by the
-  Meteor hooks for the username to JID mapping.
+  Rocket.Chat server's hooks for the username to JID mapping.
 
 Events use `@rocket.chat/emitter` (`on()` returns an unsubscribe function). The map in
 `src/events.ts` covers transport (`server.*`, `connection.*`, `error`), 1:1 traffic
@@ -311,7 +311,7 @@ node --test ────┤                                                     
                 └─ REST ──────────────▶ Rocket.Chat ──broker──▶ xmpp-server-service
 ```
 
-- **Runner**: `node:test`, loading TypeScript through `tsx`, the loader the Meteor API suite
+- **Runner**: `node:test`, loading TypeScript through `tsx`, the loader the `apps/meteor` API suite
   uses. That lets the specs import the shared helpers: the REST helpers and test admin from
   `apps/meteor/tests/data`, `retry` from the API suite, and the `DDPListener` from the Matrix
   federation suite.

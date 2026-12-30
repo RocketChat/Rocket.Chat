@@ -83,7 +83,6 @@ const processRequest = async (actionName: string, query: Record<string, unknown>
 describe('SAML requests', () => {
 	before(async () => {
 		mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('./ServiceProvider', { exports: { SAMLServiceProvider } });
 		mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope } });
 		mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: {} });

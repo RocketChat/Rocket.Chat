@@ -11,6 +11,7 @@ import AvatarUrlProvider from './AvatarUrlProvider';
 import ConnectionStatusProvider from './ConnectionStatusProvider';
 import CustomSoundProvider from './CustomSoundProvider';
 import { DeviceProvider } from './DeviceProvider/DeviceProvider';
+import E2EEProvider from './E2EEProvider';
 import E2EESearchProvider from './E2EESearchProvider';
 import EmojiPickerProvider from './EmojiPickerProvider';
 import LayoutProvider from './LayoutProvider';
@@ -50,23 +51,25 @@ const MeteorProvider = ({ children }: MeteorProviderProps) => (
 																<CustomSoundProvider>
 																	<NotificationSoundsProvider>
 																		<DeviceProvider>
-																			<E2EESearchProvider>
-																				<AuthorizationProvider>
-																					<EmojiPickerProvider>
-																						<OmnichannelRoomIconProvider>
-																							<UserPresenceProvider>
-																								<ActionManagerProvider>
-																									<VideoConfProvider>
-																										<MediaCallProvider>
-																											<OmnichannelProvider>{children}</OmnichannelProvider>
-																										</MediaCallProvider>
-																									</VideoConfProvider>
-																								</ActionManagerProvider>
-																							</UserPresenceProvider>
-																						</OmnichannelRoomIconProvider>
-																					</EmojiPickerProvider>
-																				</AuthorizationProvider>
-																			</E2EESearchProvider>
+																			<E2EEProvider>
+																				<E2EESearchProvider>
+																					<AuthorizationProvider>
+																						<EmojiPickerProvider>
+																							<OmnichannelRoomIconProvider>
+																								<UserPresenceProvider>
+																									<ActionManagerProvider>
+																										<VideoConfProvider>
+																											<MediaCallProvider>
+																												<OmnichannelProvider>{children}</OmnichannelProvider>
+																											</MediaCallProvider>
+																										</VideoConfProvider>
+																									</ActionManagerProvider>
+																								</UserPresenceProvider>
+																							</OmnichannelRoomIconProvider>
+																						</EmojiPickerProvider>
+																					</AuthorizationProvider>
+																				</E2EESearchProvider>
+																			</E2EEProvider>
 																		</DeviceProvider>
 																	</NotificationSoundsProvider>
 																</CustomSoundProvider>

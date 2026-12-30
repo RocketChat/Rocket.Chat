@@ -22,7 +22,7 @@ This package is developed spec-first. Everything about it lives in [docs/](docs/
   the `XMPPServer` class: lifecycle, imperative send methods, and a typed event map.
 - **Integration service** (`src/service/`): `XMPPServerService`, a `@rocket.chat/core-services`
   `ServiceClass` that bridges the protocol core to Rocket.Chat models and events. It runs only
-  in the `ee/apps/xmpp-server-service` microservice, never inside Meteor.
+  in the `ee/apps/xmpp-server-service` microservice, never inside the monolith.
 
 ## Testing
 

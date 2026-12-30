@@ -7,7 +7,7 @@ before changing behaviour.
 
 ```sh
 yarn testunit                       # jest: src/**/*.spec.ts and tests/integration
-yarn typecheck && yarn lint         # from this folder; never run the Meteor typecheck for this package
+yarn typecheck && yarn lint         # from this folder; never run the apps/meteor typecheck for this package
 yarn test:e2e:stack                 # builds and starts Rocket.Chat + Openfire in Docker, then runs test:e2e against them
 yarn test:e2e                       # against a Rocket.Chat, xmpp-server-service and XMPP server already running; see docs/operations.md
 yarn test:e2e:stack --reload        # on a stack started with --dev: runs this package's changes in xmpp-server-service without rebuilding images
@@ -39,7 +39,7 @@ yarn workspace @rocket.chat/xmpp-server-service ms   # the only process that hos
 
 Two layers in one package: the protocol core (streams, dialback, routing, MUC state machines,
 events) and the integration service (`XMPPServerService`, a `ServiceClass` that maps events to
-Rocket.Chat models). Meteor only holds the outgoing hooks and the settings. Map:
+Rocket.Chat models). The Rocket.Chat server only holds the outgoing hooks and the settings. Map:
 [docs/architecture.md](docs/architecture.md). Supported standards:
 [docs/compliance.md](docs/compliance.md).
 

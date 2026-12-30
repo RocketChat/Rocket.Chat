@@ -300,7 +300,7 @@ Do **not** apply when the setup UI is the actual subject of the test (`create-di
 
 For suites already using `test.describe.serial`, move `browser.newContext(), pageObject.goto()` and the initial room navigation from `beforeEach` to `beforeAll`.
 
-Why: bootstrapping a Playwright context plus hydrating the Meteor app costs ~1.5–2.5s per test. In a serial suite the isolation cost is already paid — collecting the speed benefit is free.
+Why: bootstrapping a Playwright context plus hydrating the web client costs ~1.5–2.5s per test. In a serial suite the isolation cost is already paid — collecting the speed benefit is free.
 
 Preconditions:
 - Suite is `test.describe.serial`.

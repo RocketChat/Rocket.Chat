@@ -61,6 +61,12 @@ test('a comment that mentions a DOM type does not count', () => {
 	assert.deepEqual(checkFrame(frame('// not an HTMLDivElement')), []);
 });
 
+test('a comment marker inside a string does not hide the code after it', () => {
+	assert.deepEqual(checkFrame(frame("const separator = '//'; const node = document.createElement('div');")), [
+		'reads the browser global document',
+	]);
+});
+
 test('a frame is found by its styled() call, whichever module styled comes from', () => {
 	const source = "import { styled } from './tamagui';\nimport { createPortal } from 'react-dom';\nexport const Frame = styled(View, {});\n";
 	assert.deepEqual(checkFrame(source), ['imports react-dom']);

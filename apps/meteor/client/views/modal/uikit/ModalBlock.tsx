@@ -3,7 +3,6 @@ import {
 	Modal,
 	AnimatedVisibility,
 	Button,
-	Box,
 	ModalHeader,
 	ModalThumb,
 	ModalTitle,
@@ -184,9 +183,9 @@ const ModalBlock = ({ view, errors, onSubmit, onClose, onCancel }: ModalBlockPar
 						<ModalClose tabIndex={-1} onClick={onClose} />
 					</ModalHeader>
 					<ModalContent>
-						<Box ref={formRef} is='form' method='post' action='#' onSubmit={onSubmit}>
+						<form ref={formRef} method='post' action='#' onSubmit={onSubmit}>
 							<UiKitComponent render={UiKitModal} blocks={view.blocks} />
-						</Box>
+						</form>
 					</ModalContent>
 					<ModalFooter>
 						<ModalFooterControllers>

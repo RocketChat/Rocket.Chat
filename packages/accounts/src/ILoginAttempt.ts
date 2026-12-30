@@ -1,12 +1,11 @@
-import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
 import { Ajv } from 'ajv';
 
-type LoginPassword = string | { digest: string; algorithm: 'sha-256' };
+export type LoginPassword = string | { digest: string; algorithm: 'sha-256' };
 
-type LoginUser = { id: string } | { username: string } | { email: string };
+export type LoginUser = { id: string } | { username: string } | { email: string };
 
-type PasswordLoginOptions = { user: LoginUser; password: LoginPassword; code?: string };
+export type PasswordLoginOptions = { user: LoginUser; password: LoginPassword; code?: string };
 
 type ResumeLoginOptions = { resume: string };
 
@@ -22,7 +21,7 @@ type IframeLoginOptions = { iframe: true; token: string };
 
 type TokenLoginOptions = { loginToken: string };
 
-type AppleLoginOptions = { identityToken: string; fullName?: { givenName?: string; familyName?: string } };
+type AppleLoginOptions = { identityToken: string; fullName?: { givenName?: string | null; familyName?: string | null } | null };
 
 /**
  * The options of a `login` call, one shape per login handler.
@@ -49,7 +48,7 @@ type LoginMethodCall =
 type ILoginAttemptBase = LoginMethodCall & {
 	type: string;
 	connection: IMethodConnection;
-	error?: ClientSafeError;
+	error?: unknown;
 };
 
 type IAllowedLoginAttempt = ILoginAttemptBase & {
@@ -169,8 +168,8 @@ const loginOptionsSchema = {
 			properties: {
 				identityToken: { type: 'string' },
 				fullName: {
-					type: 'object',
-					properties: { givenName: { type: 'string' }, familyName: { type: 'string' } },
+					type: ['object', 'null'],
+					properties: { givenName: { type: ['string', 'null'] }, familyName: { type: ['string', 'null'] } },
 				},
 			},
 			required: ['identityToken'],

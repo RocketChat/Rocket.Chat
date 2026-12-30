@@ -1,7 +1,7 @@
-import { Box } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 
 import GenericPreview from './GenericPreview';
+import FilePreviewImage from './layout/FilePreviewImage';
 import PreviewSkeleton from './PreviewSkeleton';
 
 export type ImagePreviewProps = {
@@ -27,16 +27,7 @@ const ImagePreview = ({ url, file, altText = '' }: ImagePreviewProps) => {
 	return (
 		<>
 			{loading && <PreviewSkeleton />}
-			<Box
-				is='img'
-				src={url}
-				alt={altText}
-				maxWidth='full'
-				objectFit='contain'
-				onLoad={handleLoad}
-				onError={handleError}
-				display={loading ? 'none' : 'initial'}
-			/>
+			<FilePreviewImage src={url} alt={altText} hidden={loading} onLoad={handleLoad} onError={handleError} />
 		</>
 	);
 };

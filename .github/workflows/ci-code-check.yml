@@ -63,27 +63,6 @@ jobs:
             echo "- **exact hit**: \`${{ steps.restore-typecheck.outputs.cache-hit }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Install Meteor
-        if: matrix.check == 'ts'
-        shell: bash
-        run: |
-          # Restore bin from cache
-          set +e
-          METEOR_SYMLINK_TARGET=$(readlink ~/.meteor/meteor)
-          METEOR_TOOL_DIRECTORY=$(dirname "$METEOR_SYMLINK_TARGET")
-          set -e
-          LAUNCHER=$HOME/.meteor/$METEOR_TOOL_DIRECTORY/scripts/admin/launch-meteor
-          if [ -e "$LAUNCHER" ]
-          then
-            echo "Cached Meteor bin found, restoring it"
-            sudo cp "$LAUNCHER" "/usr/local/bin/meteor"
-          else
-            echo "No cached Meteor bin found."
-          fi
-
-          # only install meteor if bin isn't found
-          command -v meteor >/dev/null 2>&1 || curl https://install.meteor.com | sed s/--progress-bar/-sL/g | /bin/sh
-
       - name: TS TypeCheck
         if: matrix.check == 'ts'
         run: yarn turbo run typecheck --concurrency=5
@@ -109,7 +88,7 @@ jobs:
 
       - name: Raw layout elements in screens
         if: matrix.check == 'lint'
-        run: node scripts/scan-raw-layout.mjs --max 103 "$RUNNER_TEMP/raw-layout-findings.json"
+        run: node scripts/scan-raw-layout.mjs --max 73 "$RUNNER_TEMP/raw-layout-findings.json"
 
       - name: Browser reach in screens
         if: matrix.check == 'lint'

@@ -1,8 +1,15 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
+
+class LoginCancelledError extends ClientSafeError {
+	constructor(reason: string) {
+		super(0x8acdc2f, reason);
+	}
+}
 
 const retrieveCredential = sinon.stub().resolves(undefined);
 const insertOrUpdateSAMLUser = sinon.stub().resolves({ userId: 'user-id' });
@@ -27,13 +34,11 @@ describe('SAML loginHandler', () => {
 				License: { hasModule },
 			},
 		});
-		mock.module(require.resolve('meteor/accounts-base'), {
+		mock.module('@rocket.chat/accounts', {
 			exports: {
-				Accounts: {
-					LoginCancelledError: { numericError: 403 },
-					registerLoginHandler: (_name: string, fn: any) => {
-						handler.callsFake(fn);
-					},
+				LoginCancelledError,
+				registerLoginHandler: (_name: string, fn: any) => {
+					handler.callsFake(fn);
 				},
 			},
 		});

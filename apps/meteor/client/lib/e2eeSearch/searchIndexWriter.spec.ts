@@ -552,7 +552,7 @@ describe('createSearchIndexWriter remove', () => {
 		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
 
 		writer.index(message('m1', { e2e: 'pending', msg: '' }));
-		writer.index(message('m2', { msg: '', decryptFailed: true } as Partial<IMessage>));
+		writer.index(message('m2', { msg: '', decryptFailure: 'missing-key' } as Partial<IMessage>));
 		await writer.flush();
 
 		expect(backend.remove).not.toHaveBeenCalled();

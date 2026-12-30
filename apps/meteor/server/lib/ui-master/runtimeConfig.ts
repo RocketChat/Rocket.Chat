@@ -7,7 +7,6 @@ const { _id: arch, versionRefreshable, versionNonRefreshable } = getClientVersio
 export const getRuntimeConfig = () => ({
 	ROOT_URL: getRootUrl(),
 	ROOT_URL_PATH_PREFIX: getRootUrlPathPrefix(),
-	isModern: true,
 	autoupdate: { versions: { [arch]: { versionRefreshable, versionNonRefreshable } } },
 });
 
