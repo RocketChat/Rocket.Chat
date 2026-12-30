@@ -1,6 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
-import { hashLoginToken } from '@rocket.chat/accounts';
+import { LoginValidationError, hashLoginToken } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -84,6 +84,13 @@ describe('APIClass login and logout', () => {
 		mockLogin.rejects(new ClientSafeError('totp-required', 'Code required', { method: 'email' }));
 		const response = await request(app).post('/auth-test/login').send({ username: 'alice', password: 'password' }).expect(401);
 		expect(response.body).to.deep.include({ success: false, error: 'totp-required', details: { method: 'email' } });
+	});
+
+	it('returns 401 instead of 500 when loginMethod throws LoginValidationError', async () => {
+		mockLogin.reset();
+		mockLogin.rejects(new LoginValidationError('Expected non-empty string'));
+		const response = await request(app).post('/auth-test/login').send({ user: '', password: 'secret' }).expect(401);
+		expect(response.body).to.deep.include({ success: false, error: 'Unauthorized', message: 'Unauthorized' });
 	});
 
 	(['post', 'get'] as const).forEach((method) => {

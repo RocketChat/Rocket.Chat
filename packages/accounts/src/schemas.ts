@@ -4,7 +4,18 @@ import * as z from 'zod';
 import type { PasswordLoginOptions } from './ILoginAttempt.js';
 import type { Password } from './password.js';
 
-export class LoginValidationError extends Error {}
+const loginValidationErrorBrand = Symbol.for('@rocket.chat/accounts/LoginValidationError');
+
+export class LoginValidationError extends Error {
+	public constructor(message?: string) {
+		super(message);
+		this.name = 'LoginValidationError';
+		Object.defineProperty(this, loginValidationErrorBrand, { value: true });
+	}
+}
+
+export const isLoginValidationError = (error: unknown): error is LoginValidationError =>
+	typeof error === 'object' && error !== null && (error as Record<symbol, unknown>)[loginValidationErrorBrand] === true;
 
 const nonEmptyString = z.string().min(1);
 
