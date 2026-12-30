@@ -105,10 +105,12 @@ async function getOrCreateFederatedRoom({
 
 		const origin = getRoomOrigin(matrixRoomId, strippedState);
 		const joinRule = getJoinRuleType(strippedState);
-		const roomType: RoomType = isDirect && joinRule === 'p' ? 'd' : joinRule;
-		const roomName = roomType === 'd' ? inviterUsername : getFederatedRoomName(matrixRoomId);
 		const matrixName = strippedState?.find((state) => state.type === 'm.room.name')?.content?.name;
-		const roomFName = matrixName ? `${matrixName}:${origin}` : roomName;
+		// Not every client marks a direct invite. An encrypted room can still be a group, and a DM of more than two cannot be encrypted.
+		const direct = isDirect || (!matrixName && !encryption);
+		const roomType: RoomType = direct && joinRule === 'p' ? 'd' : joinRule;
+		const roomName = roomType === 'd' ? inviterUsername : getFederatedRoomName(matrixRoomId);
+		const roomFName = matrixName ? `${matrixName}:${origin}` : inviterUsername;
 
 		return Room.create<IRoomNativeFederated>(inviterUserId, {
 			type: roomType,
