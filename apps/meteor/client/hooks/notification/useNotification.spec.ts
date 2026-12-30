@@ -1,6 +1,8 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { ToastMessagesContext } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 
 import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
@@ -118,7 +120,12 @@ describe('useNotification', () => {
 	});
 
 	it('accepts a quick reply in a private federated room the server confirms has no encryption', async () => {
-		const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+		const dispatchToast = jest.fn();
+		const { result } = renderHook(() => useNotification(), {
+			wrapper: mockAppRoot()
+				.wrap((children) => createElement(ToastMessagesContext.Provider, { value: { dispatch: dispatchToast } }, children))
+				.build(),
+		});
 		mockResolveRoom.mockResolvedValue(undefined);
 		Rooms.state.store(createFakeRoom({ _id: 'roomId', t: 'p', federated: true }));
 		try {
@@ -128,6 +135,7 @@ describe('useNotification', () => {
 			const [reply] = MockNotification.listenersByInstance;
 			await reply({ response: 'encrypted since' });
 			expect(sdk.rest.post).not.toHaveBeenCalled();
+			expect(dispatchToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', message: 'encrypted since' }));
 			await reply({ response: 'hello' });
 			expect(sdk.rest.post).toHaveBeenCalledTimes(1);
 		} finally {

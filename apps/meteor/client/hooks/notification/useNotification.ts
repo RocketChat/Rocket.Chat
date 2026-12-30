@@ -2,8 +2,9 @@ import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { isPrivateMatrixRoom, resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Random } from '@rocket.chat/random';
-import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
+import { useRouter, useToastMessageDispatch, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
+import { useTranslation } from 'react-i18next';
 
 import { stripTags } from '../../../lib/utils/stringUtils';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
@@ -20,7 +21,7 @@ const isRoomClear = async (rid: string): Promise<boolean> => {
 	const room = Rooms.state.get(rid);
 	if (!room || room.federation?.encryption) return false;
 	if (!isPrivateMatrixRoom(room)) return true;
-	const resolved = resolveMatrixRoom(room, 'readInfo').then(
+	const resolved = resolveMatrixRoom(room).then(
 		(context) => !context,
 		() => false,
 	);
@@ -33,6 +34,8 @@ const isRoomClear = async (rid: string): Promise<boolean> => {
 export const useNotification = () => {
 	const requireInteractionPreference = useUserPreference('desktopNotificationRequireInteraction');
 	const router = useRouter();
+	const { t } = useTranslation();
+	const dispatchToastMessage = useToastMessageDispatch();
 	const joinCall = useVideoConfJoinCall();
 	const notificationAllowed = useNotificationAllowed();
 
@@ -108,7 +111,12 @@ export const useNotification = () => {
 
 		if (n.addEventListener) {
 			n.addEventListener('reply', async ({ response }) => {
-				if (!(await canReply()) || session !== openNotifications.currentSession) return;
+				const allowed = await canReply();
+				if (session !== openNotifications.currentSession) return;
+				if (!allowed) {
+					dispatchToastMessage({ type: 'error', title: t('Federation_Matrix_Send_failed'), message: response });
+					return;
+				}
 				void sdk.rest.post('/v1/chat.sendMessage', {
 					message: {
 						_id: Random.id(),
