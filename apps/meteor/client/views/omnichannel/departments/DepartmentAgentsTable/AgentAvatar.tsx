@@ -1,8 +1,7 @@
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { IdentityCell } from '@rocket.chat/ui-client';
 import { memo } from 'react';
-
-import IdentityCell from '../../../../components/IdentityCell';
 
 export type AgentAvatarProps = { name: string; username: string; eTag?: string };
 

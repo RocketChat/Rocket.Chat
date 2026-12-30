@@ -40,6 +40,7 @@ import { callbacks } from '../../lib/callbacks';
 import { applyAirGappedRestrictionsValidation } from '../../lib/cloud/license/airGappedRestrictionsWrapper';
 import { apiDeprecationLogger } from '../../lib/deprecationWarningLogger';
 import { deleteMessageValidatingPermission } from '../../lib/messages/deleteMessage';
+import { currentMatrixLogin } from '../../lib/messages/matrixLogin';
 import { processWebhookMessage } from '../../lib/messages/processWebhookMessage';
 import { pinMessage, unpinMessage } from '../../lib/messaging/pins/pinMessage';
 import { executeSetReaction } from '../../lib/messaging/reactions/setReaction';
@@ -1984,9 +1985,10 @@ No provider is active for a moment after the search settings change, while the p
 
 The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachments\` before it saves the message. It does not generate a new \`md\` for the attachment.
 
-### Change Log
+### Changelog
 | Version | Description                         |
 | ------- | ----------------------------------- |
+| 9.3.0   | Added \`matrixMembership\`, \`matrixAudience\`, \`matrixMediaId\`, and \`matrixDeviceRevision\` for encrypted Matrix messages. Returns 403 if the device revision is supplied without a current Matrix login. |
 | 9.0.0   | Rejected \`message\` fields that are not part of the request body, such as fields that only the server sets, and \`blocks\` with an invalid structure. Stripped \`md\` and \`descriptionMd\` from \`attachments\` before saving the message. |
 | 6.8.0   | Added custom fields to messages.    |
 | 6.4.0   | Added the \`previewUrls\` parameter.  |
@@ -2253,6 +2255,7 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 				}),
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
 			},
 		},
 		async function action() {
@@ -2287,8 +2290,21 @@ The server removes markdown trees (\`md\` and \`descriptionMd\`) from \`attachme
 				throw new Error("Cannot send system messages using 'chat.sendMessage'");
 			}
 
+			const matrixLogin =
+				this.bodyParams.matrixDeviceRevision && this.token ? await currentMatrixLogin(this.userId, this.token) : undefined;
+			if (this.bodyParams.matrixDeviceRevision && !matrixLogin) return API.v1.forbidden();
+
 			const sent = await applyAirGappedRestrictionsValidation(() =>
-				executeSendMessage(this.user, messageFields as Pick<IMessage, 'rid'>, { previewUrls: this.bodyParams.previewUrls }),
+				executeSendMessage(this.user, messageFields as Pick<IMessage, 'rid'>, {
+					previewUrls: this.bodyParams.previewUrls,
+					matrixMembership: this.bodyParams.matrixMembership,
+					matrixAudience: this.bodyParams.matrixAudience,
+					matrixMediaId: this.bodyParams.matrixMediaId,
+					matrixDevice:
+						this.bodyParams.matrixDeviceRevision && matrixLogin
+							? { id: matrixLogin.deviceId, revision: this.bodyParams.matrixDeviceRevision }
+							: undefined,
+				}),
 			);
 			const [message] = await normalizeMessagesForUser([sent], this.userId);
 

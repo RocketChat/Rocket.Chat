@@ -4,6 +4,7 @@ import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
+import { toReceivedMessage } from '../../../../../lib/e2ee/toReceivedMessage';
 import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { getNumericConfig } from '../../../../../lib/utils/getConfig';
@@ -55,7 +56,7 @@ export const useThreadMessagesQuery = (tmid: IThreadMainMessage['_id'], rid?: IR
 				return;
 			}
 
-			const processed = await onClientMessageReceived(event);
+			const processed = await onClientMessageReceived(toReceivedMessage(event));
 			upsertThreadMessageInCache(processed, roomId, tmid, queryClient);
 		});
 

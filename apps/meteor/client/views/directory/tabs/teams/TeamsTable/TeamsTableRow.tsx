@@ -1,9 +1,8 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
 import { Avatar } from '@rocket.chat/fuselage';
-import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { GenericTableRow, GenericTableCell, IdentityCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import IdentityCell from '../../../../../components/IdentityCell';
 import MarkdownText from '../../../../../components/MarkdownText';
 import { RoomIcon } from '../../../../../components/RoomIcon';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';

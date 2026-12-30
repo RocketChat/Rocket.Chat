@@ -12,6 +12,7 @@ import { parse } from '@rocket.chat/message-parser';
 
 import type { AutoTranslateOptions } from '../views/room/MessageList/hooks/useAutoTranslate';
 import { isParsedMessage } from '../views/room/MessageList/lib/isParsedMessage';
+import type { DisplayMessage } from './e2ee/toDisplayMessage';
 import { getMarkdownParserLimit } from './getMarkdownParserLimit';
 import { toPlainTextRoot } from './toPlainTextRoot';
 
@@ -20,7 +21,7 @@ type WithRequiredProperty<Type, Key extends keyof Type> = Omit<Type, Key> & {
 };
 
 export type MessageWithMdEnforced<TMessage extends IMessage & Partial<ITranslatedMessage> = IMessage & Partial<ITranslatedMessage>> =
-	WithRequiredProperty<TMessage, 'md'> & {
+	WithRequiredProperty<DisplayMessage<TMessage>, 'md'> & {
 		/** The exact source text `md` was parsed from (translation-aware), so its `fallback` offsets can be sliced. */
 		mdSource?: string;
 	};

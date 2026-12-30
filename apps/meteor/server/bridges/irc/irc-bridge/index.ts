@@ -1,3 +1,4 @@
+import { isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
 import Queue from 'queue-fifo';
@@ -251,7 +252,11 @@ class Bridge {
 		// Chatting
 		callbacks.add(
 			'afterSaveMessage',
-			(message, { room }) => this.onMessageReceived('local', 'onSaveMessage', message, room),
+			(message, { room }) => {
+				if (!isMatrixEncryptedMessage(message)) {
+					this.onMessageReceived('local', 'onSaveMessage', message, room);
+				}
+			},
 			callbacks.priority.LOW,
 			'irc-on-save-message',
 		);

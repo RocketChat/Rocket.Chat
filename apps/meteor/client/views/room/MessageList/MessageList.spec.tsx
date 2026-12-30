@@ -1,9 +1,12 @@
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
+import { useMatrixOutbox } from '../../../lib/chats/matrixOutbox';
+import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useChat } from '../contexts/ChatContext';
 import { useRoomSubscription } from '../contexts/RoomContext';
@@ -72,6 +75,10 @@ jest.mock('@rocket.chat/fuselage-hooks', () => ({
 	useDebouncedCallback: (callback: (...args: any[]) => void) => callback,
 }));
 
+jest.mock('../../../lib/RoomHistoryManager', () => ({
+	RoomHistoryManager: { isLoading: jest.fn(), getMore: jest.fn(), getMoreNext: jest.fn() },
+}));
+
 jest.mock('../../../lib/RoomManager', () => ({
 	RoomManager: {
 		getStore: jest.fn(),
@@ -80,6 +87,13 @@ jest.mock('../../../lib/RoomManager', () => ({
 
 jest.mock('./hooks/useMessages', () => ({
 	useMessages: jest.fn(),
+}));
+
+jest.mock('../../../lib/chats/matrixOutbox', () => ({ useMatrixOutbox: jest.fn().mockReturnValue([]) }));
+
+jest.mock('../../../components/message/list/MessageListContext', () => ({
+	useMessageListFormatDate: () => (date: Date) => date.toDateString(),
+	useMessageListFormatTime: () => (date: Date) => date.toTimeString(),
 }));
 
 jest.mock('./hooks/useTryToJumpToMessage', () => jest.fn());
@@ -156,6 +170,48 @@ const defaultProps = {
 	setKeepAtBottom: jest.fn(),
 };
 
+describe('Matrix local echo', () => {
+	const entry = {
+		id: 'first',
+		rid: 'room-id',
+		uid: 'user-id',
+		text: '<a href="https://example.com">first</a>',
+		ts: new Date('2026-04-04T12:00:00Z'),
+		status: 'sending' as const,
+		retry: jest.fn(),
+		dismiss: jest.fn(),
+	};
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		jest.mocked(useMessages).mockReturnValue([]);
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ atBottom: true, update: jest.fn() });
+		jest.mocked(useMatrixOutbox).mockReturnValue([]);
+	});
+
+	afterEach(() => {
+		jest.mocked(useMatrixOutbox).mockReturnValue([]);
+	});
+
+	it('shows rapid sends at the bottom of an empty room before measurement, then replaces only the matching echo', () => {
+		const props = { ...defaultProps, isAtBottom: { current: true } };
+		const { rerender } = render(<MessageList {...props} />, { wrapper: mockAppRoot().withJohnDoe().build() });
+		mockVirtualizerHandle.scrollToIndex.mockClear();
+
+		jest.mocked(useMatrixOutbox).mockReturnValue([entry, { ...entry, id: 'second', text: 'another message' }]);
+		rerender(<MessageList {...props} />);
+		const list = within(screen.getByRole('list'));
+		expect(screen.getAllByTestId('message-list-item').map((row) => row.textContent)).toEqual([entry.text, 'another message']);
+		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenLastCalledWith(2, { align: 'end' });
+
+		jest.mocked(useMessages).mockReturnValue([createMessage('first')]);
+		rerender(<MessageList {...props} />);
+		expect(list.getByText('message first')).toBeVisible();
+		expect(list.queryByText(entry.text)).not.toBeInTheDocument();
+		expect(list.getByText('another message')).toBeVisible();
+	});
+});
+
 describe('MessageList scroll position', () => {
 	let root: ReturnType<typeof mockAppRoot>;
 
@@ -173,6 +229,29 @@ describe('MessageList scroll position', () => {
 		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(undefined);
 		(useRoomSubscription as jest.Mock).mockReturnValue(undefined);
 		root = mockAppRoot().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true);
+	});
+
+	it('keeps both page directions reachable even when all loaded messages collapse to one row', async () => {
+		const gap = (id: string) => ({
+			...createMessage(id, new Date(0)),
+			t: 'e2e',
+			e2e: 'pending',
+			matrixError: 'delayed',
+			content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'encrypted', session_id: 'session' },
+		});
+		(useMessages as jest.Mock).mockReturnValue([gap('a'), gap('b'), gap('c')]);
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ atBottom: true, update: jest.fn() });
+		const list = <MessageList {...defaultProps} hasMorePreviousMessages hasMoreNextMessages />;
+		const { rerender } = render(list, { wrapper: root.build() });
+		expect(screen.getAllByTestId('message-list-item')).toHaveLength(1);
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_History_older' }));
+		expect(RoomHistoryManager.getMore).toHaveBeenCalledWith('room-id');
+		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_History_newer' }));
+		expect(RoomHistoryManager.getMoreNext).toHaveBeenCalledWith('room-id');
+
+		(useMessages as jest.Mock).mockReturnValue([gap('a'), { ...gap('b'), e2e: 'done', msg: 'Readable now' }, gap('c')]);
+		rerender(<MessageList {...defaultProps} hasMorePreviousMessages hasMoreNextMessages />);
+		expect(screen.getAllByTestId('message-list-item').map((item) => item.textContent)).toEqual(['message a', 'Readable now', 'message c']);
 	});
 
 	it('should restore room scroll position based on store', () => {

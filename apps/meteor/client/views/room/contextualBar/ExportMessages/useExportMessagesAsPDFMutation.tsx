@@ -1,5 +1,5 @@
 import { Document, Font, Image, Page, pdf, StyleSheet, Text, View } from '@react-pdf/renderer';
-import type { IMessage, MessageAttachmentDefault } from '@rocket.chat/core-typings';
+import { type IMessage, type MessageAttachmentDefault, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { escapeHTML } from '@rocket.chat/tools';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
@@ -131,7 +131,9 @@ export const useExportMessagesAsPDFMutation = () => {
 				return msg.html;
 			};
 
-			const messages = Messages.state.filter((record) => messageIds.includes(record._id)).sort((a, b) => a.ts.getTime() - b.ts.getTime());
+			const messages = Messages.state
+				.filter((record) => messageIds.includes(record._id) && !isMatrixEncryptedMessage(record))
+				.sort((a, b) => a.ts.getTime() - b.ts.getTime());
 
 			const jsx = (
 				<Document>

@@ -13,26 +13,28 @@ export type IdentityCellProps = {
 	subtitle?: ReactNode;
 	/** Shown under the name and subtitle, such as a row of tags. */
 	children?: ReactNode;
+	/** Shows the whole name and subtitle on as many lines as they need, for when cutting them could hide which one it is. */
+	multiline?: boolean;
 };
 
 /**
  * Who or what something is about, such as a table row or the signed-in account: an optional avatar or icon, the name, and a quieter line under it.
  */
-const IdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children }: IdentityCellProps) => {
+const IdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children, multiline = false }: IdentityCellProps) => {
 	const name = (
-		<Text fontScale='p2m' color='default' truncate>
+		<Text fontScale='p2m' color='default' truncate={!multiline} breakWords={multiline}>
 			{title}
 		</Text>
 	);
 
 	return (
-		<Box display='flex' alignItems='center' gap='x8' withTruncatedText>
+		<Box display='flex' alignItems='center' gap='x8' minWidth={0} withTruncatedText={!multiline}>
 			{media && (
 				<Box display='flex' alignItems='center' gap='x8' flexShrink={0}>
 					{media}
 				</Box>
 			)}
-			<Box display='flex' flexDirection='column' rowGap='x4' withTruncatedText>
+			<Box display='flex' flexDirection='column' rowGap='x4' minWidth={0} withTruncatedText={!multiline}>
 				<div>
 					{titleIcon || titleAddon ? (
 						<Box display='flex' alignItems='center' gap='x4' withTruncatedText>
@@ -52,7 +54,7 @@ const IdentityCell = ({ media, title, titleIcon, titleAddon, subtitle, children 
 						name
 					)}
 					{subtitle && (
-						<Text fontScale='p2' color='hint' truncate>
+						<Text fontScale='p2' color='hint' truncate={!multiline} breakWords={multiline}>
 							{subtitle}
 						</Text>
 					)}

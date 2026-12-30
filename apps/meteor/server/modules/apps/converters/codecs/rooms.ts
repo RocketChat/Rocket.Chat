@@ -5,6 +5,7 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatDepartment, Users, LivechatContacts } from '@rocket.chat/models';
 import * as z from 'zod';
 
+import { roomForIntegration } from '../../../../lib/messages/messageForIntegration';
 import { RoomTypeCodec } from './enums';
 import { mappedDecodeAsync } from './mappedData';
 
@@ -111,7 +112,7 @@ export async function decodeRoomRaw(room: IRoom): Promise<IAppsRoomRaw> {
 		},
 	};
 
-	return mappedDecodeAsync<IAppsRoomRaw>(room, map);
+	return mappedDecodeAsync<IAppsRoomRaw>(roomForIntegration(room), map);
 }
 
 async function getCreator(user: string | undefined) {
@@ -469,7 +470,7 @@ export function createRoomCodec(orch: IAppServerOrchestrator) {
 				}),
 			};
 
-			return mappedDecodeAsync<IAppsRoom | IAppsLivechatRoom>(originalRoom, map);
+			return mappedDecodeAsync<IAppsRoom | IAppsLivechatRoom>(roomForIntegration(originalRoom), map);
 		},
 		encode: (room): Promise<IRoom> => appRoomToRocketChat(room, false) as unknown as Promise<IRoom>,
 	});

@@ -42,12 +42,7 @@ const SECURITY_HEADERS = {
 	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 };
 
-function createMultipartResponse(
-	buffer: Buffer,
-	mimeType: string,
-	fileName: string,
-	metadata: Record<string, any> = {},
-): { body: Buffer; contentType: string } {
+function createMultipartResponse(buffer: Buffer, mimeType: string, fileName: string, metadata: Record<string, any> = {}) {
 	const boundary = crypto.randomBytes(16).toString('hex');
 	const parts: string[] = [];
 
@@ -58,13 +53,22 @@ function createMultipartResponse(
 	const endBoundary = Buffer.from(`\r\n--${boundary}--\r\n`);
 
 	return {
-		body: Buffer.concat([headerBuffer, buffer, endBoundary]),
+		// Keep binary payloads out of object traversal during response validation.
+		body: new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(headerBuffer);
+				controller.enqueue(buffer);
+				controller.enqueue(endBoundary);
+				controller.close();
+			},
+		}),
+		contentLength: headerBuffer.length + buffer.length + endBoundary.length,
 		contentType: `multipart/mixed; boundary=${boundary}`,
 	};
 }
 
-async function getMediaFile(mediaId: string, serverName: string): Promise<{ file: IUpload; buffer: Buffer } | null> {
-	const file = await MatrixMediaService.getLocalFileForMatrixNode(mediaId, serverName);
+async function getMediaFile(mediaId: string, serverName: string, origin: string): Promise<{ file: IUpload; buffer: Buffer } | null> {
+	const file = await MatrixMediaService.getLocalFileForMatrixNode(mediaId, serverName, origin);
 	if (!file) {
 		return null;
 	}
@@ -98,8 +102,7 @@ export const getMatrixMediaRoutes = () => {
 						const { mediaId } = c.req.param();
 						const serverName = federationSDK.getConfig('serverName');
 
-						// TODO: Add file streaming support
-						const result = await getMediaFile(mediaId, serverName);
+						const result = await getMediaFile(mediaId, serverName, c.get('authenticatedServer'));
 						if (!result) {
 							return {
 								statusCode: 404,
@@ -119,7 +122,7 @@ export const getMatrixMediaRoutes = () => {
 							headers: {
 								...SECURITY_HEADERS,
 								'content-type': multipartResponse.contentType,
-								'content-length': String(multipartResponse.body.length),
+								'content-length': String(multipartResponse.contentLength),
 							},
 							body: multipartResponse.body,
 						};

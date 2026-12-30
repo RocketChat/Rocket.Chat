@@ -9,11 +9,18 @@ import type {
 	IMessageWithPendingFileImport,
 	DeepWritable,
 } from '@rocket.chat/core-typings';
-import type { FindPaginated, IMessagesModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import type {
+	FindPaginated,
+	IMessagesModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	MessageSearchCriteria,
+} from '@rocket.chat/model-typings';
 import type { PaginatedRequest } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
 	AggregationCursor,
+	ClientSession,
 	Collection,
 	CountDocumentsOptions,
 	AggregateOptions,
@@ -77,6 +84,45 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			{ key: { 'federation.eventId': 1 }, sparse: true },
 			{ key: { t: 1 }, sparse: true },
 		];
+	}
+
+	findVisibleByRoomIdsAndSearchCriteria<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		roomIds: IRoom['_id'] | IRoom['_id'][],
+		criteria: MessageSearchCriteria,
+		excludeAlgorithm: NonNullable<IMessage['content']>['algorithm'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const { from, mention, starredBy, hasUrl, pinned, hasLocation, label, fileDescription, fileTitle, date, pattern, text } = criteria;
+		const query: Filter<IMessage> = {
+			'rid': Array.isArray(roomIds) ? { $in: roomIds } : roomIds,
+			't': { $ne: 'rm' },
+			'_hidden': { $ne: true },
+			'content.algorithm': { $ne: excludeAlgorithm },
+			...(from && { 'u.username': { $regex: from, $options: 'i' } }),
+			...(mention && { 'mentions.username': { $regex: mention, $options: 'i' } }),
+			...(starredBy && { 'starred._id': starredBy }),
+			...(hasUrl && { 'urls.0': { $exists: true } }),
+			...(pinned && { pinned }),
+			...(hasLocation && { location: { $exists: true } }),
+			...(label && { 'attachments.0.labels': { $regex: label, $options: 'i' } }),
+			...(fileDescription && { 'attachments.description': { $regex: fileDescription, $options: 'i' } }),
+			...(fileTitle && { 'attachments.title': { $regex: fileTitle, $options: 'i' } }),
+			...(pattern && { msg: { $regex: pattern.value, $options: pattern.flags } }),
+			...(text && { $text: { $search: text } }),
+		};
+
+		if (date) {
+			query.ts = {
+				...(date.start && { $gte: date.start }),
+				...(date.before && { $lt: date.before }),
+				...(date.through && { $lte: date.through }),
+			};
+		}
+
+		return this.find<T, O>(query, options);
 	}
 
 	findVisibleByMentionAndRoomId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -544,6 +590,32 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findOne({ 'federation.eventId': federationEventId });
 	}
 
+	setMatrixReplacement(
+		message: IMessage & { federation: NonNullable<IMessage['federation']> },
+		replacement: NonNullable<IMessage['federation']>['replacement'],
+	): Promise<IMessage | null> {
+		return this.findOneAndUpdate(
+			{
+				'_id': message._id,
+				'rid': message.rid,
+				'u._id': message.u._id,
+				't': 'e2e',
+				'msg': '',
+				'_hidden': { $ne: true },
+				'editedAt': { $exists: false },
+				'content.algorithm': 'm.megolm.v1.aes-sha2',
+				'federation.eventId': message.federation.eventId,
+				'federation.sender': message.federation.sender,
+				'federation.replacementRevision': message.federation.replacementRevision ?? { $exists: false },
+			},
+			{
+				$inc: { 'federation.replacementRevision': 1 },
+				...(replacement ? { $set: { 'federation.replacement': replacement } } : { $unset: { 'federation.replacement': 1 as const } }),
+			},
+			{ returnDocument: 'after' },
+		);
+	}
+
 	async findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null> {
 		return this.findOne(
 			{
@@ -566,6 +638,39 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				},
 			},
 		);
+	}
+
+	countProjectedMatrixReply(tmid: string, rid: string, ts: Date, session: ClientSession) {
+		return this.updateOne({ _id: tmid, rid, t: 'e2e', _hidden: { $ne: true } }, { $inc: { tcount: 1 }, $max: { tlm: ts } }, { session });
+	}
+
+	private pendingMatrixMessageFilter(message: IMessage): Filter<IMessage> {
+		return {
+			'_id': message._id,
+			'rid': message.rid,
+			'u._id': message.u._id,
+			'u.username': message.u.username,
+			'ts': message.ts,
+			't': 'e2e',
+			'e2e': 'pending',
+			'msg': '',
+			'content': message.content,
+			'tmid': message.tmid ?? { $exists: false },
+			'tshow': message.tshow === true ? true : { $exists: false },
+			'_hidden': { $ne: true },
+			'editedAt': { $exists: false },
+			'federation': { $exists: false },
+		};
+	}
+
+	setPendingMatrixEnvelope(message: IMessage, federation: NonNullable<IMessage['federation']>, options: { session: ClientSession }) {
+		return this.updateOne(this.pendingMatrixMessageFilter(message), { $set: { federation } }, options);
+	}
+
+	/** A rejected draft must not enter the deleted-message archive. */
+	async removePendingMatrixMessage(message: IMessage, session: ClientSession) {
+		const result = await this.bulkWrite([{ deleteOne: { filter: this.pendingMatrixMessageFilter(message) } }], { session });
+		return result.deletedCount === 1;
 	}
 
 	removeByRoomId(roomId: string): Promise<DeleteResult> {
@@ -1150,7 +1255,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.updateMany(query, update);
 	}
 
-	setAsDeletedByIdAndUser(_id: string, user: IMessage['u']): Promise<UpdateResult> {
+	setAsDeletedByIdAndUser(_id: string, user: IMessage['u'], removeEncryptedContent = false): Promise<UpdateResult> {
 		const query = { _id };
 
 		const update: UpdateFilter<IMessage> = {
@@ -1168,9 +1273,11 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				},
 			},
 			$unset: {
-				md: 1,
-				blocks: 1,
-				tshow: 1,
+				'md': 1,
+				'blocks': 1,
+				'tshow': 1,
+				'federation.replacement': 1,
+				...(removeEncryptedContent && { content: 1, e2e: 1 }),
 			},
 		};
 
@@ -1195,9 +1302,10 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				},
 			},
 			$unset: {
-				md: 1,
-				blocks: 1,
-				tshow: 1,
+				'md': 1,
+				'blocks': 1,
+				'tshow': 1,
+				'federation.replacement': 1,
 			},
 		};
 
@@ -1441,12 +1549,15 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		users: string[] = [],
 		ignoreThreads = true,
 		excludeIds: string[] = [],
+		includeIds?: string[],
 	): Promise<string[]> {
 		const query: Filter<IMessage> = {
 			rid,
 			ts,
 			...(users.length > 0 && { 'u.username': { $in: users } }),
-			...(excludeIds.length > 0 && { _id: { $nin: excludeIds } }),
+			...((includeIds || excludeIds.length) && {
+				_id: { ...(includeIds && { $in: includeIds }), ...(excludeIds.length > 0 && { $nin: excludeIds }) },
+			}),
 		};
 
 		if (ignorePinned) {
@@ -1715,26 +1826,14 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.countDocuments({ tcount: { $exists: true } });
 	}
 
-	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date): Promise<UpdateResult> {
-		const query = {
-			_id: tmid,
-		};
-
-		const update: UpdateFilter<IMessage> = {
-			$addToSet: {
-				replies: {
-					$each: replies,
-				},
+	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date | undefined): Promise<UpdateResult> {
+		return this.updateOne(
+			{ _id: tmid },
+			{
+				$addToSet: { replies: { $each: replies } },
+				...(ts && { $set: { tlm: ts }, $inc: { tcount: 1 } }),
 			},
-			$set: {
-				tlm: ts,
-			},
-			$inc: {
-				tcount: 1,
-			},
-		};
-
-		return this.updateOne(query, update);
+		);
 	}
 
 	async getThreadFollowsByThreadId(tmid: string): Promise<string[] | undefined> {

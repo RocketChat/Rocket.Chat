@@ -18,12 +18,13 @@ export type MessageTextProps = {
 const MessageText = ({ message, normalizedMessage, quotes, id, searchText }: MessageTextProps) => {
 	const { t } = useTranslation();
 	const encrypted = isE2EEMessage(message);
+	const unreadable = normalizedMessage.unreadable ?? (normalizedMessage.e2e === 'pending' && 'E2E_message_encrypted_placeholder');
 
 	return (
 		<>
-			{encrypted && normalizedMessage.e2e === 'pending' && (
+			{encrypted && unreadable && (
 				<MessageBody role='document' aria-roledescription={t('message_body')}>
-					{t('E2E_message_encrypted_placeholder')}
+					{t(unreadable)}
 				</MessageBody>
 			)}
 

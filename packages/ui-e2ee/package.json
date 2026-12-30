@@ -1,0 +1,88 @@
+{
+	"name": "@rocket.chat/ui-e2ee",
+	"version": "0.0.1",
+	"description": "Screens for Matrix end-to-end encryption: devices, message recovery, verification and protected logout",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": {
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"/dist"
+	],
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"build-storybook": "storybook build",
+		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"lint:fix": "yarn run -T oxlint --fix",
+		"storybook": "storybook dev -p 6006",
+		"test": "jest",
+		"test:browser": "node --test 'tests/*.browser.mjs'",
+		"testunit": "jest",
+		"typecheck": "tsc --noEmit",
+		"visual-regression": "visual-regression",
+		"visual-regression-update": "visual-regression --update-snapshots"
+	},
+	"dependencies": {
+		"@rocket.chat/e2ee-matrix": "workspace:^",
+		"jsqr": "1.4.0",
+		"zustand": "~5.0.16"
+	},
+	"devDependencies": {
+		"@react-aria/focus": "^3.19.1",
+		"@rocket.chat/core-typings": "workspace:~",
+		"@rocket.chat/css-in-js": "workspace:^",
+		"@rocket.chat/ddp-client": "workspace:^",
+		"@rocket.chat/fuselage": "workspace:~",
+		"@rocket.chat/fuselage-hooks": "workspace:^",
+		"@rocket.chat/icons": "workspace:~",
+		"@rocket.chat/jest-presets": "workspace:~",
+		"@rocket.chat/mock-providers": "workspace:^",
+		"@rocket.chat/storybook-config": "workspace:~",
+		"@rocket.chat/tsconfig": "workspace:*",
+		"@rocket.chat/ui-client": "workspace:^",
+		"@rocket.chat/ui-contexts": "workspace:^",
+		"@rocket.chat/visual-regression": "workspace:~",
+		"@storybook/react": "~10.6.10",
+		"@tanstack/react-query": "~5.65.1",
+		"@testing-library/react": "~16.3.3",
+		"@testing-library/user-event": "~14.6.15",
+		"@types/jest": "~30.0.0",
+		"@types/jest-axe": "~3.5.9",
+		"@types/react": "~19.2.18",
+		"@types/react-dom": "~19.2.7",
+		"i18next": "~26.4.7",
+		"jest": "~30.5.2",
+		"jest-axe": "~11.0.0",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"react-i18next": "~17.0.21",
+		"storybook": "~10.6.10",
+		"typescript": "~7.0.2",
+		"yaqrcode": "^0.2.1"
+	},
+	"peerDependencies": {
+		"@react-aria/focus": "*",
+		"@rocket.chat/core-typings": "workspace:~",
+		"@rocket.chat/css-in-js": "workspace:^",
+		"@rocket.chat/ddp-client": "workspace:^",
+		"@rocket.chat/fuselage": "2.0.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
+		"@rocket.chat/icons": "0.53.0",
+		"@rocket.chat/ui-client": "workspace:^",
+		"@rocket.chat/ui-contexts": "workspace:^",
+		"@tanstack/react-query": "~5.65.1",
+		"react": "*",
+		"react-i18next": "*"
+	},
+	"volta": {
+		"extends": "../../package.json"
+	}
+}

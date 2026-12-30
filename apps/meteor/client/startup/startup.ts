@@ -4,7 +4,7 @@ import 'highlight.js/styles/github.css';
 import { forgetOtherUsersSavedUploads } from '../lib/chats/uploads';
 import { onLoggedIn } from '../lib/loggedIn';
 import { clearStoredCredentials, ensureConnectedAndAuthenticated, getDdpSdk, isAuthError } from '../lib/sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem } from '../lib/sdk/storage';
+import { STORAGE_KEYS, getLiveLoginToken, getStoredItem } from '../lib/sdk/storage';
 import { sdk } from '../lib/SDKClient';
 import { useUserIdStore } from '../lib/user';
 import { removeLocalUserData, synchronizeUserData } from '../lib/userData';
@@ -49,7 +49,7 @@ const runUserDataSync = async (uid: string) => {
 		// falls through to the login screen. Token-stable guard: only clear
 		// when localStorage still holds the token we synced with, so a parallel
 		// re-auth that already rotated the token isn't kicked out.
-		if (isAuthError(error) && getStoredItem(STORAGE_KEYS.LOGIN_TOKEN) === tokenBeforeSync) {
+		if (isAuthError(error) && tokenBeforeSync && getLiveLoginToken() === tokenBeforeSync) {
 			clearStoredCredentials();
 		}
 		throw error;
@@ -84,7 +84,8 @@ const syncOnce = (uid: string | undefined): void => {
 		lastSyncedUid = undefined;
 		return;
 	}
-	if (uid === lastSyncedUid) return;
+	// A stored user survives a temporary resume failure. Only an authenticated socket may start the protected sync.
+	if (uid === lastSyncedUid || getDdpSdk().account.uid !== uid) return;
 	lastSyncedUid = uid;
 	void runUserDataSync(uid).catch((err) => {
 		console.warn('[startup] runUserDataSync failed; clearing dedup to allow a retry', err);
@@ -120,14 +121,11 @@ getDdpSdk().account.onLogout(() => {
 });
 
 // Follows the app's user rather than the account's logout, which a session refused while resuming never reaches.
-useUserIdStore.subscribe((uid) => forgetOtherUsersSavedUploads(uid));
+useUserIdStore.subscribe((uid) => {
+	if (uid || !getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) forgetOtherUsersSavedUploads(uid);
+});
 
-// Session-resume failure (expired stored token on page load): Meteor has already
-// cleared Meteor.loginToken before this module runs, userId stays null, and no
-// Accounts.onLogout callback fires for this scenario. Detect via the combination
-// of missing token and missing uid at module init and clean up residual keys
-// (e.g. E2EE public_key / private_key). Do NOT subscribe to useUserIdStore for this —
-// the valid-session resume path is async and would clobber a valid token mid-flight.
-if (!useUserIdStore.getState() && localStorage.getItem('Meteor.loginToken') === null) {
+// A session waiting for server revalidation still owns its local keys.
+if (!useUserIdStore.getState() && !getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) {
 	removeLocalUserData();
 }

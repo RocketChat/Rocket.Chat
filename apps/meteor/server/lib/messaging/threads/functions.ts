@@ -6,7 +6,12 @@ import { getMentions, getUserIdsFromHighlights } from '../../../hooks/messages/n
 import { callbacks } from '../../callbacks';
 import { notifyOnSubscriptionChangedByRoomIdAndUserIds, notifyOnSubscriptionChangedByRoomIdAndUserId } from '../../notifyListener';
 
-export async function reply({ tmid }: { tmid?: string }, message: IMessage, parentMessage: IMessage, followers: string[]) {
+export async function reply(
+	{ tmid, counted }: { tmid?: string; counted?: boolean },
+	message: IMessage,
+	parentMessage: IMessage,
+	followers: string[],
+) {
 	if (!tmid || isEditedMessage(message)) {
 		return false;
 	}
@@ -23,7 +28,7 @@ export async function reply({ tmid }: { tmid?: string }, message: IMessage, pare
 		]),
 	];
 
-	await Messages.updateRepliesByThreadId(tmid, addToReplies, ts);
+	await Messages.updateRepliesByThreadId(tmid, addToReplies, counted ? undefined : ts);
 
 	const [highlightsUids, threadFollowers] = await Promise.all([
 		getUserIdsFromHighlights(rid, message),

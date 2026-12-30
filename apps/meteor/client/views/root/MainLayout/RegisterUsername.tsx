@@ -21,6 +21,7 @@ import {
 	useAssetWithDarkModePath,
 	useAccountsCustomFields,
 } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
@@ -35,7 +36,7 @@ type RegisterUsernamePayload = {
 const RegisterUsername = () => {
 	const t = useTranslation();
 	const uid = useUserId();
-	const logout = useLogout();
+	const logout = useProtectMatrixLogout(useLogout());
 	const formLabelId = useId();
 	const hideLogo = useSetting('Layout_Login_Hide_Logo', false);
 	const customLogo = useAssetWithDarkModePath('logo');

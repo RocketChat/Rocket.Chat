@@ -5,11 +5,12 @@ import type { Root } from '@rocket.chat/message-parser';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { DisplayMessage } from '../../../../lib/e2ee/toDisplayMessage';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
 import GazzodownText from '../../../GazzodownText';
 
 export type ThreadMessagePreviewBodyProps = {
-	message: IMessage;
+	message: DisplayMessage;
 };
 
 function getMdTokens(message: IMessage): Root | undefined {
@@ -27,6 +28,9 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 	const isEncryptedMessage = isE2EEMessage(message);
 
 	const getMessage = () => {
+		if (message.unreadable) {
+			return <>{t(message.unreadable)}</>;
+		}
 		const mdTokens = getMdTokens(message);
 		if (
 			message.attachments &&

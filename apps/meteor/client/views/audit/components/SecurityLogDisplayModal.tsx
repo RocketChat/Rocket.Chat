@@ -1,10 +1,9 @@
 import type { IAuditServerUserActor, IAuditServerSystemActor, IAuditServerAppActor } from '@rocket.chat/core-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { GenericModal, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
+import { GenericModal, InfoPanelField, InfoPanelLabel, InfoPanelText, IdentityCell } from '@rocket.chat/ui-client';
 import { format } from 'date-fns/format';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../components/IdentityCell';
 import { AppInfoField } from './AppInfoField';
 
 type SecurityLogDisplayProps = {

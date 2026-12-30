@@ -63,6 +63,8 @@ const QueryKeysBodySchema = {
 	properties: {
 		device_keys: {
 			type: 'object',
+			propertyNames: UsernameSchema,
+			additionalProperties: { type: 'array', items: { type: 'string' } },
 			description: 'Device keys to query',
 		},
 	},
@@ -78,11 +80,48 @@ const QueryKeysResponseSchema = {
 			type: 'object',
 			description: 'Device keys for the requested users',
 		},
+		master_keys: { type: 'object' },
+		self_signing_keys: { type: 'object' },
 	},
 	required: ['device_keys'],
 };
 
 const isQueryKeysResponseProps = ajv.compile(QueryKeysResponseSchema);
+
+const isClaimKeysBodyProps = ajv.compile({
+	type: 'object',
+	properties: {
+		one_time_keys: {
+			type: 'object',
+			propertyNames: UsernameSchema,
+			additionalProperties: { type: 'object', additionalProperties: { type: 'string' } },
+		},
+	},
+	required: ['one_time_keys'],
+});
+
+const isClaimKeysResponseProps = ajv.compile({
+	type: 'object',
+	properties: { one_time_keys: { type: 'object' } },
+	required: ['one_time_keys'],
+});
+
+const isKeyErrorResponse = ajv.compile({
+	type: 'object',
+	properties: { errcode: { type: 'string' }, error: { type: 'string' } },
+	required: ['errcode', 'error'],
+});
+
+async function keyResponse(request: () => Promise<Record<string, unknown>>) {
+	try {
+		return { statusCode: 200 as const, body: await request() };
+	} catch (error) {
+		if (error instanceof TypeError) {
+			return { statusCode: 400 as const, body: { errcode: 'M_INVALID_PARAM', error: 'Invalid key request' } };
+		}
+		throw error;
+	}
+}
 
 const GetDevicesParamsSchema = {
 	type: 'object',
@@ -99,6 +138,8 @@ const GetDevicesResponseSchema = {
 	type: 'object',
 	properties: {
 		user_id: UsernameSchema,
+		master_key: { type: 'object' },
+		self_signing_key: { type: 'object' },
 		stream_id: {
 			type: 'number',
 			description: 'Device list stream ID',
@@ -112,6 +153,7 @@ const GetDevicesResponseSchema = {
 						type: 'string',
 						description: 'Device ID',
 					},
+					keys: { type: 'object', description: 'Signed device keys' },
 					display_name: {
 						type: 'string',
 						description: 'Device display name',
@@ -415,6 +457,7 @@ export const getMatrixProfilesRoutes = () => {
 					body: isQueryKeysBodyProps,
 					response: {
 						200: isQueryKeysResponseProps,
+						400: isKeyErrorResponse,
 					},
 					tags: ['Federation'],
 					license: ['federation'],
@@ -422,12 +465,23 @@ export const getMatrixProfilesRoutes = () => {
 				async (c) => {
 					const body = await c.req.json();
 
-					const response = await federationSDK.queryKeys(body.device_keys);
-
-					return {
-						body: response,
-						statusCode: 200,
-					};
+					return keyResponse(() => federationSDK.e2ee.query(body));
+				},
+			)
+			.post(
+				'/v1/user/keys/claim',
+				{
+					body: isClaimKeysBodyProps,
+					response: {
+						200: isClaimKeysResponseProps,
+						400: isKeyErrorResponse,
+					},
+					tags: ['Federation'],
+					license: ['federation'],
+				},
+				async (c) => {
+					const body = await c.req.json();
+					return keyResponse(() => federationSDK.e2ee.claim(body));
 				},
 			)
 			// GET /_matrix/federation/v1/user/devices/{userId}
@@ -438,19 +492,14 @@ export const getMatrixProfilesRoutes = () => {
 					params: isGetDevicesParamsProps,
 					response: {
 						200: isGetDevicesResponseProps,
+						400: isKeyErrorResponse,
 					},
 					tags: ['Federation'],
 					license: ['federation'],
 				},
 				async (c) => {
-					return {
-						body: {
-							devices: [],
-							stream_id: 0,
-							user_id: c.req.param('userId'),
-						},
-						statusCode: 200,
-					};
+					const { userId } = c.req.param();
+					return keyResponse(() => federationSDK.e2ee.devices(userId));
 				},
 			)
 			// GET /_matrix/federation/v1/make_join/{roomId}/{userId}

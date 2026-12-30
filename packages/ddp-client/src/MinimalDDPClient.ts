@@ -32,6 +32,8 @@ const SUPPORTED_DDP_VERSIONS = ['1', 'pre2', 'pre1'];
 
 export interface DDPDispatchOptions {
 	wait?: boolean;
+	/** Session establishment must precede held requests and never replay on another socket. */
+	session?: boolean;
 }
 
 interface MinimalDDPClientEvents {

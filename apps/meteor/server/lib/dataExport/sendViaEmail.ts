@@ -1,8 +1,9 @@
-import type { IMessage, IUser } from '@rocket.chat/core-typings';
+import { type IMessage, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Messages, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
 import { settings } from '../../settings';
+import { i18n } from '../i18n';
 import { Message } from '../messaging/Message';
 import * as Mailer from '../notifications/email/api';
 
@@ -59,9 +60,12 @@ export async function sendViaEmail(
 		.map((message: IMessage) => {
 			// Some mail clients can't render the narrow no-break space Intl puts before AM/PM
 			const dateTime = `${dateFormatter.format(message.ts)} ${timeFormatter.format(message.ts)}`.replace(/\u202f/g, ' ');
+			const text = isMatrixEncryptedMessage(message)
+				? escapeHTML(i18n.t('Encrypted_message', { lng: lang }))
+				: Message.parse(message, data.language);
 			return `<p style='margin-bottom: 5px'><b>${escapeHTML(
 				message.u.username ?? '',
-			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${Message.parse(message, data.language)}</p>`;
+			)}</b> <span style='color: #aaa; font-size: 12px'>${dateTime}</span><br/>${text}</p>`;
 		})
 		.join('');
 

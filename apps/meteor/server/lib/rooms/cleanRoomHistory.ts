@@ -1,6 +1,6 @@
 import { api } from '@rocket.chat/core-services';
 import type { IRoom, MessageAttachment } from '@rocket.chat/core-typings';
-import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive } from '@rocket.chat/models';
+import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive, Uploads } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 
 import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
@@ -94,6 +94,55 @@ async function clearUnreadThreads({ rid, excludePinned, ignoreDiscussion, ts, fr
 	}
 }
 
+type BatchScope = PruneScope & { limit: number; ignoreThreads: boolean; discussionOriginIds: string[] };
+
+/** Prune local media against the message's current pin and timestamp without editing its ciphertext. */
+async function removeMatrixFilesOnly({
+	rid,
+	excludePinned,
+	ignoreDiscussion,
+	ts,
+	fromUsers,
+	limit,
+	ignoreThreads,
+	discussionOriginIds,
+}: BatchScope) {
+	let count = 0;
+	const byMessage = new Map<string, string>();
+	async function pruneBatch() {
+		const eligible = await Messages.findByIdPinnedTimestampLimitAndUsers(
+			rid,
+			excludePinned,
+			ignoreDiscussion,
+			ts,
+			limit ? limit - count : 0,
+			fromUsers,
+			ignoreThreads,
+			discussionOriginIds,
+			[...byMessage.keys()],
+		);
+		for (const id of eligible) {
+			const fileId = byMessage.get(id);
+			if (fileId) {
+				await FileUpload.getStore('Uploads').deleteById(fileId);
+				count++;
+			}
+		}
+		byMessage.clear();
+	}
+
+	for await (const { _id, message_id: messageId } of Uploads.findMatrixMediaByRoomId(rid)) {
+		if (!messageId) continue;
+		byMessage.set(messageId, _id);
+		if (byMessage.size === FILE_CLEANUP_BATCH_SIZE) {
+			await pruneBatch();
+			if (limit && count === limit) return count;
+		}
+	}
+	if (byMessage.size) await pruneBatch();
+	return count;
+}
+
 async function removeMessagesInBatches({
 	rid,
 	excludePinned,
@@ -103,7 +152,7 @@ async function removeMessagesInBatches({
 	limit,
 	ignoreThreads,
 	discussionOriginIds,
-}: PruneScope & { limit: number; ignoreThreads: boolean; discussionOriginIds: string[] }): Promise<number> {
+}: BatchScope): Promise<number> {
 	let remaining = limit || Infinity;
 	let count = 0;
 
@@ -142,6 +191,9 @@ async function removeMessagesInBatches({
 				users: fromUsers,
 				ids: deletedIds,
 			});
+			for await (const { _id } of Uploads.findMatrixMediaByMessageIds(deletedIds)) {
+				await FileUpload.getStore('Uploads').deleteById(_id);
+			}
 			await ReadReceipts.removeByMessageIds(deletedIds);
 			await ReadReceiptsArchive.removeByMessageIds(deletedIds);
 
@@ -270,7 +322,20 @@ export async function cleanRoomHistory({
 	}
 
 	if (filesOnly) {
-		return fileCount;
+		if (limit && fileCount >= limit) return fileCount;
+		return (
+			fileCount +
+			(await removeMatrixFilesOnly({
+				rid,
+				excludePinned,
+				ignoreDiscussion,
+				ts,
+				fromUsers,
+				limit: limit ? limit - fileCount : 0,
+				ignoreThreads,
+				discussionOriginIds,
+			}))
+		);
 	}
 
 	if (!ignoreDiscussion) {

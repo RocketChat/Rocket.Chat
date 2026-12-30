@@ -2,6 +2,7 @@ import { Box } from '@rocket.chat/fuselage';
 import { useAttachmentDimensions } from '@rocket.chat/ui-contexts';
 import { memo, useState, useMemo } from 'react';
 
+import { isLocalFileUrl } from '../../../../../lib/utils/isLocalFileUrl';
 import ImageBox from './image/ImageBox';
 import Load from './image/Load';
 import Retry from './image/Retry';
@@ -53,6 +54,9 @@ const AttachmentImage = ({ id, previewUrl, dataSrc, loadImage = true, setLoadIma
 
 	const dimensions = getDimensions(width, height, limits);
 
+	// The room gallery only has the files of the server.
+	const local = isLocalFileUrl(src);
+
 	const background = previewUrl && `url(${previewUrl}) center center / cover no-repeat fixed`;
 
 	if (!loadImage) {
@@ -79,8 +83,8 @@ const AttachmentImage = ({ id, previewUrl, dataSrc, loadImage = true, setLoadIma
 					}}
 				>
 					<img
-						data-id={id}
-						className='gallery-item'
+						data-id={local ? src : id}
+						className={local ? 'preview-image' : 'gallery-item'}
 						data-src={dataSrc || src}
 						src={src}
 						alt={alt}

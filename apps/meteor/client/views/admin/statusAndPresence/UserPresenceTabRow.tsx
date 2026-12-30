@@ -2,11 +2,10 @@ import { UserStatus as Status } from '@rocket.chat/core-typings';
 import { ButtonGroup } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
-import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { GenericMenu, GenericTableRow, GenericTableCell, IdentityCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../components/IdentityCell';
 import { UserStatus } from '../../../components/UserStatus';
 import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';

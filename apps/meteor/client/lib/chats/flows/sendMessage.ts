@@ -12,7 +12,7 @@ import { dispatchToastMessage } from '../../toast';
 import { getUserId, getUser } from '../../user';
 import { mapMessageFromApi } from '../../utils/mapMessageFromApi';
 import { upsertThreadMessageInCache } from '../../utils/threadMessageUtils';
-import type { ChatAPI } from '../ChatAPI';
+import type { ChatAPI, ComposerAPI, SubmittedEdit } from '../ChatAPI';
 import { afterSendMessageCallback } from './afterSendMessageCallback';
 import { processMessageEditing } from './processMessageEditing';
 import { processMessageUploads } from './processMessageUploads';
@@ -108,6 +108,24 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	}
 };
 
+async function clearEmptyEdit(chat: ChatAPI, originalMessage: IMessage, previewUrls?: string[]) {
+	try {
+		if (await chat.flows.processMessageEditing({ ...originalMessage, msg: '' }, previewUrls)) {
+			chat.currentEditingMessage.stop();
+			return;
+		}
+
+		await chat.currentEditingMessage.reset();
+		await chat.flows.requestMessageDeletion(originalMessage);
+	} catch (error) {
+		dispatchToastMessage({ type: 'error', message: error });
+	}
+}
+
+function submittedEdit(mid: string | undefined, composer: ComposerAPI | undefined): SubmittedEdit | undefined {
+	return mid && composer ? { mid, composer, text: composer.text } : undefined;
+}
+
 export const sendMessage = async (
 	chat: ChatAPI,
 	{
@@ -115,8 +133,17 @@ export const sendMessage = async (
 		tshow,
 		previewUrls,
 		isSlashCommandAllowed,
-	}: { text: string; tshow?: boolean; previewUrls?: string[]; isSlashCommandAllowed?: boolean; tmid?: IMessage['tmid'] },
+		tmid = chat.tmid,
+		fromComposer = false,
+	}: Parameters<ChatAPI['flows']['sendMessage']>[0],
 ): Promise<boolean> => {
+	if (chat.tmid && chat.tmid !== tmid) return false;
+	const mid = chat.currentEditingMessage.getMID();
+	if (mid && !chat.composer) return false;
+	const submittedText = text;
+	const submittedComposer = chat.composer;
+	const edit = submittedEdit(mid, submittedComposer);
+	const submittedQuotes = submittedComposer?.quotedMessages?.get() ?? [];
 	if (!(await chat.data.isSubscribedToRoom())) {
 		try {
 			await chat.data.joinRoom();
@@ -132,7 +159,6 @@ export const sendMessage = async (
 
 	text = text.trim();
 	text = closeUnclosedCodeBlock(text);
-	const mid = chat.currentEditingMessage.getMID();
 
 	// Uploads wait in the composer while a message is edited, and go with the next new message instead.
 	const hasFiles = !mid && !!uploadsStore && uploadsStore.get().length > 0;
@@ -141,22 +167,30 @@ export const sendMessage = async (
 		return false;
 	}
 
+	const originalMessage = await chat.delivery.submitDraft(chat, {
+		text,
+		submittedText,
+		composer: submittedComposer,
+		quotes: submittedQuotes,
+		edit,
+		hasFiles,
+		tmid,
+		tshow,
+		fromComposer,
+	});
+	if (typeof originalMessage === 'boolean') return originalMessage;
+
 	if (text || hasFiles) {
 		const message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
 			quotedMessages: chat.composer?.quotedMessages.get() ?? [],
-			originalMessage: mid ? await chat.data.findMessageByID(mid) : null,
+			originalMessage,
 		});
 
-		// When editing an encrypted message with files, preserve the original attachments/files
-		// This ensures they're included in the re-encryption process
-		if (mid) {
-			const originalMessage = await chat.data.findMessageByID(mid);
-
-			if (originalMessage?.t === 'e2e' && originalMessage.attachments && originalMessage.attachments.length > 0) {
-				message.attachments = originalMessage.attachments;
-				message.file = originalMessage.file;
-			}
+		// Preserve encrypted attachments for native re-encryption.
+		if (originalMessage?.t === 'e2e' && originalMessage.attachments?.length) {
+			message.attachments = originalMessage.attachments;
+			message.file = originalMessage.file;
 		}
 
 		try {
@@ -174,27 +208,7 @@ export const sendMessage = async (
 		return true;
 	}
 
-	if (mid) {
-		const originalMessage = await chat.data.findMessageByID(mid);
-
-		if (!originalMessage) {
-			dispatchToastMessage({ type: 'warning', message: t('Message_not_found') });
-			return false;
-		}
-
-		try {
-			if (await chat.flows.processMessageEditing({ ...originalMessage, msg: '' }, previewUrls)) {
-				chat.currentEditingMessage.stop();
-				return false;
-			}
-
-			await chat.currentEditingMessage.reset();
-			await chat.flows.requestMessageDeletion(originalMessage);
-			return false;
-		} catch (error) {
-			dispatchToastMessage({ type: 'error', message: error });
-		}
-	}
+	if (originalMessage) await clearEmptyEdit(chat, originalMessage, previewUrls);
 
 	return false;
 };

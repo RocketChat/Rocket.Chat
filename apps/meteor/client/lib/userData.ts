@@ -3,9 +3,8 @@ import { createTransformFromUpdateFilter } from '@rocket.chat/mongo-adapter';
 import { create } from 'zustand';
 
 import { Users } from '../stores';
-import { clearLocalStorageKeepingSearchIndexSyncTimes } from './e2eeSearch/searchIndexSyncTime';
 import { clearStoredCredentials } from './sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
+import { STORAGE_KEYS, clearSignedOutLocalStorage, getStoredItem } from './sdk/storage';
 import { sdk } from './SDKClient';
 
 export const useUserDataSyncReady = create(() => false);
@@ -66,7 +65,9 @@ export const synchronizeUserData = async (uid: IUser['_id']): Promise<RawUserDat
 	Users.state.remove((record) => record._id !== uid);
 	cancel?.();
 
+	const login = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
 	const result = sdk.stream('notify-user', [`${uid}/userData`], (data) => {
+		if (login !== getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)) return;
 		switch (data.type) {
 			case 'inserted': {
 				const { type, id, ...user } = data;
@@ -181,6 +182,7 @@ export const synchronizeUserData = async (uid: IUser['_id']): Promise<RawUserDat
 };
 
 export const removeLocalUserData = () => {
+	cancel = undefined;
 	Users.state.replaceAll([]);
-	clearLocalStorageKeepingSearchIndexSyncTimes();
+	clearSignedOutLocalStorage();
 };

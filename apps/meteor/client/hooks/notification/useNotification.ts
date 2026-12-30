@@ -1,20 +1,41 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
+import { isPrivateMatrixRoom, resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Random } from '@rocket.chat/random';
-import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
+import { useRouter, useToastMessageDispatch, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
+import { useTranslation } from 'react-i18next';
 
 import { stripTags } from '../../../lib/utils/stringUtils';
 import { getUserAvatarURL } from '../../lib/getUserAvatarURL';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { isSeenLater, openNotifications } from '../../lib/openNotifications';
 import { sdk } from '../../lib/SDKClient';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { useNotificationAllowed } from './useNotificationAllowed';
+
+const CLEAR_ROOM_TIMEOUT = 2000;
+
+/** A reply typed in a notification is sent as it is, so the room must be known to have no Matrix encryption. */
+const isRoomClear = async (rid: string): Promise<boolean> => {
+	const room = Rooms.state.get(rid);
+	if (!room || room.federation?.encryption) return false;
+	if (!isPrivateMatrixRoom(room)) return true;
+	const resolved = resolveMatrixRoom(room).then(
+		(context) => !context,
+		() => false,
+	);
+	const timeout = new Promise<false>((resolve) => {
+		setTimeout(() => resolve(false), CLEAR_ROOM_TIMEOUT);
+	});
+	return Promise.race([resolved, timeout]);
+};
 
 export const useNotification = () => {
 	const requireInteractionPreference = useUserPreference('desktopNotificationRequireInteraction');
 	const router = useRouter();
+	const { t } = useTranslation();
+	const dispatchToastMessage = useToastMessageDispatch();
 	const joinCall = useVideoConfJoinCall();
 	const notificationAllowed = useNotificationAllowed();
 
@@ -36,11 +57,19 @@ export const useNotification = () => {
 		const { ls, tunread } = subscription ?? {};
 		const session = openNotifications.currentSession;
 
-		const message = await onClientMessageReceived({
-			rid,
-			msg: notification.text,
-			notification: true,
-		} as any);
+		const canReply = async () => {
+			if (Rooms.state.has(rid)) return isRoomClear(rid);
+			return notification.payload?.type !== 'd' && notification.payload?.type !== 'p';
+		};
+
+		const [message, replyAllowed] = await Promise.all([
+			onClientMessageReceived({
+				rid,
+				msg: notification.text,
+				notification: true,
+			} as any),
+			canReply(),
+		]);
 
 		if (session !== openNotifications.currentSession) {
 			return;
@@ -63,7 +92,7 @@ export const useNotification = () => {
 			icon: notification.icon || getUserAvatarURL(sender?.username),
 			body: stripTags(message?.msg),
 			tag,
-			canReply: true,
+			canReply: replyAllowed,
 			silent: true,
 			requireInteraction,
 			...(window.RocketChatDesktop && notification.actions?.length ? { actions: notification.actions } : {}),
@@ -81,18 +110,22 @@ export const useNotification = () => {
 		}
 
 		if (n.addEventListener) {
-			n.addEventListener(
-				'reply',
-				({ response }) =>
-					void sdk.rest.post('/v1/chat.sendMessage', {
-						message: {
-							_id: Random.id(),
-							rid,
-							msg: response,
-							...(tmid && { tmid }),
-						},
-					}),
-			);
+			n.addEventListener('reply', async ({ response }) => {
+				const allowed = await canReply();
+				if (session !== openNotifications.currentSession) return;
+				if (!allowed) {
+					dispatchToastMessage({ type: 'error', title: t('Federation_Matrix_Send_failed'), message: response });
+					return;
+				}
+				void sdk.rest.post('/v1/chat.sendMessage', {
+					message: {
+						_id: Random.id(),
+						rid,
+						msg: response,
+						...(tmid && { tmid }),
+					},
+				});
+			});
 
 			// "Join" action (desktop app): join the call the same way the ongoing-call banner does. The event fires
 			// for whichever button was pressed, so it has to say which — the server names this one `join`

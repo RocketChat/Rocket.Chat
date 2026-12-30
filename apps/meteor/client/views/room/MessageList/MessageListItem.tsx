@@ -5,10 +5,13 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMessageListFormatDate } from '../../../components/message/list/MessageListContext';
+import type { MessageDeliveryState } from '../../../components/message/MessageDelivery';
+import MatrixHistoryGap from '../../../components/message/variants/room/MatrixHistoryGap';
 import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import ThreadMessagePreview from '../../../components/message/variants/ThreadMessagePreview';
 import { useDateRef } from '../providers/DateListProvider';
+import type { MatrixGap } from './lib/groupMatrixHistory';
 
 const dividerClassName = css`
 	transition: opacity 0.2s ease-out;
@@ -16,6 +19,7 @@ const dividerClassName = css`
 
 export type MessageListItemProps = {
 	message: IMessage;
+	gap?: MatrixGap;
 	newDay: boolean;
 	showUnreadDivider: boolean;
 
@@ -27,10 +31,12 @@ export type MessageListItemProps = {
 	all: boolean;
 	ignoredUser: boolean;
 	system: boolean;
+	delivery?: MessageDeliveryState;
 };
 
 export const MessageListItem = memo(function MessageListItem({
 	message,
+	gap,
 	newDay,
 	showUnreadDivider,
 	sequential,
@@ -41,6 +47,7 @@ export const MessageListItem = memo(function MessageListItem({
 	all,
 	ignoredUser,
 	system,
+	delivery,
 }: MessageListItemProps) {
 	const { t } = useTranslation();
 	const formatDate = useMessageListFormatDate();
@@ -74,7 +81,8 @@ export const MessageListItem = memo(function MessageListItem({
 					</MessageDivider>
 				</Box>
 			)}
-			{visible && (
+			{gap && <MatrixHistoryGap mid={message._id} count={gap.count} reason={gap.reason} />}
+			{visible && !gap && (
 				<RoomMessage
 					message={message}
 					showUserAvatar={showUserAvatar}
@@ -83,9 +91,10 @@ export const MessageListItem = memo(function MessageListItem({
 					mention={mention}
 					all={all}
 					ignoredUser={ignoredUser}
+					delivery={delivery}
 				/>
 			)}
-			{isThreadMessage(message) && (
+			{isThreadMessage(message) && !delivery && (
 				<div role='listitem'>
 					<ThreadMessagePreview
 						data-mid={message._id}

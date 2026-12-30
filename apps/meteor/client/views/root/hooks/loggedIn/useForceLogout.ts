@@ -17,8 +17,6 @@ export const useForceLogout = (userId: string) => {
 				return;
 			}
 
-			setForceLogout(true);
-
 			wipeLocalAuth();
 		});
 

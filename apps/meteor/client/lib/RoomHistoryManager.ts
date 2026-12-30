@@ -1,10 +1,12 @@
-import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type ISubscription, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { Messages, PublicSettings, Subscriptions } from '../stores';
+import { confirmMatrixEcho } from './chats/matrixOutbox';
+import { toReceivedMessage } from './e2ee/toReceivedMessage';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { sdk } from './SDKClient';
@@ -22,11 +24,8 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 		msg.ignored = true;
 	}
 
-	if (msg.t === 'e2e') {
-		msg.e2e = 'pending';
-	}
-
-	return (await onClientMessageReceived(msg)) || msg;
+	const received = toReceivedMessage(msg);
+	return (await onClientMessageReceived(received)) || received;
 };
 
 export const messagesBeingUpserted = new Set<IMessage['_id']>();
@@ -36,6 +35,15 @@ type UpsertOptions = {
 	shouldStore?: () => boolean;
 };
 
+// A history page or a slow decryption can finish after a live edit or redaction.
+function isCurrentProjection(message: IMessage) {
+	if (message.content?.algorithm !== MEGOLM_ALGORITHM || !message.federation) return true;
+	const current = Messages.state.get(message._id)?.federation;
+	return (
+		current?.eventId !== message.federation.eventId || (current.replacementRevision ?? 0) <= (message.federation.replacementRevision ?? 0)
+	);
+}
+
 export async function upsertMessage({
 	msg,
 	subscription,
@@ -44,9 +52,10 @@ export async function upsertMessage({
 	messagesBeingUpserted.add(msg._id);
 	try {
 		const processedMsg = await processMessage(msg, { subscription });
-		if (shouldStore()) {
+		if (shouldStore() && isCurrentProjection(processedMsg)) {
 			Messages.state.store(processedMsg);
 		}
+		confirmMatrixEcho(processedMsg);
 	} finally {
 		messagesBeingUpserted.delete(msg._id);
 	}
@@ -59,8 +68,11 @@ export async function upsertMessageBulk({
 }: UpsertOptions & { msgs: (IMessage & { ignored?: boolean })[] }) {
 	const processedMsgs = await Promise.all(msgs.map(async (msg) => processMessage(msg, { subscription })));
 	if (shouldStore()) {
-		Messages.state.storeMany(processedMsgs);
+		Messages.state.storeMany(
+			processedMsgs.some((msg) => !isCurrentProjection(msg)) ? processedMsgs.filter(isCurrentProjection) : processedMsgs,
+		);
 	}
+	for (const message of processedMsgs) confirmMatrixEcho(message);
 }
 
 const defaultLimit = parseInt(getConfig('roomListLimit') ?? '50') || 50;

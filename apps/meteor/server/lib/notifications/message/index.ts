@@ -1,5 +1,5 @@
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
-import { isFileAttachment, isFileImageAttachment } from '@rocket.chat/core-typings';
+import { isFileAttachment, isFileImageAttachment, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 
 import { settings } from '../../../settings';
@@ -13,10 +13,14 @@ import { i18n } from '../../i18n';
  */
 export async function parseMessageTextPerUser(
 	messageText: string,
-	message: Pick<IMessage, 'u' | 'msg' | 't' | 'attachments'>,
+	message: Pick<IMessage, 'u' | 'msg' | 't' | 'attachments' | 'content'>,
 	receiver: Pick<IUser, 'language'>,
 ): Promise<string> {
 	const lng = receiver.language || settings.get('Language') || 'en';
+
+	if (isMatrixEncryptedMessage(message)) {
+		return i18n.t('Encrypted_message', { lng });
+	}
 
 	const firstAttachment = message.attachments?.[0];
 	if (!message.msg && firstAttachment && isFileAttachment(firstAttachment) && isFileImageAttachment(firstAttachment)) {

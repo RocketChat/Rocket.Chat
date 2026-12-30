@@ -34,7 +34,7 @@ const UserAutoCompleteMultipleOption = ({ label, ...props }: UserAutoCompleteMul
 			label={
 				<>
 					{showName ? name : username}
-					{showName && !_federated && <OptionDescription>@{username}</OptionDescription>}
+					{showName && name !== label.username && <OptionDescription>@{username}</OptionDescription>}
 				</>
 			}
 		/>

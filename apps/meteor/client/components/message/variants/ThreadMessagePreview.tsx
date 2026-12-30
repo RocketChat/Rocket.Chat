@@ -17,10 +17,10 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, KeyboardEvent } from 'react';
-import { memo, useId } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Messages } from '../../../stores';
+import { toDisplayMessage } from '../../../lib/e2ee/toDisplayMessage';
 import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import {
 	useIsSelecting,
@@ -43,10 +43,11 @@ export type ThreadMessagePreviewProps = {
 } & ComponentProps<typeof ThreadMessage>;
 
 const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
-	const parentMessage = useParentMessage(message.tmid);
+	const { data, ignored, isLoading } = useParentMessage(message.rid, message.tmid);
+	const parent = useMemo(() => data && toDisplayMessage(data), [data]);
+	const reply = useMemo(() => toDisplayMessage(message), [message]);
 	const uid = useUserId();
-	const threadMainMessage = Messages.useStore((state) => state.get(message.tmid)) ?? parentMessage.data;
-	const following = Boolean(uid && threadMainMessage?.replies?.includes(uid));
+	const following = Boolean(uid && parent?.replies?.includes(uid));
 	const followStateId = useId();
 
 	const translated = useShowTranslated(message);
@@ -58,8 +59,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 	const isSelected = useIsSelectedMessage(message._id);
 	useCountSelected();
 
-	const messageType = parentMessage.isSuccess ? MessageTypes.getType(parentMessage.data) : null;
-	const messageBody = useMessageBody(parentMessage.data);
+	const messageType = parent && MessageTypes.getType(parent);
+	const messageBody = useMessageBody(messageType || ignored || sequential ? undefined : parent);
 
 	const previewMessage = isParsedMessage(messageBody) ? { md: messageBody } : { msg: messageBody };
 
@@ -102,13 +103,9 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin system={!!messageType}>
-							{parentMessage.isSuccess && !messageType && (
+							{parent && !messageType && (
 								<>
-									{(parentMessage.data as { ignored?: boolean })?.ignored ? (
-										t('Message_Ignored')
-									) : (
-										<ThreadMessagePreviewBody message={{ ...parentMessage.data, ...previewMessage }} />
-									)}
+									{ignored ? t('Message_Ignored') : <ThreadMessagePreviewBody message={{ ...parent, ...previewMessage }} />}
 									{translated && (
 										<>
 											{' '}
@@ -117,8 +114,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 									)}
 								</>
 							)}
-							{messageType?.text(t, message)}
-							{parentMessage.isLoading && <Skeleton />}
+							{parent && messageType?.text(t, parent)}
+							{isLoading && <Skeleton />}
 						</ThreadMessageOrigin>
 						{following ? <ThreadMessageFollow /> : <ThreadMessageUnfollow />}
 					</ThreadMessageContainer>
@@ -128,7 +125,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 				<MessageLeftContainer>
 					{!isSelecting && showUserAvatar && (
 						<MessageAvatar
-							emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
+							emoji={reply.emoji ? <Emoji emojiHandle={reply.emoji} fillContainer /> : undefined}
 							username={message.u.username}
 							size='x18'
 						/>
@@ -141,7 +138,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 							t('Message_Ignored')
 						) : (
 							<>
-								<ThreadMessagePreviewBody message={message} />
+								<ThreadMessagePreviewBody message={reply} />
 								{translated && (
 									<>
 										{' '}

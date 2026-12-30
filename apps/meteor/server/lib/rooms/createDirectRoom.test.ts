@@ -235,6 +235,73 @@ describe('createDirectRoom', () => {
 		expect(result).to.deep.equal({ _id: 'existing', t: 'd', fname: 'old', usernames: ['alice', 'bob'], rid: 'existing', inserted: false });
 	});
 
+	describe('Matrix direct room encryption', () => {
+		const peer = { ...bob, username: '@meshpeer:rc2' };
+		const localRequest = () => ({ federated: true, federation: { version: 1 }, encrypted: false });
+		const members = [alice.username, peer.username];
+
+		beforeEach(() => {
+			settingsGet.withArgs('Federation_Service_Enabled').returns(true);
+			settingsGet.withArgs('Federation_Service_Join_Encrypted_Rooms').returns(true);
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...peer }, { ...alice }] });
+			Users.find.returns({ toArray: async () => [{ ...peer }, { ...alice }] });
+		});
+
+		it('persists Megolm before the creator can open the new Matrix DM', async () => {
+			await createDirectRoom(members, localRequest(), { creator: alice._id });
+			const inserted = Rooms.insertOne.firstCall.args[0];
+			expect(inserted.federation).to.deep.equal({ version: 1, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } });
+			expect(inserted.encrypted).to.equal(false);
+			expect(Rooms.insertOne.firstCall.calledBefore(Subscriptions.updateOne.firstCall)).to.be.true;
+		});
+
+		it('does not silently replace Megolm with native encryption or cleartext in a pre-create app', async () => {
+			for (const change of [{ encrypted: true }, { federation: { version: 1 } }, { federated: false }]) {
+				triggerEvent.withArgs(AppEvents.IPreRoomCreateModify).resolves(change);
+				await expect(createDirectRoom(members, localRequest(), { creator: alice._id })).to.be.rejectedWith('error-not-allowed');
+			}
+			expect(Rooms.insertOne.called).to.be.false;
+		});
+
+		it('keeps an existing unencrypted Matrix DM unchanged', async () => {
+			const federation = { version: 1, mrid: '!old:rc1', origin: 'rc1' };
+			Rooms.findOneDirectRoomContainingAllUserIDs.resolves({ _id: 'rid1', federated: true, federation });
+			const room = await createDirectRoom(members, localRequest(), { creator: alice._id });
+			expect(room.federation).to.deep.equal(federation);
+			expect(Rooms.insertOne.called).to.be.false;
+		});
+
+		it('preserves the invitation policy for both clear and encrypted remote DMs', async () => {
+			for (const encryption of [undefined, { algorithm: 'm.megolm.v1.aes-sha2', rotation_period_msgs: 17 }]) {
+				const federation = { version: 1, mrid: '!incoming:rc2', origin: 'rc2', ...(encryption && { encryption }) };
+				const expected = structuredClone(federation);
+				await createDirectRoom(members, { federated: true, federation, encrypted: false }, { forceNew: true, creator: peer._id });
+				expect(Rooms.insertOne.lastCall.args[0].federation).to.deep.equal(expected);
+				expect(Rooms.insertOne.lastCall.args[0].encrypted).to.equal(false);
+				expect(Subscriptions.updateOne.lastCall.args[1].$setOnInsert.status).to.equal('INVITED');
+			}
+		});
+
+		it('keeps new Matrix DMs clear when encrypted federation is off', async () => {
+			settingsGet.withArgs('Federation_Service_Join_Encrypted_Rooms').returns(false);
+			await createDirectRoom(members, localRequest(), { creator: alice._id });
+			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include(localRequest());
+		});
+
+		it('does not apply one-to-one defaults to group DMs', async () => {
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...peer }, { ...alice }, { ...carol }] });
+			await createDirectRoom([...members, carol.username], localRequest(), { creator: alice._id });
+			expect(Rooms.insertOne.firstCall.args[0]).to.deep.include(localRequest());
+		});
+
+		it('leaves native encryption in place for a local DM', async () => {
+			Users.findUsersByUsernames.returns({ toArray: async () => [{ ...bob }, { ...alice }] });
+			await createDirectRoom([alice.username, bob.username], { encrypted: true }, { creator: alice._id });
+			expect(Rooms.insertOne.firstCall.args[0].encrypted).to.equal(true);
+			expect(Rooms.insertOne.firstCall.args[0]).not.to.have.property('federation');
+		});
+	});
+
 	it('skips the existing room lookup when forceNew is set', async () => {
 		await createDirectRoom(['bob', 'alice'], {}, { forceNew: true });
 

@@ -12,13 +12,13 @@ import {
 	usePaginatedQuery,
 	usePagination,
 	GenericNoResults,
+	IdentityCell,
 } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
 import { format } from 'date-fns/format';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../components/IdentityCell';
 import SecurityLogsFilters from '../layout/SecurityLogsFilters';
 import type { DateRange } from '../utils/dateRange';
 import { getTypeTranslation } from '../utils/getAppTypeTranslation';

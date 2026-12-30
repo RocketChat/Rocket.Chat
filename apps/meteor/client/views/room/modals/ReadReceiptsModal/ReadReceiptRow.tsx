@@ -1,9 +1,7 @@
 import type { IReadReceiptWithUser } from '@rocket.chat/core-typings';
 import { Stack, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { useUserDisplayName, useFormatDateAndTime } from '@rocket.chat/ui-client';
-
-import IdentityCell from '../../../../components/IdentityCell';
+import { useUserDisplayName, useFormatDateAndTime, IdentityCell } from '@rocket.chat/ui-client';
 
 const ReadReceiptRow = ({ user, ts }: IReadReceiptWithUser) => {
 	const displayName = useUserDisplayName(user || {});

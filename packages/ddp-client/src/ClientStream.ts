@@ -82,13 +82,14 @@ export class ClientStreamImpl extends Emitter implements ClientStream {
 			}
 		});
 
-		const held = this.holding && !this.sessionCalls;
+		const session = this.sessionCalls || options?.session === true;
+		const held = this.holding && !session;
 		this.pending.set(ddpCallPayload.id, {
 			payload: ddpCallPayload,
 			options,
 			sent: false,
 			held,
-			session: this.sessionCalls,
+			session,
 			fail: (error) => {
 				settle();
 				callback?.(error);

@@ -2,11 +2,10 @@ import type { IOmnichannelRoomWithDepartment } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
 import { useStyle } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
+import { GenericTableCell, GenericTableRow, IdentityCell } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../../../components/IdentityCell';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
 import TableIconLabel from '../../../../../components/TableCells/TableIconLabel';
 import TableTimestamp from '../../../../../components/TableCells/TableTimestamp';

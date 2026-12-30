@@ -3,6 +3,7 @@ import { Bubble, MessageDivider } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import ListRow from '../../../../../components/ListRow';
+import type { MessageDeliveryState } from '../../../../../components/message/MessageDelivery';
 import SystemMessage from '../../../../../components/message/variants/SystemMessage';
 import ThreadMessage from '../../../../../components/message/variants/ThreadMessage';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
@@ -12,12 +13,13 @@ import { useDateRef } from '../../../providers/DateListProvider';
 
 type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;
-	previous: IThreadMessage | IThreadMainMessage;
+	previous: IThreadMessage | IThreadMainMessage | undefined;
 	sequential: boolean;
 	shouldShowAsSequential: boolean;
 	showUserAvatar: boolean;
 	firstUnread: boolean;
 	system: boolean;
+	delivery?: MessageDeliveryState;
 };
 
 export const ThreadMessageItem = ({
@@ -27,6 +29,7 @@ export const ThreadMessageItem = ({
 	showUserAvatar,
 	firstUnread,
 	system,
+	delivery,
 }: ThreadMessageProps) => {
 	const { t } = useTranslation();
 	const formatDate = useFormatDate();
@@ -70,6 +73,7 @@ export const ThreadMessageItem = ({
 					unread={firstUnread}
 					showUserAvatar={showUserAvatar}
 					ignoredUser={ignoredUser}
+					delivery={delivery}
 				/>
 			)}
 		</>

@@ -237,3 +237,19 @@ describe('selecting messages', () => {
 		expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 	});
 });
+
+it('should not show a name the server wrote beside an encrypted message', () => {
+	const sealed: IMessage = {
+		...message,
+		t: 'e2e',
+		e2e: 'done',
+		alias: 'Someone else',
+		content: { algorithm: 'm.megolm.v1.aes-sha2', session_id: 'session', ciphertext: 'sealed' } as IMessage['content'],
+	};
+	render(<RoomMessage message={sealed} sequential={false} all={false} mention={false} unread={false} showUserAvatar={true} />, {
+		wrapper: mockAppRoot().build(),
+	});
+
+	expect(screen.queryByText('Someone else')).not.toBeInTheDocument();
+	expect(screen.getByText('userName')).toBeInTheDocument();
+});

@@ -37,6 +37,7 @@ export type * from './models/ILivechatUnitModel';
 export type * from './models/ILivechatUnitMonitorsModel';
 export type * from './models/ILivechatVisitorsModel';
 export type * from './models/ILoginServiceConfigurationModel';
+export type * from './models/IMatrixLocalSendsModel';
 export type * from './models/IMessagesModel';
 export type * from './models/INotificationQueueModel';
 export type * from './models/INpsModel';

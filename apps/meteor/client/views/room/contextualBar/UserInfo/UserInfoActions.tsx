@@ -1,6 +1,7 @@
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
-import { ButtonGroup, IconButton, Skeleton } from '@rocket.chat/fuselage';
-import { GenericMenu, UserInfoAction } from '@rocket.chat/ui-client';
+import { ButtonGroup, IconButton, Skeleton, Stack } from '@rocket.chat/fuselage';
+import { GenericMenu, InfoPanelField, InfoPanelLabel, InfoPanelText, UserInfoAction } from '@rocket.chat/ui-client';
+import { useUserCard } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +18,7 @@ export type UserInfoActionsProps = {
 
 const UserInfoActions = ({ user, rid, isInvited, backToList }: UserInfoActionsProps) => {
 	const { t } = useTranslation();
+	const { openUserCard, triggerProps } = useUserCard();
 	const {
 		data: isMemberData,
 		refetch,
@@ -27,7 +29,11 @@ const UserInfoActions = ({ user, rid, isInvited, backToList }: UserInfoActionsPr
 	const isMember = membershipCheckSuccess && isMemberData?.isMember;
 	const { _id: userId, username, name, sipExtension, federated } = user;
 
-	const { actions: actionsDefinition, menuActions: menuOptions } = useUserInfoActions({
+	const {
+		actions: actionsDefinition,
+		menuActions: menuOptions,
+		matrixIdentity,
+	} = useUserInfoActions({
 		rid,
 		user: { _id: userId, username, name, sipExtension, federated },
 		size: 2,
@@ -66,10 +72,32 @@ const UserInfoActions = ({ user, rid, isInvited, backToList }: UserInfoActionsPr
 	if (isPending) {
 		return <Skeleton width='full' />;
 	}
+	if (!matrixIdentity || !username)
+		return (
+			<ButtonGroup stretch wrap>
+				{actions}
+			</ButtonGroup>
+		);
 	return (
-		<ButtonGroup stretch wrap>
-			{actions}
-		</ButtonGroup>
+		<Stack gap='x16'>
+			<ButtonGroup stretch wrap>
+				{actions}
+				<IconButton
+					{...triggerProps}
+					icon='user'
+					variant='secondary'
+					title={t('User_card')}
+					aria-label={t('User_card')}
+					onClick={(event) => openUserCard(event, username)}
+				/>
+			</ButtonGroup>
+			<InfoPanelField>
+				<InfoPanelLabel>{t('E2E_room_matrix_identity')}</InfoPanelLabel>
+				<InfoPanelText role='status' withTruncatedText={false}>
+					{matrixIdentity}
+				</InfoPanelText>
+			</InfoPanelField>
+		</Stack>
 	);
 };
 

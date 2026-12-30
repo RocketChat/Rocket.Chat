@@ -1,17 +1,26 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { ToastMessagesContext } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 
-import { createFakeSubscription } from '../../../tests/mocks/data';
+import { createFakeRoom, createFakeSubscription } from '../../../tests/mocks/data';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { openNotifications } from '../../lib/openNotifications';
 import { sdk } from '../../lib/SDKClient';
-import { Subscriptions } from '../../stores';
+import { Rooms, Subscriptions } from '../../stores';
 import { useNotification } from './useNotification';
 import { useNotificationAllowed } from './useNotificationAllowed';
 
 jest.mock('./useNotificationAllowed', () => ({
 	useNotificationAllowed: jest.fn(),
+}));
+
+const mockResolveRoom = jest.fn();
+
+jest.mock('@rocket.chat/e2ee-matrix/MatrixClient', () => ({
+	...jest.requireActual('@rocket.chat/e2ee-matrix/MatrixRoom'),
+	resolveMatrixRoom: (...args: unknown[]) => mockResolveRoom(...args),
 }));
 
 jest.mock('../../lib/onClientMessageReceived', () => ({
@@ -30,7 +39,7 @@ jest.mock('../../lib/getUserAvatarURL', () => ({
 	getUserAvatarURL: jest.fn(),
 }));
 
-type NotificationEventListener = (event: { response: string }) => void;
+type NotificationEventListener = (event: { response: string }) => unknown;
 
 class MockNotification {
 	static permission: NotificationPermission = 'granted';
@@ -60,7 +69,7 @@ class MockNotification {
 	}
 }
 
-const buildPayload = (tmid?: string, duration?: number): INotificationDesktop => ({
+const buildPayload = (tmid?: string, duration?: number, type: 'c' | 'p' = 'c'): INotificationDesktop => ({
 	title: 'title',
 	text: 'text',
 	...(duration !== undefined && { duration }),
@@ -69,7 +78,7 @@ const buildPayload = (tmid?: string, duration?: number): INotificationDesktop =>
 		rid: 'roomId',
 		...(tmid && { tmid }),
 		sender: { _id: 'senderId', username: 'sender' },
-		type: 'c',
+		type,
 		name: 'roomName',
 		message: { msg: 'text' },
 		audioNotificationValue: 'default',
@@ -92,6 +101,54 @@ describe('useNotification', () => {
 
 	afterAll(() => {
 		(window as any).Notification = originalNotification;
+	});
+
+	it.each(['d', 'p'] as const)('never sends a quick reply in clear when a Matrix %s replaces the original room state', async (type) => {
+		const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+		mockResolveRoom.mockResolvedValue({ encryption: {} });
+		await result.current(buildPayload());
+		Rooms.state.store(createFakeRoom({ _id: 'roomId', t: type, federated: true }));
+		try {
+			const [reply] = MockNotification.listenersByInstance;
+			await reply({ response: 'private' });
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+			await result.current(buildPayload());
+			expect(MockNotification.instances.at(-1)?.options).toMatchObject({ canReply: false });
+		} finally {
+			Rooms.state.delete('roomId');
+		}
+	});
+
+	it('accepts a quick reply in a private federated room the server confirms has no encryption', async () => {
+		const dispatchToast = jest.fn();
+		const { result } = renderHook(() => useNotification(), {
+			wrapper: mockAppRoot()
+				.wrap((children) => createElement(ToastMessagesContext.Provider, { value: { dispatch: dispatchToast } }, children))
+				.build(),
+		});
+		mockResolveRoom.mockResolvedValue(undefined);
+		Rooms.state.store(createFakeRoom({ _id: 'roomId', t: 'p', federated: true }));
+		try {
+			await result.current(buildPayload());
+			expect(MockNotification.instances.at(-1)?.options).toMatchObject({ canReply: true });
+			mockResolveRoom.mockResolvedValueOnce({ encryption: {} });
+			const [reply] = MockNotification.listenersByInstance;
+			await reply({ response: 'encrypted since' });
+			expect(sdk.rest.post).not.toHaveBeenCalled();
+			expect(dispatchToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'error', message: 'encrypted since' }));
+			await reply({ response: 'hello' });
+			expect(sdk.rest.post).toHaveBeenCalledTimes(1);
+		} finally {
+			Rooms.state.delete('roomId');
+		}
+	});
+
+	it('does not send a quick reply when a private channel is not loaded', async () => {
+		const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+		await result.current(buildPayload(undefined, undefined, 'p'));
+		await MockNotification.listenersByInstance[0]({ response: 'private' });
+		expect(sdk.rest.post).not.toHaveBeenCalled();
+		expect(MockNotification.instances[0].options).toMatchObject({ canReply: false });
 	});
 
 	describe('auto-close timer', () => {
@@ -149,7 +206,7 @@ describe('useNotification', () => {
 			expect(jest.getTimerCount()).toBe(0);
 
 			const [replyListener] = MockNotification.listenersByInstance;
-			replyListener({ response: 'late reply' });
+			await replyListener({ response: 'late reply' });
 
 			expect(jest.mocked(sdk.rest.post)).toHaveBeenCalledWith('/v1/chat.sendMessage', {
 				message: expect.objectContaining({ rid: 'roomId', msg: 'late reply' }),
@@ -346,7 +403,7 @@ describe('useNotification', () => {
 			await result.current(buildPayload('threadId'));
 
 			const [replyListener] = MockNotification.listenersByInstance;
-			replyListener({ response: 'reply text' });
+			await replyListener({ response: 'reply text' });
 
 			expect(jest.mocked(sdk.rest.post)).toHaveBeenCalledWith('/v1/chat.sendMessage', {
 				message: { _id: expect.any(String), rid: 'roomId', msg: 'reply text', tmid: 'threadId' },
@@ -361,7 +418,7 @@ describe('useNotification', () => {
 			await result.current(buildPayload());
 
 			const [replyListener] = MockNotification.listenersByInstance;
-			replyListener({ response: 'reply text' });
+			await replyListener({ response: 'reply text' });
 
 			expect(jest.mocked(sdk.rest.post)).toHaveBeenCalledWith('/v1/chat.sendMessage', {
 				message: { _id: expect.any(String), rid: 'roomId', msg: 'reply text' },

@@ -53,18 +53,20 @@ export const QuoteAttachment = ({ attachment, source, path }: QuoteAttachmentPro
 					borderColor='extra-light'
 					borderInlineStartColor='light'
 				>
-					<AttachmentAuthor>
-						{displayAvatarPreference && <AttachmentAuthorAvatar url={attachment.author_icon} />}
-						<AttachmentAuthorName
-							{...(attachment.author_link && { is: 'a', href: attachment.author_link, target: '_blank', color: 'default' })}
-						>
-							{attachment.author_name}
-						</AttachmentAuthorName>
-						{attachment.ts && (
-							<AttachmentAuthorTimestamp href={attachment.message_link}>{formatTime(attachment.ts)}</AttachmentAuthorTimestamp>
-						)}
-						{attachment.message_link && <AttachmentMessageLink href={attachment.message_link} />}
-					</AttachmentAuthor>
+					{(attachment.author_name || attachment.ts || attachment.message_link) && (
+						<AttachmentAuthor>
+							{displayAvatarPreference && attachment.author_icon && <AttachmentAuthorAvatar url={attachment.author_icon} />}
+							<AttachmentAuthorName
+								{...(attachment.author_link && { is: 'a', href: attachment.author_link, target: '_blank', color: 'default' })}
+							>
+								{attachment.author_name}
+							</AttachmentAuthorName>
+							{attachment.ts && (
+								<AttachmentAuthorTimestamp href={attachment.message_link}>{formatTime(attachment.ts)}</AttachmentAuthorTimestamp>
+							)}
+							{attachment.message_link && <AttachmentMessageLink href={attachment.message_link} />}
+						</AttachmentAuthor>
+					)}
 					{!!quotes.length && (
 						<AttachmentInner>
 							<Attachments attachments={quotes} source={attachmentsSource} keyPrefix={path} />

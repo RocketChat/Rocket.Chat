@@ -1,10 +1,11 @@
-import type {
-	IMessage,
-	IRoom,
-	MessageAttachment,
-	IProviderMetadata,
-	ISupportedLanguage,
-	ITranslationResult,
+import {
+	type IMessage,
+	type IRoom,
+	type MessageAttachment,
+	type IProviderMetadata,
+	type ISupportedLanguage,
+	type ITranslationResult,
+	isMatrixEncryptedMessage,
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Messages, Subscriptions } from '@rocket.chat/models';
@@ -75,7 +76,7 @@ export class TranslationProviderRegistry {
 	}
 
 	static async translateMessage(message: IMessage, room: IRoom, targetLanguage?: string): Promise<IMessage | null> {
-		if (!TranslationProviderRegistry.enabled) {
+		if (!TranslationProviderRegistry.enabled || isMatrixEncryptedMessage(message)) {
 			return null;
 		}
 

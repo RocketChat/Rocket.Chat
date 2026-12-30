@@ -42,12 +42,17 @@ describe('IRC command queue', () => {
 		await bridge.init();
 		const save = callbacks.add.getCalls().find((call) => call.args[0] === 'afterSaveMessage')?.args[1];
 		const room = { _id: 'room' };
+		const native = { t: 'e2e', content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'native' } };
 		save('first', { room });
+		save({ t: 'e2e', content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'private', session_id: 's' } }, { room });
+		save(native, { room });
 		save('second', { room });
+		await bridge.runQueue();
 		await bridge.runQueue();
 		await bridge.runQueue();
 		assert.deepEqual(receive.args, [
 			['first', room],
+			[native, room],
 			['second', room],
 		]);
 	});

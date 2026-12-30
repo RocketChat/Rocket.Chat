@@ -525,7 +525,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	async confirmPasswordSaved(): Promise<void> {
 		const generation = this.startGeneration;
 		await this.withStorage((storage) => storage.remove('randomPassword'));
-		if (!this.isStale(generation)) {
+		if (!this.isStale(generation) && this.state === 'SAVE_PASSWORD') {
 			this.setState('READY');
 		}
 	}
@@ -613,32 +613,37 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 
 	/**
 	 * Opens the private key with the user's password. Rejects when the password is wrong, and resolves to `false` when the
-	 * session ended meanwhile. Concurrent callers share the unlock in progress.
+	 * session ended, or `signal` aborted, meanwhile. Concurrent callers share the unlock in progress.
 	 */
-	unlock(password: string): Promise<boolean> {
+	unlock(password: string, signal?: AbortSignal): Promise<boolean> {
 		if (this.pendingUnlock) {
 			return this.pendingUnlock;
 		}
 
-		const unlocking: Promise<boolean> = this.openPrivateKey(password).finally(() => {
+		const forget = () => {
 			// After stopClient, the unlock of a newer session can be in progress.
 			if (this.pendingUnlock === unlocking) {
 				this.pendingUnlock = undefined;
 			}
+		};
+		const unlocking: Promise<boolean> = this.openPrivateKey(password, signal).finally(() => {
+			signal?.removeEventListener('abort', forget);
+			forget();
 		});
 		this.pendingUnlock = unlocking;
+		signal?.addEventListener('abort', forget);
 
 		return unlocking;
 	}
 
-	private async openPrivateKey(password: string): Promise<boolean> {
+	private async openPrivateKey(password: string, signal?: AbortSignal): Promise<boolean> {
 		if (!this.db_private_key) {
 			throw new Error('No private key to unlock');
 		}
 
 		const generation = this.startGeneration;
 		const private_key = await this.keychain.decryptKey(this.db_private_key, password);
-		if (this.isStale(generation)) {
+		if (this.isStale(generation) || signal?.aborted) {
 			return false;
 		}
 

@@ -1,4 +1,4 @@
-import type { IMessage, IThreadMainMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageTypes } from '@rocket.chat/message-types';
@@ -24,6 +24,7 @@ import MessageListLoadMore from '../../../layout/MessageListLoadMore';
 import { SelectedMessageContext } from '../../../MessageList/contexts/SelectedMessagesContext';
 import { useKeepAtBottom } from '../../../MessageList/hooks/useKeepAtBottom';
 import { useKeepMountedMessages } from '../../../MessageList/hooks/useKeepMountedMessages';
+import { useMatrixOutboxRows } from '../../../MessageList/hooks/useMatrixOutboxRows';
 import { getDistanceFromBottom } from '../../../MessageList/lib/getDistanceFromBottom';
 import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
 import {
@@ -139,16 +140,6 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 	const prevItemsLengthRef = useRef(0);
 
 	const { keepAtBottomRef, setKeepAtBottom } = useKeepAtBottom(isAtBottom);
-	const messagesLength = messages.length;
-	useEffect(() => {
-		setKeepAtBottom(() => {
-			if (virtualizerRef.current && !msgJumpParam && !isJumpingToMessageRef.current) {
-				virtualizerRef.current.scrollToIndex(messagesLength + 1, {
-					align: 'end',
-				});
-			}
-		});
-	}, [messagesLength, setKeepAtBottom, msgJumpParam]);
 	const loadingWindowKeyRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
@@ -210,6 +201,24 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 	}, [loading, showMainMessage, mainMessage, messages]);
 
 	const leadingRows = !loading && hasPreviousPage ? 1 : 0;
+	const outboxRows = useMatrixOutboxRows({
+		rid: room._id,
+		tmid: mainMessage._id,
+		messages: items,
+		firstIndex: loading ? 1 : leadingRows + items.length,
+		follow: !hasNextPage && !msgJumpParam,
+		isAtBottom,
+		virtualizerRef,
+	});
+	const rowCount = items.length + leadingRows + outboxRows.length;
+
+	useEffect(() => {
+		setKeepAtBottom(() => {
+			if (virtualizerRef.current && !msgJumpParam && !isJumpingToMessageRef.current) {
+				virtualizerRef.current.scrollToIndex(rowCount, { align: 'end' });
+			}
+		});
+	}, [rowCount, setKeepAtBottom, msgJumpParam]);
 
 	const prevItemsCountRef = useRef(0);
 	useLayoutEffect(() => {
@@ -290,12 +299,13 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 			// This ensures the ResizeObserver in useKeepAtBottom re-scrolls if
 			// quote/attachment content grows between now and when Virtua fires the scroll.
 			isAtBottom.current = true;
-			handle.scrollToIndex(items.length, { align: 'end' });
+			handle.scrollToIndex(rowCount - 1, { align: 'end' });
 			setShouldJumpToBottom(false);
 			initialScrollDoneRef.current = true;
 		}
 	}, [
 		items,
+		rowCount,
 		loading,
 		msgJumpParam,
 		threadMsgTargetIndex,
@@ -475,6 +485,23 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 										</Fragment>
 									);
 								})}
+							{outboxRows.map(({ message, delivery }, index) => {
+								const previous = outboxRows[index - 1]?.message ?? items.at(-1);
+								const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
+								return (
+									<ThreadMessageItem
+										key={message._id}
+										message={message as IThreadMessage}
+										delivery={delivery}
+										previous={previous as IThreadMessage | undefined}
+										sequential={sequential}
+										shouldShowAsSequential={sequential}
+										showUserAvatar={showUserAvatar}
+										firstUnread={false}
+										system={false}
+									/>
+								);
+							})}
 							{!loading && hasNextPage ? (
 								<MessageListLoadMore>
 									{isFetchingNextPage ? <LoadingMessagesIndicator /> : <InfiniteListAnchor loadMore={loadMoreMessages} />}

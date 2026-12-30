@@ -11,6 +11,7 @@ import MessageBox from './messageBox/MessageBox';
 import RichTextMessageBox from './messageBox/RichTextMessageBox';
 
 export type ComposerMessageProps = {
+	sendState?: 'paused' | 'check-edit';
 	tmid?: IMessage['_id'];
 	threadExists?: boolean;
 	children?: ReactNode;

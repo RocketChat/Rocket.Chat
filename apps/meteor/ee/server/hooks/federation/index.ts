@@ -1,10 +1,17 @@
 import { FederationMatrix, Message, ClientSafeError, Room } from '@rocket.chat/core-services';
-import { isEditedMessage, isRoomNativeFederated, isUserNativeFederated, isBannedSubscription } from '@rocket.chat/core-typings';
-import type { IRoomNativeFederated, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
-import { isReservedByExclusiveBridge, validateFederatedUsername } from '@rocket.chat/federation-matrix';
+import {
+	hasRoomNativeFederation,
+	isBannedSubscription,
+	isEditedMessage,
+	isRoomNativeFederated,
+	isUserNativeFederated,
+} from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import { federationSDK, isReservedByExclusiveBridge, roomIdSchema, validateFederatedUsername } from '@rocket.chat/federation-matrix';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 import type { VideoConferenceBlock } from '@rocket.chat/ui-kit';
 
+import { beforeSendMessageToRoom } from '../../../../server/hooks/rooms/beforeSendMessageToRoom';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { afterBanFromRoomCallback } from '../../../../server/lib/callbacks/afterBanFromRoomCallback';
 import { afterLeaveRoomCallback } from '../../../../server/lib/callbacks/afterLeaveRoomCallback';
@@ -14,12 +21,39 @@ import { beforeAddUsersToRoom, beforeAddUserToRoom } from '../../../../server/li
 import { beforeChangeRoomRole } from '../../../../server/lib/callbacks/beforeChangeRoomRole';
 import { prepareCreateRoomCallback } from '../../../../server/lib/callbacks/beforeCreateRoomCallback';
 import { checkUsernameAvailabilityCallback } from '../../../../server/lib/callbacks/checkUsernameAvailabilityCallback';
+import { isCurrentMatrixAudience } from '../../../../server/lib/messages/matrixEnvelope';
+import { commitMatrixEdit } from '../../../../server/lib/messages/matrixLocalSend';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../../../../server/lib/notifyListener';
 import { FederationActions } from '../../../../server/services/room/hooks/BeforeFederationActions';
+import { commitLocalMatrixEdit, hasCurrentMatrixAudience } from '../../lib/federation/matrixLocalCommit';
 
 // callbacks.add('federation-event-example', async () => FederationMatrix.handleExample(), callbacks.priority.MEDIUM, 'federation-event-example-handler');
 
 // TODO: move this to the hooks folder
+
+isCurrentMatrixAudience.patch((_prev, ...args) => hasCurrentMatrixAudience(...args));
+commitMatrixEdit.patch((_prev, ...args) => commitLocalMatrixEdit(...args));
+
+beforeSendMessageToRoom.patch(async (prev, room) => {
+	await prev(room);
+	if (!hasRoomNativeFederation(room)) {
+		return;
+	}
+	if (!isRoomNativeFederated(room)) {
+		throw new ClientSafeError('error-not-allowed', 'Waiting for Matrix room provisioning');
+	}
+	if (room.t !== 'd' && room.t !== 'p') {
+		return;
+	}
+	const state = await federationSDK.getLatestRoomState(roomIdSchema.parse(room.federation.mrid));
+	const encryption = state.get('m.room.encryption:');
+	if (encryption && room.federation.encryption?.algorithm !== encryption.getContent().algorithm) {
+		throw new ClientSafeError('error-not-allowed', 'Waiting for Matrix encryption state');
+	}
+	if (room.federation.encryption && !encryption) {
+		throw new ClientSafeError('error-not-allowed', 'Matrix encryption state is unavailable');
+	}
+});
 
 // Called BEFORE subscriptions are created - creates Matrix room so invites can be sent.
 // The invites are sent by beforeAddUserToRoom callback.
@@ -28,7 +62,7 @@ callbacks.add('federation.afterCreateFederatedRoom', async (room, { owner, origi
 		return;
 	}
 
-	if (!room?.federation?.mrid) {
+	if (!room.federation.mrid) {
 		await FederationMatrix.createRoom(room, owner);
 	}
 
@@ -65,7 +99,7 @@ const isMatrixRTCCallMessage = async (message: IMessage): Promise<boolean> => {
 callbacks.add(
 	'afterSaveMessage',
 	async (message, { room, user }) => {
-		if (!FederationActions.shouldPerformFederationAction(room)) {
+		if (!FederationActions.shouldSyncRoom(room)) {
 			return;
 		}
 
@@ -83,6 +117,9 @@ callbacks.add(
 				await FederationMatrix.sendMessage(message, room, user);
 			}
 		} catch (error) {
+			if (room.federation.encryption) {
+				throw error;
+			}
 			// Log the error but don't prevent the message from being sent locally
 			console.error('[sendMessage] Failed to send message to Native Federation:', error);
 		}
@@ -103,7 +140,7 @@ callbacks.add(
 			return;
 		}
 
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.deleteMessage(room.federation.mrid, message);
 		}
 	},
@@ -131,7 +168,7 @@ beforeAddUserToRoom.add(
 			return;
 		}
 
-		if (!FederationActions.shouldPerformFederationAction(room)) {
+		if (!FederationActions.shouldSyncRoom(room)) {
 			return;
 		}
 
@@ -188,7 +225,7 @@ callbacks.add(
 		if (params.user.username?.includes(':')) {
 			return;
 		}
-		if (FederationActions.shouldPerformFederationAction(params.room)) {
+		if (FederationActions.shouldSyncRoom(params.room)) {
 			await FederationMatrix.sendReaction(message._id, params.reaction, params.user);
 		}
 	},
@@ -203,7 +240,7 @@ callbacks.add(
 		if (params.user.username?.includes(':')) {
 			return;
 		}
-		if (FederationActions.shouldPerformFederationAction(params.room)) {
+		if (FederationActions.shouldSyncRoom(params.room)) {
 			await FederationMatrix.removeReaction(params.oldMessage._id, params.reaction, params.user, params.oldMessage);
 		}
 	},
@@ -213,7 +250,7 @@ callbacks.add(
 
 afterLeaveRoomCallback.add(
 	async ({ user, kicker }, room: IRoom): Promise<void> => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.leaveRoom(room._id, user, kicker);
 		}
 	},
@@ -223,7 +260,7 @@ afterLeaveRoomCallback.add(
 
 afterRemoveFromRoomCallback.add(
 	async (data: { removedUser: IUser; userWhoRemoved: IUser }, room: IRoom): Promise<void> => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.kickUser(room, data.removedUser, data.userWhoRemoved);
 		}
 	},
@@ -233,7 +270,7 @@ afterRemoveFromRoomCallback.add(
 
 afterBanFromRoomCallback.add(
 	async (data: { bannedUser: IUser; userWhoBanned: IUser }, room: IRoom): Promise<void> => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.banUser(room, data.bannedUser, data.userWhoBanned);
 		}
 	},
@@ -243,7 +280,8 @@ afterBanFromRoomCallback.add(
 
 afterUnbanFromRoomCallback.add(
 	async (data: { unbannedUser: IUser; userWhoUnbanned: IUser }, room: IRoom): Promise<void> => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		// A remote moderator's unban is already part of the Matrix room history.
+		if (!isUserNativeFederated(data.userWhoUnbanned) && FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.unbanUser(room, data.unbannedUser, data.userWhoUnbanned);
 		}
 	},
@@ -254,7 +292,7 @@ afterUnbanFromRoomCallback.add(
 callbacks.add(
 	'afterRoomNameChange',
 	async ({ room, name, user }) => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.updateRoomName(room._id, name, user);
 		}
 	},
@@ -265,7 +303,7 @@ callbacks.add(
 callbacks.add(
 	'afterRoomTopicChange',
 	async (_, { room, topic, user }) => {
-		if (FederationActions.shouldPerformFederationAction(room)) {
+		if (FederationActions.shouldSyncRoom(room)) {
 			await FederationMatrix.updateRoomTopic(room, topic, user);
 		}
 	},
@@ -276,7 +314,7 @@ callbacks.add(
 callbacks.add(
 	'afterSaveMessage',
 	async (message: IMessage, { room, user }) => {
-		if (!FederationActions.shouldPerformFederationAction(room)) {
+		if (!FederationActions.shouldSyncRoom(room)) {
 			return;
 		}
 		if (!isEditedMessage(message)) {
@@ -294,8 +332,8 @@ callbacks.add(
 );
 
 beforeChangeRoomRole.add(
-	async (params: { fromUserId: string; userId: string; room: IRoom; role: 'moderator' | 'owner' | 'leader' | 'user' }) => {
-		if (FederationActions.shouldPerformFederationAction(params.room)) {
+	async (params) => {
+		if (FederationActions.shouldSyncRoom(params.room)) {
 			await FederationMatrix.addUserRoleRoomScoped(params.room, params.fromUserId, params.userId, params.role);
 		}
 	},
@@ -339,6 +377,7 @@ callbacks.add(
 		if (!room.federation.mrid) {
 			// so after the DM is created we call the federation to create the DM on Matrix side and then updated the reference here
 			await FederationMatrix.createDirectMessageRoom(room, params.members, params.creatorId);
+			await notifyOnRoomChangedById(room._id);
 		}
 	},
 	callbacks.priority.HIGH,
@@ -346,20 +385,15 @@ callbacks.add(
 );
 
 prepareCreateRoomCallback.add(async ({ extraData }) => {
-	if (!extraData.federated || isRoomNativeFederated(extraData)) {
-		return;
+	if (extraData.federated) {
+		extraData.federation ??= { version: 1 };
 	}
-
-	// when we receive extraData.federated, we need to prepare the room to be considered IRoomNativeFederated.
-	// according to isRoomNativeFederated for a room to be considered IRoomNativeFederated it is enough to have
-	// only an empty "federation" object
-	(extraData as IRoomNativeFederated).federation = { version: 1 } as any;
 });
 
 callbacks.add(
 	'afterReadMessages',
 	async (room: IRoom, params: { uid: IUser['_id']; lastSeen?: Date; tmid?: IMessage['_id'] }) => {
-		if (!FederationActions.shouldPerformFederationAction(room)) {
+		if (!FederationActions.shouldSyncRoom(room)) {
 			return;
 		}
 

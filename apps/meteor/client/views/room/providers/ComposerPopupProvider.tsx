@@ -27,6 +27,7 @@ import ComposerBoxPopupUser from '../composer/ComposerBoxPopupUser';
 import type { ComposerBoxPopupUserProps } from '../composer/ComposerBoxPopupUser';
 import type { ComposerPopupContextValue, ComposerPopupOption } from '../contexts/ComposerPopupContext';
 import { ComposerPopupContext, createMessageBoxPopupConfig } from '../contexts/ComposerPopupContext';
+import { useRoomEncryption } from '../Header/icons/useRoomEncryption';
 import useCannedResponsesQuery from './hooks/useCannedResponsesQuery';
 
 const getToneRegexes = () => {
@@ -100,7 +101,8 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 	const { t, i18n } = useTranslation();
 	const e2eEnabled = useSetting('E2E_Enable', false);
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
-	const encrypted = isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed;
+	const encryption = useRoomEncryption(room);
+	const encrypted = (encryption !== 'clear' && encryption !== 'native') || (isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed);
 	const queryClient = useQueryClient();
 	const uid = useUserId();
 	const call = useEndpoint('GET', '/v1/commands.preview');
@@ -390,24 +392,25 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					getItemsFromServer: async () => [],
 					getValue: (item) => item.text,
 				}),
-			createMessageBoxPopupConfig({
-				title: previewTitle,
-				matchSelectorRegex: /(?:^)(\/[\w\d\S]+ )[^]*$/,
-				preview: true,
-				getItemsFromLocal: async ({ cmd, params }: { cmd: string; params: string; tmid: string }) => {
-					const { preview } = await call({ command: cmd, params, roomId: rid });
+			!encrypted &&
+				createMessageBoxPopupConfig({
+					title: previewTitle,
+					matchSelectorRegex: /(?:^)(\/[\w\d\S]+ )[^]*$/,
+					preview: true,
+					getItemsFromLocal: async ({ cmd, params }: { cmd: string; params: string; tmid: string }) => {
+						const { preview } = await call({ command: cmd, params, roomId: rid });
 
-					setPreviewTitle(t(preview?.i18nTitle ?? ''));
+						setPreviewTitle(t(preview?.i18nTitle ?? ''));
 
-					return (
-						preview?.items.map((item) => ({
-							_id: item.id,
-							value: item.value,
-							type: item.type,
-						})) ?? []
-					);
-				},
-			}),
+						return (
+							preview?.items.map((item) => ({
+								_id: item.id,
+								value: item.value,
+								type: item.type,
+							})) ?? []
+						);
+					},
+				}),
 		].filter<ComposerPopupOption>(isTruthy);
 	}, [
 		call,

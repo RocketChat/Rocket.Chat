@@ -1,14 +1,10 @@
 import type { Page } from 'playwright-core';
 
-import { ToastMessages } from '../toast-messages';
 import { Modal } from './modal';
 
 export class SaveE2EEPasswordModal extends Modal {
-	private readonly toastMessages: ToastMessages;
-
 	constructor(page: Page) {
-		super(page.getByRole('dialog', { name: 'Save your new E2EE password' }));
-		this.toastMessages = new ToastMessages(page);
+		super(page.getByRole('dialog', { name: 'Save your new E2EE password', exact: true }));
 	}
 
 	private get password() {
@@ -26,6 +22,5 @@ export class SaveE2EEPasswordModal extends Modal {
 	async confirm() {
 		await this.savedPasswordButton.click();
 		await this.waitForDismissal();
-		await this.toastMessages.dismissToast('success');
 	}
 }

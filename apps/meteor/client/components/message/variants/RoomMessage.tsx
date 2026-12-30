@@ -4,10 +4,11 @@ import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useUserId, useUserCard } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, KeyboardEvent } from 'react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 
+import { toDisplayMessage } from '../../../lib/e2ee/toDisplayMessage';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/MessageHighlightContext';
 import {
@@ -21,6 +22,7 @@ import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import IgnoredContent from '../IgnoredContent';
 import { useMessageListReadReceipts } from '../list/MessageListContext';
 import MessageContentFallback from '../MessageContentFallback';
+import MessageDelivery, { type MessageDeliveryState } from '../MessageDelivery';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
@@ -37,6 +39,8 @@ export type RoomMessageProps = {
 	context?: MessageActionContext;
 	ignoredUser?: boolean;
 	searchText?: string;
+	/** Only for a message that has not been sent: it has no actions and cannot be selected. */
+	delivery?: MessageDeliveryState;
 } & ComponentProps<typeof Message>;
 
 const getAriaLabelledBy = ({
@@ -73,19 +77,21 @@ const RoomMessage = ({
 	context,
 	ignoredUser,
 	searchText,
+	delivery,
 	...props
 }: RoomMessageProps) => {
 	const { t } = useTranslation();
 	const uid = useUserId();
+	const display = useMemo(() => toDisplayMessage(message), [message]);
 	const editing = useIsMessageHighlight(message._id);
 	const [displayIgnoredMessage, toggleDisplayIgnoredMessage] = useToggle(false);
 	const ignored = (ignoredUser || message.ignored) && !displayIgnoredMessage;
 	const { openUserCard, openUserInfo } = useUserCard();
 
-	const selecting = useIsSelecting();
+	const selecting = useIsSelecting() && !delivery;
 
 	const toggleSelected = useToggleSelect(message._id);
-	const selected = useIsSelectedMessage(message._id);
+	const selected = useIsSelectedMessage(message._id, !!delivery);
 
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 
@@ -127,8 +133,8 @@ const RoomMessage = ({
 			<MessageLeftContainer>
 				{!sequential && message.u.username && !selecting && showUserAvatar && (
 					<MessageAvatar
-						emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
-						avatarUrl={message.avatar}
+						emoji={display.emoji ? <Emoji emojiHandle={display.emoji} fillContainer /> : undefined}
+						avatarUrl={display.avatar}
 						username={message.u.username}
 						title=''
 						size='x36'
@@ -145,7 +151,7 @@ const RoomMessage = ({
 				{sequential && <StatusIndicators message={message} />}
 			</MessageLeftContainer>
 			<MessageContainer>
-				{!sequential && <MessageHeader message={message} />}
+				{!sequential && <MessageHeader message={display} />}
 				{ignored ? (
 					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />
 				) : (
@@ -153,8 +159,11 @@ const RoomMessage = ({
 						<RoomMessageContent message={message} unread={unread} mention={mention} all={all} searchText={searchText} />
 					</ErrorBoundary>
 				)}
+				{delivery && <MessageDelivery delivery={delivery} />}
 			</MessageContainer>
-			{!message.private && message?.e2e !== 'pending' && !selecting && <MessageToolbarHolder message={message} context={context} />}
+			{!message.private && message?.e2e !== 'pending' && !selecting && !delivery && (
+				<MessageToolbarHolder message={message} context={context} />
+			)}
 		</Message>
 	);
 };

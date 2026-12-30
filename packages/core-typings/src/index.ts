@@ -15,6 +15,7 @@ export * from './PresenceStatusCode';
 export type * from './userAction';
 export * from './IBanner';
 export type * from './IStats';
+export * from './matrixE2EE';
 export type * from './IMatrixFederationStatistics';
 export type * from './IServerInfo';
 export type * from './IWorkspaceInfo';

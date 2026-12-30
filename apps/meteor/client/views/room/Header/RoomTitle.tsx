@@ -2,15 +2,12 @@ import { isTeamRoom, type IRoom } from '@rocket.chat/core-typings';
 import { useButtonPattern, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useDocumentTitle, HeaderTitle, HeaderTitleButton } from '@rocket.chat/ui-client';
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
-import { useTranslation } from 'react-i18next';
 
 import HeaderIconWithRoom from './HeaderIconWithRoom';
 
 export type RoomTitleProps = { room: IRoom };
 
 const RoomTitle = ({ room }: RoomTitleProps) => {
-	const { t } = useTranslation();
-
 	useDocumentTitle(room.name, false);
 	const { openTab } = useRoomToolbox();
 
@@ -41,7 +38,7 @@ const RoomTitle = ({ room }: RoomTitleProps) => {
 	const buttonProps = useButtonPattern(handleOpenRoomInfo);
 
 	return (
-		<HeaderTitleButton aria-label={`${room.name}${room.encrypted ? ` - ${t('encrypted')}` : ''}`} {...buttonProps}>
+		<HeaderTitleButton aria-label={room.name} {...buttonProps}>
 			<HeaderIconWithRoom room={room} />
 			<HeaderTitle>{room.name}</HeaderTitle>
 		</HeaderTitleButton>

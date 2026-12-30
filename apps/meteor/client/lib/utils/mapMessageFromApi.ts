@@ -1,5 +1,7 @@
 import type { IDiscussionMessage, IEditedMessage, IMessage, Serialized } from '@rocket.chat/core-typings';
 
+import { toReceivedMessage } from '../e2ee/toReceivedMessage';
+
 type MappableMessage = IMessage & Partial<Pick<IEditedMessage, 'editedAt' | 'editedBy'>> & Partial<Pick<IDiscussionMessage, 'dlm'>>;
 
 export const mapMessageFromApi = <T extends MappableMessage = IMessage>({
@@ -13,7 +15,7 @@ export const mapMessageFromApi = <T extends MappableMessage = IMessage>({
 	dlm,
 	...message
 }: Serialized<T>): T =>
-	({
+	toReceivedMessage({
 		...message,
 		ts: new Date(ts),
 		...(tlm && { tlm: new Date(tlm) }),
@@ -28,4 +30,4 @@ export const mapMessageFromApi = <T extends MappableMessage = IMessage>({
 		}),
 		...(editedAt && { editedAt: new Date(editedAt) }),
 		...(dlm && { dlm: new Date(dlm) }),
-	}) as unknown as T;
+	} as unknown as T);

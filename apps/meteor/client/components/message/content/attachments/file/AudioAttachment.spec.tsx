@@ -8,6 +8,8 @@ import AudioAttachment from './AudioAttachment';
 
 const mockPlay = jest.fn();
 const mockSeek = jest.fn();
+const mockClose = jest.fn();
+let mockActiveTrackId: string | null = null;
 
 jest.mock('../../../../../providers/MediaPlayerProvider', () => ({
 	useMediaPlayer: () => ({
@@ -15,7 +17,8 @@ jest.mock('../../../../../providers/MediaPlayerProvider', () => ({
 		toggle: jest.fn(),
 		seek: mockSeek,
 		cyclePlaybackRate: jest.fn(),
-		activeTrackId: null,
+		close: mockClose,
+		activeTrackId: mockActiveTrackId,
 		playing: false,
 		currentTime: 5,
 		duration: 60,
@@ -62,4 +65,19 @@ describe('AudioAttachment seeking while inactive', () => {
 
 		expect(mockPlay).toHaveBeenCalledWith(expect.objectContaining({ id: 'mid-b:/file-upload/a.mp3' }), 42);
 	});
+});
+
+it.each([
+	['blob:local', 1],
+	['/file-upload/a.mp3', 0],
+])('ends the playback of %s with its message: %i', (url, times) => {
+	mockActiveTrackId = `mid:${url}`;
+	const { unmount } = render(<AudioAttachment audio_url={url} audio_type='audio/mpeg' title='a.mp3' source={{ mid: 'mid' }} />, {
+		wrapper: mockAppRoot().build(),
+	});
+	expect(mockClose).not.toHaveBeenCalled();
+	unmount();
+	expect(mockClose).toHaveBeenCalledTimes(times);
+	mockClose.mockClear();
+	mockActiveTrackId = null;
 });

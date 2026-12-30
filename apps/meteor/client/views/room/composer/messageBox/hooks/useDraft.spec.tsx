@@ -210,6 +210,61 @@ describe('flushDraft', () => {
 		await waitFor(() => expect(readLocalDraft('rid')).toBe(null));
 	});
 
+	it('never persists an encrypted thread draft to the server or clear local storage on unmount', () => {
+		const save = jest.fn();
+		const wrapper = mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', save).build();
+		const { result, rerender, unmount } = renderHook(
+			({ pending }) => useDraft('rid', pending ? undefined : 'late draft', 'root', true, pending, true),
+			{ initialProps: { pending: true }, wrapper },
+		);
+		act(() => {
+			result.current.persistLocal('private thread draft');
+		});
+		rerender({ pending: false });
+		expect(result.current.lateDraft).toBeUndefined();
+		act(() => {
+			result.current.flushDraft('private thread draft');
+		});
+		unmount();
+		expect(save).not.toHaveBeenCalled();
+		expect(readLocalDraft('rid', 'root')).toBeNull();
+	});
+
+	it('should restore and save the draft once the room turns out not to need secrecy', async () => {
+		seedLocalDraft('local draft', 'rid');
+		const save = jest.fn(() => null);
+		const wrapper = mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', save).build();
+		const { result, rerender } = renderHook(({ secret }) => useDraft('rid', undefined, undefined, true, false, secret), {
+			initialProps: { secret: true },
+			wrapper,
+		});
+		expect(result.current.initialValue).toBe('');
+		act(() => result.current.persistLocal('typed while checking'));
+		expect(readLocalDraft('rid')).toBe('local draft');
+		rerender({ secret: false });
+		expect(result.current.lateDraft).toBe('local draft');
+		act(() => result.current.flushDraft());
+		await waitFor(() => expect(save).toHaveBeenCalledWith({ rid: 'rid', draft: 'typed while checking' }));
+	});
+
+	it('should apply the current rule through the callbacks the composer received first', async () => {
+		const save = jest.fn(() => null);
+		const wrapper = mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', save).build();
+		const { result, rerender } = renderHook(({ secret }) => useDraft('rid', undefined, undefined, true, false, secret), {
+			initialProps: { secret: false },
+			wrapper,
+		});
+		const { persistLocal, flushDraft } = result.current;
+		rerender({ secret: true });
+		act(() => persistLocal('kept in memory'));
+		act(() => flushDraft());
+		expect(readLocalDraft('rid')).toBeNull();
+		expect(save).not.toHaveBeenCalled();
+		rerender({ secret: false });
+		act(() => persistLocal('saved again'));
+		expect(readLocalDraft('rid')).toBe('saved again');
+	});
+
 	it('should include the tmid when flushing a thread draft', async () => {
 		const { result, endpointHandler } = renderUseDraft({ tmid: 'tmid' });
 
@@ -656,5 +711,35 @@ describe('while the draft of the room is still being fetched', () => {
 		rerender({ serverDraft: 'fetched draft', draftPending: false });
 
 		expect(result.current.lateDraft).toBe('fetched draft');
+	});
+});
+
+describe('while the encryption of the room is unknown', () => {
+	const render = (memoryOnly: boolean, serverDraft?: string) => {
+		const endpointHandler = jest.fn(() => null);
+		const view = renderHook(({ memoryOnly }) => useDraft('rid', serverDraft, undefined, true, false, memoryOnly), {
+			initialProps: { memoryOnly },
+			wrapper: mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', endpointHandler).build(),
+		});
+		return { ...view, endpointHandler };
+	};
+
+	it('should not bring back a saved text the user cleared meanwhile', () => {
+		const { result, rerender } = render(false);
+		act(() => result.current.persistLocal('typed message'));
+		rerender({ memoryOnly: true });
+		act(() => result.current.persistLocal(''));
+		expect(readLocalDraft('rid')).toBeNull();
+		rerender({ memoryOnly: false });
+		expect(result.current.lateDraft).toBeUndefined();
+	});
+
+	it('should not wipe a saved draft that was never shown', () => {
+		const { result, rerender, endpointHandler } = render(true, 'server draft');
+		act(() => result.current.persistLocal(''));
+		rerender({ memoryOnly: false });
+		expect(result.current.lateDraft).toBe('server draft');
+		act(() => result.current.flushDraft());
+		expect(endpointHandler).not.toHaveBeenCalled();
 	});
 });

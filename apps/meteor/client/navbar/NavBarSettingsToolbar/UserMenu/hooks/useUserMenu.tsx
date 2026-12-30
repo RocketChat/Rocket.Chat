@@ -1,7 +1,7 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useLogout } from '@rocket.chat/ui-contexts';
+import { useProtectMatrixLogout } from '@rocket.chat/ui-e2ee/logout/useProtectMatrixLogout';
 import { useTranslation } from 'react-i18next';
 
 import { useUserDropdownAppsActionButtons } from '../../../../hooks/useUserDropdownAppsActionButtons';
@@ -18,10 +18,7 @@ export const useUserMenu = (user: IUser) => {
 	const appBoxItems = useUserDropdownAppsActionButtons();
 	const handleKeyboardShortcuts = useKeyboardShortcutsModalHandler();
 
-	const logout = useLogout();
-	const handleLogout = useStableCallback(() => {
-		logout();
-	});
+	const handleLogout = useProtectMatrixLogout(useLogout());
 
 	const keyboardShortcutsItem: GenericMenuItemProps = {
 		id: 'keyboardShortcuts',

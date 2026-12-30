@@ -8,7 +8,7 @@ import type { ChatAPI } from '../ChatAPI';
 
 export const uploadFiles = async (
 	chat: ChatAPI,
-	{ files, resetFileInput }: { files: readonly File[]; resetFileInput?: () => void },
+	{ files, resetFileInput, voice = false }: { files: readonly File[]; resetFileInput?: () => void; voice?: boolean },
 ): Promise<void> => {
 	const uploadsStore = chat.composer?.uploads;
 	if (!uploadsStore) {
@@ -24,6 +24,11 @@ export const uploadFiles = async (
 	}
 
 	const room = await chat.data.getRoom();
+
+	if (await chat.delivery.stageFiles(chat, room, uploadsStore, { files, voice })) {
+		resetFileInput?.();
+		return;
+	}
 
 	if (room.encrypted && !settings.peek('E2E_Allow_Unencrypted_Messages') && !settings.peek('E2E_Enable_Encrypt_Files')) {
 		return dispatchToastMessage({

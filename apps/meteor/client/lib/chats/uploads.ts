@@ -13,7 +13,7 @@ import { getUserId } from '../user';
 import { USER_ACTIVITIES, UserAction } from '../UserAction';
 import { fileUploadIsValidContentType } from '../utils/restrictions';
 import type { UploadsAPI, EncryptedFileUploadContent } from './ChatAPI';
-import { isEncryptedUpload, type Upload } from './Upload';
+import { isEncryptedUpload, isUploadInFlight, type Upload } from './Upload';
 
 const STORAGE_KEY_PREFIX = 'composer_uploads_';
 
@@ -249,8 +249,6 @@ const trackUploadInFlight = (): (() => void) => {
 	};
 };
 
-const isUploadInFlight = (upload: Upload): boolean => !upload.url && !upload.error;
-
 // Uploads still running stay in reach of their room's next composer.
 const stores = new Map<string, UploadsStore>();
 
@@ -482,6 +480,11 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 			);
 		}
 	};
+
+	/** Matrix drafts stay in memory until Send. No file identifier or metadata belongs in persisted composer state. */
+	stageMatrix(file: File, voice: boolean): void {
+		this.set([...this.uploads, { id: Random.id(), file, percentage: 100, matrix: { voice } }]);
+	}
 
 	async send(file: File, encrypted?: EncryptedFileUploadContent): Promise<void> {
 		// An upload still being prepared when its room was left belongs to whatever composer the room has now.

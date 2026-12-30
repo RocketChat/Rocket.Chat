@@ -16,7 +16,7 @@ const DeviceIcon = ({ deviceType }: DeviceIconProps) => (
 		display='inline-flex'
 		alignItems='center'
 		justifyContent='center'
-		padding={4}
+		padding='x4'
 		backgroundColor='selected'
 		color='hint'
 		size='x24'

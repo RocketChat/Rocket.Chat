@@ -31,7 +31,7 @@ export interface IFederationMatrixService {
 		user: Pick<IUser, '_id' | 'username' | 'federation' | 'federated'>,
 	): Promise<void>;
 	addUserRoleRoomScoped(
-		room: IRoomNativeFederated,
+		room: Pick<IRoomNativeFederated, 'federation'>,
 		senderId: string,
 		userId: string,
 		role: 'moderator' | 'owner' | 'leader' | 'user',

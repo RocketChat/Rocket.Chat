@@ -1,4 +1,4 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import { type IMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -11,7 +11,9 @@ export const searchEventService = new EventService();
  * Listen to message changes via Hooks
  */
 function afterSaveMessage(m: IMessage) {
-	searchEventService.promoteEvent('message.save', m._id, m);
+	if (!isMatrixEncryptedMessage(m)) {
+		searchEventService.promoteEvent('message.save', m._id, m);
+	}
 	return m;
 }
 

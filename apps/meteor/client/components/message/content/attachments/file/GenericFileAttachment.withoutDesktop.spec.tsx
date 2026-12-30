@@ -19,6 +19,10 @@ jest.mock('../../../../../hooks/useDownloadFromServiceWorker', () => ({
 	registerDownloadForUid: (...args: unknown[]) => mockRegisterDownloadForUid(...args),
 }));
 
+const mockDownload = jest.fn();
+
+jest.mock('../../../../../lib/download', () => ({ download: (...args: unknown[]) => mockDownload(...args) }));
+
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	...jest.requireActual('@rocket.chat/ui-contexts'),
 	useMediaUrl: () => (url: string) => url,
@@ -87,5 +91,17 @@ describe('GenericFileAttachment without the desktop API', () => {
 
 		expect(mockRegisterDownloadForUid).toHaveBeenCalled();
 		expect(mockForAttachmentDownload).toHaveBeenCalledWith(expect.any(String), link);
+	});
+
+	it('should save a file that is already in memory under its name', async () => {
+		render(<GenericFileAttachment title='notes.md' title_link='blob:local' title_link_download={true} format='MD' collapsed={false} />, {
+			wrapper: mockAppRoot().build(),
+		});
+
+		await clickTitle('notes.md');
+
+		expect(mockDownload).toHaveBeenCalledWith('blob:local', 'notes.md');
+		expect(mockForAttachmentDownload).not.toHaveBeenCalled();
+		expect(screen.getByTitle('Download')).toHaveAttribute('href', 'blob:local');
 	});
 });

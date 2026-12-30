@@ -1,6 +1,6 @@
 // Usage, from the repository root:
 //   node scripts/scan-view-isolation.mjs [--max <n>] [--max-hook <n>] [--max-exempt <n>] [out.json]
-// Lists every place a screen under apps/meteor/client/views reaches the browser directly: a use of `window`, `document`,
+// Lists every place a screen under apps/meteor/client/views or packages/ui-e2ee/src reaches the browser directly: a use of `window`, `document`,
 // `navigator`, `localStorage`, `sessionStorage` or `matchMedia`. Screens that stay clear of these can be reused outside the web client.
 // Hits fall in three groups, each with its own ceiling: component hits (target 0), hook hits (a floor: the browser call sits
 // behind a named hook) and exempt hits (folders that are web-only by design). A hit is a hook hit when its file is named `use*`
@@ -17,7 +17,7 @@ import { parseAst } from 'vite';
 
 const root = resolve(import.meta.dirname, '..');
 const meteorApp = join(root, 'apps/meteor');
-const views = join(meteorApp, 'client/views');
+const screens = [join(meteorApp, 'client/views'), join(root, 'packages/ui-e2ee/src')];
 const { values: options, positionals } = parseArgs({
 	options: { 'max': { type: 'string' }, 'max-hook': { type: 'string' }, 'max-exempt': { type: 'string' } },
 	allowPositionals: true,
@@ -68,7 +68,7 @@ const functionName = (node, parent) => {
 
 const findings = [];
 const widgets = [];
-for (const file of walk(views)) {
+for (const file of screens.flatMap((dir) => walk(dir))) {
 	const source = readFileSync(file, 'utf8');
 	let ast;
 	try {

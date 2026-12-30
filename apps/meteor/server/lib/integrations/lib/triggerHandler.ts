@@ -1,13 +1,14 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type {
-	IIntegrationHistory,
-	IMessage,
-	IOutgoingIntegration,
-	IUser,
-	OutgoingIntegrationEvent,
-	IRoom,
-	RequiredField,
-	AtLeast,
+import {
+	type IIntegrationHistory,
+	type IMessage,
+	type IOutgoingIntegration,
+	type IUser,
+	type OutgoingIntegrationEvent,
+	type IRoom,
+	type RequiredField,
+	type AtLeast,
+	isMatrixEncryptedMessage,
 } from '@rocket.chat/core-typings';
 import { Integrations, Users, Rooms, Messages } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
@@ -16,6 +17,7 @@ import _ from 'underscore';
 
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
 import { settings } from '../../../settings';
+import { roomForIntegration } from '../../messages/messageForIntegration';
 import { processWebhookMessage } from '../../messages/processWebhookMessage';
 import { notifyOnIntegrationChangedById } from '../../notifyListener';
 import { getRoomByNameOrIdWithOptionToJoin } from '../../rooms/getRoomByNameOrIdWithOptionToJoin';
@@ -499,6 +501,10 @@ class RocketChatIntegrationHandler {
 	}
 
 	async executeTriggerUrl(url: string, trigger: IOutgoingIntegration, { event, message, room, owner, user }: ArgumentsObject, tries = 0) {
+		if (isMatrixEncryptedMessage(message)) {
+			return;
+		}
+
 		if (!this.isTriggerEnabled(trigger)) {
 			outgoingLogger.warn({ msg: 'Trigger is not enabled', triggerName: trigger.name, tries });
 			return;
@@ -549,7 +555,7 @@ class RocketChatIntegrationHandler {
 			data.trigger_word = word;
 		}
 
-		this.mapEventArgsToData(data, { event, message, room, owner, user });
+		this.mapEventArgsToData(data, { event, message, room: room && roomForIntegration(room), owner, user });
 		await updateHistory({ historyId, step: 'mapped-args-to-data', data, triggerWord: word });
 
 		outgoingLogger.info({ msg: 'Will be executing integration', integrationName: trigger.name, url });

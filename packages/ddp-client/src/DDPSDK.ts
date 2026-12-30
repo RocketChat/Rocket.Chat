@@ -251,19 +251,22 @@ export class DDPSDK implements SDK {
 
 		handleConnectionLoss(connection, stream, inFlightMethods);
 
+		let socketGeneration = 0;
 		connection.on('connected', async () => {
+			const socket = ++socketGeneration;
 			const token = account.user?.token;
 			if (token) {
 				try {
 					await stream.sendSessionCalls(() => account.loginWithToken(token));
 				} catch (error) {
 					// The next connection retries with the same token.
-					if (error instanceof ConnectionLostError) return;
+					if (error instanceof ConnectionLostError || socket !== socketGeneration || connection.status !== 'connected') return;
 					if (logoutOnRefusedResume && isRefusedToken(error)) {
 						account.clearCredentials();
 					}
 				}
 			}
+			if (socket !== socketGeneration || connection.status !== 'connected') return;
 			stream.releaseHeld();
 			// Restored only after the re-login so subscriptions that need a user aren't refused.
 			[...stream.subscriptions.entries()].forEach(([, sub]) => {

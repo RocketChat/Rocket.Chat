@@ -25,6 +25,7 @@ const modelsMock = {
 		findUnreadThreadsByRoomId: sinon.stub(),
 		removeUnreadThreadsByRoomId: sinon.stub(),
 	},
+	Uploads: { findMatrixMediaByRoomId: () => [], findMatrixMediaByMessageIds: () => [] },
 	ReadReceipts: { removeByMessageIds: sinon.stub() },
 	ReadReceiptsArchive: { removeByMessageIds: sinon.stub() },
 };
@@ -64,6 +65,7 @@ describe('cleanRoomHistory', () => {
 
 	before(() => {
 		mockModel('Messages', modelsMock.Messages);
+		mockModel('Uploads', modelsMock.Uploads);
 		mockModel('Rooms', modelsMock.Rooms);
 		mockModel('Subscriptions', modelsMock.Subscriptions);
 		mockModel('ReadReceipts', modelsMock.ReadReceipts);

@@ -1,4 +1,4 @@
-import type { IMessage, MessageAttachment } from '@rocket.chat/core-typings';
+import type { IMessage, MessageAttachment, MessageQuoteAttachment } from '@rocket.chat/core-typings';
 import {
 	isFileImageAttachment,
 	isFileAttachment,
@@ -10,6 +10,7 @@ import type { Options } from '@rocket.chat/message-parser';
 
 import type { AutoTranslateOptions } from '../views/room/MessageList/hooks/useAutoTranslate';
 import { getDecryptedFileUrl } from './e2ee/getDecryptedFileUrl';
+import { toDisplayMessage } from './e2ee/toDisplayMessage';
 import type { MessageWithMdEnforced } from './parseMessageTextToAstMarkdown';
 import { parseMessageTextToAstMarkdown } from './parseMessageTextToAstMarkdown';
 
@@ -48,8 +49,13 @@ const normalizeAttachments = (attachments: MessageAttachment[], name?: string, t
 
 export const createMessageNormalizer =
 	(parseOptions: Options, autoTranslateOptions: AutoTranslateOptions) =>
-	<TMessage extends IMessage>(message: TMessage): MessageWithMdEnforced => {
-		const normalizedMessage = parseMessageTextToAstMarkdown(message, parseOptions, autoTranslateOptions);
+	<TMessage extends IMessage>(message: TMessage, quote?: MessageQuoteAttachment): MessageWithMdEnforced => {
+		const display = toDisplayMessage(message);
+		const normalizedMessage = parseMessageTextToAstMarkdown(
+			quote ? { ...display, attachments: [quote, ...(display.attachments ?? [])] } : display,
+			parseOptions,
+			autoTranslateOptions,
+		);
 
 		if (normalizedMessage.attachments) {
 			normalizedMessage.attachments = normalizeAttachments(

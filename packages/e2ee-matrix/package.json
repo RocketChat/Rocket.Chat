@@ -1,0 +1,50 @@
+{
+	"name": "@rocket.chat/e2ee-matrix",
+	"version": "0.0.1",
+	"description": "Matrix end-to-end encryption for Rocket.Chat clients, independent of the application that hosts it",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": {
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"/dist"
+	],
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"lint:fix": "yarn run -T oxlint --fix",
+		"test": "jest",
+		"test:browser": "node --test 'tests/*.browser.mjs'",
+		"testunit": "jest",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@matrix-org/matrix-sdk-crypto-wasm": "18.9.2",
+		"@noble/ed25519": "~3.0.1",
+		"@rocket.chat/api-client": "workspace:^",
+		"@rocket.chat/base64": "workspace:^",
+		"@rocket.chat/core-typings": "workspace:~",
+		"@rocket.chat/emitter": "workspace:~",
+		"@rocket.chat/rest-typings": "workspace:^",
+		"ua-parser-js": "~1.0.42"
+	},
+	"devDependencies": {
+		"@rocket.chat/jest-presets": "workspace:~",
+		"@rocket.chat/tsconfig": "workspace:*",
+		"@types/jest": "~30.0.0",
+		"@types/ua-parser-js": "^0.7.39",
+		"jest": "~30.5.2",
+		"typescript": "~7.0.2"
+	},
+	"volta": {
+		"extends": "../../package.json"
+	}
+}

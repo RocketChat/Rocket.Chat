@@ -19,6 +19,7 @@ import { useRedirectModerationConsole } from './actions/useRedirectModerationCon
 import { useRemoveUserAction } from './actions/useRemoveUserAction';
 import { useReportUser } from './actions/useReportUser';
 import { useUserMediaCallAction } from './actions/useUserMediaCallAction';
+import { useVerifyUserAction } from './actions/useVerifyUserAction';
 import { useVideoCallAction } from './actions/useVideoCallAction';
 
 export type UserInfoActionType = 'communication' | 'privileges' | 'management' | 'moderation';
@@ -63,6 +64,7 @@ type UserInfoActionsParams = {
 type UseUserInfoActionsResult = {
 	actions: [string, UserInfoAction][];
 	menuActions: UserMenuAction | undefined;
+	matrixIdentity?: string;
 };
 
 export const useUserInfoActions = ({
@@ -80,6 +82,7 @@ export const useUserInfoActions = ({
 	const openModerationConsole = useRedirectModerationConsole(user._id);
 	const changeOwner = useChangeOwnerAction(user, rid);
 	const openDirectMessage = useDirectMessageAction(user, rid);
+	const { verifyUser, encryptionDetails, matrixIdentity } = useVerifyUserAction(user, rid, Boolean(isMember && !isInvited));
 	const ignoreUser = useIgnoreUserAction(user, rid);
 	const muteUser = useMuteUserAction(user, rid);
 	const removeUser = useRemoveUserAction(user, rid, reload, isInvited);
@@ -89,10 +92,12 @@ export const useUserInfoActions = ({
 	const isLayoutEmbedded = useEmbeddedLayout();
 	const { userToolbox: hiddenActions } = useLayoutHiddenActions();
 	const userMediaCall = useUserMediaCallAction(user, rid);
+	const canOpenDirectMessage = openDirectMessage && !isLayoutEmbedded && !hiddenActions.includes('openDirectMessage');
 
 	const userinfoActions = useMemo(
 		() => ({
-			...(openDirectMessage && !isLayoutEmbedded && { openDirectMessage }),
+			...(canOpenDirectMessage && { openDirectMessage }),
+			...(verifyUser && { verifyUser }),
 			...(videoCall && { videoCall }),
 			...(userMediaCall && { userMediaCall }),
 			// Menu sections follow the order in which each type first appears here.
@@ -110,7 +115,8 @@ export const useUserInfoActions = ({
 		}),
 		[
 			openDirectMessage,
-			isLayoutEmbedded,
+			canOpenDirectMessage,
+			verifyUser,
 			videoCall,
 			userMediaCall,
 			changeOwner,
@@ -134,6 +140,7 @@ export const useUserInfoActions = ({
 
 		const options = entries.slice(0, size);
 		const slicedOptions = entries.slice(size, entries.length);
+		if (encryptionDetails && !hiddenActions.includes('encryptionDetails')) slicedOptions.push(['encryptionDetails', encryptionDetails]);
 
 		const menuActions = slicedOptions.reduce((acc, [_key, item]) => {
 			const group = item.type ? item.type : '';
@@ -157,7 +164,7 @@ export const useUserInfoActions = ({
 		}, [] as UserMenuAction);
 
 		return { actions: options, menuActions };
-	}, [size, userinfoActions, hiddenActions]);
+	}, [size, userinfoActions, hiddenActions, encryptionDetails]);
 
-	return actionSpread;
+	return { ...actionSpread, matrixIdentity };
 };

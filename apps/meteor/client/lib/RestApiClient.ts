@@ -4,7 +4,7 @@ import { RestClient } from '@rocket.chat/api-client';
 import { invokeTwoFactorModal } from './2fa/process2faReturn';
 import { baseURI } from './baseURI';
 import { clearStoredCredentials } from './sdk/ddpSdk';
-import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
+import { getLiveLoginToken, STORAGE_KEYS, getStoredItem } from './sdk/storage';
 
 class RestApiClient extends RestClient {
 	override getCredentials():
@@ -13,7 +13,7 @@ class RestApiClient extends RestClient {
 				'X-Auth-Token': string;
 		  }
 		| undefined {
-		const [uid, token] = [getStoredItem(STORAGE_KEYS.USER_ID), getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)];
+		const [uid, token] = [getStoredItem(STORAGE_KEYS.USER_ID), getLiveLoginToken()];
 
 		if (!uid || !token) {
 			return;
@@ -60,7 +60,7 @@ const isSessionRejected = (body: unknown): boolean => {
 
 APIClient.use(async (request, next) => {
 	const [endpoint, method] = request;
-	const tokenAtSend = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	const tokenAtSend = APIClient.getCredentials()?.['X-Auth-Token'];
 
 	try {
 		return await next(...request);
@@ -75,7 +75,7 @@ APIClient.use(async (request, next) => {
 				isSessionRejected(e) &&
 				isUserAction(endpoint, method) &&
 				tokenAtSend &&
-				tokenAtSend === getStoredItem(STORAGE_KEYS.LOGIN_TOKEN)
+				tokenAtSend === getLiveLoginToken()
 			) {
 				clearStoredCredentials();
 			}

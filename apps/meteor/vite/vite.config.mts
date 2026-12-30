@@ -329,7 +329,13 @@ const distOnly = new Set(distOnlyWorkspacePackages);
 
 // Every other workspace package is compiled from its source, so the client needs no package build and edits to
 // them hot-reload like app code. RC_WORKSPACE_DIST=1 reads them from dist instead.
-type WorkspaceSource = { name: string; root: string; entry: string | undefined; subpaths: { subpath: string; entry: string }[] };
+type WorkspaceSource = {
+	name: string;
+	root: string;
+	entry: string | undefined;
+	subpaths: { subpath: string; entry: string }[];
+	everyModule: boolean;
+};
 
 // The source file a package entry declared in dist is built from, so the client compiles it instead of the build.
 const findSourceOf = (root: string, declared: string | undefined): string | undefined => {
@@ -367,7 +373,8 @@ const findWorkspaceSources = (): WorkspaceSource[] => {
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
 			const entry =
 				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
-			return [{ name, root, entry, subpaths: findSubpathSources(root, exports) }];
+			const everyModule = typeof exports === 'object' && !!exports && './*' in exports;
+			return [{ name, root, entry, subpaths: findSubpathSources(root, exports), everyModule }];
 		}),
 	);
 };
@@ -377,10 +384,12 @@ const workspaceSources = findWorkspaceSources();
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 // A package's own entry, its subpath entries, and deep imports into its dist (`@rocket.chat/x/dist/y`) all land on its source.
-const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry, subpaths }) => [
+const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry, subpaths, everyModule }) => [
 	...(entry ? [{ find: new RegExp(`^${escapeRegExp(name)}$`), replacement: entry }] : []),
 	...subpaths.map(({ subpath, entry }) => ({ find: new RegExp(`^${escapeRegExp(`${name}/${subpath}`)}$`), replacement: entry })),
 	{ find: new RegExp(`^${escapeRegExp(name)}/dist/(.+)$`), replacement: `${join(root, 'src')}/$1` },
+	// `./*` exposes every module by its own path.
+	...(everyModule ? [{ find: new RegExp(`^${escapeRegExp(name)}/(.+)$`), replacement: `${join(root, 'src')}/$1` }] : []),
 ]);
 
 const isServedFromSource = (dep: string) =>
@@ -508,6 +517,7 @@ export default defineConfig({
 	optimizeDeps: {
 		// The scan would otherwise also read the pages a client build left in `dist`.
 		entries: ['index.html'],
+		exclude: ['@matrix-org/matrix-sdk-crypto-wasm'],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {

@@ -241,6 +241,87 @@ describe('executeSendMessage', () => {
 		expect(sendMessage.firstCall.args[3]).to.deep.equal({ previewUrls: undefined });
 	});
 
+	describe('Matrix encrypted messages', () => {
+		const encrypted = {
+			...room,
+			t: 'd',
+			federated: true,
+			federation: { version: 1, origin: 'hs1', mrid: '!dm:hs1', encryption: { algorithm: 'm.megolm.v1.aes-sha2' } },
+		};
+		const content = { algorithm: 'm.megolm.v1.aes-sha2', session_id: 'session', ciphertext: 'encrypted' };
+		const envelope = { rid: room._id, t: 'e2e', e2e: 'pending', content };
+		beforeEach(() => {
+			canSendMessageAsync.resolves(encrypted);
+			settingsValues.E2E_Allow_Unencrypted_Messages = true;
+		});
+		Object.entries({
+			plaintext: { rid: room._id, msg: 'hello' },
+			native: { ...envelope, content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' } },
+			noSession: { ...envelope, content: { ...content, session_id: undefined } },
+			sidecar: { ...envelope, msg: 'hello' },
+			file: { ...envelope, attachments: [{ title: 'secret' }] },
+			mentions: { ...envelope, e2eMentions: { e2eUserMentions: ['bob'] } },
+			unexpectedField: { ...envelope, content: { ...content, body: 'hello' } },
+		}).forEach(([label, invalid]) => {
+			it(`refuses ${label} before saving, even when native encryption is off`, async () => {
+				await expect(executeSendMessage(user, { ...invalid })).to.be.rejectedWith(ClientSafeError, '[error-not-allowed]');
+				expect(sendMessage.called).to.equal(false);
+			});
+		});
+		['p', 'd'].forEach((t) => {
+			it(`passes the authenticated device, revision and audience to the ${t} send guard but not to storage`, async () => {
+				canSendMessageAsync.resolves({ ...encrypted, t });
+				const matrixDevice = { id: 'RC1', revision: 'b'.repeat(64) };
+				const matrixAudience = 'a'.repeat(64);
+				const matrixMediaId = 'c'.repeat(32);
+				await executeSendMessage(user, { ...envelope }, { matrixDevice, matrixAudience, matrixMediaId });
+				expect(sendMessage.firstCall.args[3].matrixMediaId).to.equal(matrixMediaId);
+				expect(sendMessage.firstCall.args[1]).not.to.have.property('matrixMediaId');
+				expect(sendMessage.firstCall.args[3].matrixDevice).to.deep.equal(matrixDevice);
+				expect(sendMessage.firstCall.args[3].matrixAudience).to.equal(matrixAudience);
+				expect(sendMessage.firstCall.args[1]).not.to.have.property('matrixDevice');
+				expect(sendMessage.firstCall.args[1]).not.to.have.property('matrixAudience');
+			});
+		});
+		it('does not silently retarget a Matrix reply to the parent room or a different root', async () => {
+			messagesFindOneById.resolves({ rid: 'another-room', tmid: 'another-root' });
+			const relation = { 'rel_type': 'm.thread', 'event_id': '$root', 'is_falling_back': true, 'm.in_reply_to': { event_id: '$root' } };
+			await executeSendMessage(user, { ...envelope, tmid: 'selected', content: { ...content, 'm.relates_to': relation } });
+			expect(canSendMessageAsync.firstCall.args[0]).to.equal(room._id);
+			expect(sendMessage.firstCall.args[1]).to.include({ rid: room._id, tmid: 'selected' });
+		});
+
+		it('carries the private channel revision separately from the ciphertext', async () => {
+			canSendMessageAsync.resolves({ ...encrypted, t: 'p' });
+			const matrixMembership = '7'.repeat(64);
+			await executeSendMessage(user, { ...envelope }, { matrixMembership });
+			expect(sendMessage.firstCall.args[3].matrixMembership).to.equal(matrixMembership);
+			expect(sendMessage.firstCall.args[1]).not.to.have.property('matrixMembership');
+		});
+
+		it('refuses public encrypted channels and clear text in encrypted private channels', async () => {
+			canSendMessageAsync.resolves({ ...encrypted, t: 'c' });
+			await expect(executeSendMessage(user, { ...envelope })).to.be.rejectedWith(ClientSafeError, '[error-not-allowed]');
+			canSendMessageAsync.resolves({ ...encrypted, t: 'p' });
+			await expect(executeSendMessage(user, { rid: room._id, msg: 'clear' })).to.be.rejectedWith(ClientSafeError, '[error-not-allowed]');
+			expect(sendMessage.called).to.equal(false);
+		});
+		it('keeps the session when sending a Megolm message', async () => {
+			await executeSendMessage(user, { ...envelope });
+			expect(sendMessage.firstCall.args[1].content).to.deep.equal(content);
+		});
+		it('does not send Megolm via a native room', async () => {
+			canSendMessageAsync.resolves({ ...room, t: 'd', encrypted: true });
+			await expect(executeSendMessage(user, { ...envelope })).to.be.rejectedWith(ClientSafeError, '[error-not-allowed]');
+			expect(sendMessage.called).to.equal(false);
+		});
+		it('does not downgrade an unsupported encryption state', async () => {
+			canSendMessageAsync.resolves({ ...encrypted, federation: { ...encrypted.federation, encryption: { algorithm: 'unknown' } } });
+			await expect(executeSendMessage(user, { ...envelope })).to.be.rejectedWith(ClientSafeError, '[error-not-allowed]');
+			expect(sendMessage.called).to.equal(false);
+		});
+	});
+
 	it('should reject an unencrypted message in an encrypted room when E2E forbids it', async () => {
 		canSendMessageAsync.resolves({ ...room, encrypted: true });
 		settingsValues.E2E_Enable = true;

@@ -117,7 +117,17 @@ export class HomeContent {
 	}
 
 	get encryptedRoomHeaderIcon(): Locator {
-		return this.page.locator('.rcx-room-header i.rcx-icon--name-key');
+		return this.channelHeader
+			.getByRole('button', { name: 'Encrypted', exact: true })
+			.and(this.page.getByTitle('Encrypted', { exact: true }));
+	}
+
+	async waitForEncryptionReady(): Promise<void> {
+		await this.encryptedRoomHeaderIcon.click();
+		const dialog = this.page.getByRole('dialog', { name: 'Encrypted', exact: true });
+		await expect(dialog.getByText('Ready', { exact: true })).toBeVisible();
+		await dialog.getByRole('button', { name: 'Close', exact: true }).filter({ hasText: 'Close' }).click();
+		await expect(dialog).not.toBeVisible();
 	}
 
 	get lastIgnoredUserMessage(): Locator {

@@ -29,12 +29,20 @@ type ChatSendMessageFields = Partial<
 
 type ChatSendMessage = {
 	message: ChatSendMessageFields;
+	matrixMembership?: string;
+	matrixAudience?: string;
+	matrixDeviceRevision?: string;
+	matrixMediaId?: string;
 	previewUrls?: string[];
 };
 
 const chatSendMessageSchema = {
 	type: 'object',
 	properties: {
+		matrixMembership: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+		matrixAudience: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+		matrixDeviceRevision: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+		matrixMediaId: { type: 'string', pattern: '^[a-f0-9]{32}$' },
 		message: {
 			type: 'object',
 			properties: {

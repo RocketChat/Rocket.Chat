@@ -29,7 +29,11 @@ const ComposerContainer = ({ children, onSend, ...props }: ComposerContainerProp
 		case 'omnichannel':
 			return <ComposerOmnichannel {...props} actions={actions} />;
 		case 'federation':
-			return <ComposerFederation blocked={state.blocked} {...props} actions={actions} />;
+			return (
+				<ComposerFederation blocked={state.blocked} {...props} actions={actions}>
+					{children}
+				</ComposerFederation>
+			);
 		case 'anonymous':
 			return <ComposerAnonymous />;
 		case 'readOnly':

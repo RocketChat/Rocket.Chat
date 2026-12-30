@@ -230,6 +230,15 @@ async function runAfterCreateRoomCallbacks(
 	void Apps.self?.triggerEvent(AppEvents.IPostRoomCreate, room);
 }
 
+function validateMatrixEncryptionRequest(request: Partial<IRoom> | undefined, room: Partial<IRoom>) {
+	if (!request?.federated || !request.encrypted || request.federation?.mrid) {
+		return;
+	}
+	if (room.t !== 'p' || !room.federated || room.encrypted || room.federation?.encryption?.algorithm !== 'm.megolm.v1.aes-sha2') {
+		throw new ClientSafeError('error-not-allowed', 'Room changes conflict with the requested Matrix encryption.');
+	}
+}
+
 export const createRoom = async <T extends RoomType>(
 	type: T,
 	name: T extends 'd' ? undefined : string,
@@ -354,6 +363,8 @@ export const createRoom = async <T extends RoomType>(
 	if (type === 'c') {
 		await callbacks.run('beforeCreateChannel', owner, roomProps);
 	}
+
+	validateMatrixEncryptionRequest(roomExtraData, roomProps);
 
 	const room = await Rooms.createWithFullRoomData(roomProps);
 

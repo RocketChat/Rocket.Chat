@@ -6,6 +6,7 @@ import {
 	isRoomFederated,
 	isRoomNativeFederated,
 } from '@rocket.chat/core-typings';
+import { isMatrixThreadUnavailable } from '@rocket.chat/e2ee-matrix/MatrixThread';
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
@@ -28,7 +29,7 @@ const ReplyInThreadMessageAction = ({ message, room, subscription }: ReplyInThre
 	const isFederated = room && isRoomFederated(room);
 	const isFederationBlocked = isFederated && !isRoomNativeFederated(room);
 
-	if (isFederationBlocked) {
+	if (isFederationBlocked || isMatrixThreadUnavailable(room, message)) {
 		return null;
 	}
 

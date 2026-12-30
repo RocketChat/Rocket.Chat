@@ -1,4 +1,4 @@
-import type { IMessage, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type ISubscription, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Subscriptions } from '@rocket.chat/models';
 
 import { settings } from '../../../settings';
@@ -45,6 +45,7 @@ export async function getPushData({
 
 	const lng = receiver.language || settings.get('Language') || 'en';
 
+	const matrix = isMatrixEncryptedMessage(message);
 	let messageText;
 	if (shouldOmitMessage && settings.get('Push_request_content_from_server')) {
 		messageText = i18n.t('You_have_a_new_message', { lng });
@@ -60,9 +61,9 @@ export async function getPushData({
 			senderName: username,
 			type: room.t,
 			name: settings.get('Push_show_username_room') ? room.name : '',
-			messageType: message.t,
+			messageType: matrix ? undefined : message.t,
 			tmid: message.tmid,
-			...(message.t === 'e2e' && { msg: message.msg, content: message.content }),
+			...(!matrix && message.t === 'e2e' && { msg: message.msg, content: message.content }),
 		},
 		roomName:
 			settings.get('Push_show_username_room') && roomCoordinator.getRoomDirectives(room.t).isGroupChat(room)
@@ -71,7 +72,10 @@ export async function getPushData({
 		username,
 		message: messageText,
 		badge: await Subscriptions.getBadgeCount(userId),
-		category: enableNotificationReplyButton(room, receiver.username) ? CATEGORY_MESSAGE : CATEGORY_MESSAGE_NOREPLY,
+		category:
+			!matrix && !room.federation?.encryption && enableNotificationReplyButton(room, receiver.username)
+				? CATEGORY_MESSAGE
+				: CATEGORY_MESSAGE_NOREPLY,
 	};
 }
 

@@ -1,11 +1,10 @@
 import type { IAuditLog } from '@rocket.chat/core-typings';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { GenericTableRow, GenericTableCell, useFormatDateAndTime, IdentityCell } from '@rocket.chat/ui-client';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../components/IdentityCell';
 import AuditFiltersDisplay from './AuditFiltersDisplay';
 
 export type AuditLogEntryProps = { value: IAuditLog };

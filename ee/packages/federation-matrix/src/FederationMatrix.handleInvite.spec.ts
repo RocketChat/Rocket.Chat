@@ -7,7 +7,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { FederationMatrix } from './FederationMatrix';
 
 jest.mock('@rocket.chat/federation-sdk', () => ({
-	federationSDK: { acceptInvite: jest.fn(), rejectInvite: jest.fn() },
+	federationSDK: { acceptInvite: jest.fn(), rejectInvite: jest.fn(), getLatestRoomState: jest.fn().mockResolvedValue(new Map()) },
+	roomIdSchema: { parse: (id: string) => id },
 	FederationRequestError: class FederationRequestError extends Error {
 		constructor(
 			readonly response: { status: number },
@@ -36,7 +37,7 @@ class RoomService extends ServiceClass implements Pick<IRoomService, 'performUse
 	}
 }
 
-const room = { _id: 'room1', t: 'p', federated: true, federation: { mrid: '!room1:remote.test', origin: 'remote.test' } };
+const room = { _id: 'room1', t: 'p', federated: true, federation: { version: 1, mrid: '!room1:remote.test', origin: 'remote.test' } };
 const user = { _id: 'user1', username: 'alice' };
 
 const settings = new SettingsService();

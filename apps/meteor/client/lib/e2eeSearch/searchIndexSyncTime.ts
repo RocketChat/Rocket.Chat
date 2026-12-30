@@ -29,33 +29,4 @@ export const createSearchIndexSyncTimeStore = (namespace: string, getUserId: () 
 	};
 };
 
-const isKeptAtLogout = (key: string, value: string | null) => key.startsWith(syncTimeKeyPrefix) && value !== null;
-
-/**
- * Clears the local storage of this page, but keeps the catch-up times: the sealed index stays on the device after a
- * logout, and its catch-up time must stay with it.
- */
-export const clearLocalStorageKeepingSearchIndexSyncTimes = (): void => {
-	const removed: string[] = [];
-	try {
-		for (let i = 0; i < window.localStorage.length; i++) {
-			const key = window.localStorage.key(i);
-			if (key !== null && !isKeptAtLogout(key, window.localStorage.getItem(key))) removed.push(key);
-		}
-	} catch {
-		// A local storage that cannot be read is cleared, catch-up times included: the next open indexes the rooms again.
-		try {
-			window.localStorage.clear();
-		} catch {
-			// Nothing can be removed.
-		}
-		return;
-	}
-	for (const key of removed) {
-		try {
-			window.localStorage.removeItem(key);
-		} catch {
-			// The next key can still go.
-		}
-	}
-};
+export const isSearchIndexSyncTimeKey = (key: string): boolean => key.startsWith(syncTimeKeyPrefix);
