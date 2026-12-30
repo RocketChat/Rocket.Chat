@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { createFakeVisitor } from '../../mocks/data';
 import { IS_EE } from '../config/constants';
 import { Users } from '../fixtures/userStates';
@@ -26,6 +28,14 @@ test.describe('OC - Contact Center', () => {
 	let tagB: Awaited<ReturnType<typeof createTag>>;
 	let units: Awaited<ReturnType<typeof createOrUpdateUnit>>[];
 	let poOmniChats: OmnichannelContactCenterChats;
+
+	// ChatsTable debounces its query for 500 ms. Advance only the browser clock and let the row assertions wait for the real response.
+	const advanceFilterDebounce = () => poOmniChats.page.clock.fastForward(500);
+
+	const clickFilterButton = async (button: Locator) => {
+		await button.click();
+		await advanceFilterDebounce();
+	};
 
 	// Allow manual on hold
 	test.beforeAll(async ({ api }) => {
@@ -161,6 +171,7 @@ test.describe('OC - Contact Center', () => {
 	});
 
 	test.beforeEach(async ({ page }) => {
+		await page.clock.install();
 		poOmniChats = new OmnichannelContactCenterChats(page);
 		await poOmniChats.goto();
 	});
@@ -175,9 +186,10 @@ test.describe('OC - Contact Center', () => {
 		await test.step('expect to filter by guest', async () => {
 			await expect(rowB).toBeVisible();
 			await poOmniChats.search(visitorA);
+			await advanceFilterDebounce();
 			await expect(rowB).toBeHidden();
 			await expect(rowA).toBeVisible();
-			await poOmniChats.btnSearchChip(visitorA).click();
+			await clickFilterButton(poOmniChats.btnSearchChip(visitorA));
 			await expect(poOmniChats.inputSearch).toHaveValue('');
 			await expect(rowB).toBeVisible();
 		});
@@ -185,31 +197,31 @@ test.describe('OC - Contact Center', () => {
 		await test.step('expect to filter by Served By', async () => {
 			await poOmniChats.btnFilters.click();
 			await poOmniChats.filters.selectServedBy('user1');
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowB).toBeHidden();
 			await expect(rowA).toBeVisible();
-			await poOmniChats.btnServedByChip('user1').click();
+			await clickFilterButton(poOmniChats.btnServedByChip('user1'));
 			await expect(rowB).toBeVisible();
 		});
 
 		await test.step('expect to filter by status', async () => {
 			await poOmniChats.filters.selectStatus('Closed');
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowA).toBeHidden();
 			await expect(rowB).toBeHidden();
 			await expect(rowC).toBeVisible();
-			await poOmniChats.btnStatusChip('Closed').click();
+			await clickFilterButton(poOmniChats.btnStatusChip('Closed'));
 			await expect(rowA).toBeVisible();
 			await expect(rowB).toBeVisible();
 		});
 
 		await test.step('expect to filter by department', async () => {
 			await poOmniChats.filters.selectDepartment(departmentA.name);
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowB).toBeHidden();
 			await expect(rowC).toBeHidden();
 			await expect(rowA).toBeVisible();
-			await poOmniChats.btnDepartmentChip(departmentA.name).click();
+			await clickFilterButton(poOmniChats.btnDepartmentChip(departmentA.name));
 			await expect(rowB).toBeVisible();
 			await expect(rowC).toBeVisible();
 		});
@@ -217,28 +229,28 @@ test.describe('OC - Contact Center', () => {
 		await test.step('expect to filter by tags', async () => {
 			await poOmniChats.filters.selectTag(tagA.data.name);
 			await poOmniChats.filters.selectTag(tagB.data.name);
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowC).toBeHidden();
 			await expect(rowA).toBeVisible();
 			await expect(rowB).toBeVisible();
 
 			await poOmniChats.filters.removeTag(tagA.data.name);
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowA).toBeHidden();
 			await expect(rowB).toBeVisible();
 			await expect(rowC).toBeHidden();
-			await poOmniChats.btnTagsChip(tagB.data.name).click();
+			await clickFilterButton(poOmniChats.btnTagsChip(tagB.data.name));
 			await expect(rowA).toBeVisible();
 			await expect(rowC).toBeVisible();
 		});
 
 		await test.step('expect to filter by units', async () => {
 			await poOmniChats.filters.selectUnit(unitA.name);
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(rowB).toBeHidden();
 			await expect(rowC).toBeHidden();
 			await expect(rowA).toBeVisible();
-			await poOmniChats.btnUnitsChip(unitA.name).click();
+			await clickFilterButton(poOmniChats.btnUnitsChip(unitA.name));
 			await expect(rowB).toBeVisible();
 			await expect(rowC).toBeVisible();
 		});
@@ -258,7 +270,7 @@ test.describe('OC - Contact Center', () => {
 			await poOmniChats.filters.selectDepartment(departmentB.name);
 			await poOmniChats.filters.selectTag(tagA.data.name);
 			await poOmniChats.filters.selectUnit(unitA.name);
-			await poOmniChats.filters.btnApply.click();
+			await clickFilterButton(poOmniChats.filters.btnApply);
 			await expect(poOmniChats.btnServedByChip('user1, user2')).toBeVisible();
 			await expect(poOmniChats.btnStatusChip('On hold')).toBeVisible();
 			await expect(poOmniChats.btnDepartmentChip(`${departmentA.name}, ${departmentB.name}`)).toBeVisible();
@@ -270,7 +282,7 @@ test.describe('OC - Contact Center', () => {
 		});
 
 		await test.step('expect to clear all filters ', async () => {
-			await poOmniChats.filters.btnClearFilters.click();
+			await clickFilterButton(poOmniChats.filters.btnClearFilters);
 			await expect(poOmniChats.filters.btnClearFilters).toBeDisabled();
 			await expect(poOmniChats.table.findRowByName(visitorA)).toBeVisible();
 			await expect(poOmniChats.table.findRowByName(visitorB)).toBeVisible();
