@@ -47,6 +47,7 @@
 		"@testing-library/user-event": "~14.6.15",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
 		"jest-axe": "~11.0.0",
 		"react": "~19.2.9",
@@ -62,6 +63,7 @@
 		"@rocket.chat/fuselage": "2.0.0",
 		"@rocket.chat/icons": "0.53.0",
 		"@rocket.chat/ui-client": "workspace:^",
+		"i18next": "*",
 		"react": "*",
 		"react-dom": "*",
 		"react-i18next": "*"

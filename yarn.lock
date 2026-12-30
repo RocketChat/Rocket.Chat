@@ -12376,6 +12376,7 @@ __metadata:
     "@rocket.chat/ui-contexts": "workspace:^"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
+    i18next: "npm:~26.4.7"
     react: "npm:~19.2.9"
     react-dom: "npm:~19.2.9"
     react-i18next: "npm:~17.0.21"
@@ -12384,6 +12385,7 @@ __metadata:
   peerDependencies:
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/ui-contexts": "workspace:^"
+    i18next: "*"
     react: "*"
     react-i18next: "*"
   languageName: unknown
@@ -12482,6 +12484,7 @@ __metadata:
     "@testing-library/user-event": "npm:~14.6.15"
     "@types/react": "npm:~19.2.18"
     "@types/react-dom": "npm:~19.2.7"
+    i18next: "npm:~26.4.7"
     jest: "npm:~30.5.2"
     jest-axe: "npm:~11.0.0"
     react: "npm:~19.2.9"
@@ -12496,6 +12499,7 @@ __metadata:
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/icons": 0.53.0
     "@rocket.chat/ui-client": "workspace:^"
+    i18next: "*"
     react: "*"
     react-dom: "*"
     react-i18next: "*"
