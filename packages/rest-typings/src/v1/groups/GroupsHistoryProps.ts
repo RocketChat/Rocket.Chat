@@ -9,7 +9,7 @@ export type GroupsHistoryProps = PaginatedRequest<
 		oldest?: string;
 		inclusive?: 'true' | 'false';
 		unreads?: 'true' | 'false';
-		showThreadMessages?: string;
+		showThreadMessages?: 'false' | 'true';
 	}
 >;
 const groupsHistoryPropsSchema = withGroupBaseProperties({
@@ -35,6 +35,7 @@ const groupsHistoryPropsSchema = withGroupBaseProperties({
 	},
 	showThreadMessages: {
 		type: 'string',
+		enum: ['false', 'true'],
 		nullable: true,
 		description: 'Set to `false` to leave out messages that belong to threads; defaults to including them.',
 	},

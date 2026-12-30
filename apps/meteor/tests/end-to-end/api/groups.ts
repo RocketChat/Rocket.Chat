@@ -1369,6 +1369,69 @@ describe('[Groups]', () => {
 				expect(messageIds).to.not.include(latestMessage._id, 'latest message should be excluded by default');
 			});
 		});
+
+		describe('showThreadMessages parameter', () => {
+			let threadGroup: IRoom;
+			let threadParent: IMessage;
+			let threadReply: IMessage;
+
+			before(async () => {
+				const groupRes = await request
+					.post(api('groups.create'))
+					.set(credentials)
+					.send({ name: `thread-history-group-${Date.now()}` });
+				threadGroup = groupRes.body.group;
+
+				const parentRes = await sendMessage({ message: { rid: threadGroup._id, msg: 'thread parent message' } });
+				threadParent = parentRes.body.message;
+
+				const replyRes = await sendMessage({ message: { rid: threadGroup._id, msg: 'thread reply message', tmid: threadParent._id } });
+				threadReply = replyRes.body.message;
+			});
+
+			after(async () => {
+				if (threadGroup?._id) {
+					await request.post(api('groups.delete')).set(credentials).send({ roomId: threadGroup._id });
+				}
+			});
+
+			it('should exclude thread replies by default', async () => {
+				const res = await request
+					.get(api('groups.history'))
+					.set(credentials)
+					.query({
+						roomId: threadGroup._id,
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.property('messages').that.is.an('array');
+
+				const messageIds = res.body.messages.map((m: IMessage) => m._id);
+				expect(messageIds).to.include(threadParent._id, 'thread parent should be included');
+				expect(messageIds).to.not.include(threadReply._id, 'thread reply should be excluded by default');
+			});
+
+			it('should include thread replies when showThreadMessages=true', async () => {
+				const res = await request
+					.get(api('groups.history'))
+					.set(credentials)
+					.query({
+						roomId: threadGroup._id,
+						showThreadMessages: 'true',
+					})
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body).to.have.property('messages').that.is.an('array');
+
+				const messageIds = res.body.messages.map((m: IMessage) => m._id);
+				expect(messageIds).to.include(threadParent._id, 'thread parent should be included');
+				expect(messageIds).to.include(threadReply._id, 'thread reply should be included when requested');
+			});
+		});
 	});
 
 	describe('/groups.archive', () => {
