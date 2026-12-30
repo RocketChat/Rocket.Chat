@@ -103,6 +103,13 @@ export class OmnichannelChatsFilters extends FlexTab {
 }
 
 class OmnichannelContactCenterChatsTable extends Table {
+	visitorNames(names: [string, ...string[]]): Locator {
+		return names
+			.map((name) => this.root.getByText(name, { exact: true }))
+			.reduce((matches, name) => matches.or(name))
+			.filter({ visible: true });
+	}
+
 	btnRemoveByName(name: string): Locator {
 		return this.findRowByName(name).getByRole('button', { name: 'Remove' });
 	}

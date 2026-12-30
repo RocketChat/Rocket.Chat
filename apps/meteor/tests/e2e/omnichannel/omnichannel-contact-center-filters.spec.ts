@@ -12,9 +12,10 @@ import { createTag } from '../utils/omnichannel/tags';
 import { createOrUpdateUnit } from '../utils/omnichannel/units';
 import { test, expect } from '../utils/test';
 
-const visitorA = createFakeVisitor().name;
-const visitorB = createFakeVisitor().name;
-const visitorC = createFakeVisitor().name;
+// Distinct prefixes keep partial guest searches from matching another fixture.
+const visitorA = `visitorA_${createFakeVisitor().name}`;
+const visitorB = `visitorB_${createFakeVisitor().name}`;
+const visitorC = `visitorC_${createFakeVisitor().name}`;
 
 test.skip(!IS_EE, 'OC - Contact center Filters > Enterprise Only');
 
@@ -29,12 +30,10 @@ test.describe('OC - Contact Center', () => {
 	let units: Awaited<ReturnType<typeof createOrUpdateUnit>>[];
 	let poOmniChats: OmnichannelContactCenterChats;
 
-	// ChatsTable debounces its query for 500 ms. Advance only the browser clock and let the row assertions wait for the real response.
-	const advanceFilterDebounce = () => poOmniChats.page.clock.fastForward(500);
-
-	const clickFilterButton = async (button: Locator) => {
-		await button.click();
-		await advanceFilterDebounce();
+	// Read the three fixture names together so a loading table cannot satisfy an exclusion.
+	const expectVisitors = async (...expected: string[]) => {
+		const names = poOmniChats.table.visitorNames([visitorA, visitorB, visitorC]);
+		await expect.poll(async () => (await names.allTextContents()).sort(), { intervals: [100] }).toEqual(expected.sort());
 	};
 
 	// Allow manual on hold
@@ -53,7 +52,7 @@ test.describe('OC - Contact Center', () => {
 
 	// Create agents
 	test.beforeAll(async ({ api }) => {
-		agents = await Promise.all([createAgent(api, 'user1'), createAgent(api, 'user2')]);
+		agents = await Promise.all([createAgent(api, 'user1'), createAgent(api, 'user2'), createAgent(api, 'user3')]);
 
 		const agentsStatuses = await Promise.all(agents.map(({ data: agent }) => makeAgentAvailable(api, agent._id)));
 
@@ -116,6 +115,7 @@ test.describe('OC - Contact Center', () => {
 			createConversation(api, {
 				visitorName: visitorC,
 				visitorToken: visitorC,
+				agentId: 'user3',
 			}),
 		]);
 
@@ -171,126 +171,151 @@ test.describe('OC - Contact Center', () => {
 	});
 
 	test.beforeEach(async ({ page }) => {
-		await page.clock.install();
 		poOmniChats = new OmnichannelContactCenterChats(page);
-		await poOmniChats.goto();
 	});
 
-	test('OC - Contact Center - Filters', async () => {
-		const [departmentA] = departments.map(({ data }) => data);
-		const [unitA] = units.map((unit) => unit.data);
-		const rowA = poOmniChats.table.findRowByName(visitorA);
-		const rowB = poOmniChats.table.findRowByName(visitorB);
-		const rowC = poOmniChats.table.findRowByName(visitorC);
+	test('OC - Contact Center - Filters', async ({ page }) => {
+		const [departmentA, departmentB] = departments.map(({ data }) => data);
+		const [unitA, unitB] = units.map((unit) => unit.data);
+		const { filters } = poOmniChats;
+
+		await page.clock.install();
+		await poOmniChats.goto();
+
+		// Advance the ChatsTable debounce for the repeated filter changes. The guest search runs at normal speed.
+		const clickAndExpectVisitors = async (button: Locator, ...expected: string[]) => {
+			await button.click();
+			await page.clock.fastForward(500);
+			await expectVisitors(...expected);
+		};
+		const applyAndExpectVisitors = (...expected: string[]) => clickAndExpectVisitors(filters.btnApply, ...expected);
+		const clearChip = (chip: Locator) => clickAndExpectVisitors(chip, visitorA, visitorB, visitorC);
 
 		await test.step('expect to filter by guest', async () => {
-			await expect(rowB).toBeVisible();
+			await expectVisitors(visitorA, visitorB, visitorC);
 			await poOmniChats.search(visitorA);
-			await advanceFilterDebounce();
-			await expect(rowB).toBeHidden();
-			await expect(rowA).toBeVisible();
-			await clickFilterButton(poOmniChats.btnSearchChip(visitorA));
+			await expectVisitors(visitorA);
+			await expect(poOmniChats.btnSearchChip(visitorA)).toBeVisible();
+			await poOmniChats.clearSearch();
+			await expectVisitors(visitorA, visitorB, visitorC);
+
+			await poOmniChats.search(visitorB);
+			await expectVisitors(visitorB);
+			await poOmniChats.btnSearchChip(visitorB).click();
+			await expectVisitors(visitorA, visitorB, visitorC);
 			await expect(poOmniChats.inputSearch).toHaveValue('');
-			await expect(rowB).toBeVisible();
 		});
 
 		await test.step('expect to filter by Served By', async () => {
 			await poOmniChats.btnFilters.click();
-			await poOmniChats.filters.selectServedBy('user1');
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowB).toBeHidden();
-			await expect(rowA).toBeVisible();
-			await clickFilterButton(poOmniChats.btnServedByChip('user1'));
-			await expect(rowB).toBeVisible();
+			await filters.selectServedBy('user1');
+			await applyAndExpectVisitors(visitorA);
+			await expect(poOmniChats.btnServedByChip('user1')).toBeVisible();
+
+			await filters.selectServedBy('user2');
+			await applyAndExpectVisitors(visitorA, visitorB);
+			await clearChip(poOmniChats.btnServedByChip('user1, user2'));
+
+			await filters.selectServedBy('user2');
+			await applyAndExpectVisitors(visitorB);
+			await clearChip(poOmniChats.btnServedByChip('user2'));
 		});
 
 		await test.step('expect to filter by status', async () => {
-			await poOmniChats.filters.selectStatus('Closed');
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowA).toBeHidden();
-			await expect(rowB).toBeHidden();
-			await expect(rowC).toBeVisible();
-			await clickFilterButton(poOmniChats.btnStatusChip('Closed'));
-			await expect(rowA).toBeVisible();
-			await expect(rowB).toBeVisible();
+			await filters.selectStatus('Closed');
+			await applyAndExpectVisitors(visitorC);
+			await expect(poOmniChats.btnStatusChip('Closed')).toBeVisible();
+
+			await filters.selectStatus('Open');
+			await applyAndExpectVisitors(visitorB);
+			await expect(poOmniChats.btnStatusChip('Open')).toBeVisible();
+
+			await filters.selectStatus('All');
+			await applyAndExpectVisitors(visitorA, visitorB, visitorC);
+			await expect(poOmniChats.btnStatusChip('Open')).toBeHidden();
+
+			await filters.selectStatus('On hold');
+			await applyAndExpectVisitors(visitorA);
+			await clearChip(poOmniChats.btnStatusChip('On hold'));
 		});
 
 		await test.step('expect to filter by department', async () => {
-			await poOmniChats.filters.selectDepartment(departmentA.name);
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowB).toBeHidden();
-			await expect(rowC).toBeHidden();
-			await expect(rowA).toBeVisible();
-			await clickFilterButton(poOmniChats.btnDepartmentChip(departmentA.name));
-			await expect(rowB).toBeVisible();
-			await expect(rowC).toBeVisible();
+			await filters.selectDepartment(departmentA.name);
+			await applyAndExpectVisitors(visitorA);
+			await expect(poOmniChats.btnDepartmentChip(departmentA.name)).toBeVisible();
+
+			await filters.selectDepartment(departmentB.name);
+			await applyAndExpectVisitors(visitorA, visitorB);
+			await clearChip(poOmniChats.btnDepartmentChip(`${departmentA.name}, ${departmentB.name}`));
+
+			await filters.selectDepartment(departmentB.name);
+			await applyAndExpectVisitors(visitorB);
+			await clearChip(poOmniChats.btnDepartmentChip(departmentB.name));
 		});
 
 		await test.step('expect to filter by tags', async () => {
-			await poOmniChats.filters.selectTag(tagA.data.name);
-			await poOmniChats.filters.selectTag(tagB.data.name);
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowC).toBeHidden();
-			await expect(rowA).toBeVisible();
-			await expect(rowB).toBeVisible();
+			await filters.selectTag(tagA.data.name);
+			await applyAndExpectVisitors(visitorA);
 
-			await poOmniChats.filters.removeTag(tagA.data.name);
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowA).toBeHidden();
-			await expect(rowB).toBeVisible();
-			await expect(rowC).toBeHidden();
-			await clickFilterButton(poOmniChats.btnTagsChip(tagB.data.name));
-			await expect(rowA).toBeVisible();
-			await expect(rowC).toBeVisible();
+			await filters.selectTag(tagB.data.name);
+			await applyAndExpectVisitors(visitorA, visitorB);
+
+			await filters.removeTag(tagA.data.name);
+			await applyAndExpectVisitors(visitorB);
+			await filters.removeTag(tagB.data.name);
+			await applyAndExpectVisitors(visitorA, visitorB, visitorC);
+
+			await filters.selectTag(tagB.data.name);
+			await applyAndExpectVisitors(visitorB);
+			await clearChip(poOmniChats.btnTagsChip(tagB.data.name));
 		});
 
 		await test.step('expect to filter by units', async () => {
-			await poOmniChats.filters.selectUnit(unitA.name);
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(rowB).toBeHidden();
-			await expect(rowC).toBeHidden();
-			await expect(rowA).toBeVisible();
-			await clickFilterButton(poOmniChats.btnUnitsChip(unitA.name));
-			await expect(rowB).toBeVisible();
-			await expect(rowC).toBeVisible();
+			await filters.selectUnit(unitA.name);
+			await applyAndExpectVisitors(visitorA);
+			await clearChip(poOmniChats.btnUnitsChip(unitA.name));
+
+			// Removing a unit must leave the department filter in effect.
+			await filters.selectDepartment(departmentA.name);
+			await filters.selectDepartment(departmentB.name);
+			await filters.selectUnit(unitB.name);
+			await applyAndExpectVisitors(visitorB);
+			await clickAndExpectVisitors(poOmniChats.btnUnitsChip(unitB.name), visitorA, visitorB);
+			await clearChip(poOmniChats.btnDepartmentChip(`${departmentA.name}, ${departmentB.name}`));
 		});
 	});
 
 	test('OC - Contact Center - Clear all applied Filters', async () => {
-		const [departmentA, departmentB] = departments.map(({ data }) => data);
+		const [departmentA] = departments.map(({ data }) => data);
 		const [unitA] = units.map((unit) => unit.data);
+		await poOmniChats.goto();
 
 		await test.step('expect to display result as per applied filters ', async () => {
-			await expect(poOmniChats.table.findRowByName(visitorB)).toBeVisible();
+			await expectVisitors(visitorA, visitorB, visitorC);
 			await poOmniChats.btnFilters.click();
 			await poOmniChats.filters.selectServedBy('user1');
-			await poOmniChats.filters.selectServedBy('user2');
 			await poOmniChats.filters.selectStatus('On hold');
 			await poOmniChats.filters.selectDepartment(departmentA.name);
-			await poOmniChats.filters.selectDepartment(departmentB.name);
 			await poOmniChats.filters.selectTag(tagA.data.name);
 			await poOmniChats.filters.selectUnit(unitA.name);
-			await clickFilterButton(poOmniChats.filters.btnApply);
-			await expect(poOmniChats.btnServedByChip('user1, user2')).toBeVisible();
+			await poOmniChats.filters.btnApply.click();
+			await expect(poOmniChats.btnServedByChip('user1')).toBeVisible();
 			await expect(poOmniChats.btnStatusChip('On hold')).toBeVisible();
-			await expect(poOmniChats.btnDepartmentChip(`${departmentA.name}, ${departmentB.name}`)).toBeVisible();
+			await expect(poOmniChats.btnDepartmentChip(departmentA.name)).toBeVisible();
 			await expect(poOmniChats.btnTagsChip(tagA.data.name)).toBeVisible();
 			await expect(poOmniChats.btnUnitsChip(unitA.name)).toBeVisible();
-			await expect(poOmniChats.table.findRowByName(visitorB)).toBeHidden();
-			await expect(poOmniChats.table.findRowByName(visitorC)).toBeHidden();
-			await expect(poOmniChats.table.findRowByName(visitorA)).toBeVisible();
+			await expectVisitors(visitorA);
 		});
 
 		await test.step('expect to clear all filters ', async () => {
-			await clickFilterButton(poOmniChats.filters.btnClearFilters);
+			await poOmniChats.filters.btnClearFilters.click();
 			await expect(poOmniChats.filters.btnClearFilters).toBeDisabled();
-			await expect(poOmniChats.table.findRowByName(visitorA)).toBeVisible();
-			await expect(poOmniChats.table.findRowByName(visitorB)).toBeVisible();
-			await expect(poOmniChats.table.findRowByName(visitorC)).toBeVisible();
+			await expectVisitors(visitorA, visitorB, visitorC);
 		});
 	});
 
 	test('OC - Contact Center - Close contextual bar with filter screen', async () => {
+		await poOmniChats.goto();
 		await test.step('expect to close filters contextual bar ', async () => {
 			await poOmniChats.btnFilters.click();
 			await poOmniChats.filters.close();
