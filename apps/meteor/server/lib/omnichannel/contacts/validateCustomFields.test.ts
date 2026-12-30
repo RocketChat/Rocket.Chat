@@ -60,4 +60,15 @@ describe('validateCustomFields', () => {
 			.not.to.throw()
 			.and.to.equal({});
 	});
+
+	it('should skip fields with an invalid regexp when ignoreValidationErrors is true', () => {
+		const allowedCustomFields = [{ _id: 'cf1', label: 'Custom Field 1', regexp: '[unclosed', required: false }];
+		expect(validateCustomFields(allowedCustomFields, { cf1: 'abc' }, { ignoreValidationErrors: true })).to.deep.equal({});
+	});
+
+	it('should throw a controlled validation error when a field has an invalid regexp and ignoreValidationErrors is false', () => {
+		const allowedCustomFields = [{ _id: 'cf1', label: 'Custom Field 1', regexp: '[unclosed', required: false }];
+		expect(() => validateCustomFields(allowedCustomFields, { cf1: 'abc' })).to.throw(Error);
+		expect(() => validateCustomFields(allowedCustomFields, { cf1: 'abc' })).to.not.throw(SyntaxError);
+	});
 });
