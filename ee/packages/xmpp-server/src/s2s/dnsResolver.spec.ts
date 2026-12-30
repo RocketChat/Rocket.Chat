@@ -13,7 +13,7 @@ describe('orderSrvRecords', () => {
 		expect(ordered.map((r) => r.name)).toEqual(['primary.tld', 'backup.tld']);
 	});
 
-	it('groups the records of a priority wherever they are in the answer, and leaves the answer as it was', () => {
+	it('R8: groups the records of a priority wherever they are in the answer, and leaves the answer as it was', () => {
 		const records = [
 			{ priority: 20, weight: 0, name: 'backup-1.tld', port: 5269 },
 			{ priority: 10, weight: 0, name: 'primary-1.tld', port: 5269 },

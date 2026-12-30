@@ -14,7 +14,7 @@ const decodedPath = (path: string): string => {
 export const pathnameOf = (url: string): string => url.split(/[?#]/, 1)[0];
 
 /** The query parameters of a request target, none when it has no query string. */
-export const searchParamsOf = (url: string): URLSearchParams => new URLSearchParams(url.slice(pathnameOf(url).length));
+export const searchParamsOf = (url: string): URLSearchParams => new URLSearchParams(url.split('#', 1)[0].slice(pathnameOf(url).length));
 
 /**
  * The root app route pattern for every path under `mountPath` (`''` for none) inside the `ROOT_URL` path prefix. Hono
