@@ -137,6 +137,87 @@ const ICANN_TLDS: &[&str] = &[
     "zara", "zero", "zip", "zm", "zone", "zuerich", "zw",
 ];
 
+// Non-ASCII code point ranges of Unicode general category P (Unicode 17, as Node's `\p{P}`).
+const NON_ASCII_PUNCTUATION: &[(u32, u32)] = &[
+    (0x00A1, 0x00A1), (0x00A7, 0x00A7), (0x00AB, 0x00AB), (0x00B6, 0x00B7), (0x00BB, 0x00BB),
+    (0x00BF, 0x00BF), (0x037E, 0x037E), (0x0387, 0x0387), (0x055A, 0x055F), (0x0589, 0x058A),
+    (0x05BE, 0x05BE), (0x05C0, 0x05C0), (0x05C3, 0x05C3), (0x05C6, 0x05C6), (0x05F3, 0x05F4),
+    (0x0609, 0x060A), (0x060C, 0x060D), (0x061B, 0x061B), (0x061D, 0x061F), (0x066A, 0x066D),
+    (0x06D4, 0x06D4), (0x0700, 0x070D), (0x07F7, 0x07F9), (0x0830, 0x083E), (0x085E, 0x085E),
+    (0x0964, 0x0965), (0x0970, 0x0970), (0x09FD, 0x09FD), (0x0A76, 0x0A76), (0x0AF0, 0x0AF0),
+    (0x0C77, 0x0C77), (0x0C84, 0x0C84), (0x0DF4, 0x0DF4), (0x0E4F, 0x0E4F), (0x0E5A, 0x0E5B),
+    (0x0F04, 0x0F12), (0x0F14, 0x0F14), (0x0F3A, 0x0F3D), (0x0F85, 0x0F85), (0x0FD0, 0x0FD4),
+    (0x0FD9, 0x0FDA), (0x104A, 0x104F), (0x10FB, 0x10FB), (0x1360, 0x1368), (0x1400, 0x1400),
+    (0x166E, 0x166E), (0x169B, 0x169C), (0x16EB, 0x16ED), (0x1735, 0x1736), (0x17D4, 0x17D6),
+    (0x17D8, 0x17DA), (0x1800, 0x180A), (0x1944, 0x1945), (0x1A1E, 0x1A1F), (0x1AA0, 0x1AA6),
+    (0x1AA8, 0x1AAD), (0x1B4E, 0x1B4F), (0x1B5A, 0x1B60), (0x1B7D, 0x1B7F), (0x1BFC, 0x1BFF),
+    (0x1C3B, 0x1C3F), (0x1C7E, 0x1C7F), (0x1CC0, 0x1CC7), (0x1CD3, 0x1CD3), (0x2010, 0x2027),
+    (0x2030, 0x2043), (0x2045, 0x2051), (0x2053, 0x205E), (0x207D, 0x207E), (0x208D, 0x208E),
+    (0x2308, 0x230B), (0x2329, 0x232A), (0x2768, 0x2775), (0x27C5, 0x27C6), (0x27E6, 0x27EF),
+    (0x2983, 0x2998), (0x29D8, 0x29DB), (0x29FC, 0x29FD), (0x2CF9, 0x2CFC), (0x2CFE, 0x2CFF),
+    (0x2D70, 0x2D70), (0x2E00, 0x2E2E), (0x2E30, 0x2E4F), (0x2E52, 0x2E5D), (0x3001, 0x3003),
+    (0x3008, 0x3011), (0x3014, 0x301F), (0x3030, 0x3030), (0x303D, 0x303D), (0x30A0, 0x30A0),
+    (0x30FB, 0x30FB), (0xA4FE, 0xA4FF), (0xA60D, 0xA60F), (0xA673, 0xA673), (0xA67E, 0xA67E),
+    (0xA6F2, 0xA6F7), (0xA874, 0xA877), (0xA8CE, 0xA8CF), (0xA8F8, 0xA8FA), (0xA8FC, 0xA8FC),
+    (0xA92E, 0xA92F), (0xA95F, 0xA95F), (0xA9C1, 0xA9CD), (0xA9DE, 0xA9DF), (0xAA5C, 0xAA5F),
+    (0xAADE, 0xAADF), (0xAAF0, 0xAAF1), (0xABEB, 0xABEB), (0xFD3E, 0xFD3F), (0xFE10, 0xFE19),
+    (0xFE30, 0xFE52), (0xFE54, 0xFE61), (0xFE63, 0xFE63), (0xFE68, 0xFE68), (0xFE6A, 0xFE6B),
+    (0xFF01, 0xFF03), (0xFF05, 0xFF0A), (0xFF0C, 0xFF0F), (0xFF1A, 0xFF1B), (0xFF1F, 0xFF20),
+    (0xFF3B, 0xFF3D), (0xFF3F, 0xFF3F), (0xFF5B, 0xFF5B), (0xFF5D, 0xFF5D), (0xFF5F, 0xFF65),
+    (0x10100, 0x10102), (0x1039F, 0x1039F), (0x103D0, 0x103D0), (0x1056F, 0x1056F),
+    (0x10857, 0x10857), (0x1091F, 0x1091F), (0x1093F, 0x1093F), (0x10A50, 0x10A58),
+    (0x10A7F, 0x10A7F), (0x10AF0, 0x10AF6), (0x10B39, 0x10B3F), (0x10B99, 0x10B9C),
+    (0x10D6E, 0x10D6E), (0x10EAD, 0x10EAD), (0x10ED0, 0x10ED0), (0x10F55, 0x10F59),
+    (0x10F86, 0x10F89), (0x11047, 0x1104D), (0x110BB, 0x110BC), (0x110BE, 0x110C1),
+    (0x11140, 0x11143), (0x11174, 0x11175), (0x111C5, 0x111C8), (0x111CD, 0x111CD),
+    (0x111DB, 0x111DB), (0x111DD, 0x111DF), (0x11238, 0x1123D), (0x112A9, 0x112A9),
+    (0x113D4, 0x113D5), (0x113D7, 0x113D8), (0x1144B, 0x1144F), (0x1145A, 0x1145B),
+    (0x1145D, 0x1145D), (0x114C6, 0x114C6), (0x115C1, 0x115D7), (0x11641, 0x11643),
+    (0x11660, 0x1166C), (0x116B9, 0x116B9), (0x1173C, 0x1173E), (0x1183B, 0x1183B),
+    (0x11944, 0x11946), (0x119E2, 0x119E2), (0x11A3F, 0x11A46), (0x11A9A, 0x11A9C),
+    (0x11A9E, 0x11AA2), (0x11B00, 0x11B09), (0x11BE1, 0x11BE1), (0x11C41, 0x11C45),
+    (0x11C70, 0x11C71), (0x11EF7, 0x11EF8), (0x11F43, 0x11F4F), (0x11FFF, 0x11FFF),
+    (0x12470, 0x12474), (0x12FF1, 0x12FF2), (0x16A6E, 0x16A6F), (0x16AF5, 0x16AF5),
+    (0x16B37, 0x16B3B), (0x16B44, 0x16B44), (0x16D6D, 0x16D6F), (0x16E97, 0x16E9A),
+    (0x16FE2, 0x16FE2), (0x1BC9F, 0x1BC9F), (0x1DA87, 0x1DA8B), (0x1E5FF, 0x1E5FF),
+    (0x1E95E, 0x1E95F),
+];
+
+fn is_unicode_punctuation(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_punctuation() && !matches!(c, '$' | '+' | '<' | '=' | '>' | '^' | '`' | '|' | '~');
+    }
+    let cp = c as u32;
+    let i = NON_ASCII_PUNCTUATION.partition_point(|&(_, hi)| hi < cp);
+    NON_ASCII_PUNCTUATION.get(i).is_some_and(|&(lo, _)| lo <= cp)
+}
+
+// Port of tldts-core `isValidHostname` (lengths in UTF-16 code units, as in JS)
+fn is_valid_hostname(host: &str) -> bool {
+    let valid = |c: char| c.is_ascii_alphanumeric() || !c.is_ascii();
+    let len: usize = host.chars().map(char::len_utf16).sum();
+    let Some(first) = host.chars().next() else { return false };
+    if len > 255 || !(valid(first) || first == '.' || first == '_') {
+        return false;
+    }
+    let mut label_len = 0;
+    let mut last = None;
+    for c in host.chars() {
+        if c == '.' {
+            if label_len > 63 || matches!(last, Some('.' | '-' | '_')) {
+                return false;
+            }
+            label_len = 0;
+        } else if valid(c) || c == '-' || c == '_' {
+            label_len += c.len_utf16();
+        } else {
+            return false;
+        }
+        last = Some(c);
+    }
+    label_len <= 63 && last != Some('-')
+}
+
 fn is_valid_autolink_tld(url: &str) -> bool {
     let s = url.strip_prefix("mailto:").unwrap_or(url);
     let s = if let Some(after) = s.strip_prefix("//") { after }
@@ -151,6 +232,8 @@ fn is_valid_autolink_tld(url: &str) -> bool {
     if segments.len() == 4 && segments.iter().all(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())) {
         return true;
     }
+
+    if !is_valid_hostname(host) { return false; }
 
     if let Some(tld_str) = host.rsplit('.').next() {
         if tld_str.is_empty() { return false; }
@@ -720,8 +803,16 @@ impl<'a> Parser<'a> {
         Some(())
     }
 
-    // Optimized first-char dispatch via match — O(1) instead of if-else chain
+    /// PEG rule: InlineItemPattern -> Inline (ordered choice: dispatched rules, then InlineItemNonAlphaSlowPath)
     fn parse_inline_item_pattern(&mut self) -> Option<()> {
+        if self.try_parse(|p| p.parse_inline_item_dispatch()).is_some() {
+            return Some(());
+        }
+        self.parse_inline_item_non_alpha_slow_path()
+    }
+
+    // Optimized first-char dispatch via match — O(1) instead of if-else chain
+    fn parse_inline_item_dispatch(&mut self) -> Option<()> {
         let c = self.peek_char()?;
         match c {
             ' ' | '\t' | '\u{a0}' => { self.parse_whitespace()?; }
@@ -766,8 +857,7 @@ impl<'a> Parser<'a> {
             }
             '_' => {
                 if self.try_parse(|p| { p.parse_plain_underscore_then_domain()?; Some(()) }).is_some() {}
-                else if self.remaining().len() > 1 && matches!(self.remaining().as_bytes().get(1), Some(b' ' | b'\t'))
-                    && self.try_parse(|p| { p.parse_emphasis_with_whitespace()?; Some(()) }).is_some() {}
+                else if self.try_parse(|p| { p.parse_emphasis_with_whitespace()?; Some(()) }).is_some() {}
                 else { self.parse_emphasis()?; }
             }
             '#' => {
@@ -794,13 +884,8 @@ impl<'a> Parser<'a> {
                 // Most common: alpha chars → reduced 5-rule path
                 self.parse_inline_item_alpha_path()?;
             }
-            _ => {
-                // Non-ASCII (Unicode emoji) or remaining punct
-                if self.try_parse(|p| { p.parse_inline_emoji()?; Some(()) }).is_some() {}
-                else if self.line_has_at && c > '\u{7f}'
-                    && self.try_parse(|p| { p.parse_autolinked_email()?; Some(()) }).is_some() {}
-                else { self.parse_plain_run()?; }
-            }
+            // Non-ASCII or remaining punct: InlineItemNonAlphaSlowPath
+            _ => return None,
         }
         Some(())
     }
@@ -922,14 +1007,31 @@ impl<'a> Parser<'a> {
             p.parse_url_authority()?;
             Some(())
         }).is_none() {
-            self.parse_url_authority_host()?;
+            self.domain_underscore = true;
+            self.domain_unicode = true;
+            let host = self.parse_url_authority_host();
+            self.domain_underscore = false;
+            self.domain_unicode = false;
+            host?;
         }
         while self.try_parse(|p| { p.parse_auto_link_url_body()?; Some(()) }).is_some() {}
         Some(self.input[start..self.pos].to_string())
     }
 
+    // PEG: LocalPart = LocalPartChar+ ("." LocalPartChar+)*, LocalPartChar = AlphaNumericOrMarkChar+ LocalPartSpecialChars*
     fn parse_local_part(&mut self) -> Option<&'a str> {
-        self.consume_while1(|c| c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}') || "!#$%&'*+/=?^_\x60{|}~-.".contains(c))
+        let start = self.pos;
+        let alnum = |c: char| c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}');
+        let part = |c: char| alnum(c) || "!#$%&'*+/=?^_\x60{|}~-".contains(c);
+        self.consume_while1(alnum)?;
+        self.consume_while(part);
+        while self.try_parse(|p| {
+            p.expect_str(".")?;
+            p.consume_while1(alnum)?;
+            p.consume_while(part);
+            Some(())
+        }).is_some() {}
+        Some(&self.input[start..self.pos])
     }
 
     fn parse_email(&mut self) -> Option<String> {
@@ -1178,6 +1280,7 @@ impl<'a> Parser<'a> {
     fn parse_autolinked_url(&mut self) -> Option<()> {
         self.try_parse(|p| {
             p.start_node(SK::Link);
+            if is_unicode_punctuation(p.peek_char()?) { return None; }
             p.lookahead(|p| {
                 while p.try_parse(|p| {
                     let c = p.peek_char()?;
@@ -3002,18 +3105,12 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: InlineItemNonAlphaSlowPath -> Inline
     fn parse_inline_item_non_alpha_slow_path(&mut self) -> Option<()> {
-        if self.try_parse(|p| {
-            p.parse_inline_emoji()?;
-
-            Some(())
-        }).is_some() {
-        } else if self.try_parse(|p| {
-            p.parse_plain_run()?;
-
-            Some(())
-        }).is_some() {
+        if self.line_has_at && self.try_parse(|p| p.parse_autolinked_email()).is_some() {
+        } else if self.try_parse(|p| p.parse_inline_emoji()).is_some() {
+        } else if (self.line_has_dot || self.line_has_colon_slash) && self.try_parse(|p| p.parse_autolinked_url()).is_some() {
+        } else if self.line_has_hash && self.try_parse(|p| p.parse_channel_mention()).is_some() {
         } else {
-            return None;
+            self.parse_plain_run()?;
         }
 
         Some(())
@@ -7068,6 +7165,128 @@ mod tests {
     fn test_parse_empty() {
         let nodes = Parser::parse("", ParserConfig::default());
         assert!(!nodes.is_empty());
+    }
+
+    /// Expected ASTs are the output of `@rocket.chat/message-parser` (Peggy) for the same input.
+    fn assert_same_ast_as_js(cases: &[(&str, &str)]) {
+        let failures: Vec<String> = cases
+            .iter()
+            .filter_map(|(input, expected)| {
+                let actual = serde_json::to_value(Parser::parse(input, ParserConfig::default())).unwrap();
+                let expected: serde_json::Value = serde_json::from_str(expected).unwrap();
+                (actual != expected).then(|| format!("input {:?}\n  expected {}\n  actual   {}", input, expected, actual))
+            })
+            .collect();
+        assert!(failures.is_empty(), "{} case(s) differ from the JS parser:\n{}", failures.len(), failures.join("\n"));
+    }
+
+    #[test]
+    fn js_parity_hostname_labels_ending_in_underscore_or_hyphen() {
+        assert_same_ast_as_js(&[
+            ("my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"my-.com"}]}]"#),
+            ("https://my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"https://my-.com"}]}]"#),
+            ("my_.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"my_.com"}]}]"#),
+            ("x my_.com y", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"x my_.com y"}]}]"#),
+            ("sub_.rocket.chat/path", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"sub_.rocket.chat/path"}]}]"#),
+            ("user@my-.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"user@my-.com"}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_email_local_part() {
+        assert_same_ast_as_js(&[
+            ("user+tag@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:user+tag@example.com"},"label":[{"type":"PLAIN_TEXT","value":"user+tag@example.com"}]}}]}]"#),
+            ("first.last@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:first.last@example.com"},"label":[{"type":"PLAIN_TEXT","value":"first.last@example.com"}]}}]}]"#),
+            ("+user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"+user@example.com"}]}]"#),
+            ("a..b@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"a..b@example.com"}]}]"#),
+            ("a.@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"a.@example.com"}]}]"#),
+        ]);
+    }
+
+    // #44302 / #44454
+    #[test]
+    fn js_parity_44302_reported_cases() {
+        assert_same_ast_as_js(&[
+            ("my_file.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my_file.com"},"label":[{"type":"PLAIN_TEXT","value":"my_file.com"}]}}]}]"#),
+            ("user_name.github.io", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//user_name.github.io"},"label":[{"type":"PLAIN_TEXT","value":"user_name.github.io"}]}}]}]"#),
+            ("visit sub_domain.rocket.chat", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"visit "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//sub_domain.rocket.chat"},"label":[{"type":"PLAIN_TEXT","value":"sub_domain.rocket.chat"}]}}]}]"#),
+            ("see über.de now", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"see "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//über.de"},"label":[{"type":"PLAIN_TEXT","value":"über.de"}]}},{"type":"PLAIN_TEXT","value":" now"}]}]"#),
+            ("日本.jp", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//日本.jp"},"label":[{"type":"PLAIN_TEXT","value":"日本.jp"}]}}]}]"#),
+            ("__ __", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"__ __"}]}]"#),
+            ("<#general>", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"<#general>"}]}]"#),
+            ("!#general", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"!#general"}]}]"#),
+            ("☀user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:☀user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"☀user@example.com"}]}}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_44302_non_regressions() {
+        assert_same_ast_as_js(&[
+            ("☀#general", r#"[{"type":"PARAGRAPH","value":[{"type":"EMOJI","unicode":"☀"},{"type":"MENTION_CHANNEL","value":{"type":"PLAIN_TEXT","value":"general"}}]}]"#),
+            ("“example.com/path”", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"“example.com/path”"}]}]"#),
+            ("😀example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"EMOJI","unicode":"😀"},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//example.com"},"label":[{"type":"PLAIN_TEXT","value":"example.com"}]}}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_autolinked_hosts() {
+        assert_same_ast_as_js(&[
+            ("my__file.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my__file.com"},"label":[{"type":"PLAIN_TEXT","value":"my__file.com"}]}}]}]"#),
+            ("a_b_c.example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//a_b_c.example.com"},"label":[{"type":"PLAIN_TEXT","value":"a_b_c.example.com"}]}}]}]"#),
+            ("my_file.com/path_with_underscore", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my_file.com/path_with_underscore"},"label":[{"type":"PLAIN_TEXT","value":"my_file.com/path_with_underscore"}]}}]}]"#),
+            ("x my_file.com y", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"x "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my_file.com"},"label":[{"type":"PLAIN_TEXT","value":"my_file.com"}]}},{"type":"PLAIN_TEXT","value":" y"}]}]"#),
+            ("_my_file.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"_my_file.com"}]}]"#),
+            ("https://my_file.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"https://my_file.com"},"label":[{"type":"PLAIN_TEXT","value":"https://my_file.com"}]}}]}]"#),
+            ("(über.de)", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"("},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//über.de"},"label":[{"type":"PLAIN_TEXT","value":"über.de"}]}},{"type":"PLAIN_TEXT","value":")"}]}]"#),
+            ("see über.de, ok", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"see "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//über.de"},"label":[{"type":"PLAIN_TEXT","value":"über.de"}]}},{"type":"PLAIN_TEXT","value":", ok"}]}]"#),
+            ("münchen.de/straße", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//münchen.de/straße"},"label":[{"type":"PLAIN_TEXT","value":"münchen.de/straße"}]}}]}]"#),
+            ("пример.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//пример.com"},"label":[{"type":"PLAIN_TEXT","value":"пример.com"}]}}]}]"#),
+            ("مثال.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//مثال.com"},"label":[{"type":"PLAIN_TEXT","value":"مثال.com"}]}}]}]"#),
+            ("例え.jp/パス", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//例え.jp/パス"},"label":[{"type":"PLAIN_TEXT","value":"例え.jp/パス"}]}}]}]"#),
+            ("«example.com»", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"«example.com»"}]}]"#),
+            ("…example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"…example.com"}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_autolinked_emails() {
+        assert_same_ast_as_js(&[
+            ("😀user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:😀user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"😀user@example.com"}]}}]}]"#),
+            ("↔user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:↔user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"↔user@example.com"}]}}]}]"#),
+            ("😀 user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"EMOJI","unicode":"😀"},{"type":"PLAIN_TEXT","value":" "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"user@example.com"}]}}]}]"#),
+            ("-user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"-user@example.com"}]}]"#),
+            ("!user@example.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"!"},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"user@example.com"}]}}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_underscore_emphasis() {
+        assert_same_ast_as_js(&[
+            ("___ ___", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"___ ___"}]}]"#),
+            ("__  __", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"__  __"}]}]"#),
+            ("_ _", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"_ _"}]}]"#),
+            ("__x__", r#"[{"type":"PARAGRAPH","value":[{"type":"ITALIC","value":[{"type":"PLAIN_TEXT","value":"x"}]}]}]"#),
+            ("my_var_name", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"my_var_name"}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_channel_mentions() {
+        assert_same_ast_as_js(&[
+            ("#general", r#"[{"type":"PARAGRAPH","value":[{"type":"MENTION_CHANNEL","value":{"type":"PLAIN_TEXT","value":"general"}}]}]"#),
+            ("(#general)", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"("},{"type":"MENTION_CHANNEL","value":{"type":"PLAIN_TEXT","value":"general"}},{"type":"PLAIN_TEXT","value":")"}]}]"#),
+            ("<#general", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"<#general"}]}]"#),
+            ("a!#general", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"a!#general"}]}]"#),
+            ("!!#general", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"!!#general"}]}]"#),
+        ]);
+    }
+
+    #[test]
+    fn js_parity_mixed_lines() {
+        assert_same_ast_as_js(&[
+            ("my_file.com __ __ <#general> !#general ☀user@example.com über.de", r#"[{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my_file.com"},"label":[{"type":"PLAIN_TEXT","value":"my_file.com"}]}},{"type":"PLAIN_TEXT","value":" __ __ <#general> !#general "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"mailto:☀user@example.com"},"label":[{"type":"PLAIN_TEXT","value":"☀user@example.com"}]}},{"type":"PLAIN_TEXT","value":" "},{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//über.de"},"label":[{"type":"PLAIN_TEXT","value":"über.de"}]}}]}]"#),
+            ("line1\nmy_file.com", r#"[{"type":"PARAGRAPH","value":[{"type":"PLAIN_TEXT","value":"line1"}]},{"type":"PARAGRAPH","value":[{"type":"LINK","value":{"src":{"type":"PLAIN_TEXT","value":"//my_file.com"},"label":[{"type":"PLAIN_TEXT","value":"my_file.com"}]}}]}]"#),
+        ]);
     }
 
     #[test]
