@@ -13,8 +13,8 @@ export const normalizeQueueAlert = async (queueInfo: any) => {
 	const { formatDistance } = await import('date-fns/formatDistance');
 	const { spot, estimatedWaitTimeSeconds } = queueInfo;
 	const locale = await getDateFnsLocale();
-	const estimatedWaitTime =
-		estimatedWaitTimeSeconds && formatDistance(new Date().setSeconds(estimatedWaitTimeSeconds), new Date(), { locale });
+	const now = Date.now();
+	const estimatedWaitTime = estimatedWaitTimeSeconds && formatDistance(now + estimatedWaitTimeSeconds * 1000, now, { locale });
 	return (
 		spot > 0 &&
 		(estimatedWaitTime
