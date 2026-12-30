@@ -41,6 +41,7 @@ const flags = [
 	['focusVisible', 'rcx-item--focus-visible'],
 	['disabled', 'rcx-item--disabled'],
 	['editing', 'rcx-item--editing'],
+	['failed', 'rcx-item--failed'],
 	['danger', 'rcx-item--danger'],
 	['grabbable', 'rcx-item--grabbable'],
 	['dragging', 'rcx-item--dragging'],
@@ -402,6 +403,9 @@ const itemPaints = {
 	'editing': {
 		backgroundColor: 'rcx-status-background-warning-2',
 	},
+	'failed': {
+		backgroundColor: 'rcx-status-background-danger-2',
+	},
 	'disabled': {
 		backgroundColor: 'transparent',
 	},
@@ -563,14 +567,17 @@ const ItemFrame = styled(View, {
 	},
 });
 
-type PaintStates = Pick<ItemProps, 'editing' | 'disabled' | 'selected' | 'focused' | 'dropDisabled' | 'dropTarget'> & {
+type PaintStates = Pick<ItemProps, 'editing' | 'failed' | 'disabled' | 'selected' | 'focused' | 'dropDisabled' | 'dropTarget'> & {
 	reactsToPointer: boolean;
 	surface: ItemSurface;
 };
 
-const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer, surface }: PaintStates) => {
+const paintOf = ({ editing, failed, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer, surface }: PaintStates) => {
 	if (editing) {
 		return 'editing';
+	}
+	if (failed) {
+		return 'failed';
 	}
 	if (disabled) {
 		return 'disabled';
@@ -651,6 +658,7 @@ const Item = (props: ItemProps) => {
 		focusVisible,
 		disabled,
 		editing,
+		failed,
 		variant,
 		multiline,
 		wrap,
@@ -742,6 +750,7 @@ const Item = (props: ItemProps) => {
 			focusVisible,
 			disabled,
 			editing,
+			failed,
 			danger: variant === 'danger',
 			grabbable,
 			dragging,
@@ -756,6 +765,7 @@ const Item = (props: ItemProps) => {
 	const tone = toneOf({ editing, disabled, variant });
 	const paint = paintOf({
 		editing,
+		failed,
 		disabled,
 		selected,
 		focused,

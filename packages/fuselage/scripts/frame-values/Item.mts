@@ -157,6 +157,7 @@ const generateItem = () => {
 	// One owner of the background: the first state that applies wins, in the order the stylesheet gave them
 	const paints = {
 		'editing': { backgroundColor: themed('status-background-warning-2') },
+		'failed': { backgroundColor: themed('status-background-danger-2') },
 		'disabled': { backgroundColor: 'transparent' },
 		'selected': { backgroundColor: themed('surface-selected') },
 		'focused': { backgroundColor: themed('surface-hover') },

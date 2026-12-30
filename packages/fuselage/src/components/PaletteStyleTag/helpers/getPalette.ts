@@ -109,6 +109,7 @@ export const getThemePalette = (theme: Themes) => {
 				{ name: 'status-background-info', color: status.info },
 				{ name: 'status-background-success', color: status.success },
 				{ name: 'status-background-danger', color: status.danger },
+				{ name: 'status-background-danger-2', color: status['danger-2'] },
 				{ name: 'status-background-warning', color: status.warning },
 				{ name: 'status-background-warning-2', color: status['warning-2'] },
 				{

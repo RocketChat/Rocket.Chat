@@ -106,6 +106,7 @@ export const statusBackgroundColors = {
 	'status-background-info': new Var('status-background-info', statusTokens.info),
 	'status-background-success': new Var('status-background-success', statusTokens.success),
 	'status-background-danger': new Var('status-background-danger', statusTokens.danger),
+	'status-background-danger-2': new Var('status-background-danger-2', statusTokens['danger-2']),
 	'status-background-warning': new Var('status-background-warning', statusTokens.warning),
 	'status-background-warning-2': new Var('status-background-warning-2', statusTokens['warning-2']),
 	'status-background-service-1': new Var('status-background-service-1', statusTokens['service-1']),

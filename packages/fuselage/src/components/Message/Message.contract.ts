@@ -16,6 +16,8 @@ export type MessageContract = CommonAttributes &
 		isSelected?: boolean;
 		isEditing?: boolean;
 		isPending?: boolean;
+		/** Marks a message of the user's own that was not sent. */
+		isFailed?: boolean;
 	};
 
 /** A part of a message that only holds content. */
