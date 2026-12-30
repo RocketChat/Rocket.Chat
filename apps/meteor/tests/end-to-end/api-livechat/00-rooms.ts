@@ -45,6 +45,7 @@ import {
 	fetchMessages,
 	deleteVisitor,
 	makeAgentUnavailable,
+	placeRoomOnHold,
 	sendAgentMessage,
 	fetchInquiry,
 	takeInquiry,
@@ -513,6 +514,8 @@ describe('LIVECHAT - rooms', () => {
 			let room2: IOmnichannelRoom;
 			let visitor1: ILivechatVisitor;
 			let visitor2: ILivechatVisitor;
+			let active: Awaited<ReturnType<typeof startANewLivechatRoomAndTakeIt>>;
+
 			before(async () => {
 				await updateSetting('Livechat_allow_manual_on_hold', true);
 				await updateSetting('Livechat_Routing_Method', 'Manual_Selection');
@@ -521,29 +524,24 @@ describe('LIVECHAT - rooms', () => {
 				room = room1;
 				visitor1 = v1;
 				room2 = await createLivechatRoom(visitor2.token);
+				active = await startANewLivechatRoomAndTakeIt();
+
+				await sendAgentMessage(room._id);
+				await placeRoomOnHold(room._id);
 			});
 
 			after(async () => {
 				await closeOmnichannelRoom(room._id);
 				await closeOmnichannelRoom(room2._id);
+				await closeOmnichannelRoom(active.room._id);
 				await deleteVisitor(visitor1.token);
 				await deleteVisitor(visitor2.token);
+				await deleteVisitor(active.visitor.token);
 				await updateSetting('Livechat_allow_manual_on_hold', false);
 				await updateSetting('Livechat_Routing_Method', 'Auto_Selection');
 			});
 
 			it('should not return on hold rooms along with queued rooms when `queued` is true and `onHold` is true', async () => {
-				await sendAgentMessage(room._id);
-				const response = await request
-					.post(api('livechat/room.onHold'))
-					.set(credentials)
-					.send({
-						roomId: room._id,
-					})
-					.expect(200);
-
-				expect(response.body.success).to.be.true;
-
 				const { body } = await request.get(api('livechat/rooms')).query({ queued: true, onhold: true }).set(credentials).expect(200);
 
 				expect(body.rooms.every((room: IOmnichannelRoom) => room.open)).to.be.true;
@@ -551,6 +549,32 @@ describe('LIVECHAT - rooms', () => {
 				expect(body.rooms.every((room: IOmnichannelRoom) => !room.onHold)).to.be.true;
 				expect(body.rooms.find((froom: IOmnichannelRoom) => froom._id === room._id)).to.be.undefined;
 				expect(body.rooms.find((froom: IOmnichannelRoom) => froom._id === room2._id)).to.be.not.undefined;
+			});
+
+			it('should exclude queued and on hold rooms from open chats', async () => {
+				const { body } = await request
+					.get(api('livechat/rooms'))
+					.query({ open: true, onhold: false, queued: false })
+					.set(credentials)
+					.expect(200);
+
+				const ids = body.rooms.map((r: IOmnichannelRoom) => r._id);
+				expect(ids).to.include(active.room._id);
+				expect(ids).not.to.include(room._id);
+				expect(ids).not.to.include(room2._id);
+			});
+
+			it('should return on hold chats without active or queued chats', async () => {
+				const { body } = await request
+					.get(api('livechat/rooms'))
+					.query({ open: true, onhold: true, queued: false })
+					.set(credentials)
+					.expect(200);
+
+				const ids = body.rooms.map((r: IOmnichannelRoom) => r._id);
+				expect(ids).to.include(room._id);
+				expect(ids).not.to.include(active.room._id);
+				expect(ids).not.to.include(room2._id);
 			});
 		});
 		(IS_EE ? it : it.skip)('should return only rooms with the given department', async () => {
@@ -835,6 +859,16 @@ describe('LIVECHAT - rooms', () => {
 						expect(res.body.rooms.some((r: IOmnichannelRoom) => r._id === room1._id)).to.be.true;
 					});
 			});
+			it('should return only the rooms in the unit selected by an administrator', async () => {
+				for (const [selectedUnit, expectedRoom] of [
+					[unit, room1],
+					[unit2, room2],
+				] as const) {
+					const { body } = await request.get(api('livechat/rooms')).set(credentials).query({ 'units[]': selectedUnit._id }).expect(200);
+					expect(body.rooms.map((r: IOmnichannelRoom) => r._id)).to.deep.equal([expectedRoom._id]);
+				}
+			});
+
 			it('should allow monitor 1 to filter by units', async () => {
 				const { body } = await request.get(api('livechat/rooms')).set(userCreds).query({ 'units[]': unit._id }).expect(200);
 				expect(body.rooms.some((room: IOmnichannelRoom) => room._id === room1._id)).to.be.true;

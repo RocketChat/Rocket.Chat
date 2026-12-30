@@ -66,57 +66,50 @@ export class OmnichannelChatsFilters extends FlexTab {
 		return this.root.getByRole('button', { name: 'Clear filters' });
 	}
 
-	async selectServedBy(option: string) {
-		await this.inputServedBy.click();
-		await this.inputServedBy.fill(option);
+	private async selectMultiOption(input: Locator, option: string) {
+		await input.click();
+		await input.fill(option);
 		await this.listbox.selectOption(option);
-		await this.btnApply.click();
+		// Close the list so the next field is accessible before Apply.
+		await input.click();
+	}
+
+	selectServedBy(option: string) {
+		return this.selectMultiOption(this.inputServedBy, option);
 	}
 
 	async selectStatus(option: string) {
 		await this.selectStatusContainer.click();
 		await this.listbox.selectOption(option);
-		await this.btnApply.click();
 	}
 
-	async selectDepartment(option: string) {
-		await this.inputDepartment.click();
-		await this.inputDepartment.fill(option);
-		await this.listbox.selectOption(option);
-		await this.inputDepartment.click();
-		await this.btnApply.click();
+	selectDepartment(option: string) {
+		return this.selectMultiOption(this.inputDepartment, option);
 	}
 
-	async selectTag(option: string) {
-		await this.inputTags.click();
-		await this.inputTags.fill(option);
-		await this.listbox.selectOption(option);
-		await this.inputTags.click();
-		await this.btnApply.click();
+	selectTag(option: string) {
+		return this.selectMultiOption(this.inputTags, option);
 	}
 
 	async removeTag(option: string) {
 		await this.inputTags.click();
 		await this.listbox.selectOption(option);
 		await this.inputTags.click();
-		await this.btnApply.click();
 	}
 
-	async selectUnit(unitName: string) {
-		await this.inputUnits.click();
-		await this.inputUnits.fill(unitName);
-		await this.listbox.selectOption(unitName);
-		await this.btnApply.click();
-	}
-
-	async addTag(option: string) {
-		await this.inputTags.click();
-		await this.listbox.selectOption(option);
-		await this.inputTags.click();
+	selectUnit(unitName: string) {
+		return this.selectMultiOption(this.inputUnits, unitName);
 	}
 }
 
 class OmnichannelContactCenterChatsTable extends Table {
+	visitorNames(names: [string, ...string[]]): Locator {
+		return names
+			.map((name) => this.root.getByText(name, { exact: true }))
+			.reduce((matches, name) => matches.or(name))
+			.filter({ visible: true });
+	}
+
 	btnRemoveByName(name: string): Locator {
 		return this.findRowByName(name).getByRole('button', { name: 'Remove' });
 	}
@@ -174,6 +167,10 @@ export class OmnichannelContactCenterChats extends OmnichannelContactCenter {
 
 	btnSearchChip(name: string): Locator {
 		return this.page.getByRole('button', { name: `Text: ${name}` });
+	}
+
+	btnTagsChip(name: string): Locator {
+		return this.page.getByRole('button', { name: `Tags: ${name}` });
 	}
 
 	btnUnitsChip(name: string): Locator {
