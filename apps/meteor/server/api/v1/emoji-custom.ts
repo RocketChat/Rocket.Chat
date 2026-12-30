@@ -150,14 +150,21 @@ const emojiCustomCreateEndpoints = API.v1
 			const updatedSinceDate = validateDateParam('updatedSince', updatedSince);
 			const _updatedAtDate = validateDateParam('_updatedAt', _updatedAt);
 
+			const filterDate =
+				updatedSinceDate && _updatedAtDate
+					? new Date(Math.max(updatedSinceDate.getTime(), _updatedAtDate.getTime()))
+					: (updatedSinceDate ?? _updatedAtDate);
+
+			const idFilter = _id ? { _id } : undefined;
+			const updateQuery = {
+				...idFilter,
+				...(filterDate ? { _updatedAt: { $gt: filterDate } } : {}),
+			};
+
 			if (updatedSinceDate) {
 				const [update, remove] = await Promise.all([
-					EmojiCustom.find({
-						...(_id ? { _id } : {}),
-						...(_updatedAtDate ? { _updatedAt: { $gt: _updatedAtDate } } : {}),
-						_updatedAt: { $gt: updatedSinceDate },
-					}).toArray(),
-					EmojiCustom.trashFindDeletedAfter(updatedSinceDate).toArray(),
+					EmojiCustom.find(updateQuery).toArray(),
+					EmojiCustom.trashFindDeletedAfter(updatedSinceDate, idFilter).toArray(),
 				]);
 
 				return API.v1.success({
@@ -170,10 +177,7 @@ const emojiCustomCreateEndpoints = API.v1
 
 			return API.v1.success({
 				emojis: {
-					update: await EmojiCustom.find({
-						...(_id ? { _id } : {}),
-						...(_updatedAtDate ? { _updatedAt: { $gt: _updatedAtDate } } : {}),
-					}).toArray(),
+					update: await EmojiCustom.find(updateQuery).toArray(),
 					remove: [],
 				},
 			});
