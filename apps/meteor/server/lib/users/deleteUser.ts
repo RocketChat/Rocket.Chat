@@ -162,7 +162,6 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 			.toArray();
 		if (integrationIds.length) {
 			await Integrations.removeUsernameFromChannels(user.username);
-			await Integrations.disableByIdsWithoutChannels(integrationIds);
 			integrationIds.forEach((id) => void notifyOnIntegrationChangedById(id));
 		}
 

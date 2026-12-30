@@ -98,7 +98,6 @@ describe('deleteUser', () => {
 			disableByUserId: sinon.stub(),
 			findByChannels: sinon.stub().returns({ map: () => ({ toArray: sinon.stub().resolves([]) }) }),
 			removeUsernameFromChannels: sinon.stub(),
-			disableByIdsWithoutChannels: sinon.stub(),
 		};
 		CalendarEvent = { deleteByUserId: sinon.stub() };
 		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
@@ -334,15 +333,10 @@ describe('deleteUser', () => {
 		await deleteUser('uid');
 
 		expect(Integrations.removeUsernameFromChannels.calledOnceWith('jane')).to.be.true;
-		expect(Integrations.disableByIdsWithoutChannels.calledOnceWith(['int1', 'int2'])).to.be.true;
 		expect(notifyOnIntegrationChangedById.calledTwice).to.be.true;
 		expect(notifyOnIntegrationChangedById.calledWith('int1')).to.be.true;
 		expect(notifyOnIntegrationChangedById.calledWith('int2')).to.be.true;
-		sinon.assert.callOrder(
-			Integrations.removeUsernameFromChannels,
-			Integrations.disableByIdsWithoutChannels,
-			notifyOnIntegrationChangedById,
-		);
+		sinon.assert.callOrder(Integrations.removeUsernameFromChannels, notifyOnIntegrationChangedById);
 	});
 
 	it('removes a livechat agent from its departments and notifies each removal', async () => {
