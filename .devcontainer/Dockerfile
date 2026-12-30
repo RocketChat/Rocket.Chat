@@ -41,7 +41,8 @@ RUN curl -fsSL https://install.meteor.com/ | sh && \
     mv ~/.meteor "$METEOR_INSTALL"
 
 RUN echo 'export METEOR_INSTALL="/usr/local/meteor"' >> /etc/bash.bashrc && \
-    echo 'export PATH="$METEOR_INSTALL/bin:$PATH"' >> /etc/bash.bashrc && \
-    rm -f /tmp/install-nvm.sh /tmp/package.json
+    echo 'export PATH="$METEOR_INSTALL/bin:$PATH"' >> /etc/bash.bashrc
+
+RUN  rm -f /tmp/install-nvm.sh /tmp/package.json
 
 CMD ["bash"]
