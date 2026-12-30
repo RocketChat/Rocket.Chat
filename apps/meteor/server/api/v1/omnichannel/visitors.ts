@@ -23,6 +23,7 @@ import { normalizeMessagesForUser } from '../../../lib/utils/lib/normalizeMessag
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { parseSelector } from '../../lib/parseSelector';
 import {
 	findVisitorInfo,
 	findVisitedPages,
@@ -507,7 +508,7 @@ Permission required: \`view-l-room\`
 		},
 		async function action() {
 			const { selector } = this.queryParams;
-			const { term, exceptions } = JSON.parse(selector);
+			const { term, exceptions } = parseSelector<{ term: string; exceptions?: string[] }>(selector);
 
 			return API.v1.success(
 				await findVisitorsToAutocomplete({
