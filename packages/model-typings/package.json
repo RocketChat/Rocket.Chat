@@ -20,7 +20,7 @@
 	},
 	"devDependencies": {
 		"@types/node-rsa": "^1.1.4",
-		"mongodb": "6.16.0",
+		"mongodb": "7.9.0",
 		"typescript": "~7.0.2"
 	},
 	"volta": {
