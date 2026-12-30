@@ -146,6 +146,16 @@ describe('resetRoomKey', () => {
 			await expect(resetRoomKey('1', '2', '3', '4')).to.be.rejectedWith('error-room-not-encrypted');
 		});
 
+		it('should change no key when the key ID of the room is not the one the caller expects', async () => {
+			models.Users.findOneById.resolves({ e2e: { private_key: 'a', public_key: 'b' } });
+			models.Rooms.findOneById.resolves({ e2eKeyId: 'current-key-id' });
+
+			await expect(resetRoomKey('1', '2', '3', 'new-key-id', 'old-key-id')).to.be.rejectedWith('error-room-key-already-reset');
+
+			expect(models.Subscriptions.bulkWrite.called).to.equal(false);
+			expect(models.Subscriptions.setE2EKeyByUserIdAndRoomId.called).to.equal(false);
+		});
+
 		it('should try to process subs', async () => {
 			const subs = generateMultipleSubs(10);
 			function* generateSubs() {

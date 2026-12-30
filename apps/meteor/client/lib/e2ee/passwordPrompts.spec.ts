@@ -29,6 +29,8 @@ jest.mock('../banners', () => ({
 const setup = (session: Partial<E2ESession> = {}) => {
 	const fake = Object.assign(new Emitter(), {
 		canUnlock: () => true,
+		isReady: () => false,
+		needsPasswordForNewKey: () => false,
 		unlock: jest.fn().mockResolvedValue(true),
 		getPasswordToSave: async () => 'random password',
 		confirmPasswordSaved: jest.fn(),
@@ -110,6 +112,37 @@ describe('entering the password', () => {
 		setup({ canUnlock: () => false }).openEnterPasswordModal();
 
 		expect(imperativeModal.open).not.toHaveBeenCalled();
+	});
+});
+
+describe('entering the password again, to get a key of a new type', () => {
+	it('shows a banner that the user can close when the session is ready without the key', () => {
+		setup({ isReady: () => true, needsPasswordForNewKey: () => true }).askPasswordForNewKey();
+
+		clickBanner();
+		getModalProps().onCancel();
+
+		expect(banners.open).toHaveBeenCalledWith(expect.not.objectContaining({ closable: false }));
+		expect(banners.closeById).toHaveBeenCalledWith('e2e');
+		expect(dispatchToastMessage).not.toHaveBeenCalled();
+	});
+
+	it('tells that it failed and keeps the banner when the password did not bring the key', async () => {
+		setup({ isReady: () => true, needsPasswordForNewKey: () => true }).openEnterPasswordModal();
+
+		await getModalProps().onConfirm('password');
+
+		expect(dispatchToastMessage).toHaveBeenCalledTimes(1);
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: 'E2EE_new_key_failed' });
+		expect(imperativeModal.close).toHaveBeenCalledTimes(1);
+		expect(banners.open).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2e' }));
+		expect(banners.closeById).not.toHaveBeenCalled();
+	});
+
+	it('shows nothing when the session has the key', () => {
+		setup().askPasswordForNewKey();
+
+		expect(banners.open).not.toHaveBeenCalled();
 	});
 });
 

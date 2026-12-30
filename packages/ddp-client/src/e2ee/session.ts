@@ -7,9 +7,12 @@ import type {
 	IRoom,
 	IUploadWithUser,
 	IUser,
+	IUserE2EKey,
+	IUserE2EPublicKey,
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
+import { getNewestKeyType, getWrappingKeyType, isKeyTypeSupported, keyAlgorithms, type PrivateKeys } from './algoRouter';
 import * as Rsa from './crypto/rsa';
 import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
 import { generatePassphrase } from './helper';
@@ -79,9 +82,13 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 
 	private db_private_key: string | null | undefined;
 
+	private db_keys: IUserE2EKey[] | undefined;
+
 	public privateKey: Rsa.PrivateKey | undefined = undefined;
 
 	public publicKey: string | undefined = undefined;
+
+	private userKeys: IUserE2EKey[] = [];
 
 	private keyDistributionInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -136,6 +143,31 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return isE2EEReady(this.state);
 	}
 
+	get roomKeyType(): string {
+		return this.dependencies.isPostQuantumEnabled?.() ? getNewestKeyType() : Rsa.KEY_TYPE;
+	}
+
+	get privateKeys(): PrivateKeys {
+		return { rsa: this.privateKey, keys: this.userKeys };
+	}
+
+	getOwnKey(): { type: string; publicKey: string | undefined } {
+		const { roomKeyType: type } = this;
+		const publicKey = this.getPublicKey(type);
+		return publicKey ? { type, publicKey } : { type: Rsa.KEY_TYPE, publicKey: this.publicKey };
+	}
+
+	getPublicKey(type: string): string | undefined {
+		if (type === Rsa.KEY_TYPE) {
+			return this.publicKey;
+		}
+		return this.userKeys.find((key) => key.type === type)?.public_key;
+	}
+
+	isUserKeyMissing(type: string): boolean {
+		return type !== Rsa.KEY_TYPE && (!isKeyTypeSupported(type) || !this.getPublicKey(type));
+	}
+
 	async onE2EEReady() {
 		const span = this.log.span('onE2EEReady');
 		const generation = this.startGeneration;
@@ -184,7 +216,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			if (await e2eRoom.importSuggestedKey(sub.E2ESuggestedKey)) {
 				await this.acceptSuggestedKey(sub.rid);
 				e2eRoom.keyReceived();
-			} else {
+			} else if (!this.isUserKeyMissing(getWrappingKeyType(sub.E2ESuggestedKey))) {
 				span.warn('rejected');
 				await this.rejectSuggestedKey(sub.rid);
 			}
@@ -272,7 +304,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 					span.info('importedE2ESuggestedKey');
 					await this.acceptSuggestedKey(sub.rid);
 					e2eRoom.keyReceived();
-				} else {
+				} else if (sub.E2ESuggestedKey && !this.isUserKeyMissing(getWrappingKeyType(sub.E2ESuggestedKey))) {
 					span.error('invalidE2ESuggestedKey');
 					await this.rejectSuggestedKey(sub.rid);
 				}
@@ -458,16 +490,75 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			throw new Error('Failed to encode private key with provided password.');
 		}
 
+		const userKeys = await Promise.all(this.userKeys.map((key) => this.encryptUserKey(key, password)));
+
 		// The request goes out as the account now logged in, which must not get the keys of the previous one.
 		if (this.isStale(generation)) {
 			throw new Error('The session ended before the keys were sent');
 		}
 
+		const rsaKey = { public_key, private_key: JSON.stringify(encodedPrivateKey) };
 		await this.dependencies.rest.post('/v1/e2e.setUserPublicAndPrivateKeys', {
-			public_key,
-			private_key: JSON.stringify(encodedPrivateKey),
+			// Only a server that has more than one type of key accepts `keys`.
+			...(userKeys.length ? { keys: [{ type: Rsa.KEY_TYPE, ...rsaKey }, ...userKeys] } : rsaKey),
 			force,
 		});
+	}
+
+	private async encryptUserKey(key: IUserE2EKey, password: string): Promise<IUserE2EKey> {
+		return { ...key, private_key: JSON.stringify(await this.keychain.encryptKey(key.private_key, password)) };
+	}
+
+	private async createUserKey(password: string, generation: number): Promise<IUserE2EKey | undefined> {
+		const type = this.roomKeyType;
+		const userKey = await keyAlgorithms.get(type)?.generateUserKey?.();
+		if (!userKey) {
+			return;
+		}
+
+		const encryptedKey = await this.encryptUserKey({ type, ...userKey }, password);
+		if (this.isStale(generation)) {
+			return;
+		}
+
+		const { key } = await this.dependencies.rest.post('/v1/e2e.addUserKey', encryptedKey);
+
+		return key;
+	}
+
+	private async loadUserKeys(password: string, generation: number): Promise<void> {
+		const span = this.log.span('loadUserKeys');
+		const encryptedKeys = this.db_keys?.filter(({ type }) => type !== Rsa.KEY_TYPE) ?? [];
+
+		if (!encryptedKeys.some(({ type }) => type === this.roomKeyType)) {
+			try {
+				const createdKey = await this.createUserKey(password, generation);
+				encryptedKeys.push(...(createdKey ? [createdKey] : []));
+			} catch (error) {
+				span.set('error', error).error('Error creating the user key');
+			}
+		}
+
+		const userKeys: IUserE2EKey[] = [];
+		for (const key of encryptedKeys) {
+			try {
+				userKeys.push({ ...key, private_key: await this.keychain.decryptKey(key.private_key, password) });
+			} catch (error) {
+				span.set('error', error).error(`Error loading the user key: ${key.type}`);
+			}
+		}
+
+		if (this.isStale(generation) || !userKeys.length) {
+			return;
+		}
+
+		this.userKeys = userKeys;
+		await this.store('keys', JSON.stringify(userKeys), generation);
+	}
+
+	private async getStoredUserKeys(): Promise<IUserE2EKey[]> {
+		const keys: IUserE2EKey[] = JSON.parse((await this.withStorage((storage) => storage.get('keys'))) ?? '[]');
+		return keys;
 	}
 
 	async acceptSuggestedKey(rid: string): Promise<void> {
@@ -502,7 +593,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 
 	private async clearStorage(): Promise<void> {
 		await Promise.all(
-			(['publicKey', 'privateKey', 'randomPassword'] as const).map((key) => this.withStorage((storage) => storage.remove(key))),
+			(['publicKey', 'privateKey', 'randomPassword', 'keys'] as const).map((key) => this.withStorage((storage) => storage.remove(key))),
 		);
 	}
 
@@ -514,7 +605,13 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	}
 
 	initiateHandshake() {
-		Object.values(this.instancesByRoomId).forEach((e2eRoom) => void e2eRoom.handshake());
+		Object.values(this.instancesByRoomId).forEach((e2eRoom) => {
+			if (e2eRoom.isWaitingKeys()) {
+				e2eRoom.keyReceived();
+				return;
+			}
+			void e2eRoom.handshake();
+		});
 	}
 
 	/** The generated password that the user still has to save. */
@@ -583,6 +680,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	private async loadStoredKeys(generation: number): Promise<KeyPair> {
 		const { private_key } = await this.getStoredKeys();
 		if (private_key && this.db_public_key && isKeyPair(private_key, this.db_public_key)) {
+			const userKeys = await this.getStoredUserKeys();
+			if (!this.isStale(generation)) {
+				this.userKeys = userKeys;
+			}
 			return { public_key: this.db_public_key, private_key };
 		}
 		// After `closeClient` there is no public key to compare with, and the stored keys have to stay.
@@ -607,6 +708,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 	/** Whether the server has a private key for `unlock` to open. */
 	canUnlock(): boolean {
 		return Boolean(this.db_private_key);
+	}
+
+	needsPasswordForNewKey(): boolean {
+		return this.canUnlock() && this.isUserKeyMissing(this.roomKeyType);
 	}
 
 	private pendingUnlock: Promise<boolean> | undefined;
@@ -642,6 +747,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return false;
 		}
 
+		await this.loadUserKeys(password, generation);
 		await this.finishStart({ public_key: this.db_public_key ?? null, private_key }, generation);
 		return !this.isStale(generation);
 	}
@@ -678,6 +784,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 				return;
 			}
 			await this.persistKeys(keys, password, generation);
+			if (this.isStale(generation)) {
+				return;
+			}
+			await this.loadUserKeys(password, generation);
 			if (this.isStale(generation)) {
 				return;
 			}
@@ -719,6 +829,8 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		this.publicKey = undefined;
 		this.db_public_key = undefined;
 		this.db_private_key = undefined;
+		this.db_keys = undefined;
+		this.userKeys = [];
 		this.userId = false;
 		if (this.keyDistributionInterval) {
 			clearInterval(this.keyDistributionInterval);
@@ -743,15 +855,17 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		const span = this.log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
-			const { public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
+			const { keys, public_key, private_key } = await this.dependencies.rest.get('/v1/e2e.fetchMyKeys');
 
 			// The session ended while the request was in flight: these keys belong to the previous user.
 			if (this.isStale(generation)) {
 				return;
 			}
 
-			this.db_public_key = public_key;
-			this.db_private_key = private_key;
+			const rsaKey = keys?.find(({ type }) => type === Rsa.KEY_TYPE) ?? { public_key, private_key };
+			this.db_public_key = rsaKey.public_key;
+			this.db_private_key = rsaKey.private_key;
+			this.db_keys = keys;
 
 			span.info('fetched keys from db');
 		} catch (error) {
@@ -1003,7 +1117,9 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		await this.handleSubscriptions(subscriptions, (subscription) => this.decryptSubscription(subscription));
 	}
 
-	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>) {
+	async getSuggestedE2EEKeys(
+		usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key?: string; keys?: IUserE2EPublicKey[] }[]>,
+	) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
 		return Object.fromEntries(
 			(
@@ -1063,19 +1179,24 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 			return;
 		}
 
+		// Members this user cannot serve, until the queue of the room changes.
+		const queuesWithNobodyToServe = new Map<IRoom['_id'], number | undefined>();
+		const lastQueuedAt = (record: IRoom) => record.usersWaitingForE2EKeys?.at(-1)?.ts.getTime();
+
 		const predicate = (record: IRoom) =>
-			Boolean('usersWaitingForE2EKeys' in record && record.usersWaitingForE2EKeys?.every((user) => user.userId !== this.getUserId()));
+			Boolean('usersWaitingForE2EKeys' in record && record.usersWaitingForE2EKeys?.every((user) => user.userId !== this.getUserId())) &&
+			queuesWithNobodyToServe.get(record._id) !== lastQueuedAt(record);
 
 		const span = this.log.span('initiateKeyDistribution');
 		const keyDistribution = async () => {
-			const roomIds = this.dependencies.records.filterRooms(predicate).map((room) => room._id);
+			const queues = new Map(this.dependencies.records.filterRooms(predicate).map((room) => [room._id, lastQueuedAt(room)]));
 
-			if (!roomIds.length) {
+			if (!queues.size) {
 				return;
 			}
 
 			// Prevent function from running and doing nothing when theres something to do
-			const sampleIds = await this.getSample(roomIds);
+			const sampleIds = await this.getSample([...queues.keys()]);
 
 			if (!sampleIds.length) {
 				return;
@@ -1091,6 +1212,12 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 				}
 
 				const userKeysWithRooms = await this.getSuggestedE2EEKeys(usersWaitingForE2EKeys);
+
+				for (const rid of Object.keys(usersWaitingForE2EKeys)) {
+					if (!userKeysWithRooms[rid] && (await this.getInstanceByRoomId(rid))?.isReady()) {
+						queuesWithNobodyToServe.set(rid, queues.get(rid));
+					}
+				}
 
 				if (!Object.keys(userKeysWithRooms).length) {
 					return;

@@ -11,6 +11,7 @@ import type {
 	ILivechatAgentStatus,
 	IMeteorLoginToken,
 	IRoom,
+	IUserE2EKey,
 	PasswordTokenRecord,
 	EmailVerificationTokenRecord,
 } from '@rocket.chat/core-typings';
@@ -501,9 +502,10 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		agentId: IUser['_id'],
 		showAgentEmail?: boolean,
 	): Promise<Pick<ILivechatAgent, '_id' | 'name' | 'username' | 'phones' | 'customFields' | 'status' | 'livechat' | 'emails'> | null>;
-	setE2EPublicAndPrivateKeysByUserId(userId: string, e2e: { public_key: string; private_key: string }): Promise<UpdateResult>;
+	setE2EPublicAndPrivateKeysByUserId(userId: string, e2e: Required<NonNullable<IUser['e2e']>>): Promise<UpdateResult>;
+	addE2EKeyByUserId(userId: string, key: IUserE2EKey): Promise<UpdateResult>;
 	rocketMailUnsubscribe(userId: string, createdAt: string): Promise<number>;
-	fetchKeysByUserId(userId: string): Promise<{ public_key: string; private_key: string } | object>;
+	fetchKeysByUserId(userId: string): Promise<Partial<NonNullable<IUser['e2e']>>>;
 	disable2FAAndSetTempSecretByUserId(userId: string, tempSecret: string): Promise<UpdateResult>;
 	enable2FAAndSetSecretAndCodesByUserId(userId: string, secret: string, codes: string[]): Promise<UpdateResult>;
 	disable2FAByUserId(userId: string): Promise<UpdateResult>;

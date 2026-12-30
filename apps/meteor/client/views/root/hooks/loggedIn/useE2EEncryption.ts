@@ -2,7 +2,7 @@ import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useUserId, useSetting, useRouter, useLayout } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import { e2e, e2eeEngines, startE2EE } from '../../../../lib/e2ee';
+import { e2e, e2eeEngines, e2ePasswordPrompts, startE2EE } from '../../../../lib/e2ee';
 import { onClientBeforeSendMessage } from '../../../../lib/onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../../../lib/onClientMessageReceived';
 import { useE2EEState } from '../../../room/hooks/useE2EEState';
@@ -26,7 +26,16 @@ export const useE2EEncryption = () => {
 		}
 	}, [adminEmbedded, enabled, userId]);
 
-	const ready = isE2EEReady(useE2EEState());
+	const state = useE2EEState();
+	const ready = isE2EEReady(state);
+
+	const postQuantumEnabled = useSetting('E2E_Enable_Post_Quantum', false);
+
+	useEffect(() => {
+		if (postQuantumEnabled && state === 'READY') {
+			e2ePasswordPrompts.askPasswordForNewKey();
+		}
+	}, [postQuantumEnabled, state]);
 
 	const mentionsEnabled = useSetting('E2E_Enabled_Mentions', true);
 	const usernamePattern = useSetting('UTF8_User_Names_Validation', '[0-9a-zA-Z-_.]+');

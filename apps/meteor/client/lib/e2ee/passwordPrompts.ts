@@ -28,13 +28,22 @@ export const createPasswordPrompts = (session: E2ESession) => {
 			props: {
 				onClose: imperativeModal.close,
 				onCancel: () => {
-					dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
+					if (!session.isReady()) {
+						dispatchToastMessage({ type: 'info', message: t('End_To_End_Encryption_Not_Enabled') });
+					}
 					dismiss();
 				},
 				onConfirm: async (password) => {
 					if (!(await session.unlock(password))) {
 						// The banner can already belong to the next user.
 						imperativeModal.close();
+						return;
+					}
+
+					if (session.needsPasswordForNewKey()) {
+						dispatchToastMessage({ type: 'error', message: t('E2EE_new_key_failed') });
+						imperativeModal.close();
+						askPasswordForNewKey();
 						return;
 					}
 
@@ -79,6 +88,21 @@ export const createPasswordPrompts = (session: E2ESession) => {
 		});
 	};
 
+	const askPasswordForNewKey = () => {
+		if (!session.needsPasswordForNewKey()) {
+			return;
+		}
+
+		banners.open({
+			id: BANNER_ID,
+			title: () => t('Enter_your_E2E_password'),
+			html: () => t('Click_here_to_enter_your_password_for_new_protection'),
+			modifiers: ['large'],
+			icon: 'key',
+			action: openEnterPasswordModal,
+		});
+	};
+
 	session.on('ENTER_PASSWORD', () =>
 		banners.open({
 			id: BANNER_ID,
@@ -105,5 +129,5 @@ export const createPasswordPrompts = (session: E2ESession) => {
 
 	session.on('DISABLED', closeBanner);
 
-	return { openEnterPasswordModal, openSavePasswordModal };
+	return { askPasswordForNewKey, openEnterPasswordModal, openSavePasswordModal };
 };

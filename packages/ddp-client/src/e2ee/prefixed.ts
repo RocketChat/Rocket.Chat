@@ -52,3 +52,10 @@ export const PrefixedBase64: ICodec<string, [prefix: string, data: Uint8Array<Ar
 		return prefix + base64;
 	},
 };
+
+const TYPED_KEY = /^([\s\S]*)\.([a-z][a-z0-9]*)\.([A-Za-z0-9+/=]+)\.([A-Za-z0-9+/=]+)$/;
+
+export const parseTypedKey = (wrappedKey: string) => {
+	const [, keyID, type, encrypted, cipherText] = TYPED_KEY.exec(wrappedKey) ?? [];
+	return type === undefined ? undefined : { keyID, type, encrypted, cipherText };
+};

@@ -289,6 +289,16 @@ export const IUserXMPPFederationSchema = z
 
 export type IUserXMPPFederation = z.infer<typeof IUserXMPPFederationSchema>;
 
+export const IUserE2EKeySchema = z.object({
+	type: z.string(),
+	public_key: z.string(),
+	private_key: z.string(),
+});
+
+export type IUserE2EKey = z.infer<typeof IUserE2EKeySchema>;
+
+export type IUserE2EPublicKey = Omit<IUserE2EKey, 'private_key'>;
+
 export const IUserSchema = IRocketChatRecordSchema.extend({
 	createdAt: TimestampSchema,
 	roles: z.array(z.string()),
@@ -333,6 +343,7 @@ export const IUserSchema = IRocketChatRecordSchema.extend({
 		.object({
 			private_key: z.string(),
 			public_key: z.string(),
+			keys: z.array(IUserE2EKeySchema).optional(),
 		})
 		.optional(),
 	customFields: z.record(z.string(), z.any()).optional(),

@@ -4,12 +4,15 @@ import type {
 	IRoom,
 	ISubscription,
 	IUser,
+	IUserE2EPublicKey,
 	AtLeast,
 	EncryptedMessageContent,
 	EncryptedContent,
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
+import { createRoomKeyID, getRoomKeyType, getWrappedKeyId, isKeyTypeSupported } from './algoRouter';
+import * as Rsa from './crypto/rsa';
 import type { ContentKind, DecryptedContent } from './messageContent';
 import { RoomCipher, type ExportedOldKey, type WithDecryptFailure } from './roomCipher';
 import type { E2ESession } from './session';
@@ -17,9 +20,11 @@ import type { E2ERoomState } from './states';
 
 const PAUSED = Symbol('PAUSED');
 
-const isRoomKeyAlreadyExistsError = async (error: Response): Promise<boolean> => {
+type Participant = { _id: IUser['_id']; public_key?: string; keys?: IUserE2EPublicKey[] };
+
+const isRoomKeyAlreadyExistsError = async (error: unknown): Promise<boolean> => {
 	try {
-		const body = await error.clone().json();
+		const body = error instanceof Response ? await error.clone().json() : error;
 		return body?.errorType === 'error-room-e2e-key-already-exists';
 	} catch {
 		return false;
@@ -59,7 +64,7 @@ const filterMutation = (currentState: E2ERoomState | undefined, nextState: E2ERo
 
 type RoomSession = Pick<
 	E2ESession,
-	'dependencies' | 'isReady' | 'privateKey' | 'publicKey' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
+	'dependencies' | 'getOwnKey' | 'isReady' | 'isUserKeyMissing' | 'privateKeys' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
 >;
 
 export class E2ERoom extends Emitter {
@@ -76,9 +81,11 @@ export class E2ERoom extends Emitter {
 	roomKeyId: string | undefined;
 
 	private readonly cipher = new RoomCipher({
-		getPrivateKey: () => this.session.privateKey,
+		getPrivateKeys: () => this.session.privateKeys,
 		onError: (message, error) => this.session.roomLog.span('cipher').set('rid', this.roomId).set('error', error).error(message),
 	});
+
+	private pendingKeyId: string | undefined;
 
 	private oldRoomKeysLoaded: Promise<void> = Promise.resolve();
 
@@ -120,7 +127,14 @@ export class E2ERoom extends Emitter {
 	}
 
 	getState() {
-		return this.state;
+		if (!this.isWaitingKeys()) {
+			return this.state;
+		}
+		const type = getRoomKeyType(this.currentRoomKeyId ?? '');
+		if (!isKeyTypeSupported(type)) {
+			return 'UNSUPPORTED_KEY';
+		}
+		return this.session.isUserKeyMissing(type) ? 'WAITING_USER_KEY' : this.state;
 	}
 
 	setState(requestedState: E2ERoomState) {
@@ -316,8 +330,8 @@ export class E2ERoom extends Emitter {
 	/** After a reset, a key of before it can still arrive. Used as the new one, it would write messages nobody can read. */
 	isCurrentRoomKey(wrappedKey: string): boolean {
 		const roomKeyId = this.currentRoomKeyId;
-		// The wrapped key takes the last 344 characters. A malformed one has no ID, and the import reports it.
-		const kid = wrappedKey.slice(0, -344);
+		// A malformed key has no ID, and the import reports it.
+		const kid = getWrappedKeyId(wrappedKey);
 		if (!roomKeyId || !kid || kid === roomKeyId) {
 			return true;
 		}
@@ -343,25 +357,34 @@ export class E2ERoom extends Emitter {
 		return this.cipher.importKey(groupKey, this.currentRoomKeyId);
 	}
 
+	private getRecipients(participants: Participant[]) {
+		const { wrappingKeyType } = this.cipher;
+		return participants.flatMap(({ _id, public_key, keys = [{ type: Rsa.KEY_TYPE, public_key: public_key ?? '' }] }) => {
+			const publicKey = keys.find(({ type }) => type === wrappingKeyType)?.public_key;
+			return publicKey ? [{ _id, publicKey }] : [];
+		});
+	}
+
 	async createGroupKey(): Promise<boolean> {
 		const span = this.session.roomLog.span('createGroupKey');
-		const keyID = await this.cipher.createKey();
+		const { type, publicKey } = this.session.getOwnKey();
+		const keyID = await this.cipher.createKey(type);
 
 		try {
 			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
 		} catch (error) {
-			if (error instanceof Response && (await isRoomKeyAlreadyExistsError(error))) {
+			if (await isRoomKeyAlreadyExistsError(error)) {
 				span.info('Room key already established by another member; discarding local key');
 				this.cipher.discardKey();
 				return false;
 			}
 			throw error;
 		}
-		if (!this.session.publicKey) {
+		if (!publicKey) {
 			span.error('No public key found');
 			return true;
 		}
-		const myKey = await this.encryptGroupKeyForParticipant(this.session.publicKey);
+		const myKey = await this.encryptGroupKeyForParticipant(publicKey);
 		if (myKey) {
 			await this.session.dependencies.rest.post('/v1/e2e.updateGroupKey', {
 				rid: this.roomId,
@@ -375,29 +398,49 @@ export class E2ERoom extends Emitter {
 
 	async resetRoomKey(): Promise<void> {
 		const span = this.session.roomLog.span('resetRoomKey');
-
-		if (!this.session.publicKey) {
+		const { type, publicKey } = this.session.getOwnKey();
+		if (!publicKey) {
 			throw new Error('No public key found');
 		}
 
-		this.setState('CREATING_KEYS');
-		try {
-			const e2eKeyId = await this.cipher.createKey();
-			const e2eKey = await this.cipher.wrapKeyFor(this.session.publicKey);
+		const { keyID: currentE2eKeyId, exportedKey: currentKey } = this.cipher;
+		const keyID = createRoomKeyID(type);
+		this.pendingKeyId = keyID;
 
-			this.setState('READY');
-			await this.session.dependencies.rest.post('/v1/e2e.resetRoomKey', { rid: this.roomId, e2eKeyId, e2eKey });
-			span.set('kid', this.keyID).info('Room key reset successfully');
+		try {
+			await this.whenOldRoomKeysLoaded();
+			const roomKey = await this.cipher.generateKey(keyID);
+			await this.session.dependencies.rest.post('/v1/e2e.resetRoomKey', {
+				rid: this.roomId,
+				e2eKeyId: keyID,
+				e2eKey: await this.cipher.wrapKeyFor(publicKey, roomKey),
+				currentE2eKeyId,
+			});
+			this.cipher.replaceKey(roomKey);
+			this.enable();
+			span.set('kid', keyID).info('Room key reset successfully');
 		} catch (error) {
-			span.error('Error resetting room key', error);
+			span.set('error', error).error('Error resetting room key');
 			throw error;
+		} finally {
+			this.pendingKeyId = undefined;
 		}
+
+		if (!currentE2eKeyId || !currentKey) {
+			return;
+		}
+
+		const olderKeys = (await this.cipher.exportOldKeys(this.records.getSubscription(this.roomId)?.oldRoomKeys)) ?? [];
+		await this.encryptKeyForOtherParticipants([
+			{ e2eKeyId: currentE2eKeyId, ts: new Date(), E2EKey: currentKey },
+			...olderKeys.filter(({ e2eKeyId }) => e2eKeyId !== currentE2eKeyId),
+		]);
 	}
 
 	onRoomKeyReset(keyID: string) {
 		const span = this.session.roomLog.span('onRoomKeyReset').set('key_id', keyID);
 
-		if (this.keyID === keyID) {
+		if (this.keyID === keyID || this.pendingKeyId === keyID) {
 			span.warn('Key ID matches current key, nothing to do');
 			return;
 		}
@@ -408,14 +451,14 @@ export class E2ERoom extends Emitter {
 		this.cipher.oldKeys = undefined;
 	}
 
-	async encryptKeyForOtherParticipants() {
+	async encryptKeyForOtherParticipants(oldRoomKeys?: ExportedOldKey[]) {
 		const span = this.session.roomLog.span('encryptKeyForOtherParticipants');
 		// Encrypt generated session key for every user in room and publish to subscription model.
 		try {
 			const mySub = this.records.getSubscription(this.roomId);
-			const decryptedOldGroupKeys = await this.cipher.exportOldKeys(mySub?.oldRoomKeys);
+			const decryptedOldGroupKeys = oldRoomKeys ?? (await this.cipher.exportOldKeys(mySub?.oldRoomKeys));
 			const { users: roomUsers } = await this.session.dependencies.rest.get('/v1/e2e.getUsersOfRoomWithoutKey', { rid: this.roomId });
-			const users = roomUsers.flatMap((user) => (user.e2e?.public_key ? [{ _id: user._id, publicKey: user.e2e.public_key }] : []));
+			const users = this.getRecipients(roomUsers.map(({ _id, e2e }) => ({ _id, public_key: e2e?.public_key, keys: e2e?.keys })));
 
 			if (!users.length) {
 				span.info('No users to encrypt the key for');
@@ -518,21 +561,25 @@ export class E2ERoom extends Emitter {
 		return () => this.off('STATE_CHANGED', cb);
 	}
 
-	async encryptGroupKeyForParticipantsWaitingForTheKeys(users: { _id: IUser['_id']; public_key: string }[]) {
+	async encryptGroupKeyForParticipantsWaitingForTheKeys(users: Participant[]) {
 		if (!this.isReady()) {
+			return;
+		}
+
+		const recipients = this.getRecipients(users);
+		if (!recipients.length) {
 			return;
 		}
 
 		const mySub = this.records.getSubscription(this.roomId);
 		const decryptedOldGroupKeys = await this.cipher.exportOldKeys(mySub?.oldRoomKeys);
 		const usersWithKeys = await Promise.all(
-			users.map(async (user) => {
-				const { _id, public_key } = user;
-				const key = await this.encryptGroupKeyForParticipant(public_key);
+			recipients.map(async ({ _id, publicKey }) => {
+				const key = await this.encryptGroupKeyForParticipant(publicKey);
 				if (!key) {
 					return;
 				}
-				const oldKeys = decryptedOldGroupKeys && (await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys));
+				const oldKeys = decryptedOldGroupKeys && (await this.encryptOldKeysForParticipant(publicKey, decryptedOldGroupKeys));
 				return { _id, key, oldKeys: oldKeys || undefined };
 			}),
 		);

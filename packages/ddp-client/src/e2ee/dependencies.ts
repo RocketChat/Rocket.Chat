@@ -7,10 +7,10 @@ import type { DecryptFailure } from './roomCipher';
 /** A subscription together with the last message of its room, which the client shows in the room list. */
 export type E2ESubscription = ISubscription & Pick<IRoom, 'lastMessage'>;
 
-export type E2EStorageKey = 'publicKey' | 'privateKey' | 'randomPassword';
+export type E2EStorageKey = 'publicKey' | 'privateKey' | 'randomPassword' | 'keys';
 
 /**
- * Keeps the keys of the logged in user on the device. `privateKey` and `randomPassword` are secrets in clear text, so the
+ * Keeps the keys of the logged in user on the device. `privateKey`, `randomPassword` and `keys` are secrets in clear text, so the
  * storage has to be private to the app.
  */
 export type E2EStorage = {
@@ -51,6 +51,7 @@ export type E2EDependencies = {
 		message: IE2EEMessage,
 		options: { depth?: number; decrypt: (quoted: IMessage, depth: number) => Promise<IMessage> },
 	): Promise<IE2EEMessage>;
+	isPostQuantumEnabled?(): boolean;
 	/** Defaults to no logs. */
 	createLogger?(title: string): E2ELogger;
 };

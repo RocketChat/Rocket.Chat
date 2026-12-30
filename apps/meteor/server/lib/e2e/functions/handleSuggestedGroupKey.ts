@@ -1,7 +1,13 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import { Rooms, Subscriptions } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { notifyOnSubscriptionChangedById, notifyOnRoomChangedById } from '../../notifyListener';
+
+const canAnotherDeviceOpenKey = async (rid: string, userId: string, suggestedKey: string): Promise<boolean> => {
+	const room = await Rooms.findOneById(rid, { projection: { e2eKeyId: 1 } });
+	const { keys = [] } = await Users.fetchKeysByUserId(userId);
+	return keys.some(({ type }) => suggestedKey.startsWith(`${room?.e2eKeyId}.${type}.`));
+};
 
 export async function handleSuggestedGroupKey(
 	handle: 'accept' | 'reject',
@@ -44,6 +50,10 @@ export async function handleSuggestedGroupKey(
 	}
 
 	if (needsKey && handle === 'reject') {
+		if (await canAnotherDeviceOpenKey(rid, userId, suggestedKey)) {
+			return;
+		}
+
 		const { modifiedCount } = await Rooms.addUserIdToE2EEQueueByRoomIds([sub.rid], userId);
 		if (modifiedCount) {
 			void notifyOnRoomChangedById(sub.rid);

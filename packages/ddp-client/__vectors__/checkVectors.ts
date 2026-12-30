@@ -120,7 +120,7 @@ export const checkVectors = async (
 	await check('room cipher reads with the current and the previous key', async () => {
 		const [previous, current] = vectors.rooms;
 		const privateKey = await Rsa.importPrivateKey(JSON.parse(account.privateKey));
-		const cipher = new RoomCipher({ getPrivateKey: () => privateKey });
+		const cipher = new RoomCipher({ getPrivateKeys: () => ({ rsa: privateKey }) });
 		expectEqual(await cipher.importKey(current.wrapped), true);
 		await cipher.importOldKeys([{ e2eKeyId: previous.kid, ts: new Date(), E2EKey: previous.wrapped }]);
 
@@ -132,8 +132,8 @@ export const checkVectors = async (
 
 	await check('room cipher round trip with another member', async () => {
 		const { publicKey, privateKey } = await Rsa.generate();
-		const sender = new RoomCipher({ getPrivateKey: () => undefined });
-		const receiver = new RoomCipher({ getPrivateKey: () => privateKey });
+		const sender = new RoomCipher({ getPrivateKeys: () => ({}) });
+		const receiver = new RoomCipher({ getPrivateKeys: () => ({ rsa: privateKey }) });
 		await sender.createKey();
 		await receiver.importKey(await sender.wrapKeyFor(JSON.stringify(await Rsa.exportPublicKey(publicKey))));
 		expectEqual((await receiver.decrypt(await sender.encrypt({ msg: 'olá 👋' }))).content?.msg, 'olá 👋');

@@ -1,6 +1,7 @@
-import type { IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
 
 import { ajv } from './Ajv';
+import type { e2eSetUserPublicAndPrivateKeysParamsPOST } from './e2e/e2eSetUserPublicAndPrivateKeysParamsPOST';
 
 type E2eSetUserPublicAndPrivateKeysProps = {
 	public_key: string;
@@ -49,6 +50,7 @@ type E2EResetRoomKeyProps = {
 	rid: string;
 	e2eKey: string;
 	e2eKeyId: string;
+	currentE2eKeyId?: string;
 };
 
 // Public mirror of the implementation-derived routes (apps/meteor/server/api/v1/e2e.ts,
@@ -62,7 +64,7 @@ export type E2eEndpoints = {
 		POST: (params?: never) => void;
 	};
 	'/v1/e2e.fetchMyKeys': {
-		GET: (params?: never) => { public_key?: string; private_key?: string };
+		GET: (params?: never) => { public_key?: string; private_key?: string; keys?: IUserE2EKey[] };
 	};
 	'/v1/e2e.getUsersOfRoomWithoutKey': {
 		GET: (params: e2eGetUsersOfRoomWithoutKeyParamsGET) => { users: Pick<IUser, '_id' | 'e2e'>[] };
@@ -75,7 +77,7 @@ export type E2eEndpoints = {
 	};
 	'/v1/e2e.fetchUsersWaitingForGroupKey': {
 		GET: (params: E2EFetchUsersWaitingForGroupKeyProps) => {
-			usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>;
+			usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string; keys?: IUserE2EPublicKey[] }[]>;
 		};
 	};
 	'/v1/e2e.updateGroupKey': {
@@ -88,6 +90,9 @@ export type E2eEndpoints = {
 		POST: (params: E2EResetRoomKeyProps) => void;
 	};
 	'/v1/e2e.setUserPublicAndPrivateKeys': {
-		POST: (params: E2eSetUserPublicAndPrivateKeysProps) => void;
+		POST: (params: e2eSetUserPublicAndPrivateKeysParamsPOST) => void;
+	};
+	'/v1/e2e.addUserKey': {
+		POST: (params: IUserE2EKey) => { key: IUserE2EKey };
 	};
 };

@@ -15,6 +15,7 @@ jest.mock('./keychain', () => ({
 }));
 
 jest.mock('./crypto/rsa', () => ({
+	...jest.requireActual('./crypto/rsa'),
 	importPrivateKey: jest.fn(async (jwk: { owner: string }) => ({ owner: jwk.owner })),
 }));
 
