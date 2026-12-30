@@ -1,0 +1,3 @@
+// The zero-runtime build replaces this module with `@tamagui/core`, so an export here has a runtime value only if it is the Tamagui export of the same name
+export type { Frame } from './Frame';
+export { styled } from './styled';
