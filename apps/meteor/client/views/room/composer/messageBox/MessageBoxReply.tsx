@@ -33,7 +33,7 @@ const MessageBoxReply = ({ reply }: MessageBoxReplyProps) => {
 								text: reply.msg,
 								md: reply.md,
 								author_name: reply.alias || displayName,
-								author_icon: `/avatar/${reply.u.username}`,
+								author_icon: reply.avatar || `/avatar/${reply.u.username}`,
 								ts: reply.ts,
 								attachments: reply?.attachments?.map((obj) => ({ ...obj, collapsed: true })),
 								collapsed: true,

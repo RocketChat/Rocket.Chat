@@ -92,9 +92,9 @@ const ForwardMessageModal = ({ onClose, permalink, message, dmRecipients }: Forw
 	const displayName = useUserDisplayName(message.u);
 
 	const attachment = {
-		author_name: String(displayName),
+		author_name: message.alias || String(displayName),
 		author_link: '',
-		author_icon: avatarUrl,
+		author_icon: message.avatar || avatarUrl,
 		message_link: '',
 		text: message.msg,
 		attachments: message.attachments as MessageQuoteAttachment[],
