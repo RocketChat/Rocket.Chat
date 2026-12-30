@@ -120,6 +120,9 @@ export const decodeType2Message = (header: string): Type2Message => {
 
 	const buf = Buffer.from(match[1], 'base64');
 
+	if (buf.length < 32) {
+		throw new Error('Invalid NTLM type 2 message: too short');
+	}
 	if (buf.subarray(0, 8).toString('ascii') !== NTLM_SIGNATURE) {
 		throw new Error('Invalid NTLM type 2 message: bad signature');
 	}
@@ -132,11 +135,20 @@ export const decodeType2Message = (header: string): Type2Message => {
 
 	const targetNameLength = buf.readUInt16LE(12);
 	const targetNameOffset = buf.readUInt32LE(16);
-	const encoding = flags & NTLM_FLAGS.NEGOTIATE_UNICODE ? 'ucs2' : 'ascii';
-	const targetName = targetNameLength ? buf.toString(encoding, targetNameOffset, targetNameOffset + targetNameLength) : undefined;
+	let targetName: string | undefined;
+	if (targetNameLength) {
+		if (targetNameOffset + targetNameLength > buf.length) {
+			throw new Error('Invalid NTLM type 2 message: target name out of bounds');
+		}
+		const encoding = flags & NTLM_FLAGS.NEGOTIATE_UNICODE ? 'ucs2' : 'ascii';
+		targetName = buf.toString(encoding, targetNameOffset, targetNameOffset + targetNameLength);
+	}
 
 	let targetInfo: Buffer | undefined;
 	if (flags & NTLM_FLAGS.NEGOTIATE_TARGET_INFO) {
+		if (buf.length < 48) {
+			throw new Error('Invalid NTLM type 2 message: too short for target info');
+		}
 		const length = buf.readUInt16LE(40);
 		const offset = buf.readUInt32LE(44);
 
