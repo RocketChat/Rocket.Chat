@@ -88,6 +88,7 @@ const createSubscription = ({
 	ts: new Date(),
 	rid: _id.toUpperCase(),
 	name,
+	fname: name,
 	t,
 	f,
 	u: {

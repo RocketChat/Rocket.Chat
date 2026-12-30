@@ -12,20 +12,26 @@ import { useId } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRoom } from '../../contexts/RoomContext';
-
 export type AutoTranslateProps = {
 	language: string;
 	languages: SelectOption[];
 	handleSwitch: (e: ChangeEvent<HTMLInputElement>) => void;
 	translateEnable: boolean | undefined;
+	encrypted: boolean;
 	handleChangeLanguage: (value: string) => void;
 	handleClose?: () => void;
 };
 
-const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, handleChangeLanguage, handleClose }: AutoTranslateProps) => {
+const AutoTranslate = ({
+	language,
+	languages,
+	handleSwitch,
+	translateEnable,
+	encrypted,
+	handleChangeLanguage,
+	handleClose,
+}: AutoTranslateProps) => {
 	const { t } = useTranslation();
-	const room = useRoom();
 	const autoTranslateId = useId();
 	const translateToId = useId();
 
@@ -38,7 +44,7 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 			</ContextualbarHeader>
 			<ContextualbarScrollableContent padding='x24'>
 				<FieldGroup>
-					{room.encrypted && (
+					{encrypted && (
 						<Callout title={t('Automatic_translation_not_available')} type='warning'>
 							{t('Automatic_translation_not_available_info')}
 						</Callout>
@@ -50,7 +56,7 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 								id={autoTranslateId}
 								onChange={handleSwitch}
 								defaultChecked={translateEnable}
-								disabled={room.encrypted && !translateEnable}
+								disabled={encrypted && !translateEnable}
 							/>
 						</FieldRow>
 					</Field>

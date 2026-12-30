@@ -82,6 +82,7 @@ const AutoTranslateWithData = () => {
 			handleSwitch={handleSwitch}
 			handleChangeLanguage={handleChangeLanguage}
 			translateEnable={!!subscription?.autoTranslate}
+			encrypted={!!room.encrypted}
 			handleClose={closeTab}
 		/>
 	);

@@ -1,6 +1,6 @@
 import type { Serialized } from '@rocket.chat/core-typings';
 import type { ServerMethodName, ServerMethodParameters, ServerMethodReturn } from '@rocket.chat/ddp-client';
-import type { Method, OperationParams, OperationResult, PathFor, PathPattern } from '@rocket.chat/rest-typings';
+import type { Method, OperationParams, OperationResult, PathFor, PathPattern, UrlParams } from '@rocket.chat/rest-typings';
 import type { UploadResult } from '@rocket.chat/ui-contexts';
 import { ServerContext } from '@rocket.chat/ui-contexts';
 import type { ContextType, ReactNode } from 'react';
@@ -13,27 +13,6 @@ const randomDelay = (): Promise<UploadResult> => new Promise((resolve) => setTim
 
 const uploadToEndpoint = (endpoint: PathFor<'POST'>, formData: any): Promise<UploadResult> =>
 	Promise.resolve(logAction('uploadToEndpoint', endpoint, formData)).then(randomDelay);
-
-const getStream = (
-	streamName: string,
-	options: {
-		retransmit?: boolean | undefined;
-		retransmitToSelf?: boolean | undefined;
-	} = {},
-): (<TEvent extends unknown[]>(eventName: string, callback: (...event: TEvent) => void) => () => void) => {
-	logAction('getStream', streamName, options);
-
-	return (eventName: string, callback: () => void): (() => void) => {
-		const subId = Math.random().toString(16).slice(2);
-		logAction('getStream.subscribe', streamName, eventName, subId);
-
-		randomDelay().then(() => callback());
-
-		return (): void => {
-			logAction('getStream.unsubscribe', streamName, eventName, subId);
-		};
-	};
-};
 
 type Operations = {
 	[
@@ -98,22 +77,19 @@ const ServerContextMock = ({ children, baseURL, callEndpoint = {}, callMethod = 
 			},
 		);
 
-		const _callEndpoint: ServerContextValue['callEndpoint'] = async <TMethod extends Method, TPathPattern extends PathPattern>({
-			method,
-			pathPattern,
-			params,
-		}: {
+		const _callEndpoint: ServerContextValue['callEndpoint'] = async <TMethod extends Method, TPathPattern extends PathPattern>(args: {
 			method: TMethod;
 			pathPattern: TPathPattern;
+			keys: UrlParams<TPathPattern>;
 			params: OperationParams<TMethod, TPathPattern>;
 		}): Promise<Serialized<OperationResult<TMethod, TPathPattern>>> => {
+			const { method, pathPattern, params } = args;
 			const mockedEndpoint = mockedEndpoints.find((endpoint) => endpoint.match(method, pathPattern));
 			const handler = mockedEndpoint?.handler;
 
 			if (!handler) {
-				logAction('callEndpoint (undefined)', method, pathPattern, params);
-				// oxlint-disable-next-line typescript/no-unsafe-return -- unmocked endpoints resolve undefined, which no endpoint result type allows
-				return undefined as any;
+				logAction('callEndpoint (app root)', method, pathPattern, params);
+				return parent.callEndpoint(args);
 			}
 
 			if (handler === 'infinite') {
@@ -136,9 +112,8 @@ const ServerContextMock = ({ children, baseURL, callEndpoint = {}, callMethod = 
 		): Promise<ServerMethodReturn<MethodName>> => {
 			const handler = callMethod[methodName];
 			if (!handler) {
-				logAction('callMethod (undefined)', methodName, ...args);
-				// oxlint-disable-next-line typescript/no-unsafe-return -- unmocked methods resolve undefined, which no method return type allows
-				return undefined as any;
+				logAction('callMethod (app root)', methodName, ...args);
+				return parent.callMethod?.(methodName, ...args) as Promise<ServerMethodReturn<MethodName>>;
 			}
 
 			if (handler === 'infinite') {
@@ -153,6 +128,11 @@ const ServerContextMock = ({ children, baseURL, callEndpoint = {}, callMethod = 
 
 			logAction('callMethod (intercepted)', methodName, ...args);
 			return handler(...args);
+		};
+
+		const _getStream: ServerContextValue['getStream'] = (streamName, options) => {
+			logAction('getStream (app root)', streamName, options);
+			return parent.getStream(streamName, options);
 		};
 
 		return {
@@ -176,7 +156,7 @@ const ServerContextMock = ({ children, baseURL, callEndpoint = {}, callMethod = 
 			callEndpoint: _callEndpoint,
 			callMethod: _callMethod,
 			uploadToEndpoint,
-			getStream,
+			getStream: _getStream,
 			getStreamAll: () => () => () => undefined,
 			...overrides,
 		};

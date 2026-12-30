@@ -49,6 +49,7 @@
 		"set-version": "node .scripts/set-version.js",
 		"start": "METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy meteor",
 		"storybook": "storybook dev -p 6006",
+		"build-storybook": "NODE_ENV=production storybook build",
 		"stylelint": "stylelint \"app/**/*.css\" \"client/**/*.css\"",
 		"stylelint:fix": "stylelint --fix \"app/**/*.css\" \"client/**/*.css\"",
 		"test": "yarn testunit && yarn testapi",
@@ -60,7 +61,9 @@
 		"testunit": "bash -c 'yarn .testunit:jest --maxWorkers=2 & jest=$!; yarn .testunit:server:cov; server=$?; wait $jest && exit $server'",
 		"testunit-watch": "node --test --experimental-test-isolation=none --experimental-test-module-mocks --watch --require tsx --require ./tests/setup/deferTracingSdk.cjs --require ./tests/setup/moduleCachePerSuite.cjs --require ./tests/setup/chaiPlugins.ts '**/*.test.{ts,js}'",
 		"typecheck": "meteor lint && cross-env NODE_OPTIONS=\"--max-old-space-size=8192\" tsc --noEmit --skipLibCheck",
-		"version": "node .scripts/version.js"
+		"version": "node .scripts/version.js",
+		"visual-regression": "visual-regression",
+		"visual-regression-update": "visual-regression --update-snapshots"
 	},
 	"browserslist": [
 		"defaults"
@@ -345,6 +348,7 @@
 		"@rocket.chat/mock-providers": "workspace:^",
 		"@rocket.chat/storybook-config": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@rocket.chat/visual-regression": "workspace:~",
 		"@storybook/react": "~10.6.10",
 		"@storybook/react-webpack5": "~10.6.10",
 		"@tamagui/static": "3.0.18",
@@ -484,5 +488,11 @@
 			"desktop": "3.9.6",
 			"mobile": "4.39.0"
 		}
+	},
+	"visualRegression": {
+		"tag": "visual-regression",
+		"snapshotDir": "tests/visual-regression/snapshots",
+		"fixedTime": "2026-12-01T15:00:00.000Z",
+		"waitForNetworkIdle": true
 	}
 }

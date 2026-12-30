@@ -1,24 +1,18 @@
-import { Box } from '@rocket.chat/fuselage';
-import { Contextualbar } from '@rocket.chat/ui-client';
 import type { StoryObj, Meta } from '@storybook/react';
 
+import { appRoot } from '../../../../stories/appRoot';
+import { contextualbarDecorator, roomDecorator } from '../../../../stories/decorators';
 import ExportMessages from './index';
 
 export default {
 	component: ExportMessages,
 	parameters: {
 		layout: 'fullscreen',
+		...appRoot((root) => root.withJohnDoe().withPermission('export-messages-as-pdf')),
 	},
-	decorators: [
-		(fn) => (
-			<Box height='100vh'>
-				<Contextualbar>{fn()}</Contextualbar>
-			</Box>
-		),
-	],
+	decorators: [contextualbarDecorator, roomDecorator({ roomOverrides: { name: 'general' } })],
 } satisfies Meta<typeof ExportMessages>;
 
 export const Default: StoryObj<typeof ExportMessages> = {
-	render: () => <ExportMessages />,
 	name: 'ExportMessages',
 };

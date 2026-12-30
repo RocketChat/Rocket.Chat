@@ -6,6 +6,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import PruneMessages from './PruneMessages';
 
 export default {
+	tags: ['visual-regression'],
 	component: PruneMessages,
 	parameters: {
 		layout: 'fullscreen',

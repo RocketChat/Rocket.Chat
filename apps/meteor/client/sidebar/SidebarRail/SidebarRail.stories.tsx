@@ -18,6 +18,7 @@ const baseRoot = () =>
 		.withSubscriptions([]);
 
 export default {
+	tags: ['visual-regression'],
 	title: 'Sidebar/SidebarRail',
 
 	component: SidebarRail,

@@ -41,6 +41,8 @@ echo "UPDATE_SNAPSHOTS: ${UPDATE_SNAPSHOTS}"
 echo "DOCKER_PW_IMAGE: ${DOCKER_PW_IMAGE}"
 
 # Text anti-aliasing differs between architectures, so snapshots are always rendered by the arm64 image.
+# It runs from this tool's directory, so the runner and the spec load the same Playwright copy even when the
+# consuming package installs its own.
 docker run --rm \
   --platform linux/arm64 \
   --init \
@@ -50,7 +52,7 @@ docker run --rm \
   -e CI \
   -e PACKAGE_DIR="/app/${REL_PACKAGE_PATH}" \
   -v "${MONOREPO_ROOT}:/app" \
-  -w "/app/${REL_PACKAGE_PATH}" \
+  -w "/app/${REL_TOOL_PATH}" \
   "${DOCKER_PW_IMAGE}" \
   npx -y playwright@${PLAYWRIGHT_VERSION} test --config="/app/${REL_TOOL_PATH}/playwright.config.ts" ${UPDATE_SNAPSHOTS}
 

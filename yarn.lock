@@ -11354,6 +11354,7 @@ __metadata:
     "@rocket.chat/ui-setup-wizard": "workspace:^"
     "@rocket.chat/ui-video-conf": "workspace:^"
     "@rocket.chat/ui-voip": "workspace:^"
+    "@rocket.chat/visual-regression": "workspace:~"
     "@rocket.chat/xmpp-server": "workspace:^"
     "@sapphi-red/web-noise-suppressor": "npm:^0.4.2"
     "@slack/bolt": "npm:^3.22.0"

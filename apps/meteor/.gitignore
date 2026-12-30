@@ -75,6 +75,7 @@ tests/end-to-end/temporary_staged_test
 .screenshots
 /private/livechat
 /storybook-static
+/test-results
 /tests/e2e/.playwright
 coverage
 .nyc_output

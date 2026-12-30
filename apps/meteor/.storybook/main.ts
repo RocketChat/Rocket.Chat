@@ -9,6 +9,8 @@ const require = createRequire(import.meta.url);
 export default baseConfig({
 	stories: ['../client/**/*.stories.{js,tsx}'],
 
+	staticDirs: [{ from: '../_public/images', to: '/images' }],
+
 	webpackFinal: async (config) => {
 		// Those aliases are needed because dependencies in the monorepo use another
 		// dependencies that are not hoisted on this workspace
