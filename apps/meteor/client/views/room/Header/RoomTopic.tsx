@@ -1,7 +1,7 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isPrivateRoom, isPublicRoom, isTeamRoom } from '@rocket.chat/core-typings';
 import { Box } from '@rocket.chat/fuselage';
-import { useLocationPathname } from '@rocket.chat/ui-contexts';
+import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../components/MarkdownText';
@@ -14,8 +14,11 @@ export type RoomTopicProps = {
 const RoomTopic = ({ room }: RoomTopicProps) => {
 	const { t } = useTranslation();
 	const canEdit = useCanEditRoom(room);
-	const currentRoute = useLocationPathname();
-	const href = isTeamRoom(room) ? `${currentRoute}/team-info` : `${currentRoute}/channel-settings`;
+	const router = useRouter();
+	const href = router.buildRoutePath({
+		name: isPrivateRoom(room) ? 'group' : 'channel',
+		params: { name: room.name ?? '', tab: isTeamRoom(room) ? 'team-info' : 'channel-settings' },
+	});
 
 	const { topic } = room;
 	const canEditTopic = canEdit && (isPublicRoom(room) || isPrivateRoom(room));
