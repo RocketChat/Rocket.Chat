@@ -32,10 +32,23 @@ describe('canonicalizeTimezone', () => {
 		expect(canonicalizeTimezone('Pacific/Enderbury')).toBe('Pacific/Kanton');
 	});
 
+	it('resolves POSIX timezone aliases to their canonical geographic names', () => {
+		expect(canonicalizeTimezone('CST6CDT')).toBe('America/Chicago');
+		expect(canonicalizeTimezone('EST5EDT')).toBe('America/New_York');
+		expect(canonicalizeTimezone('MST7MDT')).toBe('America/Denver');
+		expect(canonicalizeTimezone('PST8PDT')).toBe('America/Los_Angeles');
+	});
+
 	it('preserves modern canonical names as-is', () => {
 		expect(canonicalizeTimezone('Asia/Kolkata')).toBe('Asia/Kolkata');
 		expect(canonicalizeTimezone('Europe/Kyiv')).toBe('Europe/Kyiv');
 		expect(canonicalizeTimezone('Asia/Ho_Chi_Minh')).toBe('Asia/Ho_Chi_Minh');
+	});
+
+	it('does not treat inherited object properties as timezone aliases', () => {
+		expect(canonicalizeTimezone('constructor')).toBe('constructor');
+		expect(canonicalizeTimezone('__proto__')).toBe('__proto__');
+		expect(canonicalizeTimezone('toString')).toBe('toString');
 	});
 
 	it('returns the input unchanged when it is not a recognized zone', () => {
@@ -53,5 +66,30 @@ describe('getTimezoneNames', () => {
 		expect(names).not.toContain('Europe/Kiev');
 		expect(names).toContain('Asia/Yangon');
 		expect(names).not.toContain('Asia/Rangoon');
+	});
+
+	it('includes US/Pacific and Etc/GMT offset zones without duplicates', () => {
+		const names = getTimezoneNames();
+		expect(names).toContain('US/Pacific');
+		expect(names).toContain('Etc/GMT+1');
+		expect(names).toContain('Etc/GMT+5');
+		expect(names).toContain('Etc/GMT+12');
+		expect(names).toContain('Etc/GMT-1');
+		expect(names).toContain('Etc/GMT-5');
+		expect(names).toContain('Etc/GMT-14');
+		expect(new Set(names).size).toBe(names.length);
+		expect(names).toEqual([...names].sort());
+	});
+
+	it('preserves the POSIX sign convention for Etc/GMT offsets', () => {
+		const sampleDate = new Date('2026-06-15T12:00:00Z');
+		const hourIn = (timeZone: string) =>
+			new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, hour: '2-digit' }).format(sampleDate);
+
+		expect(canonicalizeTimezone('Etc/GMT+5')).toBe('Etc/GMT+5');
+		expect(canonicalizeTimezone('Etc/GMT-5')).toBe('Etc/GMT-5');
+		// Etc/GMT+5 is UTC-5 (07:00); Etc/GMT-5 is UTC+5 (17:00)
+		expect(hourIn('Etc/GMT+5')).toBe('07');
+		expect(hourIn('Etc/GMT-5')).toBe('17');
 	});
 });

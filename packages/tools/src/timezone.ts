@@ -18,9 +18,17 @@ const LEGACY_TO_CANONICAL: Record<string, string> = {
 	'Atlantic/Faeroe': 'Atlantic/Faroe',
 	'Europe/Kiev': 'Europe/Kyiv',
 	'Pacific/Enderbury': 'Pacific/Kanton',
+	'CST6CDT': 'America/Chicago',
+	'EST5EDT': 'America/New_York',
+	'MST7MDT': 'America/Denver',
+	'PST8PDT': 'America/Los_Angeles',
 };
 
 export const canonicalizeTimezone = (name: string): string => {
+	if (Object.prototype.hasOwnProperty.call(LEGACY_TO_CANONICAL, name)) {
+		return LEGACY_TO_CANONICAL[name];
+	}
+
 	try {
 		const resolved = new Intl.DateTimeFormat(undefined, { timeZone: name }).resolvedOptions().timeZone;
 		return LEGACY_TO_CANONICAL[resolved] ?? resolved;
@@ -29,10 +37,19 @@ export const canonicalizeTimezone = (name: string): string => {
 	}
 };
 
+// Aliases and fixed-offset Etc/GMT zones omitted by Intl.supportedValuesOf('timeZone')
+// that existing consumers and saved settings may still reference.
+// Note: IANA Etc/GMT uses POSIX sign inversion (Etc/GMT+5 is UTC-5; Etc/GMT-5 is UTC+5).
+const EXTRA_TIMEZONE_NAMES = [
+	'US/Pacific',
+	...Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i + 1}`),
+	...Array.from({ length: 14 }, (_, i) => `Etc/GMT-${i + 1}`),
+];
+
 export const getTimezoneNames = (): string[] => {
 	const intl = Intl as typeof Intl & { supportedValuesOf?(key: 'timeZone'): string[] };
 	const zones = typeof intl.supportedValuesOf === 'function' ? intl.supportedValuesOf('timeZone') : [];
-	return zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name).sort();
+	return [...new Set([...zones.map((name) => LEGACY_TO_CANONICAL[name] ?? name), ...EXTRA_TIMEZONE_NAMES])].sort();
 };
 
 export const guessTimezoneFromOffset = (offset: string | number): string => {
