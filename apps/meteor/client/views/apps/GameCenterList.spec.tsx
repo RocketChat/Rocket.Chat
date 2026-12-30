@@ -29,7 +29,7 @@ describe('GameCenterList', () => {
 		jest.clearAllMocks();
 	});
 
-	it('does not open game or invite modal on non-activation keys (Tab, Shift, Escape, ArrowDown, Ctrl+Enter)', async () => {
+	it('exposes a named game button inside a native row without nesting the invite button', async () => {
 		const handleOpenGame = jest.fn();
 
 		render(<GameCenterList handleClose={jest.fn()} handleOpenGame={handleOpenGame} games={[sampleGame]} isLoading={false} />, {
@@ -37,18 +37,28 @@ describe('GameCenterList', () => {
 		});
 
 		const row = screen.getByRole('row', { name: /Chess/i });
+		const openButton = screen.getByRole('button', { name: 'Chess' });
 		const inviteButton = screen.getByRole('button', { name: 'Apps_Game_Center_Invite_Friends' });
 
-		act(() => { row.focus(); });
-		expect(row).toHaveFocus();
+		expect(row).not.toHaveAttribute('tabindex');
+		expect(openButton).not.toContainElement(inviteButton);
+
+		act(() => {
+			openButton.focus();
+		});
+		expect(openButton).toHaveFocus();
 		await userEvent.tab();
 		expect(inviteButton).toHaveFocus();
 
-		act(() => { row.focus(); });
-		expect(row).toHaveFocus();
-		await userEvent.keyboard('{Shift}{Escape}{ArrowDown}a{Control>}{Enter}{/Control}');
+		act(() => {
+			openButton.focus();
+		});
+		expect(openButton).toHaveFocus();
+		await userEvent.keyboard('{Shift}{Escape}{ArrowDown}a');
 
-		act(() => { inviteButton.focus(); });
+		act(() => {
+			inviteButton.focus();
+		});
 		expect(inviteButton).toHaveFocus();
 		await userEvent.keyboard('{Shift}{Escape}{ArrowDown}a');
 
@@ -56,15 +66,17 @@ describe('GameCenterList', () => {
 		expect(mockSetModal).not.toHaveBeenCalled();
 	});
 
-	it('opens game once each on Enter, Space, and row click', async () => {
+	it('opens game once each on Enter, Space, button click, and row click', async () => {
 		const handleOpenGame = jest.fn();
 
 		render(<GameCenterList handleClose={jest.fn()} handleOpenGame={handleOpenGame} games={[sampleGame]} isLoading={false} />, {
 			wrapper: mockAppRoot().build(),
 		});
 
-		const row = screen.getByRole('row', { name: /Chess/i });
-		act(() => { row.focus(); });
+		const openButton = screen.getByRole('button', { name: 'Chess' });
+		act(() => {
+			openButton.focus();
+		});
 		await userEvent.keyboard('{Enter}');
 		expect(handleOpenGame).toHaveBeenCalledTimes(1);
 		expect(handleOpenGame).toHaveBeenLastCalledWith(sampleGame);
@@ -73,8 +85,12 @@ describe('GameCenterList', () => {
 		expect(handleOpenGame).toHaveBeenCalledTimes(2);
 		expect(handleOpenGame).toHaveBeenLastCalledWith(sampleGame);
 
-		await userEvent.click(row);
+		await userEvent.click(openButton);
 		expect(handleOpenGame).toHaveBeenCalledTimes(3);
+		expect(handleOpenGame).toHaveBeenLastCalledWith(sampleGame);
+
+		await userEvent.click(screen.getByText('Play chess'));
+		expect(handleOpenGame).toHaveBeenCalledTimes(4);
 		expect(handleOpenGame).toHaveBeenLastCalledWith(sampleGame);
 	});
 
@@ -86,7 +102,9 @@ describe('GameCenterList', () => {
 		});
 
 		const inviteButton = screen.getByRole('button', { name: 'Apps_Game_Center_Invite_Friends' });
-		act(() => { inviteButton.focus(); });
+		act(() => {
+			inviteButton.focus();
+		});
 		await userEvent.keyboard('{Enter}');
 		expect(mockSetModal).toHaveBeenCalledTimes(1);
 

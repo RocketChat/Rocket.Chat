@@ -1,4 +1,4 @@
-import { Avatar, IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
+import { Avatar, Box, IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
 import {
 	ContextualbarHeader,
 	ContextualbarTitle,
@@ -8,7 +8,6 @@ import {
 	ContextualbarSkeleton,
 } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
-import type { KeyboardEvent } from 'react';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,26 +57,29 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 						</TableHead>
 						<TableBody>
 							{games.map((game, key) => (
-								<TableRow
-									key={key}
-									action
-									tabIndex={0}
-									onKeyDown={(e: KeyboardEvent<HTMLElement>) => {
-										if (e.target !== e.currentTarget) {
-											return;
-										}
-										if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.nativeEvent.isComposing) {
-											return;
-										}
-										if (e.key === 'Enter' || e.key === ' ') {
-											e.preventDefault();
-											handleOpenGame(game);
-										}
-									}}
-									onClick={() => handleOpenGame(game)}
-								>
+								<TableRow key={key} action onClick={() => handleOpenGame(game)}>
 									<TableCell>
-										<Avatar url={game.icon} /> {game.name}
+										<Box
+											is='button'
+											type='button'
+											display='flex'
+											alignItems='center'
+											textAlign='start'
+											gap='x8'
+											backgroundColor='transparent'
+											borderWidth='none'
+											padding={0}
+											color='inherit'
+											fontScale='p2'
+											cursor='pointer'
+											focusable
+											onClick={(e) => {
+												e.stopPropagation();
+												handleOpenGame(game);
+											}}
+										>
+											<Avatar url={game.icon} /> {game.name}
+										</Box>
 									</TableCell>
 									<TableCell>{game.description}</TableCell>
 									<TableCell>
@@ -86,11 +88,6 @@ const GameCenterList = ({ handleClose, handleOpenGame, games, isLoading }: IGame
 											size='small'
 											title={t('Apps_Game_Center_Invite_Friends')}
 											aria-label={t('Apps_Game_Center_Invite_Friends')}
-											onKeyDown={(e) => {
-												if (e.key === 'Enter' || e.key === ' ') {
-													e.stopPropagation();
-												}
-											}}
 											onClick={(e) => {
 												e.stopPropagation();
 												handleInvitePlayer(game);
