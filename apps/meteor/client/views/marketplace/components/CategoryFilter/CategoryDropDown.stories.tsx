@@ -2,13 +2,13 @@ import { Box, ButtonGroup } from '@rocket.chat/fuselage';
 import type { StoryFn } from '@storybook/react';
 import { useState } from 'react';
 
-import CategoryDropDown from './CategoryDropDown';
-import CategoryDropDownList from './CategoryDropDownList';
-import TagList from './TagList';
 import type { CategoryDropDownListProps } from '../../definitions/CategoryDropdownDefinitions';
 import { useCategories } from '../../hooks/useCategories';
 import { useCategoryToggle } from '../../hooks/useCategoryToggle';
 import CategoryDropDownAnchor from '../../layout/CategoryDropDownAnchor';
+import CategoryDropDown from './CategoryDropDown';
+import CategoryDropDownList from './CategoryDropDownList';
+import TagList from './TagList';
 
 export default {
 	component: CategoryDropDownAnchor,

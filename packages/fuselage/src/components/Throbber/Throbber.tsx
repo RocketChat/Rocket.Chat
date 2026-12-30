@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ThrobberContract } from './Throbber.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebElementProps';
+import type { ThrobberContract } from './Throbber.contract';
 
 export type ThrobberProps = WebDivProps<ThrobberContract>;
 
@@ -12,7 +12,7 @@ export type ThrobberProps = WebDivProps<ThrobberContract>;
 
 const throbberFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -23,56 +23,56 @@ const throbberFrame = {
 
 const throbberCircle = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
 	marginInline: 1,
-	borderRadius: '100%',
+	borderRadius: 'full',
 } as const;
 
 const throbberSizes = {
 	x4: {
-		width: '$size.x4',
-		height: '$size.x4',
+		width: 'x4',
+		height: 'x4',
 	},
 	x8: {
-		width: '$size.x8',
-		height: '$size.x8',
+		width: 'x8',
+		height: 'x8',
 	},
 	x12: {
-		width: '$size.x12',
-		height: '$size.x12',
+		width: 'x12',
+		height: 'x12',
 	},
 	x16: {
-		width: '$size.x16',
-		height: '$size.x16',
+		width: 'x16',
+		height: 'x16',
 	},
 	x20: {
-		width: '$size.x20',
-		height: '$size.x20',
+		width: 'x20',
+		height: 'x20',
 	},
 	x24: {
-		width: '$size.x24',
-		height: '$size.x24',
+		width: 'x24',
+		height: 'x24',
 	},
 	x32: {
-		width: '$size.x32',
-		height: '$size.x32',
+		width: 'x32',
+		height: 'x32',
 	},
 	x40: {
-		width: '$size.x40',
-		height: '$size.x40',
+		width: 'x40',
+		height: 'x40',
 	},
 } as const;
 
 const throbberTones = {
 	primary: {
-		backgroundColor: '$rcx-button-background-primary-default',
+		backgroundColor: 'rcx-button-background-primary-default',
 	},
 	muted: {
-		backgroundColor: '$rcx-button-background-secondary-default',
+		backgroundColor: 'rcx-button-background-secondary-default',
 	},
 	inherit: {
 		backgroundColor: 'currentColor',

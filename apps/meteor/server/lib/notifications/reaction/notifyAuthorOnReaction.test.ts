@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -28,18 +28,20 @@ const parseMessageTextPerUserStub = sinon.stub();
 
 let notifyAuthorOnReaction: typeof import('./notifyAuthorOnReaction').notifyAuthorOnReaction;
 
-before(async () => {
-	mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
-	mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
-	mock.module('../message', { exports: { parseMessageTextPerUser: parseMessageTextPerUserStub } });
-	mock.module('../message/desktop', {
-		exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
-	});
-	mock.module('../../../settings', { exports: { settings: { get: settingsGetStub } } });
-	({ notifyAuthorOnReaction } = await import('./notifyAuthorOnReaction'));
-});
-
 describe('notifyAuthorOnReaction', () => {
+	before(async () => {
+		mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
+		mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
+		mock.module('../message', { exports: { parseMessageTextPerUser: parseMessageTextPerUserStub } });
+		mock.module('../message/desktop', {
+			exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
+		});
+		mock.module('../../../settings', { exports: { settings: { get: settingsGetStub } } });
+		({ notifyAuthorOnReaction } = await import('./notifyAuthorOnReaction'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', modelsMock.Users);
 		mockModel('Subscriptions', modelsMock.Subscriptions);

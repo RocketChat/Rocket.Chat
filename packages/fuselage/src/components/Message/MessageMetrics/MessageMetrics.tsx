@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageMetricsPartContract } from './MessageMetrics.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
+import type { MessageMetricsPartContract } from './MessageMetrics.contract';
 
 export type MessageMetricsProps = WebInteractiveDivProps<MessageMetricsPartContract>;
 
@@ -20,8 +20,8 @@ const messageMetricsFrame = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginBlock: '$space.x4',
-	gap: '$space.x8',
+	marginBlock: 'x4',
+	gap: 'x8',
 } as const;
 
 // end of generated

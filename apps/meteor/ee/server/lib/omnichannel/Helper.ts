@@ -15,17 +15,17 @@ import {
 	LivechatInquiry,
 	Users,
 } from '@rocket.chat/models';
-import moment from 'moment';
+import { addMinutes, addSeconds } from 'date-fns';
 import type { Document } from 'mongodb';
 
-import { OmnichannelQueueInactivityMonitor } from './QueueInactivityMonitor';
-import { updateInquiryQueueSla } from './SlaHelper';
-import { memoizeDebounce } from './debounceByParams';
-import { logger } from './logger';
 import { getOmniChatSortQuery } from '../../../../lib/livechat/inquiries';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { getInquirySortMechanismSetting } from '../../../../server/lib/omnichannel/settings';
 import { settings } from '../../../../server/settings';
+import { memoizeDebounce } from './debounceByParams';
+import { logger } from './logger';
+import { OmnichannelQueueInactivityMonitor } from './QueueInactivityMonitor';
+import { updateInquiryQueueSla } from './SlaHelper';
 
 type QueueInfo = {
 	message: {
@@ -265,7 +265,7 @@ export const setPredictedVisitorAbandonmentTime = async (
 		return;
 	}
 
-	const willBeAbandonedAt = moment(room.responseBy.firstResponseTs).add(Number(secondsToAdd), 'seconds').toDate();
+	const willBeAbandonedAt = addSeconds(room.responseBy.firstResponseTs, Number(secondsToAdd));
 	if (roomUpdater) {
 		LivechatRooms.getPredictedVisitorAbandonmentByRoomIdUpdateQuery(willBeAbandonedAt, roomUpdater);
 	} else {
@@ -296,9 +296,9 @@ export const updateQueueInactivityTimeout = async () => {
 	}
 
 	await LivechatInquiry.getQueuedInquiries({ projection: { _updatedAt: 1 } }).forEach((inq) => {
-		const aggregatedDate = moment(inq._updatedAt).add(queueTimeout, 'minutes');
+		const aggregatedDate = addMinutes(inq._updatedAt, queueTimeout);
 		try {
-			void OmnichannelQueueInactivityMonitor.scheduleInquiry(inq._id, new Date(aggregatedDate.format()));
+			void OmnichannelQueueInactivityMonitor.scheduleInquiry(inq._id, aggregatedDate);
 		} catch (e) {
 			// this will usually happen if other instance attempts to re-create a job
 			logger.error({ err: e });

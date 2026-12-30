@@ -1,5 +1,5 @@
-import { addScript } from './inject';
 import { settings } from '../../settings';
+import { addScript } from './inject';
 
 const getContent = (): string => `
 

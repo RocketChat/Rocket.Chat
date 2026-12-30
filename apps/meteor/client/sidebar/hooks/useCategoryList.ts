@@ -2,9 +2,9 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
-import { useSidebarSectionsOrder } from './useSidebarSectionsOrder';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import { isUnreadRoom } from '../lib/unreadRooms';
+import { useSidebarSectionsOrder } from './useSidebarSectionsOrder';
 
 type FilterSystemCategoriesOptions = {
 	showOmnichannel: boolean;

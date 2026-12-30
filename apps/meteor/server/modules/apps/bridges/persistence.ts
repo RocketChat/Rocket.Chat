@@ -1,7 +1,7 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import { PersistenceBridge } from '@rocket.chat/apps/dist/server/bridges/PersistenceBridge';
 import type { RocketChatAssociationRecord } from '@rocket.chat/apps-engine/definition/metadata';
 import type { IPersistenceItem } from '@rocket.chat/apps-engine/definition/persistence';
+import { PersistenceBridge } from '@rocket.chat/apps/dist/server/bridges/PersistenceBridge';
 import type { InsertOneResult } from 'mongodb';
 
 export class AppPersistenceBridge extends PersistenceBridge {

@@ -7,9 +7,7 @@ on:
     branches: [develop]
     paths:
       - 'apps/meteor/client/**'
-      - 'apps/meteor/app/**'
-      - 'apps/meteor/ee/client/**'
-      - 'apps/meteor/public/**'
+      - 'apps/meteor/_public/**'
       - 'apps/meteor/vite/**'
       - 'packages/**'
       - 'ee/packages/**'

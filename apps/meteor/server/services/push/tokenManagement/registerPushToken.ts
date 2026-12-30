@@ -1,8 +1,8 @@
 import type { IPushToken, Optional } from '@rocket.chat/core-typings';
 import { PushToken } from '@rocket.chat/models';
 
-import { findDocumentToUpdate } from './findDocumentToUpdate';
 import { logger } from '../logger';
+import { findDocumentToUpdate } from './findDocumentToUpdate';
 
 export type PushTokenData = Optional<
 	Pick<IPushToken, '_id' | 'tokenType' | 'tokenValue' | 'authToken' | 'appName' | 'userId' | 'metadata'>,

@@ -1,5 +1,5 @@
-import { LiveKitCallProvider } from './LiveKitCallProvider.js';
+import { MultiSFUCallProvider } from './MultiSFUCallProvider.js';
 
 export { PreviewVideoProvider } from './PreviewVideoProvider.js';
 
-export default LiveKitCallProvider;
+export default MultiSFUCallProvider;

@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -23,38 +23,6 @@ const Users = { findOneByIdAndLoginToken: sinon.stub() };
 
 let server: Server;
 
-before(async () => {
-	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: PREFIX } });
-
-	mock.module('@rocket.chat/core-services', {
-		exports: { Analytics: { saveSeatRequest: async () => undefined }, Authorization: { hasPermission } },
-	});
-	mock.module('../../server/lib/auth/oauth2-server/oauth2-server', { exports: { oAuth2ServerAuth: async () => undefined } });
-	mock.module('../../server/lib/cloud/getCheckoutUrl', { exports: { getCheckoutUrl, fallback: FALLBACK_URL } });
-	mock.module('../../server/lib/http/httpServer', { exports: { httpApp } });
-	mock.module('./lib/license/getSeatsRequestLink', {
-		exports: {
-			getSeatsRequestLink: async (url: string, params: Record<string, string> = {}) => {
-				const link = new URL(url);
-				Object.entries(params).forEach(([key, value]) => link.searchParams.append(key, value));
-				return link.toString();
-			},
-		},
-	});
-	await import('./requestSeatsRoute');
-
-	httpApp.notFound((c) => {
-		c.env.outgoing.writeHead(404).end('handed on');
-		return RESPONSE_ALREADY_SENT;
-	});
-	server = createNodeServer(httpApp).listen(0, '127.0.0.1');
-	await once(server, 'listening');
-});
-
-after(() => {
-	server.close();
-});
-
 const sendUnprefixed = (path: string, headers: Record<string, string> = {}) =>
 	fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { headers, redirect: 'manual' });
 
@@ -63,8 +31,38 @@ const send = (path: string, headers: Record<string, string> = {}) => sendUnprefi
 const sessionCookie = ({ _id, token }: { _id: string; token: string }) => ({ cookie: `rc_uid=${_id}; rc_token=${token}` });
 
 describe('request seats', () => {
-	before(() => {
+	before(async () => {
+		mock.module('../../server/lib/rootUrl', { exports: { getRootUrlPathPrefix: () => PREFIX } });
+
+		mock.module('@rocket.chat/core-services', {
+			exports: { Analytics: { saveSeatRequest: async () => undefined }, Authorization: { hasPermission } },
+		});
+		mock.module('../../server/lib/auth/oauth2-server/oauth2-server', { exports: { oAuth2ServerAuth: async () => undefined } });
+		mock.module('../../server/lib/cloud/getCheckoutUrl', { exports: { getCheckoutUrl, fallback: FALLBACK_URL } });
+		mock.module('../../server/lib/http/httpServer', { exports: { httpApp } });
+		mock.module('./lib/license/getSeatsRequestLink', {
+			exports: {
+				getSeatsRequestLink: async (url: string, params: Record<string, string> = {}) => {
+					const link = new URL(url);
+					Object.entries(params).forEach(([key, value]) => link.searchParams.append(key, value));
+					return link.toString();
+				},
+			},
+		});
 		mockModel('Users', Users);
+		await import('./requestSeatsRoute');
+
+		httpApp.notFound((c) => {
+			c.env.outgoing.writeHead(404).end('handed on');
+			return RESPONSE_ALREADY_SENT;
+		});
+		server = createNodeServer(httpApp).listen(0, '127.0.0.1');
+		await once(server, 'listening');
+	});
+
+	after(() => {
+		server?.close();
+		mock.restoreAll();
 	});
 
 	beforeEach(() => {

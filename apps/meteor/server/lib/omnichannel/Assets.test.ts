@@ -1,16 +1,16 @@
-import { after, before, describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-import { addServerUrlToIndex } from './Assets';
-
 describe('addServerUrlToIndex', () => {
-	before(() => {
-		(global as any).__meteor_runtime_config__ = { ROOT_URL: 'http://localhost:3000' };
+	let addServerUrlToIndex: typeof import('./Assets').addServerUrlToIndex;
+	let rootUrl = 'http://localhost:3000';
+
+	before(async () => {
+		mock.module('../rootUrl', { exports: { getRootUrl: () => rootUrl } });
+		({ addServerUrlToIndex } = await import('./Assets'));
 	});
-	after(() => {
-		delete (global as any).__meteor_runtime_config__;
-	});
+	after(() => mock.restoreAll());
 
 	it('should do nothing if "file" has no <body> tag', () => {
 		const file = addServerUrlToIndex('file');
@@ -21,7 +21,7 @@ describe('addServerUrlToIndex', () => {
 		expect(file).to.equal("<html><body><script> SERVER_URL = 'http://localhost:3000'; </script></body></html>");
 	});
 	it('should remove any trailing / from the SERVER_URL', () => {
-		(global as any).__meteor_runtime_config__ = { ROOT_URL: 'http://localhost:3000/' };
+		rootUrl = 'http://localhost:3000/';
 		const file = addServerUrlToIndex('<html><body></body></html>');
 		expect(file).to.equal("<html><body><script> SERVER_URL = 'http://localhost:3000'; </script></body></html>");
 	});
@@ -29,7 +29,7 @@ describe('addServerUrlToIndex', () => {
 		const file = addServerUrlToIndex('<html><body></body></html>');
 		expect(file).to.equal("<html><body><script> SERVER_URL = 'http://localhost:3000'; </script></body></html>");
 
-		(global as any).__meteor_runtime_config__ = { ROOT_URL: 'http://kodiak.rocket.chat/' };
+		rootUrl = 'http://kodiak.rocket.chat/';
 		const file2 = addServerUrlToIndex('<html><body></body></html>');
 		expect(file2).to.equal("<html><body><script> SERVER_URL = 'http://kodiak.rocket.chat'; </script></body></html>");
 	});

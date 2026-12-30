@@ -2,9 +2,9 @@ import type { IControl } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Migrations } from '@rocket.chat/models';
 
-import { showErrorBox } from './logger/showBox';
 import { sleep } from '../../lib/utils/sleep';
 import { Info } from '../../rocketchat.info';
+import { showErrorBox } from './logger/showBox';
 
 type IMigration = {
 	name?: string;

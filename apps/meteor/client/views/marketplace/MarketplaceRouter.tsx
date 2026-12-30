@@ -3,9 +3,9 @@ import { useAtLeastOnePermission, useRoute, useRouteParameter } from '@rocket.ch
 import type { ReactNode } from 'react';
 import { Suspense, useEffect } from 'react';
 
-import MarketPlaceSidebar from './MarketplaceSidebar';
 import SidebarPortal from '../../portals/SidebarPortal';
 import NotFoundPage from '../notFound/NotFoundPage';
+import MarketPlaceSidebar from './MarketplaceSidebar';
 
 export type MarketplaceRouterProps = { children?: ReactNode };
 

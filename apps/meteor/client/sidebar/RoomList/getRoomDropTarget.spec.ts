@@ -1,6 +1,6 @@
+import { FAVORITES_TARGET } from '../categories/hooks/useUserSidebarCategories';
 import type { DropRoom } from './getRoomDropTarget';
 import { getRoomDropTarget } from './getRoomDropTarget';
-import { FAVORITES_TARGET } from '../categories/hooks/useUserSidebarCategories';
 
 const context = {
 	customCategoryIds: ['work', 'clients'],

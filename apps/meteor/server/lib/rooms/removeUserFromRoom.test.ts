@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -8,19 +8,21 @@ const messageMock = { saveSystemMessage: sinon.stub().resolves() };
 
 let performUserRemoval: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', { exports: { Apps: {}, AppEvents: {} } });
-	mock.module('@rocket.chat/core-services', {
-		exports: { Message: messageMock, Team: {}, Room: { removeSubscription: sinon.stub().resolves(null) }, ClientSafeError: Error },
-	});
-	mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
-	mock.module('../callbacks/afterLeaveRoomCallback', { exports: { afterLeaveRoomCallback: { run: sinon.stub() } } });
-	mock.module('../callbacks/beforeLeaveRoomCallback', { exports: { beforeLeaveRoomCallback: { run: sinon.stub() } } });
-	mock.module('../notifyListener', { exports: { notifyOnRoomChangedById: sinon.stub(), notifyOnSubscriptionChanged: sinon.stub() } });
-	({ performUserRemoval } = await import('./removeUserFromRoom'));
-});
-
 describe('performUserRemoval', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: {}, AppEvents: {} } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { Message: messageMock, Team: {}, Room: { removeSubscription: sinon.stub().resolves(null) }, ClientSafeError: Error },
+		});
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		mock.module('../callbacks/afterLeaveRoomCallback', { exports: { afterLeaveRoomCallback: { run: sinon.stub() } } });
+		mock.module('../callbacks/beforeLeaveRoomCallback', { exports: { beforeLeaveRoomCallback: { run: sinon.stub() } } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById: sinon.stub(), notifyOnSubscriptionChanged: sinon.stub() } });
+		({ performUserRemoval } = await import('./removeUserFromRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Subscriptions', {
 			findOneByRoomIdAndUserId: sinon.stub().resolves({ _id: 'sub1' }),

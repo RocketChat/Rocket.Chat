@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { Modal } from './modal';
 import { Listbox } from '../listbox';
+import { Modal } from './modal';
 
 export class OmnichannelTransferChatModal extends Modal {
 	private readonly listbox: Listbox;

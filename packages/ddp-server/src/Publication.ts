@@ -2,9 +2,9 @@ import { EventEmitter } from 'events';
 
 import type { IPublication } from '@rocket.chat/streamer';
 
+import { encodeAdded, encodeChanged, encodeNosub, encodeReady, encodeRemoved } from './codec';
 import type { IPacket } from './IPacket';
 import type { Session } from './Session';
-import { encodeAdded, encodeChanged, encodeNosub, encodeReady, encodeRemoved } from './codec';
 
 export class Publication extends EventEmitter implements IPublication {
 	_session: IPublication['_session'];

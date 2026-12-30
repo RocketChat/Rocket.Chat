@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -9,27 +9,29 @@ const callbacksRemoveStub = sinon.stub();
 let watchCallback: (enabled: boolean) => void;
 let watchedKey: string;
 
-before(async () => {
-	mock.module('../../lib/callbacks', {
-		exports: { callbacks: { add: callbacksAddStub, remove: callbacksRemoveStub, priority: { LOW: 'low' } } },
-	});
-	mock.module('../../lib/notifications/reaction/notifyAuthorOnReaction', {
-		exports: { notifyAuthorOnReaction: notifyAuthorOnReactionStub },
-	});
-	mock.module('../../settings', {
-		exports: {
-			settings: {
-				watch: (key: string, fn: (enabled: boolean) => void) => {
-					watchedKey = key;
-					watchCallback = fn;
+describe('notifyAuthorOnReaction hook', () => {
+	before(async () => {
+		mock.module('../../lib/callbacks', {
+			exports: { callbacks: { add: callbacksAddStub, remove: callbacksRemoveStub, priority: { LOW: 'low' } } },
+		});
+		mock.module('../../lib/notifications/reaction/notifyAuthorOnReaction', {
+			exports: { notifyAuthorOnReaction: notifyAuthorOnReactionStub },
+		});
+		mock.module('../../settings', {
+			exports: {
+				settings: {
+					watch: (key: string, fn: (enabled: boolean) => void) => {
+						watchedKey = key;
+						watchCallback = fn;
+					},
 				},
 			},
-		},
+		});
+		await import('./notifyAuthorOnReaction');
 	});
-	await import('./notifyAuthorOnReaction');
-});
 
-describe('notifyAuthorOnReaction hook', () => {
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		callbacksAddStub.reset();
 		callbacksRemoveStub.reset();

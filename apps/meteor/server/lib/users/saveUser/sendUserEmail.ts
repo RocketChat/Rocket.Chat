@@ -1,8 +1,8 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 
-import type { SaveUserData } from './saveUser';
 import { settings } from '../../../settings';
 import * as Mailer from '../../notifications/email/api';
+import type { SaveUserData } from './saveUser';
 
 let html = '';
 let passwordChangedHtml = '';

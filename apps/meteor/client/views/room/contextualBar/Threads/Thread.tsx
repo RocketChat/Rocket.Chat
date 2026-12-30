@@ -20,14 +20,14 @@ import {
 } from '@rocket.chat/ui-contexts';
 import { createPortal } from 'react-dom';
 
+import { useGoToThreadList } from '../../hooks/useGoToThreadList';
+import ChatProvider from '../../providers/ChatProvider';
 import ThreadChat from './components/ThreadChat';
 import ThreadTitle from './components/ThreadTitle';
 import { useThreadMainMessageQuery } from './hooks/useThreadMainMessageQuery';
 import { useToggleFollowingThreadMutation } from './hooks/useToggleFollowingThreadMutation';
 import ThreadDockedSlot from './layout/ThreadDockedSlot';
 import ThreadSurface from './layout/ThreadSurface';
-import { useGoToThreadList } from '../../hooks/useGoToThreadList';
-import ChatProvider from '../../providers/ChatProvider';
 
 export type ThreadProps = {
 	tmid: IMessage['_id'];

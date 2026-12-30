@@ -19,8 +19,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import IdentityCell from '../../../components/IdentityCell';
 import { QueueListFilter } from './QueueListFilter';
-import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 const QueueListTable = () => {
 	const { t } = useTranslation();
@@ -145,10 +145,7 @@ const QueueListTable = () => {
 							{data?.queue.map(({ user, department, chats }) => (
 								<GenericTableRow key={user._id} tabIndex={0}>
 									<GenericTableCell truncate>
-										<TableIdentityCell
-											media={<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />}
-											title={user.username}
-										/>
+										<IdentityCell media={<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />} title={user.username} />
 									</GenericTableCell>
 									<GenericTableCell truncate>{department ? department.name : ''}</GenericTableCell>
 									<GenericTableCell truncate>{chats}</GenericTableCell>

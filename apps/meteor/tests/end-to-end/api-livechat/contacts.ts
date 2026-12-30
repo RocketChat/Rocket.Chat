@@ -340,7 +340,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal("must have required property 'name' [error-invalid-params]");
+				expect(res.body.error).to.be.equal("must have required property 'name'");
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -355,7 +355,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal("must have required property 'emails' [error-invalid-params]");
+				expect(res.body.error).to.be.equal("must have required property 'emails'");
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -370,7 +370,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal("must have required property 'phones' [error-invalid-params]");
+				expect(res.body.error).to.be.equal("must have required property 'phones'");
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -386,7 +386,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be array [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be array');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -402,7 +402,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be string [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be string');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -418,7 +418,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be string [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be string');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -435,7 +435,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must NOT have additional properties [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must NOT have additional properties');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 		});
@@ -652,7 +652,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal("must have required property 'contactId' [error-invalid-params]");
+				expect(res.body.error).to.be.equal("must have required property 'contactId'");
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -664,7 +664,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be array [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be array');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -679,7 +679,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be string [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be string');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -691,7 +691,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be array [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be array');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -706,7 +706,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must be string [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must be string');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 
@@ -718,7 +718,7 @@ describe('LIVECHAT - contacts', () => {
 
 				expect(res.body).to.have.property('success', false);
 				expect(res.body).to.have.property('error');
-				expect(res.body.error).to.be.equal('must NOT have additional properties [error-invalid-params]');
+				expect(res.body.error).to.be.equal('must NOT have additional properties');
 				expect(res.body.errorType).to.be.equal('error-invalid-params');
 			});
 		});
@@ -1039,7 +1039,7 @@ describe('LIVECHAT - contacts', () => {
 		it('should return an error if contactId and visitor association is missing', async () => {
 			const res = await request.get(api(`omnichannel/contacts.get`)).set(credentials);
 
-			expectInvalidParams(res, ["must have required property 'contactId' [error-invalid-params]"]);
+			expectInvalidParams(res, ["must have required property 'contactId'"]);
 		});
 
 		describe('Contact Channels', () => {
@@ -1338,7 +1338,7 @@ describe('LIVECHAT - contacts', () => {
 				"must have required property 'contactId'",
 				"must have required property 'email'",
 				"must have required property 'phone'",
-				'must match exactly one schema in oneOf [error-invalid-params]',
+				'must match exactly one schema in oneOf',
 			]);
 		});
 
@@ -1349,7 +1349,7 @@ describe('LIVECHAT - contacts', () => {
 				'must NOT have additional properties',
 				'must NOT have additional properties',
 				'must NOT have additional properties',
-				'must match exactly one schema in oneOf [error-invalid-params]',
+				'must match exactly one schema in oneOf',
 			]);
 		});
 	});
@@ -1641,7 +1641,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error');
-			expect(res.body.error).to.be.equal("must have required property 'contactId' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'contactId'");
 			expect(res.body.errorType).to.be.equal('error-invalid-params');
 		});
 	});
@@ -1731,7 +1731,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'visitor' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'visitor'");
 		});
 
 		it('should return an error if visitorId is missing', async () => {
@@ -1742,7 +1742,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'visitorId' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'visitorId'");
 		});
 
 		it('should return an error if source is missing', async () => {
@@ -1753,7 +1753,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'source' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'source'");
 		});
 
 		it('should return an error if source type is missing', async () => {
@@ -1764,7 +1764,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'type' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'type'");
 		});
 
 		describe('Permissions', () => {
@@ -1849,7 +1849,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'visitor' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'visitor'");
 		});
 
 		it('should return an error if visitorId is missing', async () => {
@@ -1860,7 +1860,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'visitorId' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'visitorId'");
 		});
 
 		it('should return an error if source is missing', async () => {
@@ -1871,7 +1871,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'source' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'source'");
 		});
 
 		it('should return an error if source type is missing', async () => {
@@ -1882,7 +1882,7 @@ describe('LIVECHAT - contacts', () => {
 
 			expect(res.status).to.be.equal(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body.error).to.be.equal("must have required property 'type' [error-invalid-params]");
+			expect(res.body.error).to.be.equal("must have required property 'type'");
 		});
 
 		describe('Permissions', () => {

@@ -4,7 +4,7 @@ import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, percent, radius, rem, size, space, themed } from './lib/tokens.mts';
+import { fontScale, percent, radius, rem, size, space, themed, veil } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const constant = (name: string, value: Value) => `const ${name} = ${literal(value)} as const;`;
@@ -31,12 +31,18 @@ const focusRing = webDefaults({
 const seekInput = webDefaults({
 	render: 'input',
 	position: 'absolute',
-	...fill,
-	width: percent(100),
+	top: 0,
+	bottom: 0,
+	// Half the browser's own thumb past each end, so the drawn thumb stays under the pointer all the way
+	start: -8,
+	width: 'calc(100% + 16px)',
 	height: percent(100),
 	margin: 0,
 	opacity: 0,
+	cursor: 'pointer',
 });
+
+const darkened = (share: number) => `color-mix(in srgb, ${themed('font-pure-black')} ${share}%, ${themed('surface-overlay')})`;
 
 const parts: Record<string, Record<string, Value>> = {
 	VideoPlayer: {
@@ -48,11 +54,12 @@ const parts: Record<string, Record<string, Value>> = {
 			alignItems: 'center',
 			justifyContent: 'center',
 			width: percent(100),
+			// Room for the controls over a video much wider than it is tall
+			minHeight: rem(160),
 			borderRadius: radius('medium'),
 			backgroundColor: themed('surface-overlay'),
 			color: themed('font-pure-white'),
 		}),
-		videoPlayerFailed: { true: { minHeight: rem(160) }, false: {} },
 		// In full screen the box is as tall as the screen, so the video may be as tall as the box
 		videoPlayerVideo: webDefaults({ render: 'video', display: 'block', width: percent(100), objectFit: 'contain' }),
 		videoPlayerVideoFullScreen: { true: { maxHeight: percent(100) }, false: { maxHeight: rem(368) } },
@@ -143,8 +150,50 @@ const parts: Record<string, Record<string, Value>> = {
 		videoPlayerSeekFill: webDefaults({ render: 'div', position: 'absolute', top: 0, bottom: 0, start: 0, borderRadius: radius('full') }),
 		videoPlayerSeekFillTones: {
 			buffered: { backgroundColor: themed('badge-background-level-1') },
-			played: { backgroundColor: themed('badge-background-level-2') },
+			played: { backgroundColor: themed('stroke-highlight') },
 		},
+	},
+	VideoPlayerThumb: {
+		videoPlayerThumb: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			top: -4,
+			width: size('x12'),
+			height: size('x12'),
+			marginInlineStart: -6,
+			borderRadius: radius('full'),
+			backgroundColor: themed('stroke-highlight'),
+			pointerEvents: 'none',
+		}),
+	},
+	VideoPlayerVolume: {
+		// Keeps the mute button whole when the row runs out of room: the slider and the time give way
+		videoPlayerVolume: webDefaults({ render: 'div', display: 'flex', alignItems: 'center', minWidth: size('x32') }),
+		videoPlayerVolumeSlot: webDefaults({ render: 'div', position: 'relative', minWidth: 0, height: size('x16') }),
+		videoPlayerVolumeSlotExpanded: {
+			true: { width: size('x64'), marginInline: space('x8'), opacity: 1 },
+			false: { width: 0, opacity: 0, overflow: 'hidden' },
+		},
+		videoPlayerVolumeLine: webDefaults({ render: 'div', position: 'absolute', start: 0, end: 0, top: 6, height: size('x4') }),
+		videoPlayerVolumeBase: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			...fill,
+			borderRadius: radius('full'),
+			backgroundColor: themed('font-pure-white'),
+			opacity: 0.4,
+		}),
+		videoPlayerVolumeFill: webDefaults({
+			render: 'div',
+			position: 'absolute',
+			top: 0,
+			bottom: 0,
+			start: 0,
+			borderRadius: radius('full'),
+			backgroundColor: themed('stroke-highlight'),
+		}),
+		videoPlayerVolumeFocusRing: focusRing,
+		videoPlayerVolumeInput: seekInput,
 	},
 	VideoPlayerButton: {
 		// Text-based: the speed button holds its label as text
@@ -155,9 +204,8 @@ const parts: Record<string, Record<string, Value>> = {
 			alignItems: 'center',
 			justifyContent: 'center',
 			padding: 0,
-			width: size('x32'),
-			height: size('x32'),
 			color: themed('font-pure-white'),
+			cursor: 'pointer',
 			outlineStyle: 'none',
 			borderWidth: 1,
 			borderStyle: 'solid',
@@ -166,14 +214,19 @@ const parts: Record<string, Record<string, Value>> = {
 		}),
 		// The speed button keeps its border when focused, as the important border color it had did
 		videoPlayerButtonKinds: {
-			icon: { borderRadius: radius('medium'), backgroundColor: 'transparent' },
-			start: { width: size('x48'), height: size('x48'), borderRadius: radius('full'), backgroundColor: themed('surface-overlay') },
+			// Darkens under the pointer, which keeps the white icon legible over a light video
+			start: {
+				width: size('x48'),
+				height: size('x48'),
+				borderRadius: radius('full'),
+				backgroundColor: { default: themed('surface-overlay'), hover: darkened(40), press: darkened(60) },
+			},
 			speed: {
 				width: size('x40'),
 				height: size('x24'),
 				marginInline: space('x4'),
 				borderRadius: radius('medium'),
-				backgroundColor: 'transparent',
+				backgroundColor: { default: 'transparent', hover: veil(16), press: veil(28) },
 				borderColor: { 'default': themed('stroke-extra-light'), 'focus-visible': themed('stroke-extra-light') },
 				...fontScale('c2'),
 			},

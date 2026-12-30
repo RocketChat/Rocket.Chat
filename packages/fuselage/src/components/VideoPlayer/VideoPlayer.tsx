@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { canVideoFullScreen, enterVideoFullScreen } from '../../helpers/videoFullScreen';
 import type { WebTrackAttributes } from '../../types/WebBoundProps';
 import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
 import { Button } from '../Button';
@@ -27,6 +28,7 @@ export type VideoPlayerProps = {
 	pauseLabel?: string;
 	muteLabel?: string;
 	unmuteLabel?: string;
+	volumeLabel?: string;
 	loadingLabel?: string;
 	videoPlaybackRangeLabel?: string;
 	changePlaybackSpeedLabel?: string;
@@ -46,28 +48,21 @@ const videoPlayerFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: 'auto',
+	minHeight: '10rem',
 	render: 'div',
 	position: 'relative',
 	overflow: 'hidden',
 	justifyContent: 'center',
 	width: '100%',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-overlay',
-	color: '$rcx-font-pure-white',
-} as const;
-
-const videoPlayerFailed = {
-	true: {
-		minHeight: '10rem',
-	},
-	false: {},
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-overlay',
+	color: 'rcx-font-pure-white',
 } as const;
 
 const videoPlayerVideo = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -88,7 +83,7 @@ const videoPlayerVideoFullScreen = {
 const videoPlayerFocusRing = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -100,8 +95,8 @@ const videoPlayerFocusRing = {
 	left: 0,
 	borderWidth: 2,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-highlight',
-	borderRadius: '$radius.medium',
+	borderColor: 'rcx-stroke-highlight',
+	borderRadius: 'medium',
 	pointerEvents: 'none',
 } as const;
 
@@ -122,11 +117,11 @@ const videoPlayerError = {
 	bottom: 0,
 	left: 0,
 	justifyContent: 'center',
-	gap: '$space.x8',
-	padding: '$space.x24',
+	gap: 'x8',
+	padding: 'x24',
 	textAlign: 'center',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-tint',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-tint',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -143,16 +138,16 @@ const videoPlayerLoading = {
 	render: 'div',
 	position: 'absolute',
 	justifyContent: 'center',
-	width: '$size.x48',
-	height: '$size.x48',
-	borderRadius: '$radius.full',
-	backgroundColor: '$rcx-surface-overlay',
+	width: 'x48',
+	height: 'x48',
+	borderRadius: 'full',
+	backgroundColor: 'rcx-surface-overlay',
 } as const;
 
 const videoPlayerStart = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -166,7 +161,7 @@ const videoPlayerDuration = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -174,9 +169,9 @@ const videoPlayerDuration = {
 	position: 'absolute',
 	end: 8,
 	bottom: 8,
-	paddingInline: '$space.x4',
-	borderRadius: '$radius.small',
-	backgroundColor: '$rcx-surface-overlay',
+	paddingInline: 'x4',
+	borderRadius: 'small',
+	backgroundColor: 'rcx-surface-overlay',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '700',
@@ -186,7 +181,7 @@ const videoPlayerDuration = {
 const videoPlayerProgressLine = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -195,17 +190,12 @@ const videoPlayerProgressLine = {
 	start: 0,
 	end: 0,
 	bottom: 0,
-	height: '$size.x2',
+	height: 'x2',
 } as const;
 
 // end of generated
 
-const VideoPlayerFrame = styled(View, {
-	...videoPlayerFrame,
-	variants: {
-		failed: videoPlayerFailed,
-	},
-});
+const VideoPlayerFrame = styled(View, videoPlayerFrame);
 const VideoFrame = styled(View, {
 	...videoPlayerVideo,
 	variants: {
@@ -235,6 +225,7 @@ const VideoPlayer = ({
 	pauseLabel,
 	muteLabel,
 	unmuteLabel,
+	volumeLabel,
 	loadingLabel = 'Loading',
 	videoPlaybackRangeLabel,
 	changePlaybackSpeedLabel,
@@ -257,6 +248,9 @@ const VideoPlayer = ({
 	const [buffered, setBuffered] = useState(0);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [muted, setMuted] = useState(false);
+	const [volume, setVolume] = useState(1);
+	// Kept here, as an error unmounts the controls while the video keeps its volume
+	const audibleVolume = useRef(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState(false);
 	const [fullScreen, setFullScreen] = useState(false);
@@ -330,8 +324,10 @@ const VideoPlayer = ({
 	const toggleFullScreen = () => {
 		if (ownerDocument.fullscreenElement) {
 			void ownerDocument.exitFullscreen();
-		} else {
+		} else if (ownerDocument.fullscreenEnabled) {
 			void containerRef.current?.requestFullscreen();
+		} else {
+			enterVideoFullScreen(videoRef.current);
 		}
 	};
 
@@ -347,7 +343,6 @@ const VideoPlayer = ({
 
 	return (
 		<VideoPlayerFrame
-			failed={error}
 			className='rcx-box rcx-box--full'
 			render={
 				<div
@@ -399,7 +394,10 @@ const VideoPlayer = ({
 							setBuffered(ranges.length && total ? (ranges.end(ranges.length - 1) / total) * 100 : 0);
 						}}
 						onRateChange={(e) => setPlaybackSpeed(e.currentTarget.playbackRate)}
-						onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+						onVolumeChange={(e) => {
+							setMuted(e.currentTarget.muted);
+							setVolume(e.currentTarget.volume);
+						}}
 					/>
 				}
 			>
@@ -421,23 +419,19 @@ const VideoPlayer = ({
 			)}
 
 			{loading && !error && (
-				<LoadingFrame className='rcx-box rcx-box--full' render={<div />}>
+				<LoadingFrame className='rcx-box rcx-box--full'>
 					<Throbber size='x8' inheritColor aria-label={loadingLabel} />
 				</LoadingFrame>
 			)}
 
 			{!started && !loading && !error && (
 				<>
-					<StartFrame className='rcx-box rcx-box--full' render={<div />}>
+					<StartFrame className='rcx-box rcx-box--full'>
 						<VideoPlayerButton kind='start' label={playLabel} onClick={start}>
 							<Icon name='play-shape-filled' size='x24' />
 						</VideoPlayerButton>
 					</StartFrame>
-					{duration > 0 && (
-						<DurationFrame className='rcx-box rcx-box--full' render={<span />}>
-							{formatMediaTime(duration)}
-						</DurationFrame>
-					)}
+					{duration > 0 && <DurationFrame className='rcx-box rcx-box--full'>{formatMediaTime(duration)}</DurationFrame>}
 				</>
 			)}
 
@@ -450,10 +444,13 @@ const VideoPlayer = ({
 			{started && !error && (
 				<VideoPlayerControls
 					videoRef={videoRef}
+					audibleVolume={audibleVolume}
+					canFullScreen={ownerDocument.fullscreenEnabled || canVideoFullScreen(ownerDocument)}
 					playButtonRef={playButtonRef}
 					visible={controlsVisible}
 					playing={playing}
 					muted={muted}
+					volume={volume}
 					fullScreen={fullScreen}
 					currentTime={currentTime}
 					duration={duration}
@@ -467,6 +464,7 @@ const VideoPlayer = ({
 					pauseLabel={pauseLabel}
 					muteLabel={muteLabel}
 					unmuteLabel={unmuteLabel}
+					volumeLabel={volumeLabel}
 					videoPlaybackRangeLabel={videoPlaybackRangeLabel}
 					changePlaybackSpeedLabel={changePlaybackSpeedLabel}
 					pictureInPictureLabel={pictureInPictureLabel}

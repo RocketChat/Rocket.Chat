@@ -1,9 +1,9 @@
 import { License } from '@rocket.chat/license';
 import debounce from 'lodash.debounce';
 
-import { SAMLUtils } from './lib/Utils';
-import { loadSamlServiceProviders, updateGlobalSettings } from './lib/settings';
 import { settings } from '../../../../server/settings';
+import { loadSamlServiceProviders, updateGlobalSettings } from './lib/settings';
+import { SAMLUtils } from './lib/Utils';
 
 // Loads run one at a time so a removal from an earlier load cannot land after a later load stored the login service.
 let providersLoad = Promise.resolve();

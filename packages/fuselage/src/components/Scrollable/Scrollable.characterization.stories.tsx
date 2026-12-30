@@ -23,22 +23,22 @@ const tall = <div style={{ width: 400, height: 400 }}>Content</div>;
 const everyVariation = (
 	<div>
 		<Scrollable>
-			<Box className='consumer-class' data-qa='both' width={100} height={100}>
+			<Box className='consumer-class' data-qa='both' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>
 		<Scrollable horizontal>
-			<Box data-qa='horizontal' width={100} height={100}>
+			<Box data-qa='horizontal' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>
 		<Scrollable vertical>
-			<Box data-qa='vertical' width={100} height={100}>
+			<Box data-qa='vertical' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>
 		<Scrollable smooth>
-			<Box data-qa='smooth' width={100} height={100}>
+			<Box data-qa='smooth' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>
@@ -109,7 +109,7 @@ const onScrollContent = fn();
 export const ScrollContent: Story = {
 	render: () => (
 		<Scrollable vertical onScrollContent={onScrollContent}>
-			<Box data-qa='scrolled' width={100} height={100}>
+			<Box data-qa='scrolled' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>
@@ -136,7 +136,7 @@ const ignoredScrollContent = fn();
 export const ConsumerOnScrollWins: Story = {
 	render: () => (
 		<Scrollable vertical onScrollContent={ignoredScrollContent}>
-			<Box data-qa='own-handler' width={100} height={100} onScroll={onScroll}>
+			<Box data-qa='own-handler' tabIndex={0} width={100} height={100} onScroll={onScroll}>
 				{tall}
 			</Box>
 		</Scrollable>
@@ -154,7 +154,7 @@ export const ConsumerOnScrollWins: Story = {
 export const NoHandlerWithoutScrollContent: Story = {
 	render: () => (
 		<Scrollable vertical>
-			<Box data-qa='quiet' width={100} height={100}>
+			<Box data-qa='quiet' tabIndex={0} width={100} height={100}>
 				{tall}
 			</Box>
 		</Scrollable>

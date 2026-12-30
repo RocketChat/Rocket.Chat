@@ -7,7 +7,7 @@ import { openStyle } from '../../helpers/openStyle';
 const videoPlayerSeekBase = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -17,15 +17,15 @@ const videoPlayerSeekBase = {
 	right: 0,
 	bottom: 0,
 	left: 0,
-	borderRadius: '$radius.full',
-	backgroundColor: '$rcx-badge-background-level-1',
+	borderRadius: 'full',
+	backgroundColor: 'rcx-badge-background-level-1',
 	opacity: 0.5,
 } as const;
 
 const videoPlayerSeekFill = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -34,15 +34,15 @@ const videoPlayerSeekFill = {
 	top: 0,
 	bottom: 0,
 	start: 0,
-	borderRadius: '$radius.full',
+	borderRadius: 'full',
 } as const;
 
 const videoPlayerSeekFillTones = {
 	buffered: {
-		backgroundColor: '$rcx-badge-background-level-1',
+		backgroundColor: 'rcx-badge-background-level-1',
 	},
 	played: {
-		backgroundColor: '$rcx-badge-background-level-2',
+		backgroundColor: 'rcx-stroke-highlight',
 	},
 } as const;
 
@@ -60,7 +60,7 @@ const SeekFillFrame = styled(View, {
 /** The line of the seek control: the whole length, the part buffered and the part played, as shares of the media. */
 const VideoPlayerSeekTrack = ({ buffered, progress }: { buffered: number; progress: number }) => (
 	<>
-		<SeekBaseFrame className='rcx-box rcx-box--full' render={<div />} />
+		<SeekBaseFrame className='rcx-box rcx-box--full' />
 		<SeekFillFrame tone='buffered' className='rcx-box rcx-box--full' render={<div {...openStyle({ width: `${buffered}%` })} />} />
 		<SeekFillFrame tone='played' className='rcx-box rcx-box--full' render={<div {...openStyle({ width: `${progress}%` })} />} />
 	</>

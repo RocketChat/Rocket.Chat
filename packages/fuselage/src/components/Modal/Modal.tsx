@@ -1,9 +1,9 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import { dialogRef, modalSizes, type ModalProps } from './ModalWebProps';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { dialogRef, modalSizes, type ModalProps } from './ModalWebProps';
 
 export type { ModalProps, ModalSize } from './ModalWebProps';
 
@@ -12,7 +12,7 @@ export type { ModalProps, ModalSize } from './ModalWebProps';
 const dialogFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -20,14 +20,14 @@ const dialogFrame = {
 	position: 'static',
 	width: '100%',
 	maxWidth: {
-		default: 'none',
+		default: 'unset',
 		sm: '40rem',
 	},
 	maxHeight: '100%',
 	margin: 'auto',
 	padding: {
 		default: 0,
-		sm: '$space.x16',
+		sm: 'x16',
 	},
 	backgroundColor: 'transparent',
 } as const;
@@ -42,7 +42,7 @@ const innerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
@@ -50,13 +50,13 @@ const innerFrame = {
 	flexGrow: 1,
 	width: '100%',
 	padding: 0,
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderColor: '$rcx-shadow-elevation-border',
-	borderRadius: '$radius.large',
-	backgroundColor: '$rcx-surface-light',
-	boxShadow: '0px 0px 2px 0px $rcx-shadow-elevation-2x, 0px 0px 12px 0px $rcx-shadow-elevation-2y',
+	borderColor: 'rcx-shadow-elevation-border',
+	borderRadius: 'large',
+	backgroundColor: 'rcx-surface-light',
+	boxShadow: '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
@@ -94,6 +94,7 @@ const Modal = ({ children, onSubmit, formId, width, height, maxHeight, hidden, c
 	>
 		{onSubmit ? (
 			<InnerFrame
+				key='form'
 				className='rcx-box rcx-box--full rcx-modal__inner'
 				render={
 					<form
@@ -108,7 +109,7 @@ const Modal = ({ children, onSubmit, formId, width, height, maxHeight, hidden, c
 				{children}
 			</InnerFrame>
 		) : (
-			<InnerFrame className='rcx-box rcx-box--full rcx-modal__inner' render={<div />}>
+			<InnerFrame key='div' className='rcx-box rcx-box--full rcx-modal__inner'>
 				{children}
 			</InnerFrame>
 		)}

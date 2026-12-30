@@ -4,9 +4,9 @@ import type { RoomToolboxActionConfig, LayoutContextValue } from '@rocket.chat/u
 import { render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import RoomHeader from './RoomHeader';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import RoomHeader from './RoomHeader';
 
 const mockedRoom = createFakeRoom({ prid: undefined, name: 'general', fname: 'General' });
 const appRoot = mockAppRoot()

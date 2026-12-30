@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidebarCollapseGroupContract } from './SidebarCollapseGroup.contract';
-import { SidebarGroupTitle } from './SidebarGroupTitle';
-import { useCollapse } from './hooks/useCollapse';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../types/WebBoundProps';
 import { ItemGroup } from '../Item';
+import { useCollapse } from './hooks/useCollapse';
+import type { SidebarCollapseGroupContract } from './SidebarCollapseGroup.contract';
+import { SidebarGroupTitle } from './SidebarGroupTitle';
 
 export type SidebarCollapseGroupProps = WebDivProps<SidebarCollapseGroupContract>;
 
@@ -16,7 +16,7 @@ export type SidebarCollapseGroupProps = WebDivProps<SidebarCollapseGroupContract
 const collapseGroupFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -35,10 +35,11 @@ const CollapseGroupFrame = styled(View, {
 });
 
 export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
-	const { role = 'group', title, empty, badge, menu, dragging, children } = props;
-	const { barProps, expanded, panelExpanded, panelId, titleId } = useCollapse({
+	const { role = 'group', title, empty, badge, actions, menu, dragging, children } = props;
+	const { barProps, panelExpanded, panelId, titleId } = useCollapse({
 		expanded: props.expanded,
 		defaultExpanded: props.defaultExpanded,
+		noncollapsible: props.noncollapsible,
 		tabIndex: props.tabIndex,
 		onToggle: props.onToggle,
 	});
@@ -60,11 +61,13 @@ export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 			}
 		>
 			<SidebarGroupTitle
-				expanded={expanded}
+				expanded={panelExpanded}
+				noncollapsible={props.noncollapsible}
 				empty={empty}
 				title={title}
 				titleId={titleId}
 				badge={badge}
+				actions={actions}
 				menu={menu}
 				barProps={barProps}
 				role='button'

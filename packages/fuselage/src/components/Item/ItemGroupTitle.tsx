@@ -2,15 +2,15 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
-import type { ItemGroupTitleContract } from './Item.contract';
-import { ItemGroupHeaderContext } from './ItemContext';
-import { useItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebButtonRef, WebDivRef, WebHeadingRef } from '../../types/WebElementAttributes';
+import type { ItemGroupTitleContract } from './Item.contract';
+import { ItemGroupHeaderContext } from './ItemContext';
+import { useItemGroupContext } from './ItemGroupContext';
+import type { ItemPartProps } from './types';
 
 export type ItemGroupTitleProps = ItemPartProps<ItemGroupTitleContract> & {
 	/**
@@ -56,7 +56,7 @@ const itemGroupTitleButton = {
 	outlineWidth: 0,
 	outlineStyle: 'none',
 	backgroundColor: 'transparent',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

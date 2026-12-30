@@ -2,20 +2,17 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
-import { Users } from '@rocket.chat/models';
+import { getMongoClient, Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
-import type { DoneCallback } from 'passport';
 import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
-import { normalizers, fromTemplate, renameInvalidProperties } from './transform_helpers';
-import { client } from '../../../database/utils';
 import { settings } from '../../../settings/cached';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
 import { saveUserIdentity } from '../../users/saveUserIdentity';
 import { validateUsername } from '../../users/validateUsername';
+import { normalizers, fromTemplate, renameInvalidProperties } from './transform_helpers';
 
 const logger = new Logger('CustomOAuth');
 const BeforeUpdateOrCreateUserFromExternalService = new Map<
@@ -122,10 +119,6 @@ export class CustomOAuthStrategy extends Strategy {
 			this._oauth2.setAccessTokenName(config.accessTokenParam);
 		}
 
-		if (config.addAutopublishFields && typeof config.addAutopublishFields === 'object') {
-			Accounts.addAutopublishFields(config.addAutopublishFields);
-		}
-
 		this.name = name;
 		this.options = options;
 		this.config = config;
@@ -230,11 +223,10 @@ export class CustomOAuthStrategy extends Strategy {
 
 		identity.displayName = identity.name || identity.displayName;
 
-		// oxlint-disable-next-line typescript/no-unsafe-return -- transform_helpers is untyped JavaScript
 		return renameInvalidProperties(identity);
 	}
 
-	override userProfile(accessToken: string, done: DoneCallback) {
+	override userProfile(accessToken: string, done: Parameters<Strategy['userProfile']>[1]) {
 		if (!this.identityPath) {
 			return done(new Error(`identityPath is required for ${this.name} custom oauth`));
 		}
@@ -312,7 +304,7 @@ export class CustomOAuthStrategy extends Strategy {
 					},
 				];
 
-				const session = client.startSession();
+				const session = getMongoClient().startSession();
 				try {
 					// Extend the session to match the ExtendedSession type expected by saveUserIdentity
 					Object.assign(session, {

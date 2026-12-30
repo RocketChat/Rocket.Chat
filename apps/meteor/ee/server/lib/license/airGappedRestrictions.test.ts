@@ -1,4 +1,4 @@
-import { afterEach, before, describe, it, mock } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { Emitter } from '@rocket.chat/emitter';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -43,34 +43,36 @@ const licenseMock = {
 	},
 };
 
-before(async () => {
-	mock.module('@rocket.chat/license', {
-		exports: {
-			AirGappedRestriction: airgappedRestrictionObj,
-			License: licenseMock,
-		},
-	});
-	mock.module('../../../../server/lib/notifyListener', {
-		exports: {
-			notifyOnSettingChangedById: mocks.notifySetting,
-		},
-	});
-	mock.module('../../../../server/lib/i18n', {
-		exports: {
-			i18n: {
-				t: mocks.i18n,
-			},
-		},
-	});
-	mock.module('../../../../server/lib/sendMessagesToAdmins', {
-		exports: {
-			sendMessagesToAdmins: mocks.sendMessagesToAdmins,
-		},
-	});
-	await import('./airGappedRestrictions');
-});
-
 describe('airgappedRestrictions', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', {
+			exports: {
+				AirGappedRestriction: airgappedRestrictionObj,
+				License: licenseMock,
+			},
+		});
+		mock.module('../../../../server/lib/notifyListener', {
+			exports: {
+				notifyOnSettingChangedById: mocks.notifySetting,
+			},
+		});
+		mock.module('../../../../server/lib/i18n', {
+			exports: {
+				i18n: {
+					t: mocks.i18n,
+				},
+			},
+		});
+		mock.module('../../../../server/lib/sendMessagesToAdmins', {
+			exports: {
+				sendMessagesToAdmins: mocks.sendMessagesToAdmins,
+			},
+		});
+		await import('./airGappedRestrictions');
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('ServerEvents', {
 			insertOne: () => undefined,

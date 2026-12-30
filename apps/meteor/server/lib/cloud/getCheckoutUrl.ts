@@ -1,10 +1,10 @@
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { getWorkspaceAccessTokenOrThrow } from './getWorkspaceAccessToken';
-import { syncWorkspace } from './syncWorkspace';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
 import { getURL } from '../utils/getURL';
+import { getWorkspaceAccessTokenOrThrow } from './getWorkspaceAccessToken';
+import { syncWorkspace } from './syncWorkspace';
 
 export const fallback = 'https://go.rocket.chat/i/contact-sales';
 

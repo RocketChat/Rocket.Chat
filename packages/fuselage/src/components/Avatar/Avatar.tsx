@@ -1,7 +1,7 @@
+import type { WebImageProps } from '../../types/WebTriggerProps';
 import type { AvatarContract } from './Avatar.contract';
 import AvatarContainer from './AvatarContainer';
 import AvatarImage from './AvatarImage';
-import type { WebImageProps } from '../../types/WebTriggerProps';
 
 export type { AvatarSize } from './AvatarContainer.contract';
 

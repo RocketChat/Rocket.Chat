@@ -27,9 +27,9 @@ import type {
 	OptionalId,
 } from 'mongodb';
 
+import { readSecondaryPreferred } from '../database/database';
 import { getCollectionName } from '../getCollectionName';
 import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
 type DestructuredDate = { year: number; month: number; day: number };
 type DestructuredDateWithType = {
@@ -738,7 +738,7 @@ export class SessionsRaw extends BaseRaw<ISession> implements ISessionsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ISession>>) {
 		super(db, 'sessions', trash);
 
-		this.secondaryCollection = db.collection(getCollectionName('sessions'), { readPreference: readSecondaryPreferred(db) });
+		this.secondaryCollection = db.collection(getCollectionName('sessions'), { readPreference: readSecondaryPreferred() });
 	}
 
 	async aggregateSessionsByUserId({

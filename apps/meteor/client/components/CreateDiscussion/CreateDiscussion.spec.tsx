@@ -4,9 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createFakeRoom } from '../../../tests/mocks/data';
 import CreateDiscussion from './CreateDiscussion';
 import * as stories from './CreateDiscussion.stories';
-import { createFakeRoom } from '../../../tests/mocks/data';
 
 jest.mock('../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

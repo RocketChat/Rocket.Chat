@@ -21,9 +21,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 import type { Updater } from '../updater';
 import type { FindPaginated, IBaseModel } from './IBaseModel';
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface IChannelsWithNumberOfMessagesBetweenDate {
 	room: {
@@ -331,6 +331,10 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		rid: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findDiscussionsByParentRoomId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		prid: IRoom['_id'],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findDiscussionsWithOriginMessageByParentRoomId<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -459,7 +463,8 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	countDiscussions(): Promise<number>;
 	addUserIdToE2EEQueueByRoomIds(roomIds: IRoom['_id'][], uid: IUser['_id']): Promise<Document | UpdateResult>;
 	getSubscribedRoomIdsWithoutE2EKeys(uid: IUser['_id']): Promise<IRoom['_id'][]>;
-	removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][]): Promise<Document | UpdateResult>;
+	/** With `e2eKeyId`, only while it is the key of the room: a reset of the key starts a new queue. */
+	removeUsersFromE2EEQueueByRoomId(roomId: IRoom['_id'], uids: IUser['_id'][], e2eKeyId?: string): Promise<Document | UpdateResult>;
 	removeUserFromE2EEQueue(uid: IUser['_id']): Promise<Document | UpdateResult>;
 	findChildrenOfTeam(
 		teamId: string,

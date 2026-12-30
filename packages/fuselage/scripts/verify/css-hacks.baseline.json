@@ -153,7 +153,7 @@
 		"displayContents": 0
 	},
 	"Item/Item.styles.scss": {
-		"rules": 24,
+		"rules": 26,
 		"nested": 7,
 		"combinators": 0,
 		"important": 0,
@@ -307,6 +307,15 @@
 	},
 	"Stepper/Stepper.styles.scss": {
 		"rules": 1,
+		"nested": 0,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
+	"StepperCollapsed/StepperCollapsed.styles.scss": {
+		"rules": 2,
 		"nested": 0,
 		"combinators": 0,
 		"important": 0,

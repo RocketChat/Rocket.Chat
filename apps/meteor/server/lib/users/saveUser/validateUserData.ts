@@ -3,8 +3,6 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { makeFunction } from '@rocket.chat/patch-injection';
 import escape from 'lodash.escape';
 
-import type { SaveUserData } from './saveUser';
-import { isUpdateUserData } from './saveUser';
 import { trim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { getRoleIds } from '../../authorization/getRoles';
@@ -12,6 +10,8 @@ import { hasPermissionAsync } from '../../authorization/hasPermission';
 import { isAdminHidingAllowed } from '../../statusVisibility/settings';
 import { checkEmailAvailability } from '../checkEmailAvailability';
 import { checkUsernameAvailability } from '../checkUsernameAvailability';
+import type { SaveUserData } from './saveUser';
+import { isUpdateUserData } from './saveUser';
 
 async function checkNewUserAvailability(userData: SaveUserData): Promise<void> {
 	if (isUpdateUserData(userData)) {

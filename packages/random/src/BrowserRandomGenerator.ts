@@ -1,6 +1,6 @@
 import { AleaRandomGenerator } from './AleaRandomGenerator.js';
-import { RandomGenerator } from './RandomGenerator.js';
 import { createAleaGeneratorWithGeneratedSeed } from './createAleaGenerator.js';
+import { RandomGenerator } from './RandomGenerator.js';
 
 // cryptographically strong PRNGs available in modern browsers
 export class BrowserRandomGenerator extends RandomGenerator {

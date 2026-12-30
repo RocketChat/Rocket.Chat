@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import SidebarItemBadges from './SidebarItemBadges';
 import { createFakeSubscription } from '../../../tests/mocks/data';
+import SidebarItemBadges from './SidebarItemBadges';
 
 jest.mock('../../views/omnichannel/components/OmnichannelBadges', () => ({
 	__esModule: true,

@@ -4,10 +4,10 @@ import { Rooms, Subscriptions } from '@rocket.chat/models';
 import type { RoomAvailableForTeams } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort } from 'mongodb';
 
-import { scopeAdminRoomsForAbac } from './scopeAdminRoomsForAbac';
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { stripABACManagedFieldsForAdmin } from '../../lib/authorization/isABACManagedRoom';
+import { scopeAdminRoomsForAbac } from './scopeAdminRoomsForAbac';
 
 export async function findAdminRooms({
 	uid,

@@ -3,10 +3,10 @@ import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { DarkModeProvider } from '@rocket.chat/layout';
 import { ModalRegion } from '@rocket.chat/ui-client';
 
-import SetupWizardPage from './SetupWizardPage.js';
 import { useBodyPosition } from './hooks/useBodyPosition.js';
 import { useRouteLock } from './hooks/useRouteLock.js';
 import SetupWizardProvider from './providers/SetupWizardProvider.js';
+import SetupWizardPage from './SetupWizardPage.js';
 
 export const SetupWizardRoute = () => {
 	const locked = useRouteLock();

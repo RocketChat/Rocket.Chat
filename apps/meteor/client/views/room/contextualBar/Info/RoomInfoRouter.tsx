@@ -3,10 +3,10 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 
-import EditRoomInfoWithData from './EditRoomInfo';
-import RoomInfo from './RoomInfo';
-import { useCanEditRoom } from './hooks/useCanEditRoom';
 import { useRoom } from '../../contexts/RoomContext';
+import EditRoomInfoWithData from './EditRoomInfo';
+import { useCanEditRoom } from './hooks/useCanEditRoom';
+import RoomInfo from './RoomInfo';
 
 export type RoomInfoRouterProps = {
 	onClickBack?: () => void;

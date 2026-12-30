@@ -4,8 +4,8 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import EditRoom from './EditRoom';
 import { roomsQueryKeys } from '../../../lib/queryKeys';
+import EditRoom from './EditRoom';
 
 export type EditRoomWithDataProps = { rid?: IRoom['_id']; onClose: () => void };
 

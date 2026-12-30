@@ -1,7 +1,7 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
-import { settings } from './settings';
 import { Users } from '../stores';
+import { settings } from './settings';
 
 /**
  * Get a user preference

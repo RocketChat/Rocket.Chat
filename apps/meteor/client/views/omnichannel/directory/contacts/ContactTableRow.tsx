@@ -4,7 +4,6 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ILivechatContactWithManagerData } from '@rocket.chat/rest-typings';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 
-import ContactItemMenu from './ContactItemMenu';
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
 import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import TableTimestamp from '../../../../components/TableCells/TableTimestamp';
@@ -12,6 +11,7 @@ import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useTimeFromNow } from '../../../../hooks/useTimeFromNow';
 import { useOmnichannelSource } from '../../hooks/useOmnichannelSource';
 import { useOmnichannelDirectoryRouter } from '../hooks/useOmnichannelDirectoryRouter';
+import ContactItemMenu from './ContactItemMenu';
 
 /**
  * TODO: We should have a variant for aligning row cell instead of using custom CSS

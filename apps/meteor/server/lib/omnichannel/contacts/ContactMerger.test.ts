@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,12 +14,14 @@ const getContactManagerIdByUsername = sinon.stub();
 
 let ContactMerger: any;
 
-before(async () => {
-	mock.module('./getContactManagerIdByUsername', { exports: { getContactManagerIdByUsername } });
-	({ ContactMerger } = await import('./ContactMerger'));
-});
-
 describe('ContactMerger.mergeFieldsIntoContact', () => {
+	before(async () => {
+		mock.module('./getContactManagerIdByUsername', { exports: { getContactManagerIdByUsername } });
+		({ ContactMerger } = await import('./ContactMerger'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const channel = {
 		name: 'widget',
 		visitor: { visitorId: 'visitor-1', source: { type: 'widget' } },

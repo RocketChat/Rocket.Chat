@@ -11,11 +11,11 @@ import {
 } from '@rocket.chat/models';
 import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
 
-import { updateSLAInquiries } from './Helper';
-import { removeSLAFromRooms } from './SlaHelper';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { addUserRolesAsync } from '../../../../server/lib/roles/addUserRoles';
 import { removeUserFromRolesAsync } from '../../../../server/lib/roles/removeUserFromRoles';
+import { updateSLAInquiries } from './Helper';
+import { removeSLAFromRooms } from './SlaHelper';
 
 async function linkUnitMonitorsAndDepartments(
 	unitId: IOmnichannelBusinessUnit['_id'],

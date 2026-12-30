@@ -3,7 +3,6 @@ import { readFile } from 'fs/promises';
 import { join } from 'path';
 
 import { WavHeader } from './lame/WavHeader.js';
-
 import './index.js';
 
 declare const self: any;

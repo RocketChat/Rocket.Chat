@@ -4,9 +4,9 @@ import { render as rtlRender } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { useContext } from 'react';
 
-import SAMLLoginRoute from './SAMLLoginRoute';
 import RouterContextMock from '../../../tests/mocks/client/RouterContextMock';
 import { useSamlInviteToken } from '../invite/hooks/useSamlInviteToken';
+import SAMLLoginRoute from './SAMLLoginRoute';
 
 const loginWithSamlToken = jest.fn(async (_token: string, callback?: (error?: unknown) => void) => callback?.());
 

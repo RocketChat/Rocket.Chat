@@ -6,13 +6,13 @@ import type { ReactNode } from 'react';
 const audioPlayerSpeed = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'center',
-	width: '$size.x64',
+	width: 'x64',
 } as const;
 
 // end of generated
@@ -21,9 +21,7 @@ const AudioPlayerSpeedFrame = styled(View, audioPlayerSpeed);
 
 /** A fixed slot, so the seek control keeps its width when the speed label grows from 1x to 1.25x. */
 const AudioPlayerSpeed = ({ children }: { children: ReactNode }) => (
-	<AudioPlayerSpeedFrame className='rcx-box rcx-box--full rcx-audio-player__speed' render={<div />}>
-		{children}
-	</AudioPlayerSpeedFrame>
+	<AudioPlayerSpeedFrame className='rcx-box rcx-box--full rcx-audio-player__speed'>{children}</AudioPlayerSpeedFrame>
 );
 
 export default AudioPlayerSpeed;

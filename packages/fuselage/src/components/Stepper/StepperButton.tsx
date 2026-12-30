@@ -2,9 +2,9 @@ import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { IconButton, type IconButtonProps } from '../Button';
+import type { IconButtonContract } from '../Button/IconButton.contract';
 import type { StepperButtonContract } from './StepperButton.contract';
 import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
-import type { IconButtonContract } from '../Button/IconButton.contract';
 
 // Per member of a union, so each way of naming the button keeps its own attribute
 type WithoutHandle<T> = T extends unknown ? Omit<T, 'ref'> : never;
@@ -28,9 +28,9 @@ function StepperButton({ disabled, className, ref, 'aria-describedby': described
 	const [entry] = useState<StepperButtonEntry>(() => ({
 		index,
 		disabled: !!disabled,
-		focus: () => {
+		focus: (options) => {
 			if (!buttonRef.current) return false;
-			buttonRef.current.focus();
+			buttonRef.current.focus(options);
 			return true;
 		},
 	}));

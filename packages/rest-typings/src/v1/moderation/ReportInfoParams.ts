@@ -11,6 +11,7 @@ const ajvParams = {
 			type: 'string',
 			nullable: false,
 			minLength: 1,
+			description: 'The ID of the report to fetch details for.',
 		},
 	},
 	required: ['reportId'],

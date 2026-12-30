@@ -2,13 +2,13 @@ import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { createRef } from 'react';
 
+import { render } from '../../testing';
+import Pagination from '../Pagination/Pagination';
+import Position from '../PositionAnimated/Position';
 import NavBar from './NavBar';
 import NavBarGroup from './NavBarGroup';
 import NavBarItem from './NavBarItem';
 import NavBarSection from './NavBarSection';
-import { render } from '../../testing';
-import Pagination from '../Pagination/Pagination';
-import Position from '../PositionAnimated/Position';
 
 const cases: [string, () => ReactElement, string][] = [
 	['NavBar', () => <NavBar data-testid='part' className='custom' />, 'rcx-navbar'],

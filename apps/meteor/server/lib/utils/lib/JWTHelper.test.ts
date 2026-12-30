@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -21,12 +21,14 @@ const jsrsasignStub = {
 let generateJWT: typeof import('./JWTHelper').generateJWT;
 let validateAndDecodeJWT: typeof import('./JWTHelper').validateAndDecodeJWT;
 
-before(async () => {
-	mock.module('jsrsasign', { exports: { default: jsrsasignStub } });
-	({ generateJWT, validateAndDecodeJWT } = await import('./JWTHelper'));
-});
-
 describe('JWTHelper', () => {
+	before(async () => {
+		mock.module('jsrsasign', { exports: { default: jsrsasignStub } });
+		({ generateJWT, validateAndDecodeJWT } = await import('./JWTHelper'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		jsrsasignStub.KJUR.jws.IntDate.get.reset();
 		jsrsasignStub.KJUR.jws.JWS.sign.reset();

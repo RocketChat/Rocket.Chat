@@ -55,12 +55,12 @@
 		"@testing-library/react": "~16.3.3",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
-		"i18next": "~26.4.2",
+		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"react-i18next": "~17.0.16",
-		"storybook": "~10.6.5",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"react-i18next": "~17.0.21",
+		"storybook": "~10.6.10",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

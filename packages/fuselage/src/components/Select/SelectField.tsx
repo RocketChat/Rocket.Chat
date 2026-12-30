@@ -10,13 +10,13 @@ export type SelectFieldProps = {
 const selectFieldFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 } as const;
 
 // end of generated
@@ -25,11 +25,7 @@ const SelectFieldFrame = styled(View, { ...selectFieldFrame });
 
 /** The part of a multiple select that holds its values and its control. */
 function SelectField({ children }: SelectFieldProps) {
-	return (
-		<SelectFieldFrame className='rcx-box rcx-box--full rcx-select__field' render={<div />}>
-			{children}
-		</SelectFieldFrame>
-	);
+	return <SelectFieldFrame className='rcx-box rcx-box--full rcx-select__field'>{children}</SelectFieldFrame>;
 }
 
 export default SelectField;

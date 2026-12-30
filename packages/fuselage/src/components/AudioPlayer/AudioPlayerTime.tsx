@@ -9,12 +9,12 @@ const audioPlayerTime = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -23,7 +23,7 @@ const audioPlayerTime = {
 
 const audioPlayerTimeLoading = {
 	true: {
-		color: '$rcx-font-annotation',
+		color: 'rcx-font-annotation',
 	},
 	false: {},
 } as const;
@@ -46,7 +46,6 @@ const AudioPlayerTime = ({ loading, children }: { loading: boolean; children: Re
 				? 'rcx-box rcx-box--full rcx-audio-player__time rcx-audio-player__time--loading'
 				: 'rcx-box rcx-box--full rcx-audio-player__time'
 		}
-		render={<div />}
 	>
 		{children}
 	</AudioPlayerTimeFrame>

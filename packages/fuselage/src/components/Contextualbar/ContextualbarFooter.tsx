@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { WebContextualbarFooterProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { WebContextualbarFooterProps } from './ContextualbarWebProps';
 
 export type ContextualbarFooterProps = WebContextualbarFooterProps;
 
@@ -14,13 +14,13 @@ const footerFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	paddingBlock: '$space.x20',
-	paddingInline: '$space.x16',
+	paddingBlock: 'x20',
+	paddingInline: 'x16',
 } as const;
 
 // end of generated

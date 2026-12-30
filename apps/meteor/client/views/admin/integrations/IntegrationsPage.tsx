@@ -3,10 +3,10 @@ import { Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import IntegrationsTable from './IntegrationsTable';
 import NewBot from './NewBot';
 import NewZapier from './NewZapier';
-import { PageTabs } from '../../../components/PageTabs';
 
 const IntegrationsPage = () => {
 	const { t } = useTranslation();

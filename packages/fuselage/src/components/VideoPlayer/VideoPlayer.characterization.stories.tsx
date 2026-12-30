@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fireEvent, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
-import VideoPlayer from './VideoPlayer';
 import { ariaSnapshot, classContract, isJsdom } from '../../testing/g0';
+import VideoPlayer from './VideoPlayer';
 
 // G0 characterization of VideoPlayer on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The media never plays here: the stories drive the element's
@@ -135,7 +135,7 @@ export const Start: Story = {
 			await firePlay(video);
 			await waitFor(() => expect(canvas.getByRole('button', { name: 'Pause' })).toBeInTheDocument());
 			await expect(canvas.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
-			await expect(canvas.getByRole('button', { name: 'Change Playback Speed' })).toHaveTextContent('1x');
+			await expect(canvas.getByRole('button', { name: 'Change Playback Speed, 1x' })).toHaveTextContent('1x');
 			await expect(canvas.getByText('0:00 / 0:00')).toBeInTheDocument();
 			await expect(canvas.queryByText('0:00')).not.toBeInTheDocument();
 			await expect(video).toHaveAttribute('tabindex', '0');
@@ -192,7 +192,7 @@ export const ControlsActions: Story = {
 			await waitFor(() => expect(canvas.getByRole('button', { name: 'Sound' })).toBeInTheDocument());
 
 			// The speed steps by a quarter up to twice, then back to half, through the element's rate event
-			const speed = canvas.getByRole('button', { name: 'Speed' });
+			const speed = canvas.getByRole('button', { name: /^Speed, / });
 			const rates: string[] = [];
 			for (let step = 0; step < 5; step++) {
 				await user.click(speed);
@@ -290,10 +290,11 @@ export const AriaTree: Story = {
 				'- slider "Video Playback Range"',
 				'- button "Play"',
 				'- button "Mute"',
+				'- slider "Volume"',
 				'- text: "0:00"',
 				'- text: "/"',
 				'- text: "0:00"',
-				'- button "Change Playback Speed":',
+				'- button "Change Playback Speed, 1x":',
 				'  - text: "1"',
 				'  - text: "x"',
 				...optionalControls(canvasElement.ownerDocument).map(({ label }) => `- button "${label}"`),
@@ -325,17 +326,25 @@ export const ClassContract: Story = {
 				'root > div > div[1] > div > div[0] > div > div[0]: rcx-box rcx-box--full',
 				'root > div > div[1] > div > div[0] > div > div[1]: rcx-box rcx-box--full',
 				'root > div > div[1] > div > div[0] > div > div[2]: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[0] > div > div[3]: rcx-box rcx-box--full',
 				'root > div > div[1] > div > div[0] > input: rcx-box rcx-box--full',
 				'root > div > div[1] > div > div[1]: rcx-box rcx-box--full',
-				'root > div > div[1] > div > div[1] > button[0]: rcx-box rcx-box--full',
-				'root > div > div[1] > div > div[1] > button[0] > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-play-shape-filled',
-				'root > div > div[1] > div > div[1] > button[1]: rcx-box rcx-box--full',
-				'root > div > div[1] > div > div[1] > button[1] > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-volume',
+				'root > div > div[1] > div > div[1] > button[0]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-inverted rcx-button--medium-square rcx-button--square',
+				'root > div > div[1] > div > div[1] > button[0] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-play-shape-filled',
+				'root > div > div[1] > div > div[1] > div: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > button: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-inverted rcx-button--medium-square rcx-button--square',
+				'root > div > div[1] > div > div[1] > div > button > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-volume',
+				'root > div > div[1] > div > div[1] > div > div: rcx-box rcx-box--animated rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > div > div: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > div > div > div[0]: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > div > div > div[1]: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > div > div > div[2]: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > div > div > input: rcx-box rcx-box--full',
 				'root > div > div[1] > div > div[1] > span: rcx-box rcx-box--full',
-				'root > div > div[1] > div > div[1] > button[2]: rcx-box rcx-box--full',
+				'root > div > div[1] > div > div[1] > button[1]: rcx-box rcx-box--full',
 				...optionalControls(canvasElement.ownerDocument).flatMap(({ icon }, index) => [
-					`root > div > div[1] > div > div[1] > button[${index + 3}]: rcx-box rcx-box--full`,
-					`root > div > div[1] > div > div[1] > button[${index + 3}] > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-${icon}`,
+					`root > div > div[1] > div > div[1] > button[${index + 2}]: rcx-box rcx-box--full rcx-button rcx-button--icon rcx-button--icon-inverted rcx-button--medium-square rcx-button--square`,
+					`root > div > div[1] > div > div[1] > button[${index + 2}] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-${icon}`,
 				]),
 				'root > div > div[2]: rcx-box rcx-box--full',
 				'root > div > div[2] > video: rcx-box rcx-box--full',

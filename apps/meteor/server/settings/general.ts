@@ -1,4 +1,5 @@
 import { settingsRegistry } from '.';
+import { getRootUrl } from '../lib/rootUrl';
 
 export const createGeneralSettings = async () => {
 	await settingsRegistry.addGroup('General', async function () {
@@ -55,17 +56,11 @@ export const createGeneralSettings = async () => {
 			],
 		});
 
-		await this.add(
-			'Site_Url',
-			typeof (global as any).__meteor_runtime_config__ !== 'undefined' && (global as any).__meteor_runtime_config__ !== null
-				? (global as any).__meteor_runtime_config__.ROOT_URL
-				: null,
-			{
-				type: 'string',
-				i18nDescription: 'Site_Url_Description',
-				public: true,
-			},
-		);
+		await this.add('Site_Url', getRootUrl() ?? null, {
+			type: 'string',
+			i18nDescription: 'Site_Url_Description',
+			public: true,
+		});
 		await this.add('Site_Name', 'Rocket.Chat', {
 			type: 'string',
 			public: true,
@@ -208,10 +203,14 @@ export const createGeneralSettings = async () => {
 			public: false,
 			secret: true,
 		});
-		await this.add('Restart', 'restart_server', {
-			type: 'action',
-			actionText: 'Restart_the_server',
-		});
+		await this.add(
+			'Restart',
+			{ method: 'POST', path: '/v1/server.restart' },
+			{
+				type: 'action',
+				actionText: 'Restart_the_server',
+			},
+		);
 		await this.add('Store_Last_Message', true, {
 			type: 'boolean',
 			public: true,

@@ -3,10 +3,10 @@ import { ExternalLink, links, PageScrollableContent, useHasLicenseModule } from 
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation, Trans } from 'react-i18next';
 
+import ContentColumn from '../../../../components/ContentColumn';
 import AbacEnabledToggle from './AbacEnabledToggle';
 import RequiredAttributesField from './RequiredAttributesField';
 import SettingField from './SettingField';
-import ContentColumn from '../../../../components/ContentColumn';
 
 const SettingsPage = () => {
 	const { t } = useTranslation();

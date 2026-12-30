@@ -22,7 +22,7 @@ const messageLeftContainerFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x36',
+	width: 'x36',
 } as const;
 
 // end of generated

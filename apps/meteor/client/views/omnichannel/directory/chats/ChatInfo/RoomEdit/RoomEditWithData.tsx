@@ -1,9 +1,9 @@
 import { ContextualbarEmptyContent, FormSkeleton } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import RoomEdit from './RoomEdit';
 import { useOmnichannelRoomInfo } from '../../../hooks/useOmnichannelRoomInfo';
 import { useVisitorInfo } from '../../../hooks/useVisitorInfo';
+import RoomEdit from './RoomEdit';
 
 export type RoomEditWithDataProps = {
 	id: string;

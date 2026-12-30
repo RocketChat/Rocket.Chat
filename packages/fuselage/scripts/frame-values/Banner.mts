@@ -4,7 +4,7 @@ import { boxDefaults } from './lib/boxDefaults.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, offScale, space, themed } from './lib/tokens.mts';
+import { borderWidth, fontScale, offScale, space, themed } from './lib/tokens.mts';
 
 const statusTones = ['info', 'success', 'warning', 'danger'] as const;
 
@@ -18,7 +18,7 @@ const generate = () => {
 		paddingBlock: offScale(14),
 		paddingInline: space('x16'),
 		color: themed('font-default'),
-		borderTopWidth: space('x4'),
+		borderTopWidth: borderWidth('large'),
 		borderTopStyle: 'solid',
 		borderBottomWidth: offScale(1),
 		borderBottomStyle: 'solid',

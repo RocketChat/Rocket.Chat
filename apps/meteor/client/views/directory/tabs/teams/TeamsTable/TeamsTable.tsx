@@ -17,9 +17,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TeamsTableRow from './TeamsTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
+import TeamsTableRow from './TeamsTableRow';
 
 const TeamsTable = () => {
 	const { t } = useTranslation();

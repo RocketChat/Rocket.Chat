@@ -1,9 +1,3 @@
-import type { GrInfo } from './GrInfo.js';
-import type { III_psy_ratio } from './III_psy_ratio.js';
-import type { LameGlobalFlags } from './LameGlobalFlags.js';
-import type { PsyModel } from './PsyModel.js';
-import type { Takehiro } from './Takehiro.js';
-import { VbrMode } from './VbrMode.js';
 import { assert } from './assert.js';
 import {
 	MAX_BITS_PER_CHANNEL,
@@ -17,7 +11,13 @@ import {
 	SBPSY_s,
 	SHORT_TYPE,
 } from './constants.js';
+import type { GrInfo } from './GrInfo.js';
+import type { III_psy_ratio } from './III_psy_ratio.js';
+import type { LameGlobalFlags } from './LameGlobalFlags.js';
 import { isCloseToEachOther } from './math.js';
+import type { PsyModel } from './PsyModel.js';
+import type { Takehiro } from './Takehiro.js';
+import { VbrMode } from './VbrMode.js';
 
 export class QuantizePVT {
 	static Q_MAX = 256 + 1;

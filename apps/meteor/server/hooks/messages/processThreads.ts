@@ -2,13 +2,13 @@ import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 
-import { updateThreadUsersSubscriptions, getMentions } from './notifyUsersOnMessage';
-import { sendMessageNotifications } from './sendNotificationsOnMessage';
 import { callbacks } from '../../lib/callbacks';
 import type { SendMessageOptions } from '../../lib/messages/sendMessage';
 import { reply } from '../../lib/messaging/threads/functions';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { settings } from '../../settings';
+import { updateThreadUsersSubscriptions, getMentions } from './notifyUsersOnMessage';
+import { sendMessageNotifications } from './sendNotificationsOnMessage';
 
 async function notifyUsersOnReply(message: IMessage, replies: IUser['_id'][]) {
 	// skips this callback if the message was edited

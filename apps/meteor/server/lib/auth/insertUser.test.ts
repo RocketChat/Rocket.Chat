@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -27,39 +27,41 @@ const triggerEvent = sinon.stub();
 
 let insertUser: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: {
-			Apps: { self: { isLoaded: () => true, triggerEvent, getRocketChatLogger: () => ({ error: sinon.stub() }) } },
-			AppEvents: { IPostUserCreated: 'IPostUserCreated' },
-		},
-	});
-	mock.module('./accountEmails', {
-		exports: {
-			getUserToActivateEmail: (options: { name?: string; email?: string }) => ({
-				subject: 'Activate',
-				html: `${options.name} ${options.email}`,
-			}),
-		},
-	});
-	mock.module('../../services/user/lib/getNewUserRoles', { exports: { getNewUserRoles } });
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { applyCustomOAuthUserFields } });
-	mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
-	mock.module('../callbacks/beforeCreateUserCallback', { exports: { beforeCreateUserCallback: { run: runBeforeCreateUser } } });
-	mock.module('../notifications/email/api', { exports: { send: sendEmail } });
-	mock.module('../notifyListener', { exports: { notifyOnSettingChangedById } });
-	mock.module('../roles/addUserRoles', { exports: { addUserRolesAsync } });
-	mock.module('../authorization/getUsersInRole', { exports: { getUsersInRole } });
-	mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels } });
-	mock.module('../users/getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser } });
-	mock.module('../users/setUserAvatar', { exports: { setAvatarFromServiceWithValidation } });
-	({ insertUser } = await import('./insertUser'));
-});
-
 const insertedUser = () => Users.insertOne.firstCall.args[0];
 
 describe('insertUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: {
+				Apps: { self: { isLoaded: () => true, triggerEvent, getRocketChatLogger: () => ({ error: sinon.stub() }) } },
+				AppEvents: { IPostUserCreated: 'IPostUserCreated' },
+			},
+		});
+		mock.module('./accountEmails', {
+			exports: {
+				getUserToActivateEmail: (options: { name?: string; email?: string }) => ({
+					subject: 'Activate',
+					html: `${options.name} ${options.email}`,
+				}),
+			},
+		});
+		mock.module('../../services/user/lib/getNewUserRoles', { exports: { getNewUserRoles } });
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../auth-providers/custom-oauth/customOAuth', { exports: { applyCustomOAuthUserFields } });
+		mock.module('../callbacks', { exports: { callbacks: { run: runCallback } } });
+		mock.module('../callbacks/beforeCreateUserCallback', { exports: { beforeCreateUserCallback: { run: runBeforeCreateUser } } });
+		mock.module('../notifications/email/api', { exports: { send: sendEmail } });
+		mock.module('../notifyListener', { exports: { notifyOnSettingChangedById } });
+		mock.module('../roles/addUserRoles', { exports: { addUserRolesAsync } });
+		mock.module('../authorization/getUsersInRole', { exports: { getUsersInRole } });
+		mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels } });
+		mock.module('../users/getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser } });
+		mock.module('../users/setUserAvatar', { exports: { setAvatarFromServiceWithValidation } });
+		({ insertUser } = await import('./insertUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 		mockModel('Settings', Settings);

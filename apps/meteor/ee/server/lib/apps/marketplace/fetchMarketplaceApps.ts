@@ -1,12 +1,12 @@
 import type { App } from '@rocket.chat/core-typings';
 import * as z from 'zod';
 
-import { getMarketplaceHeaders } from './getMarketplaceHeaders';
-import { MarketplaceAppsError, MarketplaceConnectionError, MarketplaceUnsupportedVersionError } from './marketplaceErrors';
 import { CloudOfflineLicenseError } from '../../../../../lib/errors/CloudOfflineLicenseError';
 import { getWorkspaceAccessToken } from '../../../../../server/lib/cloud';
 import { settings } from '../../../../../server/settings';
 import { Apps } from '../orchestrator';
+import { getMarketplaceHeaders } from './getMarketplaceHeaders';
+import { MarketplaceAppsError, MarketplaceConnectionError, MarketplaceUnsupportedVersionError } from './marketplaceErrors';
 
 type FetchMarketplaceAppsParams = {
 	endUserID?: string;

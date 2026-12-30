@@ -4,22 +4,11 @@ import url from 'node:url';
 import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { parseCookie, stringifySetCookie } from 'cookie';
-import type { StaticFiles } from 'meteor/webapp';
-import { WebApp, WebAppInternals } from 'meteor/webapp';
 
-import { getWebAppHash } from '../../configuration/configureBoilerplate';
 import { settings } from '../../settings';
 import { getWorkspaceURL } from '../utils/getURL';
 
-// Taken from 'connect' types
-type NextFunction = (err?: any) => void;
-
 const logger = new Logger('CORS');
-
-let templatePromise: Promise<void> | void;
-export async function setInlineScriptsAllowed(allowed: boolean): Promise<void> {
-	templatePromise = WebAppInternals.setInlineScriptsAllowed(allowed);
-}
 
 const localhostRegexp = /^\s*(127\.0\.0\.1|::1)\s*$/;
 const isLocalhost = (address: string) => localhostRegexp.test(address);
@@ -51,10 +40,6 @@ export const forceSsl: RootMiddleware = async (c, next) => {
 // set on the node response so they reach both our routes and the ones Meteor still answers
 export const securityHeaders: RootMiddleware = async (c, next) => {
 	const res = c.env.outgoing;
-	if (templatePromise) {
-		await templatePromise;
-		templatePromise = void 0;
-	}
 
 	// XSS Protection for old browsers (IE)
 	res.setHeader('X-XSS-Protection', '1');
@@ -78,7 +63,7 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 		const inlineHashes = [
 			// Hash for `window.close()`, required by the CAS login popup.
 			"'sha256-jqxtvDkBbRAl9Hpqv68WdNOieepg8tJSYu1xIy7zT34='",
-			// Hash for /apps/meteor/packages/rocketchat-livechat/assets/demo.html:25
+			// Hash for /apps/meteor/_public/packages/rocketchat_livechat/assets/demo.html:25
 			"'sha256-aui5xYk3Lu1dQcnsPlNZI+qDTdfzdUv3fzsw80VLJgw='",
 		]
 			.filter(Boolean)
@@ -113,54 +98,12 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 	return next();
 };
 
-const _staticFilesMiddleware = WebAppInternals.staticFilesMiddleware;
-
 let cachingVersion = '';
 export function setCachingVersion(value: string): void {
 	cachingVersion = value.trim();
 }
 
-// @ts-expect-error - accessing internal property of webapp
-WebAppInternals.staticFilesMiddleware = function (
-	staticFiles: StaticFiles,
-	req: http.IncomingMessage & { cookies: Record<string, string> },
-	res: http.ServerResponse & { cookie: (cookie: string, value: string) => void },
-	next: NextFunction,
-) {
-	res.setHeader('Access-Control-Allow-Origin', '*');
-	const { arch, path, url } = WebApp.categorizeRequest(req);
-
-	if (cachingVersion && req.cookies.cache_version !== cachingVersion) {
-		res.cookie('cache_version', cachingVersion);
-		res.setHeader('Clear-Site-Data', '"cache"');
-	}
-
-	// Prevent meteor_runtime_config.js to load from a different expected hash possibly causing
-	// a cache of the file for the wrong hash and start a client loop due to the mismatch
-	// of the hashes of ui versions which would be checked against a websocket response
-	if (path === '/meteor_runtime_config.js') {
-		const hash = getWebAppHash(arch);
-
-		if (!hash || hash !== url.query.hash) {
-			res.writeHead(404);
-			return res.end();
-		}
-
-		res.setHeader('Cache-Control', 'public, max-age=3600');
-	}
-
-	// The web client's files are named by their content hash, so they never change under the same URL.
-	if (path.startsWith('/bundle/')) {
-		res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-	}
-
-	return _staticFilesMiddleware(staticFiles, req, res, next);
-};
-
-/**
- * Gives an answer of the root app what Meteor's static files step gives every answer of the fallback: any origin may
- * read it, and a client whose cache predates the forced caching version is told to clear it.
- */
+/** Lets any origin read a static answer, and tells a client whose cache predates the forced caching version to clear it. */
 export const setStaticFilesHeaders = (req: http.IncomingMessage, res: http.ServerResponse): void => {
 	res.setHeader('Access-Control-Allow-Origin', '*');
 
@@ -172,9 +115,3 @@ export const setStaticFilesHeaders = (req: http.IncomingMessage, res: http.Serve
 		res.setHeader('Clear-Site-Data', '"cache"');
 	}
 };
-
-// A chunk missing from the build must fail to load, not be cached for good as the page.
-WebApp.connectHandlers.use('/bundle/', (_req: http.IncomingMessage, res: http.ServerResponse) => {
-	res.writeHead(404, { 'Cache-Control': 'no-cache' });
-	res.end();
-});

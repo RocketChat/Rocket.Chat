@@ -1,4 +1,8 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUserStatus } from './IUserStatus';
+import type * as z from 'zod';
 
-export interface ICustomUserStatus extends IUserStatus, IRocketChatRecord {}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserStatusSchema } from './IUserStatus';
+
+export const ICustomUserStatusSchema = IRocketChatRecordSchema.extend(IUserStatusSchema.shape);
+
+export type ICustomUserStatus = z.infer<typeof ICustomUserStatusSchema>;

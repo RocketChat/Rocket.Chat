@@ -8,7 +8,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../../components/IdentityCell';
 import { UserStatus } from '../../../../components/UserStatus';
 import { Roles } from '../../../../stores';
 import type { AdminUsersTab } from '../AdminUsersPage';
@@ -132,7 +132,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 			data-qa-user-id={_id}
 		>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={
 						<>
 							{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}

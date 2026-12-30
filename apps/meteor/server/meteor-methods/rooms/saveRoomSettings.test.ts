@@ -85,21 +85,13 @@ const roomWrites = {
 const findRoom = sandbox.stub();
 const findRoomsByIds = sandbox.stub();
 const findUser = sandbox.stub();
+const countByRoomIdAndUserId = sandbox.stub();
 const disableAutoTranslate = sandbox.stub();
 
-mock.module('../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage', {
-	exports: { updateAndNotifyParentRoomWithParentMessage: notifyParentRoom },
-});
-mock.module('../../lib/rooms/roomCoordinator', {
-	exports: { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
-});
-mock.module('../../lib/rooms/setRoomAvatar', { exports: { setRoomAvatar: savers.setRoomAvatar } });
-mock.module('../../lib/rooms/settings/saveRoomCustomFields', { exports: { saveRoomCustomFields: savers.saveRoomCustomFields } });
-mock.module('../../lib/rooms/settings/saveRoomName', { exports: { saveRoomName: savers.saveRoomName } });
-mock.module('../../lib/rooms/settings/saveRoomType', { exports: { saveRoomType: savers.saveRoomType } });
-mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
 // oxlint-disable-next-line @typescript-eslint/no-require-imports
-const { saveRoomSettings } = require('./saveRoomSettings');
+const loadSaveRoomSettings = () => require('./saveRoomSettings');
+
+let saveRoomSettings: ReturnType<typeof loadSaveRoomSettings>['saveRoomSettings'];
 
 const userId = 'user-id';
 const rid = 'room-id';
@@ -127,11 +119,29 @@ const expectRefused = async (settings: Record<string, unknown>, error = 'error-a
 
 describe('saveRoomSettings', () => {
 	before(() => {
+		mock.module('../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage', {
+			exports: { updateAndNotifyParentRoomWithParentMessage: notifyParentRoom },
+		});
+		mock.module('../../lib/rooms/roomCoordinator', {
+			exports: { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
+		});
+		mock.module('../../lib/rooms/setRoomAvatar', { exports: { setRoomAvatar: savers.setRoomAvatar } });
+		mock.module('../../lib/rooms/settings/saveRoomCustomFields', { exports: { saveRoomCustomFields: savers.saveRoomCustomFields } });
+		mock.module('../../lib/rooms/settings/saveRoomName', { exports: { saveRoomName: savers.saveRoomName } });
+		mock.module('../../lib/rooms/settings/saveRoomType', { exports: { saveRoomType: savers.saveRoomType } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		delete require.cache[require.resolve('./saveRoomSettings')];
+		({ saveRoomSettings } = loadSaveRoomSettings());
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
 		api.setBroker(new LocalBroker());
 		services.forEach((service) => api.registerService(service));
 		mockModel('Rooms', { findOneById: findRoom, findByIds: findRoomsByIds, ...roomWrites });
 		mockModel('Users', { findOneById: findUser });
-		mockModel('Subscriptions', { disableAutoTranslateByRoomId: disableAutoTranslate });
+		mockModel('Subscriptions', { countByRoomIdAndUserId, disableAutoTranslateByRoomId: disableAutoTranslate });
 	});
 
 	after(async () => {
@@ -199,7 +209,7 @@ describe('saveRoomSettings', () => {
 			{ setting: 'roomDescription', field: 'description', saver: roomWrites.setDescriptionById },
 		];
 
-		for (const { setting, field, saver } of textSettings) {
+		textSettings.forEach(({ setting, field, saver }) => {
 			it(`should not post a system message when ${setting} did not change`, async () => {
 				givenRoom({ [field]: 'same' });
 
@@ -221,7 +231,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, '')).to.be.true;
 			});
-		}
+		});
 
 		it('should not post a system message when read-only settings did not change', async () => {
 			givenRoom({ ro: true, reactWhenReadOnly: true });
@@ -286,10 +296,12 @@ describe('saveRoomSettings', () => {
 	});
 
 	describe('room administration settings', () => {
-		for (const [setting, saver] of [
-			['default', roomWrites.saveDefaultById],
-			['featured', roomWrites.saveFeaturedById],
-		] as const) {
+		(
+			[
+				['default', roomWrites.saveDefaultById],
+				['featured', roomWrites.saveFeaturedById],
+			] as const
+		).forEach(([setting, saver]) => {
 			it(`should refuse ${setting} without access to room administration`, async () => {
 				await expectRefused({ [setting]: true });
 			});
@@ -301,7 +313,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, true)).to.be.true;
 			});
-		}
+		});
 	});
 
 	describe('avatar', () => {
@@ -342,12 +354,21 @@ describe('saveRoomSettings', () => {
 		it('should let a member of a direct message toggle encryption without room edit access, and nothing else', async () => {
 			givenRoom({ t: 'd' });
 			hasPermission.withArgs(userId, 'edit-room', rid).resolves(false);
+			countByRoomIdAndUserId.withArgs(rid, userId).resolves(1);
 
 			await saveRoomSettings(userId, rid, { encrypted: true, roomTopic: 'new' });
 
 			expect(roomWrites.saveEncryptedById.calledOnceWith(rid, true)).to.be.true;
 			expect(saveSystemMessage.calledOnceWith('room_e2e_enabled', rid, 'user', user)).to.be.true;
 			expect(roomWrites.setTopicById.called).to.be.false;
+		});
+
+		it('should refuse a non-member who tries to disable encryption in a direct message without room edit access', async () => {
+			givenRoom({ t: 'd', encrypted: true });
+			hasPermission.withArgs(userId, 'edit-room', rid).resolves(false);
+			countByRoomIdAndUserId.withArgs(rid, userId).resolves(0);
+
+			await expectRefused({ encrypted: false });
 		});
 
 		it('should refuse encryption without room edit access outside direct messages', async () => {
@@ -402,7 +423,7 @@ describe('saveRoomSettings', () => {
 			{ setting: 'retentionIgnoreThreads', field: 'ignoreThreads', newValue: false, saver: roomWrites.saveRetentionIgnoreThreadsById },
 		] as const;
 
-		for (const { setting, field, newValue, saver } of retentionSettings) {
+		retentionSettings.forEach(({ setting, field, newValue, saver }) => {
 			it(`should refuse a new ${setting} without the retention permission`, async () => {
 				givenRoom({ retention });
 
@@ -429,7 +450,7 @@ describe('saveRoomSettings', () => {
 
 				expect(saver.calledOnceWith(rid, newValue)).to.be.true;
 			});
-		}
+		});
 
 		it('should ignore the room policy values when the room stops overriding the global policy', async () => {
 			givenRoom({ retention });
@@ -513,10 +534,10 @@ describe('saveRoomSettings', () => {
 				expect(savers.saveRoomType.calledOnceWith(rid, 'p', user)).to.be.true;
 			});
 
-			for (const { from, to, teamType } of [
+			[
 				{ from: 'c', to: 'p', teamType: TeamType.PRIVATE },
 				{ from: 'p', to: 'c', teamType: TeamType.PUBLIC },
-			]) {
+			].forEach(({ from, to, teamType }) => {
 				it(`should change the team type with its main room to ${to}`, async () => {
 					givenRoom({ t: from, teamId: 'team-id', teamMain: true });
 					grant('create-c');
@@ -526,7 +547,7 @@ describe('saveRoomSettings', () => {
 
 					expect(updateTeam.calledOnceWith(userId, 'team-id', { type: teamType, updateRoom: false })).to.be.true;
 				});
-			}
+			});
 
 			it('should finish changing the team type before returning', async () => {
 				givenRoom({ t: 'p', teamId: 'team-id', teamMain: true });
@@ -610,11 +631,11 @@ describe('saveRoomSettings', () => {
 			givenRoom({ t: 'p', abacAttributes });
 		});
 
-		for (const { setting, field, saver } of [
+		[
 			{ setting: 'roomTopic', field: 'topic', saver: roomWrites.setTopicById },
 			{ setting: 'roomAnnouncement', field: 'announcement', saver: roomWrites.setAnnouncementById },
 			{ setting: 'roomDescription', field: 'description', saver: roomWrites.setDescriptionById },
-		]) {
+		].forEach(({ setting, field, saver }) => {
 			it(`should refuse a new ${setting}`, async () => {
 				givenRoom({ t: 'p', abacAttributes, [field]: 'current' });
 
@@ -642,6 +663,6 @@ describe('saveRoomSettings', () => {
 			it(`should accept an empty ${setting} on a room without one`, async () => {
 				expect(await saveRoomSettings(userId, rid, { [setting]: '' })).to.deep.equal({ result: true, rid });
 			});
-		}
+		});
 	});
 });

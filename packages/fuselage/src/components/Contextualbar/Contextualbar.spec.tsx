@@ -2,8 +2,8 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
-import * as stories from './Contextualbar.stories';
 import { render } from '../../testing';
+import * as stories from './Contextualbar.stories';
 
 expect.extend(toHaveNoViolations);
 

@@ -9,10 +9,8 @@ import {
 } from '@rocket.chat/core-typings';
 import type { SubscriptionAggregation } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
-import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
 
-import { getMentions } from './notifyUsersOnMessage';
 import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
@@ -24,6 +22,7 @@ import { getPushData, shouldNotifyMobile } from '../../lib/notifications/message
 import { Notification } from '../../lib/notifications/queue/NotificationQueue';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { settings } from '../../settings';
+import { getMentions } from './notifyUsersOnMessage';
 
 type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
 	[Property in Key]-?: Type[Property];
@@ -381,7 +380,7 @@ export async function sendAllNotifications(message: IMessage, room: IRoom) {
 		return message;
 	}
 
-	if (message.ts && Math.abs(moment(message.ts).diff(new Date())) > 60000) {
+	if (message.ts && Math.abs(new Date(message.ts).getTime() - Date.now()) > 60000) {
 		return message;
 	}
 

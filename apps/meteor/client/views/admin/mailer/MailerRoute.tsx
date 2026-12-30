@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import MailerPage from './MailerPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import MailerPage from './MailerPage';
 
 const MailerRoute = () => {
 	const canAccessMailer = usePermission('access-mailer');

@@ -1,3 +1,4 @@
+import type { ILoginAttempt } from '@rocket.chat/accounts';
 import type { ICreateRoomOptions } from '@rocket.chat/core-services';
 import type {
 	IMessage,
@@ -22,7 +23,6 @@ import type {
 import type { Updater } from '@rocket.chat/models';
 import type { FilterOperators } from 'mongodb';
 
-import type { ILoginAttempt } from './auth/ILoginAttempt';
 import { Callbacks } from './callbacks/callbacksBase';
 import type { SendMessageOptions } from './messages/sendMessage';
 import type { IBusinessHourBehavior } from './omnichannel/business-hour/AbstractBusinessHour';
@@ -65,7 +65,7 @@ interface EventLikeCallbackSignatures {
 		inviter: AtLeast<IUser, '_id' | 'username'>;
 	}) => void;
 	'afterCreateDirectRoom': (params: IRoom, second: { members: IUser[]; creatorId: IUser['_id']; mrid?: string }) => void;
-	'beforeDeleteRoom': (params: IRoom) => void;
+	'beforeDeleteRoom': (rid: IRoom['_id']) => void;
 	'beforeJoinDefaultChannels': (user: IUser) => void;
 	'beforeCreateChannel': (owner: IUser, room: IRoom) => void;
 	'afterCreateRoom': (owner: IUser, room: IRoom) => void;

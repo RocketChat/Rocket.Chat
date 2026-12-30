@@ -4,9 +4,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-import { useRemoveUserAction } from './useRemoveUserAction';
 import { createFakeRoom, createFakeUser } from '../../../../../../tests/mocks/data';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
+import { useRemoveUserAction } from './useRemoveUserAction';
 
 jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { getRoomName: () => 'general', getRoomDirectives: () => ({ allowMemberAction: () => true }) },

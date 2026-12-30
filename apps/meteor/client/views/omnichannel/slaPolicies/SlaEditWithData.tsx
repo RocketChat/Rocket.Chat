@@ -2,8 +2,8 @@ import { FormSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import SlaEdit from './SlaEdit';
 import NotAvailableCallout from '../components/NotAvailableCallout';
+import SlaEdit from './SlaEdit';
 
 type SlaEditProps = {
 	slaId: string;

@@ -35,6 +35,7 @@ describe('[IconButton Component]', () => {
 		['secondary-danger', 'secondary-danger'],
 		['secondary-warning', 'secondary-warning'],
 		['secondary-success', 'secondary-success'],
+		['inverted', 'inverted'],
 	] as const)('should paint variant %s with the %s style', (variant, style) => {
 		const { rerender } = render(<IconButton icon='balloon' aria-label='balloon' variant={variant} />);
 		expect(screen.getByRole('button')).toHaveClass(`rcx-button--icon-${style}`);

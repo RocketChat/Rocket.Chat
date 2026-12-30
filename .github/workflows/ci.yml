@@ -69,7 +69,7 @@ jobs:
       source-hash: ${{ steps.source.outputs.hash }}
       fips-skip: ${{ steps.fips.outputs.fips-skip }}
       packages-build-cache-key: ${{ steps.ci-cache-keys.outputs.packages-build-cache-key }}
-      meteor-rc-cache-key: ${{ steps.ci-cache-keys.outputs.meteor-rc-cache-key }}
+      rocketchat-build-cache-key: ${{ steps.ci-cache-keys.outputs.rocketchat-build-cache-key }}
       github-actions-changed: ${{ steps.diff.outputs.actions-changed }}
       # this is 100% intentional, secrets are not available for forks, so ee-tests will always fail
       # to avoid this, we are using a dummy license, expiring at 2027-07-01
@@ -130,8 +130,9 @@ jobs:
           set -euo pipefail
           PACKAGES_HASH=$(cat yarn.lock .yarnrc.yml package.json turbo.json | sha256sum | awk '{print $1}')
           echo "packages-build-cache-key=${PACKAGES_HASH}" >> "$GITHUB_OUTPUT"
-          METEOR_HASH=$(git archive HEAD apps/meteor | sha256sum | awk '{print $1}')
-          echo "meteor-rc-cache-key=${METEOR_HASH}" >> "$GITHUB_OUTPUT"
+          # The image bundles the app's server with the workspace packages it reaches
+          ROCKETCHAT_HASH=$(git archive HEAD apps/meteor packages ee/packages | sha256sum | awk '{print $1}')
+          echo "rocketchat-build-cache-key=${ROCKETCHAT_HASH}" >> "$GITHUB_OUTPUT"
 
       - id: by-tag
         run: |
@@ -354,7 +355,7 @@ jobs:
       - name: Archive packages build output
         if: steps.packages-cache-build.outputs.cache-hit != 'true'
         run: |
-          git ls-files -oi --exclude-standard -- ':(exclude)node_modules/*' ':(exclude)**/node_modules/*' ':(exclude)**/.meteor/*' ':(exclude)**/.turbo/*' ':(exclude).turbo/*' ':(exclude)**/.yarn/*' ':(exclude).yarn/*' ':(exclude).git/*' | tar -czf /tmp/RocketChat-packages-build.tar.gz -T -
+          git ls-files -oi --exclude-standard -- ':(exclude)node_modules/*' ':(exclude)**/node_modules/*' ':(exclude)**/.turbo/*' ':(exclude).turbo/*' ':(exclude)**/.yarn/*' ':(exclude).yarn/*' ':(exclude).git/*' | tar -czf /tmp/RocketChat-packages-build.tar.gz -T -
 
       - name: Upload packages build artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -373,7 +374,7 @@ jobs:
           include-hidden-files: true
 
   build:
-    name: 📦 Meteor Build (${{ matrix.type }})
+    name: 📦 Build Rocket.Chat (${{ matrix.type }})
     needs: [release-versions, packages-build]
     runs-on: ubuntu-24.04-arm
 
@@ -389,10 +390,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: ./.github/actions/meteor-build
+      - uses: ./.github/actions/build-rocketchat
         with:
           node-version: ${{ needs.release-versions.outputs.node-version }}
-          source-hash: ${{ needs.release-versions.outputs.packages-build-cache-key }}-${{ needs.release-versions.outputs.meteor-rc-cache-key }}
+          source-hash: ${{ needs.release-versions.outputs.packages-build-cache-key }}-${{ needs.release-versions.outputs.rocketchat-build-cache-key }}
           type: ${{ matrix.type }}
 
   build-gh-docker:
@@ -1239,7 +1240,7 @@ jobs:
       - name: Restore build
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: build-production
+          name: release-production
           path: /tmp/build
 
       - name: Publish assets

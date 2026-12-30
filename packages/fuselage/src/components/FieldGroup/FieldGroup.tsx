@@ -1,6 +1,5 @@
 import { styled, View } from '@tamagui/core';
 
-import type { FieldGroupContract } from './FieldGroup.contract';
 import { appendClassName } from '../../helpers/appendClassName';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { patchChildren } from '../../helpers/patchChildren';
@@ -8,6 +7,7 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebFieldsetProps } from '../../types/WebElementAttributes';
+import type { FieldGroupContract } from './FieldGroup.contract';
 
 export type FieldGroupProps = WebFieldsetProps<FieldGroupContract>;
 
@@ -23,7 +23,7 @@ const fieldGroupFrame = {
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
-	gap: '$space.x24',
+	gap: 'x24',
 } as const;
 
 // end of generated

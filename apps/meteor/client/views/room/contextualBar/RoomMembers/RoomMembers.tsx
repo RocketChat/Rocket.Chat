@@ -21,15 +21,15 @@ import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GroupedVirtuoso } from 'react-virtuoso';
 
-import { MembersListGroupHeader } from './MembersListGroupHeader';
-import RoomMembersListWrapper from './RoomMembersListWrapper';
-import RoomMembersRow from './RoomMembersRow';
 import ContextualbarListSummary from '../../../../components/ContextualbarListSummary';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
 import ListViewport from '../../../../components/ListViewport';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import type { RoomMember } from '../../../hooks/useMembersList';
+import { MembersListGroupHeader } from './MembersListGroupHeader';
+import RoomMembersListWrapper from './RoomMembersListWrapper';
+import RoomMembersRow from './RoomMembersRow';
 
 export type RoomMembersProps = {
 	rid: IRoom['_id'];

@@ -1,9 +1,9 @@
+import { iconSizes } from '../../../src/components/Icon/Icon.contract.ts';
+import { tokens } from '../../../src/tamagui.tokens.ts';
+import { statusColors, textIconColors } from '../../../src/Theme.ts';
 import { literal } from './literal.mts';
 import type { Value } from './literal.mts';
 import { rem, themed } from './tokens.mts';
-import { statusColors, textIconColors } from '../../../src/Theme.ts';
-import { iconSizes } from '../../../src/components/Icon/Icon.contract.ts';
-import { tokens } from '../../../src/tamagui.tokens.ts';
 
 // Tamagui reads a font size from a font, never from the `size` tokens, so a step states the value of its token.
 const sizeOf = (step: string) => {

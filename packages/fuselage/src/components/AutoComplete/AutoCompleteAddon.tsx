@@ -13,12 +13,12 @@ const autoCompleteAddonFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 } as const;
 
 // end of generated
@@ -27,11 +27,7 @@ const AutoCompleteAddonFrame = styled(Text, { ...autoCompleteAddonFrame });
 
 /** The icon at the end of an autocomplete. */
 function AutoCompleteAddon({ children }: AutoCompleteAddonProps) {
-	return (
-		<AutoCompleteAddonFrame className='rcx-box rcx-box--full rcx-autocomplete__addon' render={<div />}>
-			{children}
-		</AutoCompleteAddonFrame>
-	);
+	return <AutoCompleteAddonFrame className='rcx-box rcx-box--full rcx-autocomplete__addon'>{children}</AutoCompleteAddonFrame>;
 }
 
 export default AutoCompleteAddon;

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 const audioPlayerRange = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
@@ -20,9 +20,7 @@ const AudioPlayerRangeFrame = styled(View, audioPlayerRange);
 
 /** The slot of the seek slider, which takes the room the other controls leave. */
 const AudioPlayerRange = ({ children }: { children: ReactNode }) => (
-	<AudioPlayerRangeFrame className='rcx-box rcx-box--full rcx-audio-player__range' render={<div />}>
-		{children}
-	</AudioPlayerRangeFrame>
+	<AudioPlayerRangeFrame className='rcx-box rcx-box--full rcx-audio-player__range'>{children}</AudioPlayerRangeFrame>
 );
 
 export default AudioPlayerRange;

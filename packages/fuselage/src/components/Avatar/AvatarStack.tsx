@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 import flattenChildren from 'react-keyed-flatten-children';
 
-import type { AvatarStackContract } from './AvatarStack.contract';
-import { AvatarStackContext } from './AvatarStackContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebPressableDivProps } from '../../types/WebTriggerProps';
+import type { AvatarStackContract } from './AvatarStack.contract';
+import { AvatarStackContext } from './AvatarStackContext';
 
 export type AvatarStackProps = WebPressableDivProps<AvatarStackContract>;
 
@@ -14,13 +14,13 @@ export type AvatarStackProps = WebPressableDivProps<AvatarStackContract>;
 
 const avatarStackFrame = {
 	flexDirection: 'row-reverse',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
 	justifyContent: 'center',
-	backgroundColor: '$rcx-surface-light',
+	backgroundColor: 'rcx-surface-light',
 } as const;
 
 // end of generated

@@ -362,9 +362,13 @@ describe('[HTTP routes outside the REST API]', () => {
 		let fileName: string;
 		let fileSize: number;
 		let protectFiles: ISetting['value'];
+		let outsider: TestUser<IUser>;
+		let outsiderCredentials: Credentials;
 
 		before(async () => {
 			protectFiles = await getSettingValueById('FileUpload_ProtectFiles');
+			outsider = await createUser({ joinDefaultChannels: false });
+			outsiderCredentials = await login(outsider.username, password);
 			room = (await createRoom({ type: 'c', name: `http-routes-upload-${Date.now()}` })).body.channel;
 			const { message } = await uploadFileToRC(room._id, imgURL, 'http routes', { request, credentials });
 			const file = message.files?.[0];
@@ -373,7 +377,13 @@ describe('[HTTP routes outside the REST API]', () => {
 			fileSize = file?.size ?? 0;
 		});
 
-		after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), updateSetting('FileUpload_ProtectFiles', protectFiles)]));
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: room._id }),
+				deleteUser(outsider),
+				updateSetting('FileUpload_ProtectFiles', protectFiles),
+			]),
+		);
 
 		describe('with files protected', () => {
 			before(() => updateSetting('FileUpload_ProtectFiles', true));
@@ -390,6 +400,11 @@ describe('[HTTP routes outside the REST API]', () => {
 				for (const res of [byQuery, byCookie, byHeaders]) {
 					expect(res.headers).to.have.property('content-type', 'image/png');
 				}
+			});
+
+			it('refuses credentials in the query or in cookies of a user outside the room', async () => {
+				await request.get(fileUrl).query({ rc_uid: outsider._id, rc_token: outsiderCredentials['X-Auth-Token'] }).expect(403);
+				await request.get(fileUrl).set('Cookie', `rc_uid=${outsider._id}; rc_token=${outsiderCredentials['X-Auth-Token']}`).expect(403);
 			});
 
 			it('sends the file with its security, cache and download headers', async () => {
@@ -740,6 +755,139 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 	});
 
+	describe('web client files', () => {
+		const font = '/fonts/InterVariable.woff2';
+		let chunk: string;
+
+		before(async () => {
+			const page = await request.get('/home').expect(200);
+			const [entry] = page.text.match(/\/bundle\/[^"]+\.js/) ?? [];
+			expect(entry, 'entry chunk in the page').to.be.a('string');
+			chunk = entry as string;
+		});
+
+		it('serves a public file with its static headers', async () => {
+			const res = await request.get(font).buffer(true).expect(200);
+
+			expect(res.headers).to.have.property('content-type', 'font/woff2');
+			expect(res.headers).to.have.property('cache-control', 'public, max-age=0');
+			expect(res.headers).to.have.property('accept-ranges', 'bytes');
+			expect(res.headers).to.have.property('access-control-allow-origin', '*');
+			expect(res.headers.etag).to.match(/^W\/"/);
+			expect(res.headers).to.not.have.property('last-modified');
+		});
+
+		it('answers HEAD without a body, 304 to its ETag, 206 to a range and 416 past the end', async () => {
+			const { headers } = await request.get(font).buffer(true).expect(200);
+
+			const head = await request.head(font).expect(200);
+			expect(head.headers).to.have.property('content-length', headers['content-length']);
+			expect(head.text).to.equal(undefined);
+
+			await request.get(font).set('If-None-Match', headers.etag).expect(304);
+
+			const range = await request.get(font).set('Range', 'bytes=0-9').buffer(true).expect(206);
+			expect(range.headers).to.have.property('content-range', `bytes 0-9/${headers['content-length']}`);
+
+			await request.get(font).set('Range', 'bytes=999999999-').expect(416);
+		});
+
+		it('serves the bundle chunks named in the page as immutable', async () => {
+			const res = await request.get(chunk).buffer(true).expect(200);
+
+			expect(res.headers).to.have.property('content-type', 'text/javascript; charset=utf-8');
+			expect(res.headers).to.have.property('cache-control', 'public, max-age=31536000, immutable');
+		});
+
+		it('answers 404 without caching to a missing bundle chunk', async () => {
+			const res = await request.get('/bundle/missing-chunk.js').expect(404);
+
+			expect(res.headers).to.have.property('cache-control', 'no-cache');
+			expect(res.headers).to.have.property('access-control-allow-origin', '*');
+		});
+
+		it('serves the favicon and the livechat demo page', async () => {
+			const favicon = await request.get('/favicon.ico').buffer(true).expect(200);
+			const demo = await request.get('/packages/rocketchat_livechat/assets/demo.html').expect(200);
+
+			expect(favicon.headers).to.have.property('content-type', 'image/vnd.microsoft.icon');
+			expect(demo.headers).to.have.property('content-type', 'text/html; charset=utf-8');
+		});
+
+		it('leaves a file path in another case, a traversal attempt and a file that is not shipped to the client page', async () => {
+			for (const target of [
+				'/FONTS/InterVariable.woff2',
+				'/fonts/%2e%2e/%2e%2e/private/vite-manifest.json',
+				'/packages/rocketchat_livechat/assets/rocketchat-livechat.min.js',
+			]) {
+				expectClientPage(await request.get(target));
+			}
+		});
+
+		it('serves client files to a browser that gets the unsupported-browser page', async () => {
+			for (const target of [font, chunk]) {
+				await request.get(target).set('User-Agent', IE10).buffer(true).expect(200);
+				await request.get(target).set('Cookie', 'browser_version_check=force').buffer(true).expect(200);
+			}
+		});
+
+		describe('with a forced caching version', () => {
+			const version = `web-client-files-${Date.now()}`;
+			let forcedVersion: ISetting['value'];
+
+			before(async () => {
+				forcedVersion = await getSettingValueById('Troubleshoot_Force_Caching_Version');
+				await updateSetting('Troubleshoot_Force_Caching_Version', version);
+			});
+
+			after(() => updateSetting('Troubleshoot_Force_Caching_Version', forcedVersion));
+
+			it('sets the cache_version cookie once on client files and default asset files', async () => {
+				for (const target of [font, chunk, '/bundle/missing-chunk.js', '/assets/favicon.svg']) {
+					const res = await request.get(target).buffer(true);
+					const cookies = (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
+
+					expect(
+						cookies.filter((cookie) => cookie.startsWith(`cache_version=${version}`)),
+						target,
+					).to.have.lengthOf(1);
+					expect(res.headers, target).to.have.property('clear-site-data', '"cache"');
+				}
+			});
+		});
+	});
+
+	describe('background effects', () => {
+		it('serves every file the REST API names, to be cached for a year', async () => {
+			const { body } = await request.get(api('video-conference.backgroundEffects')).set(credentials).expect(200);
+
+			expect(body.presets).to.not.have.lengthOf(0);
+
+			const files: string[] = [
+				body.model,
+				`${body.runtime}/vision_wasm_internal.wasm`,
+				...body.presets.map((preset: { path: string }) => preset.path),
+			];
+			for (const file of files) {
+				const res = await request.get(`/${file}`).buffer(true).expect(200);
+
+				expect(res.headers, file).to.have.property('cache-control', 'public, max-age=31536000, immutable');
+			}
+		});
+
+		it('names the files only to a logged in user', async () => {
+			await request.get(api('video-conference.backgroundEffects')).expect(401);
+		});
+
+		it('answers 404 to other methods, other files and the bare path', async () => {
+			const { body } = await request.get(api('video-conference.backgroundEffects')).set(credentials).expect(200);
+
+			await request.post(`/${body.model}`).expect(404);
+			await request.get('/video-conference/background-effects/manifest.json').expect(404);
+			await request.get('/video-conference/background-effects').expect(404);
+		});
+	});
+
 	describe('routing shared by these paths', () => {
 		let user: TestUser<IUser>;
 		let userCredentials: Credentials;
@@ -762,6 +910,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			'/robots.txt',
 			'/file-decrypt/x',
 			'/video-conference/rnnoise/rnnoise.wasm',
+			'/video-conference/background-effects/unknown.png',
 		];
 
 		it('sends Access-Control-Allow-Origin: * on every route, whatever the status', async () => {
@@ -892,6 +1041,43 @@ describe('[HTTP routes outside the REST API]', () => {
 			});
 
 			expect(status).to.equal(200);
+		});
+	});
+
+	describe('requests no route answers', () => {
+		it('answers 405 with the allowed methods to a method other than GET, HEAD and OPTIONS', async () => {
+			const res = await request.post('/no-route-here').expect(405);
+
+			expect(res.headers).to.have.property('allow', 'OPTIONS, GET, HEAD');
+			await request.delete('/no-route-here').expect(405);
+		});
+
+		it('answers 200 with the allowed methods to OPTIONS', async () => {
+			const res = await request.options('/no-route-here').expect(200);
+
+			expect(res.headers).to.have.property('allow', 'OPTIONS, GET, HEAD');
+		});
+
+		it('answers 404 to a WebSocket upgrade on a path no handler serves', async () => {
+			const status = await new Promise<number | undefined>((resolve, reject) => {
+				http
+					.get(`${apiUrl}/no-route-here`, {
+						headers: {
+							'Connection': 'Upgrade',
+							'Upgrade': 'websocket',
+							'Sec-WebSocket-Version': '13',
+							'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+						},
+					})
+					.on('response', (res) => {
+						res.resume();
+						resolve(res.statusCode);
+					})
+					.on('upgrade', () => reject(new Error('upgraded')))
+					.on('error', reject);
+			});
+
+			expect(status).to.equal(404);
 		});
 	});
 

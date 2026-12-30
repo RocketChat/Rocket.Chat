@@ -1,8 +1,8 @@
 import type { Meta, StoryFn } from '@storybook/react';
 
-import RetentionPolicyCallout from './RetentionPolicyCallout';
 import { createRenteionPolicySettingsMock as createMock } from '../../../tests/mocks/client/mockRetentionPolicySettings';
 import { createFakeRoom } from '../../../tests/mocks/data';
+import RetentionPolicyCallout from './RetentionPolicyCallout';
 
 export default {
 	component: RetentionPolicyCallout,

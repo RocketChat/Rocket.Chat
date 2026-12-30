@@ -1,8 +1,8 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { ModalHeaderProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalHeaderProps } from './ModalWebProps';
 
 export type { ModalHeaderProps } from './ModalWebProps';
 
@@ -11,12 +11,12 @@ export type { ModalHeaderProps } from './ModalWebProps';
 const headerFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'header',
-	margin: '$space.x24',
+	margin: 'x24',
 } as const;
 
 const headerInnerFrame = {
@@ -25,13 +25,13 @@ const headerInnerFrame = {
 	wordWrap: 'inherit',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	flexWrap: 'nowrap',
-	gap: '$space.x8',
+	gap: 'x8',
 } as const;
 
 // end of generated
@@ -45,9 +45,7 @@ const ModalHeader = ({ children, className, ...props }: ModalHeaderProps) => (
 		className={prependClassName(className, 'rcx-box rcx-box--full rcx-modal__header')}
 		render={<header {...pickWebAttributes(props)} />}
 	>
-		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner' render={<div />}>
-			{children}
-		</HeaderInnerFrame>
+		<HeaderInnerFrame className='rcx-box rcx-box--full rcx-modal__header-inner'>{children}</HeaderInnerFrame>
 	</HeaderFrame>
 );
 

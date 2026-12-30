@@ -7,6 +7,9 @@ import type { MouseEvent } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { messageBox } from '../../../../../lib/messageBox';
+import { useChat } from '../../../contexts/ChatContext';
+import { useRoom } from '../../../contexts/RoomContext';
 import { useAudioMessageAction } from './hooks/useAudioMessageAction';
 import { useCreateDiscussionAction } from './hooks/useCreateDiscussionAction';
 import { useFileUploadAction } from './hooks/useFileUploadAction';
@@ -14,9 +17,6 @@ import { useMessageboxAppsActionButtons } from './hooks/useMessageboxAppsActionB
 import { useShareLocationAction } from './hooks/useShareLocationAction';
 import { useTimestampAction } from './hooks/useTimestampAction';
 import { useVideoMessageAction } from './hooks/useVideoMessageAction';
-import { messageBox } from '../../../../../lib/messageBox';
-import { useChat } from '../../../contexts/ChatContext';
-import { useRoom } from '../../../contexts/RoomContext';
 
 export type MessageBoxActionsToolbarProps = {
 	canSend: boolean;

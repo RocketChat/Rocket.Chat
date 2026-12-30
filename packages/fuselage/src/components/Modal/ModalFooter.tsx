@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalFooterProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalFooterProps } from './ModalWebProps';
 
 export type { ModalFooterProps } from './ModalWebProps';
 
@@ -20,7 +20,7 @@ const footerFrame = {
 	minHeight: 'auto',
 	render: 'div',
 	justifyContent: 'end',
-	margin: '$space.x24',
+	margin: 'x24',
 } as const;
 
 const footerJustify = {

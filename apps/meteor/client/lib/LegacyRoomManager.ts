@@ -4,11 +4,12 @@ import { createPredicateFromFilter } from '@rocket.chat/mongo-adapter';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 import type { Filter } from 'mongodb';
 
-import { RoomManager } from './RoomManager';
 import { Messages, Subscriptions } from '../stores';
+import { roomMessageDeletes } from './e2eeSearch/roomMessageDeletes';
 import { upsertMessage, RoomHistoryManager } from './RoomHistoryManager';
-import { sdk } from './SDKClient';
+import { RoomManager } from './RoomManager';
 import { roomCoordinator } from './rooms/roomCoordinator';
+import { sdk } from './SDKClient';
 import { fireGlobalEvent } from './utils/fireGlobalEvent';
 import { getConfig } from './utils/getConfig';
 import { modifyMessageOnFilesDelete } from './utils/modifyMessageOnFilesDelete';
@@ -52,6 +53,14 @@ function close(typeName: string) {
 		if (rid) {
 			RoomManager.close(rid);
 			return RoomHistoryManager.close(rid);
+		}
+	}
+}
+
+function closeByRid(rid: IRoom['_id']) {
+	for (const openedRoom of Object.values(openedRooms)) {
+		if (openedRoom.rid === rid) {
+			close(openedRoom.typeName);
 		}
 	}
 }
@@ -165,6 +174,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 	}
 
 	const streams: ReturnType<typeof sdk.stream>[] = [];
+	let stopped = false;
 
 	streams.push(
 		...[
@@ -188,7 +198,11 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 						}
 					}
 
-					await upsertMessage({ msg, subscription });
+					await upsertMessage({ msg, subscription, shouldStore: () => !stopped });
+					// The room was closed meanwhile, and may be open again with a stream and a history of its own.
+					if (stopped) {
+						return;
+					}
 					if (isNew) {
 						await clientCallbacks.run('streamNewMessage', msg);
 					}
@@ -219,14 +233,20 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 					(record) => record.tmid === msg._id,
 					({ tmid: _, ...record }) => record,
 				);
+
+				roomMessageDeletes.emit('deleteMessage', { _id: msg._id, rid: record.rid });
 			}),
 			sdk.stream('notify-room', [`${record.rid}/deleteMessageBulk`], async (params) => {
 				const query = createDeleteQuery(params);
 				const predicate = createPredicateFromFilter(query);
 
 				if (params.filesOnly) {
-					return Messages.state.update(predicate, (record) => modifyMessageOnFilesDelete(record, params.replaceFileAttachmentsWith));
+					Messages.state.update(predicate, (record) => modifyMessageOnFilesDelete(record, params.replaceFileAttachmentsWith));
+					roomMessageDeletes.emit('deleteMessageBulk', params);
+					return;
 				}
+
+				roomMessageDeletes.emit('deleteMessageBulk', params);
 
 				if (params.showDeletedStatus) {
 					return Messages.state.update(predicate, (record) => ({
@@ -268,6 +288,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 
 	record.stream = {
 		stop: () => {
+			stopped = true;
 			streams.forEach((stream) => stream.stop());
 		},
 	};
@@ -314,6 +335,8 @@ export const LegacyRoomManager = {
 	getOpenedRoomByRid,
 
 	close,
+
+	closeByRid,
 
 	closeAllRooms,
 

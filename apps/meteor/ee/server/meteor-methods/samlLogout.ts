@@ -2,8 +2,9 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { License } from '@rocket.chat/license';
 import { Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
+import { methodDeprecationLogger } from '../../../server/lib/deprecationWarningLogger';
+import { registerMethods } from '../../../server/lib/methods/invokeMethod';
 import type { IServiceProviderOptions } from '../lib/saml/definition/IServiceProviderOptions';
 import { SAMLServiceProvider } from '../lib/saml/lib/ServiceProvider';
 import { SAMLUtils } from '../lib/saml/lib/Utils';
@@ -33,13 +34,14 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async samlLogout(provider: string) {
+		methodDeprecationLogger.method('samlLogout', '10.0.0', '/v1/saml.logout');
 		if (!License.hasModule('saml-enterprise')) {
 			throw new ClientSafeError('error-action-not-allowed', 'This is an enterprise feature', { method: 'samlLogout' });
 		}
 
-		const userId = Meteor.userId();
+		const { userId } = this;
 		// Make sure the user is logged in before we initiate SAML Logout
 		if (!userId) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'samlLogout' });
@@ -54,7 +56,7 @@ Meteor.methods<ServerMethods>({
 		}
 
 		const { nameID, idpSession } = user.services.saml;
-		SAMLUtils.log({ msg: `NameID for user ${Meteor.userId()} found`, nameID });
+		SAMLUtils.log({ msg: `NameID for user ${this.userId} found`, nameID });
 
 		const _saml = new SAMLServiceProvider(providerConfig);
 

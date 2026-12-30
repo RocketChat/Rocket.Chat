@@ -21,13 +21,13 @@ import { useId } from 'react';
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import UserPresenceConfirmModal from './UserPresenceConfirmModal';
+import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
+import { USER_STATUS_TEXT_MAX_LENGTH } from '../../../lib/constants';
 import { useApplyUserPresenceRules } from './useApplyUserPresenceRules';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
 import { hasAdminStatusRules } from './useManagedPresenceUsers';
 import { useResetUserPresenceRules } from './useResetUserPresenceRules';
-import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
-import { USER_STATUS_TEXT_MAX_LENGTH } from '../../../lib/constants';
+import UserPresenceConfirmModal from './UserPresenceConfirmModal';
 
 type UserPresenceEditorFormValues = {
 	username: string;

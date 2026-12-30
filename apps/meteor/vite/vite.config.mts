@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
@@ -26,7 +26,6 @@ const monorepoRoot = resolve(appRoot, '../..');
 const require = createRequire(import.meta.url);
 const swiperRoot = dirname(require.resolve('swiper/package.json'));
 
-// Replaces the rocketchat:version Meteor compiler plugin for `rocketchat.info`.
 const rocketchatInfo = (): Plugin => {
 	const virtualId = '\0rocketchat-info';
 
@@ -90,7 +89,7 @@ const coverage = (): Plugin => {
 };
 
 // A production install has the peer and dev dependencies of workspace packages only in the app, so an import a
-// package compiled from source cannot resolve from its own folder is resolved from the app, as Meteor's build does.
+// package compiled from source cannot resolve from its own folder is resolved from the app.
 const appFallbackResolve = (): Plugin => ({
 	name: 'rocketchat-app-fallback-resolve',
 	enforce: 'pre',
@@ -104,7 +103,7 @@ const appFallbackResolve = (): Plugin => ({
 
 // A package reached through both `import` and `require` (Fuselage ships CommonJS only) would otherwise be bundled
 // twice, once per format, and the two copies don't share React contexts (react-aria's overlays, for one). Resolving
-// `require` like `import` loads each package once, as Meteor's build does.
+// `require` like `import` loads each package once.
 const singlePackageFormat = (): Plugin => ({
 	name: 'rocketchat-single-package-format',
 	apply: 'build',
@@ -287,14 +286,10 @@ const serverRoutes = [
 	'/assets',
 	'/livechat',
 	'/theme.css',
+	'/video-conference/background-effects',
 	'/robots.txt',
 	'^/css-theme',
 	'^/scripts_',
-	// What the page the server renders loads from Meteor itself: the runtime config and the files of its (empty)
-	// client program, all versioned by a query parameter, and the source maps of those files.
-	'^/[^?]*\\?(hash|meteor_js_resource|meteor_css_resource)=',
-	'^/(packages|app)/[0-9a-f]+\\.map$',
-	'/__meteor__',
 	// Federation: other homeservers reach the server through the dev origin.
 	'/_matrix',
 	'/.well-known/matrix',
@@ -334,7 +329,28 @@ const distOnly = new Set(distOnlyWorkspacePackages);
 
 // Every other workspace package is compiled from its source, so the client needs no package build and edits to
 // them hot-reload like app code. RC_WORKSPACE_DIST=1 reads them from dist instead.
-const findWorkspaceSources = (): { name: string; root: string; entry: string | undefined }[] => {
+type WorkspaceSource = { name: string; root: string; entry: string | undefined; subpaths: { subpath: string; entry: string }[] };
+
+// The source file a package entry declared in dist is built from, so the client compiles it instead of the build.
+const findSourceOf = (root: string, declared: string | undefined): string | undefined => {
+	const source = declared?.replace(/^(\.\.?\/)?dist\//, 'src/').replace(/\.js$/, '');
+	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
+};
+
+type ExportTarget = string | { browser?: ExportTarget; import?: ExportTarget; default?: ExportTarget } | null | undefined;
+
+const exportedFile = (target: ExportTarget): string | undefined =>
+	typeof target === 'string' || !target ? (target ?? undefined) : exportedFile(target.browser ?? target.import ?? target.default);
+
+// A package's subpath entries (`@rocket.chat/x/window`), declared in its `exports`, each with the source file it is built from.
+const findSubpathSources = (root: string, exports: Record<string, ExportTarget> | undefined) =>
+	Object.entries(typeof exports === 'object' && exports ? exports : {}).flatMap(([key, target]) => {
+		if (!key.startsWith('./') || key.startsWith('./dist/') || key.includes('*')) return [];
+		const entry = findSourceOf(root, exportedFile(target));
+		return entry ? [{ subpath: key.slice(2), entry }] : [];
+	});
+
+const findWorkspaceSources = (): WorkspaceSource[] => {
 	if (process.env.RC_WORKSPACE_DIST === '1') {
 		return [];
 	}
@@ -345,16 +361,13 @@ const findWorkspaceSources = (): { name: string; root: string; entry: string | u
 			const manifest = join(root, 'package.json');
 			if (!existsSync(manifest) || !existsSync(join(root, 'src'))) return [];
 
-			const { name, main, browser } = JSON.parse(readFileSync(manifest, 'utf8'));
+			const { name, main, browser, exports } = JSON.parse(readFileSync(manifest, 'utf8'));
 			if (distOnly.has(name)) return [];
 
-			// The declared client entry pointed back at its source (`./dist/main.client.js` → `src/main.client.ts`).
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
-			const declaredSource = declared?.replace(/^(\.\/)?dist\//, 'src/').replace(/\.js$/, '');
-			const entry = [...(declaredSource ? [`${declaredSource}.ts`, `${declaredSource}.tsx`] : []), 'src/index.ts', 'src/index.tsx']
-				.map((file) => join(root, file))
-				.find((file) => existsSync(file));
-			return [{ name, root, entry }];
+			const entry =
+				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
+			return [{ name, root, entry, subpaths: findSubpathSources(root, exports) }];
 		}),
 	);
 };
@@ -363,14 +376,18 @@ const workspaceSources = findWorkspaceSources();
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-// A package's own entry, and deep imports into its dist (`@rocket.chat/x/dist/y`), both land on its source.
-const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry }) => [
+// A package's own entry, its subpath entries, and deep imports into its dist (`@rocket.chat/x/dist/y`) all land on its source.
+const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry, subpaths }) => [
 	...(entry ? [{ find: new RegExp(`^${escapeRegExp(name)}$`), replacement: entry }] : []),
+	...subpaths.map(({ subpath, entry }) => ({ find: new RegExp(`^${escapeRegExp(`${name}/${subpath}`)}$`), replacement: entry })),
 	{ find: new RegExp(`^${escapeRegExp(name)}/dist/(.+)$`), replacement: `${join(root, 'src')}/$1` },
 ]);
 
 const isServedFromSource = (dep: string) =>
-	workspaceSources.some(({ name, entry }) => (dep === name && entry) || dep.startsWith(`${name}/dist/`));
+	workspaceSources.some(
+		({ name, entry, subpaths }) =>
+			(dep === name && entry) || dep.startsWith(`${name}/dist/`) || subpaths.some(({ subpath }) => dep === `${name}/${subpath}`),
+	);
 
 // Linked workspace packages read from dist are CommonJS, which the dev server does not convert to ESM unless they
 // are listed here. The production build handles the interop on its own.
@@ -386,6 +403,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/core-typings',
 	'@rocket.chat/css-in-js',
 	'@rocket.chat/ddp-client',
+	'@rocket.chat/ddp-client/e2ee',
 	'@rocket.chat/emitter',
 	'@rocket.chat/favicon',
 	'@rocket.chat/fuselage',
@@ -421,7 +439,7 @@ const prebundledWorkspaceDeps = [
 
 export default defineConfig({
 	root: here,
-	publicDir: join(appRoot, 'public'),
+	publicDir: join(appRoot, '_public'),
 	// Relative, so chunks, fonts and images resolve from wherever the entry is loaded: a CDN, a path prefix or the root.
 	base: './',
 	plugins: [
@@ -449,7 +467,6 @@ export default defineConfig({
 	],
 	resolve: {
 		alias: [
-			{ find: /^meteor\/.*$/, replacement: join(here, 'shims/meteor.ts') },
 			// Source reaches into swiper's internals through deep paths its `exports` field does not list.
 			{ find: /^swiper\/swiper-react\.mjs$/, replacement: join(swiperRoot, 'swiper-react.mjs') },
 			{ find: /^swiper\/modules\/index\.mjs$/, replacement: join(swiperRoot, 'modules/index.mjs') },
@@ -489,15 +506,18 @@ export default defineConfig({
 		},
 	},
 	optimizeDeps: {
+		// The scan would otherwise also read the pages a client build left in `dist`.
+		entries: ['index.html'],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {
 		port: Number(process.env.PORT) || 3000,
-		// Same default as the Meteor server this replaces in dev.
 		host: process.env.BIND_IP || '0.0.0.0',
 		// Comma-separated hostnames to accept behind a reverse proxy (e.g. a federation test domain).
 		allowedHosts: process.env.RC_DEV_ALLOWED_HOSTS?.split(','),
 		strictPort: true,
+		// The first page load finds what every page loads already compiled.
+		warmup: { clientFiles: ['./entry.ts', ...[...bootModules].map((file) => relative(here, file))] },
 		proxy: {
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),
@@ -509,7 +529,7 @@ export default defineConfig({
 		// `/assets` is a server route (logos, favicons), proxied in dev and preview.
 		assetsDir: 'bundle',
 		emptyOutDir: true,
-		// Minify stylesheets without rewriting their values, so they render as the Meteor build ships them.
+		// Minify stylesheets without rewriting their values, so they render as written.
 		cssMinify: 'esbuild',
 		// The server's images ship without the maps, so its chunks must not point browsers at them; the build tarball
 		// keeps them for loading by hand (see docs/features/web-client-hosting.md).

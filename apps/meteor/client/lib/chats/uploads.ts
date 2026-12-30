@@ -3,17 +3,17 @@ import { Emitter } from '@rocket.chat/emitter';
 import { Random } from '@rocket.chat/random';
 import fileSize from 'filesize';
 
-import { getErrorMessage } from '../errorHandling';
-import type { UploadsAPI, EncryptedFileUploadContent } from './ChatAPI';
-import { isEncryptedUpload, type Upload } from './Upload';
 import { i18n } from '../../../lib/i18n';
-import { sdk } from '../SDKClient';
-import { USER_ACTIVITIES, UserAction } from '../UserAction';
+import { getErrorMessage } from '../errorHandling';
 import { getDdpSdk } from '../sdk/ddpSdk';
 import { getActiveStorage } from '../sdk/storage';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId } from '../user';
+import { USER_ACTIVITIES, UserAction } from '../UserAction';
 import { fileUploadIsValidContentType } from '../utils/restrictions';
+import type { UploadsAPI, EncryptedFileUploadContent } from './ChatAPI';
+import { isEncryptedUpload, type Upload } from './Upload';
 
 const STORAGE_KEY_PREFIX = 'composer_uploads_';
 

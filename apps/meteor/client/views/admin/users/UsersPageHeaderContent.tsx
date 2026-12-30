@@ -2,10 +2,10 @@ import { Button, ButtonGroup, Margins } from '@rocket.chat/fuselage';
 import { usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import SeatsCapUsage from './SeatsCapUsage';
-import type { SeatCapProps } from './useSeatsCap';
 import { useExternalLink } from '../../../hooks/useExternalLink';
 import { useCheckoutUrl } from '../subscription/hooks/useCheckoutUrl';
+import SeatsCapUsage from './SeatsCapUsage';
+import type { SeatCapProps } from './useSeatsCap';
 
 export type UsersPageHeaderContentProps = {
 	isSeatsCapExceeded: boolean;

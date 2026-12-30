@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
 
+import { createFakeSubscription } from '../../../../tests/mocks/data';
 import type { TeamUnreadOptions } from './useSidebarTeams';
 import { useTeamSubscriptions, useTeamsList } from './useTeamsList';
-import { createFakeSubscription } from '../../../../tests/mocks/data';
 
 let mockOpenedRoom: string | undefined;
 

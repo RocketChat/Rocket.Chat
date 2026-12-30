@@ -16,21 +16,21 @@ const modelsMock = {
 
 let TestConverter: any;
 
-before(async () => {
-	const { RecordConverter } = await import('./RecordConverter');
-
-	TestConverter = class extends RecordConverter<IImportRecord> {
-		constructor(workInMemory = true) {
-			super({ workInMemory });
-		}
-
-		protected override getDataType(): IImportRecordType {
-			return 'user';
-		}
-	};
-});
-
 describe('Record Converter', () => {
+	before(async () => {
+		const { RecordConverter } = await import('./RecordConverter');
+
+		TestConverter = class extends RecordConverter<IImportRecord> {
+			constructor(workInMemory = true) {
+				super({ workInMemory });
+			}
+
+			protected override getDataType(): IImportRecordType {
+				return 'user';
+			}
+		};
+	});
+
 	before(() => {
 		mockModel('ImportData', modelsMock.ImportData);
 	});
