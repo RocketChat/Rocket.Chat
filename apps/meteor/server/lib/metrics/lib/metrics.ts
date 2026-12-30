@@ -97,6 +97,23 @@ export const metrics = {
 		labelNames: ['method'],
 	}),
 
+	// TODO(10.0.0): remove. Nothing records it since Meteor's DDP server was dropped in 9.2.0; it stays listed so the series
+	// existing dashboards query does not disappear in a minor release.
+	meteorSubscriptions: new client.Summary({
+		name: 'rocketchat_meteor_subscriptions',
+		help: 'summary of meteor subscriptions count and time',
+		labelNames: ['subscription'],
+		percentiles,
+	}),
+	// TODO(10.0.0): remove. Nothing records it since Meteor's DDP server was dropped in 9.2.0; it stays listed so the series
+	// existing dashboards query does not disappear in a minor release.
+	meteorSubscriptionsSeconds: new client.Histogram({
+		name: 'rocketchat_meteor_subscriptions_seconds',
+		help: 'histogram of meteor subscriptions count and time in seconds',
+		labelNames: ['subscription'],
+		buckets: latencyBuckets,
+	}),
+
 	messagesSent: new client.Counter({
 		name: 'rocketchat_message_sent',
 		help: 'cumulated number of messages sent',
@@ -256,6 +273,14 @@ export const metrics = {
 		help: 'histogram of app bridge method calls count and time in seconds',
 		labelNames: ['bridge', 'method', 'app_id'],
 		buckets: latencyBuckets,
+	}),
+
+	// TODO(10.0.0): remove. Nothing records it since Meteor's facts were dropped in 9.2.0; it stays listed so the series
+	// existing dashboards query does not disappear in a minor release.
+	meteorFacts: new client.Gauge({
+		name: 'rocketchat_meteor_facts',
+		labelNames: ['pkg', 'fact'],
+		help: 'internal meteor facts',
 	}),
 
 	// Livechat metrics
