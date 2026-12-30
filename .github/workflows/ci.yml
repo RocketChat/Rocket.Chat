@@ -391,19 +391,8 @@ jobs:
       fail-fast: false
       matrix:
         arch: [arm64, amd64]
-        service:
-          [
-            [authorization-service, queue-worker-service, ddp-streamer-service, xmpp-server-service],
-            [account-service, presence-service, omnichannel-transcript-service],
-          ]
         type:
           - ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'coverage' || 'production' }}
-          - fips
-        exclude:
-          - arch: arm64
-            type: fips
-          # drop the whole fips leg when there is nothing downstream to consume it (fork PRs)
-          - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -411,70 +400,20 @@ jobs:
       - uses: ./.github/actions/restore-packages
 
       # we only build and publish the actual docker images if not a PR from a fork
-      - &build-first-image
-        name: Image ${{ matrix.service[0] }}
-        uses: ./.github/actions/build-docker
+      - uses: ./.github/actions/build-docker
         if: github.actor != 'dependabot[bot]'
-        env:
-          # add suffix for the extra images with coverage if building for production
-          DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && (github.event_name == 'release' || github.ref == 'refs/heads/develop') && '-cov' || '' }}
         with:
           CR_USER: ${{ secrets.CR_USER }}
           CR_PAT: ${{ secrets.CR_PAT }}
           DOCKER_USER: ${{ secrets.DOCKER_USER }}
           DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
           arch: ${{ matrix.arch }}
-          service: ${{ matrix.service[0] }}
           type: ${{ matrix.type }}
+          # Only for amd64, and only when something downstream uses it (not for fork PRs). A release also has coverage images, built apart.
+          fips: ${{ matrix.arch == 'amd64' && needs.release-versions.outputs.fips-skip != 'all' && (matrix.type == 'production' || (github.event_name != 'release' && github.ref != 'refs/heads/develop')) }}
           publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
-
-      - name: Image ${{ matrix.service[1] || '"skipped"' }}
-        uses: ./.github/actions/build-docker
-        if: matrix.service[1] && github.actor != 'dependabot[bot]'
-        env:
-          DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
-        with:
-          CR_USER: ${{ secrets.CR_USER }}
-          CR_PAT: ${{ secrets.CR_PAT }}
-          DOCKER_USER: ${{ secrets.DOCKER_USER }}
-          DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
-          arch: ${{ matrix.arch }}
-          service: ${{ matrix.service[1] }}
-          type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
-          setup-docker: false
-
-      - name: Image ${{ matrix.service[2] || '"skipped"' }}
-        uses: ./.github/actions/build-docker
-        if: matrix.service[2] && github.actor != 'dependabot[bot]'
-        env:
-          DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
-        with:
-          CR_USER: ${{ secrets.CR_USER }}
-          CR_PAT: ${{ secrets.CR_PAT }}
-          DOCKER_USER: ${{ secrets.DOCKER_USER }}
-          DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
-          arch: ${{ matrix.arch }}
-          service: ${{ matrix.service[2] }}
-          type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
-          setup-docker: false
-
-      - name: Image ${{ matrix.service[3] || '"skipped"' }}
-        uses: ./.github/actions/build-docker
-        if: matrix.service[3] && github.actor != 'dependabot[bot]'
-        env:
-          DOCKER_TAG_SUFFIX_ROCKETCHAT: ${{ matrix.type == 'coverage' && '-cov' || '' }}
-        with:
-          CR_USER: ${{ secrets.CR_USER }}
-          CR_PAT: ${{ secrets.CR_PAT }}
-          DOCKER_USER: ${{ secrets.DOCKER_USER }}
-          DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
-          arch: ${{ matrix.arch }}
-          service: ${{ matrix.service[3] }}
-          type: ${{ matrix.type }}
-          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
-          setup-docker: false
+          group: services
+          services: authorization-service queue-worker-service ddp-streamer-service xmpp-server-service account-service presence-service omnichannel-transcript-service
 
   build-gh-docker:
     name: 🚢 Build Rocket.Chat image
@@ -485,17 +424,26 @@ jobs:
       fail-fast: false
       matrix:
         arch: [arm64, amd64]
-        service: [[rocketchat]]
-        type: [coverage, production, fips]
+        type: [coverage, production]
         exclude:
-          - arch: arm64
-            type: fips
-          - type: ${{ needs.release-versions.outputs.fips-skip == 'all' && 'fips' || '' }}
           - type: ${{ (github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'production' || '' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - *build-first-image
+
+      - uses: ./.github/actions/build-docker
+        if: github.actor != 'dependabot[bot]'
+        with:
+          CR_USER: ${{ secrets.CR_USER }}
+          CR_PAT: ${{ secrets.CR_PAT }}
+          DOCKER_USER: ${{ secrets.DOCKER_USER }}
+          DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
+          arch: ${{ matrix.arch }}
+          type: ${{ matrix.type }}
+          fips: ${{ matrix.arch == 'amd64' && needs.release-versions.outputs.fips-skip != 'all' && (matrix.type == 'production' || (github.event_name != 'release' && github.ref != 'refs/heads/develop')) }}
+          publish-image: ${{ github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'release' || github.ref == 'refs/heads/develop' }}
+          group: rocketchat
+          services: rocketchat
 
   build-gh-docker-publish:
     name: 🚢 Publish Docker Images (ghcr.io)
