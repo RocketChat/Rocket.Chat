@@ -10,14 +10,14 @@ import { FileUpload } from '../media/file-upload';
 export async function deleteReportedMessages(messages: IMessage[], user: IUser): Promise<void> {
 	const keepHistory = settings.get<boolean>('Message_KeepHistory');
 	const showDeletedStatus = settings.get<boolean>('Message_ShowDeletedStatus');
-	const files: string[] = [];
+	const files = new Set<string>();
 	const messageIds: string[] = [];
 	for (const message of messages) {
 		if (message.file) {
-			files.push(message.file._id);
+			files.add(message.file._id);
 		}
 		if (message.files && message.files.length > 0) {
-			files.push(...message.files.map((file) => file._id));
+			message.files.forEach((file) => files.add(file._id));
 		}
 		messageIds.push(message._id);
 	}
@@ -35,7 +35,7 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 			await Messages.setHiddenByIds(messageIds, true);
 		}
 
-		await Uploads.updateMany({ _id: { $in: files } }, { $set: { _hidden: true } });
+		await Uploads.updateMany({ _id: { $in: [...files] } }, { $set: { _hidden: true } });
 	} else {
 		if (!showDeletedStatus) {
 			await Messages.deleteMany({ _id: { $in: messageIds } });
@@ -44,7 +44,7 @@ export async function deleteReportedMessages(messages: IMessage[], user: IUser):
 		await ReadReceiptsArchive.removeByMessageIds(messageIds);
 
 		const store = FileUpload.getStore('Uploads');
-		await Promise.all(files.map((file) => store.deleteById(file)));
+		await Promise.all([...files].map((file) => store.deleteById(file)));
 	}
 	if (showDeletedStatus) {
 		await Messages.setAsDeletedByIdsAndUser(messageIds, user as any);
