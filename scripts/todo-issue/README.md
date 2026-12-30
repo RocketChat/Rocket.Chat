@@ -16,6 +16,8 @@ When code is pushed to `develop`, the script diffs the changes and:
 
 Every issue created by the script receives the `todo` label, which is also used to efficiently query only relevant issues.
 
+Paths under `node_modules/` and `.yarn/patches/` are skipped. Those trees are third-party code, and a comment inside a patch belongs to the dependency.
+
 ## TODO syntax
 
 Any comment style works (`//`, `#`, `--`, `/* */`, etc.) as long as only symbols and whitespace appear before the `TODO` keyword. The keyword is case-insensitive.
