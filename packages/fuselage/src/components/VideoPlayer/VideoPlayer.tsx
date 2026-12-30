@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { canVideoFullScreen, enterVideoFullScreen } from '../../helpers/videoFullScreen';
 import type { WebTrackAttributes } from '../../types/WebBoundProps';
 import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
 import { Button } from '../Button';
@@ -27,6 +28,7 @@ export type VideoPlayerProps = {
 	pauseLabel?: string;
 	muteLabel?: string;
 	unmuteLabel?: string;
+	volumeLabel?: string;
 	loadingLabel?: string;
 	videoPlaybackRangeLabel?: string;
 	changePlaybackSpeedLabel?: string;
@@ -46,7 +48,7 @@ const videoPlayerFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: 'auto',
+	minHeight: '10rem',
 	render: 'div',
 	position: 'relative',
 	overflow: 'hidden',
@@ -55,13 +57,6 @@ const videoPlayerFrame = {
 	borderRadius: 'medium',
 	backgroundColor: 'rcx-surface-overlay',
 	color: 'rcx-font-pure-white',
-} as const;
-
-const videoPlayerFailed = {
-	true: {
-		minHeight: '10rem',
-	},
-	false: {},
 } as const;
 
 const videoPlayerVideo = {
@@ -200,12 +195,7 @@ const videoPlayerProgressLine = {
 
 // end of generated
 
-const VideoPlayerFrame = styled(View, {
-	...videoPlayerFrame,
-	variants: {
-		failed: videoPlayerFailed,
-	},
-});
+const VideoPlayerFrame = styled(View, videoPlayerFrame);
 const VideoFrame = styled(View, {
 	...videoPlayerVideo,
 	variants: {
@@ -235,6 +225,7 @@ const VideoPlayer = ({
 	pauseLabel,
 	muteLabel,
 	unmuteLabel,
+	volumeLabel,
 	loadingLabel = 'Loading',
 	videoPlaybackRangeLabel,
 	changePlaybackSpeedLabel,
@@ -257,6 +248,9 @@ const VideoPlayer = ({
 	const [buffered, setBuffered] = useState(0);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [muted, setMuted] = useState(false);
+	const [volume, setVolume] = useState(1);
+	// Kept here, as an error unmounts the controls while the video keeps its volume
+	const audibleVolume = useRef(1);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState(false);
 	const [fullScreen, setFullScreen] = useState(false);
@@ -330,8 +324,10 @@ const VideoPlayer = ({
 	const toggleFullScreen = () => {
 		if (ownerDocument.fullscreenElement) {
 			void ownerDocument.exitFullscreen();
-		} else {
+		} else if (ownerDocument.fullscreenEnabled) {
 			void containerRef.current?.requestFullscreen();
+		} else {
+			enterVideoFullScreen(videoRef.current);
 		}
 	};
 
@@ -347,7 +343,6 @@ const VideoPlayer = ({
 
 	return (
 		<VideoPlayerFrame
-			failed={error}
 			className='rcx-box rcx-box--full'
 			render={
 				<div
@@ -399,7 +394,10 @@ const VideoPlayer = ({
 							setBuffered(ranges.length && total ? (ranges.end(ranges.length - 1) / total) * 100 : 0);
 						}}
 						onRateChange={(e) => setPlaybackSpeed(e.currentTarget.playbackRate)}
-						onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+						onVolumeChange={(e) => {
+							setMuted(e.currentTarget.muted);
+							setVolume(e.currentTarget.volume);
+						}}
 					/>
 				}
 			>
@@ -446,10 +444,13 @@ const VideoPlayer = ({
 			{started && !error && (
 				<VideoPlayerControls
 					videoRef={videoRef}
+					audibleVolume={audibleVolume}
+					canFullScreen={ownerDocument.fullscreenEnabled || canVideoFullScreen(ownerDocument)}
 					playButtonRef={playButtonRef}
 					visible={controlsVisible}
 					playing={playing}
 					muted={muted}
+					volume={volume}
 					fullScreen={fullScreen}
 					currentTime={currentTime}
 					duration={duration}
@@ -463,6 +464,7 @@ const VideoPlayer = ({
 					pauseLabel={pauseLabel}
 					muteLabel={muteLabel}
 					unmuteLabel={unmuteLabel}
+					volumeLabel={volumeLabel}
 					videoPlaybackRangeLabel={videoPlaybackRangeLabel}
 					changePlaybackSpeedLabel={changePlaybackSpeedLabel}
 					pictureInPictureLabel={pictureInPictureLabel}

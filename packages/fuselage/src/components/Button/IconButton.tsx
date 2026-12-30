@@ -275,6 +275,52 @@ const iconButtonPaints = {
 		borderColor: 'transparent',
 		backgroundColor: 'transparent',
 	},
+	'inverted': {
+		color: 'rcx-font-pure-white',
+		borderColor: {
+			'default': 'transparent',
+			'focus-visible': 'rcx-stroke-highlight',
+			'hover': 'transparent',
+			'press': 'transparent',
+		},
+		backgroundColor: {
+			'default': 'transparent',
+			'focus-visible': 'transparent',
+			'hover': 'color-mix(in srgb, rcx-font-pure-white 16%, transparent)',
+			'press': 'color-mix(in srgb, rcx-font-pure-white 28%, transparent)',
+		},
+		boxShadow: {
+			'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
+			'hover': 'none',
+			'press': 'none',
+		},
+	},
+	'inverted-pressed': {
+		color: 'rcx-font-pure-white',
+		borderColor: {
+			'default': 'transparent',
+			'focus-visible': 'rcx-stroke-highlight',
+			'hover': 'transparent',
+			'press': 'transparent',
+		},
+		backgroundColor: {
+			'default': 'color-mix(in srgb, rcx-font-pure-white 28%, transparent)',
+			'focus-visible': 'transparent',
+			'hover': 'color-mix(in srgb, rcx-font-pure-white 16%, transparent)',
+			'press': 'color-mix(in srgb, rcx-font-pure-white 28%, transparent)',
+		},
+		boxShadow: {
+			'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
+			'hover': 'none',
+			'press': 'none',
+		},
+	},
+	'inverted-disabled': {
+		cursor: 'not-allowed',
+		color: 'color-mix(in srgb, rcx-font-pure-white 50%, transparent)',
+		borderColor: 'transparent',
+		backgroundColor: 'transparent',
+	},
 	'secondary': {
 		color: 'rcx-button-font-on-secondary',
 		borderColor: {
@@ -685,7 +731,8 @@ const layerOf = (badged: boolean, segmented: boolean) => {
 	return segmented ? 'segmented' : undefined;
 };
 
-const hasPressedPaint = (paint: string): paint is 'icon' | 'info' | 'success' | 'warning' | 'danger' => !paint.startsWith('secondary');
+const hasPressedPaint = (paint: string): paint is 'icon' | 'info' | 'success' | 'warning' | 'danger' | 'inverted' =>
+	!paint.startsWith('secondary');
 
 function IconButton(props: IconButtonProps) {
 	const { icon, badge, badgePosition = 'top-end', variant, size = 'large', pressed, color, disabled, children, className } = props;

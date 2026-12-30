@@ -1,10 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Settings } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
+import { Settings, Users } from '@rocket.chat/models';
 
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { methodDeprecationLogger } from '../../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../../lib/methods/invokeMethod';
 import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { settings } from '../../../settings';
 import { updateAuditedByUser } from '../../../settings/lib/auditedSettingUpdates';
@@ -16,11 +16,11 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async resetIrcConnection() {
 		methodDeprecationLogger.method('resetIrcConnection', '10.0.0', '/v1/ircConnection.reset');
 		const ircEnabled = Boolean(settings.get('IRC_Enabled'));
-		const uid = Meteor.userId();
+		const uid = this.userId;
 
 		if (!uid) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'resetIrcConnection' });
@@ -30,7 +30,7 @@ Meteor.methods<ServerMethods>({
 			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'resetIrcConnection' });
 		}
 
-		const user = await Meteor.userAsync();
+		const user = await Users.findOneById(uid);
 		if (!user?.username) {
 			throw new ClientSafeError('error-invalid-user', 'Invalid user', { method: 'resetIrcConnection' });
 		}

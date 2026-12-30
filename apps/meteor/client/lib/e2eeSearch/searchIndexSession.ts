@@ -1,3 +1,4 @@
+import { isE2EEReady, type E2EEState } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchIndexEvent, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { searchIndexMethods } from './desktopSearchIndexBackend';
@@ -32,7 +33,7 @@ export const deriveSearchIndexWrapKey = async (privateKey: CryptoKey, userId: st
 	return new Uint8Array(bits);
 };
 
-type E2EEStateChange = { prevState: string; nextState: string };
+type E2EEStateChange = { prevState: E2EEState; nextState: E2EEState };
 
 /** The part of the E2EE client that the search index session reads. */
 export type SearchIndexSessionSource = {
@@ -68,8 +69,6 @@ export type SearchIndexSession = {
 	whenSettled(): Promise<void>;
 	dispose(): void;
 };
-
-const readyStates = new Set(['READY', 'SAVE_PASSWORD']);
 
 /** E2EE is off in these states. `stopClient` (logout) ends in `DISABLED`. Key loading in between keeps the index. */
 const stoppedStates = new Set(['DISABLED', 'NOT_STARTED', 'ERROR']);
@@ -245,7 +244,7 @@ export const createSearchIndexSession = (
 		// The index of the previous user closes, like at a logout, before the index of the new user opens.
 		if (isOtherUser()) stopAndClose();
 
-		if (readyStates.has(nextState)) {
+		if (isE2EEReady(nextState)) {
 			ready = true;
 			const run = generation;
 			void serialize(() => start(run));

@@ -20,7 +20,6 @@ function buildConfig(cwd: string): IConfig {
 	const customEnv: IConfig['customEnv'] = {
 		INSTANCE_IP: '127.0.0.1',
 		MONGO_URL: 'mongodb://localhost:3001/meteor',
-		MONGO_OPLOG_URL: 'mongodb://localhost:3001/local',
 	};
 
 	return {

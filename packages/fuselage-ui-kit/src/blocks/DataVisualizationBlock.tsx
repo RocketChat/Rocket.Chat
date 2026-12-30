@@ -9,7 +9,7 @@ import ChartTable from './DataVisualizationTable';
 
 export type DataVisualizationBlockProps = BlockProps<UiKit.DataVisualizationBlock>;
 
-// The chart libraries are only fetched once a message holds a chart; the Meteor bundler does not tree-shake them.
+// The chart libraries are only fetched once a message holds a chart.
 // A lazy component keeps a failed import for good, so after one the next chart to mount gets a fresh one that tries again.
 // A chart that fails to draw leaves it alone: its code did load.
 const loadChart = () =>

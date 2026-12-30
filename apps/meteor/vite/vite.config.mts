@@ -404,6 +404,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/core-typings',
 	'@rocket.chat/css-in-js',
 	'@rocket.chat/ddp-client',
+	'@rocket.chat/ddp-client/e2ee',
 	'@rocket.chat/emitter',
 	'@rocket.chat/favicon',
 	'@rocket.chat/fuselage',
@@ -467,7 +468,6 @@ export default defineConfig({
 	],
 	resolve: {
 		alias: [
-			{ find: /^meteor\/.*$/, replacement: join(here, 'shims/meteor.ts') },
 			// Source reaches into swiper's internals through deep paths its `exports` field does not list.
 			{ find: /^swiper\/swiper-react\.mjs$/, replacement: join(swiperRoot, 'swiper-react.mjs') },
 			{ find: /^swiper\/modules\/index\.mjs$/, replacement: join(swiperRoot, 'modules/index.mjs') },

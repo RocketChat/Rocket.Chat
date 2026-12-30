@@ -22,7 +22,7 @@ describe('parseMessageSearchQuery', () => {
 			},
 			options: {
 				projection: { score: { $meta: 'textScore' } },
-				sort: { ts: -1 },
+				sort: { ts: -1, _id: -1 },
 				skip: 0,
 				limit: 20,
 			},
@@ -104,7 +104,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.description': { $regex: 'отчет', $options: 'i' },
 				'$text': { $search: 'follow-up needed' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-title:"🚀 launch plan" notes later',
@@ -112,7 +112,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: '🚀 launch plan', $options: 'i' },
 				'$text': { $search: 'notes later' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'notes later file-title:"🚀 launch plan"',
@@ -120,7 +120,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: '🚀 launch plan', $options: 'i' },
 				'$text': { $search: 'notes later' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-desc:report2024 file-title:Q1-review pending',
@@ -129,7 +129,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: 'Q1\\-review', $options: 'i' },
 				'$text': { $search: 'pending' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-desc:"中 文 测 试" file-title:"报 表" 其他内容',
@@ -138,7 +138,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: '报 表', $options: 'i' },
 				'$text': { $search: '其他内容' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-desc:отчет file-title:"финансовый план" завершено',
@@ -147,7 +147,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: 'финансовый план', $options: 'i' },
 				'$text': { $search: 'завершено' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-title:"🔥 final version" confirm now',
@@ -155,7 +155,7 @@ describe('parseMessageSearchQuery', () => {
 				'attachments.title': { $regex: '🔥 final version', $options: 'i' },
 				'$text': { $search: 'confirm now' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'file-desc:"launch" from:username new plans',
@@ -164,7 +164,7 @@ describe('parseMessageSearchQuery', () => {
 				'u.username': { $regex: 'username', $options: 'i' },
 				'$text': { $search: 'new plans' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'mention:someone file-desc:"budget 💰" file update',
@@ -173,7 +173,7 @@ describe('parseMessageSearchQuery', () => {
 				'mentions.username': { $regex: 'someone', $options: 'i' },
 				'$text': { $search: 'file update' },
 			},
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 		{
 			text: 'before:01-01-2023',
@@ -198,7 +198,7 @@ describe('parseMessageSearchQuery', () => {
 		{
 			text: 'hello world',
 			query: { $text: { $search: 'hello world' } },
-			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1 }, skip: 0, limit: 20 },
+			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
 	].forEach(({ text, query: expectedQuery, options: expectedOptions }) => {
 		it(`should parse ${JSON.stringify(text)}`, () => {

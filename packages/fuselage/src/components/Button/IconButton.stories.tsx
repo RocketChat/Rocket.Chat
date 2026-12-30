@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { PropsVariationSection, variationPseudoStatesWithFocusVisible } from '../../../.storybook/helpers';
 import { Avatar } from '../Avatar';
 import { Badge } from '../Badge';
+import { Box } from '../Box';
 import { ButtonGroup } from '../ButtonGroup';
 import { avatarUrl } from '../Message/helpers';
 import IconButton from './IconButton';
@@ -54,6 +55,7 @@ export default {
 				'secondary-warning',
 				'success',
 				'secondary-success',
+				'inverted',
 			],
 			description: 'Visual style of the button.',
 			table: { category: 'Kind' },
@@ -204,6 +206,32 @@ export const Variants: Story = {
 				}}
 			/>
 		</>
+	),
+};
+
+export const Inverted: Story = {
+	parameters: { pseudo: variationPseudoStatesWithFocusVisible },
+	render: () => (
+		<Box padding='x16' backgroundColor='surface-overlay'>
+			<PropsVariationSection
+				component={IconButton}
+				common={{
+					'icon': 'volume',
+					'size': 'medium',
+					'aria-label': 'volume',
+					'variant': 'inverted',
+				}}
+				xAxis={{
+					default: {},
+					hover: {},
+					active: {},
+					focus: {},
+					pressed: { pressed: true },
+					disabled: { disabled: true },
+				}}
+				yAxis={{ inverted: {} }}
+			/>
+		</Box>
 	),
 };
 

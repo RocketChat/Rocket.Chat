@@ -1,4 +1,4 @@
 # base64
 ***
 
-This is an internal Meteor package.
+This is an internal Rocket.Chat package.

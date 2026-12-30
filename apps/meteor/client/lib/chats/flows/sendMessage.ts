@@ -5,10 +5,8 @@ import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
 import { trim } from '../../../../lib/utils/stringUtils';
 import { Messages, Rooms } from '../../../stores';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { messagesBeingUpserted } from '../../RoomHistoryManager';
-import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getUserId, getUser } from '../../user';
@@ -63,7 +61,8 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 };
 
 const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[], isSlashCommandAllowed?: boolean): Promise<void> => {
-	const mid = chat.currentEditingMessage.getMID();
+	// Commands and long texts leave through their own flows, so the room is checked before all of them.
+	chat.delivery.assertCanSend(message.rid);
 
 	if (await processSetReaction(chat, message)) {
 		return;
@@ -82,11 +81,7 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 		return;
 	}
 
-	message = (await onClientBeforeSendMessage({ ...message, isEditing: !!mid })) as IMessage & { isEditing?: boolean };
-
-	// e2e should be a client property only
-	delete message.e2e;
-	delete (message as IMessage & { isEditing?: boolean }).isEditing;
+	message = await chat.delivery.prepare(message);
 
 	if (await processMessageEditing(chat, message, previewUrls)) {
 		return;
@@ -95,7 +90,7 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	chat.composer?.clear();
 	await runOptimisticSendMessage(message);
 
-	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+	const sentMessage = await chat.delivery.send(message, previewUrls);
 
 	const isStillPending = Messages.state.some((record) => record._id === message._id && record.temp === true);
 

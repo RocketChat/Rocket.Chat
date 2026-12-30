@@ -114,21 +114,20 @@ usual reverse proxy. Expose the port directly or through a TCP-level proxy.
 
 ## The microservice
 
-`ee/apps/xmpp-server-service` is the only host of `XMPPServerService`. Meteor does not
-register it in either deployment mode. Without the microservice, Meteor's `XMPPServer.*`
+`ee/apps/xmpp-server-service` is the only host of `XMPPServerService`. The Rocket.Chat server does not
+register it in either deployment mode. Without the microservice, the server's `XMPPServer.*`
 calls from the hooks resolve to nothing and the feature is inactive
 ([ADR 0002](adr/0002-integration-service-runs-only-as-a-microservice.md)).
 
 ```sh
-# Meteor started with TRANSPORTER=TCP (or a NATS URL), then:
+# Rocket.Chat started with TRANSPORTER=TCP (or a NATS URL), then:
 yarn workspace @rocket.chat/xmpp-server-service ms
 ```
 
-`ms` defaults `TRANSPORTER` to `TCP` and `MONGO_URL` to `mongodb://localhost:3001/meteor`
-(the Meteor development database); set both for anything else. The service reads and writes
-MongoDB directly.
+`ms` defaults `TRANSPORTER` to `TCP` and `MONGO_URL` to `mongodb://localhost:3101/meteor`, the
+database `yarn dev` starts; set both for anything else. The service reads and writes MongoDB directly.
 
-The process starts only after Meteor's `settings` and `license` services are reachable. The
+The process starts only after the Rocket.Chat server's `settings` and `license` services are reachable. The
 S2S listener binds `XMPP_Server_Port` in this process. `GET /health`, `GET /stats` and
 `GET /metrics` are served on `PORT`.
 
@@ -144,9 +143,9 @@ XMPP domain** ([ADR 0012](adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-
 | Variable | Effect |
 | --- | --- |
 | `MONGO_URL` | Required. The Rocket.Chat database |
-| `TRANSPORTER` | The broker transport, the same value Meteor runs with (`TCP` or a NATS URL) |
+| `TRANSPORTER` | The broker transport, the same value the Rocket.Chat server runs with (`TCP` or a NATS URL) |
 | `PORT` | Health, stats and metrics port. Default 3039; the Docker image sets 3000 |
-| `LOG_LEVEL` | `warn`, `info` or `debug`; any other value is ignored. Without it loggers stay at `warn`, because the `Log_Level` admin setting only takes effect inside Meteor's own process. At `debug` each inbound event is logged by name, together with connection, dialback and dropped-stanza diagnostics |
+| `LOG_LEVEL` | `warn`, `info` or `debug`; any other value is ignored. Without it loggers stay at `warn`, because the `Log_Level` admin setting only takes effect inside the Rocket.Chat server's own process. At `debug` each inbound event is logged by name, together with connection, dialback and dropped-stanza diagnostics |
 | `XMPP_DECODE_ONLY` | `true` parses, routes and answers at the protocol level but forwards nothing to Rocket.Chat; hosted-MUC joins skip the database check and remote-MUC joins request no history. For load-testing decoding alone |
 | `XMPP_DNS_OVERRIDES` | `domain=host:port,…` answers S2S lookups for the listed domains without DNS; every other domain resolves normally. Lets load-test peers on local ports pass dialback. A malformed entry stops the service at startup |
 | `MS_METRICS`, `MS_METRICS_PORT` | The broker's own Prometheus metrics, off unless `MS_METRICS=true`, on port 9458 by default. Same as every other microservice |

@@ -4,7 +4,7 @@ The server cannot read an end-to-end encrypted message, so it cannot search one.
 index of the decrypted messages on the user's device. The search of an encrypted room reads that index. The decrypted
 text never leaves the device. The feature is experimental and works only in a desktop app that offers an index.
 
-The code is in `apps/meteor/client/lib/e2eeSearch/`. `apps/meteor/client/lib/e2ee/rocketchat.e2e.ts` connects the parts
+The code is in `apps/meteor/client/lib/e2eeSearch/`. `e2eSearchIndex.ts` connects the parts
 to the E2EE client, the room streams and the subscription store.
 
 ## The parts
@@ -166,8 +166,8 @@ all reach the writer.
 - The writer indexes only the rooms that the user chose and still has a subscription to. A decrypt that ends after the
   user left the room does not add rows that the room removal already deleted.
 
-A decrypt that fails because the room key is missing marks the message with `decryptFailed`. The message text is then a
-placeholder, so the writer does not index it. A field of the same name in the encrypted payload cannot set the marker.
+A decrypt that fails leaves the reason in the `decryptFailure` of the message. The message text is then a placeholder, so
+the writer does not index it. A field of the same name in the encrypted payload cannot set the marker.
 
 ## The history crawler
 

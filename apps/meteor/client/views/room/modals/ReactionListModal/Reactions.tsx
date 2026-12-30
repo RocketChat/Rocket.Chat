@@ -1,9 +1,9 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
+import { Stack } from '@rocket.chat/fuselage';
 import { useSetting } from '@rocket.chat/ui-contexts';
 
 import Emoji from '../../../../components/Emoji';
-import ReactionUserTag from './ReactionUserTag';
+import TagList from '../../../../components/TagList';
 
 export type ReactionsProps = { reactions: Required<IMessage>['reactions'] };
 
@@ -11,18 +11,14 @@ const Reactions = ({ reactions }: ReactionsProps) => {
 	const useRealName = useSetting('UI_Use_Real_Name');
 
 	return (
-		<Box display='flex' flexDirection='column'>
+		<Stack is='ul' gap='x16'>
 			{Object.entries(reactions).map(([reaction, { names = [], usernames }]) => (
-				<Box key={reaction} display='flex' alignItems='center' flexDirection='row' overflowX='hidden' marginBlock={8}>
+				<Stack is='li' key={reaction} direction='row' align='center' gap='x8'>
 					<Emoji emojiHandle={reaction} />
-					<Box display='flex' flexWrap='wrap' paddingBlock={4} marginInlineStart={4}>
-						{usernames.map((username, i: number) => (
-							<ReactionUserTag key={username} displayName={useRealName ? names[i] || username : username} />
-						))}
-					</Box>
-				</Box>
+					<TagList variant='primary' tags={usernames.map((username, i) => (useRealName ? names[i] || username : username))} />
+				</Stack>
 			))}
-		</Box>
+		</Stack>
 	);
 };
 

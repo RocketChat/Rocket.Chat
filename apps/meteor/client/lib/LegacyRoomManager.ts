@@ -57,6 +57,14 @@ function close(typeName: string) {
 	}
 }
 
+function closeByRid(rid: IRoom['_id']) {
+	for (const openedRoom of Object.values(openedRooms)) {
+		if (openedRoom.rid === rid) {
+			close(openedRoom.typeName);
+		}
+	}
+}
+
 function closeOlderRooms() {
 	if (Object.keys(openedRooms).length <= maxRoomsOpen) {
 		return;
@@ -166,6 +174,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 	}
 
 	const streams: ReturnType<typeof sdk.stream>[] = [];
+	let stopped = false;
 
 	streams.push(
 		...[
@@ -189,7 +198,11 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 						}
 					}
 
-					await upsertMessage({ msg, subscription });
+					await upsertMessage({ msg, subscription, shouldStore: () => !stopped });
+					// The room was closed meanwhile, and may be open again with a stream and a history of its own.
+					if (stopped) {
+						return;
+					}
 					if (isNew) {
 						await clientCallbacks.run('streamNewMessage', msg);
 					}
@@ -275,6 +288,7 @@ const openRoom = (typeName: string, record: OpenedRoom) => {
 
 	record.stream = {
 		stop: () => {
+			stopped = true;
 			streams.forEach((stream) => stream.stop());
 		},
 	};
@@ -321,6 +335,8 @@ export const LegacyRoomManager = {
 	getOpenedRoomByRid,
 
 	close,
+
+	closeByRid,
 
 	closeAllRooms,
 

@@ -1,5 +1,5 @@
-import { hashLoginToken } from '@rocket.chat/accounts';
-import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import { hashLoginToken, resetPasswordMethod } from '@rocket.chat/accounts';
+import { ClientSafeError, Presence, Team, api, isClientSafeError } from '@rocket.chat/core-services';
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
@@ -47,6 +47,8 @@ import { getUserForCheck, emailCheck } from '../../lib/2fa/code';
 import { resetTOTP } from '../../lib/2fa/functions/resetTOTP';
 import { codesRemainingTotp, disableTotp, enableTotp, regenerateTotpCodes, validateTotpTempToken } from '../../lib/2fa/functions/totp';
 import { UserChangedAuditStore } from '../../lib/auditServerEvents/userChanged';
+import { getLoginContext } from '../../lib/auth/login/loginContext';
+import { passwordPolicy } from '../../lib/auth/passwordPolicy';
 import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
@@ -4354,6 +4356,98 @@ API.v1.post(
 	},
 	async function action() {
 		return API.v1.success({ valid: this.bodyParams.secret === settings.get('Accounts_RegistrationForm_SecretURL') });
+	},
+);
+
+API.v1.post(
+	'users.resetPassword',
+	{
+		summary: 'Reset Password',
+		tags: ['Users'],
+		description: `Sets a new password with the token of a password reset or enrollment email, ends every session of the user, closing their open connections, and logs them in. Use the returned \`userId\` and \`authToken\` to authenticate the next requests. Reset tokens are valid for 3 days and enrollment tokens for 30, and each works once. Five requests are allowed every 10 seconds.
+
+The password must meet the workspace's password policy.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Added. Replaces the \`resetPassword\` method. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						token: 'hf5Wf4Kj9R3mR7cQ2xkPd',
+						password: 'N3w-p4ssw0rd!',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							userId: 'rbAXPnMktTFbNpwtJ',
+							authToken: 'RScctEHSmLGZGywfIhWyRpyofhKOiMoUIpimhvheU3f',
+							success: true,
+						},
+					},
+				},
+				403: {
+					'Expired or unknown token': {
+						value: {
+							success: false,
+							error: 'Token expired',
+							errorType: 'error-forbidden',
+						},
+					},
+				},
+			},
+		},
+		authRequired: false,
+		rateLimiterOptions: {
+			numRequestsAllowed: 5,
+			intervalTimeInMS: 10000,
+		},
+		body: ajv.compile<{ token: string; password: string }>({
+			type: 'object',
+			properties: {
+				token: { type: 'string', minLength: 1 },
+				password: { type: 'string', minLength: 1, maxLength: 256 },
+			},
+			required: ['token', 'password'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ userId: string; authToken: string }>({
+				type: 'object',
+				properties: {
+					userId: { type: 'string' },
+					authToken: { type: 'string' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['userId', 'authToken', 'success'],
+				additionalProperties: false,
+			}),
+			400: validateBadRequestErrorResponse,
+			403: validateForbiddenErrorResponse,
+		},
+	},
+	async function action() {
+		const { token, password } = this.bodyParams;
+
+		passwordPolicy.validate(password);
+
+		try {
+			const login = await resetPasswordMethod({ connection: this.connection }, [token, password], {
+				...getLoginContext(),
+				onPasswordReset: (userId) => void api.broadcast('user.forceLogout', userId),
+			});
+			return API.v1.success({ userId: login.id, authToken: login.token });
+		} catch (error) {
+			if (isClientSafeError(error) && error.error === 403) {
+				return API.v1.forbidden(error.reason);
+			}
+			throw error;
+		}
 	},
 );
 

@@ -4,7 +4,6 @@ import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
 import { getMongoClient, Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
 import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
@@ -118,10 +117,6 @@ export class CustomOAuthStrategy extends Strategy {
 
 		if (config.accessTokenParam && config.accessTokenParam !== 'access_token') {
 			this._oauth2.setAccessTokenName(config.accessTokenParam);
-		}
-
-		if (config.addAutopublishFields && typeof config.addAutopublishFields === 'object') {
-			Accounts.addAutopublishFields(config.addAutopublishFields);
 		}
 
 		this.name = name;

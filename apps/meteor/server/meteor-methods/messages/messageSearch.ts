@@ -1,7 +1,6 @@
-import { ClientSafeError } from '@rocket.chat/core-services';
-import type { ISubscription } from '@rocket.chat/core-typings';
+import { Authorization, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
-import { Messages, readSecondaryPreferred, Subscriptions, Users } from '@rocket.chat/models';
+import { Messages, readSecondaryPreferred, Users } from '@rocket.chat/models';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
@@ -9,6 +8,7 @@ import type { IRawSearchResult } from '../../lib/search/model/ISearchResult';
 import { settings } from '../../settings';
 
 const logger = new Logger('MessageSearch');
+
 export const messageSearch = async function (
 	userId: string,
 	text: string,
@@ -75,7 +75,9 @@ export const messageSearch = async function (
 		query.rid = rid;
 	} else {
 		query.rid = {
-			$in: user?._id ? (await Subscriptions.findByUserId(user._id).toArray()).map((subscription: ISubscription) => subscription.rid) : [],
+			$in: user
+				? await Authorization.filterAccessibleRoomIds(await Room.getUserRoomIds(user._id), { _id: user._id, roles: user.roles })
+				: [],
 		};
 	}
 

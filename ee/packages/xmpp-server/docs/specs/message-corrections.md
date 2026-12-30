@@ -76,7 +76,7 @@ occupants unchanged.
 
 `src/xml/correction.ts` builds and parses the element. `sendMessage` in the service turns an
 edited message into `{ id: random, replaceId: message._id }` for all three room roles; the
-Meteor hook drops edits by non-authors before calling it. `parseChatMessage`,
+Rocket.Chat server's hook drops edits by non-authors before calling it. `parseChatMessage`,
 `MucRoom.handleGroupchatMessage` and `RemoteMucSession.handleMessage` extract `replaceId`.
 
 Inbound, every path goes through `receiveMessage` in the service. A message that carries an
