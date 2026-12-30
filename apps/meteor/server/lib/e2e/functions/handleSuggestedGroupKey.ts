@@ -28,9 +28,12 @@ export async function handleSuggestedGroupKey(
 
 	if (handle === 'accept') {
 		if (needsKey) {
-			// A merging process can happen here, but we're not doing that for now
-			// If a user already has oldRoomKeys, we will ignore the suggested ones
-			const oldKeys = sub.oldRoomKeys ? undefined : sub.suggestedOldRoomKeys;
+			const oldKeys =
+				sub.suggestedOldRoomKeys &&
+				[
+					...(sub.oldRoomKeys ?? []),
+					...sub.suggestedOldRoomKeys.filter(({ e2eKeyId }) => !sub.oldRoomKeys?.some((key) => key.e2eKeyId === e2eKeyId)),
+				].slice(0, 10);
 			const accepted = await Subscriptions.acceptGroupE2ESuggestedKey(sub._id, suggestedKey, oldKeys);
 			if (!accepted.modifiedCount) {
 				throw new ClientSafeError('error-no-suggested-key-available', 'No suggested key available', { method });

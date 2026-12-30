@@ -282,5 +282,25 @@ describe('[E2E]', () => {
 			expect(await getSubscriptionByRoomId(room._id, ownerCredentials)).to.have.property('E2EKey', `owner-key-3-${run}`);
 			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.not.have.any.keys('E2EKey', 'E2ESuggestedKey');
 		});
+
+		it('should give a member who was away during two resets the key between them', async () => {
+			const ts = new Date().toISOString();
+			const oldKeys = [
+				{ e2eKeyId: 'key-id-2', ts, E2EKey: `old-key-2-${run}` },
+				{ e2eKeyId: 'first-key-id', ts, E2EKey: `old-key-1-${run}` },
+			];
+			await request
+				.post(api('e2e.provideUsersSuggestedGroupKeys'))
+				.set(ownerCredentials)
+				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key: `provided-key-3-${run}`, oldKeys }] } })
+				.expect(200);
+			await request.post(api('e2e.acceptSuggestedGroupKey')).set(memberCredentials).send({ rid: room._id }).expect(200);
+
+			const { oldRoomKeys } = await getSubscriptionByRoomId(room._id, memberCredentials);
+			expect(oldRoomKeys?.map(({ e2eKeyId, E2EKey }) => ({ e2eKeyId, E2EKey }))).to.deep.equal([
+				{ e2eKeyId: 'first-key-id', E2EKey: `suggested-for-member-${run}` },
+				{ e2eKeyId: 'key-id-2', E2EKey: `old-key-2-${run}` },
+			]);
+		});
 	});
 });
