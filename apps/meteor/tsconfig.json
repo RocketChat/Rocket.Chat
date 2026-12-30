@@ -21,12 +21,12 @@
 		"paths": {
 			/* Support absolute /imports/* with a leading '/' */
 			"/*": ["./*"],
-			"swiper/modules/index.mjs": ["./node_modules/swiper/types/modules/index.d.ts"],
-			"swiper/swiper-react.mjs": ["./node_modules/swiper/swiper-react.d.ts"],
-			"swiper/swiper-react": ["./node_modules/swiper/swiper-react.d.ts"],
+			"swiper/modules/index.mjs": ["../../node_modules/swiper/types/modules/index.d.ts"],
+			"swiper/swiper-react.mjs": ["../../node_modules/swiper/swiper-react.d.ts"],
+			"swiper/swiper-react": ["../../node_modules/swiper/swiper-react.d.ts"],
 			/* tinykeys 1.x has no "types" condition in its exports map, so bundler
 			   resolution lands on tinykeys.module.js with no adjacent .d.ts. */
-			"tinykeys": ["./node_modules/tinykeys/dist/tinykeys.d.ts"],
+			"tinykeys": ["../../node_modules/tinykeys/dist/tinykeys.d.ts"],
 		},
 		"preserveSymlinks": true,
 

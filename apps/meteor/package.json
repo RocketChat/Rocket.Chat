@@ -463,9 +463,6 @@
 	"volta": {
 		"extends": "../../package.json"
 	},
-	"installConfig": {
-		"hoistingLimits": "workspaces"
-	},
 	"rocketchat": {
 		"minimumClientVersions": {
 			"desktop": "3.9.6",
