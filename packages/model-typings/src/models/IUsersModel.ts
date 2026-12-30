@@ -11,6 +11,7 @@ import type {
 	ILivechatAgentStatus,
 	IMeteorLoginToken,
 	IRoom,
+	IUserE2EKey,
 	PasswordTokenRecord,
 	EmailVerificationTokenRecord,
 } from '@rocket.chat/core-typings';
@@ -503,7 +504,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	): Promise<Pick<ILivechatAgent, '_id' | 'name' | 'username' | 'phones' | 'customFields' | 'status' | 'livechat' | 'emails'> | null>;
 	setE2EPublicAndPrivateKeysByUserId(userId: string, e2e: { public_key: string; private_key: string }): Promise<UpdateResult>;
 	rocketMailUnsubscribe(userId: string, createdAt: string): Promise<number>;
-	fetchKeysByUserId(userId: string): Promise<{ public_key: string; private_key: string } | object>;
+	fetchKeysByUserId(userId: string): Promise<{ public_key: string; private_key: string; keys?: IUserE2EKey[] } | object>;
 	disable2FAAndSetTempSecretByUserId(userId: string, tempSecret: string): Promise<UpdateResult>;
 	enable2FAAndSetSecretAndCodesByUserId(userId: string, secret: string, codes: string[]): Promise<UpdateResult>;
 	disable2FAByUserId(userId: string): Promise<UpdateResult>;

@@ -3,6 +3,7 @@ import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
+import { listE2EKeys } from '../../lib/e2e/functions/listE2EKeys';
 
 export const getUsersOfRoomWithoutKeyMethod = async (
 	userId: string,
@@ -16,11 +17,18 @@ export const getUsersOfRoomWithoutKeyMethod = async (
 		projection: { 'u._id': 1 },
 	}).toArray();
 	const userIds = subscriptions.map((s) => s.u._id);
-	const options = { projection: { 'e2e.public_key': 1 } };
+	const options = { projection: { 'e2e.public_key': 1, 'e2e.keys.type': 1, 'e2e.keys.public_key': 1 } };
 
 	const users = await Users.findByIdsWithPublicE2EKey(userIds, options).toArray();
 
 	return {
-		users,
+		users: users.map(({ _id, e2e }) => {
+			if (!e2e) {
+				return { _id };
+			}
+
+			const { keys, ...rsaKey } = e2e;
+			return { _id, e2e: { ...rsaKey, keys: listE2EKeys(rsaKey, keys) } };
+		}),
 	};
 };

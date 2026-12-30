@@ -1,4 +1,4 @@
-import type { ISubscription, IRole, IUser, IRoom, IMessage, SpotlightUser, AtLeast } from '@rocket.chat/core-typings';
+import type { ISubscription, IRole, IUser, IUserE2EPublicKey, IRoom, IMessage, SpotlightUser, AtLeast } from '@rocket.chat/core-typings';
 import type {
 	FindOptions,
 	FindCursor,
@@ -205,7 +205,10 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		rids: IRoom['_id'][],
 		excludeUserId: IUser['_id'],
 		usersLimit?: number,
-	): AggregationCursor<{ rid: IRoom['_id']; users: { _id: IUser['_id']; public_key: string }[] }>;
+	): AggregationCursor<{
+		rid: IRoom['_id'];
+		users: { _id: IUser['_id']; public_key: string; keys?: IUserE2EPublicKey[] }[];
+	}>;
 	findByUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		userId: string,
 		options?: O,

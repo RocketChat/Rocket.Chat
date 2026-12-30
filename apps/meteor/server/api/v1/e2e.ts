@@ -1,4 +1,4 @@
-import type { IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import {
 	ajv,
@@ -7,12 +7,14 @@ import {
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
 	ise2eSetUserPublicAndPrivateKeysParamsPOST,
+	e2eUserKeySchema,
 } from '@rocket.chat/rest-typings';
 import ExpiryMap from 'expiry-map';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { handleSuggestedGroupKey } from '../../lib/e2e/functions/handleSuggestedGroupKey';
+import { listE2EKeys } from '../../lib/e2e/functions/listE2EKeys';
 import { provideUsersSuggestedGroupKeys } from '../../lib/e2e/functions/provideUsersSuggestedGroupKeys';
 import { resetRoomKey } from '../../lib/e2e/functions/resetRoomKey';
 import { getUsersOfRoomWithoutKeyMethod } from '../../meteor-methods/platform/getUsersOfRoomWithoutKey';
@@ -177,6 +179,18 @@ const isE2EProvideUsersGroupKeyProps = ajv.compile<E2EProvideUsersGroupKeyProps>
 
 const isE2EResetRoomKeyProps = ajv.compile<E2EResetRoomKeyProps>(E2EResetRoomKeySchema);
 
+const E2eUserPublicKeysSchema = {
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			type: { type: 'string' },
+			public_key: { type: 'string' },
+		},
+		required: ['type', 'public_key'],
+	},
+};
+
 const e2eEndpoints = API.v1
 	.post(
 		'e2e.setRoomKeyID',
@@ -265,7 +279,12 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Get E2E Keys',
 			tags: ['E2E'],
-			description: 'Retrieves E2E keys of logged in user.',
+			description: `Retrieves E2E keys of logged in user.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | The response includes \`keys\`, the list of all the key pairs of the user, each with its \`type\`. \`public_key\` and \`private_key\` are deprecated: use the \`rsa\` item of \`keys\`. |`,
 			examples: {
 				response: {
 					200: {
@@ -286,19 +305,24 @@ const e2eEndpoints = API.v1
 			response: {
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
-				200: ajv.compile<{ public_key?: string; private_key?: string }>({
+				200: ajv.compile<{ public_key?: string; private_key?: string; keys?: IUserE2EKey[] }>({
 					type: 'object',
 					properties: {
-						public_key: { type: 'string' },
-						private_key: { type: 'string' },
+						public_key: { type: 'string', deprecated: true },
+						private_key: { type: 'string', deprecated: true },
+						keys: { type: 'array', items: e2eUserKeySchema },
 					},
 				}),
 			},
 		},
 		async function action() {
-			const result = await Users.fetchKeysByUserId(this.userId);
+			const { public_key, private_key, keys }: { public_key?: string; private_key?: string; keys?: IUserE2EKey[] } =
+				await Users.fetchKeysByUserId(this.userId);
+			if (!public_key || !private_key) {
+				return API.v1.success({});
+			}
 
-			return API.v1.success(result as { public_key?: string; private_key?: string });
+			return API.v1.success({ public_key, private_key, keys: listE2EKeys({ public_key, private_key }, keys) });
 		},
 	)
 	.get(
@@ -306,7 +330,12 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Get Users of Room Without E2E key',
 			tags: ['E2E'],
-			description: 'Retrieves user IDs Of room without E2E key.',
+			description: `Retrieves user IDs Of room without E2E key.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | The \`e2e\` object of each user includes \`keys\`, with the type and the public key of each key pair of the user. \`public_key\` is deprecated: use the \`rsa\` item of \`keys\`. |`,
 			examples: {
 				response: {
 					200: {
@@ -365,8 +394,9 @@ const e2eEndpoints = API.v1
 									e2e: {
 										type: 'object',
 										properties: {
-											private_key: { type: 'string' },
-											public_key: { type: 'string' },
+											private_key: { type: 'string', deprecated: true },
+											public_key: { type: 'string', deprecated: true },
+											keys: E2eUserPublicKeysSchema,
 										},
 									},
 								},
@@ -539,6 +569,7 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 ### Changelog
 | Version | Description |
 | ------- | ------------|
+| 9.3.0   | Each user includes \`keys\`, with the type and the public key of each key pair of the user. \`public_key\` is deprecated: use the \`rsa\` item of \`keys\`. |
 | 6.10.0  | Added       |`,
 			examples: {
 				query: {
@@ -578,7 +609,7 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				200: ajv.compile<{
-					usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string }[]>;
+					usersWaitingForE2EKeys: Record<IRoom['_id'], { _id: IUser['_id']; public_key: string; keys?: IUserE2EPublicKey[] }[]>;
 				}>({
 					type: 'object',
 					properties: {
@@ -590,7 +621,8 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 									type: 'object',
 									properties: {
 										_id: { type: 'string' },
-										public_key: { type: 'string' },
+										public_key: { type: 'string', deprecated: true },
+										keys: E2eUserPublicKeysSchema,
 									},
 									required: ['_id', 'public_key'],
 								},
@@ -609,8 +641,14 @@ If E2E encryption is disabled in the workspace, \`usersWaitingForE2EKeys\` is an
 
 			const { roomIds = [] } = this.queryParams;
 			const usersWaitingForE2EKeys = (await Subscriptions.findUsersWithPublicE2EKeyByRids(roomIds, this.userId).toArray()).reduce<
-				Record<string, { _id: string; public_key: string }[]>
-			>((acc, { rid, users }) => ({ [rid]: users, ...acc }), {});
+				Record<string, { _id: string; public_key: string; keys?: IUserE2EPublicKey[] }[]>
+			>(
+				(acc, { rid, users }) => ({
+					[rid]: users.map(({ _id, public_key, keys }) => ({ _id, public_key, keys: listE2EKeys({ public_key }, keys) })),
+					...acc,
+				}),
+				{},
+			);
 
 			return API.v1.success({
 				usersWaitingForE2EKeys,
@@ -849,12 +887,17 @@ Permission required: \`toggle-room-e2e-encryption\`
 		{
 			summary: 'Set User Key',
 			tags: ['E2E'],
+			description: `Sets the E2E keys of the authenticated user. Send the RSA key pair as the \`rsa\` item of \`keys\`, or in the deprecated \`public_key\` and \`private_key\`. If the request has both, the server uses \`keys\`.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Accepts \`keys\`, a list of key pairs, each with its \`type\`. \`public_key\` and \`private_key\` are deprecated: use the \`rsa\` item of \`keys\`. |`,
 			examples: {
 				body: {
 					Example: {
 						value: {
-							public_key: 'My-9UbLiK-k34',
-							private_key: '9R1V4t3_k3Y',
+							keys: [{ type: 'rsa', public_key: 'My-9UbLiK-k34', private_key: '9R1V4t3_k3Y' }],
 						},
 					},
 				},
@@ -863,7 +906,7 @@ Permission required: \`toggle-room-e2e-encryption\`
 						'Invalid Params': {
 							value: {
 								success: false,
-								error: "must have required property 'public_key' [error-invalid-params]",
+								error: 'The RSA key pair is required [error-invalid-params]',
 								errorType: 'error-invalid-params',
 							},
 						},
@@ -884,12 +927,13 @@ Permission required: \`toggle-room-e2e-encryption\`
 			},
 		},
 		async function action() {
-			const { public_key, private_key, force } = this.bodyParams;
+			const { public_key, private_key, force, keys } = this.bodyParams;
 
 			await setUserPublicAndPrivateKeysMethod(this.userId, {
 				public_key,
 				private_key,
 				force,
+				keys,
 			});
 
 			return API.v1.success();

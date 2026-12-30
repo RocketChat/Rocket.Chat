@@ -77,6 +77,46 @@ describe('[E2E]', () => {
 		await Promise.all([deleteUser(owner), deleteUser(member), deleteUser(outsider)]);
 	});
 
+	describe('[/e2e.fetchMyKeys]', () => {
+		it('should return the RSA key pair in the key list and in the deprecated fields', async () => {
+			const res = await request.get(api('e2e.fetchMyKeys')).set(memberCredentials).expect(200);
+
+			expect(res.body).to.deep.include({
+				public_key: 'member-public-key',
+				private_key: 'private-member-public-key',
+				keys: [{ type: 'rsa', public_key: 'member-public-key', private_key: 'private-member-public-key' }],
+			});
+		});
+
+		it('should return no keys for a user who stored no key', async () => {
+			const res = await request.get(api('e2e.fetchMyKeys')).set(outsiderCredentials).expect(200);
+
+			expect(res.body).to.not.have.any.keys('public_key', 'private_key', 'keys');
+		});
+	});
+
+	describe('[/e2e.setUserPublicAndPrivateKeys]', () => {
+		const replaceKeys = (body: object) =>
+			request
+				.post(api('e2e.setUserPublicAndPrivateKeys'))
+				.set(ownerCredentials)
+				.send({ ...body, force: true });
+
+		it('should replace the RSA key pair of the user with the one of the key list', async () => {
+			const keys = [{ type: 'rsa', public_key: 'owner-public-key', private_key: 'new-private-key' }];
+			await replaceKeys({ keys }).expect(200);
+
+			const res = await request.get(api('e2e.fetchMyKeys')).set(ownerCredentials).expect(200);
+			expect(res.body.keys).to.deep.equal(keys);
+		});
+
+		it('should fail when the request has no RSA key pair', async () => {
+			const res = await replaceKeys({ keys: [] }).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+		});
+	});
+
 	describe('[/e2e.setRoomKeyID]', () => {
 		it('should store the key ID on the room when a member sets it', async () => {
 			await request.post(api('e2e.setRoomKeyID')).set(ownerCredentials).send({ rid: room._id, keyID: 'first-key-id' }).expect(200);
@@ -112,6 +152,12 @@ describe('[E2E]', () => {
 
 			expect(users.map(({ _id }) => _id)).to.have.members([owner._id, member._id]);
 			expect(users.find(({ _id }) => _id === member._id)).to.have.nested.property('e2e.public_key', 'member-public-key');
+		});
+
+		it('should list only the type and the public key of each key in the key list of a member', async () => {
+			const users = await usersWithoutKey(ownerCredentials);
+
+			expect(users.find(({ _id }) => _id === member._id)?.e2e?.keys).to.deep.equal([{ type: 'rsa', public_key: 'member-public-key' }]);
 		});
 
 		it('should fail if the user cannot access the room', async () => {
@@ -214,7 +260,7 @@ describe('[E2E]', () => {
 
 		it('should list the other members who still need the room key, with their public keys', async () => {
 			expect(await usersWaitingForKey(ownerCredentials)).to.deep.equal({
-				[room._id]: [{ _id: member._id, public_key: 'member-public-key' }],
+				[room._id]: [{ _id: member._id, public_key: 'member-public-key', keys: [{ type: 'rsa', public_key: 'member-public-key' }] }],
 			});
 		});
 

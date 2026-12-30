@@ -13,7 +13,7 @@ const [roomV1, roomV2] = vectors.rooms;
 
 const makeCipher = async () => {
 	const privateKey = await Rsa.importPrivateKey(JSON.parse(account.privateKey));
-	return new RoomCipher({ getPrivateKey: () => privateKey });
+	return new RoomCipher({ getPrivateKeys: () => ({ rsa: privateKey }) });
 };
 
 const encrypt = async (key: Aes.Key, payload: unknown) => {
@@ -132,7 +132,7 @@ describe('RoomCipher keys', () => {
 
 	it('tells a key it cannot open from a malformed one', async () => {
 		const onError = jest.fn();
-		const locked = new RoomCipher({ getPrivateKey: () => undefined, onError });
+		const locked = new RoomCipher({ getPrivateKeys: () => ({}), onError });
 
 		expect(await locked.importKey(roomV2.wrapped)).toBe(false);
 		expect(onError).toHaveBeenCalledTimes(1);
