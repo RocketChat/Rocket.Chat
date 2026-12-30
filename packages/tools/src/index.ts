@@ -3,6 +3,7 @@ export * from './censorUrl.js';
 export * from './converter.js';
 export * from './convertPathsIntoSubObjects.js';
 export * from './convertSubObjectsIntoPaths.js';
+export * from './debounce.js';
 export * from './escapeHTML.js';
 export * from './escapeRegExp.js';
 export * from './getHeader.js';
