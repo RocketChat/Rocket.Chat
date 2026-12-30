@@ -1,8 +1,17 @@
 type RuntimeConfig = { ROOT_URL?: string; ROOT_URL_PATH_PREFIX?: string };
 
+const parseRootUrl = (rootUrl: string): URL => {
+	const url = URL.canParse(rootUrl) ? new URL(rootUrl) : undefined;
+	// `localhost:3000` parses as a URL whose protocol is `localhost:`
+	if (!url?.host || !['http:', 'https:'].includes(url.protocol)) {
+		throw new Error('$ROOT_URL, if specified, must be an URL');
+	}
+	return url;
+};
+
 const fromEnv = (rootUrl = process.env.ROOT_URL): RuntimeConfig => ({
 	ROOT_URL: rootUrl,
-	ROOT_URL_PATH_PREFIX: rootUrl ? new URL(rootUrl).pathname.replace(/\/+$/, '') : '',
+	ROOT_URL_PATH_PREFIX: rootUrl ? parseRootUrl(rootUrl).pathname.replace(/\/+$/, '') : '',
 });
 
 let config: RuntimeConfig | undefined;
