@@ -4198,6 +4198,11 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            p.parse_escaped_timestamp_rules()?;
+
+            Some(())
+        }).is_some() {
+        } else if self.try_parse(|p| {
             p.parse_timestamp_rules()?;
 
             Some(())
@@ -4336,6 +4341,11 @@ impl<'a> Parser<'a> {
         }).is_some() {
         } else if self.try_parse(|p| {
             p.parse_inline_code()?;
+
+            Some(())
+        }).is_some() {
+        } else if self.try_parse(|p| {
+            p.parse_escaped_timestamp_rules()?;
 
             Some(())
         }).is_some() {
