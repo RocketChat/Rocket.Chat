@@ -288,10 +288,11 @@ export class LivechatInquiryRaw extends BaseRaw<ILivechatInquiryRecord> implemen
 		return this.find<T, O>({ status: LivechatInquiryStatus.QUEUED }, options);
 	}
 
-	takeInquiry(inquiryId: string, lockedAt?: Date): Promise<UpdateResult> {
+	takeInquiry(inquiryId: string, lockedAt?: Date, expectedStatus = LivechatInquiryStatus.QUEUED): Promise<UpdateResult> {
 		return this.updateOne(
 			{
 				_id: inquiryId,
+				status: expectedStatus,
 				...(lockedAt && { lockedAt }),
 			},
 			{
