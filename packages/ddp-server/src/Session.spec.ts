@@ -2,6 +2,7 @@ import { EventEmitter } from 'events';
 import type { IncomingMessage } from 'http';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { toAuthProtocol } from '@rocket.chat/ddp-client';
 import ejson from 'ejson';
 import WebSocket from 'ws';
 
@@ -349,6 +350,79 @@ describe('Session', () => {
 
 			expect(ws.send).not.toHaveBeenCalled();
 			expect(ws.close).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('compact wire', () => {
+		const compactRequest = (protocols: string): IncomingMessage =>
+			({
+				url: '/websocket',
+				headers: { 'user-agent': 'jest', 'sec-websocket-protocol': protocols },
+				socket: { remoteAddress: '10.0.0.1' },
+			}) as unknown as IncomingMessage;
+
+		beforeEach(() => {
+			Object.assign(ws, { protocol: 'rc-ddp.2' });
+		});
+
+		it('greets with the session id at once, without the server id or waiting for connect', () => {
+			const session = new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2'));
+
+			expect(ws.send.mock.calls).toEqual([[JSON.stringify([0, session.session])]]);
+		});
+
+		it('logs in with the handshake token before running any frame the client sends', async () => {
+			const calls: string[] = [];
+			jest.spyOn(server, 'call').mockImplementation(async (_client, packet) => {
+				calls.push(`${packet.method}:${JSON.stringify(packet.params)}`);
+			});
+			jest.spyOn(server, 'subscribe').mockImplementation(async (_client, packet) => {
+				calls.push(`sub:${packet.name}`);
+			});
+
+			new Session(server, lifecycle, ws, false, compactRequest(`rc-ddp.2, ${toAuthProtocol('secret+to/ken=')}`));
+			receive(ws, JSON.stringify([11, 's1', 'stream-notify-user', ['u/message', { useCollection: false, args: [] }]]));
+			await jest.runAllTimersAsync();
+
+			expect(calls).toEqual(['login:[{"resume":"secret+to/ken="}]', 'sub:stream-notify-user']);
+		});
+
+		it('keeps the handshake token out of the connection headers', () => {
+			const session = new Session(server, lifecycle, ws, false, compactRequest(`rc-ddp.2, ${toAuthProtocol('secret+to/ken=')}`));
+
+			expect(session.connection.httpHeaders).toEqual({ 'user-agent': 'jest', 'sec-websocket-protocol': 'rc-ddp.2' });
+		});
+
+		it('answers a method with a compact result and no updated frame', async () => {
+			server.methods({ echo: (value: string) => value });
+			new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2'));
+			ws.send.mockClear();
+
+			receive(ws, JSON.stringify([10, 'm1', 'echo', ['hi']]));
+			await jest.advanceTimersByTimeAsync(1);
+
+			expect(ws.send.mock.calls).toEqual([[JSON.stringify([3, 'm1', 'hi'])]]);
+		});
+
+		it('accepts a frame still in DDP form, which the client queued before the wire was agreed', async () => {
+			server.methods({ echo: (value: string) => value });
+			new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2'));
+			ws.send.mockClear();
+
+			receive(ws, { msg: 'method', id: 'm1', method: 'echo', params: ['hi'] });
+			await jest.advanceTimersByTimeAsync(1);
+
+			expect(ws.send.mock.calls).toEqual([[JSON.stringify([3, 'm1', 'hi'])]]);
+		});
+
+		it('writes the compact frame of a fan-out', async () => {
+			const session = new Session(server, lifecycle, ws, false, compactRequest('rc-ddp.2'));
+			const frames = preframe('{"msg":"changed","collection":"stream-x","id":"id","fields":{"eventName":"e","args":[1]}}');
+
+			await session.sendFrames(frames);
+
+			expect(ws._sender.sendFrame).toHaveBeenCalledWith(frames.compact, expect.any(Function));
+			expect(frames.compact[0].toString()).toContain('[9,"stream-x","e",[1]]');
 		});
 	});
 });

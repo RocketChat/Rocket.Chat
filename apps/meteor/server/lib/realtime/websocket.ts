@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 
-import { Session } from '@rocket.chat/ddp-server';
+import { Session, selectProtocol } from '@rocket.chat/ddp-server';
 import { WebSocketServer } from 'ws';
 
 import { getRootUrlPathPrefix } from '../rootUrl';
@@ -28,7 +28,7 @@ export const getDdpTransport = (pathname: string, pathPrefix: string): DdpTransp
 	return undefined;
 };
 
-const wss = new WebSocketServer({ noServer: true });
+const wss = new WebSocketServer({ noServer: true, handleProtocols: selectProtocol });
 
 /**
  * Takes over an upgrade aimed at a DDP endpoint and serves it as a DDP session. Returns `false`, leaving the socket

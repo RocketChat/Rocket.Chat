@@ -51,6 +51,27 @@ it('should connect', async () => {
 	expect(connection.status).toBe('connected');
 });
 
+it('connects with plain DDP when the browser refuses the offered protocols', async () => {
+	const client = new MinimalDDPClient();
+	const opened: unknown[][] = [];
+	const RefusingWebSocket = function (this: unknown, url: string, protocols?: string[]) {
+		opened.push(protocols ? [url, protocols] : [url]);
+		if (protocols) {
+			throw new SyntaxError('The subprotocol is invalid.');
+		}
+		return new WebSocket(url);
+	} as unknown as typeof WebSocket;
+	connection = new ConnectionImpl('ws://localhost:1234', RefusingWebSocket, client, { retryCount: 0, retryTime: 0 }, () => [
+		'rc-ddp.2',
+		'rc-auth.x',
+	]);
+
+	await handleConnection(server, connection.connect());
+
+	expect(opened).toEqual([['ws://localhost:1234/websocket', ['rc-ddp.2', 'rc-auth.x']], ['ws://localhost:1234/websocket']]);
+	expect(connection.status).toBe('connected');
+});
+
 it('should handle a failing connection', async () => {
 	const client = new MinimalDDPClient();
 	connection = new ConnectionImpl('ws://localhost:1234', WebSocket as any, client, { retryCount: 0, retryTime: 0 });

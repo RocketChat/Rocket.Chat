@@ -95,4 +95,5 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
   - [login-pipeline.md](docs/features/login-pipeline.md) — what runs on a login, in order, in `@rocket.chat/accounts`; who calls it, token lifetimes and expiry, differences from Meteor's accounts
   - [fuselage-tokens.md](docs/features/fuselage-tokens.md) — how the design tokens are layered (base colors, specialized colors per theme, scales), a token's path against its `dist` shape, who reads each output, the names Fuselage writes, Fuselage's Tamagui config, adding a token and its dark and high-contrast values
 - [docs/proposals/](docs/proposals/) — design proposals, not yet implemented
+  - [lighter-ddp-wire.md](docs/proposals/lighter-ddp-wire.md) — fewer bytes and round trips on the DDP socket: measurements, an opt-in `rc-ddp.2` wire, steps, open questions
   - [view-isolation-migration.md](docs/proposals/view-isolation-migration.md) — what still ties the views to the app's client internals and the browser, and the phases to apply the view isolation rules

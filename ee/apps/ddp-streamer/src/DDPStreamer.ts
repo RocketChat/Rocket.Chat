@@ -3,7 +3,14 @@ import crypto from 'crypto';
 import { MeteorService, ServiceClass } from '@rocket.chat/core-services';
 import type { LoginServiceConfiguration } from '@rocket.chat/core-typings';
 import type { ClientVersion, ConnectionLifecycle, ConnectionRegistry, MeteorCollection, Server } from '@rocket.chat/ddp-server';
-import { Session, applyLoginServiceConfigurationChange, encodeAdded, setClientVersion, trackPresence } from '@rocket.chat/ddp-server';
+import {
+	Session,
+	applyLoginServiceConfigurationChange,
+	encodeAdded,
+	selectProtocol,
+	setClientVersion,
+	trackPresence,
+} from '@rocket.chat/ddp-server';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 import { Users } from '@rocket.chat/models';
 import type { NotificationsModule, SettingsReader } from '@rocket.chat/streamer';
@@ -229,7 +236,7 @@ export class DDPStreamer extends ServiceClass {
 			})
 			.listen(PORT);
 
-		this.wss = new WebSocket.Server({ server: this.app.server });
+		this.wss = new WebSocket.Server({ server: this.app.server, handleProtocols: selectProtocol });
 
 		this.wss.on('connection', (ws, req) => new Session(this.server, this.lifecycle, ws, req.url !== '/websocket', req));
 
