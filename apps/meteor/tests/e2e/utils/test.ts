@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import AxeBuilder from '@axe-core/playwright';
-import type { Locator, APIResponse, APIRequestContext, BrowserContext, ExpectMatcherState, Page } from '@playwright/test';
+import type { Locator, APIResponse, APIRequestContext, BrowserContext, ExpectMatcherState, Page, TestInfo } from '@playwright/test';
 import { test as baseTest, request as baseRequest } from '@playwright/test';
 
 import { BASE_API_URL, API_PREFIX, ADMIN_CREDENTIALS } from '../config/constants';
@@ -33,15 +33,18 @@ let apiContext: APIRequestContext;
 
 const cacheFromCredentials = new Map<string, string>();
 
-async function installContextCoverage(context: BrowserContext) {
+async function installContextCoverage(context: BrowserContext, testInfo: TestInfo) {
 	await context.addInitScript(installCoverage, [...coverageFiles.keys()]);
 
 	await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
 
+	// Keeps each coverage file attributable to its spec, so CI can select specs by the code they exercise
+	const spec = encodeURIComponent(path.relative(testInfo.project.testDir, testInfo.file));
+
 	await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
 		if (coverageJSON) {
 			fs.writeFileSync(
-				path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`),
+				path.join(PATH_NYC_OUTPUT, `playwright_coverage_${spec}_${randomUUID()}.json`),
 				restoreCoverage(coverageJSON, coverageFiles),
 			);
 		}
@@ -58,14 +61,14 @@ async function flushContextCoverage(context: BrowserContext) {
 }
 
 export const test = baseTest.extend<BaseTest>({
-	context: async ({ context }, use) => {
+	context: async ({ context }, use, testInfo) => {
 		if (!process.env.E2E_COVERAGE) {
 			await use(context);
 			await context.close();
 			return;
 		}
 
-		await installContextCoverage(context);
+		await installContextCoverage(context, testInfo);
 		await use(context);
 		await flushContextCoverage(context);
 	},
@@ -137,10 +140,10 @@ export const test = baseTest.extend<BaseTest>({
 export function useSerialPage(open: (page: Page) => Promise<void>) {
 	let page: Page;
 
-	test.beforeAll(async ({ browser, storageState }) => {
+	test.beforeAll(async ({ browser, storageState }, testInfo) => {
 		page = await browser.newPage({ storageState });
 		if (process.env.E2E_COVERAGE) {
-			await installContextCoverage(page.context());
+			await installContextCoverage(page.context(), testInfo);
 		}
 		await open(page);
 	});
