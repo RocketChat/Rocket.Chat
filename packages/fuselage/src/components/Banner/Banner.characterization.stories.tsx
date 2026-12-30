@@ -54,6 +54,8 @@ export const Forwarding: Story = {
 };
 
 export const RoleAndFocus: Story = {
+	// a banner keeps its banner role for consumers, so a story with two banners has two landmarks
+	parameters: skipA11yRules('landmark-no-duplicate-banner', 'landmark-unique'),
 	render: () => (
 		<>
 			<Banner>Passive</Banner>
@@ -65,28 +67,26 @@ export const RoleAndFocus: Story = {
 		const [passive, actionable, custom] = [...canvasElement.querySelectorAll('.rcx-banner')];
 		await expect(passive).toHaveAttribute('role', 'banner');
 		await expect(passive).toHaveAttribute('tabindex', '-1');
-		await expect(actionable).toHaveAttribute('role', 'button');
-		await expect(actionable).toHaveAttribute('tabindex', '0');
+		await expect(actionable).toHaveAttribute('role', 'banner');
+		await expect(actionable).toHaveAttribute('tabindex', '-1');
 		await expect(custom).toHaveAttribute('role', 'alert');
 		await expect(custom).toHaveAttribute('tabindex', '-1');
 	},
 };
 
 export const Actions: Story = {
-	// a banner with an action is a button, which holds the close button
-	parameters: skipA11yRules('nested-interactive'),
 	render: () => (
 		<Banner onAction={onAction} onClose={onClose} closeable title='Title'>
 			Body
 		</Banner>
 	),
 	play: async ({ canvasElement }) => {
-		const banner = canvasElement.querySelector('.rcx-banner') as HTMLElement;
+		const content = canvasElement.querySelector('.rcx-banner__content') as HTMLElement;
 		const close = canvasElement.querySelector('.rcx-banner__close-button button') as HTMLElement;
 		onAction.mockClear();
 		onClose.mockClear();
 
-		await userEvent.click(banner);
+		await userEvent.click(content);
 		await expect(onAction).toHaveBeenCalledTimes(1);
 
 		// Closing must not also trigger the banner's own action
@@ -99,8 +99,8 @@ export const Actions: Story = {
 export const KeyboardActivation: Story = {
 	render: () => <Banner onAction={onAction}>Press</Banner>,
 	play: async ({ canvasElement }) => {
-		const banner = canvasElement.querySelector('.rcx-banner') as HTMLElement;
-		await expectKeyboardActivation(banner, onAction);
+		const content = canvasElement.querySelector('.rcx-banner__content') as HTMLElement;
+		await expectKeyboardActivation(content, onAction);
 	},
 };
 
@@ -225,8 +225,9 @@ export const AriaTree: Story = {
 				'  - heading "Success" [level=6]',
 				'  - text: "Description"',
 				'  - button "Close"',
-				'- button "Warning Description":',
-				'  - heading "Warning" [level=6]',
+				'- banner:',
+				'  - button "Warning Description":',
+				'    - heading "Warning" [level=6]',
 				'- banner:',
 				'  - heading "Danger" [level=6]',
 				'  - text: "Description"',

@@ -175,7 +175,6 @@ const BannerFrame = styled(View, {
 	variants: {
 		tone: bannerTones,
 		density: { inline: bannerInline, regular: {} },
-		action: { actionable: bannerActionable, none: {} },
 	},
 });
 
@@ -191,6 +190,7 @@ const BannerContent = styled(Text, {
 	...bannerContent,
 	variants: {
 		density: { inline: bannerContentInline, regular: {} },
+		action: { actionable: bannerActionable, none: {} },
 	},
 });
 
@@ -260,19 +260,8 @@ const Banner = (props: BannerProps) => {
 		<BannerFrame
 			tone={variant}
 			density={density}
-			action={actionable ? 'actionable' : 'none'}
 			className={prependClassName(className, cxx('rcx-banner')(variant, { inline, actionable: Boolean(actionable) }))}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					ref={mergedRef}
-					id={props.id}
-					role={props.role ?? pattern?.role ?? 'banner'}
-					tabIndex={pattern?.tabIndex ?? -1}
-					onClick={pattern?.onClick}
-					onKeyDown={pattern?.onKeyDown}
-				/>
-			}
+			render={<div {...ariaAndDataAttributes(props)} ref={mergedRef} id={props.id} role={props.role ?? 'banner'} tabIndex={-1} />}
 		>
 			{icon && isIconVisible && (
 				<BannerIcon
@@ -282,7 +271,12 @@ const Banner = (props: BannerProps) => {
 					{icon}
 				</BannerIcon>
 			)}
-			<BannerContent density={density} className={cx('rcx-banner__content', inline && 'rcx-banner__content--inline')}>
+			<BannerContent
+				density={density}
+				action={actionable ? 'actionable' : 'none'}
+				className={cx('rcx-banner__content', inline && 'rcx-banner__content--inline')}
+				render={<div role={pattern?.role} tabIndex={pattern?.tabIndex} onClick={pattern?.onClick} onKeyDown={pattern?.onKeyDown} />}
+			>
 				{title && (
 					<BannerTitle density={density} className={cx('rcx-banner__title', inline && 'rcx-banner__title--inline')}>
 						{title}
