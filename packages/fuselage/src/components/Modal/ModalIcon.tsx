@@ -1,7 +1,6 @@
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
-import { styled, View } from '../../primitives';
-import { Icon } from '../Icon';
+import { Icon, styled, View } from '../../primitives';
 import type { ModalIconProps } from './ModalWebProps';
 
 export type { ModalIconProps } from './ModalWebProps';
@@ -64,7 +63,7 @@ const ModalIcon = ({ size = 'x20', name, variant, align = 'center', className, .
 		)}
 		render={<div {...pickWebAttributes(props)} />}
 	>
-		<Icon name={name} size={size} />
+		<Icon name={name} size={typeof size === 'number' ? `x${size}` : size} />
 	</IconFrame>
 );
 

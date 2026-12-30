@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { iconFrames } from './lib/iconFrames.mts';
+import { iconColors } from './lib/iconColors.mts';
 import { constant, textPart, viewPart } from './lib/messageFrames.mts';
 import type { Target } from './lib/target.mts';
 import { fontScale, offScale, percent, radius, space, themed } from './lib/tokens.mts';
@@ -33,7 +33,7 @@ export default [
 		file: component('StatesIcon.tsx'),
 		generate: () =>
 			[
-				iconFrames('statesIcon'),
+				constant('statesIconColors', iconColors()),
 				constant('statesIconFrame', {
 					padding: space('x16'),
 					marginBlockEnd: space('x20'),

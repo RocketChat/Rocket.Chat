@@ -1,7 +1,8 @@
 import type { MouseEvent } from 'react';
 
-import { Button, Icon, IconButton } from '../..';
+import { Button, IconButton } from '../..';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { Icon } from '../../primitives';
 import { Slider } from '../Slider';
 import { Throbber } from '../Throbber';
 import AudioPlayerControlsRow from './AudioPlayerControlsRow';
@@ -74,7 +75,7 @@ const AudioPlayerControls = ({
 	if (error) {
 		return (
 			<AudioPlayerControlsRow role='alert'>
-				<Icon name='circle-exclamation' size='x20' color='danger' />
+				<Icon name='circle-exclamation' size='x20' color='rcx-font-danger' />
 				<AudioPlayerError>{errorLabel}</AudioPlayerError>
 				{onRetry && (
 					<Button variant='secondary' size='small' onClick={onRetry}>

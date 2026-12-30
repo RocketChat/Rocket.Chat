@@ -5,11 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useOwnerDocument } from '../../contexts';
 import { formatMediaTime } from '../../helpers/formatMediaTime';
 import { canVideoFullScreen, enterVideoFullScreen } from '../../helpers/videoFullScreen';
-import { styled, Text, View } from '../../primitives';
+import { Icon, styled, Text, View } from '../../primitives';
 import type { WebTrackAttributes } from '../../types/WebBoundProps';
 import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
 import { Button } from '../Button';
-import { Icon } from '../Icon';
 import { Throbber } from '../Throbber';
 import VideoPlayerButton from './VideoPlayerButton';
 import VideoPlayerControls from './VideoPlayerControls';
@@ -410,7 +409,7 @@ const VideoPlayer = ({
 
 			{error && (
 				<ErrorFrame className='rcx-box rcx-box--full' render={<div role='alert' />}>
-					<Icon name='circle-exclamation' size='x24' color='danger' />
+					<Icon name='circle-exclamation' size='x24' color='rcx-font-danger' />
 					{errorLabel}
 					<Button variant='secondary' size='small' onClick={retry}>
 						{retryLabel}

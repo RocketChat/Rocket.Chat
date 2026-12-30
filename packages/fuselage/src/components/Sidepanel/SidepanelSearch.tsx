@@ -1,6 +1,6 @@
 import { cx } from '../../helpers/composeClassNames';
+import { Icon } from '../../primitives';
 import { Box } from '../Box';
-import { Icon } from '../Icon';
 import { TextInput, type TextInputProps } from '../TextInput';
 
 export type SidepanelSearchProps = Omit<TextInputProps, 'startAddon' | 'endAddon'> & {

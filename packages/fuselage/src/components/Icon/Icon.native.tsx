@@ -1,10 +1,6 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
-import nameToCharacterMapping from '@rocket.chat/icons';
-import { Text, useColorScheme } from 'react-native';
-
+import { Icon as IconPrimitive } from '../../primitives';
 import type { CommonAttributes } from '../../types/Attributes.contract';
-import type { IconContract } from './Icon.contract';
+import type { IconColor, IconContract } from './Icon.contract';
 
 export type { IconColor, IconContract, IconSize } from './Icon.contract';
 
@@ -13,58 +9,15 @@ export type IconProps = CommonAttributes &
 		onPress?: () => void;
 	};
 
-const sizeToPixels = (size: IconContract['size']): number | undefined => {
-	if (size === undefined) return undefined;
-	if (typeof size === 'number') return size;
-	return parseInt(size.slice(1), 10);
-};
+type StatusColor = Extract<IconColor, `status-${string}`>;
 
-function Icon({ name, size, color, testID }: IconProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const themeKey = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[themeKey];
-	const status = statusTokens[themeKey];
-	const colorMap: Record<string, string> = {
-		'white': font.white,
-		'disabled': font.disabled,
-		'annotation': font.annotation,
-		'hint': font.hint,
-		'secondary-info': font.secondaryInfo,
-		'default': font.default,
-		'titles-labels': font.titlesLabels,
-		'info': font.info,
-		'danger': font.danger,
-		'pure-black': font.pureBlack,
-		'pure-white': font.pureWhite,
-		'status-font-on-info': status['font-on-info'],
-		'status-font-on-primary': status['font-on-primary'],
-		'status-font-on-success': status['font-on-success'],
-		'status-font-on-warning': status['font-on-warning'],
-		'status-font-on-warning-2': status['font-on-warning-2'],
-		'status-font-on-danger': status['font-on-danger'],
-		'status-font-on-service-1': status['font-on-service-1'],
-		'status-font-on-service-2': status['font-on-service-2'],
-	};
-	const fontSize = sizeToPixels(size) ?? 16;
-	const resolvedColor = color ? colorMap[color] : font.default;
+const isStatusColor = (color: IconColor): color is StatusColor => color.startsWith('status-');
 
-	return (
-		<Text
-			testID={testID}
-			aria-hidden
-			style={{
-				fontFamily: 'RocketChat',
-				fontSize,
-				lineHeight: fontSize,
-				fontWeight: '400',
-				fontStyle: 'normal',
-				color: resolvedColor,
-			}}
-		>
-			{nameToCharacterMapping[name]}
-		</Text>
-	);
+/** The theme key of a color. */
+const colorToThemeKey = (color: IconColor) => (isStatusColor(color) ? (`rcx-${color}` as const) : (`rcx-font-${color}` as const));
+
+function Icon({ name, size, color = 'default', testID }: IconProps) {
+	return <IconPrimitive testID={testID} name={name} size={typeof size === 'number' ? `x${size}` : size} color={colorToThemeKey(color)} />;
 }
 
 export default Icon;

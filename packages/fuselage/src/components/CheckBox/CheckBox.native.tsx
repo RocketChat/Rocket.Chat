@@ -1,8 +1,7 @@
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 
-import { styled, Text, View } from '../../primitives';
+import { Icon, styled, Text, View } from '../../primitives';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { CheckBoxContract } from './CheckBox.contract';
 import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames';
@@ -13,11 +12,6 @@ const IndeterminateBar = styled(View, {
 	width: 10,
 	height: 2,
 	borderRadius: 1,
-});
-
-const CheckIcon = styled(Text, {
-	fontFamily: 'RocketChat',
-	fontSize: 12,
 });
 
 function CheckBox({
@@ -64,7 +58,7 @@ function CheckBox({
 			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
 			<CheckBoxFakeFrame borderColor={colors.border} backgroundColor={colors.background}>
 				{indeterminate && <IndeterminateBar backgroundColor={colors.mark} />}
-				{!indeterminate && isChecked && <CheckIcon color={colors.mark}>{nameToCharacterMapping.check}</CheckIcon>}
+				{!indeterminate && isChecked && <Icon name='check' size='x12' color={colors.mark} />}
 			</CheckBoxFakeFrame>
 		</Pressable>
 	);

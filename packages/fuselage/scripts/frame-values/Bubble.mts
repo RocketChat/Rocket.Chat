@@ -2,11 +2,10 @@ import { join } from 'node:path';
 
 import { boxDefaults } from './lib/boxDefaults.mts';
 import { disabledPaint, kindColors, paintStyle } from './lib/buttonFrames.mts';
-import { iconFrames } from './lib/iconFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, offScale, radius, rem, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, radius, size, space, themed } from './lib/tokens.mts';
 
 const constant = (name: string, value: Value) => `const ${name} = ${literal(value)} as const;`;
 
@@ -102,10 +101,8 @@ const generate = () => {
 		item: () => [constant('bubbleItem', item), constant('bubbleItemPaints', itemPaints), sizes, trails, cornerSet].join('\n\n'),
 		content: () =>
 			[
-				iconFrames('bubbleGlyph', ['Glyph']),
-				constant('bubbleGlyphFrame', { fontSize: rem(16) }),
-				// In a button the glyph moves with the press; in a static bubble it keeps its distance from the label
-				constant('bubbleGlyphPlaces', { button: nudge, item: { marginInlineEnd: space('x8') } }),
+				// In a button the icon moves with the press; in a static bubble it keeps its distance from the label
+				constant('bubbleIconPlaces', { button: nudge, item: { marginInlineEnd: space('x8') } }),
 				constant('bubbleLabel', label),
 				constant('bubbleLabelPlaces', { button: nudge, item: {} }),
 				constant('bubbleLabelSizes', { regular: fontScale('c2'), small: fontScale('micro') }),

@@ -3,9 +3,8 @@ import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { Pressable, styled, Text, View } from '../../primitives';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
 import type { CalloutContract } from './Callout.contract';
 
 export type CalloutProps = WebSectionProps<CalloutContract>;
@@ -42,6 +41,21 @@ const calloutTones = {
 	},
 	danger: {
 		borderColor: 'rcx-status-font-on-danger',
+	},
+} as const;
+
+const calloutIconTones = {
+	info: {
+		color: 'rcx-status-font-on-info',
+	},
+	success: {
+		color: 'rcx-status-font-on-success',
+	},
+	warning: {
+		color: 'rcx-status-font-on-warning',
+	},
+	danger: {
+		color: 'rcx-status-font-on-danger',
 	},
 } as const;
 
@@ -142,6 +156,8 @@ const CalloutFrame = styled(View, {
 	},
 });
 
+const CalloutIcon = styled(Icon, { size: 'x20', variants: { tone: calloutIconTones } });
+
 const CalloutBody = styled(View, {
 	render: 'div',
 	...calloutBody,
@@ -196,12 +212,7 @@ const Callout = (props: CalloutProps) => {
 					<section {...ariaAndDataAttributes(props)} {...pickWebPressHandlers(props)} ref={mergedRef} id={props.id} role={props.role} />
 				}
 			>
-				<Icon
-					className='rcx-callout__icon'
-					name={icon || (type && defaultIcons[type]) || 'info-circled'}
-					size='x20'
-					color={type && `status-font-on-${type}`}
-				/>
+				<CalloutIcon className='rcx-callout__icon' name={icon || (type && defaultIcons[type]) || 'info-circled'} tone={type} />
 				<CalloutBody
 					layout={isLarge ? 'inline' : 'stacked'}
 					className={`rcx-box rcx-box--full rcx-callout__wrapper${isLarge ? ' rcx-callout__wrapper--large' : ''}`}
