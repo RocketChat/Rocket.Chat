@@ -713,3 +713,33 @@ describe('while the draft of the room is still being fetched', () => {
 		expect(result.current.lateDraft).toBe('fetched draft');
 	});
 });
+
+describe('while the encryption of the room is unknown', () => {
+	const render = (memoryOnly: boolean, serverDraft?: string) => {
+		const endpointHandler = jest.fn(() => null);
+		const view = renderHook(({ memoryOnly }) => useDraft('rid', serverDraft, undefined, true, false, memoryOnly), {
+			initialProps: { memoryOnly },
+			wrapper: mockAppRoot().withEndpoint('POST', '/v1/rooms.saveDraft', endpointHandler).build(),
+		});
+		return { ...view, endpointHandler };
+	};
+
+	it('should not bring back a saved text the user cleared meanwhile', () => {
+		const { result, rerender } = render(false);
+		act(() => result.current.persistLocal('typed message'));
+		rerender({ memoryOnly: true });
+		act(() => result.current.persistLocal(''));
+		expect(readLocalDraft('rid')).toBeNull();
+		rerender({ memoryOnly: false });
+		expect(result.current.lateDraft).toBeUndefined();
+	});
+
+	it('should not wipe a saved draft that was never shown', () => {
+		const { result, rerender, endpointHandler } = render(true, 'server draft');
+		act(() => result.current.persistLocal(''));
+		rerender({ memoryOnly: false });
+		expect(result.current.lateDraft).toBe('server draft');
+		act(() => result.current.flushDraft());
+		expect(endpointHandler).not.toHaveBeenCalled();
+	});
+});

@@ -37,6 +37,8 @@ export const useDraft = (
 
 	const draftPendingRef = useRef(draftPending);
 	const waitedForDraftRef = useRef(draftPending);
+	// The composer already shows what was saved, so an empty text is a choice to clear it.
+	const shownRef = useRef(!draftPending);
 	const heldInMemoryRef = useRef(memoryOnly);
 	// The composer keeps the first callbacks it receives, so they read the current rule instead of closing over it.
 	const memoryOnlyRef = useRef(memoryOnly);
@@ -61,10 +63,12 @@ export const useDraft = (
 		}
 
 		waitedForDraftRef.current = false;
+		const alreadyShown = heldInMemoryRef.current && shownRef.current;
+		shownRef.current = true;
 		const local = heldInMemoryRef.current ? composerDraftStorage.read(storageKey) : undefined;
 		heldInMemoryRef.current = false;
 		const draft = local?.text && local.pending ? local.text : serverDraft || local?.text;
-		if (!draft) {
+		if (!draft || alreadyShown) {
 			return;
 		}
 
@@ -74,8 +78,12 @@ export const useDraft = (
 
 	const persistLocal = useCallback(
 		(value: string) => {
-			draftRef.current = value;
-			if (memoryOnlyRef.current) return;
+			const cleared = !value && shownRef.current;
+			draftRef.current = value || cleared || !draftPendingRef.current ? value : null;
+			if (memoryOnlyRef.current) {
+				if (cleared) setLocalDraft();
+				return;
+			}
 			setLocalDraft(value);
 			composerDraftStorage.markPending(storageKey, !!value && draftPendingRef.current);
 		},
@@ -92,7 +100,7 @@ export const useDraft = (
 
 			if (memoryOnlyRef.current || draftPendingRef.current) {
 				// An empty value while pending is not a choice to clear the draft that has not arrived.
-				draftRef.current = draft || null;
+				draftRef.current = draft || shownRef.current ? draft : null;
 				return;
 			}
 
