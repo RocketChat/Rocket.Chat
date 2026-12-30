@@ -1,17 +1,15 @@
 import { lazy } from 'react';
 
-import { useE2EERoomState } from '../hooks/useE2EERoomState';
-import { useE2EEState } from '../hooks/useE2EEState';
+import { useE2EERoomStatus } from '../hooks/useE2EERoomStatus';
 import RoomHeader from './RoomHeader';
 import type { RoomHeaderProps } from './RoomHeader';
 
 const RoomToolboxE2EESetup = lazy(() => import('./RoomToolbox/RoomToolboxE2EESetup'));
 
 const RoomHeaderE2EESetup = ({ room }: RoomHeaderProps) => {
-	const e2eeState = useE2EEState();
-	const e2eRoomState = useE2EERoomState(room._id);
+	const { blockedBy } = useE2EERoomStatus(room._id);
 
-	if (e2eeState === 'SAVE_PASSWORD' || e2eeState === 'ENTER_PASSWORD' || e2eRoomState === 'WAITING_KEYS') {
+	if (blockedBy) {
 		return (
 			<RoomHeader
 				room={room}

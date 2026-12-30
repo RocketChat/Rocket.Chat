@@ -84,4 +84,4 @@ It rasterizes each icon as the SVG fills it and as the font glyph does, and flag
 Adds the `balloon` icon
 ```
 
-Within the monorepo, Fuselage and the Meteor app use the workspace copy, so the icon is available to them as soon as the package is built.
+Within the monorepo, Fuselage and the main app (`apps/meteor`) use the workspace copy, so the icon is available to them as soon as the package is built.

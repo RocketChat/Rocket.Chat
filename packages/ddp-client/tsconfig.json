@@ -6,7 +6,7 @@
 		"esModuleInterop": true,
 		"sourceMap": true,
 	},
-	"include": ["./src/**/*", "__examples__/**/*", "__mocks__/**/*", "__tests__/**/*"],
+	"include": ["./src/**/*", "__examples__/**/*", "__mocks__/**/*", "__tests__/**/*", "__vectors__/**/*"],
 	// The shared client config excludes specs; these are typechecked too.
 	"exclude": ["node_modules"],
 }

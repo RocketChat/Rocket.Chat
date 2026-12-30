@@ -1,11 +1,11 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Meteor } from 'meteor/meteor';
 
 import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 import { settings } from '../../settings';
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	checkRegistrationSecretURL(hash) {
 		methodDeprecationLogger.method('checkRegistrationSecretURL', '10.0.0', '/v1/users.checkRegistrationSecret');
 		if (typeof hash !== 'string') {

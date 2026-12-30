@@ -1,7 +1,9 @@
 import type { ILivechatBusinessHour } from '@rocket.chat/core-typings';
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
-import moment from 'moment-timezone';
+import { guessTimezone } from '@rocket.chat/tools';
 import { ObjectId } from 'mongodb';
+
+import { formatInUtc, getWeekDayTime } from './weekDayTime';
 
 export const createDefaultBusinessHourRow = (): Omit<ILivechatBusinessHour, '_updatedAt'> => {
 	const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -17,31 +19,31 @@ export const createDefaultBusinessHourRow = (): Omit<ILivechatBusinessHour, '_up
 			start: {
 				time: '08:00',
 				utc: {
-					dayOfWeek: moment(`${day}:08:00`, 'dddd:HH:mm').utc().format('dddd'),
-					time: moment(`${day}:08:00`, 'dddd:HH:mm').utc().format('HH:mm'),
+					dayOfWeek: formatInUtc(getWeekDayTime(day, '08:00'), 'EEEE'),
+					time: formatInUtc(getWeekDayTime(day, '08:00'), 'HH:mm'),
 				},
 				cron: {
-					dayOfWeek: moment(`${day}:08:00`, 'dddd:HH:mm').format('dddd'),
-					time: moment(`${day}:08:00`, 'dddd:HH:mm').format('HH:mm'),
+					dayOfWeek: day,
+					time: '08:00',
 				},
 			},
 			finish: {
 				time: '20:00',
 				utc: {
-					dayOfWeek: moment(`${day}:20:00`, 'dddd:HH:mm').utc().format('dddd'),
-					time: moment(`${day}:20:00`, 'dddd:HH:mm').utc().format('HH:mm'),
+					dayOfWeek: formatInUtc(getWeekDayTime(day, '20:00'), 'EEEE'),
+					time: formatInUtc(getWeekDayTime(day, '20:00'), 'HH:mm'),
 				},
 				cron: {
-					dayOfWeek: moment(`${day}:20:00`, 'dddd:HH:mm').format('dddd'),
-					time: moment(`${day}:20:00`, 'dddd:HH:mm').format('HH:mm'),
+					dayOfWeek: day,
+					time: '20:00',
 				},
 			},
 			code: index + 1,
 			open: !closedDays.includes(day),
 		})),
 		timezone: {
-			name: moment.tz.guess(),
-			utc: String(moment().utcOffset() / 60),
+			name: guessTimezone(),
+			utc: String(-new Date().getTimezoneOffset() / 60),
 		},
 	};
 };

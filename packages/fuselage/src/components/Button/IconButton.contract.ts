@@ -24,7 +24,9 @@ export type IconButtonContract = ActionContract & {
 		| 'success'
 		| 'secondary-danger'
 		| 'secondary-warning'
-		| 'secondary-success';
+		| 'secondary-success'
+		/** White over a dark scrim, such as the controls drawn over a video, whichever the theme. */
+		| 'inverted';
 	size?: 'mini' | 'tiny' | 'small' | 'medium' | 'large';
 	pressed?: boolean;
 	disabled?: boolean;

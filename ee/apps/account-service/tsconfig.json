@@ -14,8 +14,6 @@
 		"rootDir": "./src",
 		"outDir": "./dist/ee/apps/account-service/src",
 	},
-	"include": 
-	  ["./src/**/*.ts",
-	   "../../../apps/meteor/definition/externals/meteor"],
+	"include": ["./src/**/*.ts"],
 	"exclude": ["./dist"]
 }

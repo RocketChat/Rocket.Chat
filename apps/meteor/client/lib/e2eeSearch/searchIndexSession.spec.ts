@@ -1,7 +1,7 @@
+import { Rsa, type E2EEState } from '@rocket.chat/ddp-client/e2ee';
 import type { E2EESearchOpenResult, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { generate } from '../e2ee/crypto/rsa';
 import { createSearchIndexSession, deriveSearchIndexWrapKey } from './searchIndexSession';
 
 const methods = ['open', 'upsert', 'remove', 'removeRoom', 'listRooms', 'search', 'getRoomState', 'setRoomState', 'stats', 'wipe'] as const;
@@ -15,8 +15,8 @@ const createBackend = () => {
 };
 
 const createSource = (privateKey: CryptoKey | undefined, userId: string | undefined = 'u1') => {
-	const emitter = new Emitter<{ E2E_STATE_CHANGED: { prevState: string; nextState: string } }>();
-	const state: { userId: string | undefined; privateKey: CryptoKey | undefined; current: string } = {
+	const emitter = new Emitter<{ E2E_STATE_CHANGED: { prevState: E2EEState; nextState: E2EEState } }>();
+	const state: { userId: string | undefined; privateKey: CryptoKey | undefined; current: E2EEState } = {
 		userId,
 		privateKey,
 		current: 'NOT_STARTED',
@@ -24,11 +24,12 @@ const createSource = (privateKey: CryptoKey | undefined, userId: string | undefi
 	return {
 		state,
 		source: {
-			on: (type: 'E2E_STATE_CHANGED', handler: (change: { prevState: string; nextState: string }) => void) => emitter.on(type, handler),
+			on: (type: 'E2E_STATE_CHANGED', handler: (change: { prevState: E2EEState; nextState: E2EEState }) => void) =>
+				emitter.on(type, handler),
 			getUserId: () => state.userId,
 			getPrivateKey: () => state.privateKey,
 		},
-		setState: (nextState: string) => {
+		setState: (nextState: E2EEState) => {
 			const prevState = state.current;
 			state.current = nextState;
 			emitter.emit('E2E_STATE_CHANGED', { prevState, nextState });
@@ -58,8 +59,8 @@ let privateKey: CryptoKey;
 let otherPrivateKey: CryptoKey;
 
 beforeAll(async () => {
-	privateKey = (await generate()).privateKey;
-	otherPrivateKey = (await generate()).privateKey;
+	privateKey = (await Rsa.generate()).privateKey;
+	otherPrivateKey = (await Rsa.generate()).privateKey;
 });
 
 describe('deriveSearchIndexWrapKey', () => {
@@ -296,7 +297,7 @@ describe('createSearchIndexSession', () => {
 		expect(session.getActiveBackend()).toBeUndefined();
 	});
 
-	it.each(['ERROR', 'NOT_STARTED'])('stops using the index when E2EE goes to %s', async (stoppedState) => {
+	it.each<E2EEState>(['ERROR', 'NOT_STARTED'])('stops using the index when E2EE goes to %s', async (stoppedState) => {
 		const backend = createBackend();
 		const { source, setState } = createSource(privateKey);
 		const session = createSearchIndexSession(source, { getBackend: () => backend });

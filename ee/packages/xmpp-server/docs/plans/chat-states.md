@@ -102,7 +102,7 @@ Tests:
 - `tests/end-to-end/helper/rocketchat.ts`: `reportTyping()` and `observeTyping()` on top of
   the `DDPListener` the suite already uses (`publishUserActivity`, `observeUserActivity`).
 
-Meteor and shared packages:
+The Rocket.Chat server and shared packages:
 
 - `apps/meteor/server/settings/federation-service.ts`: `XMPP_Server_Chat_States_Enabled`,
   boolean, default true, `enterprise`, module `federation`, `invalidValue: false`, behind
@@ -218,7 +218,7 @@ steps, the first ones that a real peer can observe.
    reaches the service), R15 (the probe's id).
 
 8. **The service sends chat states.** `configuration.ts` reads
-   `XMPP_Server_Chat_States_Enabled` (default true while Meteor does not define it yet).
+   `XMPP_Server_Chat_States_Enabled` (default true while the Rocket.Chat server does not define it yet).
    `XMPPServerService` subscribes to `room.user-activity`, finds the room's role with a
    `xmppFederation` projection, skips users who are not local and, after the room check,
    users with no JID (addressing R13), and calls `reportActivity` for a DM, a hosted room
@@ -257,7 +257,7 @@ steps, the first ones that a real peer can observe.
    timers, whether XMPP is turned off, the license loses `federation`, the listener restarts
    or the service stops. R3, R4, R5, R9, R10, R12, R19.
 
-10. **The Meteor setting.** `XMPP_Server_Chat_States_Enabled` and its i18n strings, its row
+10. **The server setting.** `XMPP_Server_Chat_States_Enabled` and its i18n strings, its row
     in `docs/operations.md`, and the changeset. The end-to-end cases that turn it off and on come with it, since they need
     the setting to exist. R12.
 

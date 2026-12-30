@@ -2,7 +2,6 @@ import type { IOmnichannelRoom, IMessage } from '@rocket.chat/core-typings';
 import { isEditedMessage, isMessageFromVisitor, isSystemMessage } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
 import { LivechatRooms, LivechatContacts, LivechatInquiry } from '@rocket.chat/models';
-import moment from 'moment';
 
 import { callbacks } from '../../lib/callbacks';
 import { notifyOnLivechatInquiryChanged } from '../../lib/notifyListener';
@@ -23,7 +22,7 @@ export async function markRoomResponded(
 		return;
 	}
 
-	const monthYear = moment().format('YYYY-MM');
+	const monthYear = new Date().toISOString().slice(0, 7);
 	const isContactActive = await LivechatContacts.isContactActiveOnPeriod({ visitorId: room.v._id, source: room.source }, monthYear);
 
 	// Case: agent answers & visitor is not active, we mark visitor as active
