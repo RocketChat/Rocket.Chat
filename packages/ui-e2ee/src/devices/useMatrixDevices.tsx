@@ -39,7 +39,7 @@ type Inventory = {
 };
 type DisplayKey = { recoveryKey: string; version?: string; offline?: boolean; device: string; fingerprint: string; login: string | null };
 export type MatrixDeviceStatus = 'loading' | 'preparing' | 'committing' | 'unconfirmed' | MatrixDeviceFailure | Inventory;
-type State = MatrixDeviceStatus | DisplayKey;
+export type MatrixDeviceState = MatrixDeviceStatus | DisplayKey;
 
 const rotationChanged = (error: unknown) => error instanceof Error && error.message === 'Matrix rotation changed';
 
@@ -138,7 +138,7 @@ const checkDisplayedKey = async ({ listMatrixDevices }: MatrixClient, state: Dis
 	return { ...state, offline: false };
 };
 
-function refreshMode(state: State) {
+function refreshMode(state: MatrixDeviceState) {
 	if (typeof state === 'string') return 'paused';
 	if ('recoveryKey' in state) return state.offline ? 'failed' : 'idle';
 	if (state.check === 'refresh' || (state.check === 'gossip' && state.list && isActive(state.list, state.list.currentDeviceId))) {
@@ -179,7 +179,7 @@ export const useMatrixDevices = ({ enabled = true, onSaved }: { enabled?: boolea
 		rotateMatrixRecovery,
 		setupMatrixRecovery,
 	} = client;
-	const [state, setState] = useState<State>('loading');
+	const [state, setState] = useState<MatrixDeviceState>('loading');
 	const { device: login } = useMatrixLogin();
 	const inventory = typeof state === 'object' && !('recoveryKey' in state) ? state.list : undefined;
 	const displayed = typeof state === 'object' && 'recoveryKey' in state ? state : undefined;
@@ -230,7 +230,7 @@ export const useMatrixDevices = ({ enabled = true, onSaved }: { enabled?: boolea
 
 	useMatrixDevicesRefresh(state, refreshMode(state), async (snapshot, stopped) => {
 		if (typeof snapshot === 'string') return;
-		let next: State;
+		let next: MatrixDeviceState;
 		try {
 			next = 'recoveryKey' in snapshot ? await checkDisplayedKey(client, snapshot) : await checkInventory(client, snapshot, stopped);
 		} catch (error) {

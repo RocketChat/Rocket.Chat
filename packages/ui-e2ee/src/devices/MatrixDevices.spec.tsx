@@ -993,7 +993,7 @@ it.each(['preparing', 'ready'] as const)(
 		jest.mocked(matrixGossip).mockResolvedValue({ ...idle, hasBackupKey: true });
 		jest.mocked(rotateMatrixRecovery).mockResolvedValueOnce(replacement);
 		renderDevices();
-		expect(await screen.findByTestId('matrix-rotation-status')).toHaveAttribute('data-rotation', rotation);
+		expect(await screen.findByTestId('matrix-rotation-status')).toHaveTextContent(`Federation_Matrix_Rotation_${rotation}`);
 		expect(screen.queryByTestId('matrix-backed-up')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('matrix-rotate-recovery')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('matrix-commit-rotation')).not.toBeInTheDocument();
@@ -1125,7 +1125,7 @@ it('retries a confirmed commit without generating another key and offers cancell
 	jest.mocked(matrixGossip).mockResolvedValue({ ...idle, hasBackupKey: true });
 	jest.mocked(commitMatrixRotation).mockRejectedValueOnce(new Error('private failure'));
 	renderDevices();
-	expect(await screen.findByTestId('matrix-rotation-status')).toHaveAttribute('data-rotation', 'committing');
+	expect(await screen.findByTestId('matrix-rotation-status')).toHaveTextContent('Federation_Matrix_Rotation_committing');
 	expect(screen.queryByTestId('matrix-backed-up')).not.toBeInTheDocument();
 	await reviewRecovery();
 	jest.mocked(listMatrixDevices).mockResolvedValue({ ...committing, backupStale: true });
@@ -1238,10 +1238,10 @@ it('recovers after repeated offline checks and shows a staged backup becoming re
 	await hint();
 	jest.mocked(listMatrixDevices).mockResolvedValue(staged('preparing'));
 	await hint();
-	expect(screen.getByTestId('matrix-rotation-status')).toHaveAttribute('data-rotation', 'preparing');
+	expect(screen.getByTestId('matrix-rotation-status')).toHaveTextContent('Federation_Matrix_Rotation_preparing');
 	jest.mocked(listMatrixDevices).mockResolvedValue(staged('ready'));
 	await hint();
-	expect(screen.getByTestId('matrix-rotation-status')).toHaveAttribute('data-rotation', 'ready');
+	expect(screen.getByTestId('matrix-rotation-status')).toHaveTextContent('Federation_Matrix_Rotation_ready');
 	expect(screen.queryByTestId('matrix-recovery-key')).not.toBeInTheDocument();
 	expect(screen.queryByTestId('matrix-backed-up')).not.toBeInTheDocument();
 	expect(commitMatrixRotation).not.toHaveBeenCalled();

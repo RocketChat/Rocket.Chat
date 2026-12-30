@@ -4,8 +4,9 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RecoveryProps } from '../devices/MatrixDevices.js';
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import RecoveryRow from '../layout/RecoveryRow.js';
-import MatrixBackupStatus from './MatrixBackupStatus.js';
+import { backupNotices } from './backupNotices.js';
 import { hasUnconfirmedKey, matrixKeyDevice } from './matrixKeyConfirmation.js';
 import { isBackupComplete } from './recoveryTasks.js';
 
@@ -47,7 +48,7 @@ const RecoverySummary = (props: RecoveryProps) => {
 		isBackupComplete(list);
 	const warning = (canSetup && !reviewRequired) || replaceKey;
 	const progress = backup && (
-		<MatrixBackupStatus state={backup} failed={notice === 'backup-error'} compact={!reviewing} confirmed={confirmed} />
+		<EncryptionNotices notices={[backupNotices({ state: backup, failed: notice === 'backup-error', compact: !reviewing, confirmed }, t)]} />
 	);
 
 	const renderStatus = () => {

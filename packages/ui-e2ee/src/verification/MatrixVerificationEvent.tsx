@@ -3,10 +3,11 @@ import { Button, ButtonGroup, Callout, FieldGroup, MessageSystem, MessageSystemC
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixVerificationChallenge from './MatrixVerificationChallenge.js';
 import MatrixVerificationDialog from './MatrixVerificationDialog.js';
-import MatrixVerificationOutcome from './MatrixVerificationOutcome.js';
 import { useMatrixVerification, type MatrixVerificationView } from './useMatrixVerification.js';
+import { verificationNotices } from './verificationNotices.js';
 
 export type MatrixVerificationEventProps = {
 	onClose?: () => void;
@@ -69,11 +70,16 @@ const MatrixVerificationEvent = ({ room, userId, peer, onTrustChange, onClose }:
 	const status = () => {
 		if (!state && !failed) return <Text role='status'>{t('Loading')}</Text>;
 		return (
-			<MatrixVerificationOutcome
-				state={result || restartable ? state : undefined}
-				failed={failed}
-				verified={t('Federation_Matrix_Verify_person_done', { peer })}
-				cancelledHint={!state?.expired && <Text>{t('Federation_Matrix_Verify_check_peer', { peer })}</Text>}
+			<EncryptionNotices
+				notices={verificationNotices(
+					{
+						state: result || restartable ? state : undefined,
+						failed,
+						verified: t('Federation_Matrix_Verify_person_done', { peer }),
+						cancelledHint: state?.expired ? undefined : t('Federation_Matrix_Verify_check_peer', { peer }),
+					},
+					t,
+				)}
 			/>
 		);
 	};

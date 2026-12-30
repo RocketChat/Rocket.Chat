@@ -1,12 +1,11 @@
 import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
+import { useTranslation } from 'react-i18next';
 
-import { mockMatrixClient } from '../testing/mockMatrixClient.js';
-import MatrixLogoutStatus from './MatrixLogoutStatus.js';
+import EncryptionNotices from '../layout/EncryptionNotices.js';
+import { logoutNotices } from './logoutNotices.js';
 import { matrixLogoutStatus } from './useMatrixLogout.js';
-
-const { withMatrixClient } = mockMatrixClient();
 
 const backup = { total: 3, backedUp: 3, pending: false };
 const account: MatrixDeviceList = {
@@ -53,8 +52,12 @@ it.each<[Partial<MatrixDeviceList>, string]>([
 	expect(matrixLogoutStatus({ ...account, ...changes })).toBe(status);
 });
 
-const show = (list: MatrixDeviceList) =>
-	render(<MatrixLogoutStatus list={list} status={matrixLogoutStatus(list)} />, { wrapper: mockAppRoot().wrap(withMatrixClient).build() });
+const LogoutNotices = ({ list }: { list: MatrixDeviceList }) => {
+	const { t } = useTranslation();
+	return <EncryptionNotices notices={[logoutNotices({ list, status: matrixLogoutStatus(list) }, t)]} />;
+};
+
+const show = (list: MatrixDeviceList) => render(<LogoutNotices list={list} />, { wrapper: mockAppRoot().build() });
 
 it('warns while an upload is still pending even with equal counts and another active signing device', () => {
 	show({ ...account, backupState: { ...backup, pending: true } });

@@ -4,9 +4,10 @@ import { useRouter, type LocationPathname } from '@rocket.chat/ui-contexts';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixDeviceNotices from '../devices/MatrixDeviceNotices.js';
+import { useDeviceNotices } from '../devices/deviceNotices.js';
 import { useMatrixDevices } from '../devices/useMatrixDevices.js';
-import MatrixBackupStatus from './MatrixBackupStatus.js';
+import EncryptionNotices from '../layout/EncryptionNotices.js';
+import { backupNotices } from './backupNotices.js';
 import { hasUnconfirmedKey, matrixKeyDevice } from './matrixKeyConfirmation.js';
 import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
 import MatrixRecoveryKey from './MatrixRecoveryKey.js';
@@ -104,6 +105,7 @@ const MatrixRecoveryStep = (props: MatrixRecoveryStepProps) => {
 	const { action, onClose } = props;
 	const { panel, actions, task, list, checking, notice, offline, ready, progress, restore } = useRecoveryAction(props);
 	const { state, saved, refresh, request, backup } = actions;
+	const notices = useDeviceNotices(state);
 	if (panel) return null;
 	if (typeof state === 'object' && 'recoveryKey' in state) {
 		return <MatrixRecoveryKey recoveryKey={state.recoveryKey} offline={state.offline} onDismiss={onClose} onSaved={saved} />;
@@ -137,9 +139,9 @@ const MatrixRecoveryStep = (props: MatrixRecoveryStepProps) => {
 			}
 		>
 			{checking && <Text>{t('Loading')}</Text>}
-			<MatrixDeviceNotices state={state} />
+			<EncryptionNotices notices={notices} />
 			{review && task && <Text>{t(recoveryHint(task, list))}</Text>}
-			{progress && <MatrixBackupStatus state={progress} failed={notice === 'backup-error'} />}
+			{progress && <EncryptionNotices notices={[backupNotices({ state: progress, failed: notice === 'backup-error' }, t)]} />}
 		</MatrixRecoveryDialog>
 	);
 };

@@ -5,14 +5,13 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixRecoveryKey from '../recovery/MatrixRecoveryKey.js';
 import MatrixRecoveryReview, { type MatrixRecoveryStep } from '../recovery/MatrixRecoveryReview.js';
 import RecoveryControls from '../recovery/RecoveryControls.js';
 import MatrixVerificationPanel from '../verification/MatrixVerificationPanel.js';
-import MatrixAccessNotices from './MatrixAccessNotices.js';
-import MatrixDeviceNotices from './MatrixDeviceNotices.js';
+import { accessNotices, signingNotice, useDeviceNotices } from './deviceNotices.js';
 import MatrixDeviceRow from './MatrixDeviceRow.js';
-import MatrixSigningStatus from './MatrixSigningStatus.js';
 import { useMatrixDevices, type MatrixDeviceStatus } from './useMatrixDevices.js';
 
 const subscribeOnline = (update: () => void) => onlineManager.subscribe(update);
@@ -118,6 +117,8 @@ const MatrixDevices = () => {
 	const review = useRecoveryReview(displaying ? 'loading' : state);
 	const { step, onStep, capabilities, canManageBackup, canRecover, canRequest } = review;
 
+	const status = useDeviceNotices(state, step === 'recovering');
+
 	if (displaying) {
 		const { version } = state;
 		return (
@@ -139,15 +140,19 @@ const MatrixDevices = () => {
 	const devices =
 		list && current && list.devices[0] !== current ? [current, ...list.devices.filter((device) => device !== current)] : list?.devices;
 
+	const notices = [
+		...status,
+		...(list ? accessNotices(list, { offline, missingSigner, pending: current?.status === 'pending' }, t) : []),
+		...(list && active && !canSign ? [signingNotice(list, busy, canRequest ? actions.request : undefined, t)] : []),
+	];
+
 	return (
 		<Stack gap='x12' role='group' data-testid='matrix-devices' aria-label={t('Federation_Matrix_Devices')} aria-busy={busy}>
 			<Stack direction='row' align='center' justify='space-between' gap='x8'>
 				<Text color='secondary-info'>{t('Federation_Matrix_Devices_description')}</Text>
 				<IconButton icon='refresh' aria-label={t('Federation_Matrix_Refresh_devices')} disabled={busy} onPress={refresh} />
 			</Stack>
-			<MatrixDeviceNotices state={state} hideNotice={step === 'recovering'} />
-			{list && <MatrixAccessNotices list={list} offline={offline} missingSigner={missingSigner} pending={current?.status === 'pending'} />}
-			{list && active && !canSign && <MatrixSigningStatus list={list} busy={busy} onRetry={canRequest ? actions.request : undefined} />}
+			<EncryptionNotices notices={notices} />
 			{list && current && devices && (
 				<FieldGroup id='matrix-verify'>
 					<MatrixVerificationPanel

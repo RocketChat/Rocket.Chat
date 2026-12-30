@@ -4,10 +4,12 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ownVerificationDevices } from '../devices/ownVerificationDevices.js';
+import type { EncryptionNotice } from '../layout/EncryptionNoticeItem.js';
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixVerificationChallenge from './MatrixVerificationChallenge.js';
-import MatrixVerificationOutcome from './MatrixVerificationOutcome.js';
 import MatrixVerificationTarget from './MatrixVerificationTarget.js';
 import { useMatrixVerification } from './useMatrixVerification.js';
+import { verificationNotices } from './verificationNotices.js';
 
 const noChanges: readonly string[] = [];
 
@@ -72,30 +74,28 @@ const MatrixVerificationPanel = ({
 	};
 	const choices = getChoices();
 
-	const renderOutcome = () => {
+	const outcome = (): EncryptionNotice[] => {
 		if (own && current?.phase === 'cancelled' && current.missingSelfSigning) {
-			return (
-				<Callout type='warning' data-testid={`matrix-verify-missing-signing-${current.missingSelfSigning}`}>
-					{current.missingSelfSigning === 'local'
+			const local = current.missingSelfSigning === 'local';
+			return [
+				{
+					id: `matrix-verify-missing-signing-${current.missingSelfSigning}`,
+					type: 'warning',
+					text: local
 						? t('Federation_Matrix_Verify_missing_signing_local')
-						: t('Federation_Matrix_Verify_missing_signing_peer', { deviceId: current.deviceId })}
-				</Callout>
-			);
+						: t('Federation_Matrix_Verify_missing_signing_peer', { deviceId: current.deviceId }),
+				},
+			];
 		}
-		return (
-			<MatrixVerificationOutcome
-				state={current?.phase === 'done' && peerChanged ? undefined : current}
-				failed={failed}
-				verified={
-					<>
-						{t('Federation_Matrix_Verify_done', { peer, deviceId: current?.deviceId })}
-						{own && <Text>{t('Federation_Matrix_Verify_device_done')}</Text>}
-					</>
-				}
-				cancelledHint={
-					<Text>{own ? t('Federation_Matrix_Verify_device_stopped') : t('Federation_Matrix_Verify_check_peer', { peer })}</Text>
-				}
-			/>
+		const verified = t('Federation_Matrix_Verify_done', { peer, deviceId: current?.deviceId });
+		return verificationNotices(
+			{
+				state: current?.phase === 'done' && peerChanged ? undefined : current,
+				failed,
+				verified: own ? [verified, t('Federation_Matrix_Verify_device_done')] : verified,
+				cancelledHint: own ? t('Federation_Matrix_Verify_device_stopped') : t('Federation_Matrix_Verify_check_peer', { peer }),
+			},
+			t,
 		);
 	};
 
@@ -146,7 +146,7 @@ const MatrixVerificationPanel = ({
 					onRefresh={!active || failed ? () => run({ type: 'poll' }) : undefined}
 				/>
 			)}
-			{renderOutcome()}
+			<EncryptionNotices notices={outcome()} />
 			{choices?.length === 0 && <Text>{t('Federation_Matrix_Verify_no_devices')}</Text>}
 			{choices?.map(({ deviceId, fingerprint, displayName }) => (
 				<Field key={deviceId}>

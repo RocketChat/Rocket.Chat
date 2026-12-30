@@ -1,8 +1,9 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, Callout, Field, Text } from '@rocket.chat/fuselage';
-import MatrixResetNotice from '@rocket.chat/ui-e2ee/devices/MatrixResetNotice';
-import MatrixBackupStatus from '@rocket.chat/ui-e2ee/recovery/MatrixBackupStatus';
+import { resetNotice, useSignOutToVerify } from '@rocket.chat/ui-e2ee/devices/deviceNotices';
+import EncryptionNotices from '@rocket.chat/ui-e2ee/layout/EncryptionNotices';
+import { backupNotices } from '@rocket.chat/ui-e2ee/recovery/backupNotices';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,8 +37,13 @@ const MatrixEncryptionDetails = ({ room }: MatrixEncryptionDetailsProps) => {
 	const notice = list && getBackupNotice(list);
 	const [technical, setTechnical] = useState(false);
 
-	if (revoked)
-		return revoked.identityReset ? <MatrixResetNotice /> : <Callout type='danger'>{t('Federation_Matrix_Device_revoked')}</Callout>;
+	const signOut = useSignOutToVerify();
+	if (revoked) {
+		const notice = revoked.identityReset
+			? resetNotice('identity-reset', signOut, t)
+			: { type: 'danger' as const, text: t('Federation_Matrix_Device_revoked') };
+		return <EncryptionNotices notices={[notice]} />;
+	}
 
 	return (
 		<>
@@ -76,7 +82,7 @@ const MatrixEncryptionDetails = ({ room }: MatrixEncryptionDetailsProps) => {
 						{t('E2E_room_matrix_backup')}
 					</Text>
 					{notice && <Text>{t(notice)}</Text>}
-					{!notice && list.backupState && <MatrixBackupStatus state={list.backupState} failed={false} />}
+					{!notice && list.backupState && <EncryptionNotices notices={[backupNotices({ state: list.backupState, failed: false }, t)]} />}
 				</Field>
 			)}
 			<Button aria-expanded={technical} onPress={() => setTechnical(!technical)}>

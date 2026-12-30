@@ -1,8 +1,9 @@
 import { Button, ButtonGroup, Callout, LinkButton, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import MatrixDeviceNotices from '../devices/MatrixDeviceNotices.js';
+import { useDeviceNotices } from '../devices/deviceNotices.js';
 import type { MatrixDeviceStatus } from '../devices/useMatrixDevices.js';
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixRecoveryDialog from './MatrixRecoveryDialog.js';
 import MatrixRecoveryInput from './MatrixRecoveryInput.js';
 
@@ -57,8 +58,9 @@ const MatrixRecoveryReview = ({
 }: MatrixRecoveryReviewProps) => {
 	const { t } = useTranslation();
 	const { rotate, reset, request, restore, recover } = actions;
+	const failure = useDeviceNotices(step === 'recovering' && typeof state !== 'string' ? { notice: state.notice } : 'loading');
 	if (typeof state === 'string') return null;
-	const { list, notice, offline } = state;
+	const { list, offline } = state;
 	const close = onDismiss ?? (() => onStep?.());
 	const confirm = (action: () => Promise<void>) => () => {
 		onStep?.();
@@ -120,7 +122,7 @@ const MatrixRecoveryReview = ({
 		>
 			{!onFindKey && <Text>{t('Federation_Matrix_Restore_explanation')}</Text>}
 			{offline && <Callout type='warning'>{t('Federation_Matrix_Device_error')}</Callout>}
-			{step === 'recovering' && <MatrixDeviceNotices state={{ notice }} />}
+			<EncryptionNotices notices={failure} />
 			{canRecover && (
 				<MatrixRecoveryInput
 					disabled={offline}

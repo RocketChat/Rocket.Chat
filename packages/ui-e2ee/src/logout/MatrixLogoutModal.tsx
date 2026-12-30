@@ -15,9 +15,10 @@ import {
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import EncryptionNotices from '../layout/EncryptionNotices.js';
 import MatrixRecoveryInput from '../recovery/MatrixRecoveryInput.js';
 import MatrixRecoveryKey from '../recovery/MatrixRecoveryKey.js';
-import MatrixLogoutStatus from './MatrixLogoutStatus.js';
+import { logoutNotices } from './logoutNotices.js';
 import { useMatrixLogout, type MatrixLogoutReview } from './useMatrixLogout.js';
 
 export type MatrixLogoutModalProps = {
@@ -67,7 +68,7 @@ const MatrixLogoutModal = ({ device, reset, initial, onCancel, onExit }: MatrixL
 			<ModalContent>
 				<FieldGroup>
 					{reset && <Text>{t('Federation_Matrix_Logout_reset')}</Text>}
-					<MatrixLogoutStatus status={status} list={list} reset={reset} notice={notice} />
+					<EncryptionNotices notices={[logoutNotices({ status, list, reset, notice }, t)]} />
 					{canCheck &&
 						(checking || reset ? (
 							<MatrixRecoveryInput
