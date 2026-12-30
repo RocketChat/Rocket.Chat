@@ -49,6 +49,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@rocket.chat/ui-kit": "workspace:~",
 		"@types/debug": "^4.1.13",
 		"@types/lodash.clonedeep": "^4.5.9",
 		"@types/node": "~26.6.12",

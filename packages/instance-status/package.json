@@ -28,6 +28,7 @@
 		"@rocket.chat/tracing": "workspace:^"
 	},
 	"devDependencies": {
+		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/tsconfig": "workspace:*",
 		"mongodb": "6.16.0",
 		"typescript": "~7.0.2"

@@ -28,6 +28,7 @@
 		"cheerio": "1.0.0"
 	},
 	"devDependencies": {
+		"@rocket.chat/jest-presets": "workspace:~",
 		"jest": "~30.5.2",
 		"typescript": "~7.0.2"
 	},

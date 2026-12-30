@@ -40,6 +40,7 @@
 	"dependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/gazzodown": "workspace:^",
+		"@rocket.chat/message-parser": "workspace:^",
 		"@rocket.chat/ui-kit": "workspace:~"
 	},
 	"devDependencies": {
