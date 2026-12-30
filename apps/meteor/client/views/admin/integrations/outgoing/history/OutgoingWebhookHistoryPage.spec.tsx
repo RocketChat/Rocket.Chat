@@ -101,4 +101,57 @@ describe('OutgoingWebhookHistoryPage', () => {
 			expect(clearButton).toBeEnabled();
 		});
 	});
+
+	it('should coalesce inserts arriving during an active refetch into one follow-up refetch', async () => {
+		let resolveRefetch: ((value: ReturnType<typeof makeHistoryResponse>) => void) | undefined;
+		const refetchPromise = new Promise<ReturnType<typeof makeHistoryResponse>>((resolve) => {
+			resolveRefetch = resolve;
+		});
+
+		const getHistory = jest
+			.fn()
+			.mockResolvedValueOnce(makeHistoryResponse(1))
+			.mockReturnValueOnce(refetchPromise)
+			.mockResolvedValueOnce(makeHistoryResponse(1));
+
+		renderPage(getHistory);
+
+		const clearButton = screen.getByRole('button', { name: 'Clear history' });
+
+		await waitFor(() => {
+			expect(clearButton).toBeEnabled();
+			expect(streamCallback).toBeDefined();
+		});
+
+		// Trigger a refetch (e.g. another admin cleared history)
+		act(() => {
+			streamCallback?.({ type: 'removed' });
+		});
+
+		await waitFor(() => {
+			expect(getHistory).toHaveBeenCalledTimes(2);
+		});
+
+		// Two inserts arrive while the refetch is still in flight
+		act(() => {
+			streamCallback?.({
+				type: 'inserted',
+				data: { _id: 'hist-2', event: 'sendMessage', _createdAt: new Date().toISOString() },
+			});
+			streamCallback?.({
+				type: 'inserted',
+				data: { _id: 'hist-3', event: 'sendMessage', _createdAt: new Date().toISOString() },
+			});
+		});
+
+		// The stale refetch resolves with total: 0, which must trigger exactly one follow-up refetch
+		await act(async () => {
+			resolveRefetch?.(makeHistoryResponse(0));
+		});
+
+		await waitFor(() => {
+			expect(getHistory).toHaveBeenCalledTimes(3);
+			expect(clearButton).toBeEnabled();
+		});
+	});
 });

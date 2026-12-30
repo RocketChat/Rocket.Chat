@@ -3,7 +3,7 @@ import { CustomScrollbars, GenericNoResults, usePagination, Page, PageHeader, Pa
 import { useToastMessageDispatch, useRouteParameter, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { sdk } from '../../../../../lib/SDKClient';
@@ -18,6 +18,8 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 
 	const [mounted, setMounted] = useState(false);
 	const [isClearing, setIsClearing] = useState(false);
+	const isFetchingRef = useRef(false);
+	const hasInsertDuringFetchRef = useRef(false);
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -43,9 +45,15 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const { data, isPending, isFetching, refetch } = useQuery({
 		queryKey,
 		queryFn: async () => {
-			const result = await fetchHistory(query);
-			setMounted(true);
-			return result;
+			isFetchingRef.current = true;
+			hasInsertDuringFetchRef.current = false;
+			try {
+				const result = await fetchHistory(query);
+				setMounted(true);
+				return result;
+			} finally {
+				isFetchingRef.current = false;
+			}
 		},
 		gcTime: 99999,
 		staleTime: 99999,
@@ -65,9 +73,20 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	};
 
 	useEffect(() => {
+		if (!isFetching && hasInsertDuringFetchRef.current) {
+			hasInsertDuringFetchRef.current = false;
+			void refetch();
+		}
+	}, [isFetching, refetch]);
+
+	useEffect(() => {
 		if (mounted) {
 			return sdk.stream('integrationHistory', [id], (integration) => {
 				if (integration.type === 'inserted') {
+					if (isFetchingRef.current) {
+						hasInsertDuringFetchRef.current = true;
+						return;
+					}
 					if (!queryClient.getQueryData<HistoryData>(queryKey)) {
 						void refetch();
 						return;
