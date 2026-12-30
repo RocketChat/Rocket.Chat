@@ -1,17 +1,17 @@
-import type {
-	IMessage,
-	IRoom,
-	MessageAttachment,
-	IProviderMetadata,
-	ISupportedLanguage,
-	ITranslationResult,
+import {
+	type IMessage,
+	type IRoom,
+	type MessageAttachment,
+	type IProviderMetadata,
+	type ISupportedLanguage,
+	type ITranslationResult,
+	isMatrixEncryptedMessage,
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Messages, Subscriptions } from '@rocket.chat/models';
 import { escapeHTML, isTruthy } from '@rocket.chat/tools';
 import _ from 'underscore';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { Markdown } from '../messaging/markdown';

@@ -1,7 +1,6 @@
 import { api } from '@rocket.chat/core-services';
-import type { IMessage, IRoom, IUser, AtLeast } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type IUser, type AtLeast, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { metrics } from '../../metrics';
 import { roomCoordinator } from '../../rooms/roomCoordinator';

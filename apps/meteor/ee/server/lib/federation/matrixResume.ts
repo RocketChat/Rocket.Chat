@@ -1,10 +1,9 @@
 import { createPublicKey, verify } from 'node:crypto';
 
-import type { IMatrixLoginBinding } from '@rocket.chat/core-typings';
+import { type IMatrixLoginBinding, matrixResumeStatement } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-matrix';
 import { Users } from '@rocket.chat/models';
 
-import { matrixResumeStatement } from '../../../../lib/matrixResume';
 import { matrixDeviceId } from '../../../../server/lib/messages/matrixDeviceId';
 import { currentMatrixLogin } from '../../../../server/lib/messages/matrixLogin';
 

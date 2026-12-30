@@ -1,13 +1,14 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type {
-	IIntegrationHistory,
-	IMessage,
-	IOutgoingIntegration,
-	IUser,
-	OutgoingIntegrationEvent,
-	IRoom,
-	RequiredField,
-	AtLeast,
+import {
+	type IIntegrationHistory,
+	type IMessage,
+	type IOutgoingIntegration,
+	type IUser,
+	type OutgoingIntegrationEvent,
+	type IRoom,
+	type RequiredField,
+	type AtLeast,
+	isMatrixEncryptedMessage,
 } from '@rocket.chat/core-typings';
 import { Integrations, Users, Rooms, Messages } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
@@ -15,7 +16,6 @@ import { wrapExceptions } from '@rocket.chat/tools';
 import _ from 'underscore';
 
 import { outgoingEvents } from '../../../../lib/integrations/outgoingEvents';
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { roomForIntegration } from '../../messages/messageForIntegration';
 import { processWebhookMessage } from '../../messages/processWebhookMessage';

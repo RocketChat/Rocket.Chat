@@ -1,8 +1,6 @@
-import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
+import { type IRoom, type ISubscription, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useLayoutHiddenActions, usePermission, useUserId, useUserSubscription, useUserSubscriptionByName } from '@rocket.chat/ui-contexts';
-
-import { MEGOLM_ALGORITHM } from '../../../../../../lib/isMatrixEncryptedMessage';
 
 const unavailable = (sub?: ISubscription) => sub?.status || sub?.blocked || sub?.blocker || sub?.archived;
 

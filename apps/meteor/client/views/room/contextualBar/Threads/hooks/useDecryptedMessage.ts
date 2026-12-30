@@ -1,11 +1,10 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { isE2EEMessage } from '@rocket.chat/core-typings';
+import { isE2EEMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { useSafely } from '@rocket.chat/fuselage-hooks';
 import { useE2EE } from '@rocket.chat/ui-contexts';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isMatrixEncryptedMessage } from '../../../../../../lib/isMatrixEncryptedMessage';
 import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
 
 export const useDecryptedMessage = (message: IMessage): string => {

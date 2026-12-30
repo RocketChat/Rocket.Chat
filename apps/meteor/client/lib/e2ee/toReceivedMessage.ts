@@ -1,6 +1,4 @@
-import type { IMessage } from '@rocket.chat/core-typings';
-
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
+import { type IMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 
 /** A message as the server sent it. Only this client can say that it was decrypted, and into what. */
 export const toReceivedMessage = <TMessage extends IMessage>(message: TMessage): TMessage => {

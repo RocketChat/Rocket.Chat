@@ -1,6 +1,5 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import { type IMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
 import { searchProviderService } from '../service';

@@ -1,6 +1,5 @@
+import { isMatrixMediaSizeAllowed } from '@rocket.chat/core-typings';
 import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
-
-import { isMatrixMediaSizeAllowed } from '../../../lib/matrixMedia';
 
 export type MatrixMediaScope = { rid: string; deviceId: string };
 export type MatrixMediaDownload = MatrixMediaScope & { url: string; size: number };

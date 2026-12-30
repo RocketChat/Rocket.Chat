@@ -1,9 +1,8 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import { type IMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { useToastMessageDispatch, useUser } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { isMatrixEncryptedMessage } from '../../../../../lib/isMatrixEncryptedMessage';
 import { downloadJsonAs } from '../../../../lib/download';
 import { Messages } from '../../../../stores';
 import { useRoom } from '../../contexts/RoomContext';

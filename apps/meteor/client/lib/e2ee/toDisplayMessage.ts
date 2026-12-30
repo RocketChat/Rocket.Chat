@@ -1,10 +1,9 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import { type IMessage, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { downloadMatrixMedia } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { matrixReadLabel, type MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { parseMatrixMedia, type MatrixMediaContent } from '@rocket.chat/e2ee-matrix/MatrixMediaContent';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import type { DeferredFile, DeferredFileAttachment } from '../deferredFile';
 
 export type DisplayMessage<TMessage extends IMessage = IMessage> = TMessage & {

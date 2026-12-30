@@ -1,6 +1,4 @@
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
+import { type IMessage, type IRoom, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 
 /** External consumers need the message identity, not a copy of the Matrix envelope. */
 export function messageForIntegration(message: IMessage): IMessage {

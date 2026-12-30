@@ -1,9 +1,16 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import { api, Message, ClientSafeError } from '@rocket.chat/core-services';
-import { isThreadMessage, type AtLeast, type IMessage, type IRoom, type IThreadMessage, type IUser } from '@rocket.chat/core-typings';
+import {
+	isThreadMessage,
+	type AtLeast,
+	type IMessage,
+	type IRoom,
+	type IThreadMessage,
+	type IUser,
+	isMatrixEncryptedMessage,
+} from '@rocket.chat/core-typings';
 import { Messages, Rooms, Uploads, Users, ReadReceipts, ReadReceiptsArchive, Subscriptions } from '@rocket.chat/models';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';

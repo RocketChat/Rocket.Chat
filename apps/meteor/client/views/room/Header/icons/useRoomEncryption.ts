@@ -1,11 +1,9 @@
-import type { IRoom } from '@rocket.chat/core-typings';
+import { type IRoom, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { isPrivateMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixRoom';
 import { wasMatrixEncrypted } from '@rocket.chat/e2ee-matrix/MatrixRoomRequest';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import { skipToken, useQuery } from '@tanstack/react-query';
-
-import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 
 export type RoomEncryption = 'matrix' | 'native' | 'clear' | 'unknown' | 'checking';
 

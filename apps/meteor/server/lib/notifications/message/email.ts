@@ -1,8 +1,15 @@
-import type { AtLeast, IMessage, IRoom, ISubscription, IUser, INotificationItemEmail } from '@rocket.chat/core-typings';
+import {
+	type AtLeast,
+	type IMessage,
+	type IRoom,
+	type ISubscription,
+	type IUser,
+	type INotificationItemEmail,
+	isMatrixEncryptedMessage,
+} from '@rocket.chat/core-typings';
 import { escapeHTML } from '@rocket.chat/tools';
 
 import type { RoomIdentification } from '../../../../definition/IRoomTypeConfig';
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { ltrim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';

@@ -1,9 +1,8 @@
-import type { IRoom, IUser } from '@rocket.chat/core-typings';
+import { type IRoom, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Users, Rooms } from '@rocket.chat/models';
 import { isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { canAccessRoomAsync } from '../../authorization';
 import { keepPublicAuthorFields } from '../../messages/keepPublicAuthorFields';
 import { SearchLogger } from '../logger/logger';

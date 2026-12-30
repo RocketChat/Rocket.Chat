@@ -1,6 +1,4 @@
-import type { IUpload } from '@rocket.chat/core-typings';
-
-import { parseMatrixMediaUri } from '../../../../../lib/matrixMedia';
+import { type IUpload, parseMatrixMediaUri } from '@rocket.chat/core-typings';
 
 export function isMatrixMediaUpload(file: IUpload, mrid: string): boolean {
 	const meta = file.federation;

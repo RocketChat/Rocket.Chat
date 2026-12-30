@@ -1,8 +1,7 @@
-import { isThreadMainMessage, type IMessage } from '@rocket.chat/core-typings';
+import { isThreadMainMessage, type IMessage, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import type { MissingKeyReason } from '@rocket.chat/e2ee-matrix/MatrixWithheld';
 
-import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 import { isMessageNewDay } from './isMessageNewDay';
 
 export type MatrixGap = { reason: MissingKeyReason | 'away'; count: number };

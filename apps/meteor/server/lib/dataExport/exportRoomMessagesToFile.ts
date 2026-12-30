@@ -1,10 +1,18 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
-import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IExportOperation } from '@rocket.chat/core-typings';
+import {
+	type IMessage,
+	type IRoom,
+	type IUser,
+	type MessageAttachment,
+	type FileProp,
+	type RoomType,
+	type IExportOperation,
+	isMatrixEncryptedMessage,
+} from '@rocket.chat/core-typings';
 import { Messages, readSecondaryPreferred } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';

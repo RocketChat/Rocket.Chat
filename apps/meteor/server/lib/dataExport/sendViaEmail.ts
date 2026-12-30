@@ -1,8 +1,7 @@
-import type { IMessage, IUser } from '@rocket.chat/core-typings';
+import { type IMessage, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Messages, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../settings';
 import { i18n } from '../i18n';
 import { Message } from '../messaging/Message';

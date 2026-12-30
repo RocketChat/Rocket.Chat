@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 
 import { FederationMatrix, Upload } from '@rocket.chat/core-services';
-import type { IRoomNativeFederated } from '@rocket.chat/core-typings';
+import {
+	type IRoomNativeFederated,
+	MAX_MATRIX_HISTORY_IDS,
+	isMatrixMediaSizeAllowed,
+	parseMatrixMediaUri,
+} from '@rocket.chat/core-typings';
 import { EventRejectedError, federationSDK, getFederationRoutes, roomIdSchema } from '@rocket.chat/federation-matrix';
 import { isMatrixError, MatrixError, type MatrixOperationArgs, type MatrixOperations } from '@rocket.chat/federation-sdk';
 import { mountRouter, nodeHandler } from '@rocket.chat/http-router';
@@ -19,8 +24,6 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import { MAX_MATRIX_HISTORY_IDS } from '../../../lib/matrixHistory';
-import { isMatrixMediaSizeAllowed, parseMatrixMediaUri } from '../../../lib/matrixMedia';
 import { API } from '../../../server/api';
 import type { TypedOptions, TypedThis } from '../../../server/api/definition';
 import { getTrimmedServerVersion } from '../../../server/api/lib/getTrimmedServerVersion';

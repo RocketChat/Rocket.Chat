@@ -1,4 +1,4 @@
-import type { IRoom } from '@rocket.chat/core-typings';
+import { type IRoom, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import type { MatrixDeviceList } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { Button, Callout, Field, Text } from '@rocket.chat/fuselage';
 import { resetNotice, useSignOutToVerify } from '@rocket.chat/ui-e2ee/devices/deviceNotices';
@@ -9,7 +9,6 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 import MatrixEncryptionDetailsPerson from './MatrixEncryptionDetailsPerson';
 import RoomEncryptionDetails, { type RoomEncryptionSection } from './RoomEncryptionDetails';
 import { useMatrixRoomStatus } from './useMatrixRoomStatus';

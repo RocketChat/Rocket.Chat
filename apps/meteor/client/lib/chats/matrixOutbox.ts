@@ -1,10 +1,8 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import { type IMessage, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { MatrixSealedAudienceChangedError } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import type { MatrixDelivery, MatrixReviewedSend, MatrixSealed, MatrixSubmission } from '@rocket.chat/e2ee-matrix/MatrixOutbox';
 import { Emitter } from '@rocket.chat/emitter';
 import { useMemo, useSyncExternalStore } from 'react';
-
-import { MEGOLM_ALGORITHM } from '../../../lib/isMatrixEncryptedMessage';
 
 export type MatrixPending = {
 	id: string;

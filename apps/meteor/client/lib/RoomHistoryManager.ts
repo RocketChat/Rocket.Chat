@@ -1,10 +1,9 @@
-import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type ISubscription, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { MEGOLM_ALGORITHM } from '../../lib/isMatrixEncryptedMessage';
 import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { confirmMatrixEcho } from './chats/matrixOutbox';
 import { toReceivedMessage } from './e2ee/toReceivedMessage';

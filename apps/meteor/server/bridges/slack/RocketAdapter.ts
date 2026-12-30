@@ -5,11 +5,11 @@
 // @ts-nocheck
 import util from 'node:util';
 
+import { isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import _ from 'underscore';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { sleep } from '../../../lib/utils/sleep';
 import { createUser } from '../../lib/auth/createUser';
 import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';

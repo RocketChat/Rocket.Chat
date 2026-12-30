@@ -1,9 +1,9 @@
+import type { MatrixHistoryAbsences } from '@rocket.chat/core-typings';
 import { readMatrixHistoryAbsences } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 
-import type { MatrixHistoryAbsences } from '../../../../../lib/matrixHistory';
 import MatrixHistoryGap from '../../../../components/message/variants/room/MatrixHistoryGap';
 import { useMatrixHistoryAbsences } from '../hooks/useMatrixHistoryAbsences';
 import { groupMatrixHistory } from './groupMatrixHistory';

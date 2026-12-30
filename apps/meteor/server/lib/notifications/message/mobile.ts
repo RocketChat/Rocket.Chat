@@ -1,7 +1,6 @@
-import type { IMessage, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type ISubscription, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Subscriptions } from '@rocket.chat/models';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { i18n } from '../../i18n';
 import { isRoomCompatibleWithVideoConfRinging } from '../../isRoomCompatibleWithVideoConfRinging';

@@ -1,11 +1,10 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
 import { ClientSafeError, Message } from '@rocket.chat/core-services';
-import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, type IUser, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { MatrixLocalSends, Messages } from '@rocket.chat/models';
 import { isAbsoluteURL, isRecord } from '@rocket.chat/tools';
 import { ObjectId } from 'mongodb';
 
-import { isMatrixEncryptedMessage } from '../../../lib/isMatrixEncryptedMessage';
 import { isRelativeURL } from '../../../lib/utils/isRelativeURL';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';

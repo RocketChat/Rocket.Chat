@@ -1,4 +1,4 @@
-import type { IMessage, MessageQuoteAttachment } from '@rocket.chat/core-typings';
+import { type IMessage, type MessageQuoteAttachment, isMatrixEncryptedMessage, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import type { MatrixMessage } from '@rocket.chat/e2ee-matrix/MatrixFailures';
 import { matrixReplyTarget } from '@rocket.chat/e2ee-matrix/MatrixThread';
 import { useSetting, useUserAvatarPath } from '@rocket.chat/ui-contexts';
@@ -6,7 +6,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
-import { isMatrixEncryptedMessage, MEGOLM_ALGORITHM } from '../../../lib/isMatrixEncryptedMessage';
 import { Subscriptions } from '../../stores/Subscriptions';
 import { roomCoordinator } from '../rooms/roomCoordinator';
 import { toDisplayMessage } from './toDisplayMessage';

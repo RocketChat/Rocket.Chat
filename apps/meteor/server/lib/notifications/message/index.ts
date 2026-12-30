@@ -1,8 +1,7 @@
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
-import { isFileAttachment, isFileImageAttachment } from '@rocket.chat/core-typings';
+import { isFileAttachment, isFileImageAttachment, isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
 import { i18n } from '../../i18n';

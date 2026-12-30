@@ -1,9 +1,14 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { isDirectMessageRoom, isE2EEMessage, isMultipleDirectMessageRoom, isVideoConfMessage } from '@rocket.chat/core-typings';
+import {
+	isDirectMessageRoom,
+	isE2EEMessage,
+	isMultipleDirectMessageRoom,
+	isVideoConfMessage,
+	isMatrixEncryptedMessage,
+} from '@rocket.chat/core-typings';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { getSubscriptionDraft } from '../getSubscriptionDraft';
 import { normalizeMessagePreview } from './normalizeMessagePreview';
 

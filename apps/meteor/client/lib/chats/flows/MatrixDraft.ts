@@ -1,4 +1,4 @@
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import { type IMessage, type IRoom, MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import {
 	captureMatrixLogin,
 	isPrivateMatrixRoom,
@@ -15,7 +15,6 @@ import type { MatrixDelivery } from '@rocket.chat/e2ee-matrix/MatrixOutbox';
 import { matrixThreadRoot, matrixThreadTarget, validMatrixEventId } from '@rocket.chat/e2ee-matrix/MatrixThread';
 
 import { t } from '../../../../lib/i18n';
-import { MEGOLM_ALGORITHM } from '../../../../lib/isMatrixEncryptedMessage';
 import { Messages, Rooms } from '../../../stores';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { queryClient } from '../../queryClient';

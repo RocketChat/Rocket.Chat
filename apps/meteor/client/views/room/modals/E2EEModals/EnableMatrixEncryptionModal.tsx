@@ -1,10 +1,9 @@
+import { MEGOLM_ALGORITHM } from '@rocket.chat/core-typings';
 import { Callout, Stack, Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useEndpoint, useToastMessageDispatch, useUserId } from '@rocket.chat/ui-contexts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
 
 export type EnableMatrixEncryptionModalProps = {
 	rid: string;

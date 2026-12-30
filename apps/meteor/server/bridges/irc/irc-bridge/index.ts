@@ -1,8 +1,8 @@
+import { isMatrixEncryptedMessage } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
 import Queue from 'queue-fifo';
 
-import { isMatrixEncryptedMessage } from '../../../../lib/isMatrixEncryptedMessage';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
