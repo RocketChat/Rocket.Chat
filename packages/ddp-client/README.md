@@ -178,7 +178,7 @@ declare module '@rocket.chat/ddp-client' {
 
 A client with more than one kind of encryption puts them behind `createE2EEEngines({ standard, others, getRoomAlgorithm })`, where `standard` is the session above. It sends with the engine of the room's algorithm and reads with the engine of the content's. Without an engine for the algorithm of a room, it rejects instead of sending unencrypted.
 
-The optional `isPostQuantumEnabled` dependency says whether new room keys use the newest algorithm: give the value of the `E2E_Enable_Post_Quantum` setting. Without it, new room keys use RSA.
+The optional `isPostQuantumEnabled` dependency says whether new room keys use the newest algorithm: give the value of the `E2E_Enable_Post_Quantum` setting. Without it, new room keys use RSA. They also use RSA while the user has no key of the newest type: `unlock(password)` creates that key, and `needsPasswordForNewKey()` tells whether to ask for the password.
 
 It uses the global `crypto`. Where there is none, or it lacks `subtle`, such as in React Native, pass a Web Crypto implementation once, before anything else:
 
