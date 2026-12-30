@@ -9,17 +9,17 @@ import type {
 	ReactNode,
 	RefAttributes,
 } from 'react';
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useEffect, useRef, useMemo, useState, useId } from 'react';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import AutoCompleteAddon from './AutoCompleteAddon';
-import AutoCompleteGroup from './AutoCompleteGroup';
-import AutoCompleteInput from './AutoCompleteInput';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectBox from '../Select/SelectBox';
+import AutoCompleteAddon from './AutoCompleteAddon';
+import AutoCompleteGroup from './AutoCompleteGroup';
+import AutoCompleteInput from './AutoCompleteInput';
 
 export type AutoCompleteOption<TLabel> = {
 	value: string;
@@ -152,6 +152,9 @@ function AutoComplete<TLabel = ReactNode>({
 
 	useEffect(reset, [filter, reset]);
 
+	const generatedId = useId();
+	const inputId = props.id ?? generatedId;
+
 	return (
 		<SelectBox
 			is='div'
@@ -174,6 +177,7 @@ function AutoComplete<TLabel = ReactNode>({
 					value={filter}
 					disabled={disabled}
 					{...props}
+					id={inputId}
 				/>
 				{selected.map((itemSelected) =>
 					RenderSelected ? (
@@ -189,7 +193,14 @@ function AutoComplete<TLabel = ReactNode>({
 				<Icon name={optionsAreVisible === AnimatedVisibility.VISIBLE ? 'cross' : 'magnifier'} size='x20' />
 			</AutoCompleteAddon>
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
-				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
+				<Options
+					aria-labelledby={inputId}
+					onSelect={handleSelect}
+					renderItem={renderItem}
+					renderEmpty={renderEmpty}
+					cursor={cursor}
+					options={memoizedOptions}
+				/>
 			</PositionAnimated>
 		</SelectBox>
 	);

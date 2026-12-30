@@ -4,8 +4,8 @@ import type { IVideoConferenceUser, VideoConference } from '@rocket.chat/core-ty
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { buildDirectCall, buildGroupCall, buildMember, createService, resetAll } from './testHarness';
 import { CALL_FACES_SHOWN } from '../../../lib/videoConference/constants';
+import { buildDirectCall, buildGroupCall, buildMember, createService, resetAll } from './testHarness';
 
 const me = 'me';
 

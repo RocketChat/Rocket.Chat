@@ -4,10 +4,10 @@ import type { IAppRoomsConverter, IAppsRoom } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
-import { AppRoomsConverter } from './rooms';
 import { RoomsMock } from '../../../../tests/mocks/server/modules/apps/models/Rooms.mock';
 import { UsersMock } from '../../../../tests/mocks/server/modules/apps/models/Users.mock';
 import { converterOrchestrator } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
+import { AppRoomsConverter } from './rooms';
 
 describe('The AppRoomsConverter instance', () => {
 	let roomConverter: IAppRoomsConverter;

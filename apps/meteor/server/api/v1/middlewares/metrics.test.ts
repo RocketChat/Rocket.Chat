@@ -6,8 +6,8 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import request from 'supertest';
 
-import { metricsMiddleware } from './metrics';
 import { CachedSettings } from '../../../settings/CachedSettings';
+import { metricsMiddleware } from './metrics';
 
 const serve = (router: Parameters<typeof mountRouter>[1]) => {
 	const app = createRootApp();

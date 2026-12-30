@@ -7,8 +7,8 @@ import bcrypt from 'bcrypt';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import type { TwoFactorUser } from './ICodeCheck';
 import { createFakeUser } from '../../../../tests/mocks/data';
+import type { TwoFactorUser } from './ICodeCheck';
 
 let clock: sinon.SinonFakeTimers;
 let EmailCheckForOAuth: typeof import('./EmailCheckForOAuth').EmailCheckForOAuth;

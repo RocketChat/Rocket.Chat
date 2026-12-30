@@ -1,7 +1,7 @@
 import type { LameGlobalFlags } from './LameGlobalFlags.js';
+import { equals } from './math.js';
 import type { Quality } from './Quality.js';
 import { VbrMode } from './VbrMode.js';
-import { equals } from './math.js';
 
 interface VBRPreset {
 	readonly vbr_q: Quality;

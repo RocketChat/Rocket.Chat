@@ -29,7 +29,7 @@ const generate = () => {
 		render: 'div',
 		display: 'block',
 		flexDirection: 'row',
-		alignItems: 'normal',
+		alignItems: 'unset',
 		flexGrow: 0,
 		flexShrink: 1,
 		flexBasis: 'auto',

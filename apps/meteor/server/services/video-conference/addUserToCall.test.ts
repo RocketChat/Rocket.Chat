@@ -13,6 +13,7 @@ import {
 	providerCapabilities,
 	resetAll,
 	ringedUserIds,
+	conditionalWritesOn,
 } from './testHarness';
 
 /**
@@ -50,6 +51,7 @@ const VideoConferenceModelMock = {
 	setUsersRingingById: sinon.stub().resolves(),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const UsersMock = { findOneById: sinon.stub().resolves({ _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarETag: null }) };
 

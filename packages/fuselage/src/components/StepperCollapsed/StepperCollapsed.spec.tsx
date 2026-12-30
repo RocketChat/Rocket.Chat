@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useState } from 'react';
 
-import StepperCollapsed from './StepperCollapsed';
-import * as stories from './StepperCollapsed.stories';
 import { render } from '../../testing';
 import { StepperButton, StepperValue } from '../Stepper';
+import StepperCollapsed from './StepperCollapsed';
+import * as stories from './StepperCollapsed.stories';
 
 const { Default, Expanded, Disabled } = composeStories(stories);
 

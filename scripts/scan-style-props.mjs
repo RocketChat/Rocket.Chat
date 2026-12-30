@@ -22,7 +22,7 @@ const PROP_INJECTORS = new Set(['Margins', 'Scrollable']);
 
 const walk = (dir, files = []) => {
 	for (const name of readdirSync(dir)) {
-		if (['node_modules', 'dist', '.git', '.meteor', 'storybook-static', 'coverage'].includes(name)) continue;
+		if (['node_modules', 'dist', '.git', 'storybook-static', 'coverage'].includes(name)) continue;
 		const path = join(dir, name);
 		let stat;
 		try {

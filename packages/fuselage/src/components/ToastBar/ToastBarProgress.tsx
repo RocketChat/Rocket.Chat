@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 import type { CSSProperties } from 'react';
 
-import type { ToastBarProgressProps } from './ToastBarWebProps';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import type { ToastBarProgressProps } from './ToastBarWebProps';
 
 export type { ToastBarProgressProps } from './ToastBarWebProps';
 
@@ -13,7 +13,7 @@ export type { ToastBarProgressProps } from './ToastBarWebProps';
 const progressFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -22,9 +22,9 @@ const progressFrame = {
 	bottom: 0,
 	insetInline: 0,
 	overflow: 'hidden',
-	height: '$size.x4',
-	borderBottomLeftRadius: '$radius.medium',
-	borderBottomRightRadius: '$radius.medium',
+	height: 'x4',
+	borderBottomLeftRadius: 'medium',
+	borderBottomRightRadius: 'medium',
 } as const;
 
 // end of generated

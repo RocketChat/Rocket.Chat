@@ -3,9 +3,9 @@ import { LivechatTag } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter, FindOptions } from 'mongodb';
 
-import { getDepartmentsWhichUserCanAccess } from './departments';
 import { hasPermissionAsync } from '../../../../../../server/lib/authorization/hasPermission';
 import { helperLogger } from '../../../../lib/omnichannel/logger';
+import { getDepartmentsWhichUserCanAccess } from './departments';
 
 type FindTagsParams = {
 	userId: string;

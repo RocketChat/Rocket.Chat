@@ -1,88 +1,103 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRole } from './IRole';
-import type { IRoom } from './IRoom';
-import type { IUser } from './IUser';
-import type { RoomType } from './RoomType';
+import * as z from 'zod';
 
-type OldKey = { e2eKeyId: string; ts: Date; E2EKey: string };
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserSchema } from './IUser';
+import { RoomTypeSchema } from './RoomType';
+import { TimestampSchema } from './utils';
 
-export type SubscriptionStatus = 'INVITED' | 'BANNED';
+const OldKeySchema = z.object({ e2eKeyId: z.string(), ts: TimestampSchema, E2EKey: z.string() });
 
-export interface ISubscription extends IRocketChatRecord {
-	u: Pick<IUser, '_id' | 'username' | 'name'>;
-	v?: Pick<IUser, '_id' | 'username' | 'name' | 'status'> & { token?: string };
-	rid: IRoom['_id'];
-	open: boolean;
-	ts: Date;
+export const SubscriptionStatusSchema = z.enum(['INVITED', 'BANNED']);
 
-	name: string;
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
 
-	alert?: boolean;
-	unread: number;
-	t: RoomType;
-	ls?: Date;
-	f?: boolean;
-	category?: string;
-	lr?: Date;
-	hideUnreadStatus?: true;
-	hideMentionStatus?: true;
-	teamMain?: boolean;
-	teamId?: string;
+const NotificationPreferenceSchema = z.enum(['all', 'mentions', 'nothing']);
+const PrefOriginSchema = z.enum(['subscription', 'user']);
 
-	userMentions: number;
-	groupMentions: number;
+export const ISubscriptionSchema = z.object({
+	...IRocketChatRecordSchema.shape,
+	get u() {
+		return IUserSchema.pick({ _id: true, username: true, name: true });
+	},
+	get v() {
+		return IUserSchema.pick({ _id: true, username: true, name: true, status: true }).extend({ token: z.string().optional() }).optional();
+	},
+	rid: z.string(),
+	open: z.boolean(),
+	ts: TimestampSchema,
 
-	broadcast?: true;
-	tunread?: Array<string>;
-	tunreadGroup?: Array<string>;
-	tunreadUser?: Array<string>;
+	name: z.string(),
 
-	prid?: IRoom['_id'];
+	alert: z.boolean().optional(),
+	unread: z.number(),
+	t: RoomTypeSchema,
+	ls: TimestampSchema.optional(),
+	f: z.boolean().optional(),
+	category: z.string().optional(),
+	lr: TimestampSchema.optional(),
+	hideUnreadStatus: z.literal(true).optional(),
+	hideMentionStatus: z.literal(true).optional(),
+	teamMain: z.boolean().optional(),
+	teamId: z.string().optional(),
 
-	roles?: IRole['_id'][];
+	userMentions: z.number(),
+	groupMentions: z.number(),
 
-	onHold?: boolean;
-	encrypted?: boolean;
-	E2EKey?: string;
-	E2ESuggestedKey?: string;
-	unreadAlert?: 'default' | 'all' | 'mentions' | 'nothing';
+	broadcast: z.literal(true).optional(),
+	tunread: z.array(z.string()).optional(),
+	tunreadGroup: z.array(z.string()).optional(),
+	tunreadUser: z.array(z.string()).optional(),
 
-	fname?: string;
+	prid: z.string().optional(),
 
-	code?: unknown;
-	archived?: boolean;
-	audioNotificationValue?: string;
-	desktopNotifications?: 'all' | 'mentions' | 'nothing';
-	mobilePushNotifications?: 'all' | 'mentions' | 'nothing';
-	emailNotifications?: 'all' | 'mentions' | 'nothing';
-	userHighlights?: string[];
-	blocked?: unknown;
-	blocker?: unknown;
-	autoTranslate?: boolean;
-	autoTranslateLanguage?: string;
-	disableNotifications?: boolean;
-	muteGroupMentions?: boolean;
-	ignored?: IUser['_id'][];
+	roles: z.array(z.string()).optional(),
 
-	department?: unknown;
+	onHold: z.boolean().optional(),
+	encrypted: z.boolean().optional(),
+	E2EKey: z.string().optional(),
+	E2ESuggestedKey: z.string().optional(),
+	unreadAlert: z.enum(['default', 'all', 'mentions', 'nothing']).optional(),
 
-	draft?: string;
-	threadDrafts?: Record<string, string>;
+	fname: z.string().optional(),
 
-	desktopPrefOrigin?: 'subscription' | 'user';
-	mobilePrefOrigin?: 'subscription' | 'user';
-	emailPrefOrigin?: 'subscription' | 'user';
+	code: z.unknown().optional(),
+	archived: z.boolean().optional(),
+	audioNotificationValue: z.string().optional(),
+	desktopNotifications: NotificationPreferenceSchema.optional(),
+	mobilePushNotifications: NotificationPreferenceSchema.optional(),
+	emailNotifications: NotificationPreferenceSchema.optional(),
+	userHighlights: z.array(z.string()).optional(),
+	blocked: z.unknown().optional(),
+	blocker: z.unknown().optional(),
+	autoTranslate: z.boolean().optional(),
+	autoTranslateLanguage: z.string().optional(),
+	disableNotifications: z.boolean().optional(),
+	muteGroupMentions: z.boolean().optional(),
+	ignored: z.array(z.string()).optional(),
+
+	department: z.unknown().optional(),
+
+	draft: z.string().optional(),
+	threadDrafts: z.record(z.string(), z.string()).optional(),
+
+	desktopPrefOrigin: PrefOriginSchema.optional(),
+	mobilePrefOrigin: PrefOriginSchema.optional(),
+	emailPrefOrigin: PrefOriginSchema.optional(),
 
 	/* @deprecated */
-	customFields?: Record<string, any>;
-	oldRoomKeys?: OldKey[];
-	suggestedOldRoomKeys?: OldKey[];
+	customFields: z.record(z.string(), z.any()).optional(),
+	oldRoomKeys: z.array(OldKeySchema).optional(),
+	suggestedOldRoomKeys: z.array(OldKeySchema).optional(),
 
-	status?: SubscriptionStatus;
-	inviter?: Required<Pick<IUser, '_id' | 'username'>> & Pick<IUser, 'name'>;
+	status: SubscriptionStatusSchema.optional(),
+	get inviter() {
+		return IUserSchema.pick({ _id: true, username: true, name: true }).required({ _id: true, username: true }).optional();
+	},
 
-	abacLastTimeChecked?: Date;
-}
+	abacLastTimeChecked: TimestampSchema.optional(),
+});
+
+export type ISubscription = z.infer<typeof ISubscriptionSchema>;
 
 export interface IInviteSubscription extends ISubscription {
 	status: 'INVITED';

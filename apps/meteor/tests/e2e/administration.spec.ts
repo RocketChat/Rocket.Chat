@@ -77,30 +77,16 @@ test.describe.parallel('administration', () => {
 			await poAdminUsers.goto();
 		});
 
-		test('expect find "user1" user', async () => {
+		test('find an existing user and follow the SMTP setup link from the invite form', async ({ page }) => {
 			await poAdminUsers.searchUser('user1');
-		});
-
-		test('expect create a user', async () => {
-			await poAdminUsers.btnNewUser.click();
-			await poAdminUsers.editUser.inputEmail.fill(faker.internet.email());
-			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
-			await poAdminUsers.editUser.inputUserName.fill(faker.internet.username());
-			await poAdminUsers.editUser.inputSetManually.click();
-			await poAdminUsers.editUser.inputPassword.fill('P@ssw0rd1234.!');
-			await poAdminUsers.editUser.inputConfirmPassword.fill('P@ssw0rd1234.!');
-			await expect(poAdminUsers.editUser.chipUserRole).toBeVisible();
-			await poAdminUsers.editUser.btnAddUser.click();
-		});
-
-		test('expect SMTP setup warning and routing to email settings', async ({ page }) => {
 			await poAdminUsers.btnInvite.click();
 			await poAdminUsers.editUser.setupSmtpLink.click();
 			await expect(page).toHaveURL('/admin/settings/Email');
 		});
 
-		test('expect to show join default channels option only when creating new users, not when editing users', async () => {
-			const username = faker.internet.username();
+		test('create a user and show the join default channels option only during creation', async ({ page }) => {
+			const username = faker.string.uuid();
+			const toast = new ToastMessages(page);
 
 			await poAdminUsers.btnNewUser.click();
 			await poAdminUsers.editUser.inputName.fill(faker.person.firstName());
@@ -112,19 +98,30 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminUsers.editUser.chipUserRole).toBeVisible();
 			await expect(poAdminUsers.editUser.joinDefaultChannels).toBeVisible();
 			await poAdminUsers.editUser.btnAddUser.click();
+			await toast.dismissToast();
 
 			await poAdminUsers.searchUser(username);
 			await poAdminUsers.getUserRowByUsername(username).click();
 			await poAdminUsers.userInfo.btnEdit.click();
 			await expect(poAdminUsers.editUser.inputUserName).toHaveValue(username);
 			await expect(poAdminUsers.editUser.joinDefaultChannels).not.toBeVisible();
+
+			await test.step('delete the newly created user', async () => {
+				await poAdminUsers.editUser.close();
+				await poAdminUsers.deleteUser(username);
+				await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
+
+				await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+
+				await toast.waitForDisplay();
+				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
+			});
 		});
 
 		test.describe('Delete user', () => {
 			const nonEmptyChannelName = faker.string.uuid();
 			const emptyChannelName = faker.string.uuid();
 			let ownerUser: IUser;
-			let user: IUser;
 			let poToastMessage: ToastMessages;
 
 			test.beforeEach(({ page }) => {
@@ -132,15 +129,6 @@ test.describe.parallel('administration', () => {
 			});
 
 			test.beforeAll(async ({ api }) => {
-				const createUserResponse = await api.post('/users.create', {
-					email: faker.internet.email(),
-					name: faker.person.fullName(),
-					password: faker.internet.password(),
-					username: faker.internet.username(),
-				});
-
-				user = (await createUserResponse.json()).user;
-
 				const createOwnerUserResponse = await api.post('/users.create', {
 					email: faker.internet.email(),
 					name: faker.person.fullName(),
@@ -182,16 +170,6 @@ test.describe.parallel('administration', () => {
 				await poToastMessage.waitForDisplay();
 				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
 			});
-
-			test('expect to delete user', async ({ page }) => {
-				await poAdminUsers.deleteUser(user.username);
-				await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
-
-				await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-
-				await poToastMessage.waitForDisplay();
-				await expect(page.getByRole('heading', { name: 'No users' })).toBeVisible();
-			});
 		});
 	});
 
@@ -206,12 +184,10 @@ test.describe.parallel('administration', () => {
 			await poAdminRooms.goto();
 		});
 
-		test('should find "general" channel', async ({ page }) => {
-			await poAdminRooms.inputSearchRooms.type('general');
+		test('find general, then rename a different channel, make it private and archive it', async ({ page }) => {
+			await poAdminRooms.inputSearchRooms.fill('general');
 			await page.waitForSelector('[data-qa-room-id="GENERAL"]');
-		});
 
-		test('should edit target channel name', async () => {
 			await poAdminRooms.inputSearchRooms.fill(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.roomNameInput.fill(`${targetChannel}-edited`);
@@ -220,18 +196,14 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminRooms.getRoomRow(targetChannel)).toContainText(`${targetChannel}-edited`);
 
 			targetChannel = `${targetChannel}-edited`;
-		});
-
-		test('should edit target channel type', async () => {
-			await poAdminRooms.inputSearchRooms.type(targetChannel);
+			await poAdminRooms.editRoom.waitForDismissal();
+			await poAdminRooms.inputSearchRooms.fill(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.privateLabel.click();
 			await poAdminRooms.editRoom.btnSave.click();
 			await expect(poAdminRooms.getRoomRow(targetChannel)).toContainText('Private channel');
-		});
+			await poAdminRooms.editRoom.waitForDismissal();
 
-		test('should archive target channel', async () => {
-			await poAdminRooms.inputSearchRooms.type(targetChannel);
 			await poAdminRooms.getRoomRow(targetChannel).click();
 			await poAdminRooms.editRoom.archivedLabel.click();
 			await poAdminRooms.editRoom.btnSave.click();
@@ -241,9 +213,9 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminRooms.editRoom.archivedInput).toBeChecked();
 		});
 
-		test.describe.serial('Default rooms', () => {
-			test('expect target channel to be default', async () => {
-				await poAdminRooms.inputSearchRooms.type(targetChannel);
+		test('Default rooms', async () => {
+			await test.step('expect target channel to be default', async () => {
+				await poAdminRooms.inputSearchRooms.fill(targetChannel);
 				await poAdminRooms.getRoomRow(targetChannel).click();
 				await poAdminRooms.editRoom.defaultLabel.click();
 
@@ -256,9 +228,7 @@ test.describe.parallel('administration', () => {
 				await expect(poAdminRooms.editRoom.defaultInput).toBeChecked();
 			});
 
-			test('should mark target default channel as "favorite by default"', async () => {
-				await poAdminRooms.inputSearchRooms.fill(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
+			await test.step('should mark target default channel as "favorite by default"', async () => {
 				await poAdminRooms.editRoom.favoriteLabel.click();
 				await poAdminRooms.editRoom.btnSave.click();
 				await expect(poAdminRooms.editRoom.btnSave).not.toBeVisible();
@@ -267,19 +237,10 @@ test.describe.parallel('administration', () => {
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeChecked();
 			});
 
-			test('should see favorite switch disabled when default is not true', async () => {
-				await poAdminRooms.inputSearchRooms.fill(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
-				await poAdminRooms.editRoom.defaultLabel.click();
-
-				await expect(poAdminRooms.editRoom.favoriteInput).toBeDisabled();
-			});
-
-			test('should see favorite switch enabled when default is true', async () => {
-				await poAdminRooms.inputSearchRooms.type(targetChannel);
-				await poAdminRooms.getRoomRow(targetChannel).click();
-
+			await test.step('should enable the favorite switch only for default rooms', async () => {
 				await expect(poAdminRooms.editRoom.favoriteInput).toBeEnabled();
+				await poAdminRooms.editRoom.defaultLabel.click();
+				await expect(poAdminRooms.editRoom.favoriteInput).toBeDisabled();
 			});
 		});
 	});
@@ -295,6 +256,14 @@ test.describe.parallel('administration', () => {
 			test.skip(IS_EE);
 			await poAdminPermissions.btnCreateRole.click();
 			await expect(page.getByRole('dialog', { name: 'Custom roles' })).toBeVisible();
+		});
+
+		test('expect search to show results from the first page when started on a later page', async () => {
+			await poAdminPermissions.pagination.goToPage(2);
+
+			await poAdminPermissions.inputSearch.fill('Access permissions screen');
+
+			await expect(poAdminPermissions.permissionsTable.findPermissionByName('Access permissions screen')).toBeVisible();
 		});
 
 		test.describe('Users in role', () => {
@@ -317,37 +286,28 @@ test.describe.parallel('administration', () => {
 				await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
 			});
 
-			test('should add user1 as moderator of target channel', async ({ page }) => {
+			test('add and remove a channel moderator, then return to permissions', async ({ page }) => {
 				await poAdminPermissions.openRoleByName('Moderator').click();
 				await poAdminPermissions.btnUsersInRole.click();
-
 				await poAdminPermissions.inputRoom.fill(channelName);
 				await page.getByRole('option', { name: channelName }).click();
 
-				await poAdminPermissions.inputUsers.pressSequentially('user1');
-				await page.getByRole('option', { name: 'user1' }).click();
-				await poAdminPermissions.btnAdd.click();
+				await test.step('add user1 as moderator of the target channel', async () => {
+					await poAdminPermissions.inputUsers.pressSequentially('user1');
+					await page.getByRole('option', { name: 'user1' }).click();
+					await poAdminPermissions.btnAdd.click();
+					await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
+				});
 
-				await expect(poAdminPermissions.getUserInRoleRowByUsername('user1')).toBeVisible();
-			});
+				await test.step('remove user1 as moderator of the target channel', async () => {
+					await poAdminPermissions.removeUserFromRoleByUsername('user1');
+					await expect(page.getByRole('heading', { name: 'No results found' })).toBeVisible();
+				});
 
-			test('should remove user1 as moderator of target channel', async ({ page }) => {
-				await poAdminPermissions.openRoleByName('Moderator').click();
-				await poAdminPermissions.btnUsersInRole.click();
-
-				await poAdminPermissions.inputRoom.fill(channelName);
-				await page.getByRole('option', { name: channelName }).click();
-
-				await poAdminPermissions.removeUserFromRoleByUsername('user1');
-				await expect(page.locator('h3 >> text="No results found"')).toBeVisible();
-			});
-
-			test('should back to the permissions page', async ({ page }) => {
-				await poAdminPermissions.openRoleByName('Moderator').click();
-				await poAdminPermissions.btnUsersInRole.click();
-				await poAdminPermissions.btnBack.click();
-
-				await expect(page.locator('h1 >> text="Permissions"')).toBeVisible();
+				await test.step('go back to the permissions page', async () => {
+					await poAdminPermissions.btnBack.click();
+					await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toBeVisible();
+				});
 			});
 		});
 	});
@@ -363,37 +323,36 @@ test.describe.parallel('administration', () => {
 		});
 	});
 
-	test.describe.serial('Third party login', () => {
-		let poAdminThirdPartyLogin: AdminThirdPartyLogin;
+	test('Third party login', async ({ page }) => {
+		const poAdminThirdPartyLogin = new AdminThirdPartyLogin(page);
 		const appName = faker.string.uuid();
 		const appRedirectURI = faker.internet.url();
 
-		test.beforeEach(async ({ page }) => {
-			poAdminThirdPartyLogin = new AdminThirdPartyLogin(page);
-			await poAdminThirdPartyLogin.goto();
-		});
+		await poAdminThirdPartyLogin.goto();
 
-		test('should show Third-party login page', async ({ page }) => {
+		await test.step('should show Third-party login page', async () => {
 			await expect(page.locator('h1 >> text="Third-party login"')).toBeVisible();
 		});
 
-		test('should not be able to create a new application without application name', async ({ page }) => {
+		await test.step('should not be able to create a new application without application name', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputRedirectURI.fill(appRedirectURI);
 			await poAdminThirdPartyLogin.btnSave.click();
 
 			await expect(page.getByText('Name required')).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should not be able to create a new application without redirect URI', async ({ page }) => {
+		await test.step('should not be able to create a new application without redirect URI', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputApplicationName.fill(appName);
 			await poAdminThirdPartyLogin.btnSave.click();
 
 			await expect(page.getByText('Redirect URI required')).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should be able to create a new application', async ({ page }) => {
+		await test.step('should be able to create a new application', async () => {
 			await poAdminThirdPartyLogin.btnNewApplication.click();
 			await poAdminThirdPartyLogin.inputApplicationName.fill(appName);
 			await poAdminThirdPartyLogin.inputRedirectURI.fill(appRedirectURI);
@@ -403,7 +362,7 @@ test.describe.parallel('administration', () => {
 			await expect(page.getByText('Application added')).toBeVisible();
 		});
 
-		test('should be able see aplication fields', async () => {
+		await test.step('should show the application fields', async () => {
 			await poAdminThirdPartyLogin.getThirdPartyAppByName(appName).click();
 			await expect(poAdminThirdPartyLogin.inputApplicationName).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputRedirectURI).toBeVisible();
@@ -411,9 +370,10 @@ test.describe.parallel('administration', () => {
 			await expect(poAdminThirdPartyLogin.inputClientSecret).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputAuthUrl).toBeVisible();
 			await expect(poAdminThirdPartyLogin.inputTokenUrl).toBeVisible();
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 		});
 
-		test('should be able to delete an application', async ({ page }) => {
+		await test.step('should be able to delete an application', async () => {
 			await poAdminThirdPartyLogin.deleteThirdPartyAppByName(appName);
 
 			await expect(poAdminThirdPartyLogin.getThirdPartyAppByName(appName)).not.toBeVisible();
@@ -422,8 +382,6 @@ test.describe.parallel('administration', () => {
 	});
 
 	test.describe('Integrations', () => {
-		let poAdminIntegrations: AdminIntegrations;
-
 		const messageCodeHighlightDefault =
 			'javascript,css,markdown,dockerfile,json,go,rust,clean,bash,plaintext,powershell,scss,shell,yaml,vim';
 		const incomingIntegrationName = faker.string.uuid();
@@ -432,24 +390,18 @@ test.describe.parallel('administration', () => {
 			await setSettingValueById(api, 'Message_Code_highlight', '');
 		});
 
-		test.beforeEach(async ({ page }) => {
-			poAdminIntegrations = new AdminIntegrations(page);
-			await poAdminIntegrations.goto();
-		});
-
 		test.afterAll(async ({ api }) => {
 			await setSettingValueById(api, 'Message_Code_highlight', messageCodeHighlightDefault);
 		});
 
-		test('should display the example payload correctly', async () => {
+		test('check the example payload, then create and delete an incoming integration', async ({ page }) => {
+			const poAdminIntegrations = new AdminIntegrations(page);
+			await poAdminIntegrations.goto();
 			await poAdminIntegrations.btnNew.click();
 			await poAdminIntegrations.btnInstructions.click();
 
 			await expect(poAdminIntegrations.codeExamplePayload('Loading')).not.toBeVisible();
-		});
 
-		test('should be able to create new incoming integration', async () => {
-			await poAdminIntegrations.btnNew.click();
 			await poAdminIntegrations.inputName.fill(incomingIntegrationName);
 			await poAdminIntegrations.inputPostToChannel.fill('#general');
 			await poAdminIntegrations.inputPostAs.fill('rocket.cat');
@@ -459,9 +411,7 @@ test.describe.parallel('administration', () => {
 
 			await poAdminIntegrations.btnBack.click();
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).toBeVisible();
-		});
 
-		test('should be able to delete an incoming integration', async () => {
 			await poAdminIntegrations.deleteIntegrationByName(incomingIntegrationName);
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).not.toBeVisible();
 		});
@@ -482,7 +432,8 @@ test.describe.parallel('administration', () => {
 				await deleteChannel(api, webhookChannel);
 			});
 
-			test('should show the empty state for a webhook that has no history', async () => {
+			test('should show the empty state for a webhook that has no history', async ({ page }) => {
+				const poAdminIntegrations = new AdminIntegrations(page);
 				await poAdminIntegrations.gotoOutgoingHistory(outgoingIntegrationId);
 
 				await expect(poAdminIntegrations.outgoingHistoryEmptyState).toBeVisible();

@@ -1,10 +1,10 @@
 import { use, useLayoutEffect } from 'react';
 
-import { SelectWrapperContext } from './SelectWrapperContext';
 import { mergeRefs } from '../../helpers/mergeRefs';
 import type { FieldProps } from '../InputBox/InputField';
 import InputField from '../InputBox/InputField';
 import { useInputValidity } from '../InputBox/useInputValidity';
+import { SelectWrapperContext } from './SelectWrapperContext';
 
 export type SelectFilterProps = FieldProps<HTMLInputElement>;
 

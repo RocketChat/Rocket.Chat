@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 
-import { useRadioToggle } from './useRadioToggle';
 import type { RadioDropDownGroup } from '../definitions/RadioDropDownDefinitions';
+import { useRadioToggle } from './useRadioToggle';
 
 const createGroup = (): RadioDropDownGroup => ({
 	label: 'Filter',

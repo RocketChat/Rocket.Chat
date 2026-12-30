@@ -1,10 +1,10 @@
 import colors from '@rocket.chat/fuselage-tokens/dist/colors.json' with { type: 'json' };
 import type { ReactNode } from 'react';
 
+import { useLayoutContext } from '../../contexts/LayoutContext.js';
+import { useDarkMode } from '../../DarkModeProvider.js';
 import BackgroundImage from './BackgroundImage.js';
 import { Wrapper } from './BackgroundLayer.styles.js';
-import { useDarkMode } from '../../DarkModeProvider.js';
-import { useLayoutContext } from '../../contexts/LayoutContext.js';
 
 export type BackgroundLayerProps = {
 	children?: ReactNode;

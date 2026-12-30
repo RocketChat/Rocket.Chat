@@ -67,7 +67,7 @@ const stripViteHashMarker = (): Plugin => ({
  * Bundled dependencies such as Tamagui's runtime read `process.env.*` at run
  * time, which throws in bundlers that only define `NODE_ENV`. The published
  * bundle settles every other variable at build time; `NODE_ENV` stays for the
- * consumer to pick the development or production build.
+ * consumer's bundler to settle.
  */
 const inlineProcessEnv = (): Plugin => ({
 	name: 'fuselage-inline-process-env',
@@ -85,66 +85,53 @@ const external = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.pee
 	(dep) => new RegExp(`^${dep}(/.+)?$`),
 );
 
-export default defineConfig(({ mode }) => {
-	const production = mode === 'production';
+export default defineConfig({
+	plugins: [stripViteHashMarker(), inlineProcessEnv()],
+	// Without this the emitted url is root-absolute (`/fonts/...`), which only
+	// resolves for consumers serving the stylesheet from the domain root.
+	base: './',
+	build: {
+		outDir: 'dist',
+		emptyOutDir: false,
+		// Library mode inlines every asset by default; the published stylesheet
+		// has to reference `fonts/InterVariable.woff2` like webpack's did.
+		assetsInlineLimit: 0,
+		minify: 'terser',
+		// cssnano does the minifying, to match what webpack emitted.
+		cssMinify: false,
+		lib: {
+			entry: resolve(import.meta.dirname, 'src/index.runtime.ts'),
+			formats: ['cjs'],
+			fileName: () => 'fuselage.js',
+		},
+		rollupOptions: {
+			external,
+			output: {
+				// Rollup's default (`if-default-prop`) omits `exports.__esModule`
+				// for a module with no default export; webpack always set it, and
+				// transpiled default imports interop off it.
+				esModule: true,
+				assetFileNames: (info) => {
+					if (!info.names?.[0]?.endsWith('.css')) {
+						return 'fonts/[name][extname]';
+					}
 
-	return {
-		plugins: [stripViteHashMarker(), inlineProcessEnv()],
-		// Without this the emitted url is root-absolute (`/fonts/...`), which only
-		// resolves for consumers serving the stylesheet from the domain root.
-		base: './',
-		build: {
-			outDir: 'dist',
-			emptyOutDir: false,
-			// Library mode inlines every asset by default; the published stylesheet
-			// has to reference `fonts/InterVariable.woff2` like webpack's did.
-			assetsInlineLimit: 0,
-			sourcemap: !production,
-			minify: production ? 'terser' : false,
-			// cssnano does the minifying, to match what webpack emitted.
-			cssMinify: false,
-			lib: {
-				entry: resolve(import.meta.dirname, 'src/index.runtime.ts'),
-				formats: ['cjs'],
-				fileName: () => `fuselage.${mode}.js`,
-			},
-			rollupOptions: {
-				external,
-				output: {
-					// Rollup's default (`if-default-prop`) omits `exports.__esModule`
-					// for a module with no default export; webpack always set it, and
-					// transpiled default imports interop off it.
-					esModule: true,
-					assetFileNames: (info) => {
-						if (!info.names?.[0]?.endsWith('.css')) {
-							return 'fonts/[name][extname]';
-						}
-
-						// Production keeps the published `fuselage.css` name consumers
-						// import; development is suffixed like the bundles are.
-						return production ? 'fuselage.css' : `fuselage.${mode}.css`;
-					},
-					...(production
-						? {}
-						: {
-								banner: `'use strict';\n\nif (process.env.NODE_ENV !== "production") {\n(function() {\n`,
-								footer: `\n})();\n}`,
-							}),
+					return 'fuselage.css';
 				},
 			},
 		},
-		css: {
-			preprocessorOptions: {
-				scss: {
-					importers: [tildeImporter],
-					// `css-loader` used to drop this; a stray `@charset` is meaningless
-					// in a stylesheet consumers concatenate.
-					charset: false,
-				},
-			},
-			postcss: {
-				plugins: [markAssetsNoInline(), autoprefixer(), ...(production ? [cssnanoPlugin()] : [])],
+	},
+	css: {
+		preprocessorOptions: {
+			scss: {
+				importers: [tildeImporter],
+				// `css-loader` used to drop this; a stray `@charset` is meaningless
+				// in a stylesheet consumers concatenate.
+				charset: false,
 			},
 		},
-	};
+		postcss: {
+			plugins: [markAssetsNoInline(), autoprefixer(), cssnanoPlugin()],
+		},
+	},
 });

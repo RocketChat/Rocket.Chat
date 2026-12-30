@@ -1,1 +1,1 @@
-export { parse } from 'csv-parse/lib/sync';
+export { parse } from 'csv-parse/sync';

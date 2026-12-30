@@ -3,10 +3,10 @@ import { isVideoConfMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
-import { CurrentEditingMessage } from './CurrentEditingMessage';
-import { UserAction } from './UserAction';
-import type { ChatAPI, ComposerAPI, DataAPI } from './chats/ChatAPI';
+import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
+import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery } from './chats/ChatAPI';
 import { createDataAPI } from './chats/data';
+import { messageDelivery } from './chats/delivery';
 import { processMessageEditing } from './chats/flows/processMessageEditing';
 import { processMessageUploads } from './chats/flows/processMessageUploads';
 import { processSetReaction } from './chats/flows/processSetReaction';
@@ -17,7 +17,8 @@ import { requestMessageDeletion } from './chats/flows/requestMessageDeletion';
 import { sendMessage } from './chats/flows/sendMessage';
 import { uploadFiles } from './chats/flows/uploadFiles';
 import { ReadStateManager } from './chats/readStateManager';
-import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
+import { CurrentEditingMessage } from './CurrentEditingMessage';
+import { UserAction } from './UserAction';
 
 export class ChatMessages implements ChatAPI {
 	public uid: string | undefined;
@@ -37,6 +38,8 @@ export class ChatMessages implements ChatAPI {
 	public subscribeToComposer = (callback: () => void): (() => void) => this.composerEvents.on('change', callback);
 
 	public data: DataAPI;
+
+	public delivery: MessageDelivery = messageDelivery;
 
 	public currentEditingMessage: CurrentEditingMessage;
 

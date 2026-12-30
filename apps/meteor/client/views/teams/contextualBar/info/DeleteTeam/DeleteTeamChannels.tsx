@@ -3,9 +3,9 @@ import { Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import ChannelDeletionTable from './ChannelDeletionTable';
 import ModalBody from '../../../../../components/ModalBody';
 import ModalParagraph from '../../../../../components/ModalParagraph';
+import ChannelDeletionTable from './ChannelDeletionTable';
 
 export type DeleteTeamChannelsProps = {
 	rooms: Serialized<IRoom>[];

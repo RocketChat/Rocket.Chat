@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidepanelContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidepanelContract } from './Sidepanel.contract';
 
 export type SidepanelProps = WebDivProps<SidepanelContract>;
 
@@ -13,7 +13,7 @@ export type SidepanelProps = WebDivProps<SidepanelContract>;
 const sidepanelFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -21,12 +21,12 @@ const sidepanelFrame = {
 	flexGrow: 1,
 	flexBasis: 'auto',
 	height: '100%',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	borderBlockWidth: 0,
 	borderInlineWidth: 1,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-light',
-	backgroundColor: '$rcx-surface-sidebar',
+	borderColor: 'rcx-stroke-light',
+	backgroundColor: 'rcx-surface-sidebar',
 } as const;
 
 // end of generated

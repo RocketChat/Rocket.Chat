@@ -6,11 +6,11 @@ import type { TFunction } from 'i18next';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useChartContext } from './useChartContext';
-import { useUpdateChartData } from './useUpdateChartData';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import { drawLineChart, resetChart } from '../../chartHandler';
 import Chart from '../layout/Chart';
+import { useChartContext } from './useChartContext';
+import { useUpdateChartData } from './useUpdateChartData';
 
 const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefined, t: TFunction) =>
 	drawLineChart(canvas, context, [t('Open'), t('Closed')], [], [[], []], {

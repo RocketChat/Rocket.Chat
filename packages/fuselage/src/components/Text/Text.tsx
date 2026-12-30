@@ -1,10 +1,10 @@
 import { styled, Text as TamaguiText } from '@tamagui/core';
 
-import type { TextColor, TextContract, TextFontScale } from './Text.contract';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebTagRef, WebTextProps } from '../../types/WebElementProps';
+import type { TextColor, TextContract, TextFontScale } from './Text.contract';
 
 export type { TextColor, TextFontScale };
 
@@ -40,7 +40,7 @@ const textFrame = {
 	render: 'div',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexGrow: 0,
 	flexShrink: 1,
 	flexBasis: 'auto',
@@ -160,58 +160,58 @@ const textFontScales = {
 
 const textColors = {
 	'white': {
-		color: '$rcx-font-white',
+		color: 'rcx-font-white',
 	},
 	'disabled': {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	'annotation': {
-		color: '$rcx-font-annotation',
+		color: 'rcx-font-annotation',
 	},
 	'hint': {
-		color: '$rcx-font-hint',
+		color: 'rcx-font-hint',
 	},
 	'secondary-info': {
-		color: '$rcx-font-secondary-info',
+		color: 'rcx-font-secondary-info',
 	},
 	'default': {
-		color: '$rcx-font-default',
+		color: 'rcx-font-default',
 	},
 	'titles-labels': {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	'info': {
-		color: '$rcx-font-info',
+		color: 'rcx-font-info',
 	},
 	'danger': {
-		color: '$rcx-font-danger',
+		color: 'rcx-font-danger',
 	},
 	'pure-black': {
-		color: '$rcx-font-pure-black',
+		color: 'rcx-font-pure-black',
 	},
 	'pure-white': {
-		color: '$rcx-font-pure-white',
+		color: 'rcx-font-pure-white',
 	},
 	'status-font-on-info': {
-		color: '$rcx-status-font-on-info',
+		color: 'rcx-status-font-on-info',
 	},
 	'status-font-on-success': {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	'status-font-on-warning': {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	'status-font-on-warning-2': {
-		color: '$rcx-status-font-on-warning-2',
+		color: 'rcx-status-font-on-warning-2',
 	},
 	'status-font-on-danger': {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	'status-font-on-service-1': {
-		color: '$rcx-status-font-on-service-1',
+		color: 'rcx-status-font-on-service-1',
 	},
 	'status-font-on-service-2': {
-		color: '$rcx-status-font-on-service-2',
+		color: 'rcx-status-font-on-service-2',
 	},
 	'status-font-on-primary': {},
 } as const;

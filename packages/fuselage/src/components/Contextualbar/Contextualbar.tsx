@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import { divRef, type WebContextualbarProps } from './ContextualbarWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { PressTarget } from '../PressTarget';
+import { divRef, type WebContextualbarProps } from './ContextualbarWebProps';
 
 export type ContextualbarProps = WebContextualbarProps;
 
@@ -14,19 +14,19 @@ export type ContextualbarProps = WebContextualbarProps;
 const barFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 0,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	zIndex: '$zIndex.sticky',
+	zIndex: 'sticky',
 	insetBlockStart: 0,
 	insetInlineEnd: 0,
 	height: '100%',
-	color: '$rcx-font-default',
-	backgroundColor: '$rcx-surface-room',
+	color: 'rcx-font-default',
+	backgroundColor: 'rcx-surface-room',
 	borderInlineStartStyle: 'solid',
-	borderInlineStartColor: '$rcx-stroke-extra-light',
+	borderInlineStartColor: 'rcx-stroke-extra-light',
 	borderInlineStartWidth: 1,
 } as const;
 

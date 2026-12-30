@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '../../utils/test';
 import { MenuOptions, MenuMoveTo } from './menu';
 import { DeleteCategoryModal, ManageCategoryModal, CreateNewCategoryModal } from './modals';
-import { expect } from '../../utils/test';
 
 export abstract class Sidebar {
 	constructor(protected root: Locator) {}

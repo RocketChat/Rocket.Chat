@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { RESPONSE_ALREADY_SENT } from '@rocket.chat/http-router';
@@ -6,21 +6,17 @@ import type { HttpBindings } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
 import serveStatic from 'serve-static';
 
-import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
-import { httpApp } from './httpServer';
 import { setStaticFilesHeaders } from '../cors/cors';
 import { SystemLogger } from '../logger/system';
+import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
+import { httpApp } from './httpServer';
 
 type RootContext = Context<{ Bindings: HttpBindings }>;
 
 /**
- * The directory the web client's files are served from: `programs/client` in a server bundle, else the app's `_public/`
- * under `yarn dev`.
+ * The directory the web client's files are served from: `_public/` under the directory the server starts from.
  */
-export const clientFilesDir = (cwd = process.cwd()): string => {
-	const bundled = path.resolve(cwd, '../client');
-	return existsSync(bundled) ? bundled : path.resolve(cwd, '../../../../../_public');
-};
+export const clientFilesDir = (cwd = process.cwd()): string => path.join(cwd, '_public');
 
 const isFile = (absolutePath: string) => {
 	try {

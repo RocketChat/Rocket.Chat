@@ -1,12 +1,6 @@
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-import SidebarAccordionItem from './SidebarAccordionItem';
-import { SidebarBanner } from './SidebarBanner';
-import { SidebarCollapseGroup } from './SidebarCollapseGroup';
-import { SidebarFooter } from './SidebarFooter/SidebarFooter';
-import { SidebarFooterContent } from './SidebarFooter/SidebarFooterContent';
-import { SidebarSection } from './SidebarSection';
 import { render } from '../../testing';
 import OptionAvatar from '../Option/OptionAvatar';
 import OptionColumn from '../Option/OptionColumn';
@@ -16,6 +10,12 @@ import OptionHeader from '../Option/OptionHeader';
 import OptionIcon from '../Option/OptionIcon';
 import OptionInput from '../Option/OptionInput';
 import OptionTitle from '../Option/OptionTitle';
+import SidebarAccordionItem from './SidebarAccordionItem';
+import { SidebarBanner } from './SidebarBanner';
+import { SidebarCollapseGroup } from './SidebarCollapseGroup';
+import { SidebarFooter } from './SidebarFooter/SidebarFooter';
+import { SidebarFooterContent } from './SidebarFooter/SidebarFooterContent';
+import { SidebarSection } from './SidebarSection';
 
 const cases: [string, () => ReactElement, string][] = [
 	['SidebarSection', () => <SidebarSection data-testid='part' className='custom' />, 'rcx-sidebar-section'],

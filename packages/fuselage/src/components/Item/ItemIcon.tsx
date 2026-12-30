@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import type { ItemIconContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemIconContract } from './Item.contract';
+import { useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemIconProps = ItemPartProps<ItemIconContract>;
 
@@ -25,12 +25,12 @@ const itemIconFrame = {
 	justifyContent: 'center',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	width: '$size.x20',
-	height: '$size.x20',
+	width: 'x20',
+	height: 'x20',
 } as const;
 
 const itemIconHighlighted = {
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontWeight: '500',
 } as const;
 

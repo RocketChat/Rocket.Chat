@@ -5,7 +5,6 @@ import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { MessageComposerFileItemProps } from './MessageComposerFileItem';
 import { getMimeType } from '../../../../../lib/mimeTypes';
 import { getFileExtension } from '../../../../../lib/utils/getFileExtension';
 import { usePreventPropagation } from '../../../../hooks/usePreventPropagation';
@@ -13,6 +12,7 @@ import { getRestoredUploadUrl } from '../../../../lib/chats/getRestoredUploadUrl
 import { formatBytes } from '../../../../lib/utils/formatBytes';
 import { useChat } from '../../contexts/ChatContext';
 import FileUploadModal from '../../modals/FileUploadModal';
+import type { MessageComposerFileItemProps } from './MessageComposerFileItem';
 
 const MessageComposerGenericFile = ({
 	upload,

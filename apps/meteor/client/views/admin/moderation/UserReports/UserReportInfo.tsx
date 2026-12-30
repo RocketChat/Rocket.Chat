@@ -22,10 +22,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UserContextFooter from './UserContextFooter';
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import ReportReason from '../helpers/ReportReason';
+import UserContextFooter from './UserContextFooter';
 
 export type UserReportInfoProps = { userId: string };
 

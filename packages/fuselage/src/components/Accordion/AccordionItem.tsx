@@ -1,12 +1,12 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
 import { styled, Text, View } from '@tamagui/core';
 
-import type { AccordionItemWebProps } from './AccordionWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { useCollapse } from '../../hooks/useCollapse';
 import { Chevron } from '../Chevron';
 import { PressTarget } from '../PressTarget';
+import type { AccordionItemWebProps } from './AccordionWebProps';
 
 export type AccordionItemProps = AccordionItemWebProps;
 
@@ -17,7 +17,7 @@ const accordionItemFrame = {
 	display: 'flex',
 	flexDirection: 'column',
 	flexWrap: 'nowrap',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -28,19 +28,19 @@ const accordionBarFrame = {
 	display: 'flex',
 	flexDirection: 'row',
 	flexWrap: 'nowrap',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: '5.5rem',
 	paddingBlock: 31,
 	paddingInline: 7,
 	textAlign: 'start',
-	color: '$rcx-font-titles-labels',
-	borderTopWidth: 1,
-	borderRightWidth: 1,
-	borderBottomWidth: 1,
-	borderLeftWidth: 1,
-	borderTopColor: '$rcx-stroke-extra-light',
+	color: 'rcx-font-titles-labels',
+	borderTopWidth: 'default',
+	borderRightWidth: 'default',
+	borderBottomWidth: 'default',
+	borderLeftWidth: 'default',
+	borderTopColor: 'rcx-stroke-extra-light',
 	borderRightColor: 'transparent',
 	borderBottomColor: 'transparent',
 	borderLeftColor: 'transparent',
@@ -52,32 +52,32 @@ const accordionBarStates = {
 		cursor: 'pointer',
 		outlineStyle: 'none',
 		backgroundColor: {
-			hover: '$rcx-surface-tint',
+			hover: 'rcx-surface-tint',
 		},
 		boxShadow: {
-			focus: '0 0 0 2px $rcx-stroke-extra-light-highlight',
+			focus: '0 0 0 2px rcx-stroke-extra-light-highlight',
 		},
 		borderTopColor: {
-			default: '$rcx-stroke-extra-light',
-			focus: '$rcx-stroke-highlight',
+			default: 'rcx-stroke-extra-light',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderRightColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderBottomColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 		borderLeftColor: {
 			default: 'transparent',
-			focus: '$rcx-stroke-highlight',
+			focus: 'rcx-stroke-highlight',
 		},
 	},
 	disabled: {
 		cursor: 'not-allowed',
-		color: '$rcx-font-disabled',
-		backgroundColor: '$rcx-surface-disabled',
+		color: 'rcx-font-disabled',
+		backgroundColor: 'rcx-surface-disabled',
 	},
 } as const;
 
@@ -86,7 +86,7 @@ const accordionTitleFrame = {
 	render: 'h2',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexGrow: 1,
 	flexShrink: 1,
 	flexBasis: 0,
@@ -108,7 +108,7 @@ const accordionPanelFrame = {
 	render: 'div',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -116,14 +116,14 @@ const accordionPanelFrame = {
 	overflow: 'hidden',
 	height: 0,
 	paddingBlock: 0,
-	paddingInline: '$space.x8',
+	paddingInline: 'x8',
 } as const;
 
 const accordionPanelStates = {
 	expanded: {
 		visibility: 'visible',
 		height: 'auto',
-		paddingBlock: '$space.x32',
+		paddingBlock: 'x32',
 	},
 	collapsed: {},
 } as const;

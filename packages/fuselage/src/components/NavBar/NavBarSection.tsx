@@ -3,12 +3,12 @@ import { Fragment } from 'react';
 import { isElement } from 'react-is';
 import flattenChildren from 'react-keyed-flatten-children';
 
-import type { NavBarSectionContract } from './NavBar.contract';
-import NavBarDivider from './NavBarDivider';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSpanProps } from '../../types/WebBoundProps';
+import type { NavBarSectionContract } from './NavBar.contract';
+import NavBarDivider from './NavBarDivider';
 
 export type NavbarSectionProps = WebSpanProps<NavBarSectionContract>;
 

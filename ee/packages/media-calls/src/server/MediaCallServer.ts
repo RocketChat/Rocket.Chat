@@ -8,10 +8,8 @@ import type {
 	ServerMediaSignal,
 } from '@rocket.chat/media-signaling';
 
-import { mediaCallDirector } from './CallDirector';
-import { getDefaultSettings } from './getDefaultSettings';
-import { getIceServer } from './getIceServer';
-import { stripSensitiveDataFromSignal } from './stripSensitiveData';
+import { CallRejectedError } from '../definition/common';
+import type { SignalProcessingOptions, GetActorContactOptions, InternalCallParams } from '../definition/common';
 import type {
 	IMediaCallServer,
 	IMediaCallServerSettings,
@@ -21,12 +19,14 @@ import type {
 	PreCallCreatedHookResult,
 	VoipPushNotificationEventType,
 } from '../definition/IMediaCallServer';
-import { CallRejectedError } from '../definition/common';
-import type { SignalProcessingOptions, GetActorContactOptions, InternalCallParams } from '../definition/common';
 import { InternalCallProvider } from '../internal/InternalCallProvider';
 import { GlobalSignalProcessor } from '../internal/SignalProcessor';
 import { logger } from '../logger';
 import { SipServerSession } from '../sip/Session';
+import { mediaCallDirector } from './CallDirector';
+import { getDefaultSettings } from './getDefaultSettings';
+import { getIceServer } from './getIceServer';
+import { stripSensitiveDataFromSignal } from './stripSensitiveData';
 
 /**
  * Class used as gateway to send and receive signals to/from clients

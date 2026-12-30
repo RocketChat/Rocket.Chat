@@ -5,10 +5,10 @@ import type { ChangeEvent } from 'react';
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CurrentChatTags } from '../additionalForms';
-import { FormSkeleton } from './layout/FormSkeleton';
 import ChipList from '../../../components/ChipList';
+import { CurrentChatTags } from '../additionalForms';
 import { useLivechatTags } from '../hooks/useLivechatTags';
+import { FormSkeleton } from './layout/FormSkeleton';
 
 export type TagsProps = {
 	tags?: string[];

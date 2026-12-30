@@ -3,10 +3,10 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import Accordion from './Accordion';
 import * as stories from './Accordion.stories';
 import AccordionItem from './AccordionItem';
-import { render } from '../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

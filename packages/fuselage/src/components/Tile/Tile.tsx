@@ -1,6 +1,5 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { TileContract } from './Tile.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle } from '../../helpers/pickPositionStyle';
@@ -9,6 +8,7 @@ import { prependClassName } from '../../helpers/prependClassName';
 import type { WebPositionedDivProps, WebScrollHandler } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { TileContract } from './Tile.contract';
 
 export type TileProps = WebPositionedDivProps<TileContract> & WebScrollHandler;
 
@@ -19,16 +19,16 @@ const tileFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	display: 'block',
-	padding: '$space.x16',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-light',
+	padding: 'x16',
+	color: 'rcx-font-default',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-light',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
@@ -38,16 +38,16 @@ const tileFrame = {
 const tileElevations = {
 	'0': {},
 	'1': {
-		boxShadow: '0 0 12px 0 $rcx-shadow-elevation-1',
+		boxShadow: '0 0 12px 0 rcx-shadow-elevation-1',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 	'2': {
-		boxShadow: '0 0 2px 0 $rcx-shadow-elevation-2x, 0 0 12px 0 $rcx-shadow-elevation-2y',
+		boxShadow: '0 0 2px 0 rcx-shadow-elevation-2x, 0 0 12px 0 rcx-shadow-elevation-2y',
 		borderWidth: 1,
 		borderStyle: 'solid',
-		borderColor: '$rcx-shadow-elevation-border',
+		borderColor: 'rcx-shadow-elevation-border',
 	},
 	'1nb': {},
 	'2nb': {},

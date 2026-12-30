@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageReactionsContract } from './MessageReactions.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import type { WebToolbarDivProps } from '../../../types/WebBoundProps';
+import type { MessageReactionsContract } from './MessageReactions.contract';
 
 export type MessageReactionsProps = WebToolbarDivProps<MessageReactionsContract>;
 
@@ -13,13 +13,13 @@ export type MessageReactionsProps = WebToolbarDivProps<MessageReactionsContract>
 const messageReactionsFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	flexWrap: 'wrap',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

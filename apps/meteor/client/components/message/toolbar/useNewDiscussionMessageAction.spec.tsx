@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { ModalContext } from '@rocket.chat/ui-contexts';
 import { renderHook } from '@testing-library/react';
 
-import { useNewDiscussionMessageAction } from './useNewDiscussionMessageAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
+import { useNewDiscussionMessageAction } from './useNewDiscussionMessageAction';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { isLivechatRoom: (type: string) => type === 'l' },

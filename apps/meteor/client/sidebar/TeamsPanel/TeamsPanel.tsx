@@ -5,23 +5,23 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TeamsListWrapper from './TeamsListWrapper';
-import TeamsPanelCollapser from './TeamsPanelCollapser';
-import TeamsPanelEmpty from './TeamsPanelEmpty';
-import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
-import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
-import { useTeamsListDrag } from './hooks/useTeamsListDrag';
-import { useTeamsPanelStore } from './teamsPanelStore';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import CreateTeamModal from '../../navbar/NavBarPagesGroup/actions/CreateTeamModalWithData';
 import { useCreateRoomModal } from '../../navbar/NavBarPagesGroup/hooks/useCreateRoomModal';
-import RoomListRow from '../RoomList/RoomListRow';
-import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
 import { isSmallSearch } from '../lib/isSmallSearch';
+import RoomListRow from '../RoomList/RoomListRow';
+import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
+import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
+import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
+import { useTeamsListDrag } from './hooks/useTeamsListDrag';
+import TeamsListWrapper from './TeamsListWrapper';
+import TeamsPanelCollapser from './TeamsPanelCollapser';
+import TeamsPanelEmpty from './TeamsPanelEmpty';
+import { useTeamsPanelStore } from './teamsPanelStore';
 
 const TeamsPanel = () => {
 	const { t } = useTranslation();

@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ModalFooterAnnotationProps } from './ModalWebProps';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import type { ModalFooterAnnotationProps } from './ModalWebProps';
 
 export type { ModalFooterAnnotationProps } from './ModalWebProps';
 
@@ -14,12 +14,12 @@ const footerAnnotationFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

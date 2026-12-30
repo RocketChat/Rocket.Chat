@@ -1,4 +1,4 @@
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
@@ -44,7 +44,7 @@ describe('FileUpload', () => {
 		});
 		mock.module('../../../utils/restrictions', { exports: {} });
 		mock.module('../../../../api/lib/MultipartUploadHandler', { exports: {} });
-		mock.module('@rocket.chat/account-utils', {
+		mock.module('@rocket.chat/accounts', {
 			exports: { hashLoginToken: sinon.stub().callsFake((token) => `hashed_${token}`) },
 		});
 		({ FileUpload, FileUploadClass } = await import('./FileUpload'));
@@ -108,6 +108,7 @@ describe('FileUpload', () => {
 		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
 
 		const fakeMessage = createFakeMessageWithAttachment({
+			file: { _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 			files: [
 				{ _id: 'file-id', name: 'image', size: 100, type: 'image/png', format: 'png' },
 				{ _id: 'thumbnail-id', name: 'thumbnail-image', size: 25, type: 'image/png', format: 'png' },
@@ -123,6 +124,19 @@ describe('FileUpload', () => {
 		expect(fakeStorageModel.deleteFile.calledTwice).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('file-id')).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('thumbnail-id')).to.be.true;
+	});
+
+	it('should delete the file of old messages that have a single file and no files array', async () => {
+		fakeStorageModel.findOneById.callsFake((_id) => ({ _id, store: 'fakeStorage:Uploads' }));
+		messagesModelStub.find.returns([{ _id: 'old', file: { _id: 'old-file' } }]);
+
+		await FileUpload.removeFilesByRoomId('rid');
+
+		expect(messagesModelStub.find.firstCall.args[0].$or).to.deep.equal([
+			{ 'file._id': { $exists: true } },
+			{ 'files._id': { $exists: true } },
+		]);
+		expect(fakeStorageModel.deleteFile.calledOnceWith('old-file')).to.be.true;
 	});
 
 	describe('requestCanAccessFiles', () => {
@@ -359,9 +373,16 @@ describe('FileUpload', () => {
 	describe('proxyFile', () => {
 		const fileUrl = 'https://bucket.s3.amazonaws.com/file-id?X-Amz-Signature=abc';
 
+		const createStorageRequest = () => Object.assign(new EventEmitter(), { destroy: sinon.stub() });
+
 		const createUpstream = (statusCode: number, headers: Record<string, string>, body = '') => {
 			const fileRes = Object.assign(Readable.from([Buffer.from(body)]), { statusCode, headers });
-			return { get: sinon.stub().callsFake((_url, _options, callback) => callback(fileRes)) };
+			return {
+				get: sinon.stub().callsFake((_url, _options, callback) => {
+					callback(fileRes);
+					return createStorageRequest();
+				}),
+			};
 		};
 
 		const createResponse = () => {
@@ -450,11 +471,79 @@ describe('FileUpload', () => {
 			const fileRes = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
 			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
 
-			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().yields(fileRes) }, { headers: {} } as any, res);
+			FileUpload.proxyFile(
+				'audio.mp3',
+				fileUrl,
+				false,
+				{ get: sinon.stub().yields(fileRes).returns(createStorageRequest()) },
+				{ headers: {} } as any,
+				res,
+			);
 			res.destroy();
 			await once(res, 'close');
 
 			expect(fileRes.destroyed).to.be.true;
+		});
+
+		it('should release the storage response when the client left before the storage answered', () => {
+			const fileRes = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
+			const request = { get: sinon.stub().returns(createStorageRequest()) };
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			res.destroy();
+
+			expect(() => request.get.firstCall.args[2](fileRes)).to.not.throw();
+			expect(fileRes.destroyed).to.be.true;
+		});
+
+		it('should abort the storage request when the client leaves before the storage answers', async () => {
+			const storageRequest = createStorageRequest();
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub() });
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().returns(storageRequest) }, { headers: {} } as any, res);
+			res.destroy();
+			await once(res, 'close');
+
+			expect(storageRequest.destroy.calledOnce).to.be.true;
+		});
+
+		it('should not abort the storage request once the file was relayed', async () => {
+			const request = createUpstream(200, { 'content-length': '4' }, 'data');
+			const { res, body } = createResponse();
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			expect(await body).to.equal('data');
+			if (!res.closed) {
+				await once(res, 'close');
+			}
+
+			expect(request.get.firstCall.returnValue.destroy.called).to.be.false;
+		});
+
+		it('should fail with 500 when the storage cannot be reached', async () => {
+			const storageRequest = createStorageRequest();
+			const request = { get: sinon.stub().returns(storageRequest) };
+			const { res, body } = createResponse();
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, request, { headers: {} } as any, res);
+			storageRequest.emit('error', new Error('connect ECONNREFUSED'));
+
+			expect(await body).to.equal('');
+			expect(res.statusCode).to.equal(500);
+			expect(systemLoggerStub.error.calledOnce).to.be.true;
+		});
+
+		it('should cut the transfer when the storage connection breaks after the headers were sent', () => {
+			const storageRequest = createStorageRequest();
+			const res = Object.assign(new PassThrough(), { setHeader: sinon.stub(), headersSent: true });
+
+			FileUpload.proxyFile('audio.mp3', fileUrl, false, { get: sinon.stub().returns(storageRequest) }, { headers: {} } as any, res);
+			res.setHeader.resetHistory();
+			storageRequest.emit('error', new Error('read ECONNRESET'));
+
+			expect(res.destroyed).to.be.true;
+			expect(res.setHeader.called).to.be.false;
 		});
 	});
 });

@@ -1,8 +1,8 @@
 import type { IAppRoomsConverter, IAppServerOrchestrator, IAppUsersConverter, IAppVisitorsConverter } from '@rocket.chat/apps';
 
+import { AppUsersConverter } from '../../../../../server/modules/apps/converters/users';
 import { RoomsMock } from './models/Rooms.mock';
 import { UsersMock } from './models/Users.mock';
-import { AppUsersConverter } from '../../../../../server/modules/apps/converters/users';
 
 type LookupConverters = {
 	rooms: Pick<IAppRoomsConverter, 'convertById'>;

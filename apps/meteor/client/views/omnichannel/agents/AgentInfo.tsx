@@ -21,10 +21,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AgentInfoAction from './AgentInfoAction';
-import { useRemoveAgent } from './hooks/useRemoveAgent';
 import { UserStatus } from '../../../components/UserStatus';
 import { MaxChatsPerAgentDisplay } from '../additionalForms';
+import AgentInfoAction from './AgentInfoAction';
+import { useRemoveAgent } from './hooks/useRemoveAgent';
 
 export type AgentInfoProps = {
 	uid: string;

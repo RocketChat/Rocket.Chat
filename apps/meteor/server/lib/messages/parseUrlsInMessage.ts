@@ -1,9 +1,9 @@
 import type { IMessage, AtLeast } from '@rocket.chat/core-typings';
 
-import { extractUrlsFromMessageAST } from './extractUrlsFromMessageAST';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
 import { settings } from '../../settings';
 import { Markdown } from '../messaging/markdown';
+import { extractUrlsFromMessageAST } from './extractUrlsFromMessageAST';
 
 const prepareUrl = (url: string, previewUrls: string[] | undefined, siteUrl: string) => ({
 	url,

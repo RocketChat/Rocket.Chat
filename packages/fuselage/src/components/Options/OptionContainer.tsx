@@ -1,7 +1,7 @@
-import OptionsList from './OptionsList';
-import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 
 export type OptionContainerProps = OptionsRootProps;
 

@@ -4,22 +4,22 @@ import { styled, Text, View } from '@tamagui/core';
 
 const probeFrame = {
 	render: 'span',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	backgroundColor: {
-		default: '$rcx-surface-tint',
-		hover: '$rcx-surface-hover',
-		press: '$rcx-surface-selected',
+		default: 'rcx-surface-tint',
+		hover: 'rcx-surface-hover',
+		press: 'rcx-surface-selected',
 	},
-	borderColor: '$rcx-stroke-light',
+	borderColor: 'rcx-stroke-light',
 	borderWidth: 1,
-	borderRadius: '$radius.medium',
+	borderRadius: 'medium',
 	paddingBlock: {
 		default: 2,
-		pointerCoarse: '$space.x4',
+		pointerCoarse: 'x4',
 	},
 	paddingInline: {
-		'default': '$space.x8',
-		'@narrow/probe-group': '$space.x4',
+		'default': 'x8',
+		'@narrow/probe-group': 'x4',
 	},
 	opacity: {
 		'default': 0.5,
@@ -28,7 +28,7 @@ const probeFrame = {
 		'reducedMotion': 0.75,
 	},
 	minHeight: 28,
-	height: '$size.x20',
+	height: 'x20',
 	width: {
 		default: 20,
 		hover: 24,
@@ -36,7 +36,7 @@ const probeFrame = {
 	top: -1,
 	maxWidth: '1.25rem',
 	zIndex: {
-		'focus-visible': '$zIndex.raised',
+		'focus-visible': 'raised',
 	},
 } as const;
 

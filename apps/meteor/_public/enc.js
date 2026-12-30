@@ -49,6 +49,19 @@ const getUrlParams = (url) => {
 	return { key, iv, url: newUrl, name, type };
 };
 
+const DECRYPTED_FILES_CACHE = 'v1';
+
+let cacheGeneration = 0;
+
+self.addEventListener('message', (event) => {
+	if (event.data.type !== 'clear-decrypted-cache') {
+		return;
+	}
+
+	cacheGeneration++;
+	event.waitUntil(caches.delete(DECRYPTED_FILES_CACHE));
+});
+
 self.addEventListener('fetch', (event) => {
 	if (!event.request.url.includes('/file-decrypt/')) {
 		return;
@@ -60,10 +73,13 @@ self.addEventListener('fetch', (event) => {
 		const requestToFetch = new Request(url, {
 			...event.request,
 			mode: 'cors',
+			cache: 'no-store',
 		});
 
+		const generation = cacheGeneration;
+
 		event.respondWith(
-			caches.match(requestToFetch).then((response) => {
+			caches.match(event.request).then((response) => {
 				if (response) {
 					return response;
 				}
@@ -89,9 +105,14 @@ self.addEventListener('fetch', (event) => {
 							headers: newHeaders,
 						});
 
-						await caches.open('v1').then((cache) => {
-							cache.put(requestToFetch, response.clone());
-						});
+						try {
+							const cache = await caches.open(DECRYPTED_FILES_CACHE);
+							if (generation === cacheGeneration) {
+								await cache.put(event.request, response.clone());
+							}
+						} catch (error) {
+							console.warn('Failed to cache decrypted file', error);
+						}
 
 						return response;
 					})
@@ -116,10 +137,8 @@ self.addEventListener('message', async (event) => {
 	const requestToFetch = new Request(event.data.url);
 
 	const { url, key, iv } = getUrlParams(event.data.url);
-	const res = (await caches.match(requestToFetch)) ?? (await fetch(url));
-
-	const file = await res.arrayBuffer();
-	const result = await decrypt(key, iv, file);
+	const cached = await caches.match(requestToFetch);
+	const result = cached ? await cached.arrayBuffer() : await decrypt(key, iv, await (await fetch(url)).arrayBuffer());
 	event.source.postMessage({
 		id: event.data.id,
 		type: 'attachment-download-result',

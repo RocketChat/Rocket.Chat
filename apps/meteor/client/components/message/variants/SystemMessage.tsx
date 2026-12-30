@@ -25,9 +25,9 @@ import {
 	useIsSelectedMessage,
 	useCountSelected,
 } from '../../../views/room/MessageList/contexts/SelectedMessagesContext';
-import MessageContentFallback from '../MessageContentFallback';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import { useMessageListAuthorUsername, useMessageListFormatDateAndTime, useMessageListFormatTime } from '../list/MessageListContext';
+import MessageContentFallback from '../MessageContentFallback';
 import SystemMessageBody from './system/SystemMessageBody';
 import SystemMessageContent from './system/SystemMessageContent';
 

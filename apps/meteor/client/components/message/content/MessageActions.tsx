@@ -4,8 +4,8 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-import MessageAction from './actions/MessageAction';
 import { actionLinks } from '../../../lib/actionLinks';
+import MessageAction from './actions/MessageAction';
 
 type MessageActionOptions = {
 	icon: IconName;

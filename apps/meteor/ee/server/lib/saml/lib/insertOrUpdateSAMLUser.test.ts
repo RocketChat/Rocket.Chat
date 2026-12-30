@@ -5,8 +5,8 @@ import { registerModel } from '@rocket.chat/models';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { SAMLUtils } from './Utils';
 import type { ISAMLUser } from '../definition/ISAMLUser';
+import { SAMLUtils } from './Utils';
 
 const NEW_USER_ID = 'new-user-id';
 
@@ -60,7 +60,6 @@ const updatedFields = () => updateOne.firstCall.args[1].$set;
 describe('SAML.insertOrUpdateSAMLUser', () => {
 	before(async () => {
 		mock.module('../../../../../server/lib/auth/insertUser', { exports: { insertUser } });
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('./ServiceProvider', { exports: {} });
 		mock.module('../../../../../lib/i18n', { exports: { i18n: { languages: ['en', 'pt-BR'] } } });
 		mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: { addUserToRoom } });

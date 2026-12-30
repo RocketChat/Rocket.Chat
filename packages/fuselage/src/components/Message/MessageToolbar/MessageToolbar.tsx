@@ -9,21 +9,21 @@ export type MessageToolbarProps = ButtonGroupProps;
 const messageToolbarFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	position: 'absolute',
-	zIndex: '$zIndex.sticky',
+	zIndex: 'sticky',
 	top: -24,
 	insetInlineEnd: 0,
 	padding: 2,
 	borderWidth: 1,
 	borderStyle: 'solid',
-	borderColor: '$rcx-stroke-extra-light',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-room',
+	borderColor: 'rcx-stroke-extra-light',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-room',
 } as const;
 
 // end of generated

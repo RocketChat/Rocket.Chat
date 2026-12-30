@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { StatesPartContract } from './States.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebInteractiveListProps } from '../../types/WebAttributes';
 import { PressTarget } from '../PressTarget';
+import type { StatesPartContract } from './States.contract';
 
 export type StatesSuggestionListProps = WebInteractiveListProps<StatesPartContract>;
 

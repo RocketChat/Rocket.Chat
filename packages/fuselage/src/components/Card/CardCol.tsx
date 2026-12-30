@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { CardContext } from './CardContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { ContainerContract } from '../../types/Container.contract';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import { CardContext } from './CardContext';
 
 export type CardColProps = WebDivProps<ContainerContract>;
 
@@ -18,17 +18,17 @@ const cardColFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'flex',
-	rowGap: '$space.x8',
-	columnGap: '$space.x8',
+	rowGap: 'x8',
+	columnGap: 'x8',
 } as const;
 
 const cardColInHorizontal = {
-	rowGap: '$space.x4',
+	rowGap: 'x4',
 } as const;
 
 // end of generated

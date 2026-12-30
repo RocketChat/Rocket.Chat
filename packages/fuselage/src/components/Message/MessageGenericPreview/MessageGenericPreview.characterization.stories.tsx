@@ -1,6 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../../testing/g0';
+import { Icon } from '../../Icon';
 import MessageGenericPreview from './MessageGenericPreview';
 import MessageGenericPreviewContent from './MessageGenericPreviewContent';
 import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage';
@@ -10,8 +21,6 @@ import MessageGenericPreviewIcon from './MessageGenericPreviewIcon';
 import MessageGenericPreviewImage from './MessageGenericPreviewImage';
 import MessageGenericPreviewThumb from './MessageGenericPreviewThumb';
 import MessageGenericPreviewTitle from './MessageGenericPreviewTitle';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
-import { Icon } from '../../Icon';
 
 // G0 characterization of the generic link preview on its develop implementation. A rewrite passes these unedited, in jest and in
 // the compiled zero-runtime Storybook; see src/testing/README.md. The specs set no inline `style` on any part (removed by the
@@ -44,6 +53,8 @@ const thumbHandlers = handlers();
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=';
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to parts that have no role or an empty alt
+	parameters: skipA11yRules('aria-prohibited-attr', 'presentation-role-conflict'),
 	render: () => (
 		<MessageGenericPreview {...forwarded('root')} title='root title' {...rootHandlers}>
 			<MessageGenericPreviewContent

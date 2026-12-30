@@ -5,8 +5,8 @@ import Ajv from 'ajv';
 import { expect } from 'chai';
 import request from 'supertest';
 
-import { cors } from './cors';
 import { CachedSettings } from '../../../settings/CachedSettings';
+import { cors } from './cors';
 
 const serve = (router: Parameters<typeof mountRouter>[1]) => {
 	const app = createRootApp();

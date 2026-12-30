@@ -1,8 +1,8 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
+import { suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';

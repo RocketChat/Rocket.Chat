@@ -1,17 +1,18 @@
 import type { App } from '@rocket.chat/core-typings';
 import { useEndpoint, useRouteParameter, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { isMarketplaceRouteContext, useAppsCountQuery } from './useAppsCountQuery';
-import { useOpenAppPermissionsReviewModal } from './useOpenAppPermissionsReviewModal';
 import { useExternalLink } from '../../../hooks/useExternalLink';
 import { useCheckoutUrl } from '../../admin/subscription/hooks/useCheckoutUrl';
-import IframeModal from '../IframeModal';
 import AppInstallModal from '../components/AppInstallModal/AppInstallModal';
 import type { Actions } from '../helpers';
-import { useAppsOrchestration } from './useAppsOrchestration';
-import { useOpenIncompatibleModal } from './useOpenIncompatibleModal';
 import { handleAPIError } from '../helpers/handleAPIError';
+import IframeModal from '../IframeModal';
+import { isMarketplaceRouteContext, useAppsCountQuery } from './useAppsCountQuery';
+import { useAppsOrchestration } from './useAppsOrchestration';
+import { useOpenAppPermissionsReviewModal } from './useOpenAppPermissionsReviewModal';
+import { useOpenIncompatibleModal } from './useOpenIncompatibleModal';
 
 export type AppInstallationHandlerParams = {
 	app: App;
@@ -30,6 +31,7 @@ export function useAppInstallationHandler({
 	onSuccess,
 	setIsPurchased,
 }: AppInstallationHandlerParams) {
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const setModal = useSetModal();
 
@@ -98,7 +100,7 @@ export function useAppInstallationHandler({
 		if (action === 'request') {
 			const requestConfirmAction = (postMessage: Record<string, unknown>) => {
 				setModal(null);
-				dispatchToastMessage({ type: 'success', message: 'App request submitted' });
+				dispatchToastMessage({ type: 'success', message: t('App_request_submitted') });
 
 				notifyAdmins({
 					appId: app.id,
@@ -155,5 +157,6 @@ export function useAppInstallationHandler({
 		onDismiss,
 		openExternalLink,
 		manageSubscriptionUrl,
+		t,
 	]);
 }

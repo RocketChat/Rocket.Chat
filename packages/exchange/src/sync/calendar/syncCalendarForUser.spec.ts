@@ -1,8 +1,8 @@
 import { MongoServerError } from 'mongodb';
 
+import { ExchangeError } from '../../errors';
 import { syncCalendarForUser } from './syncCalendarForUser';
 import type { CalendarSyncOutcome } from './syncCalendarWindow';
-import { ExchangeError } from '../../errors';
 
 const findOneById = jest.fn();
 const syncCalendarWindow = jest.fn();

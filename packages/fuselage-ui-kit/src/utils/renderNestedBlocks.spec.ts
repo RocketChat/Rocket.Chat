@@ -15,8 +15,8 @@ beforeEach(() => {
 });
 
 it('hands over the very same block when it has both ids, and a copy with the ids of the holder when it lacks one', () => {
-	const complete = { type: 'divider', appId: 'a', blockId: 'b' } as UiKit.Block;
-	const incomplete = { type: 'divider' } as UiKit.Block;
+	const complete = { type: 'divider', appId: 'a', blockId: 'b' } as UiKit.LayoutBlock;
+	const incomplete = { type: 'divider' } as UiKit.LayoutBlock;
 
 	renderNestedBlocks(surfaceRenderer as never, [complete, incomplete], ['divider'], { appId: 'holder-app', blockId: 'holder-block' });
 

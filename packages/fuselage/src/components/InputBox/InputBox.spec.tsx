@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useEffect, useState } from 'react';
 
-import InputBox from './InputBox';
+import { render } from '../../testing';
 import { FlexItem } from '../Flex';
 import { Margins } from '../Margins';
+import InputBox from './InputBox';
 import * as stories from './InputBox.stories';
-import { render } from '../../testing';
 
 const { WithAddon, WithFlushEndAddon } = composeStories(stories);
 

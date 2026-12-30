@@ -10,13 +10,13 @@ export type SelectFieldProps = {
 const selectFieldFrame = {
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 } as const;
 
 // end of generated

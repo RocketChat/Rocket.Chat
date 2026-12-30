@@ -4,8 +4,8 @@ import { buildJoinableCall as call } from '@rocket.chat/ui-conference/window';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { useJoinOrSwitchCallModal } from './useJoinOrSwitchCallModal';
 import { useJoinableCalls } from './useJoinableCalls';
+import { useJoinOrSwitchCallModal } from './useJoinOrSwitchCallModal';
 
 const joinCall = jest.fn();
 

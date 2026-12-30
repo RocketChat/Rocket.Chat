@@ -17,6 +17,8 @@ const infoResponseSchema = ajv.compile<IWorkspaceInfo>({
 API.default.get(
 	'info',
 	{
+		summary: 'Get Server Information',
+		tags: ['Miscellaneous'],
 		authRequired: false,
 		response: {
 			200: infoResponseSchema,

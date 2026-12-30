@@ -14,8 +14,8 @@ import { useId } from 'react';
 import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useRemoveTag } from './useRemoveTag';
 import AutoCompleteDepartmentMultiple from '../components/AutoCompleteDepartmentMultiple';
+import { useRemoveTag } from './useRemoveTag';
 
 type TagEditPayload = {
 	name: string;

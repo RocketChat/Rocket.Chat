@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { SidepanelHeaderTitleContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidepanelHeaderTitleContract } from './Sidepanel.contract';
 
 export type SidepanelHeaderTitleProps = WebDivProps<SidepanelHeaderTitleContract>;
 
@@ -15,7 +15,7 @@ const titleFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -23,7 +23,7 @@ const titleFrame = {
 	overflow: 'hidden',
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '700',

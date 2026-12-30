@@ -1,19 +1,14 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import type { E2ERoomState } from '@rocket.chat/ddp-client/e2ee';
+import { useSyncExternalStore } from 'react';
 
 import { useE2EERoom } from './useE2EERoom';
-import type { E2ERoomState } from '../../../lib/e2ee/E2ERoomState';
 
-export const useE2EERoomState = (rid: string) => {
-	const e2eRoom = useE2EERoom(rid);
+const noRoomState = {
+	get: (): E2ERoomState | undefined => undefined,
+	subscribe: () => () => undefined,
+};
 
-	const subscribeE2EERoomState = useMemo(
-		() =>
-			[
-				(callback: () => void): (() => void) => (e2eRoom ? e2eRoom.onStateChange(callback) : () => undefined),
-				(): E2ERoomState | undefined => (e2eRoom ? e2eRoom.getState() : undefined),
-			] as const,
-		[e2eRoom],
-	);
-
-	return useSyncExternalStore(...subscribeE2EERoomState);
+export const useE2EERoomState = (rid: string): E2ERoomState | undefined => {
+	const { get, subscribe } = useE2EERoom(rid)?.state ?? noRoomState;
+	return useSyncExternalStore(subscribe, get);
 };

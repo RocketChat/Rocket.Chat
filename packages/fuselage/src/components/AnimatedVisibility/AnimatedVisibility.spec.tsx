@@ -1,9 +1,9 @@
 import { css } from '@rocket.chat/css-in-js';
 import { fireEvent, screen } from '@testing-library/react';
 
-import AnimatedVisibility from './AnimatedVisibility';
 import { render } from '../../testing';
 import { Box } from '../Box';
+import AnimatedVisibility from './AnimatedVisibility';
 
 const cssClassCount = (element: Element | null) =>
 	(element?.className ?? '').split(' ').filter((name) => name.startsWith('rcx-css-')).length;

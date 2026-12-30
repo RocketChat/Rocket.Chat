@@ -4,10 +4,10 @@ import type { TFunction } from 'i18next';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RoleCell from './RoleCell';
 import { CONSTANTS } from '../../../../../lib/authorization';
 import { useChangeRole } from '../hooks/useChangeRole';
 import PermissionName from '../layout/PermissionName';
+import RoleCell from './RoleCell';
 
 const getName = (t: TFunction, permission: IPermission): string => {
 	if (permission.level === CONSTANTS.SETTINGS_LEVEL) {

@@ -17,8 +17,8 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UnitTableRow from './UnitTableRow';
 import FilterByText from '../../../components/FilterByText';
+import UnitTableRow from './UnitTableRow';
 
 const UnitsTable = () => {
 	const { t } = useTranslation();

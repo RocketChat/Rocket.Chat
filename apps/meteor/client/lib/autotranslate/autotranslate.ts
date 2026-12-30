@@ -5,8 +5,8 @@ import mem from 'mem';
 import { PermissionsCachedStore } from '../../cachedStores';
 import { Messages, Subscriptions, Users } from '../../stores';
 import { hasTranslationLanguageInAttachments, hasTranslationLanguageInMessage } from '../../views/room/MessageList/lib/autoTranslate';
-import { sdk } from '../SDKClient';
 import { hasPermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId, useUserIdStore } from '../user';
 

@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { AvatarContainerContract } from './AvatarContainer.contract';
-import { AvatarStackContext } from './AvatarStackContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebFigureProps } from '../../types/WebTriggerProps';
 import { PressTarget } from '../PressTarget';
+import type { AvatarContainerContract } from './AvatarContainer.contract';
+import { AvatarStackContext } from './AvatarStackContext';
 
 export type { AvatarSize } from './AvatarContainer.contract';
 
@@ -18,7 +18,7 @@ export type AvatarContainerProps = WebFigureProps<AvatarContainerContract>;
 
 const avatarContainerFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -28,40 +28,40 @@ const avatarContainerFrame = {
 
 const avatarContainerSizing = {
 	x16: {
-		width: '$size.x16',
-		height: '$size.x16',
+		width: 'x16',
+		height: 'x16',
 	},
 	x18: {
-		width: '$size.x18',
-		height: '$size.x18',
+		width: 'x18',
+		height: 'x18',
 	},
 	x20: {
-		width: '$size.x20',
-		height: '$size.x20',
+		width: 'x20',
+		height: 'x20',
 	},
 	x24: {
-		width: '$size.x24',
-		height: '$size.x24',
+		width: 'x24',
+		height: 'x24',
 	},
 	x28: {
-		width: '$size.x28',
-		height: '$size.x28',
+		width: 'x28',
+		height: 'x28',
 	},
 	x32: {
-		width: '$size.x32',
-		height: '$size.x32',
+		width: 'x32',
+		height: 'x32',
 	},
 	x36: {
-		width: '$size.x36',
-		height: '$size.x36',
+		width: 'x36',
+		height: 'x36',
 	},
 	x40: {
-		width: '$size.x40',
-		height: '$size.x40',
+		width: 'x40',
+		height: 'x40',
 	},
 	x48: {
-		width: '$size.x48',
-		height: '$size.x48',
+		width: 'x48',
+		height: 'x48',
 	},
 	x124: {
 		width: '7.75rem',

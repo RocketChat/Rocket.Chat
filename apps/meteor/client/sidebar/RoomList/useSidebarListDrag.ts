@@ -1,7 +1,6 @@
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { getRoomDropTarget } from './getRoomDropTarget';
 import { useItemListDrag } from '../../hooks/useItemListDrag';
 import type { ItemListDragSource, ItemListDropHover, ItemListDropTarget } from '../../hooks/useItemListDrag';
 import { useMoveRoomCategory } from '../categories/hooks/useMoveRoomCategory';
@@ -9,6 +8,7 @@ import { useSaveCategoryOrder } from '../categories/hooks/useSaveCategoryOrder';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import { getRoomDropTarget } from './getRoomDropTarget';
 
 const isDynamicGroup = (key: string) => SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key);
 

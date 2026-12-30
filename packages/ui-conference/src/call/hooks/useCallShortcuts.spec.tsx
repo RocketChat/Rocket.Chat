@@ -3,11 +3,11 @@ import { shortcutRegistry } from '@rocket.chat/ui-client';
 import { act, fireEvent, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useCallShortcuts } from './useCallShortcuts.js';
 import { callPreferencesStorageKey } from '../../hooks/useCallDevicesInitialState.js';
 import { usePanelShortcuts } from '../../hooks/usePanelShortcuts.js';
 import type { CallActions, CallState } from '../context.js';
 import { CallActionsProvider, CallStateProvider } from '../context.js';
+import { useCallShortcuts } from './useCallShortcuts.js';
 
 const actions: jest.Mocked<CallActions> = {
 	toggleMic: jest.fn(),

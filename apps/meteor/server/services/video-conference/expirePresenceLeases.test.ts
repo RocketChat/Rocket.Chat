@@ -5,8 +5,8 @@ import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { buildGroupCall, buildMember, cloneFixture, createService, resetAll, settingValues } from './testHarness';
 import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
+import { buildGroupCall, buildMember, cloneFixture, createService, resetAll, settingValues, conditionalWritesOn } from './testHarness';
 
 const ts = new Date('2026-08-02T10:00:00.000Z');
 const at = (offsetMs: number) => new Date(ts.getTime() + offsetMs);
@@ -37,6 +37,7 @@ const VideoConferenceModelMock = {
 		fixture.status = status;
 	}),
 };
+Object.assign(VideoConferenceModelMock, conditionalWritesOn(VideoConferenceModelMock));
 
 const UsersMock = { findOneById: sinon.stub().resolves(null) };
 

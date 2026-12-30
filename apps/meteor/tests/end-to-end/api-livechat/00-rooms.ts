@@ -3046,6 +3046,34 @@ describe('LIVECHAT - rooms', () => {
 				expect(latestRoom).to.have.property('tags').to.include('tag2');
 				expect(latestRoom).to.have.property('livechatData').to.have.property(cfName, 'test-input-1-value');
 			});
+
+			describe('without the edit-livechat-room-customfields permission', () => {
+				before(() => removePermissionFromAllRoles('edit-livechat-room-customfields'));
+				after(() => restorePermissionToRoles('edit-livechat-room-customfields'));
+
+				it('should keep the custom fields and save the rest of the room info', async () => {
+					await request
+						.post(api('livechat/room.saveInfo'))
+						.set(credentials)
+						.send({
+							roomData: {
+								_id: room._id,
+								topic: 'topic without custom fields',
+								livechatData: { [cfName]: 'changed-without-permission' },
+							},
+							guestData: {
+								_id: visitor._id,
+							},
+						})
+						.expect('Content-Type', 'application/json')
+						.expect(200);
+
+					const latestRoom = await getLivechatRoomInfo(room._id);
+					expect(latestRoom).to.have.property('topic', 'topic without custom fields');
+					expect(latestRoom).to.have.property('livechatData').to.have.property(cfName, 'test-input-1-value');
+				});
+			});
+
 			it('should throw an error if custom fields are not valid', async () => {
 				await request
 					.post(api('livechat/room.saveInfo'))

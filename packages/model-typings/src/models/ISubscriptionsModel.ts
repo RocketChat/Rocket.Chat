@@ -16,8 +16,8 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { IBaseModel } from './IBaseModel';
 
 export type SubscriptionAggregation = {
 	receiver: [Pick<IUser, 'active' | 'emails' | 'language' | 'status' | 'statusConnection' | 'username' | 'settings'> | null];
@@ -52,6 +52,11 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	findByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
+	findByRoomIdExceptBanned<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roomId: string,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
@@ -147,10 +152,13 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	setGroupE2EKey(_id: string, key: string): Promise<UpdateResult>;
 
-	setGroupE2EKeyAndOldRoomKeys(_id: string, key: string, oldRoomKeys: ISubscription['oldRoomKeys']): Promise<UpdateResult>;
+	/** Makes the suggested key the room key. Changes nothing when the suggestion is another one now, or the member has the room key. */
+	acceptGroupE2ESuggestedKey(_id: string, key: string, oldRoomKeys: ISubscription['oldRoomKeys']): Promise<UpdateResult>;
 
+	/** Resolves to `null` when the member already has the room key. */
 	setGroupE2ESuggestedKey(uid: string, rid: string, key: string): Promise<null | WithId<ISubscription>>;
 
+	/** Resolves to `null` when the member already has the room key. */
 	setGroupE2ESuggestedKeyAndOldRoomKeys(
 		uid: string,
 		rid: string,
@@ -158,7 +166,8 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		suggestedOldRoomKeys: ISubscription['suggestedOldRoomKeys'],
 	): Promise<null | WithId<ISubscription>>;
 
-	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string): Promise<UpdateResult | Document>;
+	/** Leaves a newer suggestion in place. */
+	unsetGroupE2ESuggestedKeyAndOldRoomKeys(_id: string, suggestedKey: string): Promise<UpdateResult | Document>;
 
 	setOnHoldByRoomId(roomId: string): Promise<UpdateResult>;
 	unsetOnHoldByRoomId(roomId: string): Promise<UpdateResult>;
@@ -311,8 +320,9 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document>;
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
+		excludedUserIds: IUser['_id'][],
 		senderId: IUser['_id'],
 		incGroup?: number,
 		incUnread?: number,

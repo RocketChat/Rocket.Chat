@@ -30,6 +30,7 @@ const modelsMock = {
 };
 
 const broadcastMock = sinon.stub();
+const deleteUploadMock = sinon.stub();
 const notifyOnSubscriptionChangedByIdMock = sinon.stub();
 const notifyOnMessageChangeMock = sinon.stub();
 
@@ -48,7 +49,7 @@ describe('cleanRoomHistory', () => {
 	before(async () => {
 		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastMock } } });
 		mock.module('./deleteRoom', { exports: { deleteRoom: sinon.stub() } });
-		mock.module('../media/file-upload', { exports: { FileUpload: { getStore: sinon.stub() } } });
+		mock.module('../media/file-upload', { exports: { FileUpload: { getStore: () => ({ deleteById: deleteUploadMock }) } } });
 		mock.module('../notifyListener', {
 			exports: {
 				notifyOnMessageChange: notifyOnMessageChangeMock,
@@ -78,6 +79,7 @@ describe('cleanRoomHistory', () => {
 			modelsMock.ReadReceipts.removeByMessageIds,
 			modelsMock.ReadReceiptsArchive.removeByMessageIds,
 			broadcastMock,
+			deleteUploadMock,
 			notifyOnSubscriptionChangedByIdMock,
 			notifyOnMessageChangeMock,
 		].forEach((stub) => stub.reset());
@@ -105,6 +107,20 @@ describe('cleanRoomHistory', () => {
 		expect(modelsMock.ReadReceipts.removeByMessageIds.getCalls().map((call) => call.args[0])).to.deep.equal(batches);
 		expect(modelsMock.ReadReceiptsArchive.removeByMessageIds.getCalls().map((call) => call.args[0])).to.deep.equal(batches);
 		expect(broadcastMock.getCalls().map((call) => call.args[2].ids)).to.deep.equal(batches);
+	});
+
+	it('deletes the upload of old messages that have a single file and no files array', async () => {
+		modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.returns(
+			cursorOf([
+				{ _id: 'old', file: { _id: 'old-file' } },
+				{ _id: 'new', file: { _id: 'new-file' }, files: [{ _id: 'new-file' }, { _id: 'new-thumb' }] },
+			]),
+		);
+
+		await cleanRoomHistory({ rid: 'rid' });
+
+		expect(modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.firstCall.args[7].projection).to.include({ file: 1, files: 1 });
+		expect(deleteUploadMock.getCalls().map((call) => call.args[0])).to.have.members(['old-file', 'new-file', 'new-thumb']);
 	});
 
 	it('keeps read receipts of selected messages that the delete spared', async () => {

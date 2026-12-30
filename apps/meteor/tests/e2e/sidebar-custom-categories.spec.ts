@@ -43,7 +43,7 @@ test.describe.serial('sidebar custom categories', () => {
 		await setUserPreferences(api, { sidebarCategories: [] });
 		await api.post('/rooms.favorite', { roomId: targetChannelId, favorite: false });
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.goto();
+		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test.describe('create (+) menu', () => {
@@ -125,7 +125,7 @@ test.describe.serial('sidebar custom categories', () => {
 			await createCategory(api, category);
 			// Favorites is listed right after the custom categories, so the room and the header are both on screen.
 			await api.post('/rooms.favorite', { roomId: targetChannelId, favorite: true });
-			await poHomeChannel.gotoChannel(targetChannel);
+			expect(await roomBelongsToGroup('Favorites')).toBe(true);
 			await expect(poHomeChannel.sidebar.getSidebarItemByName(targetChannel)).toBeVisible();
 
 			await poHomeChannel.sidebar.dragRoomToCategory(targetChannel, category);
@@ -156,7 +156,6 @@ test.describe.serial('sidebar custom categories', () => {
 
 		test.beforeEach(async ({ api }) => {
 			await createCategory(api, category);
-			await poHomeChannel.gotoChannel(targetChannel);
 		});
 
 		test('should move a room into a category', async () => {

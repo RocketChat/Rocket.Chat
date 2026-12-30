@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { Children } from 'react';
 
-import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
 import { PressTarget } from '../../PressTarget';
+import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';
 
 export type MessageStatusIndicatorProps = WebInteractiveDivProps<MessageStatusIndicatorContract>;
 

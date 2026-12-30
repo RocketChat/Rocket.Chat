@@ -4,11 +4,11 @@ import type { View } from '@rocket.chat/ui-kit';
 import type { ContextType, Dispatch } from 'react';
 import { useMemo } from 'react';
 
-import type { SubscriptionLicenseLayout } from './UiKitSubscriptionLicenseSurface';
-import { UiKitSubscriptionLicenseSurface } from './UiKitSubscriptionLicenseSurface';
 import MarkdownText from '../../../../components/MarkdownText';
 import { useUiKitActionManager } from '../../../../hooks/uikit/useUiKitActionManager';
 import { useUiKitView } from '../../../../hooks/uikit/useUiKitView';
+import type { SubscriptionLicenseLayout } from './UiKitSubscriptionLicenseSurface';
+import { UiKitSubscriptionLicenseSurface } from './UiKitSubscriptionLicenseSurface';
 
 // TODO: move this to fuselage-ui-kit itself
 bannerParser.mrkdwn = ({ text }) => <MarkdownText variant='inline' content={text} />;

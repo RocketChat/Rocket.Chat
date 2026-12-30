@@ -6,9 +6,9 @@ import Ajv from 'ajv';
 import { expect } from 'chai';
 import request from 'supertest';
 
+import { CachedSettings } from '../../../settings/CachedSettings';
 import { cors } from './cors';
 import { experimentalWarningMiddleware } from './experimental';
-import { CachedSettings } from '../../../settings/CachedSettings';
 
 const WARNING_HEADER = '299 - "experimental: endpoint is unstable and may change without notice"';
 

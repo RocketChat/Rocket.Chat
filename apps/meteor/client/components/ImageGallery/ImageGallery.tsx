@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { Navigation, Zoom, Keyboard, A11y } from 'swiper/modules/index.mjs';
 import type { SwiperClass, SwiperRef } from 'swiper/react';
 import { Swiper, SwiperSlide } from 'swiper/swiper-react.mjs';
-
 import 'swiper/swiper.css';
 import 'swiper/modules/zoom.css';
 

@@ -5,8 +5,8 @@ import { useEndpoint, useRoute } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import DeviceManagementInfo from './DeviceManagementInfo';
 import { deviceManagementQueryKeys } from '../../../../lib/queryKeys';
+import DeviceManagementInfo from './DeviceManagementInfo';
 
 const convertSessionFromAPI = ({
 	loginAt,

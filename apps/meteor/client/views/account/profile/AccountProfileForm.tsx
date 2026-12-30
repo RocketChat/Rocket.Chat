@@ -20,20 +20,20 @@ import type { AllHTMLAttributes } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Controller, useFormContext, useWatch, useFormState } from 'react-hook-form';
 
-import type { AccountProfileFormValues } from './getProfileInitialValues';
-import StatusExpirationField from './layout/StatusExpirationField';
-import { useAccountProfileSettings } from './useAccountProfileSettings';
 import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
+import UserAvatarEditor from '../../../components/avatar/UserAvatarEditor';
 import FieldPair from '../../../components/FieldPair';
 import PhoneNumberFieldList, { getPersistedPhones } from '../../../components/PhoneNumberFieldList';
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
 import { UserStatus as UserStatusIndicator } from '../../../components/UserStatus';
 import UserStatusDisabledInfo from '../../../components/UserStatusDisabledInfo';
 import UserStatusMenu from '../../../components/UserStatusMenu';
-import UserAvatarEditor from '../../../components/avatar/UserAvatarEditor';
 import { useUpdateAvatar } from '../../../hooks/useUpdateAvatar';
 import { USER_STATUS_TEXT_MAX_LENGTH, BIO_TEXT_MAX_LENGTH } from '../../../lib/constants';
 import { STATUS_DURATION_OPTIONS } from '../../../lib/statusDurations';
+import type { AccountProfileFormValues } from './getProfileInitialValues';
+import StatusExpirationField from './layout/StatusExpirationField';
+import { useAccountProfileSettings } from './useAccountProfileSettings';
 
 const getPreviousAccountValues = (user: IUser | null) => ({
 	previousEmail: user ? getUserEmailAddress(user) : '',

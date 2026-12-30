@@ -2,14 +2,14 @@ import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
+import HomeSkeleton from '../../home/HomeSkeleton';
+import { useEscapeKeyStroke } from '../hooks/useEscapeKeyStroke';
+import { useKeyboardShortcutsHotkey } from '../hooks/useKeyboardShortcutsHotkey';
 import AuthenticationCheck from './AuthenticationCheck';
 import EmbeddedPreload from './EmbeddedPreload';
 import LayoutWithSidebar from './LayoutWithSidebar';
 import Preload from './Preload';
 import { useCustomScript } from './useCustomScript';
-import HomeSkeleton from '../../home/HomeSkeleton';
-import { useEscapeKeyStroke } from '../hooks/useEscapeKeyStroke';
-import { useKeyboardShortcutsHotkey } from '../hooks/useKeyboardShortcutsHotkey';
 
 export type MainLayoutProps = {
 	children?: ReactNode;

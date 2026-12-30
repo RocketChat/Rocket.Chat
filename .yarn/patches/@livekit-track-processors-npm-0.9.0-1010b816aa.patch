@@ -1,0 +1,97 @@
+diff --git a/dist/index.js b/dist/index.js
+index 9afd4bab0c2dcdd286f5b3a3365cfb31d38b0886..2e7a03ab51e67592359cc8edcc9aaf5d251d9777 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -840,8 +840,12 @@ var temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;
+@@ -1297,9 +1301,8 @@ var BackgroundProcessor = class extends VideoTransformer {
+       throw err;
+     });
+     if ((_f = this.options) == null ? void 0 : _f.imagePath) {
+-      await this.loadAndSetBackground(this.options.imagePath).catch(
+-        (err) => this.log.error("Error while loading processor background image: ", err)
+-      );
++      // A background that cannot load fails the start, rather than leave frames passing through unprocessed.
++      await this.loadAndSetBackground(this.options.imagePath);
+     }
+     if (typeof this.options.blurRadius === "number") {
+       (_g = this.gl) == null ? void 0 : _g.setBlurRadius(this.options.blurRadius);
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5504ea0df2c3ae2a65d18f1289371723cafc7fef..cb45b0492c4f867b682e825e712b92106080fac2 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -840,8 +840,12 @@ var temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;
+@@ -1297,9 +1301,8 @@ var BackgroundProcessor = class extends VideoTransformer {
+       throw err;
+     });
+     if ((_f = this.options) == null ? void 0 : _f.imagePath) {
+-      await this.loadAndSetBackground(this.options.imagePath).catch(
+-        (err) => this.log.error("Error while loading processor background image: ", err)
+-      );
++      // A background that cannot load fails the start, rather than leave frames passing through unprocessed.
++      await this.loadAndSetBackground(this.options.imagePath);
+     }
+     if (typeof this.options.blurRadius === "number") {
+       (_g = this.gl) == null ? void 0 : _g.setBlurRadius(this.options.blurRadius);
+diff --git a/src/transformers/BackgroundTransformer.ts b/src/transformers/BackgroundTransformer.ts
+index 4bd1e2493143cb137c552acddcfc5f11dead55d5..4dc7a5d3c56b660d4f92c07d44eba3df07691675 100644
+--- a/src/transformers/BackgroundTransformer.ts
++++ b/src/transformers/BackgroundTransformer.ts
+@@ -113,9 +113,8 @@ export default class BackgroundProcessor extends VideoTransformer<BackgroundOpti
+ 
+     // Skip loading the image here if update already loaded the image below
+     if (this.options?.imagePath) {
+-      await this.loadAndSetBackground(this.options.imagePath).catch((err) =>
+-        this.log.error('Error while loading processor background image: ', err),
+-      );
++      // A background that cannot load fails the start, rather than leave frames passing through unprocessed.
++      await this.loadAndSetBackground(this.options.imagePath);
+     }
+     if (typeof this.options.blurRadius === 'number') {
+       this.gl?.setBlurRadius(this.options.blurRadius);
+diff --git a/src/webgl/shader-programs/temporalMaskShader.ts b/src/webgl/shader-programs/temporalMaskShader.ts
+index 0b285e239ca44f372ece79306bd8a2f43bfb3444..062ed68e9036df9b67cb2ead418eb13172f81b3f 100644
+--- a/src/webgl/shader-programs/temporalMaskShader.ts
++++ b/src/webgl/shader-programs/temporalMaskShader.ts
+@@ -21,8 +21,12 @@ export const temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;

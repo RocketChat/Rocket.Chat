@@ -5,8 +5,8 @@ import { useCallback, useId } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useInstallApp } from './hooks/useInstallApp';
 import ContentColumn from '../../components/ContentColumn';
+import { useInstallApp } from './hooks/useInstallApp';
 
 const AppInstallPage = () => {
 	const { t } = useTranslation();

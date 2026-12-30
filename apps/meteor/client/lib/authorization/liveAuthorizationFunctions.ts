@@ -1,8 +1,8 @@
-import type { AuthorizationDeps } from './createAuthorizationFunctions';
-import { createAuthorizationFunctions } from './createAuthorizationFunctions';
 import { PermissionsCachedStore } from '../../cachedStores';
 import { Permissions, Roles, Subscriptions, Users } from '../../stores';
 import { useUserIdStore } from '../user';
+import type { AuthorizationDeps } from './createAuthorizationFunctions';
+import { createAuthorizationFunctions } from './createAuthorizationFunctions';
 
 // Bind the pure factory to live zustand store accessors. Each accessor reads
 // fresh state on every call, so non-React callers (services, lib code, startup

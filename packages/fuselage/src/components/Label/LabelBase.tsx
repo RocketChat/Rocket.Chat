@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
-import type { LabelContract } from './Label.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebLabelProps, WebLabelRef, WebLegendRef } from '../../types/WebElementAttributes';
+import type { LabelContract } from './Label.contract';
 
 /** Whether a label is already above, which makes the next one a `span`. */
 export const LabelContext = createContext(false);
@@ -25,12 +25,12 @@ const labelFrame = {
 	render: 'label',
 	display: 'flex',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	cursor: 'default',
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '500',
@@ -39,13 +39,13 @@ const labelFrame = {
 
 const labelDisabled = {
 	pointerEvents: 'none',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 } as const;
 
 const labelInField = {
 	alignSelf: 'flex-start',
 	marginBlock: 2,
-	marginInlineEnd: '$space.x8',
+	marginInlineEnd: 'x8',
 } as const;
 
 const labelRequired = {
@@ -55,12 +55,12 @@ const labelRequired = {
 	render: 'span',
 	display: 'inline',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
-	marginInlineStart: '$space.x4',
-	color: '$rcx-font-danger',
+	marginInlineStart: 'x4',
+	color: 'rcx-font-danger',
 } as const;
 
 // end of generated

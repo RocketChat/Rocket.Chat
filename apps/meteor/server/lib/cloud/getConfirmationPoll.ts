@@ -1,9 +1,9 @@
 import type { CloudConfirmationPollData } from '@rocket.chat/core-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { assertNotOfflineLicense } from './offlineLicense';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { assertNotOfflineLicense } from './offlineLicense';
 
 export async function getConfirmationPoll(deviceCode: string): Promise<CloudConfirmationPollData> {
 	assertNotOfflineLicense();

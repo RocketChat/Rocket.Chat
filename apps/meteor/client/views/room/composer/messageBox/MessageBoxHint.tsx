@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 
 import { useRoom } from '../../contexts/RoomContext';
-import { useE2EERoomState } from '../../hooks/useE2EERoomState';
+import { useE2EERoomStatus } from '../../hooks/useE2EERoomStatus';
 
 export type MessageBoxHintProps = {
 	isEditing?: boolean;
@@ -17,16 +17,9 @@ const MessageBoxHint = ({ isEditing, e2eEnabled, unencryptedMessagesAllowed, isM
 	const isReadOnly = room?.ro || false;
 	const { t } = useTranslation();
 
-	const e2eRoomState = useE2EERoomState(room._id);
+	const { isKeyPending } = useE2EERoomStatus(room._id);
 
-	const isUnencryptedHintVisible =
-		e2eEnabled &&
-		unencryptedMessagesAllowed &&
-		e2eRoomState &&
-		e2eRoomState !== 'READY' &&
-		e2eRoomState !== 'DISABLED' &&
-		!isEditing &&
-		!isReadOnly;
+	const isUnencryptedHintVisible = e2eEnabled && unencryptedMessagesAllowed && isKeyPending && !isEditing && !isReadOnly;
 
 	if (!isEditing && !isUnencryptedHintVisible && !isReadOnly) {
 		return null;

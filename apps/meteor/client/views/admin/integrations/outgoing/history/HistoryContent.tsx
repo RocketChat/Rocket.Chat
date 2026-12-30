@@ -1,8 +1,8 @@
 import type { IIntegrationHistory, Serialized } from '@rocket.chat/core-typings';
 import { Skeleton, Accordion, Stack } from '@rocket.chat/fuselage';
 
-import HistoryItem from './HistoryItem';
 import ContentColumn from '../../../../../components/ContentColumn';
+import HistoryItem from './HistoryItem';
 
 export type HistoryContentProps = { data: Serialized<IIntegrationHistory>[]; isLoading: boolean };
 

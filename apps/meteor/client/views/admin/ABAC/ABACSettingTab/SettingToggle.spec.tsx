@@ -4,8 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import AbacEnabledToggle from './AbacEnabledToggle';
 import EditableSettingsProvider from '../../settings/EditableSettingsProvider';
+import AbacEnabledToggle from './AbacEnabledToggle';
 
 const settingStructure = {
 	packageValue: false,

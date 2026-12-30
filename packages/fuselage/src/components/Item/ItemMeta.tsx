@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ItemMetaContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebDivRef } from '../../types/WebElementAttributes';
+import { joinClasses } from './classes';
+import type { ItemMetaContract } from './Item.contract';
+import { useItemContext } from './ItemContext';
+import type { ItemPartProps } from './types';
 
 export type ItemMetaProps = ItemPartProps<ItemMetaContract> & {
 	is?: 'div' | 'span';
@@ -24,7 +24,7 @@ const itemMetaFrame = {
 	render: 'div',
 	flexGrow: 0,
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-secondary-info',
+	color: 'rcx-font-secondary-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -42,7 +42,7 @@ const itemMetaVariants = {
 	},
 	highlighted: {
 		true: {
-			color: '$rcx-font-titles-labels',
+			color: 'rcx-font-titles-labels',
 			fontWeight: '500',
 		},
 	},

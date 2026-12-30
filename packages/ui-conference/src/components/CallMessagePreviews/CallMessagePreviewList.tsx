@@ -5,14 +5,14 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallMessageAnnouncement from './CallMessageAnnouncement.js';
-import CallMessagePreview from './CallMessagePreview.js';
-import { CallMessagePreviewListContext } from './CallMessagePreviewListContext.js';
-import type { CallMessagePreviewEntry } from './CallMessagePreviewListContext.js';
 import { useConferenceRoom, useConferenceViewer } from '../../context/ConferenceContext.js';
 import type { ConferenceNewMessage } from '../../context/definitions.js';
 import { useHeld } from '../../hooks/useHeld.js';
 import { MESSAGE_PREVIEWS_SHOWN, MESSAGE_PREVIEWS_SHOWN_COMPACT } from '../../lib/constants.js';
+import CallMessageAnnouncement from './CallMessageAnnouncement.js';
+import CallMessagePreview from './CallMessagePreview.js';
+import { CallMessagePreviewListContext } from './CallMessagePreviewListContext.js';
+import type { CallMessagePreviewEntry } from './CallMessagePreviewListContext.js';
 
 export type CallMessagePreviewListProps = {
 	compact?: boolean;

@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { useVideoConferenceInfo } from '@rocket.chat/ui-video-conf';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useConferenceEmbedded } from './useConferenceEmbedded';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
+import { useConferenceEmbedded } from './useConferenceEmbedded';
 
 const callId = 'call-id';
 

@@ -1,11 +1,11 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive, Team, Users } from '@rocket.chat/models';
 
-import type { SubscribedRoomsForUserWithDetails } from './getRoomsWithSingleOwner';
 import { eraseRoomLooseValidation, eraseTeamOnRelinquishRoomOwnerships } from '../../api/lib/eraseTeam';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged } from '../notifyListener';
 import { addUserRolesAsync } from '../roles/addUserRoles';
+import type { SubscribedRoomsForUserWithDetails } from './getRoomsWithSingleOwner';
 
 const bulkTeamCleanup = async (rids: IRoom['_id'][]) => {
 	const rooms = (await Rooms.findByIds(rids, { projection: { teamId: 1, teamMain: 1 } }).toArray()) as Pick<

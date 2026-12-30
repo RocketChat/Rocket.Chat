@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ThreadMessageOriginContract } from './ThreadMessage.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
 import type { WebDivProps } from '../../../types/WebBoundProps';
+import type { ThreadMessageOriginContract } from './ThreadMessage.contract';
 
 export type ThreadMessageOriginProps = WebDivProps<ThreadMessageOriginContract>;
 
@@ -15,7 +15,7 @@ const threadOriginFrame = {
 	wordWrap: 'inherit',
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -25,7 +25,7 @@ const threadOriginFrame = {
 	whiteSpace: 'nowrap',
 } as const;
 const threadOriginSystem = {
-	color: '$rcx-font-default',
+	color: 'rcx-font-default',
 } as const;
 
 // end of generated

@@ -5,8 +5,8 @@ import { expect } from 'chai';
 import type { Context } from 'hono';
 import sinon from 'sinon';
 
-import { licenseRequired } from './licenseRequired';
 import type { TypedOptions } from '../../../../../server/api/definition';
+import { licenseRequired } from './licenseRequired';
 
 const run = async (options: Partial<TypedOptions>, hasValidLicense: boolean) => {
 	const licenseManager = { hasValidLicense: () => hasValidLicense } as unknown as LicenseManager;

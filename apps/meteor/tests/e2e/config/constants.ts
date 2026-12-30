@@ -8,7 +8,7 @@ export const IS_LOCALHOST = BASE_URL.startsWith('http://localhost');
 
 export const IS_EE = process.env.IS_EE ? !!JSON.parse(process.env.IS_EE) : false;
 
-export const URL_MONGODB = process.env.MONGO_URL || 'mongodb://localhost:3001/meteor?retryWrites=false';
+export const URL_MONGODB = process.env.MONGO_URL || 'mongodb://localhost:3101/meteor?retryWrites=false';
 
 export const MOCK_SERVER_URL = process.env.MOCK_SERVER_URL || 'http://localhost:4000';
 

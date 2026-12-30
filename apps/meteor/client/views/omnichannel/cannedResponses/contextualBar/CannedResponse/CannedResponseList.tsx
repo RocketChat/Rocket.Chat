@@ -17,12 +17,12 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import Item from './Item';
-import WrapCannedResponse from './WrapCannedResponse';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../../components/FilterBar';
 import ListViewport from '../../../../../components/ListViewport';
 import { useItemListNavigation } from '../../../../../hooks/useItemListNavigation';
 import { useCanCreateCannedResponse } from '../../hooks/useCanCreateCannedResponse';
+import Item from './Item';
+import WrapCannedResponse from './WrapCannedResponse';
 
 export type CannedResponseListProps = {
 	loadMoreItems: () => void;

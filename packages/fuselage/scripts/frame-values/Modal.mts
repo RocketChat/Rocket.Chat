@@ -23,7 +23,7 @@ const generateModal = () => {
 		position: 'static',
 		display: 'flex',
 		width: percent(100),
-		maxWidth: { default: 'none', sm: rem(640) },
+		maxWidth: { default: 'unset', sm: rem(640) },
 		maxHeight: percent(100),
 		margin: 'auto',
 		padding: { default: 0, sm: space('x16') },
@@ -151,7 +151,15 @@ const generateFooter = () =>
 	[
 		constant(
 			'footerFrame',
-			textFrame(webDefaults({ render: 'div', display: 'flex', justifyContent: 'end', alignItems: 'center', margin: gutter })),
+			textFrame(
+				webDefaults({
+					render: 'div',
+					display: 'flex',
+					justifyContent: 'end',
+					alignItems: 'center',
+					margin: gutter,
+				}),
+			),
 		),
 		constant('footerJustify', { 'end': {}, 'space-between': { justifyContent: 'space-between' } }),
 	].join('\n\n');

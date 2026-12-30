@@ -2,9 +2,9 @@ import { styled } from '@tamagui/core';
 import { useContext } from 'react';
 import { Image } from 'react-native';
 
+import { PressTarget } from '../PressTarget';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
-import { PressTarget } from '../PressTarget';
 
 export type AvatarImageProps = AvatarContract;
 
@@ -18,16 +18,16 @@ const avatarImageFrame = {
 
 const avatarImageShape = {
 	small: {
-		borderRadius: '$radius.small',
+		borderRadius: 'small',
 	},
 	medium: {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 	},
 	large: {
-		borderRadius: '$radius.large',
+		borderRadius: 'large',
 	},
 	rounded: {
-		borderRadius: '$radius.full',
+		borderRadius: 'full',
 	},
 } as const;
 

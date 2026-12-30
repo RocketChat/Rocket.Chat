@@ -1,4 +1,5 @@
 import http from 'node:http';
+import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { Readable } from 'node:stream';
 
@@ -62,5 +63,15 @@ describe('serverFetch', () => {
 
 		await expect(serverFetch(url, { ignoreSsrfValidation: true })).rejects.toThrow('redirect-response-location-header-missing');
 		await expect(connectionClosed).resolves.toBeUndefined();
+	});
+
+	it('does not send an IP address as the TLS server name', async () => {
+		const agentSpy = jest.spyOn(https, 'Agent');
+		const port = (await listen((_req, res) => res.end('ok'))).split(':').pop();
+
+		await expect(serverFetch(`https://127.0.0.1:${port}`, { allowList: ['127.0.0.1'] })).rejects.not.toThrow(/IP address/);
+
+		expect(agentSpy).toHaveBeenCalledWith(expect.not.objectContaining({ servername: expect.anything() }));
+		agentSpy.mockRestore();
 	});
 });

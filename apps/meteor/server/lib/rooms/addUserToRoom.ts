@@ -6,12 +6,12 @@ import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } f
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
-import { callbacks } from '../callbacks';
-import { roomCoordinator } from './roomCoordinator';
 import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/rooms/beforeAddUserToRoom';
 import { settings } from '../../settings';
+import { callbacks } from '../callbacks';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
+import { roomCoordinator } from './roomCoordinator';
 
 const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
 	try {

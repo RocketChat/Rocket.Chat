@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidebarAccordionContract } from './SidebarAccordion.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidebarAccordionContract } from './SidebarAccordion.contract';
 
 export type SidebarAccordionProps = WebDivProps<SidebarAccordionContract>;
 
@@ -13,7 +13,7 @@ export type SidebarAccordionProps = WebDivProps<SidebarAccordionContract>;
 const accordionFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
@@ -29,7 +29,7 @@ const accordionFrame = {
 const wrapperFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

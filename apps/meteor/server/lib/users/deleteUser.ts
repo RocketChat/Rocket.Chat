@@ -16,7 +16,6 @@ import {
 	ModerationReports,
 } from '@rocket.chat/models';
 
-import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -25,12 +24,14 @@ import { FileUpload } from '../media/file-upload';
 import {
 	notifyOnRoomChangedById,
 	notifyOnIntegrationChangedByUserId,
+	notifyOnIntegrationChangedByChannels,
 	notifyOnLivechatDepartmentAgentChanged,
 	notifyOnUserChange,
 } from '../notifyListener';
 import { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } from '../rooms/getRoomsWithSingleOwner';
 import { relinquishRoomOwnerships } from '../rooms/relinquishRoomOwnerships';
 import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
+import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
 
 async function deleteUserMessagesAndFiles(userId: string, deletedBy?: IUser['_id']): Promise<void> {
 	const store = FileUpload.getStore('Uploads');
@@ -155,6 +156,11 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		// Disables all the integrations which rely on the user being deleted.
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
+
+		const { matchedCount } = await Integrations.disableByUsername(user.username);
+		if (matchedCount) {
+			void notifyOnIntegrationChangedByChannels([`@${user.username}`]);
+		}
 
 		// Don't broadcast user.deleted for Erasure Type of 'Keep' so that messages don't disappear from logged in sessions
 		if (messageErasureType === 'Delete') {

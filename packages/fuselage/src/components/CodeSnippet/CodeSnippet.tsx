@@ -1,12 +1,12 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { ReactElement } from 'react';
 
-import type { CodeSnippetContract } from './CodeSnippet.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebPreProps } from '../../types/WebElementProps';
 import { Button } from '../Button';
 import { Skeleton } from '../Skeleton';
+import type { CodeSnippetContract } from './CodeSnippet.contract';
 
 export type CodeSnippetProps = WebPreProps<CodeSnippetContract> & {
 	/** @deprecated Use `onPress`. */
@@ -20,14 +20,14 @@ const codeSnippetFrame = {
 	alignItems: 'center',
 	flexShrink: 1,
 	minWidth: 'auto',
-	minHeight: '$size.x60',
+	minHeight: 'x60',
 	display: 'flex',
 	justifyContent: 'space-between',
 	width: '100%',
-	padding: '$space.x16',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.medium',
-	backgroundColor: '$rcx-surface-neutral',
+	padding: 'x16',
+	color: 'rcx-font-default',
+	borderRadius: 'medium',
+	backgroundColor: 'rcx-surface-neutral',
 } as const;
 
 const codeSnippetCodeBox = {
@@ -35,19 +35,19 @@ const codeSnippetCodeBox = {
 	flexBasis: 'auto',
 	wordWrap: 'inherit',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
 	display: 'block',
-	marginInlineEnd: '$space.x8',
+	marginInlineEnd: 'x8',
 	whiteSpace: 'pre-line',
 	wordBreak: 'break-all',
 } as const;
 
 const codeSnippetAction = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

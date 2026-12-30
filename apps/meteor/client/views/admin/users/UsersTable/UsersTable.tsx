@@ -16,10 +16,10 @@ import type { Dispatch, SetStateAction, MouseEvent, KeyboardEvent } from 'react'
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UsersTableFilters from './UsersTableFilters';
-import UsersTableRow from './UsersTableRow';
 import type { AdminUsersTab, UsersFilters, UsersTableSortingOption } from '../AdminUsersPage';
 import { useShowVoipExtension } from '../useShowVoipExtension';
+import UsersTableFilters from './UsersTableFilters';
+import UsersTableRow from './UsersTableRow';
 
 export type UsersTableProps = {
 	tab: AdminUsersTab;

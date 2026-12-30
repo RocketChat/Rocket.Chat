@@ -1,5 +1,7 @@
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
+import { disableBlockedFeaturePreviews } from './useFeaturePreviewEnableQuery';
+
 export type FeaturesAvailable = 'secondarySidebar' | 'aiSearch' | 'roomToolboxLayout' | 'realtimeMessageComposer' | 'sidebarRail';
 
 export type FeaturePreviewProps = {
@@ -11,6 +13,7 @@ export type FeaturePreviewProps = {
 	value: boolean;
 	enabled: boolean;
 	disabled?: boolean;
+	disabledDescription?: TranslationKey;
 	enableQuery?: {
 		name: FeaturesAvailable;
 		value: boolean;
@@ -27,6 +30,8 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		imageUrl: 'images/featurePreview/secondary-sidebar.png',
 		value: false,
 		enabled: true,
+		enableQuery: { name: 'sidebarRail', value: false },
+		disabledDescription: 'Sidebar_rail_and_secondary_sidebar_cannot_be_combined',
 	},
 	{
 		name: 'aiSearch',
@@ -93,5 +98,5 @@ export const useFeaturePreviewList = (featuresList: FeaturePreviewProps[]) => {
 		return { ...defaultFeature, ...feature };
 	});
 
-	return { unseenFeatures, features: mergedFeatures };
+	return { unseenFeatures, features: disableBlockedFeaturePreviews(mergedFeatures) };
 };

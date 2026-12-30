@@ -6,8 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
-import RepliesForm from './RepliesForm';
 import { createFakeDepartment, createFakeUser } from '../../../../../../../../../tests/mocks/data';
+import RepliesForm from './RepliesForm';
 
 const mockDepartment = createFakeDepartment({
 	_id: 'department-1',

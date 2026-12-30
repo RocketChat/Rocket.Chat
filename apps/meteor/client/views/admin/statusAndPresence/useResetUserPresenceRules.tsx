@@ -2,9 +2,9 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 
-import UserPresenceConfirmModal from './UserPresenceConfirmModal';
 import { useApplyUserPresenceRules } from './useApplyUserPresenceRules';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
+import UserPresenceConfirmModal from './UserPresenceConfirmModal';
 
 export const useResetUserPresenceRules = () => {
 	const { t } = useTranslation();
