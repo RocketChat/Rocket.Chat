@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
 import { build } from 'vite';
 
+import { resolvePrimitives } from '../../../resolve-primitives.mjs';
 import { unresolvedTokens } from '../../../verify/zero-stylesheet.mjs';
 import { generateFrameValues, loadModules } from '../generate.mts';
 import { size } from '../tokens.mts';
@@ -25,6 +26,7 @@ const zeroStylesheet = async () => {
 			configFile: false,
 			logLevel: 'error',
 			plugins: [
+				resolvePrimitives(),
 				tamaguiPlugin({
 					config: join(fuselageRoot, 'src/tamagui.config.ts'),
 					components: [],
