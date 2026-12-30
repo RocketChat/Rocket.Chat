@@ -15,7 +15,7 @@ import {
 } from '@rocket.chat/fuselage';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
-import { useUserId } from '@rocket.chat/ui-contexts';
+import { useUserCard, useUserId } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, KeyboardEvent } from 'react';
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,6 +45,7 @@ export type ThreadMessagePreviewProps = {
 const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
 	const parentMessage = useParentMessage(message.tmid);
 	const uid = useUserId();
+	const { openUserCard } = useUserCard();
 	const threadMainMessage = Messages.useStore((state) => state.get(message.tmid)) ?? parentMessage.data;
 	const following = Boolean(uid && threadMainMessage?.replies?.includes(uid));
 	const followStateId = useId();
@@ -131,6 +132,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 							emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
 							username={message.u.username}
 							size='x18'
+							onMouseEnter={(e) => openUserCard(e, message.u.username)}
+							aria-hidden='true'
 						/>
 					)}
 					{isSelecting && <CheckBox checked={isSelected} onChange={toggleSelected} aria-label={checkboxLabel} />}
