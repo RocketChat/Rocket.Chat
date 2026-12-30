@@ -72,23 +72,15 @@ worktrees work offline.
 
 ## 3. Run the app
 
-> **Do not run `yarn dev` from the root.** It starts a `tsc --watch` for every
-> package the app depends on, which costs a lot of CPU, and it does not build
-> the packages that have no `dev` script — on a fresh clone the app fails to
-> start.
-
-Run `yarn dev` inside the workspace you work in. For the app:
+Run `yarn dev` from the repository root or from `apps/meteor`.
 
 ```bash
-cd apps/meteor
 yarn dev
 ```
 
-Once you see the server listening, open:
-
-```text
-http://localhost:3000
-```
+Vite can finish starting before Rocket.Chat accepts connections. Wait for
+Rocket.Chat to print the green `SERVER RUNNING` box, then open Vite's local URL (by default
+`http://localhost:3000`).
 
 On the first run the Setup Wizard asks you to create the **admin** user and the
 organization. That's it — you are running.

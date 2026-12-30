@@ -11634,6 +11634,7 @@ __metadata:
     virtua: "npm:^0.49.3"
     vite: "npm:~8.2.6"
     webpack: "npm:~5.104.1"
+    wrap-ansi: "npm:^7.0.0"
     ws: "npm:~8.23.2"
     xml-crypto: "npm:~6.4.0"
     xml-encryption: "npm:~4.0.1"

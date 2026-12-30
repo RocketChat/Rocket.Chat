@@ -3,11 +3,16 @@
 // its own client in it and proxies server routes to the server (SERVER_PORT, default 3100).
 // With RC_SERVER_URL set, only Vite starts and it proxies to that server instead.
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
+import { styleText } from 'node:util';
 
+import { createDevLogger } from './devLog.mjs';
 import { startDevMongo } from './devMongo.mjs';
 import { copyLivechatWidget } from './livechat.mjs';
 import { distOnlyWorkspacePackages, publicAssetWorkspacePackages } from './workspacePackages.mjs';
@@ -25,10 +30,46 @@ const viteBin = join(dirname(require.resolve('vite/package.json')), 'bin/vite.js
 
 const isWindows = process.platform === 'win32';
 
+const log = createDevLogger(process.stdout);
+
+const forwardLines = (source, input, output) => {
+	const lines = createInterface({ input, crlfDelay: Infinity });
+	lines.on('line', (line) => log(source, line, output));
+};
+
+const buildPackages = async (filters, label) => {
+	const started = Date.now();
+	log('Packages', `Building ${label}…`);
+	const build = spawn('yarn', ['turbo', 'run', 'build', ...filters, '--output-logs=errors-only'], {
+		cwd: workspaceRoot,
+		stdio: ['inherit', 'pipe', 'pipe'],
+		shell: isWindows,
+	});
+	forwardLines('Packages', build.stderr, process.stderr);
+	// Turbo still lists every package on success. Keep its full diagnostics for failed builds.
+	const [[code], output] = await Promise.all([once(build, 'close'), text(build.stdout)]);
+	if (code !== 0) {
+		for (const line of output.trimEnd().split(/\r?\n/)) log('Packages', line, process.stderr);
+		return code ?? 1;
+	}
+	log('Packages', `Built ${label} in ${Date.now() - started} ms`);
+	return 0;
+};
+
 // Each child leads its own process group so stopping it also stops what it spawned.
 // Windows has no process groups; there the tree is stopped with taskkill instead.
-const run = (command, args, env, stdio = 'inherit') =>
-	spawn(command, args, { cwd: appRoot, stdio, detached: !isWindows, shell: isWindows, env: { ...process.env, ...env } });
+const run = (source, args, env, ...extraStdio) => {
+	const child = spawn(process.execPath, args, {
+		cwd: appRoot,
+		stdio: ['inherit', 'pipe', 'pipe', ...extraStdio],
+		detached: !isWindows,
+		shell: isWindows,
+		env: { ...(process.stdout.hasColors?.() && { FORCE_COLOR: '1' }), ...process.env, ...env },
+	});
+	forwardLines(source, child.stdout, process.stdout);
+	forwardLines(source, child.stderr, process.stderr);
+	return child;
+};
 
 const stopTree = (child) => {
 	if (isWindows) {
@@ -43,10 +84,9 @@ const stopTree = (child) => {
 const buildFilters = remoteServerUrl
 	? [...distOnlyWorkspacePackages, ...publicAssetWorkspacePackages].map((name) => `--filter=${name}...`)
 	: ['--filter=@rocket.chat/meteor^...'];
-const build = spawnSync('yarn', ['turbo', 'run', 'build', ...buildFilters], { cwd: workspaceRoot, stdio: 'inherit', shell: isWindows });
-if (build.status !== 0) {
-	process.exit(build.status ?? 1);
-}
+console.log(`\n  ${styleText('bold', 'Rocket.Chat')}  ${remoteServerUrl ? 'Client only · remote server' : 'Local development'}\n`);
+const buildCode = await buildPackages(buildFilters, remoteServerUrl ? 'client dependencies' : 'workspace dependencies');
+if (buildCode !== 0) process.exit(buildCode);
 
 // A client built for production (`yarn build:client`) would make the local server add it to the page next to Vite's.
 if (!remoteServerUrl) {
@@ -57,8 +97,6 @@ if (!remoteServerUrl) {
 let server;
 let stopping = false;
 const children = [];
-
-const exitCode = (child) => new Promise((resolve) => child.on('exit', (code) => resolve(code)));
 
 // A change to a package the server depends on rebuilds it (its dependencies come from turbo's cache); the server bundle
 // picks up its new `dist` and restarts the server.
@@ -78,20 +116,12 @@ const watchServerPackages = (onRebuilt) => {
 		const names = [...changed];
 		changed.clear();
 		building = building.then(async () => {
-			const started = Date.now();
 			const filters = names.map((name) => `--filter=${name}`);
-			const code = await exitCode(
-				spawn('yarn', ['turbo', 'run', 'build', ...filters, '--output-logs=errors-only'], {
-					cwd: workspaceRoot,
-					stdio: 'inherit',
-					shell: isWindows,
-				}),
-			);
+			const code = await buildPackages(filters, names.join(', '));
 			if (code !== 0) {
-				console.error(`Building ${names.join(', ')} failed; the server keeps running the previous build.`);
+				log('Packages', `Building ${names.join(', ')} failed; the server keeps running the previous build.`, process.stderr);
 				return;
 			}
-			console.log(`Rebuilt ${names.join(', ')} in ${Date.now() - started} ms.`);
 			onRebuilt();
 		});
 	};
@@ -120,7 +150,7 @@ const watchServerPackages = (onRebuilt) => {
 				.filter((sourceDir) => existsSync(sourceDir));
 			for (const sourceDir of sourceDirs) {
 				watch(sourceDir, { recursive: true }, onSourceChange(name)).on('error', (err) =>
-					console.error(`Stopped watching ${sourceDir}: ${err.message}`),
+					log('Packages', `Stopped watching ${sourceDir}: ${err.message}`, process.stderr),
 				);
 			}
 		}
@@ -140,17 +170,22 @@ const startServer = async () => {
 
 	let mongoUrl = process.env.MONGO_URL;
 	if (!mongoUrl) {
+		log('MongoDB', `Starting local replica set on port ${Number(serverPort) + 1}…`);
 		({ url: mongoUrl } = await startDevMongo({
 			appRoot,
 			port: Number(serverPort) + 1,
 			spawnOptions: { detached: !isWindows },
 			onSpawn: (mongod) => children.push(mongod),
 		}));
+	} else {
+		log('MongoDB', 'Using MONGO_URL');
 	}
 
 	const serverDist = join(appRoot, 'dist/server');
 	const serverEnv = {
 		...env,
+		MOLECULER_LOG_LEVEL: process.env.MOLECULER_LOG_LEVEL ?? 'warn',
+		RC_DEV_LOG_BOX: process.stdout.isTTY ? '1' : '',
 		PORT: serverPort,
 		MONGO_URL: mongoUrl,
 		// Links the server builds (emails, OAuth callbacks, Site_Url) point at the Vite origin.
@@ -160,11 +195,13 @@ const startServer = async () => {
 	let restarting = false;
 	// Restarted here rather than with `node --watch`, whose flag reaches the server's worker threads and stops them.
 	const startServerProcess = () => {
-		server = run(process.execPath, ['--enable-source-maps', join(serverDist, 'start.js')], serverEnv);
+		server = run('Server', ['--enable-source-maps', join(serverDist, 'start.js')], serverEnv, 'ipc');
+		server.on('message', (message) => {
+			if (message?.type === 'logBox') log('Server', message);
+		});
 		server.on(
 			'exit',
-			(code, signal) =>
-				!signal && !stopping && !restarting && console.log(`Server exited with code ${code}, restarting on the next change.`),
+			(code, signal) => !signal && !stopping && !restarting && log('Server', `Exited with code ${code}, restarting on the next change.`),
 		);
 	};
 	const restartServer = () => {
@@ -180,10 +217,16 @@ const startServer = async () => {
 			stopTree(server);
 		}, 300);
 	};
-	const watcher = run(process.execPath, [serverBundle, '--watch'], env, ['inherit', 'inherit', 'inherit', 'ipc']);
+	log('Server', 'Bundling…');
+	const watcher = run('Server', [serverBundle, '--watch'], env, 'ipc');
 	watchServerPackages(() => watcher.send('rebuild'));
 	// The bundler cleans `dist/server` on every build, so the server starts only once the first build is written.
-	watcher.on('message', (message) => message === 'built' && (server ? restartServer() : startServerProcess()));
+	watcher.on('message', ({ type, duration }) => {
+		if (type !== 'built') return;
+		log('Server', `${server ? 'Rebuilt' : 'Bundled'} in ${duration} ms · ${server ? 'restarting' : 'starting'} on port ${serverPort}…`);
+		if (server) restartServer();
+		else startServerProcess();
+	});
 	return watcher;
 };
 
@@ -208,7 +251,7 @@ process.on('SIGTERM', () => stopAll());
 if (!remoteServerUrl) children.push(await startServer());
 children.push(
 	// Tamagui's dev server answers its zero-runtime stylesheet only at an absolute base.
-	run(process.execPath, [viteBin, '--config', join(appRoot, 'vite/vite.config.mts'), '--base', '/'], {
+	run('UI', [viteBin, '--config', join(appRoot, 'vite/vite.config.mts'), '--base', '/', '--clearScreen', 'false'], {
 		PORT: port,
 		RC_SERVER_URL: serverUrl,
 		RC_DEV_SERVER_PAGE: remoteServerUrl ? '' : '1',
@@ -216,5 +259,5 @@ children.push(
 );
 
 for (const child of children) {
-	child.on('exit', (code, signal) => stopAll(code ?? (signal ? 1 : 0)));
+	child.on('close', (code, signal) => stopAll(code ?? (signal ? 1 : 0)));
 }

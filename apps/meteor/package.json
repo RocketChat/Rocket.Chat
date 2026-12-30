@@ -470,7 +470,8 @@
 		"tsx": "~4.22.5",
 		"typescript": "~7.1.2",
 		"vite": "~8.2.6",
-		"webpack": "~5.104.1"
+		"webpack": "~5.104.1",
+		"wrap-ansi": "^7.0.0"
 	},
 	"volta": {
 		"extends": "../../package.json"
