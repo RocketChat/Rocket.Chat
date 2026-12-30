@@ -4,19 +4,6 @@ The public `@rocket.chat/*` packages under `packages/` are published to npm by
 `.github/workflows/release.yml`, which delegates to the local `packages/release-action`.
 Everything else in the workspace is `private: true` and never published.
 
-## Checking JavaScript compatibility
-
-Run `yarn check:public-js` from the root after a clean build. To refresh public builds in an already built workspace,
-run `yarn workspaces foreach -A --no-private -p --topological-dev run build` first.
-
-The check packs each public workspace and downloads its `latest` release from npm with lifecycle scripts disabled.
-It reads both tarballs without executing their code. Each row shows the published version, the oldest ECMAScript
-edition Acorn can use to parse all published files, the corresponding local edition and the local JavaScript file
-count. The comparison starts at ES2015. Livechat's server bundle gets a separate row because npm only tracks its version.
-
-An ↑ flags a syntax increase for review. The check fails if Apps Engine, DDP Client or Media Signaling exceeds ES2021.
-The comparison covers each package's own JavaScript. Dependencies, runtime APIs and browser support need separate checks.
-
 ## How a publish happens
 
 `release.yml` is the **only** workflow that publishes. It carries three triggers and maps each one
