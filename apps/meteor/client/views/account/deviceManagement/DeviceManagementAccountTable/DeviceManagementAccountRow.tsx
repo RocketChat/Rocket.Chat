@@ -1,9 +1,8 @@
 import { Button } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
-import { DeviceIcon, GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { DeviceIcon, GenericTableCell, GenericTableRow, IdentityCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 
 type DevicesRowProps = {
@@ -25,14 +24,10 @@ const DeviceManagementAccountRow = ({ _id, deviceName, deviceType = 'browser', d
 	return (
 		<GenericTableRow key={_id} aria-label={_id}>
 			<GenericTableCell>
-				<TableIconLabel icon={<DeviceIcon deviceType={deviceType} />}>
-					{deviceName && (
-						<>
-							{deviceName}
-							{current && ` (${t('current')})`}
-						</>
-					)}
-				</TableIconLabel>
+				<IdentityCell
+					media={<DeviceIcon deviceType={deviceType} />}
+					title={deviceName && current ? `${deviceName} (${t('current')})` : deviceName}
+				/>
 			</GenericTableCell>
 			<GenericTableCell>{deviceOSName || ''}</GenericTableCell>
 			<GenericTableCell>{formatDateAndTime(loginAt)}</GenericTableCell>
