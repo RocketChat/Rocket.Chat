@@ -1,6 +1,5 @@
 import { Pagination, States, StatesActions, StatesAction, StatesIcon, StatesTitle } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import { escapeRegExp } from '@rocket.chat/tools';
 import {
 	GenericTable,
 	GenericTableBody,
@@ -32,7 +31,7 @@ const IntegrationsTable = ({ type }: IntegrationsTableProps) => {
 	const query = useDebouncedValue(
 		useMemo(
 			() => ({
-				name: escapeRegExp(text),
+				name: text,
 				type,
 				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
 			}),
