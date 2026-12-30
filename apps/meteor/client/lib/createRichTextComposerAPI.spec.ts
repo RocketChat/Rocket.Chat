@@ -379,17 +379,13 @@ describe('RichText Composer API - setCursorToEnd', () => {
 });
 
 describe('RichText Composer API - draft restore', () => {
-	it('keeps a cleared draft on reattachment and restores the draft of a different thread', () => {
-		const input = document.createElement('div');
-		input.contentEditable = 'true';
-		document.body.appendChild(input);
+	it('keeps a cleared draft until switching threads', () => {
+		const { composer, input } = setupComposer('Room draft', { start: 0, end: 0 });
+		composer.clear();
+		composer.release();
+
 		const attach = (draft: string, tmid?: string) =>
 			makeComposer(input, jest.fn(), jest.fn(), draft, Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL', tmid });
-
-		const first = attach('Room draft');
-		expect(first.text).toBe('Room draft');
-		first.clear();
-		first.release();
 
 		const refreshed = attach('Room draft');
 		expect(refreshed.text).toBe('');

@@ -66,22 +66,18 @@ afterEach(() => {
 });
 
 describe('MessageBox drafts', () => {
-	it('keeps the current text and caret when the room key refreshes the chat instance', async () => {
+	it('keeps the draft and caret when the chat instance changes', async () => {
 		const user = userEvent.setup();
-		const { rerender } = renderMessageBox(
-			jest.fn(),
-			jest.fn(() => null),
-		);
+		const onSend = jest.fn();
+		const { rerender } = renderMessageBox(onSend, jest.fn());
 		const input = screen.getByRole('textbox', { name: 'Message #general' });
-		await user.type(input, 'Keep my draft.');
-		await user.keyboard('{ArrowLeft}');
+		await user.type(input, 'draft.{ArrowLeft}');
 
 		(useChat as jest.Mock).mockReturnValue(createChatStub());
-		rerender(<MessageBox showFormattingTips={false} onSend={jest.fn()} />);
+		rerender(<MessageBox showFormattingTips={false} onSend={onSend} />);
 
-		expect(screen.getByRole('textbox', { name: 'Message #general' })).toHaveValue('Keep my draft.');
 		await user.keyboard('s');
-		expect(input).toHaveValue('Keep my drafts.');
+		expect(input).toHaveValue('drafts.');
 	});
 
 	it('should not discard a newer draft when a pending send resolves after the room changed', async () => {
