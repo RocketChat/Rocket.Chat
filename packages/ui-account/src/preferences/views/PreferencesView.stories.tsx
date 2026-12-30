@@ -84,6 +84,8 @@ const meta = {
 				'Email_Notification_Mode': 'Offline email notifications',
 				'Email_Notification_Mode_All': 'Every mention/DM',
 				'Email_Notification_Mode_Disabled': 'Disabled',
+				'Email_Notification_Mode_Disable_Action': 'Turn off offline email',
+				'Email_Notification_Mode_Push_Hint': 'You may get both a push notification and an email for the same message.',
 				'Email_Notifications_Change_Disabled': 'Your Rocket.Chat administrator has disabled email notifications',
 				'Enable_Auto_Away': 'Enable auto away',
 				'Enable_Auto_Away_Description':
@@ -165,9 +167,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
 	args: { vm: createViewModel() },
-};
+} satisfies Story;
 
 export const RestrictedByWorkspace: Story = {
 	args: {

@@ -179,7 +179,7 @@ export const usePreferences = ({ sendTestNotification }: UsePreferencesOptions):
 
 	const defaultDesktop = useSetting('Accounts_Default_User_Preferences_desktopNotifications') as NotificationOption;
 	const defaultMobile = useSetting('Accounts_Default_User_Preferences_pushNotifications') as NotificationOption;
-	const userEmailMode = useUserPreference('emailNotificationMode') as EmailNotificationOption;
+	const userEmailMode = useSetting('Accounts_Default_User_Preferences_emailNotificationMode') as EmailNotificationOption;
 	const canChangeEmailNotification = useSetting('Accounts_AllowEmailNotifications', false);
 	const loginEmailEnabled = useSetting('Device_Management_Enable_Login_Emails', false);
 	const allowLoginEmailPreference = useSetting('Device_Management_Allow_Login_Email_preference', false);
