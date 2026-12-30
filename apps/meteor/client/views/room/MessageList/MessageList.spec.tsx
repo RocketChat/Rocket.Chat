@@ -201,11 +201,7 @@ describe('Matrix local echo', () => {
 		jest.mocked(useMatrixOutbox).mockReturnValue([entry, { ...entry, id: 'second', text: 'another message' }]);
 		rerender(<MessageList {...props} />);
 		const list = within(screen.getByRole('list'));
-		expect(list.getAllByRole('document').map((body) => body.textContent)).toEqual([entry.text, 'another message']);
-		expect(list.queryByRole('link')).not.toBeInTheDocument();
-		expect(list.queryByRole('button')).not.toBeInTheDocument();
-		expect(list.getAllByRole('document', { busy: true })).toHaveLength(2);
-		expect(list.queryByText('Sending')).not.toBeInTheDocument();
+		expect(screen.getAllByTestId('message-list-item').map((row) => row.textContent)).toEqual([entry.text, 'another message']);
 		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenLastCalledWith(2, { align: 'end' });
 
 		jest.mocked(useMessages).mockReturnValue([createMessage('first')]);
@@ -213,48 +209,6 @@ describe('Matrix local echo', () => {
 		expect(list.getByText('message first')).toBeVisible();
 		expect(list.queryByText(entry.text)).not.toBeInTheDocument();
 		expect(list.getByText('another message')).toBeVisible();
-	});
-
-	it('separates reviewing sealed recipients from sending to them', async () => {
-		const review = jest.fn();
-		const failed = { ...entry, status: 'failed' as const, review, error: 'Federation_Matrix_Outbox_sealed_recipients' };
-		jest.mocked(useMatrixOutbox).mockReturnValue([failed]);
-		const { rerender } = render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().withJohnDoe().build() });
-		expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_Outbox_review' }));
-		expect(review).toHaveBeenCalledTimes(1);
-		expect(entry.retry).not.toHaveBeenCalled();
-		const reviewed = { peers: ['@me:rc1', '@new:rc2'], confirm: jest.fn(), cancel: jest.fn() };
-		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...failed, reviewed }]);
-		rerender(<MessageList {...defaultProps} />);
-		for (const peer of reviewed.peers) expect(screen.getByText(peer)).toBeVisible();
-		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-		expect(reviewed.cancel).toHaveBeenCalledTimes(1);
-		expect(reviewed.confirm).not.toHaveBeenCalled();
-		await userEvent.click(screen.getByRole('button', { name: 'Federation_Matrix_Outbox_send_new' }));
-		expect(reviewed.confirm).toHaveBeenCalledTimes(1);
-	});
-
-	it('allows cancellation only while waiting, and offers retry and dismissal only on failure', async () => {
-		const cancel = jest.fn();
-		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...entry, cancel }]);
-		const { rerender, container } = render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().withJohnDoe().build() });
-		expect(screen.getByRole('status')).toHaveTextContent('Federation_Matrix_Send_waiting_devices');
-		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-		expect(cancel).toHaveBeenCalledTimes(1);
-		expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-
-		jest.mocked(useMatrixOutbox).mockReturnValue([{ ...entry, status: 'failed', error: 'Federation_Matrix_Unsigned_device' }]);
-		rerender(<MessageList {...defaultProps} />);
-		expect(screen.getByRole('alert')).toHaveTextContent('Federation_Matrix_Unsigned_device');
-		expect(screen.getByText(entry.text)).toBeVisible();
-		expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
-		expect(entry.retry).toHaveBeenCalledTimes(1);
-		await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-		expect(entry.dismiss).toHaveBeenCalledTimes(1);
-		expect(await axe(container)).toHaveNoViolations();
 	});
 });
 

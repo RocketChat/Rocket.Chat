@@ -21,6 +21,7 @@ import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import IgnoredContent from '../IgnoredContent';
 import { useMessageListReadReceipts } from '../list/MessageListContext';
 import MessageContentFallback from '../MessageContentFallback';
+import MessageDelivery, { type MessageDeliveryState } from '../MessageDelivery';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
@@ -37,6 +38,8 @@ export type RoomMessageProps = {
 	context?: MessageActionContext;
 	ignoredUser?: boolean;
 	searchText?: string;
+	/** Only for a message that has not been sent: it has no actions and cannot be selected. */
+	delivery?: MessageDeliveryState;
 } & ComponentProps<typeof Message>;
 
 const getAriaLabelledBy = ({
@@ -73,6 +76,7 @@ const RoomMessage = ({
 	context,
 	ignoredUser,
 	searchText,
+	delivery,
 	...props
 }: RoomMessageProps) => {
 	const { t } = useTranslation();
@@ -82,10 +86,10 @@ const RoomMessage = ({
 	const ignored = (ignoredUser || message.ignored) && !displayIgnoredMessage;
 	const { openUserCard, openUserInfo } = useUserCard();
 
-	const selecting = useIsSelecting();
+	const selecting = useIsSelecting() && !delivery;
 
 	const toggleSelected = useToggleSelect(message._id);
-	const selected = useIsSelectedMessage(message._id);
+	const selected = useIsSelectedMessage(message._id, !!delivery);
 
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 
@@ -153,8 +157,9 @@ const RoomMessage = ({
 						<RoomMessageContent message={message} unread={unread} mention={mention} all={all} searchText={searchText} />
 					</ErrorBoundary>
 				)}
+				{delivery && <MessageDelivery delivery={delivery} />}
 			</MessageContainer>
-			{!message.private && message?.e2e !== 'pending' && !selecting && <MessageToolbarHolder message={message} context={context} />}
+			{!message.private && message?.e2e !== 'pending' && !selecting && !delivery && <MessageToolbarHolder message={message} context={context} />}
 		</Message>
 	);
 };

@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useMessageListFormatDate } from '../../../components/message/list/MessageListContext';
+import type { MessageDeliveryState } from '../../../components/message/MessageDelivery';
 import MatrixHistoryGap from '../../../components/message/variants/room/MatrixHistoryGap';
 import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
@@ -30,6 +31,7 @@ export type MessageListItemProps = {
 	all: boolean;
 	ignoredUser: boolean;
 	system: boolean;
+	delivery?: MessageDeliveryState;
 };
 
 export const MessageListItem = memo(function MessageListItem({
@@ -45,6 +47,7 @@ export const MessageListItem = memo(function MessageListItem({
 	all,
 	ignoredUser,
 	system,
+	delivery,
 }: MessageListItemProps) {
 	const { t } = useTranslation();
 	const formatDate = useMessageListFormatDate();
@@ -88,9 +91,10 @@ export const MessageListItem = memo(function MessageListItem({
 					mention={mention}
 					all={all}
 					ignoredUser={ignoredUser}
+					delivery={delivery}
 				/>
 			)}
-			{isThreadMessage(message) && (
+			{isThreadMessage(message) && !delivery && (
 				<div role='listitem'>
 					<ThreadMessagePreview
 						data-mid={message._id}

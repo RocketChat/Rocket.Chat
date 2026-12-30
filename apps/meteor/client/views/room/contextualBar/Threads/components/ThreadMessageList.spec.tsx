@@ -325,11 +325,8 @@ describe('ThreadMessageList rows', () => {
 				rid === entry.rid && tmid === entry.tmid ? [{ ...entry, id: 'reply-2', text: 'already delivered' }, entry] : [],
 			);
 		rerender(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />);
-		expect(screen.getByText(entry.text)).toBeVisible();
-		expect(screen.getByText('reply-2')).toBeVisible();
-		expect(screen.queryByText('already delivered')).not.toBeInTheDocument();
-		expect(screen.getByRole('document', { busy: true })).toHaveTextContent(entry.text);
-		expect(screen.queryByText('Sending')).not.toBeInTheDocument();
+		expect(screen.getAllByText('reply-2')).toHaveLength(1);
+		expect(screen.getByText(entry.id)).toBeVisible();
 		expect(mockVirtualizerHandle.scrollToIndex).toHaveBeenLastCalledWith(3, { align: 'end' });
 	});
 

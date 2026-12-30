@@ -29,6 +29,8 @@ import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
 import { getMessageRows } from './lib/getMessageRows';
 import { groupMatrixHistory } from './lib/groupMatrixHistory';
+import { isMessageNewDay } from './lib/isMessageNewDay';
+import { isMessageSequential } from './lib/isMessageSequential';
 import MatrixHistoryPage from './MatrixHistoryPage';
 import { MessageListItem } from './MessageListItem';
 import MessageListProvider from './providers/MessageListProvider';
@@ -377,7 +379,26 @@ export const MessageList = function MessageList({
 							/>
 						</Fragment>
 					))}
-					{outboxRows}
+					{outboxRows.map(({ message, delivery }, index) => {
+						const previous = outboxRows[index - 1]?.message ?? source.at(-1);
+						return (
+							<MessageListItem
+								key={message._id}
+								message={message}
+								delivery={delivery}
+								newDay={isMessageNewDay(message, previous)}
+								showUnreadDivider={false}
+								showUserAvatar={showUserAvatar}
+								sequential={isMessageSequential(message, previous, messageGroupingPeriod)}
+								visible
+								unread={false}
+								mention={false}
+								all={false}
+								ignoredUser={false}
+								system={false}
+							/>
+						);
+					})}
 					{canPreview && !hasMoreNextMessages && room.t === 'd' && room.federated && subscription && !subscription.status && (
 						<Suspense key={`verification:${rid}`} fallback={null}>
 							<MatrixVerificationRequest room={room} subscription={subscription} />

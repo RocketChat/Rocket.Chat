@@ -12,6 +12,7 @@ import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/
 import Emoji from '../../Emoji';
 import IgnoredContent from '../IgnoredContent';
 import MessageContentFallback from '../MessageContentFallback';
+import MessageDelivery, { type MessageDeliveryState } from '../MessageDelivery';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
@@ -24,9 +25,11 @@ export type ThreadMessageProps = {
 	sequential: boolean;
 	showUserAvatar: boolean;
 	ignoredUser?: boolean;
+	/** Only for a message that has not been sent, which has no actions. */
+	delivery?: MessageDeliveryState;
 };
 
-const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUser }: ThreadMessageProps) => {
+const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUser, delivery }: ThreadMessageProps) => {
 	const { t } = useTranslation();
 	const uid = useUserId();
 	const editing = useIsMessageHighlight(message._id);
@@ -52,6 +55,7 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 			data-unread={unread}
 			data-sequential={sequential}
 			data-own={message.u._id === uid}
+			aria-busy={message.temp}
 		>
 			<MessageLeftContainer>
 				{!sequential && message.u.username && showUserAvatar && (
@@ -80,8 +84,9 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUse
 						<ThreadMessageContent message={message} />
 					</ErrorBoundary>
 				)}
+				{delivery && <MessageDelivery delivery={delivery} />}
 			</MessageContainer>
-			{!message.private && <MessageToolbarHolder message={message} context={messageContext} />}
+			{!message.private && !delivery && <MessageToolbarHolder message={message} context={messageContext} />}
 		</Message>
 	);
 };

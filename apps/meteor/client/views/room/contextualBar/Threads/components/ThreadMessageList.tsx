@@ -1,4 +1,4 @@
-import type { IMessage, IThreadMainMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { MessageTypes } from '@rocket.chat/message-types';
@@ -485,7 +485,23 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 										</Fragment>
 									);
 								})}
-							{outboxRows}
+							{outboxRows.map(({ message, delivery }, index) => {
+								const previous = outboxRows[index - 1]?.message ?? items.at(-1);
+								const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
+								return (
+									<ThreadMessageItem
+										key={message._id}
+										message={message as IThreadMessage}
+										delivery={delivery}
+										previous={previous as IThreadMessage | undefined}
+										sequential={sequential}
+										shouldShowAsSequential={sequential}
+										showUserAvatar={showUserAvatar}
+										firstUnread={false}
+										system={false}
+									/>
+								);
+							})}
 							{!loading && hasNextPage ? (
 								<MessageListLoadMore>
 									{isFetchingNextPage ? <LoadingMessagesIndicator /> : <InfiniteListAnchor loadMore={loadMoreMessages} />}
