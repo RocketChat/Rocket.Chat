@@ -3,11 +3,12 @@ import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import { guessTimezone } from '@rocket.chat/tools';
 import { ObjectId } from 'mongodb';
 
-import { formatInUtc, getWeekDayTime } from './weekDayTime';
+import { formatInUtc, getUtcOffset, getWeekDayTime } from './weekDayTime';
 
 export const createDefaultBusinessHourRow = (): Omit<ILivechatBusinessHour, '_updatedAt'> => {
 	const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 	const closedDays = ['Saturday', 'Sunday'];
+	const timezoneName = guessTimezone();
 	return {
 		_id: new ObjectId().toHexString(),
 		name: '',
@@ -42,8 +43,8 @@ export const createDefaultBusinessHourRow = (): Omit<ILivechatBusinessHour, '_up
 			open: !closedDays.includes(day),
 		})),
 		timezone: {
-			name: guessTimezone(),
-			utc: String(-new Date().getTimezoneOffset() / 60),
+			name: timezoneName,
+			utc: getUtcOffset(timezoneName),
 		},
 	};
 };
