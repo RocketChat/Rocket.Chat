@@ -825,6 +825,9 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 				$unset: 'user.e2e.keys.private_key',
 			},
 			{
+				$sort: { 'user.e2e.keys.type': -1 },
+			},
+			{
 				$group: {
 					_id: {
 						rid: '$rid',

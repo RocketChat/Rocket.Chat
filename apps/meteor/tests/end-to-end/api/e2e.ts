@@ -1,10 +1,11 @@
 import { after, before, describe, it } from 'node:test';
 
 import type { Credentials } from '@rocket.chat/api-client';
-import type { IRoom, IUser, IUserE2EKey } from '@rocket.chat/core-typings';
+import type { IRoom, ISubscription, IUser, IUserE2EKey } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 
 import { api, getCredentials, request } from '../../data/api-data';
+import { withDatabase } from '../../data/database.helper';
 import { updateSetting } from '../../data/permissions.helper';
 import { actionRoom, createRoom, getRoomInfo, getSubscriptionByRoomId } from '../../data/rooms.helper';
 import { password } from '../../data/user';
@@ -369,6 +370,35 @@ describe('[E2E]', () => {
 		it('should list the other members who still need the room key, with their public keys', async () => {
 			expect(await usersWaitingForKey(ownerCredentials)).to.deep.equal({
 				[room._id]: [{ _id: member._id, public_key: 'member-public-key', keys: memberPublicKeys }],
+			});
+		});
+
+		describe('while 50 members who have only an RSA key also wait', () => {
+			const ids = Array.from({ length: 50 }, (_, index) => `0-e2e-${run}-${index}`);
+
+			before(() =>
+				withDatabase(async (db) => {
+					await db
+						.collection<Pick<IUser, '_id' | 'username' | 'e2e'>>('users')
+						.insertMany(ids.map((_id) => ({ _id, username: _id, e2e: { public_key: 'rsa', private_key: 'rsa' } })));
+					await db
+						.collection<Pick<ISubscription, '_id' | 'rid' | 'u'>>('rocketchat_subscription')
+						.insertMany(ids.map((_id) => ({ _id, rid: room._id, u: { _id, username: _id } })));
+				}),
+			);
+
+			after(() =>
+				withDatabase(async (db) => {
+					await db.collection<Pick<ISubscription, '_id'>>('rocketchat_subscription').deleteMany({ _id: { $in: ids } });
+					await db.collection<Pick<IUser, '_id'>>('users').deleteMany({ _id: { $in: ids } });
+				}),
+			);
+
+			it('should list the member who has a post-quantum key', async () => {
+				const users = (await usersWaitingForKey(ownerCredentials))[room._id];
+
+				expect(users).to.have.lengthOf(50);
+				expect(users.map(({ _id }) => _id)).to.include(member._id);
 			});
 		});
 
