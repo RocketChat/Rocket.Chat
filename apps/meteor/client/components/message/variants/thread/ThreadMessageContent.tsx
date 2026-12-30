@@ -7,10 +7,8 @@ import { memo } from 'react';
 import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
-import { isUnreadMatrixMessage } from '../../content/isUnreadMatrixMessage';
 import Location from '../../content/Location';
 import MatrixQuote from '../../content/MatrixQuote';
-import MatrixUnreadableBody from '../../content/MatrixUnreadableBody';
 import MessageActions from '../../content/MessageActions';
 import MessageText from '../../content/MessageText';
 import Reactions from '../../content/Reactions';
@@ -32,10 +30,6 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 
 	const normalizedMessage = useNormalizedMessage(message);
-
-	if (isUnreadMatrixMessage(message)) {
-		return <MatrixUnreadableBody error={message.matrixError} />;
-	}
 
 	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 

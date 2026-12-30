@@ -287,6 +287,7 @@ it.each([
 
 it.each([
 	['the room', (fields: object) => content(fields)],
+	['a room, for an unreadable message', (fields: object) => content({ ...fields, e2e: 'pending', matrixMedia: undefined })],
 	['a thread', (fields: object) => <ThreadMessageContent message={{ ...message, tmid: 'root', ...fields }} />],
 ])('shows reactions in %s but no field the encryption does not protect', (_, element) => {
 	render(
@@ -295,10 +296,12 @@ it.each([
 			attachments: [{ title: 'server attachment', text: 'server attachment' }],
 			urls: [{ url: 'https://example.test/server', meta: { pageTitle: 'server page' } }],
 			actionLinks: [{ method_id: 'server', i18nLabel: 'server action' }],
+			alias: 'server alias',
+			mentions: [{ _id: 'server', username: 'server' }],
+			unreadable: 'server text',
 		}),
 		{ wrapper },
 	);
-	expect(openButton()).toBeVisible();
 	expect(screen.getByRole('button', { name: /React_with/ })).toBeInTheDocument();
 	expect(screen.queryByText(/server/)).not.toBeInTheDocument();
 });

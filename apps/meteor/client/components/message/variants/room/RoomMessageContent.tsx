@@ -6,10 +6,8 @@ import { memo } from 'react';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
-import { isUnreadMatrixMessage } from '../../content/isUnreadMatrixMessage';
 import Location from '../../content/Location';
 import MatrixQuote from '../../content/MatrixQuote';
-import MatrixUnreadableBody from '../../content/MatrixUnreadableBody';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
@@ -33,10 +31,6 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 	const chat = useChat();
 
 	const normalizedMessage = useNormalizedMessage(message);
-
-	if (isUnreadMatrixMessage(message)) {
-		return <MatrixUnreadableBody error={message.matrixError} />;
-	}
 
 	return (
 		<>
