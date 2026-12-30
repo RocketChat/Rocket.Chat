@@ -12,7 +12,8 @@ for d in packages/* ee/packages/*; do
 	if printf '%s\n' "$keep" | grep -qxF "$d"; then
 		[ -d "$d/dist" ] && rm -rf "$d/src" || true
 	else
-		rm -rf "$d"
+		# the manifest stays: installing again needs every workspace the lockfile lists
+		find "$d" -mindepth 1 -maxdepth 1 ! -name package.json -exec rm -rf {} +
 	fi
 done
 find apps/meteor -mindepth 1 -maxdepth 1 ! -name dist ! -name node_modules ! -name package.json -exec rm -rf {} +
