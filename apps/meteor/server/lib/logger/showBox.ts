@@ -1,6 +1,6 @@
 import { createColors } from 'colorette';
 
-import { lrpad } from '../../../lib/utils/stringUtils';
+import { formatBox } from './formatBox.mjs';
 
 // force enable colors on dev env
 const colors = createColors({
@@ -10,28 +10,11 @@ const colors = createColors({
 type LogColors = 'white' | 'blue' | 'green' | 'magenta' | 'red';
 
 function showBox(title: string, message: string, color?: LogColors): void {
-	const msgLines = message.split('\n');
-
-	const len = Math.max.apply(
-		null,
-		msgLines.map((line) => line.length),
-	);
-
-	const topLine = `+--${'-'.repeat(len)}--+`;
-	const separator = `|  ${' '.repeat(len)}  |`;
-
-	const lines = [];
-
-	lines.push(topLine);
-	if (title) {
-		lines.push(`|  ${lrpad(title, len)}  |`);
-		lines.push(topLine);
+	if (process.env.RC_DEV_LOG_BOX === '1' && process.connected && process.send) {
+		process.send({ type: 'logBox', title, message, color });
+		return;
 	}
-	lines.push(separator);
-
-	[...lines, ...msgLines.map((line) => `|  ${line.padEnd(len)}  |`), separator, topLine].forEach((line) =>
-		console.log(color ? colors[color](line) : line),
-	);
+	formatBox(title, message).forEach((line) => console.log(color ? colors[color](line) : line));
 }
 
 export function showErrorBox(title: string, message: string): void {

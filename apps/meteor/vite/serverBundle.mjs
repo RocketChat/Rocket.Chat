@@ -256,11 +256,22 @@ const writeEntryFiles = async () => {
 };
 
 if (process.argv.includes('--watch')) {
+	const evalDependencies = new Set();
+	let previousEvalSummary;
+
 	// A workspace package's build empties its `dist` before writing it again, so the watcher leaves package builds out and the
 	// dev runner asks for a fresh bundle once one has finished.
 	const startWatcher = () => {
 		const watcher = watch({
 			...options,
+			onwarn(warning, warn) {
+				const id = warning.id?.replaceAll('\\', '/');
+				if (warning.code === 'EVAL' && id?.includes('/node_modules/')) {
+					evalDependencies.add(packageName(id.split('/node_modules/').at(-1)));
+					return;
+				}
+				warn(warning);
+			},
 			watch: {
 				buildDelay: 100,
 				exclude: [/node_modules/, /apps[\\/]meteor[\\/](dist|\.local|tests|client)[\\/]/, /packages[\\/][^\\/]+[\\/]dist[\\/]/],
@@ -269,10 +280,14 @@ if (process.argv.includes('--watch')) {
 		watcher.on('event', async (event) => {
 			if (event.code === 'ERROR') console.error(event.error);
 			if (event.code === 'BUNDLE_END') {
+				const summary = [...evalDependencies].sort().join(', ');
+				if (summary && summary !== previousEvalSummary) console.warn(`Direct eval in dependencies: ${summary}`);
+				previousEvalSummary = summary;
+				evalDependencies.clear();
 				await event.result.close();
 				await writeEntryFiles();
-				console.log(`server rebuilt in ${event.duration} ms`);
-				process.send?.('built');
+				if (process.send) process.send({ type: 'built', duration: event.duration });
+				else console.log(`server rebuilt in ${event.duration} ms`);
 			}
 		});
 		return watcher;

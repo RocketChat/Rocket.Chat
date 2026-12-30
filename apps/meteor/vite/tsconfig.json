@@ -3,6 +3,7 @@
 		"target": "es2026",
 		"module": "esnext",
 		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
 		"strict": true,
 		"skipLibCheck": true,
 		"noEmit": true,

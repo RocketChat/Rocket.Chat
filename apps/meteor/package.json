@@ -35,7 +35,7 @@
 		"coverage": "nyc -r html yarn .testunit:server",
 		"debug": "node --inspect --enable-source-maps dist/server/start.js",
 		"debug-brk": "node --inspect-brk --enable-source-maps dist/server/start.js",
-		"dev": "node vite/dev.mjs",
+		"dev": "TURBO_TELEMETRY_DISABLED=1 node vite/dev.mjs",
 		"docker:start": "docker-compose up",
 		"dsv": "yarn dev",
 		"ha": "yarn ha:start",
@@ -470,7 +470,8 @@
 		"tsx": "~4.22.5",
 		"typescript": "~7.1.2",
 		"vite": "~8.2.6",
-		"webpack": "~5.104.1"
+		"webpack": "~5.104.1",
+		"wrap-ansi": "^7.0.0"
 	},
 	"volta": {
 		"extends": "../../package.json"
