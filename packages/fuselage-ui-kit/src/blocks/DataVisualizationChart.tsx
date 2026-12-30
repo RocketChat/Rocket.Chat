@@ -4,8 +4,8 @@ import { ResponsivePie } from '@nivo/pie';
 import { Box, Palette, Tooltip } from '@rocket.chat/fuselage';
 import { useMemo } from 'react';
 
-import type { ChartModel } from '../utils/dataVisualization';
-import Legend from './DataVisualizationLegend';
+import type { ChartModel } from '../utils/dataVisualization.js';
+import Legend from './DataVisualizationLegend.js';
 
 export type DataVisualizationChartProps = { model: ChartModel };
 

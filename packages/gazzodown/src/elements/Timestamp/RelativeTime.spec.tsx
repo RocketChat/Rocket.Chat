@@ -1,7 +1,7 @@
 import { render, screen, act } from '@testing-library/react';
 
-import { MarkupInteractionContext } from '../../MarkupInteractionContext';
-import TimestampWrapper from './index';
+import { MarkupInteractionContext } from '../../MarkupInteractionContext.js';
+import TimestampWrapper from './index.js';
 
 beforeEach(() => {
 	jest.useFakeTimers();

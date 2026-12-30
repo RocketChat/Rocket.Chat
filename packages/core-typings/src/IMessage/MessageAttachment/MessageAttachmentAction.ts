@@ -2,8 +2,8 @@
 
 import * as z from 'zod';
 
-import { RootSchema } from '../RootSchema';
-import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from './MessageAttachmentBase';
+import { RootSchema } from '../RootSchema.js';
+import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from './MessageAttachmentBase.js';
 
 const ActionSchema = z.object({
 	msgId: z.string().optional(),

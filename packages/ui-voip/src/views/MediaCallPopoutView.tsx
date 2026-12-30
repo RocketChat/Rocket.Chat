@@ -4,10 +4,10 @@ import { ActionButton, ToggleButton, useFullscreenToggle } from '@rocket.chat/ui
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Timer, DevicePicker, useShouldWrapCards, ActionStrip } from '../components';
-import { useMediaCallView } from '../context/MediaCallViewContext';
-import { isInternalPeer } from '../utils/isInternalPeer';
-import MediaCallCardList from './MediaCallCardList';
+import { Timer, DevicePicker, useShouldWrapCards, ActionStrip } from '../components/index.js';
+import { useMediaCallView } from '../context/MediaCallViewContext.js';
+import { isInternalPeer } from '../utils/isInternalPeer.js';
+import MediaCallCardList from './MediaCallCardList.js';
 
 export type MediaCallPopoutViewProps = {
 	user: {

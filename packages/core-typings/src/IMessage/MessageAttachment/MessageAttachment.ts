@@ -1,11 +1,11 @@
 import * as z from 'zod';
 
-import { FileAttachmentPropsSchema, type FileAttachmentProps } from './Files/FileAttachmentProps';
-import { FilePropSchema } from './Files/FileProp';
-import { RemovedFileAttachmentPropsSchema, type RemovedFileAttachmentProps } from './Files/RemovedFileAttachmentProps';
-import { MessageAttachmentActionSchema, type MessageAttachmentAction } from './MessageAttachmentAction';
-import { MessageAttachmentDefaultSchema, type MessageAttachmentDefault } from './MessageAttachmentDefault';
-import { MessageQuoteAttachmentSchema, type MessageQuoteAttachment } from './MessageQuoteAttachment';
+import { FileAttachmentPropsSchema, type FileAttachmentProps } from './Files/FileAttachmentProps.js';
+import { FilePropSchema } from './Files/FileProp.js';
+import { RemovedFileAttachmentPropsSchema, type RemovedFileAttachmentProps } from './Files/RemovedFileAttachmentProps.js';
+import { MessageAttachmentActionSchema, type MessageAttachmentAction } from './MessageAttachmentAction.js';
+import { MessageAttachmentDefaultSchema, type MessageAttachmentDefault } from './MessageAttachmentDefault.js';
+import { MessageQuoteAttachmentSchema, type MessageQuoteAttachment } from './MessageQuoteAttachment.js';
 
 export type MessageAttachment =
 	| MessageAttachmentAction

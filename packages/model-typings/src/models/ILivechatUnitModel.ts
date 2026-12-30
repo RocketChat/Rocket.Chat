@@ -1,8 +1,8 @@
 import type { IOmnichannelBusinessUnit } from '@rocket.chat/core-typings';
 import type { Filter, FindCursor, DeleteResult, UpdateResult, Document } from 'mongodb';
 
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
-import type { FindPaginated, IBaseModel } from './IBaseModel';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection.js';
+import type { FindPaginated, IBaseModel } from './IBaseModel.js';
 
 export interface ILivechatUnitModel extends IBaseModel<IOmnichannelBusinessUnit> {
 	//

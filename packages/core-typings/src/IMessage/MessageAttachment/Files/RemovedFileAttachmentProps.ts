@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase';
-import { FilePropSchema } from './FileProp';
+import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase.js';
+import { FilePropSchema } from './FileProp.js';
 
 export const RemovedFileAttachmentPropsSchema = MessageAttachmentBaseSchema.extend({
 	type: z.literal('removed-file'),

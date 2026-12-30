@@ -1,15 +1,15 @@
 import * as z from 'zod';
 
-import { IAbacAttributeDefinitionSchema, type IAbacAttributeDefinition } from './IAbacAttribute';
-import type { ILivechatDepartment } from './ILivechatDepartment';
-import type { ILivechatPriority } from './ILivechatPriority';
-import type { ILivechatVisitor } from './ILivechatVisitor';
-import { IMessageSchema, MessageTypesValuesSchema, type IMessage } from './IMessage';
-import type { IOmnichannelServiceLevelAgreements } from './IOmnichannelServiceLevelAgreements';
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { IUserSchema, type IUser } from './IUser';
-import { RoomTypeSchema } from './RoomType';
-import { TimestampSchema, type Branded } from './utils';
+import { IAbacAttributeDefinitionSchema, type IAbacAttributeDefinition } from './IAbacAttribute.js';
+import type { ILivechatDepartment } from './ILivechatDepartment.js';
+import type { ILivechatPriority } from './ILivechatPriority.js';
+import type { ILivechatVisitor } from './ILivechatVisitor.js';
+import { IMessageSchema, MessageTypesValuesSchema, type IMessage } from './IMessage/index.js';
+import type { IOmnichannelServiceLevelAgreements } from './IOmnichannelServiceLevelAgreements.js';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { IUserSchema, type IUser } from './IUser.js';
+import { RoomTypeSchema } from './RoomType.js';
+import { TimestampSchema, type Branded } from './utils.js';
 
 /**
  * How a room is federated over native XMPP; such a room never sets `federated` ([ADR 0006](../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).

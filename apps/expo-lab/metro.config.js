@@ -32,8 +32,18 @@ config.watchFolders = [
 // Fuselage .native.tsx files may import native-only deps (expo-video, expo-audio) that live here, not in fuselage's own node_modules
 config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths ?? []), path.resolve(__dirname, 'node_modules')];
 
+// TypeScript sources of ES module packages import each other by their compiled `.js` names.
+const resolveCompiledName = (resolve) => (context, moduleName, platform) => {
+	try {
+		return resolve(context, moduleName, platform);
+	} catch (error) {
+		if (!/^\.{1,2}\/.*\.js$/.test(moduleName) || !/\.tsx?$/.test(context.originModulePath)) throw error;
+		return resolve(context, moduleName.replace(/\.js$/, ''), platform);
+	}
+};
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-	const resolve = upstream ?? context.resolveRequest;
+	const resolve = resolveCompiledName(upstream ?? context.resolveRequest);
 	const native = platform !== 'web';
 	if (native && /\.s?css$/.test(moduleName)) return { type: 'sourceFile', filePath: emptyModule };
 	if (native && moduleName === '@rocket.chat/fuselage') return { type: 'sourceFile', filePath: path.join(fuselageSrc, 'index.runtime.ts') };

@@ -1,6 +1,6 @@
 import { memo, useContext } from 'react';
 
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
+import { MarkupInteractionContext } from '../MarkupInteractionContext.js';
 
 export type PreviewChannelMentionElementProps = {
 	mention: string;

@@ -1,9 +1,9 @@
 import * as z from 'zod';
 
-import { EncryptedContentSchema, type EncryptedContent } from './IMessage';
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { IUserSchema } from './IUser';
-import { JsonWebKeySchema, TimestampSchema } from './utils';
+import { EncryptedContentSchema, type EncryptedContent } from './IMessage/index.js';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { IUserSchema } from './IUser.js';
+import { JsonWebKeySchema, TimestampSchema } from './utils.js';
 
 export const IUploadSchema = IRocketChatRecordSchema.extend({
 	typeGroup: z.string().optional(),

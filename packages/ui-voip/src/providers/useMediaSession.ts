@@ -3,10 +3,10 @@ import type { MediaSignalingSession, CallState, CallContact } from '@rocket.chat
 import { useUserAvatarPath, useUserPresence } from '@rocket.chat/ui-contexts';
 import { useEffect, useReducer } from 'react';
 
-import type { ConnectionState, SessionState } from '../context/definitions';
-import { defaultSessionState } from '../context/MediaCallViewContext';
-import { derivePeerInfoFromInstanceContact } from '../utils/derivePeerInfoFromInstanceContact';
-import { deriveWidgetStateFromCallState } from '../utils/deriveWidgetStateFromCallState';
+import type { ConnectionState, SessionState } from '../context/definitions.js';
+import { defaultSessionState } from '../context/MediaCallViewContext.js';
+import { derivePeerInfoFromInstanceContact } from '../utils/derivePeerInfoFromInstanceContact.js';
+import { deriveWidgetStateFromCallState } from '../utils/deriveWidgetStateFromCallState.js';
 
 export const getExtensionFromInstanceContact = (contact: CallContact): string | undefined => {
 	if (contact.type === 'sip') {

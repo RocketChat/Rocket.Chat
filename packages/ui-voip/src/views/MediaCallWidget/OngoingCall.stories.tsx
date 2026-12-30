@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import MockedMediaCallProvider from '../../providers/MockedMediaCallProvider';
-import OngoingCall from './OngoingCall';
+import MockedMediaCallProvider from '../../providers/MockedMediaCallProvider.js';
+import OngoingCall from './OngoingCall.js';
 
 const mockedContexts = mockAppRoot().buildStoryDecorator();
 

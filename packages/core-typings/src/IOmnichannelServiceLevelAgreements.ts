@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
 
 export const DEFAULT_SLA_CONFIG = {
 	ESTIMATED_WAITING_TIME_QUEUE: 9999999,

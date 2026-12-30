@@ -1,8 +1,8 @@
 import type { IMatrixRTCMembership, IUser, IVideoConference, MatrixRTCMembershipClaim } from '@rocket.chat/core-typings';
 import type { DeleteResult, Document, FindCursor, UpdateResult } from 'mongodb';
 
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
-import type { IBaseModel } from './IBaseModel';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection.js';
+import type { IBaseModel } from './IBaseModel.js';
 
 export interface IMatrixRTCMembershipsModel extends IBaseModel<IMatrixRTCMembership> {
 	/** The memberships of one session that still count at `now`. */

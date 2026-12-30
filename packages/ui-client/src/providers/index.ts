@@ -1,3 +1,3 @@
-export * from './ModalProvider';
-export * from './ShortcutScopeProvider';
-export { default as TooltipProvider } from './TooltipProvider';
+export * from './ModalProvider/index.js';
+export * from './ShortcutScopeProvider.js';
+export { default as TooltipProvider } from './TooltipProvider.js';
