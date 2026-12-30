@@ -1,16 +1,17 @@
 import { ServiceStarter } from '@rocket.chat/core-services';
 import { LivechatInquiryStatus, type InquiryWithAgentInfo, type IOmnichannelQueue } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
-import { LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
+import { LivechatInquiry, LivechatRooms, Settings } from '@rocket.chat/models';
 import { tracerSpan } from '@rocket.chat/tracing';
 
 import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
 import { metrics } from '../../lib/metrics';
-import { notifyOnLivechatInquiryChangedByRoom } from '../../lib/notifyListener';
+import { notifyOnLivechatInquiryChangedByRoom, notifyOnSettingChangedById } from '../../lib/notifyListener';
 import { dispatchAgentDelegated } from '../../lib/omnichannel/Helper';
 import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { getInquirySortMechanismSetting } from '../../lib/omnichannel/settings';
 import { settings } from '../../settings';
+import { updateAuditedBySystem } from '../../settings/lib/auditedSettingUpdates';
 import { queueLogger } from './logger';
 
 const DEFAULT_RACE_TIMEOUT = 5000;
@@ -166,19 +167,35 @@ export class OmnichannelQueue implements IOmnichannelQueue {
 	}
 
 	async shouldStart() {
-		if (!settings.get('Livechat_enabled')) {
-			void this.stop();
-			return;
+		try {
+			if (!settings.get('Livechat_enabled')) {
+				await this.stop();
+				return;
+			}
+
+			const method = settings.get<string>('Livechat_Routing_Method');
+			if (!Object.hasOwn(RoutingManager.methods, method)) {
+				queueLogger.error({ msg: 'Unknown Omnichannel routing method, resetting it to Auto_Selection', method });
+				await updateAuditedBySystem({ reason: 'resetUnknownRoutingMethod' })(
+					Settings.updateValueById,
+					'Livechat_Routing_Method',
+					'Auto_Selection',
+				);
+				await notifyOnSettingChangedById('Livechat_Routing_Method');
+				return;
+			}
+
+			const routingSupportsAutoAssign = RoutingManager.getConfig()?.autoAssignAgent;
+			queueLogger.debug({
+				msg: 'Routing method supports auto assignment',
+				method,
+				status: routingSupportsAutoAssign ? 'Starting' : 'Stopping',
+			});
+
+			await (routingSupportsAutoAssign ? this.start() : this.stop());
+		} catch (err) {
+			queueLogger.error({ msg: 'Failed to update the Omnichannel queue state', err });
 		}
-
-		const routingSupportsAutoAssign = RoutingManager.getConfig()?.autoAssignAgent;
-		queueLogger.debug({
-			msg: 'Routing method supports auto assignment',
-			method: settings.get('Livechat_Routing_Method'),
-			status: routingSupportsAutoAssign ? 'Starting' : 'Stopping',
-		});
-
-		void (routingSupportsAutoAssign ? this.start() : this.stop());
 	}
 
 	private async reconciliation(reason: 'closed' | 'taken' | 'missing', { roomId, inquiryId }: { roomId: string; inquiryId: string }) {
