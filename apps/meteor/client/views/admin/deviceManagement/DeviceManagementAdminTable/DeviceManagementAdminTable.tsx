@@ -26,7 +26,7 @@ const isSessionPopulatedSession = (
 const DeviceManagementAdminTable = () => {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
-	const { current, itemsPerPage, setCurrent, setItemsPerPage, ...paginationProps } = usePagination();
+	const { current, itemsPerPage, setCurrent, setItemsPerPage, ...paginationProps } = usePagination({ resetKey: [text] });
 	const { sortBy, sortDirection, setSort } = useSort<'client' | 'os' | 'username' | 'loginAt'>('username');
 
 	const query = useDebouncedValue(
@@ -35,7 +35,7 @@ const DeviceManagementAdminTable = () => {
 				filter: text,
 				sort: JSON.stringify({ [sortMapping[sortBy]]: sortDirection === 'asc' ? 1 : -1 }),
 				count: itemsPerPage,
-				offset: text ? undefined : current,
+				offset: current,
 			}),
 			[text, itemsPerPage, current, sortBy, sortDirection],
 		),
