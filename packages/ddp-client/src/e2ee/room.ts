@@ -17,9 +17,9 @@ import type { E2ERoomState } from './states';
 
 const PAUSED = Symbol('PAUSED');
 
-const isRoomKeyAlreadyExistsError = async (error: Response): Promise<boolean> => {
+const isRoomKeyAlreadyExistsError = async (error: unknown): Promise<boolean> => {
 	try {
-		const body = await error.clone().json();
+		const body = error instanceof Response ? await error.clone().json() : error;
 		return body?.errorType === 'error-room-e2e-key-already-exists';
 	} catch {
 		return false;
@@ -266,9 +266,9 @@ export class E2ERoom extends Emitter {
 		try {
 			const groupKey = this.records.getSubscription(this.roomId)?.E2EKey;
 			if (groupKey && this.isCurrentRoomKey(groupKey)) {
-				await this.importGroupKey(groupKey);
-				this.setState('READY');
-				span.info('Group key imported');
+				const imported = await this.importGroupKey(groupKey);
+				this.setState(imported ? 'READY' : 'WAITING_KEYS');
+				span.info(imported ? 'Group key imported' : 'Group key not imported');
 				return;
 			}
 		} catch (error) {
@@ -286,6 +286,9 @@ export class E2ERoom extends Emitter {
 				if (!created) {
 					// another member won the race
 					this.setState('WAITING_KEYS');
+					if (this.records.getSubscription(this.roomId)?.E2EKey) {
+						this.keyReceived();
+					}
 					return;
 				}
 				this.setState('READY');
@@ -347,7 +350,7 @@ export class E2ERoom extends Emitter {
 		try {
 			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
 		} catch (error) {
-			if (error instanceof Response && (await isRoomKeyAlreadyExistsError(error))) {
+			if (await isRoomKeyAlreadyExistsError(error)) {
 				span.info('Room key already established by another member; discarding local key');
 				this.cipher.discardKey();
 				return false;
