@@ -1,5 +1,5 @@
-import { Button, ButtonGroup, Callout, CodeSnippet, Text } from '@rocket.chat/fuselage';
-import { useClipboard } from '@rocket.chat/fuselage-hooks';
+import { Button, Callout, Text } from '@rocket.chat/fuselage';
+import { CopyableCode } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,11 +17,6 @@ export type MatrixRecoveryKeyProps = {
 const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replacement }: MatrixRecoveryKeyProps) => {
 	const { t } = useTranslation();
 	const nativeEnabled = useSetting('E2E_Enable', true);
-	const [copyFailed, setCopyFailed] = useState(false);
-	const { copy, hasCopied } = useClipboard(recoveryKey, {
-		onCopyError: () => setCopyFailed(true),
-		onCopySuccess: () => setCopyFailed(false),
-	});
 	const [activating, setActivating] = useState(false);
 	const warning = offline && (
 		<Callout type='warning' data-testid='matrix-devices-offline'>
@@ -54,15 +49,7 @@ const MatrixRecoveryKey = ({ recoveryKey, onDismiss, onSaved, offline, replaceme
 			{warning}
 			<Callout type='warning'>{replacement ? t('Federation_Matrix_Replacement_warning') : t('Federation_Matrix_Recovery_warning')}</Callout>
 			{nativeEnabled && <Text>{t('Federation_Matrix_Recovery_distinct')}</Text>}
-			<CodeSnippet data-testid='matrix-recovery-key' aria-label={t('Federation_Matrix_Recovery_key')}>
-				{recoveryKey}
-			</CodeSnippet>
-			{copyFailed && <Callout type='warning'>{t('Federation_Matrix_Recovery_copy_failed')}</Callout>}
-			<ButtonGroup>
-				<Button disabled={hasCopied} onPress={() => copy()}>
-					{hasCopied ? t('Copied') : t('Federation_Matrix_Copy_recovery_key')}
-				</Button>
-			</ButtonGroup>
+			<CopyableCode data-testid='matrix-recovery-key' label={t('Federation_Matrix_Recovery_key')} code={recoveryKey} />
 		</>
 	);
 

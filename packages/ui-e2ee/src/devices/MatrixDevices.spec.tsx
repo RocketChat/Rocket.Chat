@@ -431,7 +431,7 @@ it('shows the recovery key only until dismissed and lets a key holder back up an
 	renderDevices();
 	await click('Setup_recovery');
 	expect(await screen.findByTestId('matrix-recovery-key')).toHaveTextContent('display once');
-	await user.click(await button('Copy_recovery_key'));
+	await user.click(await screen.findByRole('button', { name: 'Copy' }));
 	expect(await navigator.clipboard.readText()).toBe('display once');
 	expect(JSON.stringify(localStorage)).not.toContain('display once');
 	await click('Recovery_saved');
@@ -460,13 +460,13 @@ it('keeps the only copy of a recovery key available for manual saving when clipb
 	try {
 		renderDevices();
 		await user.click(await button('Setup_recovery'));
-		await user.click(await button('Copy_recovery_key'));
-		expect(await screen.findByText('Federation_Matrix_Recovery_copy_failed')).toBeVisible();
+		await user.click(await screen.findByRole('button', { name: 'Copy' }));
+		expect(await screen.findByText('Copy_failed')).toBeVisible();
 		expect(screen.getByTestId('matrix-recovery-key')).toHaveTextContent('save this key');
 		expect(screen.queryByText('Copied')).not.toBeInTheDocument();
-		await user.click(await button('Copy_recovery_key'));
+		await user.click(await screen.findByRole('button', { name: 'Copy' }));
 		expect(await screen.findByText('Copied')).toBeVisible();
-		expect(screen.queryByText('Federation_Matrix_Recovery_copy_failed')).not.toBeInTheDocument();
+		expect(screen.queryByText('Copy_failed')).not.toBeInTheDocument();
 	} finally {
 		write.mockRestore();
 	}
