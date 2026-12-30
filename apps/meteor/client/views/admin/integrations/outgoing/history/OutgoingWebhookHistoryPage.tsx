@@ -17,6 +17,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	const { itemsPerPage, setItemsPerPage, current, setCurrent, itemsPerPageLabel, showingResultsLabel } = usePagination();
 
 	const [mounted, setMounted] = useState(false);
+	const [isClearing, setIsClearing] = useState(false);
 
 	const clearIntegrationHistory = useEndpoint('POST', '/v1/integrations.clearHistory');
 
@@ -51,12 +52,15 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 	});
 
 	const handleClearHistory = async (): Promise<void> => {
+		setIsClearing(true);
 		try {
 			await clearIntegrationHistory({ integrationId: id });
 			dispatchToastMessage({ type: 'success', message: t('Integration_History_Cleared') });
 			await refetch();
 		} catch (e) {
 			dispatchToastMessage({ type: 'error', message: e });
+		} finally {
+			setIsClearing(false);
 		}
 	};
 
@@ -109,7 +113,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				onClickBack={() => router.navigate(`/admin/integrations/edit/outgoing/${id}`)}
 			>
 				<ButtonGroup>
-					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total}>
+					<Button icon='trash' variant='danger' onClick={handleClearHistory} disabled={!data?.total || isClearing}>
 						{t('clear_history')}
 					</Button>
 				</ButtonGroup>
