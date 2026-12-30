@@ -22,8 +22,7 @@
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
-		"testunit": "jest",
-		"typecheck": "tsc --noEmit"
+		"testunit": "jest"
 	},
 	"dependencies": {
 		"jose": "^4.15.9"

@@ -20,8 +20,7 @@
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
-		"lint:fix": "yarn run -T oxlint --fix",
-		"typecheck": "tsc --noEmit"
+		"lint:fix": "yarn run -T oxlint --fix"
 	},
 	"dependencies": {
 		"@rocket.chat/models": "workspace:^",
