@@ -8,7 +8,7 @@ import type { Client } from '@xmpp/client';
 import type { Cleanup } from './cleanup';
 import { DUPLICATE_SETTLE_MS, config, uniqueSuffix } from './config';
 import { isMucSelfPresence, isPresenceFrom } from './predicates';
-import type { Predicate } from './predicates';
+import type { ChatState, Predicate } from './predicates';
 import { NS } from './stanza';
 import type { Stanza } from './stanza';
 
@@ -17,9 +17,11 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 type Waiter = { predicate: Predicate; after: number; resolve: (stanza: Stanza) => void };
 
 /** `id: null` sends the message without an id. */
-type SendOptions = { id?: string | null; replaces?: string };
+type SendOptions = { id?: string | null; replaces?: string; chatState?: ChatState };
 
 const replaceChild = (replaces?: string): Stanza[] => (replaces ? [xml('replace', { xmlns: NS.correction, id: replaces })] : []);
+
+const chatStateChild = (chatState?: ChatState): Stanza[] => (chatState ? [xml(chatState, { xmlns: NS.chatStates })] : []);
 
 /**
  * A real account on the XMPP server under test, registered in-band (XEP-0077) for one suite.
@@ -37,25 +39,37 @@ export class XmppUser {
 
 	private readonly waiters = new Set<Waiter>();
 
+	private unregistering = false;
+
 	private constructor(username: string, xmpp: Client) {
 		this.username = username;
 		this.bareJid = `${username}@${config.xmpp.domain}`;
 		this.xmpp = xmpp;
 		xmpp.on('stanza', (stanza) => this.record(stanza));
+		xmpp.on('error', (error) => {
+			// Removing the account ends the stream with an error (XEP-0077 §3.2), which is expected
+			if (!this.unregistering) {
+				console.warn(`[xmpp ${username}]`, error.message);
+			}
+		});
 	}
 
 	/** Registers a fresh account, logs in, and queues its removal on cleanup. */
 	static async register(label: string, cleanup: Cleanup): Promise<XmppUser> {
 		const username = `xe2e-${label}-${uniqueSuffix()}`;
 		const password = crypto.randomBytes(12).toString('hex');
+		let registered = false;
 
 		const xmpp: Client = client({
 			service: config.xmpp.service,
 			domain: config.xmpp.domain,
 			resource: 'e2e',
-			// Runs after STARTTLS and before SASL, which is where XEP-0077 registration belongs
+			// Runs after STARTTLS and before SASL, which is where XEP-0077 registration belongs; a later login only authenticates
 			credentials: async (authenticate, mechanisms) => {
-				await xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('username', {}, username), xml('password', {}, password)));
+				if (!registered) {
+					await xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('username', {}, username), xml('password', {}, password)));
+					registered = true;
+				}
 				await authenticate({ username, password }, mechanisms[0], xml('user-agent', { id: crypto.randomUUID() }));
 			},
 		});
@@ -63,17 +77,19 @@ export class XmppUser {
 		xmpp.reconnect.stop();
 		// Roster pushes (RFC 6121 §2.1.6) must be acknowledged; the suite never reads the roster
 		xmpp.iqCallee.set('jabber:iq:roster', 'query', () => true);
-		xmpp.on('error', (error) => {
-			if (!/User removed/.test(error.message)) {
-				console.warn(`[xmpp ${username}]`, error.message);
-			}
-		});
 
 		const user = new XmppUser(username, xmpp);
 		await xmpp.start();
 		await xmpp.send(xml('presence'));
 		cleanup.add(() => user.unregister());
 		return user;
+	}
+
+	/** Ends the session and logs in again with initial presence, on which the XMPP server probes the user's contacts (RFC 6121 §4.3.1). */
+	async logInAgain(): Promise<void> {
+		await this.xmpp.stop();
+		await this.xmpp.start();
+		await this.xmpp.send(xml('presence'));
 	}
 
 	/** Position in the inbox; pass it as `after` to only match stanzas that arrive later. */
@@ -149,9 +165,22 @@ export class XmppUser {
 		return this.iq('get', to, xml('query', { xmlns: NS.discoItems }));
 	}
 
-	/** `replaces` sends the message as an XEP-0308 correction of that message id. */
-	sendChat(to: string, body: string, { id = crypto.randomUUID(), replaces }: SendOptions = {}): Promise<void> {
-		return this.send(xml('message', { to, type: 'chat', id: id ?? undefined }, xml('body', {}, body), ...replaceChild(replaces)));
+	/** `replaces` sends the message as an XEP-0308 correction of that message id; `chatState` puts that chat state on it. */
+	sendChat(to: string, body: string, { id = crypto.randomUUID(), replaces, chatState }: SendOptions = {}): Promise<void> {
+		return this.send(
+			xml(
+				'message',
+				{ to, type: 'chat', id: id ?? undefined },
+				xml('body', {}, body),
+				...replaceChild(replaces),
+				...chatStateChild(chatState),
+			),
+		);
+	}
+
+	/** Sends a chat state alone (XEP-0085), as a client does while its user types. */
+	sendChatState(to: string, state: ChatState): Promise<void> {
+		return this.send(xml('message', { to, type: 'chat' }, xml(state, { xmlns: NS.chatStates })));
 	}
 
 	sendPresence({ to, type, show }: { to?: string; type?: string; show?: string } = {}): Promise<void> {
@@ -231,10 +260,15 @@ export class XmppUser {
 		return this.send(xml('message', { to: inviteeJid }, xml('x', { xmlns: NS.conference, jid: roomJid })));
 	}
 
-	sendGroupchat(roomJid: string, body: string, { id = crypto.randomUUID(), replaces }: SendOptions = {}): Promise<void> {
+	sendGroupchat(roomJid: string, body: string, { id = crypto.randomUUID(), replaces }: Omit<SendOptions, 'chatState'> = {}): Promise<void> {
 		return this.send(
 			xml('message', { to: roomJid, type: 'groupchat', id: id ?? undefined }, xml('body', {}, body), ...replaceChild(replaces)),
 		);
+	}
+
+	/** Sends a chat state alone to every occupant of a room (XEP-0085 §5.5). */
+	sendGroupchatChatState(roomJid: string, state: ChatState): Promise<void> {
+		return this.send(xml('message', { to: roomJid, type: 'groupchat' }, xml(state, { xmlns: NS.chatStates })));
 	}
 
 	/** Removes the account; the server then closes the stream, so this never calls stop(). */
@@ -243,6 +277,7 @@ export class XmppUser {
 			return;
 		}
 		const closed = new Promise<void>((resolve) => this.xmpp.once('disconnect', resolve));
+		this.unregistering = true;
 		await this.xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('remove'))).catch(() => undefined);
 		await Promise.race([closed, sleep(5000)]);
 	}
@@ -264,7 +299,7 @@ export class StanzaError extends Error {
 	readonly stanza: Stanza;
 
 	constructor(stanza: Stanza) {
-		const condition = stanza.getChild('error')?.children.find((child): child is Stanza => typeof child !== 'string')?.name;
+		const condition = stanza.getChild('error')?.children.find((child: Stanza | string): child is Stanza => typeof child !== 'string')?.name;
 		super(`stanza error: ${condition ?? 'unknown'}`);
 		this.condition = condition;
 		this.stanza = stanza;

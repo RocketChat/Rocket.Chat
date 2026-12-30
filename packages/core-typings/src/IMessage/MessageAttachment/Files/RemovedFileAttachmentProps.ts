@@ -1,11 +1,15 @@
-import type { MessageAttachmentBase } from '../MessageAttachmentBase';
-import type { FileProp } from './FileProp';
+import * as z from 'zod';
 
-export type RemovedFileAttachmentProps = MessageAttachmentBase & {
-	type: 'removed-file';
+import { MessageAttachmentBaseSchema, type MessageAttachmentBase } from '../MessageAttachmentBase';
+import { FilePropSchema } from './FileProp';
+
+export const RemovedFileAttachmentPropsSchema = MessageAttachmentBaseSchema.extend({
+	type: z.literal('removed-file'),
 	/* If fileId is missing, then every file in the message has been removed */
-	fileId?: FileProp['_id'];
-};
+	fileId: FilePropSchema.shape._id.optional(),
+});
+
+export type RemovedFileAttachmentProps = z.infer<typeof RemovedFileAttachmentPropsSchema>;
 
 export const isRemovedFileAttachment = (attachment: MessageAttachmentBase): attachment is RemovedFileAttachmentProps =>
 	'type' in attachment && attachment.type === 'removed-file';

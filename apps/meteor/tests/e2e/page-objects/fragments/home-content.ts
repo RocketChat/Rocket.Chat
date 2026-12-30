@@ -606,6 +606,10 @@ export class HomeContent {
 		return messageLocator;
 	}
 
+	get btnJumpToRecentMessages(): Locator {
+		return this.page.getByRole('button', { name: 'Jump to recent messages', exact: true });
+	}
+
 	get btnJoinChannel(): Locator {
 		return this.page.getByRole('main').getByRole('button', { name: 'Join channel', exact: true });
 	}

@@ -7,6 +7,6 @@
 		"userInterfaceStyle": "automatic",
 		"ios": { "bundleIdentifier": "chat.rocket.expolab" },
 		"android": { "package": "chat.rocket.expolab" },
-		"plugins": ["expo-dev-client"]
+		"plugins": ["expo-dev-client", "react-native-quick-crypto"]
 	}
 }

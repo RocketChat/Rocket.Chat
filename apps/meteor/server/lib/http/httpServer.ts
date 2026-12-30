@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 
-import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
+import { createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import type { HttpBindings } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
 import { WebApp } from 'meteor/webapp';
@@ -16,7 +16,7 @@ process.env.HTTP_FORWARDED_COUNT ||= '1';
 const socketSettings = takeSocketSettingsFromMeteorMain(process.env);
 
 /**
- * The root of every HTTP route the server answers. Requests no route claims are handed, untouched, to Meteor's webapp.
+ * The root of every HTTP route the server answers.
  */
 export const httpApp = createRootApp();
 
@@ -34,20 +34,18 @@ let pageRoute: PageRoute = () => undefined;
 
 /**
  * Sets what answers, after every route, the requests for the web client's page; it returns `undefined` for the others,
- * which go to Meteor.
+ * which get a 404.
  */
 export const setPageRoute = (route: PageRoute): void => {
 	pageRoute = route;
 };
 
 httpApp.notFound((c) => {
-	const page = pageRoute(c);
-	if (page) {
-		return page;
+	const { method } = c.req;
+	if (method === 'GET' || method === 'HEAD') {
+		return pageRoute(c) ?? c.text('404 Not Found', 404);
 	}
-	// not through Meteor's own server, whose request listeners would reset the socket timeout set below
-	WebApp.expressApp(c.env.incoming, c.env.outgoing);
-	return RESPONSE_ALREADY_SENT;
+	return c.body(null, method === 'OPTIONS' ? 200 : 405, { Allow: 'OPTIONS, GET, HEAD' });
 });
 
 /**
@@ -70,17 +68,16 @@ type UpgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => bo
 const upgradeHandlers: UpgradeHandler[] = [];
 
 /**
- * Lets `handler` take over protocol upgrades: it returns `true` for the ones it serves. The rest go to Meteor.
+ * Lets `handler` take over protocol upgrades: it returns `true` for the ones it serves. The rest get a 404.
  */
 export const addUpgradeHandler = (handler: UpgradeHandler): void => {
 	upgradeHandlers.push(handler);
 };
 
 httpServer.on('upgrade', (req, socket, head) => {
-	if (upgradeHandlers.some((handler) => handler(req, socket, head))) {
-		return;
+	if (!upgradeHandlers.some((handler) => handler(req, socket, head))) {
+		socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
 	}
-	WebApp.httpServer.emit('upgrade', req, socket, head);
 });
 
 WebApp.startListening = (_meteorHttpServer, _meteorListenOptions, cb) => {

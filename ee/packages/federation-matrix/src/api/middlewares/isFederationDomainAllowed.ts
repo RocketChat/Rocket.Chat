@@ -1,23 +1,8 @@
-import { Settings } from '@rocket.chat/core-services';
 import type { MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
-import mem from 'mem';
 
+import { getAllowList } from '../../allowList';
 import { logger } from '../logger';
-
-// cache for 60 seconds
-const getAllowList = mem(
-	async () => {
-		const allowListSetting = await Settings.get<string>('Federation_Service_Allow_List');
-		return allowListSetting
-			? allowListSetting
-					.split(',')
-					.map((d) => d.trim().toLowerCase())
-					.filter(Boolean)
-			: null;
-	},
-	{ maxAge: 60000 },
-);
 
 // values may be quoted strings or bare tokens (RFC 9110), as servers built on ruma only quote values that need it
 const AUTH_PARAM_REGEX = /(?<![\w!#$%&'*+.^`|~-])([\w!#$%&'*+.^`|~-]+)=(?:"((?:[^"\\]|\\.)*)"|([^\s,"]+))/g;

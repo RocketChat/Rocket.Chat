@@ -12,7 +12,7 @@ import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
 import InfiniteListAnchor from '../../../../../components/InfiniteListAnchor';
-import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
+import { useJumpToMessage } from '../../../../../hooks/useJumpToMessage';
 import LoadingMessagesIndicator from '../../../body/LoadingMessagesIndicator';
 import { BubbleDate } from '../../../BubbleDate';
 import { BubbleDateScope } from '../../../BubbleDate/BubbleDateScope';
@@ -71,6 +71,7 @@ export type ThreadMessageListProps = {
 const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBottom }: ThreadMessageListProps) => {
 	const { t } = useTranslation();
 	const msgJumpParam = useSearchParameter('msg');
+	const jumpToMessage = useJumpToMessage();
 	const { bubbleRef, handleDateScroll, bubbleDateStore } = useDateScroll();
 
 	const {
@@ -366,13 +367,13 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 		}
 		const clearMsgJumpParam = () => {
 			if (messages.find((m) => m._id === msgJumpParam) && mainMessage._id !== msgJumpParam) {
-				setMessageJumpQueryStringParameter(null);
+				jumpToMessage(null);
 			}
 		};
 		setTimeout(() => {
 			clearMsgJumpParam();
 		}, 500);
-	}, [msgJumpParam, messages, mainMessage._id]);
+	}, [msgJumpParam, messages, mainMessage._id, jumpToMessage]);
 
 	useEffect(() => {
 		const handlerId = `thread-scroll-${mainMessage._id}`;

@@ -203,10 +203,14 @@ export const createGeneralSettings = async () => {
 			public: false,
 			secret: true,
 		});
-		await this.add('Restart', 'restart_server', {
-			type: 'action',
-			actionText: 'Restart_the_server',
-		});
+		await this.add(
+			'Restart',
+			{ method: 'POST', path: '/v1/server.restart' },
+			{
+				type: 'action',
+				actionText: 'Restart_the_server',
+			},
+		);
 		await this.add('Store_Last_Message', true, {
 			type: 'boolean',
 			public: true,

@@ -1,5 +1,5 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
-import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import { hashLoginToken, resetPasswordMethod } from '@rocket.chat/accounts';
+import { ClientSafeError, Presence, Team, api, isClientSafeError } from '@rocket.chat/core-services';
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
@@ -47,6 +47,8 @@ import { getUserForCheck, emailCheck } from '../../lib/2fa/code';
 import { resetTOTP } from '../../lib/2fa/functions/resetTOTP';
 import { codesRemainingTotp, disableTotp, enableTotp, regenerateTotpCodes, validateTotpTempToken } from '../../lib/2fa/functions/totp';
 import { UserChangedAuditStore } from '../../lib/auditServerEvents/userChanged';
+import { getLoginContext } from '../../lib/auth/login/loginContext';
+import { passwordPolicy } from '../../lib/auth/passwordPolicy';
 import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
@@ -624,6 +626,18 @@ Use \`statusVisibilityDenied\` to specify the usernames of people who cannot see
 			},
 			authRequired: true,
 			body: isUsersSetAvatarProps,
+			alternativeBodySchemas: {
+				'multipart/form-data': {
+					type: 'object',
+					properties: {
+						image: { type: 'string', format: 'binary', description: 'The image file to use as the avatar.' },
+						userId: { type: 'string', description: 'The user whose avatar changes; the caller when omitted.' },
+						username: { type: 'string', description: 'The username of the user whose avatar changes, instead of `userId`.' },
+						service: { type: 'string', description: 'The OAuth service that suggested the avatar, stored as `avatarOrigin`.' },
+					},
+					required: ['image'],
+				},
+			},
 			response: {
 				200: voidSuccessResponse,
 				400: validateBadRequestErrorResponse,
@@ -1343,19 +1357,6 @@ When the Premium **User status hiding** feature is enabled and the requested use
 				},
 			},
 		},
-		parameterDescriptions: {
-			userId:
-				'The `userId` of the user. Alternatively, you can use `username`, `importId`, `email`, or `sipExtension` to retrieve user information.',
-			username:
-				'The username of the user. Alternatively, you can use `userId`, `importId`, `email`, or `sipExtension` to retrieve user information.',
-			importId:
-				'The import ID of the user. Alternatively, you can use `userId`, `username`, `email`, or `sipExtension` to retrieve user information.',
-			includeUserRooms: 'Whether to include the list of rooms the user is a member of.',
-			email:
-				"Filter the results by entering the user's email. Alternatively, you can use `userId`, `username`, `importId`, or `sipExtension` to retrieve user information.",
-			sipExtension:
-				'The SIP extension assigned to the user (formerly `freeSwitchExtension`). Alternatively, you can use `userId`, `username`, `importId`, or `email` to retrieve user information.',
-		},
 		authRequired: true,
 		query: isUsersInfoParamsGetProps,
 		response: {
@@ -1529,21 +1530,6 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			'offset':
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			'sort':
-				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			'count':
-				'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			'status': 'Filter users based on their activation status. It can either  be `active` or `deactivated`',
-			'hasLoggedIn': 'Filter the users who have logged into their accounts for the first time.',
-			'type': "Filter the type of users to be returned. For example, 'bot', 'user', 'app', etc.",
-			'roles[]': 'Filter the users returned based on a list of roles.',
-			'searchTerm': 'Filter the list of users returned based on a search term',
-			'inactiveReason[]':
-				'Filter the users based on the reason for inactive status. The options are: `idle_too_long`, `deactivated`, and `pending_approval`.',
 		},
 		authRequired: true,
 		query: isUsersListStatusProps,
@@ -1955,7 +1941,11 @@ Permissions required, if the setting \`AllowUserAvatarChange\` is enabled:
 const userReadErrors = { 400: validateBadRequestErrorResponse, 401: validateUnauthorizedErrorResponse, 429: validateInternalErrorResponse };
 const avatarQuery = ajvQuery.compile<{ userId?: string; username?: string; user?: string }>({
 	type: 'object',
-	properties: { userId: { type: 'string' }, username: { type: 'string' }, user: { type: 'string' } },
+	properties: {
+		userId: { type: 'string', description: 'The user ID. Alternatively, you can enter the `username` parameter.' },
+		username: { type: 'string', description: 'Username of the user; an alternative to `userId`.' },
+		user: { type: 'string', description: 'Username of the user; an alternative to `userId` and `username`.' },
+	},
 });
 const avatarRedirectResponse = ajv.compile<string>({ type: 'string' });
 const usersListResponse = ajv.compile<PaginatedResult<{ users: (DefaultUserInfo & Pick<Partial<IUser>, 'customFields'>)[] }>>({
@@ -1992,9 +1982,6 @@ const usersEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				userId: 'The user ID. Alternatively, you can enter the `username` parameter.',
 			},
 			authRequired: true,
 			query: avatarQuery,
@@ -2144,20 +2131,6 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'How many items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'Sort the users in ascending (`1`) or descending (`-1`) order. The value must be entered as a JSON string. The options are as follows: * `status`: Sort by users\' status. For example, `sort={"status":1}` (this maps to the `active` status). * `createdAt`: Sort by the time of user creation. For example, `sort={"createdAt":-1}` * `name`: Sort by user name. For example, `sort={"name":1}`',
-				email: 'Filter users by email address. Minimum length: 1 character.',
-				username:
-					'Filter users whose username contains this value. The match is not case-sensitive and checks the username only, not the display name. Regular expression characters are matched literally. Minimum length: 1 character. An empty value returns a `400` error.',
-				customFields:
-					'Filter users by exact custom field values, in the format `customFields[<key>]=<value>`. For example, `customFields[department]=Sales`. The value match is case-sensitive. When you send more than one key, a user must match all of them. The filter works without `includeCustomFields`. Sending the parameter as a JSON string, such as `customFields={"department":"Sales"}`, returns a `400` error. Requires the `view-full-other-user-info` permission.',
-				includeCustomFields:
-					"Whether to include each user's full `customFields` object in the response. Users without custom fields are returned without the `customFields` key. The value must be `true` or `false`; other values return a `400` error. Requires the `view-full-other-user-info` permission. Defaults to `false`.",
 			},
 			authRequired: true,
 			query: isUsersListParamsGET,
@@ -2719,9 +2692,6 @@ API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				username: 'The username to check for availability',
 			},
 			authRequired: true,
 			query: isUsersCheckUsernameAvailabilityParamsGET,
@@ -3338,10 +3308,6 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 				},
 			},
 		},
-		parameterDescriptions: {
-			from: "The last date when the status was changed. Format: ISO 8601 datetime. Timezone, milliseconds and seconds are optional. If you don't pass `from` parameter, you'll get a list of all users' presence and the result will have a `full` field with value `true` .",
-			ids: 'The IDs of the users whose presence you want. Provide one ID as `?ids=userId1`, multiple comma-separated IDs as `?ids=userId1,userId2`, or repeat the parameter as `?ids=userId1&ids=userId2`.',
-		},
 		authRequired: true,
 		query: isUsersPresenceParamsGET,
 		response: {
@@ -3464,9 +3430,6 @@ API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				fullExport: 'Whether you want a full export or not. By default, the value is false.',
 			},
 			authRequired: true,
 			query: isUsersRequestDataDownloadParamsGET,
@@ -3655,9 +3618,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			selector: 'Filter the response with the parameters.',
 		},
 		authRequired: true,
 		query: isUsersAutocompleteProps,
@@ -3966,9 +3926,6 @@ API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				userId: 'The `userId` of the user.',
-			},
 			authRequired: true,
 			query: isUsersListTeamsProps,
 			response: {
@@ -4092,10 +4049,6 @@ API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				userId:
-					'The user ID. Alternatively, you can enter the `username` parameter. If not provided, the user who sending the request is retrieved.',
 			},
 			authRequired: true,
 			query: isUsersGetPresenceParamsGET,
@@ -4301,10 +4254,6 @@ API.v1
 					},
 				},
 			},
-			parameterDescriptions: {
-				userId:
-					'The `userId` of the user. Alternatively, you can use the `username` property and value. If the value is not provided, the authenticated user is used.',
-			},
 			authRequired: true,
 			query: isUsersGetStatusParamsGET,
 			response: {
@@ -4348,6 +4297,159 @@ API.v1
 			});
 		},
 	);
+
+API.v1.post(
+	'users.checkRegistrationSecret',
+	{
+		summary: 'Check a Registration Secret',
+		tags: ['Users'],
+		description: `Tells whether \`secret\` is the secret of the registration URL, set in **Registration form secret URL**. The registration page uses it when **Registration Form** is set to **Secret URL**. Ten requests are allowed per minute.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added. Replaces the \`checkRegistrationSecretURL\` method. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						secret: 'hf5Wf4Kj9R3mR7cQ2',
+					},
+				},
+			},
+			response: {
+				200: {
+					'Valid secret': {
+						value: {
+							valid: true,
+							success: true,
+						},
+					},
+				},
+			},
+		},
+		authRequired: false,
+		rateLimiterOptions: {
+			numRequestsAllowed: 10,
+			intervalTimeInMS: 60000,
+		},
+		body: ajv.compile<{ secret: string }>({
+			type: 'object',
+			properties: {
+				secret: { type: 'string', minLength: 1 },
+			},
+			required: ['secret'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ valid: boolean }>({
+				type: 'object',
+				properties: {
+					valid: { type: 'boolean' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['valid', 'success'],
+				additionalProperties: false,
+			}),
+			400: validateBadRequestErrorResponse,
+		},
+	},
+	async function action() {
+		return API.v1.success({ valid: this.bodyParams.secret === settings.get('Accounts_RegistrationForm_SecretURL') });
+	},
+);
+
+API.v1.post(
+	'users.resetPassword',
+	{
+		summary: 'Reset Password',
+		tags: ['Users'],
+		description: `Sets a new password with the token of a password reset or enrollment email, ends every session of the user, closing their open connections, and logs them in. Use the returned \`userId\` and \`authToken\` to authenticate the next requests. Reset tokens are valid for 3 days and enrollment tokens for 30, and each works once. Five requests are allowed every 10 seconds.
+
+The password must meet the workspace's password policy.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Added. Replaces the \`resetPassword\` method. |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						token: 'hf5Wf4Kj9R3mR7cQ2xkPd',
+						password: 'N3w-p4ssw0rd!',
+					},
+				},
+			},
+			response: {
+				200: {
+					Example: {
+						value: {
+							userId: 'rbAXPnMktTFbNpwtJ',
+							authToken: 'RScctEHSmLGZGywfIhWyRpyofhKOiMoUIpimhvheU3f',
+							success: true,
+						},
+					},
+				},
+				403: {
+					'Expired or unknown token': {
+						value: {
+							success: false,
+							error: 'Token expired',
+							errorType: 'error-forbidden',
+						},
+					},
+				},
+			},
+		},
+		authRequired: false,
+		rateLimiterOptions: {
+			numRequestsAllowed: 5,
+			intervalTimeInMS: 10000,
+		},
+		body: ajv.compile<{ token: string; password: string }>({
+			type: 'object',
+			properties: {
+				token: { type: 'string', minLength: 1 },
+				password: { type: 'string', minLength: 1, maxLength: 256 },
+			},
+			required: ['token', 'password'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ userId: string; authToken: string }>({
+				type: 'object',
+				properties: {
+					userId: { type: 'string' },
+					authToken: { type: 'string' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['userId', 'authToken', 'success'],
+				additionalProperties: false,
+			}),
+			400: validateBadRequestErrorResponse,
+			403: validateForbiddenErrorResponse,
+		},
+	},
+	async function action() {
+		const { token, password } = this.bodyParams;
+
+		passwordPolicy.validate(password);
+
+		try {
+			const login = await resetPasswordMethod({ connection: this.connection }, [token, password], {
+				...getLoginContext(),
+				onPasswordReset: (userId) => void api.broadcast('user.forceLogout', userId),
+			});
+			return API.v1.success({ userId: login.id, authToken: login.token });
+		} catch (error) {
+			if (isClientSafeError(error) && error.error === 403) {
+				return API.v1.forbidden(error.reason);
+			}
+			throw error;
+		}
+	},
+);
 
 API.v1.post(
 	'users.verifyEmail',

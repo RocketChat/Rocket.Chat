@@ -29,12 +29,16 @@ const emojiCustomListSchema = {
 		updatedSince: {
 			type: 'string',
 			nullable: true,
+			description:
+				'Date since the emojis were updated. Format: ISO string. When you provide the `updatedSince` query parameter in the URL then the `update` and `remove` in the response will contain only those updated and removed since this date and time.',
 		},
 		_updatedAt: {
 			type: 'string',
+			description: 'Only returns emojis updated after this ISO 8601 date and time.',
 		},
 		_id: {
 			type: 'string',
+			description: 'Filter list by custom emoji id.',
 		},
 	},
 	required: [],

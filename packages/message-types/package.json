@@ -27,12 +27,10 @@
 		"date-fns": "~4.1.0",
 		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
-		"moment": "^2.31.0",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
-		"date-fns": "~4.1.0",
-		"moment": "^2.31.0"
+		"date-fns": "~4.1.0"
 	},
 	"volta": {
 		"extends": "../../package.json"

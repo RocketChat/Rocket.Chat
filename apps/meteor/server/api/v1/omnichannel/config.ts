@@ -128,10 +128,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			token: 'The visitor token.',
-			department: "The visitor's department.",
-		},
 		query: isGETLivechatConfigParams,
 		response: {
 			200: ajv.compile<{ config: Record<string, unknown> }>({

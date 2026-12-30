@@ -71,6 +71,15 @@ export function addSettings(): Promise<void> {
 							enableQuery: [livekitEnabled],
 						});
 
+						// Where this server reaches LiveKit's server API, for a LiveKit that browsers and this server reach at
+						// different addresses. Empty means the same address as the browsers'.
+						await this.add('VideoConf_LiveKit_Api_Url', '', {
+							type: 'string',
+							invalidValue: '',
+							i18nDescription: 'VideoConf_LiveKit_Api_Url_Description',
+							enableQuery: [livekitEnabled],
+						});
+
 						await this.add('VideoConf_LiveKit_Api_Key', '', {
 							type: 'string',
 							secret: true,

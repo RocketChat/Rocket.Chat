@@ -1,8 +1,8 @@
-import typia from 'typia';
+import * as z from 'zod';
 
 import type { BlockLimitOptions } from './blockLimits.js';
 import { checkBlockLimits, maxBlocksPerMessage } from './blockLimits.js';
-import type { LayoutBlock } from './LayoutBlock.js';
+import { LayoutBlockSchema } from './LayoutBlock.js';
 import { withElementIds } from './withElementIds.js';
 
 export type LayoutBlockError = {
@@ -12,7 +12,8 @@ export type LayoutBlockError = {
 	expected: string;
 };
 
-const validate = typia.createValidate<LayoutBlock[]>();
+const toPath = (path: PropertyKey[]) =>
+	path.reduce<string>((acc, segment) => (typeof segment === 'number' ? `${acc}[${segment}]` : `${acc}.${String(segment)}`), '$input');
 
 /**
  * Lists where blocks sent by an app depart from the `LayoutBlock` types or exceed the size limits; an empty list
@@ -23,8 +24,13 @@ export const validateLayoutBlocks = (
 	maxBlocks: number = maxBlocksPerMessage,
 	options: BlockLimitOptions = {},
 ): LayoutBlockError[] => {
-	const result = validate(withElementIds(blocks));
-	const typeErrors = result.success ? [] : result.errors.map(({ path, expected }) => ({ path, expected }));
+	const result = z.array(LayoutBlockSchema).safeParse(withElementIds(blocks));
+	const typeErrors = result.success
+		? []
+		: result.error.issues.map((issue) => ({
+				path: toPath(issue.path),
+				expected: 'expected' in issue && typeof issue.expected === 'string' ? issue.expected : issue.message,
+			}));
 
 	return [...typeErrors, ...checkBlockLimits(blocks, maxBlocks, options)];
 };

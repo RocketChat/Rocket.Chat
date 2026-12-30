@@ -1,37 +1,69 @@
-import type { ActionsBlock } from './layout/ActionsBlock.js';
-import type { AlertBlock } from './layout/AlertBlock.js';
-import type { CalloutBlock } from './layout/CalloutBlock.js';
-import type { CardBlock } from './layout/CardBlock.js';
-import type { CarouselBlock } from './layout/CarouselBlock.js';
-import type { ConditionalBlock } from './layout/ConditionalBlock.js';
-import type { ContainerBlock } from './layout/ContainerBlock.js';
-import type { ContextActionsBlock } from './layout/ContextActionsBlock.js';
-import type { ContextBlock } from './layout/ContextBlock.js';
-import type { DataTableBlock } from './layout/DataTableBlock.js';
-import type { DataVisualizationBlock } from './layout/DataVisualizationBlock.js';
-import type { DividerBlock } from './layout/DividerBlock.js';
-import type { ExperimentalTabNavigationBlock } from './layout/ExperimentalTabNavigationBlock.js';
-import type { FileBlock } from './layout/FileBlock.js';
-import type { HeaderBlock } from './layout/HeaderBlock.js';
-import type { ImageBlock } from './layout/ImageBlock.js';
-import type { InfoCardBlock } from './layout/InfoCardBlock.js';
-import type { InputBlock } from './layout/InputBlock.js';
-import type { LayoutGridBlock } from './layout/LayoutGridBlock.js';
-import type { MarkdownBlock } from './layout/MarkdownBlock.js';
-import type { PlanBlock } from './layout/PlanBlock.js';
-import type { PreviewBlock } from './layout/PreviewBlock.js';
-import type { RichTextBlock } from './layout/RichTextBlock.js';
-import type { SectionBlock } from './layout/SectionBlock.js';
-import type { TableBlock } from './layout/TableBlock.js';
-import type { TaskCardBlock } from './layout/TaskCardBlock.js';
-import type { VideoBlock } from './layout/VideoBlock.js';
-import type { VideoConferenceBlock } from './layout/VideoConferenceBlock.js';
+import * as z from 'zod';
+
+import { ActionsBlockSchema, type ActionsBlock } from './layout/ActionsBlock.js';
+import { AlertBlockSchema, type AlertBlock } from './layout/AlertBlock.js';
+import { CalloutBlockSchema, type CalloutBlock } from './layout/CalloutBlock.js';
+import { CardBlockSchema, type CardBlock } from './layout/CardBlock.js';
+import { CarouselBlockSchema, type CarouselBlock } from './layout/CarouselBlock.js';
+import { ConditionalBlockSchema, type ConditionalBlock } from './layout/ConditionalBlock.js';
+import { ContainerBlockSchema, type ContainerBlock } from './layout/ContainerBlock.js';
+import { ContextActionsBlockSchema, type ContextActionsBlock } from './layout/ContextActionsBlock.js';
+import { ContextBlockSchema, type ContextBlock } from './layout/ContextBlock.js';
+import { DataTableBlockSchema, type DataTableBlock } from './layout/DataTableBlock.js';
+import { DataVisualizationBlockSchema, type DataVisualizationBlock } from './layout/DataVisualizationBlock.js';
+import { DividerBlockSchema, type DividerBlock } from './layout/DividerBlock.js';
+import { ExperimentalTabNavigationBlockSchema, type ExperimentalTabNavigationBlock } from './layout/ExperimentalTabNavigationBlock.js';
+import { FileBlockSchema, type FileBlock } from './layout/FileBlock.js';
+import { HeaderBlockSchema, type HeaderBlock } from './layout/HeaderBlock.js';
+import { ImageBlockSchema, type ImageBlock } from './layout/ImageBlock.js';
+import { InfoCardBlockSchema, type InfoCardBlock } from './layout/InfoCardBlock.js';
+import { InputBlockSchema, type InputBlock } from './layout/InputBlock.js';
+import { LayoutGridBlockSchema, type LayoutGridBlock } from './layout/LayoutGridBlock.js';
+import { MarkdownBlockSchema, type MarkdownBlock } from './layout/MarkdownBlock.js';
+import { PlanBlockSchema, type PlanBlock } from './layout/PlanBlock.js';
+import { PreviewBlockSchema, type PreviewBlock } from './layout/PreviewBlock.js';
+import { RichTextBlockSchema, type RichTextBlock } from './layout/RichTextBlock.js';
+import { SectionBlockSchema, type SectionBlock } from './layout/SectionBlock.js';
+import { TableBlockSchema, type TableBlock } from './layout/TableBlock.js';
+import { TaskCardBlockSchema, type TaskCardBlock } from './layout/TaskCardBlock.js';
+import { VideoBlockSchema, type VideoBlock } from './layout/VideoBlock.js';
+import { VideoConferenceBlockSchema, type VideoConferenceBlock } from './layout/VideoConferenceBlock.js';
+
+export const LayoutBlockSchema: z.ZodType<LayoutBlock> = z.discriminatedUnion('type', [
+	PreviewBlockSchema,
+	RichTextBlockSchema,
+	ActionsBlockSchema,
+	ContextBlockSchema,
+	DividerBlockSchema,
+	HeaderBlockSchema,
+	ImageBlockSchema,
+	InputBlockSchema,
+	MarkdownBlockSchema,
+	SectionBlockSchema,
+	ContextActionsBlockSchema,
+	VideoBlockSchema,
+	TableBlockSchema,
+	VideoConferenceBlockSchema,
+	CalloutBlockSchema,
+	ExperimentalTabNavigationBlockSchema,
+	InfoCardBlockSchema,
+	FileBlockSchema,
+	TaskCardBlockSchema,
+	PlanBlockSchema,
+	AlertBlockSchema,
+	CardBlockSchema,
+	CarouselBlockSchema,
+	DataTableBlockSchema,
+	DataVisualizationBlockSchema,
+	ContainerBlockSchema,
+	LayoutGridBlockSchema,
+	ConditionalBlockSchema,
+]);
 
 export type LayoutBlock =
 	| PreviewBlock
 	| RichTextBlock
 	| ActionsBlock
-	| ConditionalBlock
 	| ContextBlock
 	| DividerBlock
 	| HeaderBlock
@@ -55,4 +87,5 @@ export type LayoutBlock =
 	| DataTableBlock
 	| DataVisualizationBlock
 	| ContainerBlock
-	| LayoutGridBlock;
+	| LayoutGridBlock
+	| ConditionalBlock;

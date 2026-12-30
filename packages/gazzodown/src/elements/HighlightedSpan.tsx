@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -34,19 +35,22 @@ const HighlightedSpan = ({ text, highlightRegex, markRegex }: HighlightedSpanPro
 		}
 
 		if (markRegex) {
-			const chunks = text.split(markRegex());
-			const head = chunks.shift() ?? '';
+			const chunks: ReactNode[] = [];
+			let end = 0;
+
+			for (const match of text.matchAll(markRegex())) {
+				if (!match[0]) {
+					continue;
+				}
+
+				chunks.push(text.slice(end, match.index), <mark key={match.index}>{match[0]}</mark>);
+				end = match.index + match[0].length;
+			}
 
 			return (
 				<>
-					<>{head}</>
-					{chunks.map((chunk, i) => {
-						if (i % 2 === 0) {
-							return <mark key={i}>{chunk}</mark>;
-						}
-
-						return <Fragment key={i}>{chunk}</Fragment>;
-					})}
+					{chunks}
+					{text.slice(end)}
 				</>
 			);
 		}

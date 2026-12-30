@@ -40,13 +40,15 @@ The component contract is platform-neutral, and the web is one renderer of it.
 | L3 Behaviour | Headless hooks: press, selection, disclosure, list navigation, focus management; `measure(ref)` | Interface shared; react-aria on web, React Native accessibility and gestures on native |
 | L4 Containers | `Page`, `Contextualbar`, `FilterBar`, sheets, in `ui-client` or the app | Per platform, same names where the role exists on both |
 
-A component imports L0, L1 and L3, never a platform API. Platform code lives in `*.web.tsx` and `*.native.tsx` leaves
-of L1 and L3, and in the few L2 components that differ structurally.
+A component imports L0, L1 and L3, never a platform API. A module is platform-independent whenever it can be, one file
+for both platforms. Where it can't, in L1, L3 and the few L2 components that differ structurally, the unsuffixed module
+(`*.tsx`) holds the web implementation and `*.native.tsx` beside it holds the native one. There is no `*.web.tsx`.
 
 ### Decisions
 
-1. **Tokens and themes live in the Tamagui config.** Frames reference `$tokens` and theme keys, never
-   `var(--rcx-*)`. Units are unitless numbers; direction uses logical properties.
+1. **Tokens and themes live in the Tamagui config.** Frames reference tokens and theme keys by their bare
+   names (`'x20'`, `'rcx-font-default'`), without the `$` prefix of Tamagui 2, never `var(--rcx-*)`. Units are unitless
+   numbers; direction uses logical properties.
 2. **The contract is neutral.** Props are the declared variations, `children`, and the neutral set: `role`, a
    declared subset of `aria-*`, `testID`, `ref`. Events are semantic: `onPress`, `onLongPress`, `onChange(value)`,
    `onOpenChange`, `onSelect`, `onDismiss`, with no DOM event object. Each component declares its contract in
@@ -60,10 +62,10 @@ of L1 and L3, and in the few L2 components that differ structurally.
    The `ref` handle is only `{ focus(), blur() }`. A DOM element and a React Native host component both satisfy it
    as they are, so the web keeps handing out the element itself, with no imperative handle in between. Geometry is
    not part of the handle: `measure(ref)` is an L3 utility resolved per platform, reading `getBoundingClientRect`
-   in its `.web` leaf and `ref.measure` in its `.native` leaf.
+   in its unsuffixed module and `ref.measure` in its `.native` one.
 3. **`rcx-*` classes and `--rcx-*` variables are not public API.** They carry no guarantee and no alias. Custom CSS
    that targets them breaks silently, so the release that changes them carries a strong release note.
-4. **One package.** `@rocket.chat/fuselage` holds `.web` and `.native` files beside a shared contract file. CI keeps
+4. **One package.** `@rocket.chat/fuselage` holds both implementations beside a shared contract file. CI keeps
    graph receipts both ways: the web client contains no `@tamagui/*`, `react-native` or `*.native.*`; the native
    bundle contains no `react-dom`, `react-aria` or CSS import.
 5. **The native theme is a static palette bundled in the app.** Native ignores the server's custom palette.
@@ -81,7 +83,7 @@ of L1 and L3, and in the few L2 components that differ structurally.
     visual component; the application decides when it appears (row hover and keyboard focus on web, long-press or
     swipe on native). Library primitives accept `onLongPress` and swipe gestures without depending on a gesture
     handler.
-11. **Light, dark and high-contrast are build-time themes in the config.** Frames use `$keys`. On web,
+11. **Light, dark and high-contrast are build-time themes in the config.** Frames use theme keys. On web,
     `PaletteStyleTag` stays the only run-time palette writer and emits both variable families on the scope selectors
     it uses today: the theme keys a frame reads, `--rcx-<key>`, and the palette variables the stylesheets read,
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.

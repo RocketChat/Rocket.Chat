@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { isIP } from 'node:net';
 import { Readable } from 'node:stream';
 
 import { EmailInbox } from '@rocket.chat/models';
@@ -48,7 +49,7 @@ export class IMAPInterceptor extends EventEmitter<{ email: [ParsedMail] }> {
 		this.imap = new IMAP({
 			connTimeout: 10000,
 			keepalive: true,
-			...(imapConfig.tls && { tlsOptions: { servername: imapConfig.host } }),
+			...(imapConfig.tls && imapConfig.host && !isIP(imapConfig.host) && { tlsOptions: { servername: imapConfig.host } }),
 			...imapConfig,
 		});
 		this.retries = 0;

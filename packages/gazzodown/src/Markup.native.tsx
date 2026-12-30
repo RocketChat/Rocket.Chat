@@ -1,4 +1,4 @@
-import { Divider } from '@rocket.chat/fuselage';
+import { Divider, MarkupTable, MarkupTableCell, MarkupTableRow } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 import { memo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -95,50 +95,38 @@ function NestedList({
 	return <List kind='tasks' items={list.value} body={body} colors={colors} />;
 }
 
-const alignMap = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
-
-// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
-function TableRow({
-	cells,
-	header,
-	body,
-	colors,
-}: {
-	cells: MessageParser.TableCell[];
-	header?: boolean;
-	body: { fontSize: number; lineHeight: number; color: string };
-	colors: { codeBg: string; codeBorder: string; quoteBar: string; link: string; mention: string; mentionBg: string; muted: string };
-}) {
-	return (
-		<View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.codeBorder }}>
-			{cells.map((cell, i) => (
-				<View key={i} style={{ flex: 1, padding: 6, alignItems: alignMap[cell.align ?? 'left'] }}>
-					<Text style={[body, { fontSize: 13 }, header && { fontWeight: '700' }]}>{renderInlines(cell.value, { body, colors })}</Text>
-				</View>
-			))}
-		</View>
-	);
-}
+const toAlign = { left: 'start', center: 'center', right: 'end' } as const;
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function Table({
 	table,
+	spacedBefore,
+	spacedAfter,
 	body,
 	colors,
 }: {
 	table: MessageParser.Table['value'];
+	spacedBefore: boolean;
+	spacedAfter: boolean;
 	body: { fontSize: number; lineHeight: number; color: string };
 	colors: { codeBg: string; codeBorder: string; quoteBar: string; link: string; mention: string; mentionBg: string; muted: string };
 }) {
+	const cellBody = { ...body, fontSize: 14, lineHeight: 20 };
+	const cells = (row: MessageParser.TableCell[]) =>
+		row.map((cell, i) => (
+			<MarkupTableCell key={i} align={cell.align ? toAlign[cell.align] : undefined}>
+				{renderInlines(cell.value, { body: cellBody, colors })}
+			</MarkupTableCell>
+		));
+
 	return (
-		<ScrollView horizontal showsHorizontalScrollIndicator={false}>
-			<View style={{ borderWidth: 1, borderColor: colors.codeBorder, borderRadius: 4, minWidth: '100%' }}>
-				<TableRow cells={table.header} header body={body} colors={colors} />
-				{table.rows.map((row, i) => (
-					<TableRow key={i} cells={row.value} body={body} colors={colors} />
-				))}
-			</View>
-		</ScrollView>
+		<MarkupTable spacedBefore={spacedBefore} spacedAfter={spacedAfter} head={<MarkupTableRow>{cells(table.header)}</MarkupTableRow>}>
+			{table.rows.map((row, i) => (
+				<MarkupTableRow key={i} tinted={i % 2 === 1}>
+					{cells(row.value)}
+				</MarkupTableRow>
+			))}
+		</MarkupTable>
 	);
 }
 
@@ -157,11 +145,15 @@ type ThemeBody = { fontSize: number; lineHeight: number; color: string };
 function Block({
 	block,
 	source,
+	spacedBefore = false,
+	spacedAfter = false,
 	body,
 	colors,
 }: {
 	block: MessageParser.Root[number];
 	source?: string;
+	spacedBefore?: boolean;
+	spacedAfter?: boolean;
 	body: ThemeBody;
 	colors: ThemeColors;
 }) {
@@ -223,7 +215,7 @@ function Block({
 				</Text>
 			);
 		case 'TABLE':
-			return <Table table={block.value} body={body} colors={colors} />;
+			return <Table table={block.value} spacedBefore={spacedBefore} spacedAfter={spacedAfter} body={body} colors={colors} />;
 		case 'LINE_BREAK':
 			return <View style={{ height: body.lineHeight }} />;
 		case 'HORIZONTAL_RULE':
@@ -235,6 +227,9 @@ function Block({
 		}
 	}
 }
+
+// A blank line already separates a table from its neighbor; any other block touches it
+const touches = (block: MessageParser.Root[number] | undefined) => block !== undefined && block.type !== 'LINE_BREAK';
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 const Markup = ({ tokens, source }: MarkupProps) => {
@@ -248,7 +243,15 @@ const Markup = ({ tokens, source }: MarkupProps) => {
 			) : (
 				<View style={{ gap }}>
 					{tokens.map((block, i) => (
-						<Block key={i} block={block} source={source} body={theme.body} colors={theme.colors} />
+						<Block
+							key={i}
+							block={block}
+							source={source}
+							spacedBefore={touches(tokens[i - 1])}
+							spacedAfter={touches(tokens[i + 1])}
+							body={theme.body}
+							colors={theme.colors}
+						/>
 					))}
 				</View>
 			)}

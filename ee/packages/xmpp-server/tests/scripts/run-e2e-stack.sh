@@ -199,7 +199,7 @@ build_images() {
 		log "Building the web client"
 		(cd "$REPO_ROOT/apps/meteor" && yarn build:client)
 		log "Building the Meteor bundle"
-		(cd "$REPO_ROOT/apps/meteor" && METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$build_dir/rocketchat")
+		(cd "$REPO_ROOT/apps/meteor" && METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$build_dir/rocketchat")
 		add_musl_platform_packages "$build_dir/rocketchat/bundle/programs/server/npm/node_modules"
 		# The bundle serves the web client from programs/client, assembled as build:ci does
 		mkdir -p "$build_dir/rocketchat/bundle/programs/client"

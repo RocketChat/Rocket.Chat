@@ -1,4 +1,5 @@
-import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
+import type { ActiveReaction, InkShape } from '@rocket.chat/ui-conference/window';
+import { parseInkShape, putInkShape } from '@rocket.chat/ui-conference/window';
 
 /** How long a reaction stays in state: the length of its animation, and a little over. */
 export const REACTION_TTL_MS = 3500;
@@ -16,7 +17,16 @@ export type ReactionMessage = { type: 'reaction'; emoji: string; reactionId?: st
 /** Everyone receives it; only its target, by identity, acts on it. */
 export type MuteMessage = { type: 'mute'; target?: string };
 
-export type CallDataMessage = HandMessage | ReactionMessage | MuteMessage;
+/**
+ * What a sharer did to the drawing over their own screen: whoever sends it is whose screen it is about. A `draw`
+ * with the id of a shape already there replaces it, which is how a shape still being drawn takes form.
+ */
+export type InkMessage = { type: 'ink' } & ({ op: 'draw'; shape: InkShape } | { op: 'erase'; id: string } | { op: 'clear' });
+
+export type CallDataMessage = HandMessage | ReactionMessage | MuteMessage | InkMessage;
+
+/** What each sharer has drawn over their screen, by participant identity. */
+export type InkBySharer = Record<string, InkShape[]>;
 
 /** Raise times by participant identity; 0 for a hand that is down. */
 export type HandsMap = Record<string, number>;
@@ -34,7 +44,7 @@ export const parseMessage = (payload: Uint8Array): CallDataMessage | null => {
 	if (typeof msg !== 'object' || msg === null) {
 		return null;
 	}
-	const { type, raised, raisedAt, rebroadcast, emoji, reactionId, target } = msg as Record<string, unknown>;
+	const { type, raised, raisedAt, rebroadcast, emoji, reactionId, target, op, shape, id } = msg as Record<string, unknown>;
 	switch (type) {
 		case 'hand':
 			return {
@@ -49,6 +59,16 @@ export const parseMessage = (payload: Uint8Array): CallDataMessage | null => {
 			return emoji && typeof emoji === 'string'
 				? { type, emoji, reactionId: typeof reactionId === 'string' ? reactionId : undefined }
 				: null;
+		case 'ink': {
+			if (op === 'clear') {
+				return { type, op };
+			}
+			if (op === 'erase') {
+				return typeof id === 'string' ? { type, op, id } : null;
+			}
+			const drawn = op === 'draw' ? parseInkShape(shape) : null;
+			return drawn && { type, op: 'draw', shape: drawn };
+		}
 		default:
 			return null;
 	}
@@ -75,6 +95,24 @@ export const orderRaisedHands = (hands: HandsMap): { id: string; raisedAt: numbe
 		.filter(([, raisedAt]) => raisedAt > 0)
 		.map(([id, raisedAt]) => ({ id, raisedAt }))
 		.sort((a, b) => a.raisedAt - b.raisedAt);
+
+export const dropInk = (ink: InkBySharer, identity: string): InkBySharer => {
+	if (!(identity in ink)) return ink;
+	const { [identity]: _drop, ...rest } = ink;
+	return rest;
+};
+
+export const applyInk = (ink: InkBySharer, identity: string, message: InkMessage): InkBySharer => {
+	const shapes = ink[identity] ?? [];
+	switch (message.op) {
+		case 'draw':
+			return { ...ink, [identity]: putInkShape(shapes, message.shape) };
+		case 'erase':
+			return { ...ink, [identity]: shapes.filter(({ id }) => id !== message.id) };
+		default:
+			return dropInk(ink, identity);
+	}
+};
 
 export const reactionIdFor = (identity: string, now: number) => `${identity}-${now}-${Math.random().toString(36).slice(2, 6)}`;
 

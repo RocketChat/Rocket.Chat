@@ -36,6 +36,10 @@ describe('S2SManager', () => {
 		await manager.stopAll();
 	});
 
+	it('queues up to 2000 stanzas per domain unless configured otherwise (R10)', () => {
+		expect(resolveConfig({ domain: 'a.localhost', requireTls: false, logger: silentLogger }).outboundQueueLimit).toBe(2000);
+	});
+
 	it('rejects a send beyond the queue limit and keeps the stanzas already queued (R10)', async () => {
 		const settled: string[] = [];
 		const queued = [1, 2].map((n) =>
@@ -81,7 +85,9 @@ describe('S2SManager reconnection', () => {
 		await manager.startListener();
 
 		try {
-			await expect(manager.sendStanza(message(1))).rejects.toThrow();
+			const rejection = await manager.sendStanza(message(1)).catch((error: unknown) => error);
+			expect(rejection).toBeInstanceOf(ConnectionFailedError);
+			expect((rejection as Error).cause).toEqual(new Error('unreachable'));
 		} finally {
 			await manager.stopAll();
 		}

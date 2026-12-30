@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import moment from 'moment';
+import { addMinutes } from 'date-fns';
 import sinon from 'sinon';
 
 const settingStub = {
@@ -74,9 +74,9 @@ describe('hooks/afterInquiryQueued', () => {
 		settingStub.get.returns(1);
 		await afterInquiryQueued(inquiry);
 
-		const newQueueTime = moment(inquiry._updatedAt).add(1, 'minutes');
+		const newQueueTime = addMinutes(inquiry._updatedAt, 1);
 
-		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, new Date(newQueueTime.format()))).to.be.true;
+		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, newQueueTime)).to.be.true;
 	});
 
 	it('should call .scheduleInquiry with proper data when more than 1 min is passed as param', async () => {
@@ -88,8 +88,8 @@ describe('hooks/afterInquiryQueued', () => {
 		settingStub.get.returns(3);
 		await afterInquiryQueued(inquiry);
 
-		const newQueueTime = moment(inquiry._updatedAt).add(3, 'minutes');
+		const newQueueTime = addMinutes(inquiry._updatedAt, 3);
 
-		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, new Date(newQueueTime.format()))).to.be.true;
+		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, newQueueTime)).to.be.true;
 	});
 });

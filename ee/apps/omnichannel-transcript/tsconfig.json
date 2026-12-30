@@ -6,6 +6,6 @@
 		"rootDir": "./src",
 		"outDir": "./dist/ee/apps/omnichannel-transcript/src",
 	},
-	"include": ["./src", "../../../apps/meteor/definition/externals/meteor"],
+	"include": ["./src"],
 	"exclude": ["./dist"]
 }

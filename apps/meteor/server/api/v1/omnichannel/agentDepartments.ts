@@ -6,9 +6,11 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { findAgentDepartments } from './lib/agents';
 
 const livechatAgentDepartmentsEndpoints = API.v1.get(
@@ -71,9 +73,7 @@ Permission required: \`view-l-room\``,
 				},
 			},
 		},
-		parameterDescriptions: {
-			agentId: 'The agent ID.',
-		},
+		params: documentedParameters({ agentId: z.string().describe('The agent ID.') }),
 		authRequired: true,
 		permissionsRequired: ['view-l-room'],
 		query: isGETLivechatAgentsAgentIdDepartmentsParams,

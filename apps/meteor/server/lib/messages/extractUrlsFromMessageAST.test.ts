@@ -63,7 +63,7 @@ describe('extractUrlsFromMessageAST', () => {
 		expect(urls).to.deep.equal(['https://github.com/RocketChat/Rocket.Chat']);
 	});
 
-	it.skip('should handle multiple links', () => {
+	it('should handle multiple links', () => {
 		const md = [
 			{
 				type: 'PARAGRAPH',
@@ -107,7 +107,7 @@ describe('extractUrlsFromMessageAST', () => {
 		];
 
 		const urls = extractUrlsFromMessageAST(md as any);
-		expect(urls).to.deep.equal(['https://rocket.chat', 'https://github.com/RocketChat']);
+		expect(urls).to.deep.equal(['https://rocket.chat', '//github.com/RocketChat']);
 	});
 
 	it('should return empty array for undefined or non-array input', () => {

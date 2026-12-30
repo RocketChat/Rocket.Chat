@@ -10,9 +10,11 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { findTriggers, findTriggerById, deleteTrigger } from './lib/triggers';
 
@@ -84,13 +86,6 @@ const livechatTriggersEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				offset:
-					'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				count:
-					'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-				sort: 'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 			},
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
@@ -251,9 +246,7 @@ Permission required: \`view-livechat-manager\`
 					},
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The trigger ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The trigger ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
@@ -292,9 +285,7 @@ Permission required: \`view-livechat-manager\`
 					_id: 'Lk52shJFYyb55trw8',
 				},
 			},
-			parameterDescriptions: {
-				_id: 'The trigger ID.',
-			},
+			params: documentedParameters({ _id: z.string().describe('The trigger ID.') }),
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {

@@ -39,6 +39,5 @@ ratings:
 # exclude_paths key.
 
 exclude_paths:
-- "private/moment-locales/**/*"
 - "packages/rocketchat-favico/favico.js"
 #- "vendor/**/*""

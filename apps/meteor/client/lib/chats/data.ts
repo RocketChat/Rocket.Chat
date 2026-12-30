@@ -5,12 +5,14 @@ import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
 import { Messages, Rooms, Subscriptions } from '../../stores';
 import { hasAtLeastOnePermission, hasPermission } from '../authorization';
+import { queryClient } from '../queryClient';
+import { roomsQueryKeys } from '../queryKeys';
 import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId } from '../user';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { prependReplies } from '../utils/prependReplies';
-import { upsertThreadMessageInCache } from '../utils/threadMessageUtils';
+import { upsertThreadMessageInCache, type ThreadMessagesInfiniteData } from '../utils/threadMessageUtils';
 import type { DataAPI } from './ChatAPI';
 
 export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage['_id'] | undefined }): DataAPI => {
@@ -48,9 +50,26 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 		return message;
 	};
 
+	const findFirstMessage = (
+		predicate: (record: IMessage) => boolean,
+		compare: (a: IMessage, b: IMessage) => number,
+	): IMessage | undefined => {
+		if (!tmid) {
+			return Messages.state.findFirst((record) => record.rid === rid && !record.tmid && predicate(record), compare);
+		}
+
+		const threadMessages = queryClient.getQueryData<ThreadMessagesInfiniteData>(roomsQueryKeys.threadMessages(rid, tmid));
+
+		return threadMessages?.pages
+			.flatMap((page) => page.items)
+			.filter(predicate)
+			.sort(compare)
+			.at(0);
+	};
+
 	const findLastMessage = async (): Promise<IMessage | undefined> =>
-		Messages.state.findFirst(
-			(record) => record.rid === rid && (tmid ? record.tmid === tmid : !record.tmid) && record._hidden !== true,
+		findFirstMessage(
+			(record) => record._hidden !== true,
 			(a, b) => b.ts.getTime() - a.ts.getTime(),
 		);
 
@@ -95,13 +114,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			return undefined;
 		}
 
-		const msg = Messages.state.findFirst(
-			(record) =>
-				record.rid === rid &&
-				(tmid ? record.tmid === tmid : !record.tmid) &&
-				record.u._id === uid &&
-				record._hidden !== true &&
-				record.ts.getTime() < (message?.ts.getTime() ?? Date.now()),
+		const msg = findFirstMessage(
+			(record) => record.u._id === uid && record._hidden !== true && record.ts.getTime() < (message?.ts.getTime() ?? Date.now()),
 			(a, b) => b.ts.getTime() - a.ts.getTime(),
 		);
 
@@ -133,13 +147,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 			return undefined;
 		}
 
-		const msg = Messages.state.findFirst(
-			(record) =>
-				record.rid === rid &&
-				(tmid ? record.tmid === tmid : !record.tmid) &&
-				record.u._id === uid &&
-				record._hidden !== true &&
-				record.ts.getTime() > message.ts.getTime(),
+		const msg = findFirstMessage(
+			(record) => record.u._id === uid && record._hidden !== true && record.ts.getTime() > message.ts.getTime(),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),
 		);
 

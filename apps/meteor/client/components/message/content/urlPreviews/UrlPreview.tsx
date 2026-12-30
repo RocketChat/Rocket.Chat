@@ -7,9 +7,13 @@ import CollapsibleContent from '../collapsible/CollapsibleContent';
 import type { UrlPreviewMetadata } from './UrlPreviewMetadata';
 import UrlPreviewResolver from './UrlPreviewResolver';
 
-const UrlPreview = (props: UrlPreviewMetadata) => {
+export type UrlPreviewProps = UrlPreviewMetadata & {
+	collapseKey: string;
+};
+
+const UrlPreview = ({ collapseKey, ...props }: UrlPreviewProps) => {
 	const autoLoadMedia = useAttachmentAutoLoadEmbedMedia();
-	const [collapsed, toggleCollapse] = useCollapse(!autoLoadMedia);
+	const [collapsed, toggleCollapse] = useCollapse(!autoLoadMedia, collapseKey);
 	const { t } = useTranslation();
 
 	return (
