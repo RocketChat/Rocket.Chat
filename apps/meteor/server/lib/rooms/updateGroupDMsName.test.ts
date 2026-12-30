@@ -117,6 +117,40 @@ describe('updateGroupDMsName', () => {
 		expect(updateNameAndFnameById.called).to.equal(false);
 	});
 
+	it('should skip rooms with fewer than 3 resolved users while still updating valid rooms', async () => {
+		countGroupDMsByUids.resolves(2);
+		findGroupDMsByUids
+			.onFirstCall()
+			.returns(
+				cursorOf([
+					{ _id: 'missingUserRoom', uids: ['u1', 'u2', 'missing'] },
+					{ _id: 'validRoom', uids: ['u1', 'u2', 'u3'] },
+				]),
+			)
+			.onSecondCall()
+			.returns(
+				cursorOf([
+					{ _id: 'missingUserRoom', uids: ['u1', 'u2', 'missing'] },
+					{ _id: 'validRoom', uids: ['u1', 'u2', 'u3'] },
+				]),
+			);
+
+		findUsersByIds.returns(
+			cursorOf([
+				{ _id: 'u2', username: 'user2', name: 'User Two' },
+				{ _id: 'u3', username: 'user3', name: 'User Three' },
+			]),
+		);
+
+		findSubsByRoomId.returns(cursorOf([{ _id: 'sub1', u: { _id: 'u1' } }]));
+		updateNameAndFnameById.resolves({ modifiedCount: 1 });
+
+		await updateGroupDMsName({ _id: 'u1', username: 'user1', name: 'User One Updated' });
+
+		expect(findSubsByRoomId.calledOnceWith('validRoom')).to.equal(true);
+		expect(updateNameAndFnameById.callCount).to.equal(1);
+	});
+
 	it('should skip rooms without uids without breaking loop execution for other rooms', async () => {
 		countGroupDMsByUids.resolves(1);
 		findGroupDMsByUids
