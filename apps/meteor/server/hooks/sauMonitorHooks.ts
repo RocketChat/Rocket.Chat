@@ -7,20 +7,27 @@ import { lifecycle } from '../lib/realtime/sessions';
 import { deviceManagementEvents } from '../services/device-management/events';
 import { sauEvents } from '../services/sauMonitor/events';
 
-loginHooks.onLogin((info: ILoginAttempt) => {
-	const {
-		connection: { httpHeaders },
-	} = info;
+const getResumeToken = (info: ILoginAttempt): string | undefined => {
+	const options: unknown = Array.isArray(info.methodArguments) ? getLoginOptions(info) : undefined;
+	if (typeof options !== 'object' || options === null || !('resume' in options) || typeof options.resume !== 'string') {
+		return undefined;
+	}
 
+	return options.resume;
+};
+
+loginHooks.onLogin((info: ILoginAttempt) => {
 	if (!info.user) {
 		return;
 	}
 
-	const options = getLoginOptions(info);
-	const resume = options && 'resume' in options ? options.resume : undefined;
+	const { connection } = info;
+	const httpHeaders = connection?.httpHeaders ?? {};
+
+	const resume = getResumeToken(info);
 	const loginToken = resume ? hashLoginToken(resume) : '';
 	const instanceId = InstanceStatus.id();
-	const clientAddress = info.connection.clientAddress || getHeader(httpHeaders, 'x-real-ip');
+	const clientAddress = connection?.clientAddress || getHeader(httpHeaders, 'x-real-ip');
 	const userAgent = getHeader(httpHeaders, 'user-agent');
 	const host = getHeader(httpHeaders, 'host');
 
@@ -29,7 +36,7 @@ loginHooks.onLogin((info: ILoginAttempt) => {
 		instanceId,
 		userAgent,
 		loginToken,
-		connectionId: info.connection.id,
+		connectionId: connection?.id ?? '',
 		clientAddress,
 		host,
 	});
@@ -44,7 +51,7 @@ loginHooks.onLogout((info) => {
 		return;
 	}
 
-	sauEvents.emit('sau.accounts.logout', { userId: info.user._id, sessionId: info.connection.id });
+	sauEvents.emit('sau.accounts.logout', { userId: info.user._id, sessionId: info.connection?.id ?? '' });
 });
 
 lifecycle.on('connected', ({ connection }) => {
