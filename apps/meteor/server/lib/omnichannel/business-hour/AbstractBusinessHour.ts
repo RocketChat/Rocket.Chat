@@ -3,6 +3,7 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import type { ILivechatBusinessHoursModel, IUsersModel } from '@rocket.chat/model-typings';
 import { LivechatBusinessHours, Users } from '@rocket.chat/models';
 import type { IWorkHoursCronJobsWrapper } from '@rocket.chat/models';
+import { guessTimezone } from '@rocket.chat/tools';
 import { addMinutes, isBefore, isEqual } from 'date-fns';
 
 import { notifyOnUserChange } from '../../notifyListener';
@@ -133,10 +134,7 @@ export abstract class AbstractBusinessHourType {
 	}
 
 	protected getUTCFromTimezone(timezone?: string): string {
-		if (!timezone) {
-			return String(-new Date().getTimezoneOffset() / 60);
-		}
-		return getUtcOffset(timezone);
+		return getUtcOffset(timezone || guessTimezone());
 	}
 
 	private formatDayOfTheWeekFromServerTimezoneAndUtcHour(utc: Date, dateFormat: string): string {
