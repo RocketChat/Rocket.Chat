@@ -92,7 +92,7 @@ export const normalizeHostForAllowlistMatch = (hostOrIp: string): string => {
 
 export const parseIpv4WithPort = (input: string): { ip: string; port?: string } | null => {
 	const match = input.match(ipv4WithPortPattern);
-	if (match) {
+	if (match?.[1]) {
 		return { ip: match[1], port: match[2] };
 	}
 	return null;
@@ -140,11 +140,11 @@ export function buildPinnedUrl(originalUrl: string, resolvedIp: string): string 
 		let ipAddress: string;
 
 		const ipv4WithPortMatch = resolvedIp.match(/^(\d+\.\d+\.\d+\.\d+)(?::(\d+))$/);
-		if (ipv4WithPortMatch) {
+		if (ipv4WithPortMatch?.[1]) {
 			ipAddress = ipv4WithPortMatch[1];
 		} else if (resolvedIp.includes(':') && !resolvedIp.includes('.')) {
 			const ipv6WithPortMatch = resolvedIp.match(/^(\[[0-9a-fA-F:]+\])(?::(\d+))$/);
-			if (ipv6WithPortMatch) {
+			if (ipv6WithPortMatch?.[1]) {
 				ipAddress = ipv6WithPortMatch[1];
 			} else {
 				ipAddress = resolvedIp.startsWith('[') && resolvedIp.endsWith(']') ? resolvedIp : `[${resolvedIp}]`;

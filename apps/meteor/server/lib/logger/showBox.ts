@@ -1,11 +1,9 @@
-import { createColors } from 'colorette';
+import { styleText } from 'node:util';
 
 import { lrpad } from '../../../lib/utils/stringUtils';
 
 // force enable colors on dev env
-const colors = createColors({
-	useColor: process.env.NODE_ENV !== 'production',
-});
+const useColor = process.env.NODE_ENV !== 'production';
 
 type LogColors = 'white' | 'blue' | 'green' | 'magenta' | 'red';
 
@@ -30,7 +28,7 @@ function showBox(title: string, message: string, color?: LogColors): void {
 	lines.push(separator);
 
 	[...lines, ...msgLines.map((line) => `|  ${line.padEnd(len)}  |`), separator, topLine].forEach((line) =>
-		console.log(color ? colors[color](line) : line),
+		console.log(color && useColor ? styleText(color, line, { validateStream: false }) : line),
 	);
 }
 

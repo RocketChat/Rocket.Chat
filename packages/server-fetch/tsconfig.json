@@ -4,6 +4,7 @@
 		"rootDir": ".",
 		"outDir": "./dist",
 		"declaration": true,
+		"noUncheckedIndexedAccess": true,
 	},
 	"include": ["./src/**/*", "./tests/**/*"],
 }

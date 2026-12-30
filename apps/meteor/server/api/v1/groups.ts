@@ -1,15 +1,6 @@
 import { AbacContractError, AbacErrorCode } from '@rocket.chat/abac';
 import { Team, isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
-import {
-	type IIntegration,
-	type IMessage,
-	type ITeam,
-	type IUploadWithUser,
-	type IUser,
-	type IRoom,
-	type RoomType,
-	type UserStatus,
-} from '@rocket.chat/core-typings';
+import type { IIntegration, IMessage, ITeam, IUploadWithUser, IUser, IRoom, RoomType, UserStatus } from '@rocket.chat/core-typings';
 import { Integrations, Messages, Rooms, Subscriptions, Uploads, Users } from '@rocket.chat/models';
 import {
 	ajv,

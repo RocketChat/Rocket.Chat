@@ -145,7 +145,9 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 					});
 				} else if (Array.isArray(existingHeaders)) {
 					existingHeaders.forEach(([key, value]) => {
-						headers[key] = Array.isArray(value) ? value.join(', ') : value;
+						if (key !== undefined && value !== undefined) {
+							headers[key] = Array.isArray(value) ? value.join(', ') : value;
+						}
 					});
 				} else {
 					Object.assign(headers, existingHeaders);

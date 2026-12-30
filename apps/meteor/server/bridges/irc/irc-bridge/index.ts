@@ -1,6 +1,5 @@
 import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
-import Queue from 'queue-fifo';
 
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
@@ -46,7 +45,7 @@ class Bridge {
 
 	server: servers.RFC2813 | null;
 
-	queue: Queue<Command>;
+	queue: Command[];
 
 	queueTimeout: number;
 
@@ -68,7 +67,7 @@ class Bridge {
 		this.setupLocalHandlers();
 
 		// Command queue
-		this.queue = new Queue();
+		this.queue = [];
 		this.queueTimeout = 5;
 	}
 
@@ -137,7 +136,7 @@ class Bridge {
 	 *
 	 */
 	onMessageReceived(from: Command['from'], command: string, ...parameters: unknown[]) {
-		this.queue.enqueue({ from, command, parameters });
+		this.queue.push({ from, command, parameters });
 	}
 
 	async runQueue() {
@@ -165,7 +164,7 @@ class Bridge {
 		updateLastPing();
 
 		// If it is empty, skip and keep the queue going
-		const item = this.queue.dequeue();
+		const item = this.queue.shift();
 		if (!item) {
 			return setTimeout(this.runQueue.bind(this), this.queueTimeout);
 		}

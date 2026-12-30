@@ -2,6 +2,7 @@
 	"extends": "@rocket.chat/tsconfig/server.json",
 	"compilerOptions": {
 		"declaration": true,
+		"noUncheckedIndexedAccess": true,
 		"outDir": "./dist",
 		"rootDir": "./src",
 	},

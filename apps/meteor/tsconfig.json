@@ -14,7 +14,7 @@
 
 		/* Additional Checks */
 		"noImplicitReturns": false,
-		"noFallthroughCasesInSwitch": false,
+		"verbatimModuleSyntax": true,
 
 		/* Module Resolution Options */
 		"paths": {
