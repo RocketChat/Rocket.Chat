@@ -36223,6 +36223,9 @@ __metadata:
     tsx: "npm:~4.22.5"
     turbo: "npm:2.11.14"
     typescript: "npm:~7.0.2"
+  dependenciesMeta:
+    ttf2woff2:
+      built: false
   languageName: unknown
   linkType: soft
 

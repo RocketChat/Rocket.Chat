@@ -35,6 +35,11 @@
 		"test-storybook": "turbo run test-storybook",
 		"testunit": "turbo run testunit"
 	},
+	"dependenciesMeta": {
+		"ttf2woff2": {
+			"built": false
+		}
+	},
 	"resolutions": {
 		"file-type@npm:^16.5.4": "patch:file-type@npm%3A16.5.4#~/.yarn/patches/file-type-npm-16.5.4-d653e66a40.patch",
 		"browserslist": "^4.28.7",
