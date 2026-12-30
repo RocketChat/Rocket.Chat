@@ -5,12 +5,12 @@ import type { Root } from '@rocket.chat/message-parser';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MEGOLM_ALGORITHM } from '../../../../../lib/isMatrixEncryptedMessage';
+import type { DisplayMessage } from '../../../../lib/e2ee/toDisplayMessage';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
 import GazzodownText from '../../../GazzodownText';
 
 export type ThreadMessagePreviewBodyProps = {
-	message: IMessage;
+	message: DisplayMessage;
 };
 
 function getMdTokens(message: IMessage): Root | undefined {
@@ -28,6 +28,9 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 	const isEncryptedMessage = isE2EEMessage(message);
 
 	const getMessage = () => {
+		if (message.unreadable) {
+			return <>{t(message.unreadable)}</>;
+		}
 		const mdTokens = getMdTokens(message);
 		if (
 			message.attachments &&
@@ -36,15 +39,6 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) =>
 			isQuoteAttachment(message.attachments[0])
 		) {
 			mdTokens?.shift();
-		}
-		if (
-			isEncryptedMessage &&
-			message.content?.algorithm === MEGOLM_ALGORITHM &&
-			message.e2e === 'done' &&
-			message.matrixMedia &&
-			!message.msg
-		) {
-			return <>{t('Message_with_attachment')}</>;
 		}
 		if (message.attachments && message.msg === '') {
 			return <>{t('Message_with_attachment')}</>;

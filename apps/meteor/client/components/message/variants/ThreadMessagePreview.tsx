@@ -17,9 +17,10 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
 import { useUserId } from '@rocket.chat/ui-contexts';
 import type { ComponentProps, KeyboardEvent } from 'react';
-import { memo, useId } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { toDisplayMessage } from '../../../lib/e2ee/toDisplayMessage';
 import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import {
 	useIsSelecting,
@@ -42,7 +43,9 @@ export type ThreadMessagePreviewProps = {
 } & ComponentProps<typeof ThreadMessage>;
 
 const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
-	const { data: parent, ignored, isLoading } = useParentMessage(message.rid, message.tmid);
+	const { data, ignored, isLoading } = useParentMessage(message.rid, message.tmid);
+	const parent = useMemo(() => data && toDisplayMessage(data), [data]);
+	const reply = useMemo(() => toDisplayMessage(message), [message]);
 	const uid = useUserId();
 	const following = Boolean(uid && parent?.replies?.includes(uid));
 	const followStateId = useId();
@@ -135,7 +138,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 							t('Message_Ignored')
 						) : (
 							<>
-								<ThreadMessagePreviewBody message={message} />
+								<ThreadMessagePreviewBody message={reply} />
 								{translated && (
 									<>
 										{' '}

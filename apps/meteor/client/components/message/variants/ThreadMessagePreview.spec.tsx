@@ -82,7 +82,7 @@ it('hides the old decrypted title during an edit and never falls back to it afte
 
 	const edit = { ...encryptedParent, federation: { ...encryptedParent.federation, replacementRevision: 1 } };
 	act(() => Messages.state.store({ ...edit, e2e: 'pending' }));
-	expect(screen.getByText('E2E_message_encrypted_placeholder')).toBeVisible();
+	expect(screen.getByText('Encrypted_message')).toBeVisible();
 	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
 	act(() => Messages.state.store({ ...edit, msg: 'Edited secret' }));
 	expect(screen.getByText('Edited secret')).toBeVisible();
@@ -103,7 +103,7 @@ it('decrypts a parent outside the timeline, tracks key changes and gives a live 
 		expect(await screen.findByText('Fetched secret')).toBeVisible();
 		expect(Messages.state.has(parentMessage._id)).toBe(false);
 		act(() => updateMatrixThreadCache(() => pending));
-		expect(await screen.findByText('E2E_message_encrypted_placeholder')).toBeVisible();
+		expect(await screen.findByText('Encrypted_message')).toBeVisible();
 		expect(screen.queryByText('Fetched secret')).not.toBeInTheDocument();
 		act(() => updateMatrixThreadCache(() => ({ ...encryptedParent, msg: 'Recovered secret' })));
 		expect(await screen.findByText('Recovered secret')).toBeVisible();
@@ -150,4 +150,14 @@ it.each(['{Enter}', ' '])('should open the thread at the reply when %s is presse
 
 	expect(goToThread).toHaveBeenCalledTimes(1);
 	expect(goToThread).toHaveBeenCalledWith({ rid: 'roomId', tmid: 'threadId', msg: 'replyId' });
+});
+
+it('explains why a reply cannot be read, and shows a file by the text every file has', () => {
+	const reply = { ...encryptedParent, _id: 'encrypted', tmid: 'threadId', e2e: 'pending', matrixError: 'before-reset' } satisfies MatrixMessage;
+	const { rerender } = render(<ThreadMessagePreview message={reply} sequential showUserAvatar />, { wrapper: mockAppRoot().build() });
+	expect(screen.getByText('Federation_Matrix_Key_before_reset')).toBeVisible();
+	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
+	const media = { ...reply, e2e: 'done', matrixError: undefined, msg: 'caption', matrixMedia: {} } satisfies MatrixMessage;
+	rerender(<ThreadMessagePreview message={media} sequential showUserAvatar />);
+	expect(screen.getByText('Message_with_attachment')).toBeVisible();
 });
