@@ -2,8 +2,8 @@ import { faker } from '@faker-js/faker';
 
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
-import { createTargetChannel } from './utils';
-import { expect, test } from './utils/test';
+import { createTargetChannel, deleteChannel } from './utils';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -12,13 +12,16 @@ test.describe.serial('message-composer', () => {
 	let targetChannel: string;
 
 	test.beforeAll(async ({ api }) => {
-		targetChannel = await createTargetChannel(api, { members: ['rocket.cat'] });
+		targetChannel = await createTargetChannel(api, { members: ['user1', 'rocket.cat'] });
 	});
 
-	test.beforeEach(async ({ page }) => {
+	useSerialPage(async (page) => {
 		poHomeChannel = new HomeChannel(page);
-
 		await poHomeChannel.gotoChannel(targetChannel);
+	});
+
+	test.afterAll(async ({ api }) => {
+		await deleteChannel(api, targetChannel);
 	});
 
 	test('should have all formatters and the main actions visible on toolbar', async () => {
@@ -28,12 +31,17 @@ test.describe.serial('message-composer', () => {
 	});
 
 	test('should have only the main formatter and the main action', async ({ page }) => {
+		const viewport = page.viewportSize();
 		await page.setViewportSize({ width: 768, height: 600 });
-
 		await expect(poHomeChannel.composer.allPrimaryActions).toHaveCount(6);
+		if (viewport) {
+			await page.setViewportSize(viewport);
+			await expect(poHomeChannel.composer.allPrimaryActions).toHaveCount(14);
+		}
 	});
 
 	test('should navigate on toolbar using arrow keys', async ({ page }) => {
+		await poHomeChannel.composer.inputMessage.focus();
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
@@ -44,6 +52,7 @@ test.describe.serial('message-composer', () => {
 	});
 
 	test('should move the focus away from toolbar using tab key', async ({ page }) => {
+		await poHomeChannel.composer.inputMessage.focus();
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
 
@@ -51,6 +60,7 @@ test.describe.serial('message-composer', () => {
 	});
 
 	test('should add a link to the selected text', async ({ page }) => {
+		await poHomeChannel.composer.inputMessage.focus();
 		const url = faker.internet.url();
 
 		await page.keyboard.type('hello composer');
@@ -63,10 +73,11 @@ test.describe.serial('message-composer', () => {
 		await page.keyboard.press('Enter');
 
 		await expect(poHomeChannel.composer.inputMessage).toHaveValue(`[hello composer](${url})`);
+		await poHomeChannel.composer.inputMessage.fill('');
 	});
 
 	test('should select popup item and not send the message when pressing enter', async ({ page }) => {
-		await poHomeChannel.content.sendMessage('hello composer');
+		await poHomeChannel.composer.inputMessage.focus();
 
 		await test.step('mention popup', async () => {
 			await page.keyboard.type('hello composer @all');
@@ -100,12 +111,14 @@ test.describe.serial('message-composer', () => {
 	});
 
 	test('should list popup items correctly', async ({ page }) => {
-		await poHomeChannel.content.sendMessage('hello composer');
+		await poHomeChannel.composer.inputMessage.focus();
 
 		await test.step('mention popup', async () => {
 			await page.keyboard.type('hello composer @rocket.cat');
 
 			await expect(poHomeChannel.composer.boxPopup.getByText('rocket.cat')).toBeVisible();
+			await poHomeChannel.composer.inputMessage.fill('');
+			await expect(poHomeChannel.composer.boxPopup).toBeHidden();
 		});
 	});
 
@@ -210,6 +223,9 @@ test.describe.serial('message-composer', () => {
 
 			await poHomeChannel.composer.btnAudioMessage.click();
 			await expect(poHomeChannel.audioRecorder).toBeVisible();
+			await poHomeChannel.audioRecorder.getByRole('button', { name: 'Cancel recording', exact: true }).click();
+			await expect(poHomeChannel.audioRecorder).toBeHidden();
+			await poHomeChannel.composer.inputMessage.fill('');
 		});
 
 		test('should stop recording when clicking on cancel', async () => {

@@ -5,7 +5,7 @@ import { Users } from './fixtures/userStates';
 import { AdminModeration, HomeChannel } from './page-objects';
 import { ReportMessageModal } from './page-objects/fragments';
 import { createTargetChannel, deleteChannel } from './utils';
-import { test, expect } from './utils/test';
+import { test, expect, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.user1.state });
 
@@ -20,6 +20,8 @@ test.describe.serial('report message', () => {
 		targetChannel = await createTargetChannel(api, { members: ['user1', 'admin'] });
 		adminPage = await browser.newPage({ storageState: Users.admin.state });
 		reportModal = new ReportMessageModal(adminPage);
+		adminHomeChannel = new HomeChannel(adminPage);
+		await adminHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test.afterAll(async ({ api }) => {
@@ -32,12 +34,9 @@ test.describe.serial('report message', () => {
 		]);
 	});
 
-	test.beforeEach(async ({ page }) => {
+	useSerialPage(async (page) => {
 		poHomeChannel = new HomeChannel(page);
-		adminHomeChannel = new HomeChannel(adminPage);
-
 		await poHomeChannel.gotoChannel(targetChannel);
-		await adminHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test('should show report message option in message menu for other users messages', async () => {
@@ -49,6 +48,7 @@ test.describe.serial('report message', () => {
 		await test.step('verify report option is visible for the other user', async () => {
 			await adminHomeChannel.content.openLastMessageMenu();
 			await expect(adminPage.getByRole('menuitem', { name: 'Report' })).toBeVisible();
+			await adminPage.keyboard.press('Escape');
 		});
 	});
 
@@ -61,6 +61,7 @@ test.describe.serial('report message', () => {
 		await test.step('verify report option is not visible for own message', async () => {
 			await poHomeChannel.content.openLastMessageMenu();
 			await expect(page.getByRole('menuitem', { name: 'Report' })).not.toBeVisible();
+			await page.keyboard.press('Escape');
 		});
 	});
 
@@ -74,6 +75,7 @@ test.describe.serial('report message', () => {
 			await adminHomeChannel.content.openLastMessageMenu();
 			await adminPage.getByRole('menuitem', { name: 'Report' }).click();
 			await reportModal.submitReport();
+			await reportModal.cancelReport();
 		});
 	});
 
@@ -101,6 +103,7 @@ test.describe.serial('report message', () => {
 
 		await test.step('report message as the other user', async () => {
 			reportDescription = faker.lorem.sentence();
+			await expect(adminHomeChannel.content.lastUserMessageBody).toHaveText(testMessage);
 
 			await adminHomeChannel.content.openLastMessageMenu();
 			await adminPage.getByRole('menuitem', { name: 'Report' }).click();

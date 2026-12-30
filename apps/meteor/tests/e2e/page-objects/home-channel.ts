@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { waitForApp } from '../utils/test';
 import {
 	HomeContent,
 	Navbar,
@@ -111,11 +112,15 @@ export class HomeChannel extends RoutedPage {
 	}
 
 	async waitForReady(): Promise<void> {
-		await this.homepageHeader.waitFor({ state: 'visible' });
+		await waitForApp(this.homepageHeader);
 	}
 
 	async gotoChannel(name: string): Promise<void> {
 		await this.navigateTo(`/channel/${name}`, () => this.content.waitForChannel());
+	}
+
+	async gotoChannelEmbedded(name: string): Promise<void> {
+		await this.navigateTo(`/channel/${name}?layout=embedded`, this.content.mainMessageList);
 	}
 
 	async gotoGroup(name: string): Promise<void> {

@@ -3,6 +3,8 @@ import type { PlaywrightTestConfig } from '@playwright/test';
 import * as constants from './tests/e2e/config/constants';
 
 export default {
+	// Keep commit metadata without fetching the base branch in every PR shard.
+	captureGitInfo: process.env.GITHUB_EVENT_NAME === 'pull_request' ? { diff: false } : undefined,
 	globalSetup: require.resolve('./tests/e2e/config/global-setup.ts'),
 	use: {
 		channel: 'chromium',
