@@ -276,7 +276,7 @@ The maximum number of users you can add at once depends on your workspace's REST
 		const { activeUsersOnly, ...params } = this.bodyParams;
 		const findResult = await findChannelByIdOrName({ params, userId: this.userId });
 
-		await addAllUserToRoomFn(this.userId, findResult._id, activeUsersOnly === 'true' || activeUsersOnly === 1);
+		await addAllUserToRoomFn(this.userId, findResult._id, activeUsersOnly === true);
 
 		return API.v1.success({
 			channel: await findChannelByIdOrName({ params, userId: this.userId }),
