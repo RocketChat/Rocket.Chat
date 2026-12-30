@@ -41,14 +41,13 @@ const MessageBoxReply = ({ reply }: MessageBoxReplyProps) => {
 						}
 					/>
 				</AttachmentProvider>
-				<Box
-					className={closeWrapperStyle}
-					data-mid={reply._id}
-					onClick={(): void => {
-						chat?.composer?.dismissQuotedMessage(reply._id);
-					}}
-				>
-					<IconButton size='mini' icon='cross' aria-label={t('Dismiss_quoted_message')} />
+				<Box className={closeWrapperStyle} data-mid={reply._id}>
+					<IconButton
+						size='mini'
+						icon='cross'
+						aria-label={t('Dismiss_quoted_message')}
+						onClick={() => chat?.composer?.dismissQuotedMessage(reply._id)}
+					/>
 				</Box>
 			</Box>
 		</Margins>
