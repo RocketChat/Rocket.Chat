@@ -315,26 +315,30 @@ const proxyTo = (options: { ws?: boolean } = {}) => ({
 	...options,
 });
 
-// Lazy modules every page loads as it starts, whatever the route: the routes the client imports on startup and the
-// layout the root renders. They ship together, and each keeps its own initialization.
-const bootModules = new Set(
-	[
-		'client/meteor/login/index.ts',
-		'client/startup/index.ts',
-		'client/views/omnichannel/index.ts',
-		'client/views/admin/index.ts',
-		'client/views/marketplace/index.ts',
-		'client/views/account/index.ts',
-		'client/providers/MeteorProvider.tsx',
-		'client/views/root/AppLayout.tsx',
-		'client/views/root/MainLayout/MainLayout.tsx',
-		'client/views/banners/BannerRegion.tsx',
-		'client/views/cloud/CloudAnnouncementsRegion.tsx',
-		'client/components/connectionStatus/ConnectionStatusBar.tsx',
-		'client/components/AppLayoutThemeWrapper.tsx',
-		'client/components/ActionManagerBusyState.tsx',
-	].map((file) => join(appRoot, file)),
-);
+// Lazy modules a page loads as it starts, whatever the route: the routes the client imports on startup and the layout
+// the root renders. They ship together, and each keeps its own initialization. The ones both pages load are apart from
+// the main app's own, so the conference window doesn't download those.
+const toModuleSet = (files: string[]) => new Set(files.map((file) => join(appRoot, file)));
+
+const mainBootModules = toModuleSet([
+	'client/startup/index.ts',
+	'client/views/omnichannel/index.ts',
+	'client/views/admin/index.ts',
+	'client/views/marketplace/index.ts',
+	'client/views/account/index.ts',
+]);
+
+const sharedBootModules = toModuleSet([
+	'client/meteor/login/index.ts',
+	'client/providers/MeteorProvider.tsx',
+	'client/views/root/AppLayout.tsx',
+	'client/views/root/MainLayout/MainLayout.tsx',
+	'client/views/banners/BannerRegion.tsx',
+	'client/views/cloud/CloudAnnouncementsRegion.tsx',
+	'client/components/connectionStatus/ConnectionStatusBar.tsx',
+	'client/components/AppLayoutThemeWrapper.tsx',
+	'client/components/ActionManagerBusyState.tsx',
+]);
 
 const distOnly = new Set(distOnlyWorkspacePackages);
 
@@ -528,7 +532,7 @@ export default defineConfig({
 		allowedHosts: process.env.RC_DEV_ALLOWED_HOSTS?.split(','),
 		strictPort: true,
 		// The first page load finds what every page loads already compiled.
-		warmup: { clientFiles: ['./entry.ts', ...[...bootModules].map((file) => relative(here, file))] },
+		warmup: { clientFiles: ['./entry.ts', ...[...mainBootModules, ...sharedBootModules].map((file) => relative(here, file))] },
 		proxy: {
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),
@@ -567,7 +571,8 @@ export default defineConfig({
 						{ name: 'libphonenumber', test: /[\\/]google-libphonenumber[\\/]/, priority: 4 },
 						{ name: 'vendor', test: /node_modules/, tags: ['$initial'], entriesAware: true, priority: 3 },
 						{ name: 'app', tags: ['$initial'], entriesAware: true, priority: 2 },
-						{ name: 'boot', test: (id: string) => bootModules.has(id.split('?')[0]), priority: 1 },
+						{ name: 'boot', test: (id: string) => mainBootModules.has(id.split('?')[0]), priority: 1 },
+						{ name: 'boot-shared', test: (id: string) => sharedBootModules.has(id.split('?')[0]), priority: 1 },
 					],
 				},
 			},

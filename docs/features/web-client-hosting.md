@@ -48,8 +48,9 @@ server serves `/bundle/*` with `Cache-Control: public, max-age=31536000, immutab
 The client is one build with an entry per page, so the pages share chunks instead of each shipping its own React:
 
 - `index.html`, the main app, answers every path but the ones below;
-- `conference.html`, the conference window, answers `/conference-window` and what is under it. It is an empty page for
-  now: calls still open in the main app, at `/conference/:id`.
+- `conference.html`, the conference window, answers `/conference/:id`. Its entry, `client/conferenceWindow`, starts the
+  same providers and stores as the main app but registers only the conference's route. When it navigates to a path of the
+  main app, such as `/home`, it reloads, and the server answers with `index.html`.
 
 `lib/clientPages.ts` lists the pages and says which one answers a path, for the server, the build and `yarn dev`. Pages
 share the head and body injections and the runtime config; only the client's entry differs. The chunk groups that hold
@@ -91,9 +92,9 @@ CDN. Nothing else changes.
 the HTML file of each page, `bundle/` and a copy of `_public/`. To serve it yourself, in front of a Rocket.Chat server:
 
 1. Serve `vite/dist` as static files. Answer page navigations (`GET` requests that accept `text/html`) with
-   `index.html` (`conference.html` under `/conference-window`), since the client routes on the browser side, except under the server's own pages: `/api`,
-   `/api-docs`, `/oauth`, `/_oauth`, `/_saml`, `/_cas`, `/file-upload`, `/file-decrypt`, `/data-export` and
-   `/livechat`. Of those, only `/oauth/authorize` and `/oauth/error` are client pages.
+   `index.html` (`conference.html` at `/conference/:id`), since the client routes on the browser side, except under the
+   server's own pages: `/api`, `/api-docs`, `/oauth`, `/_oauth`, `/_saml`, `/_cas`, `/file-upload`, `/file-decrypt`,
+   `/data-export` and `/livechat`. Of those, only `/oauth/authorize` and `/oauth/error` are client pages.
 2. Proxy every other path to the Rocket.Chat server, and the `/websocket` and `/sockjs` WebSockets. Rewrite the cookie
    domain to your host, so `rc_token` reaches avatars and downloads.
 3. Give the page its runtime config before the entry runs, with at least `ROOT_URL` (your host) and

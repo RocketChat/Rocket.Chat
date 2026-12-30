@@ -114,13 +114,13 @@ describe('page', () => {
 	});
 
 	it('answers the conference window with its own page, and keeps both pages rendered', async () => {
-		const conference = await request('/chat/conference-window/abc?rid=1');
+		const conference = await request('/chat/conference/abc?rid=1');
 		expect(conference.status).to.equal(200);
 		expect(conference.body).to.include('conference.html');
-		expect((await request('/chat/conference/abc')).body).to.equal(page.renderPage('index.html'));
+		expect((await request('/chat/home')).body).to.equal(page.renderPage('index.html'));
 
 		const rendersBefore = headRenders;
-		await request('/chat/conference-window');
+		await request('/chat/conference/new');
 		await request('/chat/home');
 		expect(headRenders).to.equal(rendersBefore);
 	});
