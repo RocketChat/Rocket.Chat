@@ -121,7 +121,8 @@ const externalsManifest = {
 	name: 'externals-manifest',
 	generateBundle(_, bundle) {
 		const required = new Set(runtimePackages);
-		const optional = new Set();
+		// prometheus-gc-stats loads it through `optional(name)`, which the scan below does not see.
+		const optional = new Set(['@sematext/gc-stats']);
 		for (const chunk of Object.values(bundle)) {
 			if (chunk.type !== 'chunk') continue;
 			for (const id of [...chunk.imports, ...chunk.dynamicImports]) {
