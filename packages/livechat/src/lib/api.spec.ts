@@ -48,11 +48,11 @@ describe('normalizeQueueAlert', () => {
 		jest.setSystemTime(new Date('2026-01-01T12:00:55.000Z'));
 
 		const result = await normalizeQueueAlert({ spot: 2, estimatedWaitTimeSeconds: seconds });
-		const expected = JSON.stringify({ spot: 2, estimatedWaitTime });
+		const expected = JSON.stringify({ spot: 2, estimatedWaitTime: expectedWaitTime });
 
 		expect(i18next.t).toHaveBeenCalledWith('your_spot_is_spot_estimated_wait_time_estimatedwai', {
 			spot: 2,
-			estimatedWaitTime,
+			estimatedWaitTime: expectedWaitTime,
 		});
 		expect(result).toBe(`your_spot_is_spot_estimated_wait_time_estimatedwai:${expected}`);
 	});
