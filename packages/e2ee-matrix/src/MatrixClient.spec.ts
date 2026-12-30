@@ -11,7 +11,9 @@ const mockStart = jest.fn(() => ({ stop: mockStop, receive: mockReceive }));
 const mockResolve = jest.fn();
 const mockLogin = jest.fn(() => true);
 const clearOutbox = jest.fn();
+const mockPost = jest.fn();
 
+jest.mock('./MatrixResume.js', () => ({ resolveLoginDevice: async () => 'DEVICE' }));
 jest.mock('./MatrixEngine.js', () => ({
 	startMatrix: mockStart,
 	resolveMatrixRoom: mockResolve,
@@ -28,12 +30,14 @@ let stored: MatrixMessage[];
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	mockPost.mockRejectedValue(new Error('unavailable'));
 	device = null;
 	token = 'login';
 	stored = [];
 	connectMatrixStorage({ get: () => device, getLiveLoginToken: () => token } as unknown as MatrixLoginStorage);
 	connectMatrixHost({
 		messages: { all: () => stored },
+		rest: { post: mockPost },
 		outbox: { clear: clearOutbox },
 		onMessageReceived: (transform: typeof receive) => {
 			receive = transform;
@@ -197,6 +201,7 @@ describe('MatrixClient when the engine cannot be loaded', () => {
 		hostPort.connectMatrixHost({
 			messages: { all: () => stored },
 			outbox: { clear: clearOutbox },
+			rest: { post: mockPost },
 			onMessageReceived: () => () => undefined,
 		} as unknown as MatrixHost);
 		return { client, wake };
@@ -204,6 +209,44 @@ describe('MatrixClient when the engine cannot be loaded', () => {
 
 	beforeEach(() => {
 		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+	});
+
+	describe('in a private federated room', () => {
+		const room = { _id: 'dm', t: 'd', federated: true, federation: { mrid: '!dm:here' } } as IRoom;
+		const answer = { userId: '@me:here', roomId: '!dm:here', peers: ['@me:here', '@you:there'], encryption: null };
+
+		it('still knows a room the server confirms has no encryption', async () => {
+			mockPost.mockResolvedValue({ result: answer });
+			const { client } = await loadFailing();
+			const stop = client.startMatrix(false);
+			await expect(client.resolveMatrixRoom(room)).resolves.toBeUndefined();
+			expect(mockResolve).not.toHaveBeenCalled();
+			stop();
+		});
+
+		it.each([
+			['is encrypted', { ...answer, encryption: { algorithm: 'm.megolm.v1.aes-sha2' } }],
+			['is another room', { ...answer, roomId: '!other:here' }],
+			['no longer has this person', { ...answer, peers: ['@you:there'] }],
+			['is not described', { ...answer, encryption: undefined }],
+		])('refuses the operation when the room %s', async (_, result) => {
+			mockPost.mockResolvedValue({ result });
+			const { client } = await loadFailing();
+			const stop = client.startMatrix(false);
+			await expect(client.resolveMatrixRoom(room)).rejects.toThrow('unreachable');
+			stop();
+		});
+
+		it('never asks about a room already known to be encrypted', async () => {
+			const { client } = await loadFailing();
+			const stop = client.startMatrix(false);
+			const encryption = { algorithm: 'm.megolm.v1.aes-sha2' };
+			await expect(client.resolveMatrixRoom({ ...room, federation: { ...room.federation, encryption } } as IRoom)).rejects.toThrow(
+				'unreachable',
+			);
+			expect(mockPost).not.toHaveBeenCalled();
+			stop();
+		});
 	});
 
 	it.each([

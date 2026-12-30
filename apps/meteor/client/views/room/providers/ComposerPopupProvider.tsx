@@ -1,6 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
-import { isPrivateMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
@@ -28,6 +27,7 @@ import ComposerBoxPopupUser from '../composer/ComposerBoxPopupUser';
 import type { ComposerBoxPopupUserProps } from '../composer/ComposerBoxPopupUser';
 import type { ComposerPopupContextValue, ComposerPopupOption } from '../contexts/ComposerPopupContext';
 import { ComposerPopupContext, createMessageBoxPopupConfig } from '../contexts/ComposerPopupContext';
+import { useRoomEncryption } from '../Header/icons/useRoomEncryption';
 import useCannedResponsesQuery from './hooks/useCannedResponsesQuery';
 
 const getToneRegexes = () => {
@@ -101,8 +101,8 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 	const { t, i18n } = useTranslation();
 	const e2eEnabled = useSetting('E2E_Enable', false);
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
-	const encrypted =
-		isPrivateMatrixRoom(room) || !!room.federation?.encryption || (isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed);
+	const encryption = useRoomEncryption(room);
+	const encrypted = (encryption !== 'clear' && encryption !== 'native') || (isRoomEncrypted && e2eEnabled && !unencryptedMessagesAllowed);
 	const queryClient = useQueryClient();
 	const uid = useUserId();
 	const call = useEndpoint('GET', '/v1/commands.preview');

@@ -1,5 +1,5 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
-import { isPrivateMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
+import { isPrivateMatrixRoom, resolveMatrixRoom } from '@rocket.chat/e2ee-matrix/MatrixClient';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Random } from '@rocket.chat/random';
 import { useRouter, useUserPreference } from '@rocket.chat/ui-contexts';
@@ -12,6 +12,23 @@ import { isSeenLater, openNotifications } from '../../lib/openNotifications';
 import { sdk } from '../../lib/SDKClient';
 import { Rooms, Subscriptions } from '../../stores';
 import { useNotificationAllowed } from './useNotificationAllowed';
+
+const CLEAR_ROOM_TIMEOUT = 2000;
+
+/** A reply typed in a notification is sent as it is, so the room must be known to have no Matrix encryption. */
+const isRoomClear = async (rid: string): Promise<boolean> => {
+	const room = Rooms.state.get(rid);
+	if (!room || room.federation?.encryption) return false;
+	if (!isPrivateMatrixRoom(room)) return true;
+	const resolved = resolveMatrixRoom(room, 'readInfo').then(
+		(context) => !context,
+		() => false,
+	);
+	const timeout = new Promise<false>((resolve) => {
+		setTimeout(() => resolve(false), CLEAR_ROOM_TIMEOUT);
+	});
+	return Promise.race([resolved, timeout]);
+};
 
 export const useNotification = () => {
 	const requireInteractionPreference = useUserPreference('desktopNotificationRequireInteraction');
@@ -37,11 +54,19 @@ export const useNotification = () => {
 		const { ls, tunread } = subscription ?? {};
 		const session = openNotifications.currentSession;
 
-		const message = await onClientMessageReceived({
-			rid,
-			msg: notification.text,
-			notification: true,
-		} as any);
+		const canReply = async () => {
+			if (Rooms.state.has(rid)) return isRoomClear(rid);
+			return notification.payload?.type !== 'd' && notification.payload?.type !== 'p';
+		};
+
+		const [message, replyAllowed] = await Promise.all([
+			onClientMessageReceived({
+				rid,
+				msg: notification.text,
+				notification: true,
+			} as any),
+			canReply(),
+		]);
 
 		if (session !== openNotifications.currentSession) {
 			return;
@@ -60,17 +85,11 @@ export const useNotification = () => {
 		// Reactions from different users to one message each get their own notification, with their own avatar.
 		const tag = msgId && sender && !conferenceId ? `${msgId}-${sender._id}` : msgId;
 
-		const canReply = () => {
-			const room = Rooms.state.get(rid);
-			if (room) return !room.federation?.encryption && !isPrivateMatrixRoom(room);
-			return notification.payload?.type !== 'd' && notification.payload?.type !== 'p';
-		};
-
 		const n = new Notification(notification.title, {
 			icon: notification.icon || getUserAvatarURL(sender?.username),
 			body: stripTags(message?.msg),
 			tag,
-			canReply: canReply(),
+			canReply: replyAllowed,
 			silent: true,
 			requireInteraction,
 			...(window.RocketChatDesktop && notification.actions?.length ? { actions: notification.actions } : {}),
@@ -88,8 +107,8 @@ export const useNotification = () => {
 		}
 
 		if (n.addEventListener) {
-			n.addEventListener('reply', ({ response }) => {
-				if (!canReply()) return;
+			n.addEventListener('reply', async ({ response }) => {
+				if (!(await canReply()) || session !== openNotifications.currentSession) return;
 				void sdk.rest.post('/v1/chat.sendMessage', {
 					message: {
 						_id: Random.id(),

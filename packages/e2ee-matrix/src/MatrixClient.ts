@@ -4,6 +4,7 @@ import { getMatrixHost } from './host.js';
 import type * as Engine from './MatrixEngine.js';
 import type { MatrixMessage } from './MatrixFailures.js';
 import { isPrivateMatrixRoom, matrixMediaLimit } from './MatrixRoom.js';
+import { isClearMatrixRoom } from './MatrixRoomRequest.js';
 import { onMatrixWake } from './MatrixWake.js';
 import { getMatrixStorage } from './storage.js';
 
@@ -143,7 +144,12 @@ export const matrixEditReceipt: typeof Engine.matrixEditReceipt = (...args) => e
 
 export const resolveMatrixRoom: typeof Engine.resolveMatrixRoom = async (room, operation) => {
 	if (!isPrivateMatrixRoom(room) && !room.federation?.encryption) return;
-	return (await ready()).resolveMatrixRoom(room, operation);
+	const login = current;
+	const module = await ready().catch(async (error: unknown) => {
+		if (!engine && (await isClearMatrixRoom(room).catch(() => false)) && current === login) return;
+		throw error;
+	});
+	return module?.resolveMatrixRoom(room, operation);
 };
 
 export const readMatrixHistoryAbsences: typeof Engine.readMatrixHistoryAbsences = async (...args) =>
