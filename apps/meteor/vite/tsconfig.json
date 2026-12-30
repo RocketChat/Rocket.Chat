@@ -6,6 +6,7 @@
 		"strict": true,
 		"skipLibCheck": true,
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"types": ["node"]
 	},
 	"include": ["vite.config.mts", "postcss-plugins.d.ts"]
