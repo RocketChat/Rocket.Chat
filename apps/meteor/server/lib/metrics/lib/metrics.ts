@@ -97,19 +97,6 @@ export const metrics = {
 		labelNames: ['method'],
 	}),
 
-	meteorSubscriptions: new client.Summary({
-		name: 'rocketchat_meteor_subscriptions',
-		help: 'summary of meteor subscriptions count and time',
-		labelNames: ['subscription'],
-		percentiles,
-	}),
-	meteorSubscriptionsSeconds: new client.Histogram({
-		name: 'rocketchat_meteor_subscriptions_seconds',
-		help: 'histogram of meteor subscriptions count and time in seconds',
-		labelNames: ['subscription'],
-		buckets: latencyBuckets,
-	}),
-
 	messagesSent: new client.Counter({
 		name: 'rocketchat_message_sent',
 		help: 'cumulated number of messages sent',

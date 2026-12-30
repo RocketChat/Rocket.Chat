@@ -33,18 +33,6 @@ export const createLogSettings = () =>
 			},
 		});
 
-		await this.add('Log_Trace_Subscriptions', false, {
-			type: 'boolean',
-		});
-
-		await this.add('Log_Trace_Subscriptions_Filter', '', {
-			type: 'string',
-			enableQuery: {
-				_id: 'Log_Trace_Subscriptions',
-				value: true,
-			},
-		});
-
 		await this.add('Uncaught_Exceptions_Count', 0, {
 			hidden: true,
 			type: 'int',

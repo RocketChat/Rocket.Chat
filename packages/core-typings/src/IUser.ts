@@ -230,7 +230,6 @@ export const IUserCalendarSchema = z.object({
 	outlook: z
 		.object({
 			Enabled: z.boolean(),
-			Exchange_Url: z.string(),
 			Outlook_Url: z.string(),
 		})
 		.optional(),
