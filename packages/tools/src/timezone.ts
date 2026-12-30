@@ -21,6 +21,10 @@ const LEGACY_TO_CANONICAL: Record<string, string> = {
 };
 
 export const canonicalizeTimezone = (name: string): string => {
+	if (LEGACY_TO_CANONICAL[name]) {
+		return LEGACY_TO_CANONICAL[name];
+	}
+
 	try {
 		const resolved = new Intl.DateTimeFormat(undefined, { timeZone: name }).resolvedOptions().timeZone;
 		return LEGACY_TO_CANONICAL[resolved] ?? resolved;
