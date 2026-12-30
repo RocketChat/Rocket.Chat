@@ -18,7 +18,9 @@ services:
       - '--entrypoints.websecure.address=:443'
     ports:
       - '80:80'
-      - '443:443'
+      # Some GitHub-hosted runners already listen on 127.0.0.2:443, which makes a bind on all addresses fail:
+      # https://github.com/actions/runner-images/issues/15496
+      - '127.0.0.1:443:443'
       - '8080:8080'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
