@@ -5,11 +5,13 @@ import * as coreServices from '@rocket.chat/core-services';
 import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
+import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
 import { createFakeRoom, createFakeUser } from '../../../tests/mocks/data';
 
 const { AppEvents } = apps;
+const { ClientSafeError } = coreServices;
 
 const getSetting = sinon.stub();
 const isLoaded = sinon.stub();
@@ -39,6 +41,19 @@ const resetStubs = () =>
 
 const user = createFakeUser();
 const room = createFakeRoom();
+
+const makeExistingMessage = (overrides: Partial<IMessage> = {}): IMessage => ({
+	_id: 'message-id',
+	rid: room._id,
+	msg: 'hello',
+	ts: new Date('2026-12-20T00:00:00.000Z'),
+	u: { _id: user._id, username: user.username ?? 'user', name: user.name },
+	_updatedAt: new Date('2026-12-20T00:00:00.000Z'),
+	...overrides,
+});
+
+const makeDuplicateKeyError = () =>
+	new MongoServerError({ code: 11000, message: 'E11000 duplicate key error collection: rocketchat.rocketchat_message index: _id_' });
 
 /** What the apps bridge answers: a new object that always has an id. */
 const answeredByApps = (message: Partial<IMessage>, changes: Partial<IMessage> = {}) => ({
@@ -178,13 +193,69 @@ describe('sendMessage', () => {
 		});
 	});
 
-	it('should not save or announce a message again when its id already exists', async () => {
-		findOneById.withArgs('message-id').resolves({ _id: 'message-id' });
+	it('should return the existing message on retry when sender and room match without re-running side effects', async () => {
+		const existing = makeExistingMessage();
+		findOneById.withArgs('message-id').resolves(existing);
 
 		const sent = await sendMessage(user, { _id: 'message-id', msg: 'hello' }, room);
 
-		expect(sent).to.equal(undefined);
+		expect(sent).to.equal(existing);
 		expectNothingSaved();
+		expectNotAnnounced();
+	});
+
+	it('should reject retries with an existing _id belonging to a different sender', async () => {
+		findOneById.withArgs('message-id').resolves(makeExistingMessage({ u: { _id: 'other-user', username: 'bob', name: 'Bob' } }));
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(ClientSafeError, 'Not allowed');
+		expectNothingSaved();
+		expectNotAnnounced();
+	});
+
+	it('should reject retries with an existing _id belonging to a different room', async () => {
+		findOneById.withArgs('message-id').resolves(makeExistingMessage({ rid: 'other-room' }));
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(ClientSafeError, 'Not allowed');
+		expectNothingSaved();
+		expectNotAnnounced();
+	});
+
+	it('should reject retries when the existing message is hidden', async () => {
+		findOneById.withArgs('message-id').resolves(makeExistingMessage({ _hidden: true }));
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(ClientSafeError, 'Not allowed');
+		expectNothingSaved();
+		expectNotAnnounced();
+	});
+
+	it('should return the existing message when a concurrent insert fails with E11000 and sender and room match', async () => {
+		const existing = makeExistingMessage();
+		findOneById.onFirstCall().resolves(null);
+		findOneById.onSecondCall().resolves(existing);
+		insertOne.rejects(makeDuplicateKeyError());
+
+		const sent = await sendMessage(user, { _id: 'message-id', msg: 'hello' }, room);
+
+		expect(sent).to.equal(existing);
+		expect(findOneById.calledTwice).to.equal(true);
+		expectNotAnnounced();
+	});
+
+	it('should reject a concurrent E11000 collision when the existing message belongs to another sender or room', async () => {
+		findOneById.onFirstCall().resolves(null);
+		findOneById.onSecondCall().resolves(makeExistingMessage({ u: { _id: 'other-user', username: 'bob', name: 'Bob' } }));
+		insertOne.rejects(makeDuplicateKeyError());
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(ClientSafeError, 'Not allowed');
+		expectNotAnnounced();
+	});
+
+	it('should rethrow E11000 when the existing message cannot be found on re-read', async () => {
+		const dupError = makeDuplicateKeyError();
+		findOneById.resolves(null);
+		insertOne.rejects(dupError);
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(dupError);
 		expectNotAnnounced();
 	});
 
@@ -193,6 +264,16 @@ describe('sendMessage', () => {
 
 		await expect(sendMessage(user, { msg: 'hello' }, room)).to.be.rejectedWith('write failed');
 
+		expectNotAnnounced();
+	});
+
+	it('should rethrow non-duplicate insert errors without re-reading the message', async () => {
+		const insertError = new Error('connection reset');
+		findOneById.resolves(null);
+		insertOne.rejects(insertError);
+
+		await expect(sendMessage(user, { _id: 'message-id', msg: 'hello' }, room)).to.be.rejectedWith(insertError);
+		expect(findOneById.calledOnce).to.equal(true);
 		expectNotAnnounced();
 	});
 
