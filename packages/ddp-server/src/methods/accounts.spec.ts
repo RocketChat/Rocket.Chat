@@ -62,6 +62,45 @@ describe('account methods', () => {
 			]);
 		});
 
+		it('drops the previous user before announcing a login as another user on the same socket', async () => {
+			const events: string[] = [];
+			lifecycle.on('loggedOut', ({ userId }) => events.push(`loggedOut ${userId}`));
+			lifecycle.on('loggedIn', ({ userId }) => events.push(`loggedIn ${userId}`));
+
+			await server.call(session, makePacket('login'));
+
+			expect(events).toEqual(['loggedOut user1', 'loggedIn user2']);
+		});
+
+		it('drops the previous user when the socket started closing during the login, but announces no login', async () => {
+			let finishLogin!: () => void;
+			accounts.login.mockReturnValue(
+				new Promise((resolve) => {
+					finishLogin = () => resolve({ result: loginResult, hashedToken: 'hashed' });
+				}),
+			);
+			const events: string[] = [];
+			lifecycle.on('loggedOut', ({ userId }) => events.push(`loggedOut ${userId}`));
+			lifecycle.on('loggedIn', ({ userId }) => events.push(`loggedIn ${userId}`));
+
+			const call = server.call(session, makePacket('login'));
+			session.ws.readyState = WebSocket.CLOSING;
+			finishLogin();
+			await call;
+
+			expect(events).toEqual(['loggedOut user1']);
+		});
+
+		it('does not drop the user again when logging in as the same user', async () => {
+			accounts.login.mockResolvedValue({ result: { ...loginResult, id: 'user1' }, hashedToken: 'hashed' });
+			const loggedOut = jest.fn();
+			lifecycle.on('loggedOut', loggedOut);
+
+			await server.call(session, makePacket('login'));
+
+			expect(loggedOut).not.toHaveBeenCalled();
+		});
+
 		it('does not announce a login that finished after the socket closed', async () => {
 			let finishLogin!: () => void;
 			accounts.login.mockReturnValue(
