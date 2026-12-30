@@ -1,18 +1,13 @@
-import type { RefObject } from 'react';
+import type { ComposerEditor } from '../../../../lib/chats/ChatAPI';
+import { createComposerEditorCore, triggerEvent, type SetText } from '../../../../lib/createComposerEditorCore';
 
-import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
-import { createComposerAPICore, triggerEvent, type SetText } from '../../../../lib/createComposerAPICore';
-import { limitQuoteChain } from '../../../../lib/limitQuoteChain';
-
-export const createComposerAPI = (
+export const createComposerEditor = (
 	input: HTMLTextAreaElement,
 	persistDraft: (value: string) => void,
 	discardDraft: () => void,
+	isEditing: () => boolean,
 	initialDraft: string,
-	quoteChainLimit: number,
-	composerRef: RefObject<HTMLElement | null>,
-	{ rid, tmid }: { rid: string; tmid?: string },
-): ComposerAPI => {
+): ComposerEditor => {
 	const focus = (): void => {
 		input.focus();
 	};
@@ -51,16 +46,14 @@ export const createComposerAPI = (
 		}
 	};
 
-	const core = createComposerAPICore({
+	const core = createComposerEditorCore({
 		input,
-		composerRef,
-		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(input.value),
 		discardDraft,
+		isEditing,
 		setText,
 		focus,
-		prepareQuotedMessage: (message) => limitQuoteChain(message, quoteChainLimit),
 	});
 
 	const { insertText } = core;
@@ -151,12 +144,6 @@ export const createComposerAPI = (
 		wrapSelection,
 		replaceText,
 		replyWith,
-		substring: (start: number, end?: number) => {
-			return input.value.substring(start, end);
-		},
-		getCursorPosition: () => {
-			return input.selectionStart;
-		},
 		setCursorToEnd: () => {
 			input.selectionEnd = input.value.length;
 			input.selectionStart = input.selectionEnd;

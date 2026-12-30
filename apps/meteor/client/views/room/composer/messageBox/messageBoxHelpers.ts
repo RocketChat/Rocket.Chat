@@ -2,14 +2,9 @@ import { sanitizeUrl } from '@rocket.chat/gazzodown-alt';
 import type { ClipboardEvent, MouseEvent } from 'react';
 
 import { getImageExtensionFromMime } from '../../../../../lib/getImageExtensionFromMime';
-import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../lib/chats/ChatAPI';
 import type { FormattingButton } from '../../../../lib/messageBoxFormatting';
 import { isMacOS } from '../../../../lib/utils/isMacOS';
-
-export const emptySubscribe = () => () => undefined;
-export const getEmptyFalse = () => false;
-const a: FormattingButton[] = [];
-export const getEmptyArray = () => a;
 
 export const isCmdOrCtrlPressed = (event: { metaKey: boolean; ctrlKey: boolean }) => {
 	return isMacOS() ? event.metaKey : event.ctrlKey;
@@ -30,8 +25,8 @@ export const getModifierClickHref = (event: MouseEvent<HTMLElement>): string | u
 
 export const handleFormattingShortcut = (
 	event: KeyboardEvent,
-	formattingButtons: FormattingButton[],
-	composer: ComposerAPI,
+	formattingButtons: readonly FormattingButton[],
+	composer: ComposerEditor,
 	preventDefault = false,
 ) => {
 	if (!isCmdOrCtrlPressed(event)) {

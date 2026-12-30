@@ -6,18 +6,20 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AudioRecorder } from '../../../lib/AudioRecorder';
+import { useMediaPermissions } from '../../room/composer/messageBox/hooks/useMediaPermissions';
 import { useChat } from '../../room/contexts/ChatContext';
 
 const audioRecorder = new AudioRecorder();
 
 export type AudioMessageRecorderProps = {
 	rid: IRoom['_id'];
-	isMicrophoneDenied?: boolean;
+	onEnd: () => void;
 };
 
-const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderProps) => {
+const AudioMessageRecorder = ({ rid, onEnd }: AudioMessageRecorderProps) => {
 	const { t } = useTranslation();
 	const chat = useChat();
+	const [isMicrophoneDenied] = useMediaPermissions('microphone');
 
 	const [state, setState] = useState<'loading' | 'recording'>('recording');
 	const [time, setTime] = useState('00:00');
@@ -35,7 +37,7 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 
 		chat?.action.stop('recording');
 
-		chat?.composer?.setRecordingMode(false);
+		onEnd();
 
 		const blob = await new Promise<Blob>((resolve) => audioRecorder.stop(resolve));
 
@@ -49,8 +51,6 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 	});
 
 	const handleRecord = useStableCallback(async () => {
-		chat?.composer?.setRecordingMode(true);
-
 		if (recordingRoomId && recordingRoomId !== rid) {
 			return;
 		}
@@ -71,7 +71,7 @@ const AudioMessageRecorder = ({ rid, isMicrophoneDenied }: AudioMessageRecorderP
 			setRecordingRoomId(rid);
 		} catch (error) {
 			console.log(error);
-			chat?.composer?.setRecordingMode(false);
+			onEnd();
 		}
 	});
 

@@ -3,8 +3,6 @@ import type { IUser } from '@rocket.chat/core-typings';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { Messages, Rooms } from '../../../stores';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { dispatchToastMessage } from '../../toast';
-import { getUser, getUserId } from '../../user';
 import type { ChatAPI } from '../ChatAPI';
 import { processMessageEditing } from './processMessageEditing';
 import { processMessageUploads } from './processMessageUploads';
@@ -13,14 +11,11 @@ import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 import { sendMessage } from './sendMessage';
 
-jest.mock('../../SDKClient', () => ({ sdk: {} }));
+jest.mock('../../RoomHistoryManager', () => ({ messagesBeingUpserted: new Set() }));
 jest.mock('../../onClientMessageReceived', () => ({ onClientMessageReceived: jest.fn() }));
-jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
-jest.mock('../../user', () => ({ getUser: jest.fn(), getUserId: jest.fn() }));
-jest.mock('../../settings', () => ({ settings: { peek: jest.fn() } }));
 jest.mock('../../utils/threadMessageUtils', () => ({ upsertThreadMessageInCache: jest.fn() }));
 jest.mock('../../../stores', () => ({
-	Messages: { state: { get: jest.fn(), store: jest.fn(), update: jest.fn() } },
+	Messages: { state: { get: jest.fn(), some: jest.fn(), store: jest.fn(), update: jest.fn() } },
 	Rooms: { state: { get: jest.fn() } },
 }));
 jest.mock('./afterSendMessageCallback', () => ({ afterSendMessageCallback: jest.fn() }));
@@ -32,9 +27,6 @@ jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }
 
 const delivery = { assertCanSend: jest.fn(), prepare: jest.fn(), send: jest.fn() };
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
-const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
-const mockedGetUser = jest.mocked(getUser);
-const mockedGetUserId = jest.mocked(getUserId);
 const mockedStoreMessage = jest.mocked(Messages.state.store);
 const mockedGetMessage = jest.mocked(Messages.state.get);
 const mockedGetRoom = jest.mocked(Rooms.state.get);
@@ -44,17 +36,26 @@ const mockedProcessSlashCommand = jest.mocked(processSlashCommand);
 const mockedProcessMessageUploads = jest.mocked(processMessageUploads);
 const mockedProcessMessageEditing = jest.mocked(processMessageEditing);
 
+const dispatchToastMessage = jest.fn();
+const services = {
+	dispatchToastMessage,
+	getSetting: (_id: string, fallback: unknown) => fallback,
+	getUser: () => ({ _id: 'john.doe', username: 'john.doe', name: 'John Doe' }) as IUser,
+	t: (key: string) => key,
+};
+
 const createChat = () => {
 	const clear = jest.fn();
 
 	const chat = {
+		uid: 'john.doe',
+		services,
 		composer: {
 			clear,
-			dismissAllQuotedMessages: jest.fn(),
-			uploads: { get: () => [] },
-			quotedMessages: { get: () => [] },
 		},
 		delivery,
+		uploads: { get: () => [] },
+		quotedMessages: { get: () => [], dismissAll: jest.fn() },
 		currentEditingMessage: { getMID: () => undefined },
 		readStateManager: { clearUnreadMark: jest.fn() },
 		data: {
@@ -76,8 +77,6 @@ beforeEach(() => {
 	mockedProcessMessageEditing.mockResolvedValue(false);
 	delivery.prepare.mockImplementation(async (message) => message);
 	mockedOnClientMessageReceived.mockImplementation(async (message) => message);
-	mockedGetUserId.mockReturnValue('john.doe');
-	mockedGetUser.mockReturnValue({ _id: 'john.doe', username: 'john.doe', name: 'John Doe' } as IUser);
 	mockedGetMessage.mockReturnValue(undefined);
 	mockedGetRoom.mockReturnValue(undefined);
 });
@@ -123,7 +122,7 @@ describe('sendMessage', () => {
 
 		expect(clear).not.toHaveBeenCalled();
 		expect(delivery.send).not.toHaveBeenCalled();
-		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 	});
 
 	it('should send nothing, not even a command or a long text, to a room whose encryption is not supported', async () => {
@@ -138,14 +137,15 @@ describe('sendMessage', () => {
 		expect(mockedProcessTooLongMessage).not.toHaveBeenCalled();
 		expect(delivery.send).not.toHaveBeenCalled();
 		expect(clear).not.toHaveBeenCalled();
-		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 	});
 
 	it('should treat an edit emptied of its text as emptied, whatever uploads wait in the composer', async () => {
 		const original = createFakeMessage({ msg: 'hello' });
 		const processEditing = jest.fn().mockResolvedValue(true);
 		const chat = {
-			composer: { uploads: { get: () => [{ id: 'file-1' }] } },
+			services,
+			uploads: { get: () => [{ id: 'file-1' }] },
 			currentEditingMessage: { getMID: () => original._id, stop: jest.fn() },
 			readStateManager: { clearUnreadMark: jest.fn() },
 			data: {

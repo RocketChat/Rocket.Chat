@@ -1,19 +1,11 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IUser } from '@rocket.chat/core-typings';
 
 import { Rooms, Subscriptions, Messages } from '../../../stores';
 import { emoji } from '../../emoji';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
-import { sdk } from '../../SDKClient';
-import { dispatchToastMessage } from '../../toast';
-import { getUser, getUserId } from '../../user';
 import type { ChatAPI } from '../ChatAPI';
 
-const runOptimisticSetReaction = (reaction: string, messageId: IMessage['_id']): void => {
-	if (!getUserId()) {
-		return;
-	}
-
-	const user = getUser();
+const runOptimisticSetReaction = (user: IUser | null, reaction: string, messageId: IMessage['_id']): void => {
 	if (!user?.username) {
 		return;
 	}
@@ -98,10 +90,17 @@ export const processSetReaction = async (chat: ChatAPI, { msg }: Pick<IMessage, 
 		return false;
 	}
 
+	const { callEndpoint, dispatchToastMessage, getUser } = chat.services;
+
 	chat.composer?.clear();
-	runOptimisticSetReaction(reaction, lastMessage._id);
+	runOptimisticSetReaction(getUser(), reaction, lastMessage._id);
 	try {
-		await sdk.rest.post('/v1/chat.react', { emoji: reaction, messageId: lastMessage._id });
+		await callEndpoint({
+			method: 'POST',
+			pathPattern: '/v1/chat.react',
+			keys: undefined,
+			params: { emoji: reaction, messageId: lastMessage._id },
+		});
 	} catch (error) {
 		dispatchToastMessage({ type: 'error', message: error });
 		throw error;

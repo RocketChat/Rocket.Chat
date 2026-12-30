@@ -2,11 +2,11 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 
 import { Rooms } from '../../../stores';
-import { getUser } from '../../user';
+import type { ChatAPI } from '../ChatAPI';
 
-export const afterSendMessageCallback = async (message: IMessage, rid: string) => {
-	const user = getUser();
-	const room = Rooms.state.get(rid);
+export const afterSendMessageCallback = async (chat: ChatAPI, message: IMessage) => {
+	const user = chat.services.getUser();
+	const room = Rooms.state.get(message.rid);
 
 	if (!room || !user) {
 		return;

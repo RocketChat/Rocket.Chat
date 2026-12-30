@@ -2,11 +2,9 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import type { Upload } from '../../../../lib/chats/Upload';
 import { useChat } from '../../contexts/ChatContext';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 
-const emptySubscribe = () => () => undefined;
 const emptyUploads: readonly Upload[] = [];
-const getEmptyUploads = () => emptyUploads;
-const getEmptyBool = () => false;
 
 export const useFileUpload = () => {
 	'use no memo';
@@ -17,23 +15,20 @@ export const useFileUpload = () => {
 		throw new Error('No ChatContext provided');
 	}
 
-	// Follows the composer as it comes and goes, so its uploads are attached as soon as it exists.
-	const getComposer = useCallback(() => chat.composer, [chat]);
-	const composer = useSyncExternalStore(chat.subscribeToComposer, getComposer);
-	const store = composer?.uploads;
-	const isEditing = useSyncExternalStore(composer?.editing.subscribe ?? emptySubscribe, composer?.editing.get ?? getEmptyBool);
+	const store = chat.uploads;
+	const isEditing = useIsEditingMessage();
 
 	// Uploads are put aside while a message is edited, and come back as they are once the edit ends.
-	const storedUploads = useSyncExternalStore(store?.subscribe ?? emptySubscribe, store?.get ?? getEmptyUploads);
+	const storedUploads = useSyncExternalStore(store.subscribe, store.get);
 	const uploads = isEditing ? emptyUploads : storedUploads;
-	const storeIsProcessingUploads = useSyncExternalStore(store?.subscribe ?? emptySubscribe, store?.getProcessingUploads ?? getEmptyBool);
+	const storeIsProcessingUploads = useSyncExternalStore(store.subscribe, store.getProcessingUploads);
 	const isProcessingUploads = !isEditing && storeIsProcessingUploads;
 
 	useEffect(() => {
-		store?.attach();
-		store?.wipeFailedOnes();
+		store.attach();
+		store.wipeFailedOnes();
 
-		return () => store?.detach();
+		return () => store.detach();
 	}, [chat.action, store]);
 
 	const handleUploadFiles = useCallback(

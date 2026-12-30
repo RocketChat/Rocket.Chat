@@ -53,14 +53,14 @@ export const WrapCannedResponseList = () => {
 		},
 	);
 
-	const composer = useChat()?.composer;
+	const chat = useChat();
 
 	const onClickUse = (e: MouseEvent<HTMLOrSVGElement>, text: string): void => {
 		e.preventDefault();
 		e.stopPropagation();
 
-		composer?.setText(text);
-		composer?.focus();
+		chat?.composer?.setText(text);
+		chat?.composer?.focus();
 	};
 
 	const onClickCreate = (): void => {

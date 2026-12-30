@@ -1,15 +1,11 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { clientCallbacks } from '@rocket.chat/ui-client';
 
-import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
 import { trim } from '../../../../lib/utils/stringUtils';
 import { Messages, Rooms } from '../../../stores';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { messagesBeingUpserted } from '../../RoomHistoryManager';
-import { settings } from '../../settings';
-import { dispatchToastMessage } from '../../toast';
-import { getUserId, getUser } from '../../user';
 import { mapMessageFromApi } from '../../utils/mapMessageFromApi';
 import { upsertThreadMessageInCache } from '../../utils/threadMessageUtils';
 import type { ChatAPI } from '../ChatAPI';
@@ -20,8 +16,10 @@ import { processSetReaction } from './processSetReaction';
 import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 
-const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMessage['rid']; msg: IMessage['msg'] }): Promise<void> => {
-	const uid = getUserId();
+const runOptimisticSendMessage = async (
+	{ uid, services: { dispatchToastMessage, getSetting, getUser, t } }: ChatAPI,
+	message: Partial<IMessage> & { rid: IMessage['rid']; msg: IMessage['msg'] },
+): Promise<void> => {
 	if (!uid || trim(message.msg) === '') {
 		return;
 	}
@@ -49,7 +47,7 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 			name: user.name || '',
 		},
 		temp: true,
-		...(settings.peek('Message_Read_Receipt_Enabled') ? { unread: true } : {}),
+		...(getSetting('Message_Read_Receipt_Enabled', false) ? { unread: true } : {}),
 	};
 
 	const processed = await onClientMessageReceived(optimistic);
@@ -88,7 +86,7 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	}
 
 	chat.composer?.clear();
-	await runOptimisticSendMessage(message);
+	await runOptimisticSendMessage(chat, message);
 
 	const sentMessage = await chat.delivery.send(message, previewUrls);
 
@@ -117,6 +115,8 @@ export const sendMessage = async (
 		isSlashCommandAllowed,
 	}: { text: string; tshow?: boolean; previewUrls?: string[]; isSlashCommandAllowed?: boolean; tmid?: IMessage['tmid'] },
 ): Promise<boolean> => {
+	const { dispatchToastMessage, t } = chat.services;
+
 	if (!(await chat.data.isSubscribedToRoom())) {
 		try {
 			await chat.data.joinRoom();
@@ -128,14 +128,12 @@ export const sendMessage = async (
 
 	chat.readStateManager.clearUnreadMark();
 
-	const uploadsStore = chat.composer?.uploads;
-
 	text = text.trim();
 	text = closeUnclosedCodeBlock(text);
 	const mid = chat.currentEditingMessage.getMID();
 
 	// Uploads wait in the composer while a message is edited, and go with the next new message instead.
-	const hasFiles = !mid && !!uploadsStore && uploadsStore.get().length > 0;
+	const hasFiles = !mid && chat.uploads.get().length > 0;
 	if (!text && !mid && !hasFiles) {
 		// Nothing to do
 		return false;
@@ -144,7 +142,7 @@ export const sendMessage = async (
 	if (text || hasFiles) {
 		const message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
-			quotedMessages: chat.composer?.quotedMessages.get() ?? [],
+			quotedMessages: chat.quotedMessages.get(),
 			originalMessage: mid ? await chat.data.findMessageByID(mid) : null,
 		});
 
@@ -165,9 +163,9 @@ export const sendMessage = async (
 			// regardless of whether the send request resolves. Keeping it coupled to a
 			// resolved request leaves the quote stuck in the composer when the REST call
 			// rejects even though the message was already broadcast over the stream.
-			chat.composer?.dismissAllQuotedMessages();
+			chat.quotedMessages.dismissAll();
 			await process(chat, message, previewUrls, isSlashCommandAllowed);
-			await afterSendMessageCallback(message, message.rid);
+			await afterSendMessageCallback(chat, message);
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
 		}

@@ -1,19 +1,22 @@
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo } from 'react';
 
 import { VideoRecorder } from '../../../../../../lib/videoRecorder';
-import { useChat } from '../../../../contexts/ChatContext';
 import { useMediaActionTitle } from '../../hooks/useMediaActionTitle';
 import { useMediaPermissions } from '../../hooks/useMediaPermissions';
+import type { Recording } from '../../Recording';
 
-export const useVideoMessageAction = (disabled: boolean): GenericMenuItemProps => {
+export const useVideoMessageAction = (
+	disabled: boolean,
+	recording: Recording,
+	onRecordingChange: (recording: Recording) => void,
+): GenericMenuItemProps => {
 	const isFileUploadEnabled = useSetting('FileUpload_Enabled', true);
 	const isVideoRecorderEnabled = useSetting('Message_VideoRecorderEnabled', true);
 	const fileUploadMediaTypeBlackList = useSetting('FileUpload_MediaTypeBlackList', 'image/svg+xml');
 	const fileUploadMediaTypeWhiteList = useSetting('FileUpload_MediaTypeWhiteList', '');
-	const [isPermissionDenied, setIsPermissionDenied] = useMediaPermissions('camera');
+	const [isPermissionDenied] = useMediaPermissions('camera');
 
 	const isAllowed = useMemo(
 		() =>
@@ -32,25 +35,13 @@ export const useVideoMessageAction = (disabled: boolean): GenericMenuItemProps =
 
 	const getMediaActionTitle = useMediaActionTitle('video', isPermissionDenied, isFileUploadEnabled, isVideoRecorderEnabled, isAllowed);
 
-	const chat = useChat();
-
-	const handleOpenVideoMessage = () => {
-		if (!chat?.composer?.recordingVideo.get()) {
-			chat?.composer?.setRecordingVideo(true);
-		}
-	};
-
-	const handleDenyVideo = useStableCallback((isDenied: boolean) => {
-		if (isDenied) {
-			chat?.composer?.setRecordingVideo(false);
-		}
-
-		setIsPermissionDenied(isDenied);
-	});
+	const handleOpenVideoMessage = () => onRecordingChange('video');
 
 	useEffect(() => {
-		handleDenyVideo(isPermissionDenied);
-	}, [handleDenyVideo, isPermissionDenied]);
+		if (isPermissionDenied && recording === 'video') {
+			onRecordingChange(undefined);
+		}
+	}, [isPermissionDenied, onRecordingChange, recording]);
 
 	return {
 		id: 'video-message',

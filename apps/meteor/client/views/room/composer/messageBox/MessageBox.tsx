@@ -1,4 +1,3 @@
-/* oxlint-disable complexity */
 import { isRoomFederated, isRoomNativeFederated, type IMessage, type ISubscription } from '@rocket.chat/core-typings';
 import { useContentBoxSize, useStableCallback, useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { useFormatDateAndTime, useMergedRefsV2 } from '@rocket.chat/ui-client';
@@ -6,7 +5,7 @@ import { MessageComposerInputExpandable } from '@rocket.chat/ui-composer';
 import { useUserPreference, useLayout, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import type { MouseEvent, ClipboardEvent, ChangeEvent } from 'react';
-import { memo, useRef, useReducer, useCallback, useSyncExternalStore } from 'react';
+import { memo, useRef, useReducer, useCallback, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getImageExtensionFromMime } from '../../../../../lib/getImageExtensionFromMime';
@@ -20,17 +19,20 @@ import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useChatComposer } from '../../hooks/useChatComposer';
+import { useIsEditingMessage } from '../../hooks/useIsEditingMessage';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
-import { createComposerAPI } from './createComposerAPI';
+import { createComposerEditor } from './createComposerEditor';
 import { useApplyLateDraft } from './hooks/useApplyLateDraft';
 import { useDraft } from './hooks/useDraft';
 import { useMessageBoxAutoFocus } from './hooks/useMessageBoxAutoFocus';
 import { useMessageBoxPlaceholder } from './hooks/useMessageBoxPlaceholder';
 import MessageBoxBase from './MessageBoxBase';
-import { emptySubscribe, getEmptyFalse, getEmptyArray, handleFormattingShortcut } from './messageBoxHelpers';
+import { handleFormattingShortcut } from './messageBoxHelpers';
 import MessageComposerFiles from './MessageComposerFiles';
+import type { Recording } from './Recording';
 import { handleSelectionWrapping } from './wrapSelection';
 
 const reducer = (_: unknown, event: ChangeEvent<HTMLInputElement>): boolean => {
@@ -78,7 +80,6 @@ const MessageBox = ({
 	const unencryptedMessagesAllowed = useSetting('E2E_Allow_Unencrypted_Messages', false);
 	const isSlashCommandAllowed = !e2eEnabled || !room.encrypted || unencryptedMessagesAllowed;
 	const composerPlaceholder = useMessageBoxPlaceholder(t('Message'), room);
-	const quoteChainLimit = useSetting('Message_QuoteChainLimit', 2);
 	const [typing, setTyping] = useReducer(reducer, false);
 
 	const { isMobile } = useLayout();
@@ -102,15 +103,12 @@ const MessageBox = ({
 	);
 	useApplyLateDraft(chat, initialValue, lateDraft);
 
+	const isEditingMessage = useCallback(() => Boolean(chat.currentEditingMessage.getMID()), [chat]);
+
 	const callbackRef = useCallback(
 		(node: HTMLTextAreaElement) => {
 			if (!chat.composer) {
-				chat.setComposerAPI(
-					createComposerAPI(node, persistLocal, discardDraft, initialValue, quoteChainLimit, messageComposerRef, {
-						rid: room._id,
-						tmid,
-					}),
-				);
+				chat.setComposerEditor(createComposerEditor(node, persistLocal, discardDraft, isEditingMessage, initialValue));
 			}
 
 			return () => {
@@ -119,10 +117,10 @@ const MessageBox = ({
 				}
 
 				flushDraft();
-				chat.setComposerAPI();
+				chat.setComposerEditor();
 			};
 		},
-		[chat, discardDraft, flushDraft, initialValue, persistLocal, quoteChainLimit, room._id, tmid],
+		[chat, discardDraft, flushDraft, initialValue, isEditingMessage, persistLocal],
 	);
 
 	const isTouchDevice = useMediaQuery('(pointer: coarse)');
@@ -205,7 +203,7 @@ const MessageBox = ({
 			return false;
 		}
 
-		if (chat.composer && handleFormattingShortcut(event, [...formattingButtons], chat.composer)) {
+		if (chat.composer && handleFormattingShortcut(event, formattingButtons, chat.composer)) {
 			return;
 		}
 
@@ -252,29 +250,12 @@ const MessageBox = ({
 		onTyping?.();
 	});
 
-	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
+	const isEditing = useIsEditingMessage();
+	const composer = useChatComposer();
 
-	const isRecordingAudio = useSyncExternalStore(
-		chat.composer?.recording.subscribe ?? emptySubscribe,
-		chat.composer?.recording.get ?? getEmptyFalse,
-	);
-
-	const isMicrophoneDenied = useSyncExternalStore(
-		chat.composer?.isMicrophoneDenied.subscribe ?? emptySubscribe,
-		chat.composer?.isMicrophoneDenied.get ?? getEmptyFalse,
-	);
-
-	const isRecordingVideo = useSyncExternalStore(
-		chat.composer?.recordingVideo.subscribe ?? emptySubscribe,
-		chat.composer?.recordingVideo.get ?? getEmptyFalse,
-	);
-
-	const formatters = useSyncExternalStore(
-		chat.composer?.formatters.subscribe ?? emptySubscribe,
-		chat.composer?.formatters.get ?? getEmptyArray,
-	);
-
-	const isRecording = isRecordingAudio || isRecordingVideo;
+	const [recording, setRecording] = useState<Recording>();
+	const isRecording = recording !== undefined;
+	const isRecordingAudio = recording === 'audio';
 
 	const { autoGrowRef, textAreaStyle } = useAutoGrow(isRecordingAudio);
 
@@ -396,16 +377,13 @@ const MessageBox = ({
 		<MessageBoxBase
 			rid={room._id}
 			tmid={tmid}
-			composer={chat.composer}
+			composer={composer}
 			messageComposerRef={messageComposerRef}
 			popup={popup}
 			shouldPopupPreview={shouldPopupPreview}
 			isEditing={isEditing}
-			isRecording={isRecording}
-			isRecordingAudio={isRecordingAudio}
-			isRecordingVideo={isRecordingVideo}
-			isMicrophoneDenied={isMicrophoneDenied}
-			formatters={formatters}
+			recording={recording}
+			onRecordingChange={setRecording}
 			canSend={canSend}
 			useEmojis={useEmojis}
 			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}

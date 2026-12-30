@@ -1,11 +1,7 @@
-import { createRichTextComposerAPI } from './createRichTextComposerAPI';
+import { createRichTextComposerEditor } from './createRichTextComposerEditor';
 import { formattingButtons } from './messageBoxFormatting';
 import { getSelectionRange, setSelectionRange } from './selectionRange';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX, toggleLinePrefix } from './toggleLinePrefix';
-
-jest.mock('./chats/uploads', () => ({
-	createUploadsAPI: jest.fn(() => ({})),
-}));
 
 let innerTextDescriptor: PropertyDescriptor | undefined;
 let originalExecCommand: typeof document.execCommand | undefined;
@@ -41,10 +37,10 @@ afterAll(() => {
 
 const stripLineEnd = (text: string | null): string => (text ?? '').replace(/\n$/, '');
 
-const composers: ReturnType<typeof createRichTextComposerAPI>[] = [];
+const composers: ReturnType<typeof createRichTextComposerEditor>[] = [];
 
-const makeComposer = (...args: Parameters<typeof createRichTextComposerAPI>) => {
-	const composer = createRichTextComposerAPI(...args);
+const makeComposer = (...args: Parameters<typeof createRichTextComposerEditor>) => {
+	const composer = createRichTextComposerEditor(...args);
 	composers.push(composer);
 	return composer;
 };
@@ -60,7 +56,7 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 	input.contentEditable = 'true';
 	document.body.appendChild(input);
 
-	const composer = makeComposer(input, jest.fn(), jest.fn(), '', Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL' });
+	const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 	input.textContent = initialValue;
 	setSelectionRange(input, cursor.start, cursor.end);
@@ -68,7 +64,7 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 	return { composer, input };
 };
 
-describe('RichText Composer API - replaceText', () => {
+describe('RichText Composer Editor - replaceText', () => {
 	it('places the caret after a full emoji shortcode instead of one character in', () => {
 		const { composer, input } = setupComposer(':smi', { start: 4, end: 4 });
 
@@ -114,7 +110,7 @@ describe('RichText Composer API - replaceText', () => {
 	});
 });
 
-describe('RichText Composer API - toggleLinePrefix', () => {
+describe('RichText Composer Editor - toggleLinePrefix', () => {
 	it.each([
 		['bullets', UNORDERED_LINE_PREFIX, '- one\n- two'],
 		['numbers', ORDERED_LINE_PREFIX, '1. one\n2. two'],
@@ -155,7 +151,7 @@ describe('RichText Composer API - toggleLinePrefix', () => {
 	});
 });
 
-describe('RichText Composer API - insertNewLine', () => {
+describe('RichText Composer Editor - insertNewLine', () => {
 	it.each([
 		['carries the bullet onto the new line', '- one', '- one\n- '],
 		['carries the next number onto the new line', '1. one', '1. one\n2. '],
@@ -267,7 +263,7 @@ describe('RichText Composer API - insertNewLine', () => {
 	});
 });
 
-describe('RichText Composer API - insertText', () => {
+describe('RichText Composer Editor - insertText', () => {
 	it('inserts into an empty composer instead of doing nothing', () => {
 		const { composer, input } = setupComposer('', { start: 0, end: 0 });
 
@@ -281,7 +277,7 @@ describe('RichText Composer API - insertText', () => {
 		const input = document.createElement('div');
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
-		const composer = makeComposer(input, jest.fn(), jest.fn(), '', Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL' });
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 		input.innerHTML = '<br>';
 		expect(input.firstChild?.nodeName).toBe('BR');
@@ -357,7 +353,7 @@ describe('RichText Composer API - insertText', () => {
 	});
 });
 
-describe('RichText Composer API - setCursorToEnd', () => {
+describe('RichText Composer Editor - setCursorToEnd', () => {
 	it('parks the caret before the newline the paragraph renderer appends', () => {
 		const { composer, input } = setupComposer('', { start: 0, end: 0 });
 
@@ -378,13 +374,13 @@ describe('RichText Composer API - setCursorToEnd', () => {
 	});
 });
 
-describe('RichText Composer API - draft restore', () => {
+describe('RichText Composer Editor - draft restore', () => {
 	it('renders the restored draft markup without waiting for a keystroke', () => {
 		const input = document.createElement('div');
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		makeComposer(input, jest.fn(), jest.fn(), '*bold*', Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL' });
+		makeComposer(input, jest.fn(), jest.fn(), () => false, '*bold*', {});
 
 		expect(input.querySelector('strong')).not.toBeNull();
 		expect(input.textContent).toBe('*bold*\n');
@@ -395,31 +391,20 @@ describe('RichText Composer API - draft restore', () => {
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		const composer = makeComposer(input, jest.fn(), jest.fn(), '', Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL' });
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, '', {});
 
 		expect(input.textContent).toBe('');
 		expect(composer.text).toBe('');
 	});
 });
 
-describe('RichText Composer API - text', () => {
+describe('RichText Composer Editor - text', () => {
 	it('does not expose the trailing newline the renderer appends', () => {
 		const input = document.createElement('div');
 		input.contentEditable = 'true';
 		document.body.appendChild(input);
 
-		const composer = makeComposer(
-			input,
-			jest.fn(),
-			jest.fn(),
-			'edited *message*',
-			Number.MAX_SAFE_INTEGER,
-			{},
-			{ current: null },
-			{
-				rid: 'GENERAL',
-			},
-		);
+		const composer = makeComposer(input, jest.fn(), jest.fn(), () => false, 'edited *message*', {});
 
 		expect(input.textContent).toBe('edited *message*\n');
 		expect(composer.text).toBe('edited *message*');
@@ -435,7 +420,7 @@ describe('RichText Composer API - text', () => {
 	});
 });
 
-describe('RichText Composer API - wrapSelection', () => {
+describe('RichText Composer Editor - wrapSelection', () => {
 	it('wraps a selection with the given pattern', () => {
 		const { composer, input } = setupComposer('test', { start: 0, end: 4 });
 
@@ -505,7 +490,7 @@ describe('RichText Composer API - wrapSelection', () => {
 	});
 });
 
-describe('RichText Composer API - wrapSelection with the multi-line code pattern', () => {
+describe('RichText Composer Editor - wrapSelection with the multi-line code pattern', () => {
 	const multiLineCodePattern = formattingButtons.reduce<string>(
 		(found, button) => (button.label === 'Multi_line_code' && 'pattern' in button ? button.pattern : found),
 		'',

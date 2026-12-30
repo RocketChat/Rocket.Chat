@@ -14,6 +14,9 @@ import { useChatMessagesInstance } from './useChatMessagesInstance';
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	useUserId: jest.fn(),
 }));
+jest.mock('./useChatServices', () => ({
+	useChatServices: () => 'services',
+}));
 jest.mock('../../contexts/RoomContext', () => ({
 	useRoomSubscription: jest.fn(),
 }));
@@ -96,6 +99,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -118,6 +122,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -134,6 +139,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -156,6 +162,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -172,6 +179,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -193,6 +201,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);
@@ -211,6 +220,7 @@ describe('useChatMessagesInstance', () => {
 			tmid: 'threadId',
 			uid: mockUid,
 			actionManager: mockActionManager,
+			services: 'services',
 		});
 
 		expect(result.current.emojiPicker).toBe(mockEmojiPicker);

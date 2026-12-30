@@ -1,16 +1,19 @@
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo } from 'react';
 
 import { AudioRecorder } from '../../../../../../lib/AudioRecorder';
-import { useChat } from '../../../../contexts/ChatContext';
 import { useMediaActionTitle } from '../../hooks/useMediaActionTitle';
 import { useMediaPermissions } from '../../hooks/useMediaPermissions';
+import type { Recording } from '../../Recording';
 
 const audioRecorder = new AudioRecorder();
 
-export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boolean): GenericMenuItemProps => {
+export const useAudioMessageAction = (
+	disabled: boolean,
+	recording: Recording,
+	onRecordingChange: (recording: Recording) => void,
+): GenericMenuItemProps => {
 	const isFileUploadEnabled = useSetting('FileUpload_Enabled', true);
 	const isAudioRecorderEnabled = useSetting('Message_AudioRecorderEnabled', true);
 	const fileUploadMediaTypeBlackList = useSetting('FileUpload_MediaTypeBlackList', '');
@@ -21,38 +24,24 @@ export const useAudioMessageAction = (disabled: boolean, isMicrophoneDenied: boo
 		() =>
 			Boolean(
 				audioRecorder.isSupported() &&
-				!isMicrophoneDenied &&
+				!isPermissionDenied &&
 				isFileUploadEnabled &&
 				isAudioRecorderEnabled &&
 				!fileUploadMediaTypeBlackList?.match(/audio\/mp3|audio\/\*/i) &&
 				(!fileUploadMediaTypeWhiteList || fileUploadMediaTypeWhiteList.match(/audio\/mp3|audio\/\*/i)),
 			),
-		[fileUploadMediaTypeBlackList, fileUploadMediaTypeWhiteList, isAudioRecorderEnabled, isFileUploadEnabled, isMicrophoneDenied],
+		[fileUploadMediaTypeBlackList, fileUploadMediaTypeWhiteList, isAudioRecorderEnabled, isFileUploadEnabled, isPermissionDenied],
 	);
 
 	const getMediaActionTitle = useMediaActionTitle('audio', isPermissionDenied, isFileUploadEnabled, isAudioRecorderEnabled, isAllowed);
 
-	const chat = useChat();
-
-	const stopRecording = useStableCallback(() => {
-		chat?.action.stop('recording');
-
-		chat?.composer?.setRecordingMode(false);
-	});
-
-	const setMicrophoneDenied = useStableCallback((isDenied: boolean) => {
-		if (isDenied) {
-			stopRecording();
-		}
-
-		chat?.composer?.setIsMicrophoneDenied(isDenied);
-	});
-
 	useEffect(() => {
-		setMicrophoneDenied(isPermissionDenied);
-	}, [setMicrophoneDenied, isPermissionDenied]);
+		if (isPermissionDenied && recording === 'audio') {
+			onRecordingChange(undefined);
+		}
+	}, [isPermissionDenied, onRecordingChange, recording]);
 
-	const handleRecordButtonClick = () => chat?.composer?.setRecordingMode(true);
+	const handleRecordButtonClick = () => onRecordingChange('audio');
 
 	return {
 		id: 'audio-message',

@@ -15,6 +15,7 @@ export type VideoMessageRecorderProps = {
 	rid: IRoom['_id'];
 	tmid?: IMessage['_id'];
 	reference: RefObject<HTMLElement | null>;
+	onEnd: () => void;
 } & Omit<AllHTMLAttributes<HTMLDivElement>, 'is'>;
 
 const videoContainerClass = css`
@@ -37,7 +38,7 @@ const getVideoRecordingExtension = () => {
 	return 'mp4';
 };
 
-const VideoMessageRecorder = ({ rid, tmid, reference }: VideoMessageRecorderProps) => {
+const VideoMessageRecorder = ({ rid, tmid, reference, onEnd }: VideoMessageRecorderProps) => {
 	const { t } = useTranslation();
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -90,14 +91,14 @@ const VideoMessageRecorder = ({ rid, tmid, reference }: VideoMessageRecorderProp
 		};
 
 		VideoRecorder.stop(cb);
-		chat?.composer?.setRecordingVideo(false);
+		onEnd();
 		setTime(undefined);
 		stopVideoRecording(rid, tmid);
 	};
 
 	const handleCancel = useStableCallback(() => {
 		VideoRecorder.stop();
-		chat?.composer?.setRecordingVideo(false);
+		onEnd();
 		setTime(undefined);
 		stopVideoRecording(rid, tmid);
 	});

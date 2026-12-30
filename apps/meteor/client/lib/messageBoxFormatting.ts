@@ -4,12 +4,12 @@ import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { flushSync } from 'react-dom';
 
 import AddLinkComposerActionModal from '../views/composer/AddLinkComposerActionModal';
-import type { ComposerAPI } from './chats/ChatAPI';
+import type { ComposerEditor } from './chats/ChatAPI';
 import { settings } from './settings';
 import type { LinePrefix } from './toggleLinePrefix';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX } from './toggleLinePrefix';
 
-type FormattingButtonDefault = { label: TranslationKey; condition?: () => boolean };
+type FormattingButtonDefault = { label: TranslationKey };
 
 type TextButton = {
 	text: () => string | undefined;
@@ -25,7 +25,7 @@ type PatternButton = {
 } & FormattingButtonDefault;
 
 type PromptButton = {
-	prompt: (composer: ComposerAPI) => void;
+	prompt: (composer: ComposerEditor) => void;
 	icon: IconName;
 } & FormattingButtonDefault;
 
@@ -40,7 +40,24 @@ export const isPromptButton = (button: FormattingButton): button is PromptButton
 
 export const isLinePrefixButton = (button: FormattingButton): button is LinePrefixButton => 'linePrefix' in button;
 
-export const formattingButtons: ReadonlyArray<FormattingButton> = [
+export const katexButton: FormattingButton = {
+	label: 'KaTeX' as TranslationKey,
+	icon: 'katex',
+	text: () => {
+		if (!settings.peek('Katex_Enabled')) {
+			return;
+		}
+		if (settings.peek('Katex_Dollar_Syntax')) {
+			return '$$KaTeX$$';
+		}
+		if (settings.peek('Katex_Parenthesis_Syntax')) {
+			return '\\[KaTeX\\]';
+		}
+	},
+	link: 'https://khan.github.io/KaTeX/function-support.html',
+};
+
+export const formattingButtons: readonly FormattingButton[] = [
 	{
 		label: 'Bold',
 		icon: 'bold',
@@ -81,10 +98,10 @@ export const formattingButtons: ReadonlyArray<FormattingButton> = [
 	{
 		label: 'Link',
 		icon: 'link',
-		prompt: (composerApi: ComposerAPI) => {
+		prompt: (composerApi: ComposerEditor) => {
 			const { selection } = composerApi;
 
-			const selectedText = composerApi.substring(selection.start, selection.end);
+			const selectedText = composerApi.text.substring(selection.start, selection.end);
 
 			const onClose = () => {
 				imperativeModal.close();
@@ -104,22 +121,5 @@ export const formattingButtons: ReadonlyArray<FormattingButton> = [
 
 			imperativeModal.open({ component: AddLinkComposerActionModal, props: { onConfirm, selectedText, onClose } });
 		},
-	},
-	{
-		label: 'KaTeX' as TranslationKey,
-		icon: 'katex',
-		text: () => {
-			if (!settings.peek('Katex_Enabled')) {
-				return;
-			}
-			if (settings.peek('Katex_Dollar_Syntax')) {
-				return '$$KaTeX$$';
-			}
-			if (settings.peek('Katex_Parenthesis_Syntax')) {
-				return '\\[KaTeX\\]';
-			}
-		},
-		link: 'https://khan.github.io/KaTeX/function-support.html',
-		condition: () => settings.peek('Katex_Enabled') ?? true,
 	},
 ] as const;

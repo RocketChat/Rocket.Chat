@@ -2,9 +2,8 @@ import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized 
 import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
-import type { RefObject } from 'react';
 
-import type { FormattingButton } from '../messageBoxFormatting';
+import type { ChatServices } from './ChatServices';
 import type { ReadStateManager } from './readStateManager';
 import type { Upload, EncryptedFile } from './Upload';
 
@@ -13,7 +12,7 @@ type Subscribable<T> = {
 	subscribe(callback: () => void): () => void;
 };
 
-export type ComposerAPI = {
+export type ComposerEditor = {
 	release(): void;
 	readonly text: string;
 	readonly selection: { readonly start: number; readonly end: number };
@@ -35,11 +34,6 @@ export type ComposerAPI = {
 	insertNewLine(): void;
 	clear(): void;
 	focus(): void;
-	blur(): void;
-
-	getCursorPosition(): number | undefined;
-
-	substring(start: number, end?: number): string;
 
 	replaceText(
 		text: string,
@@ -52,28 +46,12 @@ export type ComposerAPI = {
 	setCursorToEnd(): void;
 	setCursorToStart(): void;
 	replyWith(text: string): Promise<void>;
-	quoteMessage(message: IMessage): Promise<void>;
-	dismissQuotedMessage(mid: IMessage['_id']): Promise<void>;
-	dismissAllQuotedMessages(): Promise<void>;
-	readonly quotedMessages: Subscribable<IMessage[]>;
+};
 
-	setEditingMode(editing: boolean): void;
-	readonly editing: Subscribable<boolean>;
-
-	setRecordingMode(recording: boolean): void;
-	readonly recording: Subscribable<boolean>;
-
-	setRecordingVideo(recording: boolean): void;
-	readonly recordingVideo: Subscribable<boolean>;
-
-	setIsMicrophoneDenied(isMicrophoneDenied: boolean): void;
-	readonly isMicrophoneDenied: Subscribable<boolean>;
-
-	readonly formatters: Subscribable<FormattingButton[]>;
-
-	readonly composerRef: RefObject<HTMLElement | null>;
-
-	readonly uploads: UploadsAPI;
+export type QuotedMessagesAPI = Subscribable<IMessage[]> & {
+	add(message: IMessage): void;
+	dismiss(mid: IMessage['_id']): void;
+	dismissAll(): void;
 };
 
 export type DataAPI = {
@@ -142,9 +120,12 @@ export type MessageDelivery = {
 
 export type ChatAPI = {
 	readonly uid: string | undefined;
-	readonly composer?: ComposerAPI;
-	readonly setComposerAPI: (composer?: ComposerAPI) => void;
+	readonly services: ChatServices;
+	readonly composer?: ComposerEditor;
+	readonly setComposerEditor: (composer?: ComposerEditor) => void;
 	readonly subscribeToComposer: (callback: () => void) => () => void;
+	readonly quotedMessages: QuotedMessagesAPI;
+	readonly uploads: UploadsAPI;
 	readonly data: DataAPI;
 	readonly delivery: MessageDelivery;
 	readonly readStateManager: ReadStateManager;
@@ -157,6 +138,7 @@ export type ChatAPI = {
 	readonly currentEditingMessage: {
 		setMID(mid: IMessage['_id']): void;
 		getMID(): string | undefined;
+		subscribe(callback: () => void): () => void;
 		reset(): Promise<boolean>;
 		stop(): Promise<void>;
 		cancel(): Promise<void>;

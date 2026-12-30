@@ -1,12 +1,10 @@
 import type { FileAttachmentProps, IMessage, IUploadToConfirm } from '@rocket.chat/core-typings';
 import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
-import { imperativeModal, GenericModal } from '@rocket.chat/ui-client';
+import { GenericModal } from '@rocket.chat/ui-client';
 
-import { t } from '../../../../lib/i18n';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
-import { dispatchToastMessage } from '../../toast';
-import type { ChatAPI, MessageDelivery, UploadsAPI } from '../ChatAPI';
+import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
 
 const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProps => {
@@ -74,7 +72,7 @@ const getEncryptedContent = async (filesToUpload: readonly EncryptedUpload[], en
 	});
 };
 
-async function continueSendingMessage(delivery: MessageDelivery, store: UploadsAPI, message: IMessage) {
+async function continueSendingMessage({ delivery, services }: ChatAPI, store: UploadsAPI, message: IMessage) {
 	const { msg, rid, tmid } = message;
 	const encryption = await delivery.getFileEncryption(rid);
 	const shouldConvertSentMessages = await encryption?.shouldConvertSentMessages({ msg });
@@ -131,7 +129,7 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {
-		dispatchToastMessage({ type: 'error', message: error });
+		services.dispatchToastMessage({ type: 'error', message: error });
 	} finally {
 		store.setProcessingUploads(false);
 	}
@@ -140,9 +138,9 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 }
 
 export const processMessageUploads = async (chat: ChatAPI, message: IMessage): Promise<boolean> => {
-	const store = chat.composer?.uploads;
+	const store = chat.uploads;
 
-	if (!store || chat.currentEditingMessage.getMID()) {
+	if (chat.currentEditingMessage.getMID()) {
 		return false;
 	}
 
@@ -155,44 +153,36 @@ export const processMessageUploads = async (chat: ChatAPI, message: IMessage): P
 	const failedUploads = filesToUpload.filter((upload) => upload.error);
 
 	if (!failedUploads.length) {
-		return continueSendingMessage(chat.delivery, store, message);
+		return continueSendingMessage(chat, store, message);
 	}
 
 	const allUploadsFailed = failedUploads.length === filesToUpload.length;
 
+	const { setModal, t } = chat.services;
+	const closeModal = () => setModal(null);
+
 	return new Promise((resolve) => {
-		imperativeModal.open({
-			component: GenericModal,
-			props: {
-				variant: 'warning',
-				children: t('__count__files_failed_to_upload', {
+		const sendRemainingUploads = () => {
+			closeModal();
+			failedUploads.forEach((upload) => store.removeUpload(upload.id));
+			resolve(continueSendingMessage(chat, store, message));
+		};
+
+		setModal(
+			<GenericModal
+				variant='warning'
+				title={allUploadsFailed ? t('Warning') : t('Are_you_sure')}
+				confirmText={allUploadsFailed ? t('Ok') : t('Send_anyway')}
+				cancelText={allUploadsFailed ? undefined : t('Cancel')}
+				onConfirm={allUploadsFailed ? closeModal : sendRemainingUploads}
+				onCancel={allUploadsFailed ? undefined : closeModal}
+				onClose={closeModal}
+			>
+				{t('__count__files_failed_to_upload', {
 					count: failedUploads.length,
 					...(failedUploads.length === 1 && { name: failedUploads[0].file.name }),
-				}),
-				...(allUploadsFailed && {
-					title: t('Warning'),
-					confirmText: t('Ok'),
-					onConfirm: () => {
-						imperativeModal.close();
-					},
-				}),
-				...(!allUploadsFailed && {
-					title: t('Are_you_sure'),
-					confirmText: t('Send_anyway'),
-					cancelText: t('Cancel'),
-					onConfirm: () => {
-						imperativeModal.close();
-						failedUploads.forEach((upload) => store.removeUpload(upload.id));
-						resolve(continueSendingMessage(chat.delivery, store, message));
-					},
-					onCancel: () => {
-						imperativeModal.close();
-					},
-				}),
-				onClose: () => {
-					imperativeModal.close();
-				},
-			},
-		});
+				})}
+			</GenericModal>,
+		);
 	});
 };

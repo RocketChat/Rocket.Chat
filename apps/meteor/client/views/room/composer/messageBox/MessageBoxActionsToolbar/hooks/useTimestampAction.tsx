@@ -3,9 +3,9 @@ import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { TimestampPickerModal } from '../../../../../../components/message/toolbar/items/actions/Timestamp/TimestampPicker/TimestampPickerModal';
-import type { ComposerAPI } from '../../../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../../../lib/chats/ChatAPI';
 
-export const useTimestampAction = (disabled: boolean, composer: ComposerAPI | undefined): GenericMenuItemProps | undefined => {
+export const useTimestampAction = (disabled: boolean, composer: ComposerEditor | undefined): GenericMenuItemProps | undefined => {
 	const setModal = useSetModal();
 	const { t } = useTranslation();
 

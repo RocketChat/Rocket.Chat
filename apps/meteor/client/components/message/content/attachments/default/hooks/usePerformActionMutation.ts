@@ -37,7 +37,8 @@ export const usePerformActionMutation = (
 				case 'respondWithQuotedMessage': {
 					if (!mid) return;
 					const message = await chat.data.getMessageByID(mid);
-					await chat.composer?.quoteMessage(message);
+					chat.quotedMessages.add(message);
+					chat.composer?.focus();
 				}
 			}
 		},

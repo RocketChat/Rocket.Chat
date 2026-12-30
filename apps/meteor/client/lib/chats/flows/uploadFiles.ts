@@ -1,8 +1,5 @@
 import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../../lib/constants';
-import { t } from '../../../../lib/i18n';
 import { encryptUpload } from '../../e2ee/encryptUpload';
-import { settings } from '../../settings';
-import { dispatchToastMessage } from '../../toast';
 import { getImageDimensions } from '../../utils/getImageDimensions';
 import type { ChatAPI } from '../ChatAPI';
 
@@ -10,10 +7,8 @@ export const uploadFiles = async (
 	chat: ChatAPI,
 	{ files, resetFileInput }: { files: readonly File[]; resetFileInput?: () => void },
 ): Promise<void> => {
-	const uploadsStore = chat.composer?.uploads;
-	if (!uploadsStore) {
-		throw new Error('No uploads store found in composer');
-	}
+	const { dispatchToastMessage, getSetting, t } = chat.services;
+	const uploadsStore = chat.uploads;
 
 	const mergedFilesLength = files.length + uploadsStore.get().length;
 	if (mergedFilesLength > MAX_MULTIPLE_UPLOADED_FILES) {
@@ -25,7 +20,7 @@ export const uploadFiles = async (
 
 	const room = await chat.data.getRoom();
 
-	if (room.encrypted && !settings.peek('E2E_Allow_Unencrypted_Messages') && !settings.peek('E2E_Enable_Encrypt_Files')) {
+	if (room.encrypted && !getSetting('E2E_Allow_Unencrypted_Messages', false) && !getSetting('E2E_Enable_Encrypt_Files', false)) {
 		return dispatchToastMessage({
 			type: 'error',
 			message: t('You_cant_send_unencrypted_files_in_an_encrypted_room'),
@@ -48,7 +43,7 @@ export const uploadFiles = async (
 			return;
 		}
 
-		if (!encryption || !settings.peek('E2E_Enable_Encrypt_Files')) {
+		if (!encryption || !getSetting('E2E_Enable_Encrypt_Files', false)) {
 			await uploadsStore.send(file);
 			return;
 		}

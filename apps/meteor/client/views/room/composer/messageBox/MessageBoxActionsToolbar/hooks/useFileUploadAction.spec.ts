@@ -20,7 +20,7 @@ const select = (file: File) => {
 };
 
 it('should upload each selection when a second one arrives before the first is handled', async () => {
-	renderHook(() => useFileUploadAction(false), { wrapper: mockAppRoot().build() });
+	renderHook(() => useFileUploadAction(false, { current: null }), { wrapper: mockAppRoot().build() });
 
 	const first = new File(['test file'], 'any_file.txt', { type: 'text/plain' });
 	const second = new File([''], 'empty_file.txt', { type: 'text/plain' });

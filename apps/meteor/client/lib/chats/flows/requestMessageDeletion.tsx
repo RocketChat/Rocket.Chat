@@ -1,12 +1,11 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { imperativeModal } from '@rocket.chat/ui-client';
 
-import { t } from '../../../../lib/i18n';
 import DeleteMessageConfirmModal from '../../../views/room/modals/DeleteMessageConfirmModal';
-import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI } from '../ChatAPI';
 
 export const requestMessageDeletion = async (chat: ChatAPI, message: IMessage): Promise<void> => {
+	const { dispatchToastMessage, setModal, t } = chat.services;
+
 	if (!(await chat.data.canDeleteMessage(message))) {
 		dispatchToastMessage({ type: 'error', message: t('Message_deleting_blocked') });
 		return;
@@ -18,7 +17,7 @@ export const requestMessageDeletion = async (chat: ChatAPI, message: IMessage): 
 		const mid = chat.currentEditingMessage.getMID();
 
 		const onCloseModal = (): void => {
-			imperativeModal.close();
+			setModal(null);
 
 			if (mid === message._id) {
 				chat.currentEditingMessage.stop();
@@ -28,16 +27,8 @@ export const requestMessageDeletion = async (chat: ChatAPI, message: IMessage): 
 			resolve();
 		};
 
-		imperativeModal.open({
-			component: DeleteMessageConfirmModal,
-			props: {
-				room,
-				chat,
-				resolve,
-				reject,
-				message,
-				onCancel: onCloseModal,
-			},
-		});
+		setModal(
+			<DeleteMessageConfirmModal room={room} chat={chat} resolve={resolve} reject={reject} message={message} onCancel={onCloseModal} />,
+		);
 	});
 };

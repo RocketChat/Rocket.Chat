@@ -22,7 +22,8 @@ export const useQuoteMessageByUrl = () => {
 				return;
 			}
 
-			chat.composer?.quoteMessage(message);
+			chat.quotedMessages.add(message);
+			chat.composer?.focus();
 		});
-	}, [chat.data, chat.composer, replyMID]);
+	}, [chat, replyMID]);
 };

@@ -2,36 +2,18 @@ import { Emitter } from '@rocket.chat/emitter';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import type { ChatAPI, ComposerAPI, UploadsAPI } from '../../../../lib/chats/ChatAPI';
+import type { ChatAPI, UploadsAPI } from '../../../../lib/chats/ChatAPI';
 import type { Upload } from '../../../../lib/chats/Upload';
+import { CurrentEditingMessage } from '../../../../lib/CurrentEditingMessage';
 import { ChatContext } from '../../contexts/ChatContext';
 import { useFileUpload } from './useFileUpload';
 
-const createChat = () => {
-	const events = new Emitter<{ change: void }>();
-	const chat = {
-		composer: undefined as ComposerAPI | undefined,
-		action: {},
-		setComposerAPI: (composer?: ComposerAPI) => {
-			chat.composer = composer;
-			events.emit('change');
-		},
-		subscribeToComposer: (callback: () => void) => events.on('change', callback),
-	};
-	return chat;
-};
-
-const createEditing = () => {
-	const events = new Emitter<{ change: void }>();
-	let editing = false;
-	return {
-		get: () => editing,
-		subscribe: (callback: () => void) => events.on('change', callback),
-		set: (value: boolean) => {
-			editing = value;
-			events.emit('change');
-		},
-	};
+const createChat = (uploads: UploadsAPI) => {
+	const chat = { uploads, action: {} };
+	return Object.assign(chat, {
+		data: { findMessageByID: async () => null, discardDraft: async () => undefined },
+		currentEditingMessage: new CurrentEditingMessage(chat as unknown as ChatAPI),
+	});
 };
 
 const renderUseFileUpload = (chat: ReturnType<typeof createChat>) =>
@@ -53,16 +35,11 @@ const createStore = (uploads: readonly Upload[]) => {
 	} as unknown as UploadsAPI;
 };
 
-it('attaches the uploads of a composer set up after it mounts', () => {
-	const chat = createChat();
+it('attaches the uploads of the chat while mounted, even with no composer', () => {
 	const upload: Upload = { id: 'file-1', file: new File([], 'photo.png'), url: '/file-upload/file-1/photo.png', percentage: 100 };
 	const store = createStore([upload]);
 
-	const { result, unmount } = renderUseFileUpload(chat);
-
-	expect(result.current.uploads).toHaveLength(0);
-
-	act(() => chat.setComposerAPI({ uploads: store, editing: createEditing() } as unknown as ComposerAPI));
+	const { result, unmount } = renderUseFileUpload(createChat(store));
 
 	expect(store.attach).toHaveBeenCalledTimes(1);
 	expect(result.current.uploads).toEqual([upload]);
@@ -72,29 +49,23 @@ it('attaches the uploads of a composer set up after it mounts', () => {
 	expect(store.detach).toHaveBeenCalledTimes(1);
 });
 
-it('puts the uploads aside while a message is edited, and brings them back once the edit ends', () => {
-	const chat = createChat();
+it('puts the uploads aside while a message is edited, and brings them back once the edit ends', async () => {
 	const upload: Upload = { id: 'file-1', file: new File([], 'photo.png'), percentage: 40 };
-	const editing = createEditing();
-	chat.setComposerAPI({ uploads: createStore([upload]), editing } as unknown as ComposerAPI);
+	const chat = createChat(createStore([upload]));
 
 	const { result } = renderUseFileUpload(chat);
 	expect(result.current).toMatchObject({ uploads: [upload], hasUploads: true, isUploading: true });
 
-	act(() => editing.set(true));
+	act(() => chat.currentEditingMessage.setMID('edited-message'));
 	expect(result.current).toMatchObject({ uploads: [], hasUploads: false, isUploading: false });
 
-	act(() => editing.set(false));
+	await act(() => chat.currentEditingMessage.stop());
 	expect(result.current.uploads).toEqual([upload]);
 });
 
 describe('isUploading', () => {
 	const renderIsUploading = (upload: Pick<Upload, 'percentage' | 'url'>) => {
-		const chat = createChat();
-		chat.setComposerAPI({
-			uploads: createStore([{ id: 'upload-id', file: new File([], 'file.txt'), ...upload }]),
-			editing: createEditing(),
-		} as unknown as ComposerAPI);
+		const chat = createChat(createStore([{ id: 'upload-id', file: new File([], 'file.txt'), ...upload }]));
 
 		return renderUseFileUpload(chat).result;
 	};

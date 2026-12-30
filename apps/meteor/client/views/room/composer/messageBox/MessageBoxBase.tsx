@@ -12,18 +12,19 @@ import {
 import type { MouseEvent, ReactNode, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
-import type { FormattingButton } from '../../../../lib/messageBoxFormatting';
+import type { ComposerEditor } from '../../../../lib/chats/ChatAPI';
 import AudioMessageRecorder from '../../../composer/AudioMessageRecorder';
 import VideoMessageRecorder from '../../../composer/VideoMessageRecorder';
 import ComposerBoxPopup from '../ComposerBoxPopup';
 import ComposerBoxPopupPreview from '../ComposerBoxPopupPreview';
 import ComposerUserActionIndicator from '../ComposerUserActionIndicator';
 import type { useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import { useFormattingButtons } from './hooks/useFormattingButtons';
 import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
 import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
 import MessageBoxHint from './MessageBoxHint';
 import MessageBoxReplies from './MessageBoxReplies';
+import type { Recording } from './Recording';
 
 type MessageBoxBaseProps = {
 	rid: IRoom['_id'];
@@ -31,16 +32,13 @@ type MessageBoxBaseProps = {
 	input: ReactNode;
 	hint?: ReactNode;
 	files?: ReactNode;
-	composer?: ComposerAPI;
+	composer?: ComposerEditor;
 	messageComposerRef: RefObject<HTMLElement | null>;
 	popup: ReturnType<typeof useComposerBoxPopup>;
 	shouldPopupPreview?: boolean;
 	isEditing: boolean;
-	isRecording: boolean;
-	isRecordingAudio: boolean;
-	isRecordingVideo: boolean;
-	isMicrophoneDenied: boolean;
-	formatters: FormattingButton[];
+	recording: Recording;
+	onRecordingChange: (recording: Recording) => void;
 	canSend: boolean;
 	useEmojis?: boolean;
 	sendEnabled: boolean;
@@ -67,11 +65,8 @@ const MessageBoxBase = ({
 	popup,
 	shouldPopupPreview,
 	isEditing,
-	isRecording,
-	isRecordingAudio,
-	isRecordingVideo,
-	isMicrophoneDenied,
-	formatters,
+	recording,
+	onRecordingChange,
 	canSend,
 	useEmojis,
 	sendEnabled,
@@ -87,12 +82,16 @@ const MessageBoxBase = ({
 	closeEditing,
 }: MessageBoxBaseProps) => {
 	const { t } = useTranslation();
+	const formatters = useFormattingButtons();
+
+	const isRecording = recording !== undefined;
+	const handleRecordingEnd = () => onRecordingChange(undefined);
 
 	const variant = inlineSize < 480 ? 'small' : 'large';
 
 	return (
 		<>
-			{composer?.quotedMessages && <MessageBoxReplies />}
+			<MessageBoxReplies />
 			{shouldPopupPreview && popup.option && (
 				<ComposerBoxPopup
 					select={popup.select}
@@ -133,9 +132,9 @@ const MessageBoxBase = ({
 				unencryptedMessagesAllowed={unencryptedMessagesAllowed}
 				isMobile={isMobile}
 			/>
-			{isRecordingVideo && <VideoMessageRecorder reference={messageComposerRef} rid={rid} tmid={tmid} />}
+			{recording === 'video' && <VideoMessageRecorder reference={messageComposerRef} rid={rid} tmid={tmid} onEnd={handleRecordingEnd} />}
 			<MessageComposer ref={messageComposerRef} variant={isEditing ? 'editing' : undefined}>
-				{isRecordingAudio && <AudioMessageRecorder rid={rid} isMicrophoneDenied={isMicrophoneDenied} />}
+				{recording === 'audio' && <AudioMessageRecorder rid={rid} onEnd={handleRecordingEnd} />}
 				{input}
 				{files}
 				<MessageComposerToolbar>
@@ -147,15 +146,16 @@ const MessageBoxBase = ({
 							title={t('Emoji')}
 						/>
 						<MessageComposerActionsDivider />
-						{composer && formatters.length > 0 && (
+						{composer && (
 							<MessageBoxFormattingToolbar composer={composer} variant={variant} items={formatters} disabled={isRecording || !canSend} />
 						)}
 						<MessageBoxActionsToolbar
 							canSend={canSend}
-							isMicrophoneDenied={isMicrophoneDenied}
 							rid={rid}
 							tmid={tmid}
-							isRecording={isRecording}
+							recording={recording}
+							onRecordingChange={onRecordingChange}
+							messageComposerRef={messageComposerRef}
 							variant={variant}
 							isEditing={isEditing}
 						/>

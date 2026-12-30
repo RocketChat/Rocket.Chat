@@ -4,9 +4,10 @@ import { Emitter } from '@rocket.chat/emitter';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 
 import { setHighlightMessage } from '../views/room/MessageList/providers/messageHighlightSubscription';
-import type { ChatAPI, ComposerAPI, DataAPI, MessageDelivery } from './chats/ChatAPI';
+import type { ChatAPI, ComposerEditor, DataAPI, MessageDelivery, QuotedMessagesAPI, UploadsAPI } from './chats/ChatAPI';
+import type { ChatServices } from './chats/ChatServices';
 import { createDataAPI } from './chats/data';
-import { messageDelivery } from './chats/delivery';
+import { createMessageDelivery } from './chats/delivery';
 import { processMessageEditing } from './chats/flows/processMessageEditing';
 import { processMessageUploads } from './chats/flows/processMessageUploads';
 import { processSetReaction } from './chats/flows/processSetReaction';
@@ -16,20 +17,24 @@ import { replyBroadcast } from './chats/flows/replyBroadcast';
 import { requestMessageDeletion } from './chats/flows/requestMessageDeletion';
 import { sendMessage } from './chats/flows/sendMessage';
 import { uploadFiles } from './chats/flows/uploadFiles';
+import { createQuotedMessagesAPI } from './chats/quotedMessages';
 import { ReadStateManager } from './chats/readStateManager';
+import { createUploadsAPI } from './chats/uploads';
 import { CurrentEditingMessage } from './CurrentEditingMessage';
 import { UserAction } from './UserAction';
 
 export class ChatMessages implements ChatAPI {
 	public uid: string | undefined;
 
+	public services: ChatServices;
+
 	public tmid?: IMessage['_id'];
 
-	public composer: ComposerAPI | undefined;
+	public composer: ComposerEditor | undefined;
 
 	private composerEvents = new Emitter<{ change: void }>();
 
-	public setComposerAPI = (composer?: ComposerAPI): void => {
+	public setComposerEditor = (composer?: ComposerEditor): void => {
 		this.composer?.release();
 		this.composer = composer;
 		this.composerEvents.emit('change');
@@ -37,9 +42,21 @@ export class ChatMessages implements ChatAPI {
 
 	public subscribeToComposer = (callback: () => void): (() => void) => this.composerEvents.on('change', callback);
 
+	public quotedMessages: QuotedMessagesAPI;
+
+	private rid: IRoom['_id'];
+
+	private uploadsStore?: UploadsAPI;
+
+	// Created on first use, as it is kept in memory for its room from then on.
+	public get uploads(): UploadsAPI {
+		this.uploadsStore ??= createUploadsAPI({ rid: this.rid, tmid: this.tmid });
+		return this.uploadsStore;
+	}
+
 	public data: DataAPI;
 
-	public delivery: MessageDelivery = messageDelivery;
+	public delivery: MessageDelivery;
 
 	public currentEditingMessage: CurrentEditingMessage;
 
@@ -132,7 +149,6 @@ export class ChatMessages implements ChatAPI {
 
 			this.currentEditingMessage.setMID(message._id);
 			setHighlightMessage(message._id);
-			this.composer.setEditingMode(true);
 
 			this.composer.setText(text);
 			if (cursorAtStart) {
@@ -146,11 +162,21 @@ export class ChatMessages implements ChatAPI {
 
 	public flows: DeepWritable<ChatAPI['flows']>;
 
-	public constructor(params: { rid: IRoom['_id']; tmid?: IMessage['_id']; uid: IUser['_id'] | undefined; actionManager: IActionManager }) {
+	public constructor(params: {
+		rid: IRoom['_id'];
+		tmid?: IMessage['_id'];
+		uid: IUser['_id'] | undefined;
+		actionManager: IActionManager;
+		services: ChatServices;
+	}) {
 		const { rid, tmid } = params;
+		this.rid = rid;
 		this.tmid = tmid;
 		this.uid = params.uid;
-		this.data = createDataAPI({ rid, tmid });
+		this.services = params.services;
+		this.quotedMessages = createQuotedMessagesAPI(() => params.services.getSetting('Message_QuoteChainLimit', 2));
+		this.data = createDataAPI({ rid, tmid, uid: params.uid, services: params.services });
+		this.delivery = createMessageDelivery(params.services);
 		this.ActionManager = params.actionManager;
 		this.currentEditingMessage = new CurrentEditingMessage(this);
 

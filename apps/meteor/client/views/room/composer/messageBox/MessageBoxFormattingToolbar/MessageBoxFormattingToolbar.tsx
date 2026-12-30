@@ -3,16 +3,16 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useExternalLink } from '../../../../../hooks/useExternalLink';
-import type { ComposerAPI } from '../../../../../lib/chats/ChatAPI';
+import type { ComposerEditor } from '../../../../../lib/chats/ChatAPI';
 import type { FormattingButton } from '../../../../../lib/messageBoxFormatting';
 import { isLinePrefixButton, isPromptButton } from '../../../../../lib/messageBoxFormatting';
 import { toggleLinePrefix } from '../../../../../lib/toggleLinePrefix';
 import FormattingToolbarDropdown from './FormattingToolbarDropdown';
 
 export type MessageBoxFormattingToolbarProps = {
-	composer: ComposerAPI;
+	composer: ComposerEditor;
 	variant?: 'small' | 'large';
-	items: FormattingButton[];
+	items: readonly FormattingButton[];
 	disabled: boolean;
 };
 

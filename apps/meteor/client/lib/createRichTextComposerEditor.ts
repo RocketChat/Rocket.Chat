@@ -1,24 +1,20 @@
 import type { Options } from '@rocket.chat/message-parser';
 import { escapeHTML } from '@rocket.chat/tools';
-import type { RefObject } from 'react';
 
-import type { ComposerAPI } from './chats/ChatAPI';
-import { createComposerAPICore, triggerEvent, type SetText } from './createComposerAPICore';
-import { limitQuoteChain } from './limitQuoteChain';
+import type { ComposerEditor } from './chats/ChatAPI';
+import { createComposerEditorCore, triggerEvent, type SetText } from './createComposerEditorCore';
 import { createComposerRenderer, renderComposerContent } from './messageStateHandler';
 import { getContentEndOffset, getSelectionRange, setSelectionRange } from './selectionRange';
 import { bareLinePrefixRange, continueLinePrefix } from './toggleLinePrefix';
 
-export const createRichTextComposerAPI = (
+export const createRichTextComposerEditor = (
 	input: HTMLDivElement,
 	persistDraft: (value: string) => void,
 	discardDraft: () => void,
+	isEditing: () => boolean,
 	initialDraft: string,
-	quoteChainLimit: number,
 	parseOptions: Options,
-	composerRef: RefObject<HTMLElement | null>,
-	{ rid, tmid }: { rid: string; tmid?: string },
-): ComposerAPI => {
+): ComposerEditor => {
 	const focus = (): void => {
 		input.focus();
 	};
@@ -79,16 +75,14 @@ export const createRichTextComposerAPI = (
 
 	const renderer = createComposerRenderer(input, parseOptions);
 
-	const core = createComposerAPICore({
+	const core = createComposerEditorCore({
 		input,
-		composerRef,
-		room: { rid, tmid },
 		initialValue: initialDraft,
 		save: () => persistDraft(getText()),
 		discardDraft,
+		isEditing,
 		setText,
 		focus,
-		prepareQuotedMessage: (message) => limitQuoteChain(message, quoteChainLimit),
 	});
 
 	const wrapSelection = (pattern: string): { selectionStart: number; selectionEnd: number; value: string } => {
@@ -221,12 +215,6 @@ export const createRichTextComposerAPI = (
 		wrapSelection,
 		replaceText,
 		replyWith,
-		substring: (start: number, end?: number) => {
-			return getText().substring(start, end);
-		},
-		getCursorPosition: () => {
-			return getSelectionRange(input).selectionStart;
-		},
 		setCursorToEnd: () => {
 			const end = getContentEndOffset(input);
 			focus();

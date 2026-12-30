@@ -1,5 +1,6 @@
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
+import type { RefObject } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,10 +9,10 @@ import { useFileInput } from './useFileInput';
 
 const fileInputProps = { type: 'file', multiple: true };
 
-export const useFileUploadAction = (disabled: boolean): GenericMenuItemProps => {
+export const useFileUploadAction = (disabled: boolean, messageComposerRef: RefObject<HTMLElement | null>): GenericMenuItemProps => {
 	const { t } = useTranslation();
 	const fileUploadEnabled = useSetting('FileUpload_Enabled', true);
-	const fileInputRef = useFileInput(fileInputProps);
+	const fileInputRef = useFileInput(messageComposerRef, fileInputProps);
 	const chat = useChat();
 
 	useEffect(() => {

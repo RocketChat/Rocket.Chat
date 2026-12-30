@@ -1,10 +1,5 @@
-import { isLinePrefixButton } from '../../../../lib/messageBoxFormatting';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX, toggleLinePrefix } from '../../../../lib/toggleLinePrefix';
-import { createComposerAPI } from './createComposerAPI';
-
-jest.mock('../../../../lib/chats/uploads', () => ({
-	createUploadsAPI: () => ({}),
-}));
+import { createComposerEditor } from './createComposerEditor';
 
 const setupComposer = (initialValue: string, cursor: { start: number; end: number }) => {
 	const input = document.createElement('textarea');
@@ -12,15 +7,16 @@ const setupComposer = (initialValue: string, cursor: { start: number; end: numbe
 
 	const persistDraft = jest.fn();
 	const discardDraft = jest.fn();
-	const composer = createComposerAPI(input, persistDraft, discardDraft, '', Number.MAX_SAFE_INTEGER, { current: null }, { rid: 'GENERAL' });
+	const isEditing = jest.fn(() => false);
+	const composer = createComposerEditor(input, persistDraft, discardDraft, isEditing, '');
 
 	input.value = initialValue;
 	input.setSelectionRange(cursor.start, cursor.end);
 
-	return { composer, input, persistDraft, discardDraft };
+	return { composer, input, persistDraft, discardDraft, isEditing };
 };
 
-describe('ChatMessages Composer API - replaceText', () => {
+describe('ChatMessages Composer Editor - replaceText', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 	});
@@ -64,7 +60,7 @@ describe('ChatMessages Composer API - replaceText', () => {
 	});
 });
 
-describe('ChatMessages Composer API - clear', () => {
+describe('ChatMessages Composer Editor - clear', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 	});
@@ -78,7 +74,7 @@ describe('ChatMessages Composer API - clear', () => {
 	});
 });
 
-describe('ChatMessages Composer API - draft', () => {
+describe('ChatMessages Composer Editor - draft', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
 		jest.useRealTimers();
@@ -86,25 +82,32 @@ describe('ChatMessages Composer API - draft', () => {
 
 	it('should not store the text of a message being edited as the room draft', () => {
 		jest.useFakeTimers();
-		const { composer, persistDraft } = setupComposer('', { start: 0, end: 0 });
+		const { composer, persistDraft, isEditing } = setupComposer('', { start: 0, end: 0 });
 
-		composer.setEditingMode(true);
+		isEditing.mockReturnValue(true);
 		composer.setText('edited message');
+		jest.runAllTimers();
+
+		expect(persistDraft).not.toHaveBeenCalled();
+	});
+
+	it('should not store the text of a message being edited when the edit ends after the composer is left', () => {
+		jest.useFakeTimers();
+		const { composer, persistDraft, isEditing } = setupComposer('', { start: 0, end: 0 });
+
+		isEditing.mockReturnValue(true);
+		composer.setText('edited message');
+		composer.release();
+		isEditing.mockReturnValue(false);
 		jest.runAllTimers();
 
 		expect(persistDraft).not.toHaveBeenCalled();
 	});
 });
 
-describe('ChatMessages Composer API - line prefixes', () => {
+describe('ChatMessages Composer Editor - line prefixes', () => {
 	afterEach(() => {
 		document.body.innerHTML = '';
-	});
-
-	it('should offer the list buttons', () => {
-		const { composer } = setupComposer('', { start: 0, end: 0 });
-
-		expect(composer.formatters.get().filter(isLinePrefixButton)).toHaveLength(2);
 	});
 
 	it('should write the bullets as plain text', () => {

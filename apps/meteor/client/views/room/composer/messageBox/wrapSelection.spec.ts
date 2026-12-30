@@ -1,4 +1,4 @@
-import type { ChatAPI, ComposerAPI } from '../../../../lib/chats/ChatAPI';
+import type { ChatAPI, ComposerEditor } from '../../../../lib/chats/ChatAPI';
 import { handleSelectionWrapping } from './wrapSelection';
 
 const createTextarea = (value: string, selectionStart: number, selectionEnd: number): HTMLTextAreaElement => {
@@ -9,7 +9,7 @@ const createTextarea = (value: string, selectionStart: number, selectionEnd: num
 	return textarea;
 };
 
-const createMockComposer = (text: string): Pick<ComposerAPI, 'text' | 'wrapSelection'> => ({
+const createMockComposer = (text: string): Pick<ComposerEditor, 'text' | 'wrapSelection'> => ({
 	text,
 	wrapSelection: jest.fn(() => ({ selectionStart: 0, selectionEnd: 0, value: '' })),
 });

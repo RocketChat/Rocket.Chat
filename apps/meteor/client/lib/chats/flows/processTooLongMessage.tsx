@@ -1,20 +1,17 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { GenericModal, imperativeModal } from '@rocket.chat/ui-client';
+import { GenericModal } from '@rocket.chat/ui-client';
 
-import { t } from '../../../../lib/i18n';
-import { settings } from '../../settings';
-import { dispatchToastMessage } from '../../toast';
-import { getUser } from '../../user';
 import type { ChatAPI } from '../ChatAPI';
 
 export const processTooLongMessage = async (chat: ChatAPI, { msg }: Pick<IMessage, 'msg'>): Promise<boolean> => {
-	const maxAllowedSize = settings.peek('Message_MaxAllowedSize');
+	const { dispatchToastMessage, getSetting, getUser, setModal, t } = chat.services;
+	const maxAllowedSize = getSetting('Message_MaxAllowedSize', 0);
 
 	if (msg.length <= maxAllowedSize) {
 		return false;
 	}
-	const fileUploadsEnabled = settings.peek('FileUpload_Enabled');
-	const convertLongMessagesToAttachment = settings.peek('Message_AllowConvertLongMessagesToAttachment');
+	const fileUploadsEnabled = getSetting('FileUpload_Enabled', false);
+	const convertLongMessagesToAttachment = getSetting('Message_AllowConvertLongMessagesToAttachment', false);
 
 	if (chat.currentEditingMessage.getMID() || !fileUploadsEnabled || !convertLongMessagesToAttachment) {
 		dispatchToastMessage({ type: 'error', message: new Error(t('Message_too_long')) });
@@ -33,28 +30,22 @@ export const processTooLongMessage = async (chat: ChatAPI, { msg }: Pick<IMessag
 			});
 
 			chat.composer?.clear();
-			imperativeModal.close();
+			setModal(null);
 			await chat.flows.uploadFiles({ files: [file] });
 
 			resolve();
 		};
 
 		const onClose = (): void => {
-			imperativeModal.close();
+			setModal(null);
 			resolve();
 		};
 
-		imperativeModal.open({
-			component: GenericModal,
-			props: {
-				title: t('Message_too_long'),
-				children: t('Send_it_as_attachment_instead_question'),
-				onConfirm,
-				onClose,
-				onCancel: onClose,
-				variant: 'warning',
-			},
-		});
+		setModal(
+			<GenericModal title={t('Message_too_long')} onConfirm={onConfirm} onClose={onClose} onCancel={onClose} variant='warning'>
+				{t('Send_it_as_attachment_instead_question')}
+			</GenericModal>,
+		);
 	});
 
 	return true;

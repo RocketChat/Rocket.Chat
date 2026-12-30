@@ -5,8 +5,6 @@ import type { ChatAPI } from '../ChatAPI';
 import type { EncryptedUpload } from '../Upload';
 import { processMessageUploads } from './processMessageUploads';
 
-jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
-
 const file = new File(['secret'], 'secret.txt', { type: 'text/plain' });
 const upload: EncryptedUpload = {
 	id: 'file-1',
@@ -22,7 +20,8 @@ const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'iv', ciphertex
 const createChat = (encryption: FileEncryption | null) => {
 	const confirmFile = jest.fn();
 	const chat = {
-		composer: { uploads: { get: () => [upload], setProcessingUploads: jest.fn(), removeUpload: jest.fn() } },
+		services: { dispatchToastMessage: jest.fn() },
+		uploads: { get: () => [upload], setProcessingUploads: jest.fn(), removeUpload: jest.fn() },
 		currentEditingMessage: { getMID: () => undefined },
 		delivery: { getFileEncryption: async () => encryption, confirmFile },
 	} as unknown as ChatAPI;
