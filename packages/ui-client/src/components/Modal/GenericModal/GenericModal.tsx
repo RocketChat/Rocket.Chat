@@ -40,6 +40,8 @@ export type GenericModalProps = RequiredModalProps & {
 	onClose?: () => Promise<void> | void;
 	onDismiss?: () => Promise<void> | void;
 	annotation?: ReactNode;
+	/** Buttons that replace the cancel and confirm ones. They report what was chosen, so leaving the modal does not call `onDismiss`. */
+	actions?: ReactNode;
 } & Omit<ComponentPropsWithoutRef<typeof Modal>, 'title'>;
 
 const iconMap: Record<string, IconName> = {
@@ -102,12 +104,14 @@ const GenericModal = ({
 	tagline,
 	onSubmit,
 	annotation,
+	actions,
 	...props
 }: GenericModalProps) => {
 	const { t } = useTranslation();
 	const genericModalId = useId();
 
 	const dismissedRef = useRef(true);
+	const ownsActions = Boolean(actions);
 
 	const handleConfirm = useStableCallback(() => {
 		dismissedRef.current = false;
@@ -134,10 +138,10 @@ const GenericModal = ({
 
 		return () => {
 			if (thisModal === modalStore.current) return;
-			if (!dismissedRef.current) return;
+			if (ownsActions || !dismissedRef.current) return;
 			handleDismiss();
 		};
-	}, [handleDismiss]);
+	}, [handleDismiss, ownsActions]);
 
 	return (
 		<Modal aria-labelledby={`${genericModalId}-title`} onSubmit={onSubmit} {...props}>
@@ -153,18 +157,19 @@ const GenericModal = ({
 			<ModalFooter justify={dontAskAgain || annotation ? 'space-between' : 'end'}>
 				{dontAskAgain}
 				{annotation && !dontAskAgain && <ModalFooterAnnotation>{annotation}</ModalFooterAnnotation>}
-				<ModalFooterControllers>
-					{onCancel && (
+				<ModalFooterControllers wrap={ownsActions}>
+					{actions}
+					{!actions && onCancel && (
 						<Button variant='secondary' disabled={cancelDisabled} onClick={handleCancel}>
 							{cancelText ?? t('Cancel')}
 						</Button>
 					)}
-					{onSubmit && (
+					{!actions && onSubmit && (
 						<Button {...getButtonProps(variant)} type='submit' disabled={confirmDisabled} loading={confirmLoading}>
 							{confirmText ?? t('Ok')}
 						</Button>
 					)}
-					{!onSubmit && onConfirm && (
+					{!actions && !onSubmit && onConfirm && (
 						<Button {...getButtonProps(variant)} onClick={handleConfirm} disabled={confirmDisabled} loading={confirmLoading}>
 							{confirmText ?? t('Ok')}
 						</Button>

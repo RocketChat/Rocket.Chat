@@ -109,3 +109,26 @@ describe('callbacks', () => {
 		expect(handleClose).not.toHaveBeenCalled();
 	});
 });
+
+describe('actions', () => {
+	it('should show the given buttons instead of cancel and confirm', async () => {
+		renderModal(<GenericModal title='Modal' actions={<button>Retry</button>} onCancel={jest.fn()} onConfirm={jest.fn()} />);
+
+		expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible();
+		expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Ok' })).not.toBeInTheDocument();
+	});
+
+	it('should not dismiss when an action replaces the modal', async () => {
+		const handleClose = jest.fn();
+		const { setModal } = renderModal(<GenericModal title='Modal' actions={<button>Retry</button>} onClose={handleClose} />);
+		expect(await screen.findByRole('dialog', { name: 'Modal' })).toBeVisible();
+
+		act(() => {
+			setModal(<GenericModal title='Next' />);
+		});
+
+		expect(await screen.findByRole('dialog', { name: 'Next' })).toBeVisible();
+		expect(handleClose).not.toHaveBeenCalled();
+	});
+});
