@@ -30,13 +30,19 @@ type WithBase<TBase, TTable> = Omit<TBase, keyof TTable> & {
 	[TVariant in keyof TTable]?: VariantProps<TTable>[TVariant] | (TVariant extends keyof TBase ? TBase[TVariant] : never);
 };
 
-type FrameOptions<TTable, TBase, TKind extends FrameKind> = Omit<FrameProps<object, TKind>, keyof TTable | keyof TBase | 'render'> & {
+/** An icon gets its name, title and ref where it is rendered, and its element and its scale are its own: a frame of one sets none of them. */
+type IconOptions = { name?: never; title?: never; ref?: never; render?: never; variants?: { name?: never; size?: never } };
+
+type FrameOptions<TTable, TBase, TKind extends FrameKind> = Omit<
+	FrameProps<object, TKind>,
+	keyof TTable | keyof TBase | 'render' | (TKind extends 'icon' ? 'name' : never)
+> & {
 	[TVariant in keyof TBase]?: FlatStyleValue<NonNullable<TBase[TVariant]>>;
 } & {
 	/** The tag the frame is on the web, when no element is given where it renders. */
 	render?: string | ReactElement;
 	variants?: TTable & NoInfer<StylesOnly<TTable, FrameStyle<TKind>, keyof TBase>>;
-};
+} & (TKind extends 'icon' ? IconOptions : unknown);
 
 // `any` stands for the kind of a base declared in place, `styled(styled(…), …)`, until TypeScript infers it
 export type Styled = <TBase, TKind extends FrameKind = any, const TTable extends VariantTable = Record<never, never>>(

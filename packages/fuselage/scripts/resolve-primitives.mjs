@@ -2,6 +2,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import MagicString from 'magic-string';
 
+import { drawIcons } from './draw-icons.mjs';
+
 const primitives = join(import.meta.dirname, '../src/primitives');
 const RELATIVE_IMPORT = /\b(?:(import|export)(\s+type)?\s*\{([^}]*)\}\s*)?\bfrom\s*(['"])(\.{1,2}\/[^'"\n]*)\4/g;
 
@@ -9,7 +11,7 @@ const RELATIVE_IMPORT = /\b(?:(import|export)(\s+type)?\s*\{([^}]*)\}\s*)?\bfrom
 const TAMAGUI_PRIMITIVES = ['View', 'Text', 'styled'];
 
 /** What `src/primitives/bases.ts` exports: the frameable primitives, and `styled`. */
-const BASES = [...TAMAGUI_PRIMITIVES, 'Image', 'TextField'];
+const BASES = [...TAMAGUI_PRIMITIVES, 'Icon', 'Image', 'TextField'];
 
 const isPrimitives = (specifier, importer, modules = TAMAGUI_PRIMITIVES) => {
 	const target = resolve(dirname(importer), specifier);
@@ -73,6 +75,7 @@ export const resolvePrimitives = () => ({
 				}
 				output.overwrite(match.index, match.index + statement.length, splitImport(keyword, names, quote, specifier));
 			}
+			drawIcons(file, code, output);
 
 			return output.hasChanged() ? { code: output.toString(), map: output.generateMap({ hires: true }) } : null;
 		},

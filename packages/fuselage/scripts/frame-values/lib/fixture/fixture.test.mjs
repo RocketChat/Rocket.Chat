@@ -70,11 +70,70 @@ test("the zero build takes Tamagui's primitives from Tamagui, and the others fro
 });
 
 test("a primitive of Fuselage's own can be a frame made of Tamagui's", () => {
-	const icon = join(import.meta.dirname, '../../../../src/primitives/Icon/Icon.tsx');
+	const scrollArea = join(import.meta.dirname, '../../../../src/primitives/ScrollArea/ScrollArea.tsx');
 	assert.equal(
-		resolvePrimitives().transform.handler("import { styled } from '../styled';", icon)?.code,
+		resolvePrimitives().transform.handler("import { styled } from '../styled';", scrollArea)?.code,
 		"import { styled } from '@tamagui/core';",
 	);
+});
+
+const withIcon = "import { Icon, styled } from '../../../../src/primitives'; ";
+const icon = (code) => splitPrimitives(withIcon + code)?.split("from '../../../../src/primitives/Icon'; ")[1];
+
+test('the zero build draws the icon a name stands for, whether it is known at build time or not', () => {
+	assert.equal(
+		icon("<Icon name='chat' size='x16' />"),
+		'<Icon className={fuselageIconClassName("chat")} render={<i aria-hidden=\'true\' />} size=\'x16\' >{fuselageIconCharacter("chat")}</Icon>',
+	);
+	assert.equal(
+		icon('const Mark = styled(Icon, {}); const Round = styled(Mark, {}); <Round className={mine} name={on ? a : b} />'),
+		"const Mark = styled(Icon, {}); const Round = styled(Mark, {}); <Round  className={fuselageIconClassName(on ? a : b, mine)} render={<i aria-hidden='true' />} >{fuselageIconCharacter(on ? a : b)}</Round>",
+	);
+	assert.equal(
+		splitPrimitives(
+			"import { View } from '../../../../src/primitives'; import { Icon } from '../../../../src/components/Icon'; <Icon name='chat' />",
+		),
+		"import { View } from '@tamagui/core'; import { Icon } from '../../../../src/components/Icon'; <Icon name='chat' />",
+	);
+});
+
+test('the zero build gives the element of an icon what its caller gives the icon, in the same order', () => {
+	const element = (attributes, before = '') =>
+		icon(`${before}<Icon name='chat' ${attributes} />`)
+			?.match(/render=\{<i aria-hidden='true'\s?(.*?)\s?\/>\}(.*?) >/)
+			.slice(1);
+	const helper = "import { pickWebPressHandlers } from '../../../../src/helpers/pickWebPressHandlers'; ";
+
+	const placed = "ref={ref} id='a' title={t} role='img' aria-label='b' data-qa='c' onClick={f} onKeyDown={f} onMouseEnter={f} onFocus={f}";
+	assert.equal(element(`${placed} padding='x4'`)[0], placed);
+	assert.match(element(`${placed} padding='x4'`)[1], /^\s+padding='x4'$/);
+	assert.equal(element("testID='a' data-testid='b'")[0], "data-testid='a' data-testid='b'");
+	assert.equal(element("{...pickWebPressHandlers(props)} role='img'", helper)[0], "{...pickWebPressHandlers(props)} role='img'");
+
+	// What it can't place stays where the compiler rejects it
+	for (const attribute of ['{...props}', '{...pickWebPressHandlers(props)}', 'onPress={f}', 'onLongPress={f}']) {
+		assert.deepEqual(element(attribute), ['', ` ${attribute}`], attribute);
+	}
+});
+
+test('the zero build rejects an icon it would leave without a glyph', () => {
+	for (const code of [
+		'export const Mark = styled(Icon, {});',
+		'const Mark = styled(Icon, {}); export { Mark };',
+		'render(Icon);',
+		'const Mark = Icon as any;',
+		'const Mark = Icon!;',
+	]) {
+		assert.throws(() => icon(code), /it is a frame of an icon/);
+	}
+	for (const code of [
+		"<Icon size='x16' />",
+		'<Icon {...props} />',
+		"<Icon name='chat'>chat</Icon>",
+		"<Icon name='chat' render={<i />} />",
+	]) {
+		assert.throws(() => icon(code), /takes the `name` of an icon, and neither children nor `render`/);
+	}
 });
 
 test('the zero build rejects an import of the primitives it cannot split', () => {
@@ -149,6 +208,9 @@ test('the zero build resolves every reference of the fixture', async () => {
 		/\{aspect-ratio:2\}/,
 		/::placeholder ?\{color:var\(--rcx-font-hint\)/,
 		'{text-align:center}',
+		'{font-family:RocketChat}',
+		'{font-size:1.5rem}',
+		'{margin-inline-end:7px}',
 	]) {
 		const found = typeof declaration === 'string' ? css.includes(declaration) : declaration.test(css);
 		assert.ok(found, `the stylesheet has no ${declaration}`);

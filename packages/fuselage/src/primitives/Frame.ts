@@ -12,9 +12,11 @@ import type {
 } from '@tamagui/core';
 import type { ReactNode, Ref } from 'react';
 
+import type { Handle } from '../types/Attributes.contract';
+import type { IconContract } from './Icon/Icon.contract';
 import type { TextFieldProps } from './TextField/TextField';
 
-export type FrameKind = 'view' | 'text' | 'image' | 'textField';
+export type FrameKind = 'view' | 'text' | 'icon' | 'image' | 'textField';
 
 /** On native, text does not inherit a font from the box around it. */
 type NoFont = {
@@ -29,11 +31,17 @@ type TextProps<TVariants> = GetFinalProps<RNTamaguiTextNonStyleProps, TextStyleP
 
 type TextStyle = Partial<InferStyleProps<typeof Text, object>>;
 
+/** How an icon is drawn is its own business: to a frame it is a box with a color. */
+type IconStyle = ViewStyle & Pick<TextStyle, 'color'>;
+
 type PlaceholderStyle = { placeholderTextColor?: TextStyle['color'] };
 
 export type FrameProps<TVariants, TKind extends FrameKind> = {
 	view: ViewProps<TVariants>;
 	text: TextProps<TVariants> & { ref?: Ref<TamaguiTextElement> };
+	icon: Omit<ViewProps<TVariants>, keyof IconContract | 'ref' | 'render'> &
+		Pick<TextStyle, 'color'> &
+		IconContract & { title?: string; ref?: Ref<Handle>; children?: never };
 	image: ViewProps<TVariants> & { src?: string; alt?: string; children?: never };
 	textField: Omit<TextProps<TVariants>, keyof TextFieldProps> & PlaceholderStyle & TextFieldProps & { children?: never };
 }[TKind];
@@ -41,6 +49,7 @@ export type FrameProps<TVariants, TKind extends FrameKind> = {
 export type FrameStyle<TKind extends FrameKind> = {
 	view: ViewStyle;
 	text: TextStyle;
+	icon: IconStyle;
 	image: ViewStyle;
 	textField: TextStyle & PlaceholderStyle;
 }[TKind];
