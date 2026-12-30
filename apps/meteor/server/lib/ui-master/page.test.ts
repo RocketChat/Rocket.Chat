@@ -27,9 +27,9 @@ describe('page', () => {
 		mock.module('../http/httpServer', { exports: { setPageRoute } });
 		mock.module('./inject', {
 			exports: {
-				headHtml: () => {
+				headHtml: (name: string) => {
 					headRenders += 1;
-					return `<title>${revision}</title>`;
+					return `<title>${revision}</title>${name === 'index.html' ? '' : name}`;
 				},
 				bodyHtml: () => '<div id="react-root"></div>\n',
 				injectionsRevision: () => revision,
@@ -70,22 +70,22 @@ describe('page', () => {
 		});
 
 	it('renders the head, the body and then the runtime config', () => {
-		expect(page.renderPage()).to.equal(
+		expect(page.renderPage('index.html')).to.equal(
 			'<!DOCTYPE html>\n<html>\n<head><title>0</title>\n</head>\n<body>\n<div id="react-root"></div>\n\n<script>config</script>\n</body>\n</html>',
 		);
 	});
 
 	it('renders again only once an injection or the runtime config changes', () => {
-		const first = page.renderPage();
+		const first = page.renderPage('index.html');
 		const rendersBefore = headRenders;
-		expect(page.renderPage()).to.equal(first);
+		expect(page.renderPage('index.html')).to.equal(first);
 		expect(headRenders).to.equal(rendersBefore);
 
 		revision = 1;
-		expect(page.renderPage()).to.include('<title>1</title>');
+		expect(page.renderPage('index.html')).to.include('<title>1</title>');
 
 		configTag = '<script>other</script>';
-		expect(page.renderPage()).to.include('<script>other</script>');
+		expect(page.renderPage('index.html')).to.include('<script>other</script>');
 		expect(headRenders).to.equal(rendersBefore + 2);
 
 		revision = 0;
@@ -106,11 +106,23 @@ describe('page', () => {
 		expect(res.status).to.equal(200);
 		expect(res.headers['content-type']).to.equal('text/html; charset=utf-8');
 		expect(res.headers['access-control-allow-origin']).to.equal('*');
-		expect(res.body).to.equal(page.renderPage());
+		expect(res.body).to.equal(page.renderPage('index.html'));
 
 		const head = await request('/chat/home', { method: 'HEAD' });
 		expect(head.status).to.equal(200);
 		expect(head.body).to.equal('');
+	});
+
+	it('answers the conference window with its own page, and keeps both pages rendered', async () => {
+		const conference = await request('/chat/conference-window/abc?rid=1');
+		expect(conference.status).to.equal(200);
+		expect(conference.body).to.include('conference.html');
+		expect((await request('/chat/conference/abc')).body).to.equal(page.renderPage('index.html'));
+
+		const rendersBefore = headRenders;
+		await request('/chat/conference-window');
+		await request('/chat/home');
+		expect(headRenders).to.equal(rendersBefore);
 	});
 
 	it('hands on other methods, paths outside the prefix and paths that are not the page', async () => {
@@ -129,6 +141,6 @@ describe('page', () => {
 		expect(forced.body).to.include('Browser not supported');
 
 		const bypassed = await request('/chat/home', { cookie: 'browser_version_check=bypass' });
-		expect(bypassed.body).to.equal(page.renderPage());
+		expect(bypassed.body).to.equal(page.renderPage('index.html'));
 	});
 });

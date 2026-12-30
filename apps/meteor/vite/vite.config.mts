@@ -16,6 +16,7 @@ import postcssNested from 'postcss-nested';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vite';
 
+import { clientPageAt, clientPages } from '../lib/clientPages';
 import { reactCompilerPlugin } from './reactCompiler';
 import { staticBox } from './staticBox/plugin';
 import { distOnlyWorkspacePackages } from './workspacePackages.mjs';
@@ -184,8 +185,8 @@ const zeroStylesheetErrors = async (css: string): Promise<string[]> => {
 	return verify.zeroStylesheetErrors(css);
 };
 
-// Moves Tamagui's zero-runtime stylesheet into the bundle under a content hash, linked from `index.html` and listed
-// with the entry's stylesheets in the manifest, so `index.html` and the bundle load without anything else.
+// Moves Tamagui's zero-runtime stylesheet into the bundle under a content hash, linked from every page and listed
+// with each entry's stylesheets in the manifest, so the pages and the bundle load without anything else.
 const zeroStylesheetInBundle = (): Plugin => {
 	let config: ResolvedConfig;
 
@@ -216,13 +217,15 @@ const zeroStylesheetInBundle = (): Plugin => {
 				writeFileSync(join(outDir, file), css);
 				rmSync(written);
 
-				const indexHtml = join(outDir, 'index.html');
-				const html = readFileSync(indexHtml, 'utf8');
 				const href = `href="${config.base}tamagui-zero.css"`;
-				if (!html.includes(href)) {
-					throw new Error(`index.html does not link Tamagui's zero-runtime stylesheet as ${href}`);
+				for (const page of clientPages) {
+					const pageFile = join(outDir, page);
+					const html = readFileSync(pageFile, 'utf8');
+					if (!html.includes(href)) {
+						throw new Error(`${page} does not link Tamagui's zero-runtime stylesheet as ${href}`);
+					}
+					writeFileSync(pageFile, html.replace(href, `href="${config.base}${file}"`));
 				}
-				writeFileSync(indexHtml, html.replace(href, `href="${config.base}${file}"`));
 
 				const manifestFile = join(outDir, '.vite/manifest.json');
 				const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Record<string, { isEntry?: boolean; css?: string[] }>;
@@ -242,18 +245,26 @@ const serverUrl = process.env.RC_SERVER_URL || 'http://localhost:3100';
 
 // In dev the page is the one the local server renders, as in production, with Vite's entry in place of the built one.
 // A remote server renders its own built client, so against one (or while the local server is still starting) the page
-// is `index.html` with the runtime config the server would otherwise inject.
+// is the client's own HTML file with the runtime config the server would otherwise inject.
 const devPage = (): Plugin => ({
 	name: 'rocketchat-dev-page',
 	apply: 'serve',
+	configureServer: ({ middlewares }) => {
+		middlewares.use((req, _res, next) => {
+			const page = clientPageAt((req.url ?? '/').split(/[?#]/, 1)[0]);
+			if (page !== 'index.html') req.url = `/${page}`;
+			next();
+		});
+	},
 	transformIndexHtml: {
 		order: 'pre',
-		handler: async (html, { originalUrl }) => {
+		handler: async (html, { originalUrl, path }) => {
+			const entry = path === '/conference.html' ? '/conference.ts' : '/entry.ts';
 			if (process.env.RC_DEV_SERVER_PAGE === '1') {
 				try {
 					const response = await fetch(new URL(originalUrl ?? '/', serverUrl), { headers: { accept: 'text/html' } });
 					if (response.ok) {
-						return (await response.text()).replace('</head>', '<script type="module" src="/entry.ts"></script>\n</head>');
+						return (await response.text()).replace('</head>', `<script type="module" src="${entry}"></script>\n</head>`);
 					}
 				} catch {
 					// The local server is not up yet.
@@ -507,7 +518,7 @@ export default defineConfig({
 	},
 	optimizeDeps: {
 		// The scan would otherwise also read the pages a client build left in `dist`.
-		entries: ['index.html'],
+		entries: [...clientPages],
 		include: prebundledWorkspaceDeps.filter((dep) => !isServedFromSource(dep)),
 	},
 	server: {
@@ -539,12 +550,14 @@ export default defineConfig({
 		// The polyfill is an inline script, which the server's Content-Security-Policy blocks.
 		modulePreload: { polyfill: false },
 		rolldownOptions: {
+			input: clientPages.map((page) => join(here, page)),
 			// Required by experimentalInlineCommonChunks.
 			preserveEntrySignatures: false,
 			output: {
 				strictExecutionOrder: true,
 				// What every page loads up front ships as a few chunks instead of dozens: the libraries apart, so their
 				// chunk stays cached across releases, then the app code, then the routes the client imports as it starts.
+				// `entriesAware` splits them by who loads each module, so a page doesn't download what only another one uses.
 				codeSplitting: {
 					// A small chunk shared by lazy screens ships inside each screen that uses it instead of as its own file,
 					// so opening a screen takes one request without downloading code it does not use.
@@ -552,8 +565,8 @@ export default defineConfig({
 					groups: [
 						// Its direct eval keeps the minifier from renaming anything in the chunk that holds it.
 						{ name: 'libphonenumber', test: /[\\/]google-libphonenumber[\\/]/, priority: 4 },
-						{ name: 'vendor', test: /node_modules/, tags: ['$initial'], priority: 3 },
-						{ name: 'app', tags: ['$initial'], priority: 2 },
+						{ name: 'vendor', test: /node_modules/, tags: ['$initial'], entriesAware: true, priority: 3 },
+						{ name: 'app', tags: ['$initial'], entriesAware: true, priority: 2 },
 						{ name: 'boot', test: (id: string) => bootModules.has(id.split('?')[0]), priority: 1 },
 					],
 				},

@@ -83,7 +83,7 @@ if (args.report) {
 
 	// Tamagui's zero-runtime stylesheet joins the bundle once it is closed, so it is not among the assets counted above.
 	const manifest = JSON.parse(readFileSync(join(dist, '.vite/manifest.json'), 'utf8'));
-	const entry = Object.values(manifest).find((chunk) => chunk.isEntry);
+	const entry = manifest['index.html'];
 	for (const file of entry.css.filter((css) => css.includes('tamagui-zero-'))) count('css', readFileSync(join(dist, file)), file);
 }
 

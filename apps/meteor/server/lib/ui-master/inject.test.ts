@@ -37,14 +37,14 @@ describe('ui-master inject', () => {
 			inject.injectIntoHead('b', '<meta name="b">');
 			inject.injectIntoHead('a', '<meta name="a2">');
 
-			expect(inject.headHtml()).to.equal('<meta name="a2">\n<meta name="b">');
+			expect(inject.headHtml('index.html')).to.equal('<meta name="a2">\n<meta name="b">');
 		});
 
 		it('should leave out keys set to an empty string', () => {
 			inject.injectIntoHead('a', '<meta name="a">');
 			inject.injectIntoHead('empty', '');
 
-			expect(inject.headHtml()).to.equal('<meta name="a">');
+			expect(inject.headHtml('index.html')).to.equal('<meta name="a">');
 		});
 
 		it('should keep strings as they are and give the tags of assets, empty for an asset with no content', () => {
@@ -52,7 +52,7 @@ describe('ui-master inject', () => {
 			inject.injectIntoHead('js', { type: 'JS', tag: '<script src="/a.js"></script>', content: 'alert(1)' });
 			inject.injectIntoHead('css', { type: 'CSS', tag: '<link href="/b.css">', content: '  ' });
 
-			expect(inject.headHtml()).to.equal('<title>$1 & $$</title>\n<script src="/a.js"></script>\n');
+			expect(inject.headHtml('index.html')).to.equal('<title>$1 & $$</title>\n<script src="/a.js"></script>\n');
 		});
 	});
 
@@ -66,6 +66,13 @@ describe('ui-master inject', () => {
 			expect(afterHead).to.not.equal(start);
 			expect(inject.injectionsRevision()).to.not.equal(afterHead);
 		});
+	});
+
+	it('gives each page the head injections made for it', () => {
+		inject.injectIntoHead('entry', (page) => `<meta name="${page}">`);
+
+		expect(inject.headHtml('index.html')).to.include('<meta name="index.html">');
+		expect(inject.headHtml('conference.html')).to.include('<meta name="conference.html">');
 	});
 
 	describe('bodyHtml', () => {
@@ -87,7 +94,7 @@ describe('ui-master inject', () => {
 		it('should link the stylesheet in the head and serve its content at the hashed path', async () => {
 			inject.addStyle('theme', 'body { content: "é"; }');
 
-			const html = inject.headHtml();
+			const html = inject.headHtml('index.html');
 			const href = html.match(/href="([^"]+)"/)?.[1];
 			expect(href).to.match(/^\/chat\/theme_[0-9a-f]{40}\.css$/);
 

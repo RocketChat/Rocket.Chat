@@ -34,7 +34,7 @@ The server names its client build by the Vite manifest and its release, or by `A
 production publishes it 2 to 9 minutes after it starts, so the pages still on the previous build don't all reload at
 once.
 
-At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a
+At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to each page its entry's stylesheets, a
 `modulepreload` for each chunk it imports up front, and its entry as a `<script type="module">`. No tag is inline, so
 the Content-Security-Policy needs no change. The URLs get the prefix:
 `CDN_PREFIX` when `CDN_PREFIX_ALL` is on, otherwise `CDN_JSCSS_PREFIX`, otherwise the `ROOT_URL` path prefix.
@@ -42,6 +42,18 @@ the Content-Security-Policy needs no change. The URLs get the prefix:
 The client is built with a relative `base`, so its chunks, fonts and images load from wherever the entry loads: the
 server root, a path prefix (`ROOT_URL=https://example.com/chat`) or a CDN. Their names carry a content hash, so the
 server serves `/bundle/*` with `Cache-Control: public, max-age=31536000, immutable`.
+
+### Pages
+
+The client is one build with an entry per page, so the pages share chunks instead of each shipping its own React:
+
+- `index.html`, the main app, answers every path but the ones below;
+- `conference.html`, the conference window, answers `/conference-window` and what is under it. It is an empty page for
+  now: calls still open in the main app, at `/conference/:id`.
+
+`lib/clientPages.ts` lists the pages and says which one answers a path, for the server, the build and `yarn dev`. Pages
+share the head and body injections and the runtime config; only the client's entry differs. The chunk groups that hold
+the code loaded up front are split by which entries load it (`entriesAware`), so a page downloads only what it uses.
 
 ## Source maps
 
@@ -76,10 +88,10 @@ CDN. Nothing else changes.
 ### From your own host
 
 `yarn build:vite` (without `RC_CLIENT_TARGET=server`) builds a standalone client into `apps/meteor/vite/dist`:
-`index.html`, `bundle/` and a copy of `_public/`. To serve it yourself, in front of a Rocket.Chat server:
+the HTML file of each page, `bundle/` and a copy of `_public/`. To serve it yourself, in front of a Rocket.Chat server:
 
 1. Serve `vite/dist` as static files. Answer page navigations (`GET` requests that accept `text/html`) with
-   `index.html`, since the client routes on the browser side, except under the server's own pages: `/api`,
+   `index.html` (`conference.html` under `/conference-window`), since the client routes on the browser side, except under the server's own pages: `/api`,
    `/api-docs`, `/oauth`, `/_oauth`, `/_saml`, `/_cas`, `/file-upload`, `/file-decrypt`, `/data-export` and
    `/livechat`. Of those, only `/oauth/authorize` and `/oauth/error` are client pages.
 2. Proxy every other path to the Rocket.Chat server, and the `/websocket` and `/sockjs` WebSockets. Rewrite the cookie
