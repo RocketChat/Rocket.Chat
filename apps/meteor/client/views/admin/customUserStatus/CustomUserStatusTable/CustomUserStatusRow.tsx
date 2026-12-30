@@ -3,6 +3,7 @@ import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../../components/MarkdownText';
+import { onActivationKey } from '../../../../lib/utils/onActivationKey';
 
 export type CustomUserStatusRowProps = {
 	status: IUserStatus;
@@ -14,7 +15,7 @@ const CustomUserStatusRow = ({ status, onClick }: CustomUserStatusRowProps) => {
 	const { t } = useTranslation();
 
 	return (
-		<GenericTableRow key={_id} onKeyDown={() => onClick(_id)} onClick={() => onClick(_id)} tabIndex={0} action>
+		<GenericTableRow key={_id} onKeyDown={onActivationKey(() => onClick(_id))} onClick={() => onClick(_id)} tabIndex={0} action>
 			<GenericTableCell color='default' truncate>
 				<MarkdownText content={name} parseEmoji={true} variant='inline' />
 			</GenericTableCell>

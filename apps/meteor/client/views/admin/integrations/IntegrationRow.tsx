@@ -2,6 +2,8 @@ import type { IIntegration, Serialized } from '@rocket.chat/core-typings';
 import { Text } from '@rocket.chat/fuselage';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
+import { onActivationKey } from '../../../lib/utils/onActivationKey';
+
 export type IntegrationRowProps = {
 	integration: Serialized<IIntegration>;
 	isMobile: boolean;
@@ -13,7 +15,7 @@ const IntegrationRow = ({ integration, onClick, isMobile }: IntegrationRowProps)
 	const { _id, name, type, username, _createdAt, _createdBy, channel } = integration;
 
 	return (
-		<GenericTableRow key={_id} onKeyDown={onClick(_id, type)} onClick={onClick(_id, type)} tabIndex={0} role='link' action>
+		<GenericTableRow key={_id} onKeyDown={onActivationKey(onClick(_id, type))} onClick={onClick(_id, type)} tabIndex={0} role='link' action>
 			<GenericTableCell>
 				<Text truncate>{name}</Text>
 			</GenericTableCell>

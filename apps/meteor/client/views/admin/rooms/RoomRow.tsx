@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import IdentityCell from '../../../components/IdentityCell';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
+import { onActivationKey } from '../../../lib/utils/onActivationKey';
 
 const roomTypeI18nMap = {
 	l: 'Omnichannel',
@@ -59,7 +60,15 @@ const RoomRow = ({ room }: RoomRowProps) => {
 	);
 
 	return (
-		<GenericTableRow action key={_id} onKeyDown={onClick(_id)} onClick={onClick(_id)} tabIndex={0} role='link' data-qa-room-id={_id}>
+		<GenericTableRow
+			action
+			key={_id}
+			onKeyDown={onActivationKey(onClick(_id))}
+			onClick={onClick(_id)}
+			tabIndex={0}
+			role='link'
+			data-qa-room-id={_id}
+		>
 			<GenericTableCell truncate>
 				<IdentityCell
 					media={<RoomAvatar size={mediaQuery ? 'x28' : 'x40'} room={{ type, name: roomName, _id, ...args }} />}
