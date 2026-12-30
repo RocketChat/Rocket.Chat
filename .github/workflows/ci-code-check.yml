@@ -94,6 +94,10 @@ jobs:
         if: matrix.check == 'lint'
         run: node scripts/scan-view-isolation.mjs --max 38 --max-hook 23 --max-exempt 103 "$RUNNER_TEMP/view-isolation-findings.json"
 
+      - name: Undeclared dependencies
+        if: matrix.check == 'lint'
+        run: node scripts/check-undeclared-dependencies.mjs
+
       - name: Spacing scale
         if: matrix.check == 'lint'
         run: yarn lint:spacing
