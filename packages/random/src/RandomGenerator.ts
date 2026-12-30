@@ -1,8 +1,8 @@
-// We use cryptographically strong PRNGs (crypto.getRandomBytes() on the server,
-// window.crypto.getRandomValues() in the browser) when available. If these
-// PRNGs fail, we fall back to the Alea PRNG, which is not cryptographically
-// strong, and we seed it with various sources such as the date, Math.random,
-// and window size on the client.  When using crypto.getRandomValues(), our
+// We use cryptographically strong PRNGs (crypto.randomBytes() on the server,
+// window.crypto.getRandomValues() in the browser). If the browser doesn't have
+// one, we fall back to the Alea PRNG, which is not cryptographically strong,
+// and we seed it with various sources such as the date, Math.random, and window
+// size. On the server a failure is thrown instead.  When using crypto.getRandomValues(), our
 // primitive is hexString(), from which we construct fraction(). When using
 // window.crypto.getRandomValues() or alea, the primitive is fraction and we use
 // that to construct hex string.

@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { Random } from './main.server.js';
 
 it('which should generate the same sequence in all environments', () => {
@@ -42,5 +44,21 @@ describe('Alea', () => {
 describe('createWithSeeds', () => {
 	it('should throw if no seeds are provided', () => {
 		expect(() => Random.createWithSeeds()).toThrow();
+	});
+});
+
+describe('randomness source', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('should surface a failure of crypto.randomBytes without retrying', () => {
+		const error = new Error('no randomness');
+		const randomBytes = jest.spyOn(crypto, 'randomBytes').mockImplementation(() => {
+			throw error;
+		});
+
+		expect(() => Random.hexString(8)).toThrow(error);
+		expect(randomBytes).toHaveBeenCalledTimes(1);
 	});
 });
