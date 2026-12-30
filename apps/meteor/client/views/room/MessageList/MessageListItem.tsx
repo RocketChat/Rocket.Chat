@@ -1,18 +1,16 @@
 import { isThreadMessage, type IMessage } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Box, Bubble, MessageDivider } from '@rocket.chat/fuselage';
+import { Bubble, MessageDivider } from '@rocket.chat/fuselage';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ListRow from '../../../components/ListRow';
 import { useMessageListFormatDate } from '../../../components/message/list/MessageListContext';
 import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import ThreadMessagePreview from '../../../components/message/variants/ThreadMessagePreview';
 import { useDateRef } from '../providers/DateListProvider';
 
-const dividerClassName = css`
-	transition: opacity 0.2s ease-out;
-`;
+const dividerStyle = { transition: 'opacity 0.2s ease-out' };
 
 export type MessageListItemProps = {
 	message: IMessage;
@@ -53,11 +51,10 @@ export const MessageListItem = memo(function MessageListItem({
 	return (
 		<>
 			{showDivider && (
-				<Box
+				<ListRow
 					ref={ref}
 					data-id={message.ts}
-					role='listitem'
-					className={dividerClassName}
+					style={dividerStyle}
 					{...(newDay && {
 						'data-time': new Date(message.ts)
 							.toISOString()
@@ -72,7 +69,7 @@ export const MessageListItem = memo(function MessageListItem({
 							</Bubble>
 						)}
 					</MessageDivider>
-				</Box>
+				</ListRow>
 			)}
 			{visible && (
 				<RoomMessage
@@ -86,7 +83,7 @@ export const MessageListItem = memo(function MessageListItem({
 				/>
 			)}
 			{isThreadMessage(message) && (
-				<div role='listitem'>
+				<ListRow>
 					<ThreadMessagePreview
 						data-mid={message._id}
 						data-tmid={message.tmid}
@@ -96,7 +93,7 @@ export const MessageListItem = memo(function MessageListItem({
 						message={message}
 						showUserAvatar={showUserAvatar}
 					/>
-				</div>
+				</ListRow>
 			)}
 			{system && <SystemMessage showUserAvatar={showUserAvatar} message={message} />}
 		</>

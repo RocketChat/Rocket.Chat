@@ -76,11 +76,6 @@
 	max-height: 270px;
 }
 
-.load-more {
-	position: relative;
-	height: 2rem;
-}
-
 .page-loading {
 	position: absolute;
 	inset: 0;
@@ -172,24 +167,6 @@ code {
 		&:last-child::before {
 			border-radius: 0 0 2px 2px;
 		}
-	}
-}
-
-.room-not-found {
-	display: flex;
-	flex-direction: column;
-	font-size: 30px;
-	align-items: center;
-	justify-content: center;
-
-	& div {
-		text-align: center;
-		line-height: 40px;
-	}
-
-	& i {
-		padding-bottom: 30px;
-		font-size: 100px;
 	}
 }
 

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
+import ListRow from '../../../components/ListRow';
 import { RoomManager } from '../../../lib/RoomManager';
 import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import LoadingMessagesIndicator from '../body/LoadingMessagesIndicator';
@@ -17,6 +18,7 @@ import { useChat } from '../contexts/ChatContext';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
+import MessageListLoadMore from '../layout/MessageListLoadMore';
 import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
 import { useMessages } from './hooks/useMessages';
@@ -312,14 +314,12 @@ export const MessageList = function MessageList({
 					{canPreview ? (
 						<>
 							{hasMorePreviousMessages ? (
-								<div className='load-more' role='presentation'>
-									{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
-								</div>
+								<MessageListLoadMore>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</MessageListLoadMore>
 							) : (
-								<div role='listitem'>
+								<ListRow>
 									<RoomForeword user={user} room={room} />
 									{retentionPolicy?.isActive ? <RetentionPolicyWarning room={room} /> : null}
-								</div>
+								</ListRow>
 							)}
 						</>
 					) : null}
@@ -341,9 +341,7 @@ export const MessageList = function MessageList({
 						</Fragment>
 					))}
 					{hasMoreNextMessages ? (
-						<div className='load-more' role='presentation'>
-							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}
-						</div>
+						<MessageListLoadMore>{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}</MessageListLoadMore>
 					) : null}
 				</VList>
 			</SelectedMessagesProvider>

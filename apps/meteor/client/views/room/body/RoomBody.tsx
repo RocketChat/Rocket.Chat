@@ -1,5 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
-import { isTruthy } from '@rocket.chat/tools';
 import { CustomVirtuaScrollbars, useEmbeddedLayout, useMergedRefsV2 } from '@rocket.chat/ui-client';
 import { useRole, useUser, useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { MouseEvent } from 'react';
@@ -36,6 +34,11 @@ import { useSelectAllAndScrollToTop } from './hooks/useSelectAllAndScrollToTop';
 import { useHandleUnread } from './hooks/useUnreadMessages';
 import { useUserScrollIntent } from './hooks/useUserScrollIntent';
 import JumpToRecentMessageButton from './JumpToRecentMessageButton';
+import FloatingBubbles from './layout/FloatingBubbles';
+import MessagesBox from './layout/MessagesBox';
+import MessagesPreviewDenied from './layout/MessagesPreviewDenied';
+import MessagesWrapper from './layout/MessagesWrapper';
+import RoomMessagesFrame from './layout/RoomMessagesFrame';
 import UnreadMessagesIndicator from './UnreadMessagesIndicator';
 import UploadProgressIndicator from './UploadProgress';
 
@@ -173,90 +176,73 @@ const RoomBody = () => {
 		<>
 			{!isLayoutEmbedded && room.announcement && <RoomAnnouncement announcement={room.announcement} />}
 			<BubbleDateScope key={room._id} store={bubbleDateStore} className='main-content-flex'>
-				<section
-					role='presentation'
-					className={`messages-container flex-tab-main-content ${admin ? 'admin' : ''}`}
+				<RoomMessagesFrame
 					id={`chat-window-${room._id}`}
+					admin={admin}
 					onClick={hideFlexTab && handleCloseFlexTab}
+					{...fileUploadTriggerProps}
 				>
-					<div className='messages-container-wrapper'>
-						<div className='messages-container-main' {...fileUploadTriggerProps}>
-							<DropTargetOverlay {...fileUploadOverlayProps} />
-							<Box position='absolute' width='full'>
-								{isUploading && <UploadProgressIndicator uploads={uploads} />}
-								{Boolean(unread) && (
-									<UnreadMessagesIndicator
-										count={unread}
-										onJumpButtonClick={handleUnreadBarJumpToButtonClick}
-										onMarkAsReadButtonClick={handleMarkAsReadButtonClick}
+					<DropTargetOverlay {...fileUploadOverlayProps} />
+					<FloatingBubbles>
+						{isUploading && <UploadProgressIndicator uploads={uploads} />}
+						{Boolean(unread) && (
+							<UnreadMessagesIndicator
+								count={unread}
+								onJumpButtonClick={handleUnreadBarJumpToButtonClick}
+								onMarkAsReadButtonClick={handleMarkAsReadButtonClick}
+							/>
+						)}
+						<BubbleDate ref={bubbleRef} store={bubbleDateStore} />
+					</FloatingBubbles>
+					<MessagesBox ref={userScrollIntentRef}>
+						<JumpToRecentMessageButton visible={hasNewMessages} onClick={handleNewMessageButtonClick} text={t('New_messages')} />
+						<JumpToRecentMessageButton
+							visible={hasMoreNextMessages}
+							onClick={handleJumpToRecentButtonClick}
+							text={t('Jump_to_recent_messages')}
+						/>
+						{!canPreview ? <MessagesPreviewDenied>{t('You_must_join_to_view_messages_in_this_channel')}</MessagesPreviewDenied> : null}
+						<MessagesWrapper hasMoreNextMessages={hasMoreNextMessages} hideUsernames={hideUsernames} hideAvatars={!displayAvatars}>
+							<MessageListErrorBoundary>
+								<CustomVirtuaScrollbars ref={innerRef} key={room._id}>
+									<MessageList
+										rid={room._id}
+										shouldJumpToBottom={shouldJumpToBottom}
+										setShouldJumpToBottom={setShouldJumpToBottom}
+										isAtBottom={isAtBottom}
+										scrollerRef={scrollerRef}
+										isJumpingToMessage={isJumpingToMessage}
+										setIsJumpingToMessage={setIsJumpingToMessage}
+										canPreview={canPreview}
+										hasMorePreviousMessages={hasMorePreviousMessages}
+										isLoadingMoreMessages={isLoadingMoreMessages}
+										user={user}
+										room={room}
+										retentionPolicy={retentionPolicy}
+										hasMoreNextMessages={hasMoreNextMessages}
+										setUnreadCount={setUnreadCount}
+										setLastMessageDate={setLastMessageDate}
+										debouncedClearNewMessagesOnScroll={debouncedClearNewMessagesOnScroll}
+										handleDateScroll={handleDateScroll}
+										debouncedMessageRead={debouncedMessageRead}
+										setKeepAtBottom={setKeepAtBottom}
 									/>
-								)}
-								<BubbleDate ref={bubbleRef} store={bubbleDateStore} />
-							</Box>
-							<div ref={userScrollIntentRef} className={['messages-box'].filter(isTruthy).join(' ')}>
-								<JumpToRecentMessageButton visible={hasNewMessages} onClick={handleNewMessageButtonClick} text={t('New_messages')} />
-								<JumpToRecentMessageButton
-									visible={hasMoreNextMessages}
-									onClick={handleJumpToRecentButtonClick}
-									text={t('Jump_to_recent_messages')}
-								/>
-								{!canPreview ? (
-									<div className='content room-not-found error-color'>
-										<div>{t('You_must_join_to_view_messages_in_this_channel')}</div>
-									</div>
-								) : null}
-								<div
-									className={[
-										'wrapper',
-										hasMoreNextMessages && 'has-more-next',
-										hideUsernames && 'hide-usernames',
-										!displayAvatars && 'hide-avatar',
-									]
-										.filter(isTruthy)
-										.join(' ')}
-								>
-									<MessageListErrorBoundary>
-										<CustomVirtuaScrollbars ref={innerRef} key={room._id}>
-											<MessageList
-												rid={room._id}
-												shouldJumpToBottom={shouldJumpToBottom}
-												setShouldJumpToBottom={setShouldJumpToBottom}
-												isAtBottom={isAtBottom}
-												scrollerRef={scrollerRef}
-												isJumpingToMessage={isJumpingToMessage}
-												setIsJumpingToMessage={setIsJumpingToMessage}
-												canPreview={canPreview}
-												hasMorePreviousMessages={hasMorePreviousMessages}
-												isLoadingMoreMessages={isLoadingMoreMessages}
-												user={user}
-												room={room}
-												retentionPolicy={retentionPolicy}
-												hasMoreNextMessages={hasMoreNextMessages}
-												setUnreadCount={setUnreadCount}
-												setLastMessageDate={setLastMessageDate}
-												debouncedClearNewMessagesOnScroll={debouncedClearNewMessagesOnScroll}
-												handleDateScroll={handleDateScroll}
-												debouncedMessageRead={debouncedMessageRead}
-												setKeepAtBottom={setKeepAtBottom}
-											/>
-										</CustomVirtuaScrollbars>
-									</MessageListErrorBoundary>
-								</div>
-							</div>
-							<RoomComposer aria-label={t('Room_composer')}>
-								<ComposerContainer
-									subscription={subscription}
-									onResize={handleComposerResize}
-									onNavigateToPreviousMessage={handleNavigateToPreviousMessage}
-									onNavigateToNextMessage={handleNavigateToNextMessage}
-									onClickSelectAll={selectAllAndScrollToTop}
-									// TODO: send previewUrls param
-									// previewUrls={}
-								/>
-							</RoomComposer>
-						</div>
-					</div>
-				</section>
+								</CustomVirtuaScrollbars>
+							</MessageListErrorBoundary>
+						</MessagesWrapper>
+					</MessagesBox>
+					<RoomComposer aria-label={t('Room_composer')}>
+						<ComposerContainer
+							subscription={subscription}
+							onResize={handleComposerResize}
+							onNavigateToPreviousMessage={handleNavigateToPreviousMessage}
+							onNavigateToNextMessage={handleNavigateToNextMessage}
+							onClickSelectAll={selectAllAndScrollToTop}
+							// TODO: send previewUrls param
+							// previewUrls={}
+						/>
+					</RoomComposer>
+				</RoomMessagesFrame>
 			</BubbleDateScope>
 		</>
 	);

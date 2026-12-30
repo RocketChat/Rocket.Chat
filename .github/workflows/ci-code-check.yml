@@ -88,7 +88,7 @@ jobs:
 
       - name: Raw layout elements in screens
         if: matrix.check == 'lint'
-        run: node scripts/scan-raw-layout.mjs --max 41 "$RUNNER_TEMP/raw-layout-findings.json"
+        run: node scripts/scan-raw-layout.mjs --max 28 "$RUNNER_TEMP/raw-layout-findings.json"
 
       - name: Browser reach in screens
         if: matrix.check == 'lint'
