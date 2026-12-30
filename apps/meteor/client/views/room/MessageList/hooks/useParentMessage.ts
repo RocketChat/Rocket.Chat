@@ -57,7 +57,6 @@ const findParentMessage = (() => {
 		if (message.t !== 'e2e' || message._hidden) {
 			return message;
 		}
-		message.e2e = 'pending';
 		return onClientMessageReceived(message);
 	};
 })();

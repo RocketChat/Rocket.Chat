@@ -7,6 +7,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { MEGOLM_ALGORITHM } from '../../lib/isMatrixEncryptedMessage';
 import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { confirmMatrixEcho } from './chats/matrixOutbox';
+import { toReceivedMessage } from './e2ee/toReceivedMessage';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
 import { sdk } from './SDKClient';
@@ -24,11 +25,8 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 		msg.ignored = true;
 	}
 
-	if (msg.t === 'e2e') {
-		msg.e2e = 'pending';
-	}
-
-	return (await onClientMessageReceived(msg)) || msg;
+	const received = toReceivedMessage(msg);
+	return (await onClientMessageReceived(received)) || received;
 };
 
 export const messagesBeingUpserted = new Set<IMessage['_id']>();

@@ -103,7 +103,7 @@ describe('RoomHistoryManager', () => {
 		expect(Messages.state.store).not.toHaveBeenCalled();
 		const unrelated = { ...message, _id: 'other', federation: { eventId: '$other' } };
 		await upsertMessageBulk({ msgs: [version(1), unrelated] });
-		expect(Messages.state.storeMany).toHaveBeenCalledWith([unrelated]);
+		expect(Messages.state.storeMany).toHaveBeenCalledWith([expect.objectContaining(unrelated)]);
 		await upsertMessage({ msg: version(3) });
 		expect(Messages.state.store).toHaveBeenCalledWith(expect.objectContaining({ federation: version(3).federation }));
 		jest.mocked(Messages.state.get).mockReset();

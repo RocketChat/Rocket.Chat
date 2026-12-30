@@ -5,6 +5,7 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { withDebouncing } from '../../../../../../lib/utils/highOrderFunctions';
+import { toReceivedMessage } from '../../../../../lib/e2ee/toReceivedMessage';
 import { onClientMessageReceived } from '../../../../../lib/onClientMessageReceived';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { modifyMessageOnFilesDelete } from '../../../../../lib/utils/modifyMessageOnFilesDelete';
@@ -103,7 +104,7 @@ export const useThreadMainMessageQuery = (
 				unsubscribeRef.current ||
 				subscribeToMessage(mainMessage, {
 					onMutate: async (message) => {
-						const msg = await onClientMessageReceived(message);
+						const msg = await onClientMessageReceived(toReceivedMessage(message));
 						queryClient.setQueryData(queryKey, () => msg);
 						debouncedInvalidate();
 					},
