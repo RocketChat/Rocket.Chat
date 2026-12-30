@@ -10,7 +10,7 @@ const env = { INSTANCE_IP: '127.0.0.1', ...process.env };
 const [, , mode] = process.argv;
 
 if (mode === 'instance') {
-	const port = process.env.INSTANCE_PORT || '3030';
+	const port = process.env.PORT || '3030';
 	spawn(process.execPath, ['--enable-source-maps', 'dist/server/start.js'], {
 		cwd: appRoot,
 		stdio: 'inherit',
