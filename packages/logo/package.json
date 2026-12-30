@@ -59,7 +59,7 @@
 		"react": "~19.2.9",
 		"react-dom": "~19.2.9",
 		"sharp": "~0.35.6",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
 		"react": "*",

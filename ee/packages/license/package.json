@@ -32,7 +32,7 @@
 		"@types/ws": "^8.18.2",
 		"jest": "~30.5.2",
 		"jest-websocket-mock": "~2.5.0",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../../package.json"

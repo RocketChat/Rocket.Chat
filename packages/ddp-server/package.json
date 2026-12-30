@@ -43,7 +43,7 @@
 		"@types/ws": "^8.18.2",
 		"ejson": "^2.2.3",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

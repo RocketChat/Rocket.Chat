@@ -21,7 +21,7 @@
 		"pino": "10.3.1"
 	},
 	"devDependencies": {
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

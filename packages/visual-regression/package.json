@@ -17,7 +17,7 @@
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/node": "~26.6.12",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

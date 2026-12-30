@@ -54,7 +54,7 @@
 		"@rocket.chat/tsconfig": "workspace:~",
 		"jest": "~30.5.2",
 		"rolldown": "~1.2.18",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

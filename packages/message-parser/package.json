@@ -55,7 +55,7 @@
 		"rolldown": "~1.2.18",
 		"tinybench": "^3.0.7",
 		"tsx": "~4.22.5",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"engines": {
 		"node": ">=22.22.3 <23 || >=24.15.0 <25"
