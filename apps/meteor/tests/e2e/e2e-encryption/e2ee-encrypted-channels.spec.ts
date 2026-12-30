@@ -1,10 +1,13 @@
 import { faker } from '@faker-js/faker';
+import type { Page } from '@playwright/test';
 
 import { DEFAULT_USER_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { HomeChannel } from '../page-objects';
+import { EncryptedRoomPage } from '../page-objects/encrypted-room';
 import { ToastMessages } from '../page-objects/fragments';
 import { CreateE2EEChannel } from '../page-objects/fragments/e2ee';
+import { Message } from '../page-objects/fragments/message';
 import { deletePrivateRoomsByName } from '../utils';
 import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect, useSerialPage } from '../utils/test';
@@ -177,18 +180,27 @@ test.describe('E2EE Encrypted Channels', () => {
 	test.describe(() => {
 		useSerialPage((page) => new HomeChannel(page).goto());
 
-		test('expect create a encrypted private channel and mention user', async ({ page }) => {
+		const sendEncryptedMention = async (page: Page, text: string) => {
 			const channelName = faker.string.uuid();
+			const room = new EncryptedRoomPage(page);
 
 			await createE2EEChannel.createAndStore(channelName, createdChannels);
-
 			await expect(page).toHaveURL(`/group/${channelName}`);
+			await expect(room.encryptedRoomHeaderIcon).toBeVisible();
+			await expect(room.composer.inputMessage).toHaveAccessibleName(`Message #${channelName}`);
+			await expect(room.encryptionNotReadyIndicator).toBeHidden();
 
-			await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
+			await room.sendMessage(text);
+			const sentMessage = room.messageListItems.filter({
+				has: page.getByRole('button', { name: Users.userE2EE.data.username, exact: true }),
+			});
+			await expect(new Message(sentMessage).encryptedIcon).toBeVisible();
+			return sentMessage;
+		};
 
-			await poHomeChannel.content.sendMessage('hello @user1');
+		test('expect create a encrypted private channel and mention user', async ({ page }) => {
+			const sentMessage = await sendEncryptedMention(page, 'hello @user1');
 
-			const sentMessage = poHomeChannel.content.messageListItems.filter({ hasText: 'hello' });
 			const userMention = sentMessage.getByRole('button', {
 				name: 'user1',
 			});
@@ -197,17 +209,9 @@ test.describe('E2EE Encrypted Channels', () => {
 		});
 
 		test('expect create a encrypted private channel, mention a channel and navigate to it', async ({ page }) => {
-			const channelName = faker.string.uuid();
+			const sentMessage = await sendEncryptedMention(page, 'Are you in the #general channel?');
 
-			await createE2EEChannel.createAndStore(channelName, createdChannels);
-
-			await expect(page).toHaveURL(`/group/${channelName}`);
-
-			await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
-
-			await poHomeChannel.content.sendMessage('Are you in the #general channel?');
-
-			const channelMention = page.getByRole('button', {
+			const channelMention = sentMessage.getByRole('button', {
 				name: 'general',
 			});
 
@@ -219,17 +223,8 @@ test.describe('E2EE Encrypted Channels', () => {
 		});
 
 		test('expect create a encrypted private channel, mention a channel and user', async ({ page }) => {
-			const channelName = faker.string.uuid();
+			const sentMessage = await sendEncryptedMention(page, 'Are you in the #general channel, @user1 ?');
 
-			await createE2EEChannel.createAndStore(channelName, createdChannels);
-
-			await expect(page).toHaveURL(`/group/${channelName}`);
-
-			await expect(poHomeChannel.content.encryptedRoomHeaderIcon).toBeVisible();
-
-			await poHomeChannel.content.sendMessage('Are you in the #general channel, @user1 ?');
-
-			const sentMessage = poHomeChannel.content.messageListItems.filter({ hasText: 'Are you in the' });
 			const channelMention = sentMessage.getByRole('button', {
 				name: 'general',
 			});
