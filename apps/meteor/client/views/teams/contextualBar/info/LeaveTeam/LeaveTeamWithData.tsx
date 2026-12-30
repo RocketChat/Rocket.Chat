@@ -3,6 +3,7 @@ import { GenericModalSkeleton } from '@rocket.chat/ui-client';
 import { useUserId, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
+import { teamsQueryKeys } from '../../../../../lib/queryKeys';
 import LeaveTeamModal from './LeaveTeamModal/LeaveTeamModal';
 
 export type LeaveTeamWithDataProps = {
@@ -20,7 +21,7 @@ const LeaveTeamWithData = ({ teamId, onCancel, onConfirm }: LeaveTeamWithDataPro
 
 	const getRoomsOfUser = useEndpoint('GET', '/v1/teams.listRoomsOfUser');
 	const { data, isLoading } = useQuery({
-		queryKey: ['teams.listRoomsOfUser'],
+		queryKey: teamsQueryKeys.roomsOfUser(teamId, userId),
 		queryFn: () => getRoomsOfUser({ teamId, userId }),
 	});
 
