@@ -62,6 +62,4 @@ registration.yaml
 storybook-static
 development/tempo-data/
 
-.devcontainer/devcontainer-lock.json
-
 .env
