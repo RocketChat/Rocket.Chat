@@ -182,9 +182,15 @@ describe('[E2E]', () => {
 			expect(res.body).to.have.property('errorType', 'error-invalid-params');
 		});
 
+		it('should refuse the key of a user with no RSA key, who can still create the RSA key', async () => {
+			const res = await addKey('early-public-key').expect(400);
+
+			expect(res.body).to.have.property('error', 'error-user-has-no-keys');
+			await setKeys(outsiderCredentials, 'outsider-public-key');
+		});
+
 		it('should queue the user again to receive the key of an encrypted room when the key is added', async () => {
 			const queue = async () => (await getRoomInfo(outsiderRoom._id)).room?.usersWaitingForE2EKeys ?? [];
-			await setKeys(outsiderCredentials, 'outsider-public-key');
 			const [queued] = await queue();
 
 			await addKey('first-public-key').expect(200);

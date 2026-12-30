@@ -2489,7 +2489,10 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	addE2EKeyByUserId(userId: IUser['_id'], key: IUserE2EKey) {
-		return this.updateOne({ '_id': userId, 'e2e.keys.type': { $ne: key.type } }, { $push: { 'e2e.keys': key } });
+		return this.updateOne(
+			{ '_id': userId, 'e2e.public_key': { $exists: true }, 'e2e.keys.type': { $ne: key.type } },
+			{ $push: { 'e2e.keys': key } },
+		);
 	}
 
 	async rocketMailUnsubscribe(_id: IUser['_id'], createdAt: string) {

@@ -958,7 +958,7 @@ Permission required: \`toggle-room-e2e-encryption\`.
 		{
 			summary: 'Add User Key',
 			tags: ['E2E'],
-			description: `Adds a key pair to the list of the key pairs of the authenticated user. The only \`type\` is \`mlkem1024\`. The list keeps one key pair for each \`type\`. When the list already has a key pair of the \`type\`, the list does not change. The response has the key pair that the list keeps for the \`type\`. When the key pair is added, the user enters the queue of each encrypted room for which the user has no room key.
+			description: `Adds a key pair to the list of the key pairs of the authenticated user. The only \`type\` is \`mlkem1024\`. The user must already have the RSA key pair. The list keeps one key pair for each \`type\`. When the list already has a key pair of the \`type\`, the list does not change. The response has the key pair that the list keeps for the \`type\`. When the key pair is added, the user enters the queue of each encrypted room for which the user has no room key.
 
 ### Changelog
 | Version | Description |
@@ -1028,7 +1028,7 @@ Permission required: \`toggle-room-e2e-encryption\`.
 			const { keys } = await Users.fetchKeysByUserId(this.userId);
 			const key = keys?.find((key) => key.type === type);
 			if (!key) {
-				return API.v1.failure('error-invalid-user');
+				return API.v1.failure('error-user-has-no-keys');
 			}
 
 			return API.v1.success({ key });
