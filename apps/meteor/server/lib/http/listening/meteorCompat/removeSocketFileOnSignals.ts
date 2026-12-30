@@ -1,13 +1,19 @@
 import type { EventEmitter } from 'node:events';
+import { constants } from 'node:os';
 
 /**
- * Also runs `removeSocketFile` on `SIGINT` and `SIGTERM`, kept to match Meteor's webapp; not on `SIGHUP`, after which
- * the process keeps running.
+ * Removes the socket before exiting with Node's default status for SIGINT or SIGTERM.
+ * Synchronous signal listeners can run before exit. SIGHUP leaves the server running.
  */
-export const removeSocketFileOnSignals = (removeSocketFile: () => void, processEvents: EventEmitter = process): void => {
-	// TODO: Exit on SIGINT and SIGTERM when listening on a unix socket
-	// These listeners replace Node's default exit: the process runs on without its socket file until SIGKILL.
-	for (const signal of ['SIGINT', 'SIGTERM']) {
-		processEvents.on(signal, removeSocketFile);
+export const removeSocketFileOnSignals = (
+	removeSocketFile: () => void,
+	processEvents: EventEmitter = process,
+	exit: (code: number) => void = process.exit,
+): void => {
+	for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+		processEvents.on(signal, () => {
+			removeSocketFile();
+			setImmediate(() => exit(128 + constants.signals[signal]));
+		});
 	}
 };
