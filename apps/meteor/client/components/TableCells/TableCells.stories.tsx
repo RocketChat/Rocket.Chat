@@ -7,10 +7,10 @@ import {
 	GenericTableHeader,
 	GenericTableHeaderCell,
 	GenericTableRow,
+	IdentityCell,
 } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import IdentityCell from '../IdentityCell';
 import TableIconLabel from './TableIconLabel';
 import TableTimestamp from './TableTimestamp';
 

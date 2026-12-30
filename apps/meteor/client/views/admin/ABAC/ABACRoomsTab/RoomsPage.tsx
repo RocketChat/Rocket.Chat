@@ -10,13 +10,13 @@ import {
 	usePaginatedQuery,
 	usePagination,
 	GenericNoResults,
+	IdentityCell,
 } from '@rocket.chat/ui-client';
 import { useEndpoint, useRouter, useSearchParameter } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
-import IdentityCell from '../../../../components/IdentityCell';
 import { RoomIcon } from '../../../../components/RoomIcon';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import { useIsABACAvailable } from '../hooks/useIsABACAvailable';

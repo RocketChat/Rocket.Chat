@@ -15,6 +15,7 @@ import {
 	GenericNoResults,
 	links,
 	GenericError,
+	IdentityCell,
 } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { hashKey } from '@tanstack/react-query';
@@ -22,7 +23,6 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import FilterByText from '../../../components/FilterByText';
-import IdentityCell from '../../../components/IdentityCell';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import AddManager from './AddManager';
 import RemoveManagerButton from './RemoveManagerButton';

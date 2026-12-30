@@ -2,12 +2,11 @@ import type { IUserInRole, Serialized } from '@rocket.chat/core-typings';
 import { IconButton } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { GenericTableRow, GenericTableCell, IdentityCell } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getUserEmailAddress } from '../../../../../../lib/getUserEmailAddress';
-import IdentityCell from '../../../../../components/IdentityCell';
 
 export type UsersInRoleTableRowProps = {
 	user: Serialized<IUserInRole>;

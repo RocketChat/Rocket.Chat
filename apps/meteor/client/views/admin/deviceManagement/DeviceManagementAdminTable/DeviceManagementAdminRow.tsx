@@ -1,12 +1,11 @@
 import { useMediaQuery, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
-import { GenericMenu, GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { DeviceIcon, GenericMenu, GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useRoute } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DeviceIcon from '../../../../components/deviceManagement/DeviceIcon';
 import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 

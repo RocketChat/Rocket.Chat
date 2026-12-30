@@ -1,11 +1,9 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Stack, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { UserStatus } from '@rocket.chat/ui-client';
+import { UserStatus, IdentityCell } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
-
-import IdentityCell from '../../../components/IdentityCell';
 
 export type CurrentUserDisplayProps = {
 	user: IUser;

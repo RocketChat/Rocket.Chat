@@ -16,7 +16,6 @@
 	"apps/meteor/client/components/connectionStatus/ConnectionStatusBar.tsx": 2,
 	"apps/meteor/client/components/CreateDiscussion/CreateDiscussion.tsx": 1,
 	"apps/meteor/client/components/dataView/Counter.tsx": 1,
-	"apps/meteor/client/components/deviceManagement/DeviceIcon.tsx": 1,
 	"apps/meteor/client/components/FingerprintChangeModal.tsx": 2,
 	"apps/meteor/client/components/FingerprintChangeModalConfirmation.tsx": 2,
 	"apps/meteor/client/components/GenericResourceUsage/GenericResourceUsage.tsx": 1,

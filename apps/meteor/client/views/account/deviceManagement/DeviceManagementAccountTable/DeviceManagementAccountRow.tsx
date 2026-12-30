@@ -1,9 +1,8 @@
 import { Button } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
-import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { DeviceIcon, GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import DeviceIcon from '../../../../components/deviceManagement/DeviceIcon';
 import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 

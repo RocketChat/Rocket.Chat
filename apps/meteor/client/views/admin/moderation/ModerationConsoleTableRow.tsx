@@ -1,9 +1,8 @@
 import type { IModerationAudit, IUser } from '@rocket.chat/core-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { GenericTableCell, GenericTableRow, useFormatDateAndTime, IdentityCell } from '@rocket.chat/ui-client';
 
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
-import IdentityCell from '../../../components/IdentityCell';
 import ModerationConsoleActions from './ModerationConsoleActions';
 
 export type ModerationConsoleRowProps = {

@@ -14,12 +14,12 @@ import {
 	usePagination,
 	useSort,
 	GenericNoResults,
+	IdentityCell,
 } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import IdentityCell from '../../../components/IdentityCell';
 import { QueueListFilter } from './QueueListFilter';
 
 const QueueListTable = () => {
