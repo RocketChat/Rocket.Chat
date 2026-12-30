@@ -17,9 +17,9 @@ import type { E2ERoomState } from './states';
 
 const PAUSED = Symbol('PAUSED');
 
-const isRoomKeyAlreadyExistsError = async (error: Response): Promise<boolean> => {
+const isRoomKeyAlreadyExistsError = async (error: unknown): Promise<boolean> => {
 	try {
-		const body = await error.clone().json();
+		const body = error instanceof Response ? await error.clone().json() : error;
 		return body?.errorType === 'error-room-e2e-key-already-exists';
 	} catch {
 		return false;
@@ -350,7 +350,7 @@ export class E2ERoom extends Emitter {
 		try {
 			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
 		} catch (error) {
-			if (error instanceof Response && (await isRoomKeyAlreadyExistsError(error))) {
+			if (await isRoomKeyAlreadyExistsError(error)) {
 				span.info('Room key already established by another member; discarding local key');
 				this.cipher.discardKey();
 				return false;

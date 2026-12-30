@@ -79,4 +79,14 @@ describe('E2ERoom.handshake', () => {
 
 		expect(room.keyID).toBe(keyID);
 	});
+
+	it('waits for the key of the member who was first when the client rejects with the body of the refusal', async () => {
+		const { room, rest, store } = await setup();
+		store();
+		rest.post.mockRejectedValueOnce({ success: false, errorType: 'error-room-e2e-key-already-exists' });
+
+		await room.handshake();
+
+		expect(room.getState()).toBe('WAITING_KEYS');
+	});
 });
