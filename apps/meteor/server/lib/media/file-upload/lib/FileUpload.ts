@@ -447,9 +447,10 @@ export const FileUpload = {
 			return undefined;
 		}
 
-		const query: Record<string, string | undefined> = Object.fromEntries(searchParamsOf(url));
+		const query = searchParamsOf(url);
 
-		let { rc_uid, rc_token } = query;
+		let rc_uid: string | null | undefined = query.get('rc_uid');
+		let rc_token: string | null | undefined = query.get('rc_token');
 
 		if (!rc_uid && headers.cookie) {
 			({ rc_uid, rc_token } = parseCookie(headers.cookie));
@@ -471,10 +472,13 @@ export const FileUpload = {
 			return true;
 		}
 
-		const query: Record<string, string | undefined> = Object.fromEntries(searchParamsOf(url));
+		const query = searchParamsOf(url);
 
-		let { rc_uid, rc_token, rc_rid, rc_room_type } = query;
-		const { token } = query;
+		let rc_uid: string | null | undefined = query.get('rc_uid');
+		let rc_token: string | null | undefined = query.get('rc_token');
+		let rc_rid: string | null | undefined = query.get('rc_rid');
+		let rc_room_type: string | null | undefined = query.get('rc_room_type');
+		const token = query.get('token');
 
 		if (!rc_uid && headers.cookie) {
 			({ rc_uid, rc_token, rc_rid, rc_room_type } = parseCookie(headers.cookie));
@@ -487,7 +491,7 @@ export const FileUpload = {
 				.canAccessUploadedFile({ rc_uid: rc_uid || '', rc_rid: rc_rid || '', rc_token: rc_token || '' }, file);
 
 		const isAuthorizedByJWT: () => boolean = () => {
-			if (!token || !settings.get('FileUpload_Enable_json_web_token_for_files')) {
+			if (!token || typeof token !== 'string' || !settings.get('FileUpload_Enable_json_web_token_for_files')) {
 				return false;
 			}
 

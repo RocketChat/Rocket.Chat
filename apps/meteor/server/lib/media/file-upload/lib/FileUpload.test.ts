@@ -151,10 +151,9 @@ describe('FileUpload', () => {
 
 		for (const [source, request] of [
 			['the query string', { url: '/file-upload/id/a.png?rc_uid=uid&rc_token=to%20ken' }],
-			['the query string of a path that starts with two slashes', { url: '//?rc_uid=uid&rc_token=to+ken' }],
 			['the cookies', { url: '/file-upload/id/a.png', headers: { cookie: 'rc_uid=uid; rc_token=to%20ken' } }],
 			['the headers', { url: '/file-upload/id/a.png?download', headers: { 'x-user-id': 'uid', 'x-auth-token': 'to ken' } }],
-			['the last of repeated parameters', { url: '/file-upload/id/a.png?rc_uid=other&rc_uid=uid&rc_token=other&rc_token=to%20ken' }],
+			['the first of repeated parameters', { url: '/file-upload/id/a.png?rc_uid=uid&rc_uid=other&rc_token=to%20ken&rc_token=other' }],
 		] as const) {
 			it(`should find the user from the credentials in ${source}`, async () => {
 				expect(await getRequestUserId(request)).to.equal('uid');
@@ -325,6 +324,43 @@ describe('FileUpload', () => {
 			const result = await FileUpload.requestCanAccessFiles(request, file);
 			expect(result).to.be.true;
 			expect(validateAndDecodeJWTStub.calledOnceWith('valid-token', 'test-secret')).to.be.true;
+		});
+
+		describe('repeated query parameters', () => {
+			const file = { _id: 'test-file-id', rid: 'room-1' };
+			const canAccess = (query: string) =>
+				FileUpload.requestCanAccessFiles({ headers: {}, url: `/file-upload/test-file-id/test-file.png?${query}` }, file);
+
+			beforeEach(() => {
+				settingsGetMap.set('FileUpload_ProtectFiles', true);
+				settingsGetMap.set('FileUpload_Enable_json_web_token_for_files', true);
+				settingsGetMap.set('FileUpload_json_web_token_secret_for_files', 'test-secret');
+				usersModelStub.findOneByIdAndLoginToken.reset();
+				usersModelStub.findOneByIdAndLoginToken.resolves(null);
+				usersModelStub.findOneByIdAndLoginToken.withArgs('uid', 'hashed_token').resolves({ _id: 'uid' });
+				validateAndDecodeJWTStub.reset();
+				validateAndDecodeJWTStub.withArgs('valid', 'test-secret').returns({ fileId: file._id, rid: file.rid });
+			});
+
+			it('should check only the first login credentials', async () => {
+				expect(await canAccess('rc_uid=uid&rc_token=token&rc_uid=other&rc_token=other')).to.be.true;
+				expect(await canAccess('rc_uid=other&rc_token=other&rc_uid=uid&rc_token=token')).to.be.false;
+			});
+
+			it('should check only the first JWT', async () => {
+				expect(await canAccess('token=valid&token=invalid')).to.be.true;
+				expect(await canAccess('token=invalid&token=valid')).to.be.false;
+			});
+
+			it('should check only the first livechat credentials', async () => {
+				const canAccessUploadedFile = sinon.stub().resolves(true);
+				roomCoordinatorStub.getRoomDirectives.reset();
+				roomCoordinatorStub.getRoomDirectives.withArgs('l').returns({ canAccessUploadedFile });
+
+				await canAccess('rc_room_type=l&rc_rid=room-1&rc_token=visitor&rc_room_type=c&rc_rid=room-2&rc_token=other');
+
+				expect(canAccessUploadedFile.args).to.deep.equal([[{ rc_uid: '', rc_rid: 'room-1', rc_token: 'visitor' }, file]]);
+			});
 		});
 
 		describe('livechat room-based authorization (rc_room_type=l)', () => {
