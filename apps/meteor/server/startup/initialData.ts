@@ -1,9 +1,10 @@
+import { styleText } from 'node:util';
+
 import { hashPassword } from '@rocket.chat/accounts';
 import { Authorization, ClientSafeError } from '@rocket.chat/core-services';
 import { UserStatus, type IUser } from '@rocket.chat/core-typings';
 import { Settings, Rooms, Users } from '@rocket.chat/models';
 import { validateEmail } from '@rocket.chat/tools';
-import colors from 'colors/safe';
 
 import { FileUpload } from '../lib/media/file-upload';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
@@ -27,7 +28,7 @@ export async function insertAdminUserFromEnv() {
 				type: 'user',
 			};
 
-			console.log(colors.green(`Name: ${adminUser.name}`));
+			console.log(styleText('green', `Name: ${adminUser.name}`));
 
 			if (process.env.ADMIN_EMAIL) {
 				if (validateEmail(process.env.ADMIN_EMAIL)) {
@@ -39,12 +40,12 @@ export async function insertAdminUserFromEnv() {
 							},
 						];
 
-						console.log(colors.green(`Email: ${process.env.ADMIN_EMAIL}`));
+						console.log(styleText('green', `Email: ${process.env.ADMIN_EMAIL}`));
 					} else {
-						console.log(colors.red('Email provided already exists; Ignoring environment variables ADMIN_EMAIL'));
+						console.log(styleText('red', 'Email provided already exists; Ignoring environment variables ADMIN_EMAIL'));
 					}
 				} else {
-					console.log(colors.red('Email provided is invalid; Ignoring environment variables ADMIN_EMAIL'));
+					console.log(styleText('red', 'Email provided is invalid; Ignoring environment variables ADMIN_EMAIL'));
 				}
 			}
 
@@ -63,15 +64,15 @@ export async function insertAdminUserFromEnv() {
 						adminUser.username = process.env.ADMIN_USERNAME;
 					} catch (error) {
 						console.log(
-							colors.red('Username provided already exists or is blocked from usage; Ignoring environment variables ADMIN_USERNAME'),
+							styleText('red', 'Username provided already exists or is blocked from usage; Ignoring environment variables ADMIN_USERNAME'),
 						);
 					}
 				} else {
-					console.log(colors.red('Username provided is invalid; Ignoring environment variables ADMIN_USERNAME'));
+					console.log(styleText('red', 'Username provided is invalid; Ignoring environment variables ADMIN_USERNAME'));
 				}
 			}
 
-			console.log(colors.green(`Username: ${adminUser.username}`));
+			console.log(styleText('green', `Username: ${adminUser.username}`));
 
 			const { insertedId: userId } = await Users.create(adminUser);
 
@@ -79,7 +80,7 @@ export async function insertAdminUserFromEnv() {
 
 			await addUserRolesAsync(userId, ['admin']);
 		} else {
-			console.log(colors.red('Users with admin role already exist; Ignoring environment variables ADMIN_PASS'));
+			console.log(styleText('red', 'Users with admin role already exist; Ignoring environment variables ADMIN_PASS'));
 		}
 	}
 }
@@ -142,16 +143,16 @@ export const insertInitialData = async (): Promise<void> => {
 			const initialUser = JSON.parse(process.env.INITIAL_USER);
 
 			if (!initialUser._id) {
-				console.log(colors.red('No _id provided; Ignoring environment variable INITIAL_USER'));
+				console.log(styleText('red', 'No _id provided; Ignoring environment variable INITIAL_USER'));
 			} else if (!(await Users.findOneById(initialUser._id))) {
-				console.log(colors.green('Inserting initial user:'));
-				console.log(colors.green(JSON.stringify(initialUser, null, 2)));
+				console.log(styleText('green', 'Inserting initial user:'));
+				console.log(styleText('green', JSON.stringify(initialUser, null, 2)));
 				await Users.create(initialUser);
 
 				await addUserToDefaultChannels(initialUser, true);
 			}
 		} catch (e) {
-			console.log(colors.red('Error processing environment variable INITIAL_USER'), e);
+			console.log(styleText('red', 'Error processing environment variable INITIAL_USER'), e);
 		}
 	}
 
@@ -177,7 +178,7 @@ export const insertInitialData = async (): Promise<void> => {
 	await Users.removeById('rocketchat.internal.admin.test');
 
 	if (process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api') {
-		console.log(colors.green('Inserting admin test user:'));
+		console.log(styleText('green', 'Inserting admin test user:'));
 
 		const adminUsername = 'rocketchat.internal.admin.test';
 		const adminEmail = 'rocketchat.internal.admin.test@rocket.chat';
@@ -199,10 +200,10 @@ export const insertInitialData = async (): Promise<void> => {
 			type: 'user',
 		};
 
-		console.log(colors.green(`Name: ${adminUser.name}`));
-		console.log(colors.green(`Email: ${adminEmail}`));
-		console.log(colors.green(`Username: ${adminUsername}`));
-		console.log(colors.green(`Password: ${adminUser._id}`));
+		console.log(styleText('green', `Name: ${adminUser.name}`));
+		console.log(styleText('green', `Email: ${adminEmail}`));
+		console.log(styleText('green', `Username: ${adminUsername}`));
+		console.log(styleText('green', `Password: ${adminUser._id}`));
 
 		if (await Users.findOneByEmailAddress(adminEmail)) {
 			throw new ClientSafeError(`Email ${adminEmail} already exists`, "Rocket.Chat can't run in test mode");

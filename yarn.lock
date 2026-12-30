@@ -11466,8 +11466,6 @@ __metadata:
     change-case: "npm:^4.1.2"
     chart.js: "npm:^3.9.1"
     codemirror: "npm:~5.65.21"
-    colorette: "npm:^2.0.20"
-    colors: "npm:^1.4.0"
     compression: "patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch"
     connect: "npm:^3.7.0"
     connect-mongo: "npm:5.1.0"
@@ -11583,7 +11581,6 @@ __metadata:
     proxy-from-env: "npm:^1.1.0"
     qs: "npm:^6.15.3"
     query-string: "npm:^9.5.0"
-    queue-fifo: "npm:^0.2.6"
     raw-loader: "npm:~4.0.2"
     re-resizable: "npm:^6.10.4"
     react: "npm:~19.2.9"
@@ -11629,7 +11626,6 @@ __metadata:
     typescript: "npm:~7.1.2"
     ua-parser-js: "npm:~1.0.42"
     underscore: "npm:^1.13.8"
-    universal-perf-hooks: "npm:^1.0.1"
     uuid: "npm:^11.1.1"
     virtua: "npm:^0.49.3"
     vite: "npm:~8.2.6"
@@ -17921,13 +17917,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:^14.14.37":
-  version: 14.18.63
-  resolution: "@types/node@npm:14.18.63"
-  checksum: 10/82a7775898c2ea6db0b610a463512206fb2c7adc1af482c7eb44b99d94375fff51c74f67ae75a63c5532971159f30c866a4d308000624ef02fd9a7175e277019
-  languageName: node
-  linkType: hard
-
 "@types/node@npm:~24.13.6":
   version: 24.13.6
   resolution: "@types/node@npm:24.13.6"
@@ -22058,7 +22047,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"colorette@npm:^2.0.10, colorette@npm:^2.0.20, colorette@npm:^2.0.7":
+"colorette@npm:^2.0.10, colorette@npm:^2.0.7":
   version: 2.0.20
   resolution: "colorette@npm:2.0.20"
   checksum: 10/0b8de48bfa5d10afc160b8eaa2b9938f34a892530b2f7d7897e0458d9535a066e3998b49da9d21161c78225b272df19ae3a64d6df28b4c9734c0e55bbd02406f
@@ -22069,13 +22058,6 @@ __metadata:
   version: 0.5.2
   resolution: "colorjs.io@npm:0.5.2"
   checksum: 10/a6f6345865b177d19481008cb299c46ec9ff1fd206f472cd9ef69ddbca65832c81237b19fdcd24f3f9540c3e6343a22eb486cd800f5eab9815ce7c98c16a0f0e
-  languageName: node
-  linkType: hard
-
-"colors@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "colors@npm:1.4.0"
-  checksum: 10/90b2d5465159813a3983ea72ca8cff75f784824ad70f2cc2b32c233e95bcfbcda101ebc6d6766bc50f57263792629bfb4f1f8a4dfbd1d240f229fc7f69b785fc
   languageName: node
   linkType: hard
 
@@ -23193,15 +23175,6 @@ __metadata:
   version: 1.11.23
   resolution: "dayjs@npm:1.11.23"
   checksum: 10/61d29544ca1553369f75541b5abf9c1bb6a978991498923a2d5721c9df3eca513b2c15ff5534de6930dc553de5d6f2b8f8047149f3528df906b21f51df637463
-  languageName: node
-  linkType: hard
-
-"dbly-linked-list@npm:0.3.4":
-  version: 0.3.4
-  resolution: "dbly-linked-list@npm:0.3.4"
-  dependencies:
-    lodash.isequal: "npm:^4.5.0"
-  checksum: 10/b73eef443ecbed79653518c8d22878271d6991686ad680c0d53e3d963d998a187af627100da5cf32f293297b0379bc3a58e162fa58a7a8d835eec583397cb1c4
   languageName: node
   linkType: hard
 
@@ -29889,13 +29862,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash.isequal@npm:^4.5.0":
-  version: 4.5.0
-  resolution: "lodash.isequal@npm:4.5.0"
-  checksum: 10/82fc58a83a1555f8df34ca9a2cd300995ff94018ac12cc47c349655f0ae1d4d92ba346db4c19bbfc90510764e0c00ddcc985a358bdcd4b3b965abf8f2a48a214
-  languageName: node
-  linkType: hard
-
 "lodash.isinteger@npm:^4.0.4":
   version: 4.0.4
   resolution: "lodash.isinteger@npm:4.0.4"
@@ -35018,15 +34984,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"queue-fifo@npm:^0.2.6":
-  version: 0.2.6
-  resolution: "queue-fifo@npm:0.2.6"
-  dependencies:
-    dbly-linked-list: "npm:0.3.4"
-  checksum: 10/78d41938c9d105b9e10c54a20cf715aa6888097e2b09e5f9ce64d4226f482fb8661ae7b38c40d8cd2ad5ceb7aedae59530a1ce8c283afa63490ff6d0ab54a82d
-  languageName: node
-  linkType: hard
-
 "queue-microtask@npm:^1.2.2":
   version: 1.2.3
   resolution: "queue-microtask@npm:1.2.3"
@@ -39653,15 +39610,6 @@ __metadata:
   dependencies:
     "@types/unist": "npm:^2.0.2"
   checksum: 10/affbfd151f0df055ce0dddf443fc41353ab3870cdba6b3805865bd6a41ce22d9d8e65be0ed8839a8731d05b61421d2df9fd8c35b67adf86040bf4b1f8a04a42c
-  languageName: node
-  linkType: hard
-
-"universal-perf-hooks@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "universal-perf-hooks@npm:1.0.1"
-  dependencies:
-    "@types/node": "npm:^14.14.37"
-  checksum: 10/cd3a9cbccf22e635a03ab1c1e1f57276b2d860bbcefe67e6dffa9b53608634cb600f872d8f94f6575936b08cadb01de21ced99dc20768b001aa3fcacb16a6b4f
   languageName: node
   linkType: hard
 

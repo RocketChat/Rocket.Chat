@@ -121,7 +121,7 @@ describe('IRC Bridge', () => {
 
 			await bridge.runQueue();
 
-			expect(bridge.queue.isEmpty()).to.be.false;
+			expect(bridge.queue).to.have.lengthOf(1);
 		});
 	});
 

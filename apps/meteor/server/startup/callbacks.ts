@@ -1,5 +1,4 @@
 import { Logger } from '@rocket.chat/logger';
-import { performance } from 'universal-perf-hooks';
 
 import { callbacks } from '../lib/callbacks';
 import { metrics, StatsTracker } from '../lib/metrics';
