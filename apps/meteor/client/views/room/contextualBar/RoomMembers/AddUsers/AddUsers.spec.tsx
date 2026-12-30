@@ -20,7 +20,26 @@ jest.mock('../../../../../components/UserAutoCompleteMultiple', () => ({
 
 const room = JSON.parse(JSON.stringify(createFakeRoom({ _id: 'rid', t: 'c' }))) as Serialized<IRoom>;
 
-const renderAddUsers = (invite: () => Promise<{ channel: Serialized<IRoom> }>) => {
+const bannedUsersPage = (bannedUsers: { _id: string; username: string }[], offset: number, total: number) => ({
+	success: true as const,
+	bannedUsers,
+	count: bannedUsers.length,
+	offset,
+	total,
+});
+
+const onlyCarolBanned = () => bannedUsersPage([{ _id: 'carol-id', username: 'carol' }], 0, 1);
+
+const renderAddUsers = (
+	invite: () => Promise<{ channel: Serialized<IRoom> }>,
+	{
+		getBannedUsers = onlyCarolBanned,
+		unbanUser = () => null,
+	}: {
+		getBannedUsers?: (params: { offset?: number }) => ReturnType<typeof bannedUsersPage>;
+		unbanUser?: () => null;
+	} = {},
+) => {
 	const queryClient = new QueryClient();
 	const membership = roomsQueryKeys.isMember('rid', 'carol');
 	queryClient.setQueryData(membership, { isMember: false });
@@ -29,14 +48,8 @@ const renderAddUsers = (invite: () => Promise<{ channel: Serialized<IRoom> }>) =
 		wrapper: mockAppRoot()
 			.withQueryClient(queryClient)
 			.withEndpoint('POST', '/v1/channels.invite', invite)
-			.withEndpoint('GET', '/v1/rooms.bannedUsers', () => ({
-				success: true as const,
-				bannedUsers: [{ _id: 'carol-id', username: 'carol' }],
-				count: 1,
-				offset: 0,
-				total: 1,
-			}))
-			.withEndpoint('POST', '/v1/rooms.unbanUser', () => null)
+			.withEndpoint('GET', '/v1/rooms.bannedUsers', getBannedUsers)
+			.withEndpoint('POST', '/v1/rooms.unbanUser', unbanUser)
 			.wrap((children) => <FakeRoomProvider roomOverrides={{ _id: 'rid', t: 'c' }}>{children}</FakeRoomProvider>)
 			.build(),
 	});
@@ -60,10 +73,53 @@ it('should mark the membership as outdated when banned users are unbanned and ad
 	await userEvent.click(screen.getByRole('button', { name: 'Pick carol' }));
 	await userEvent.click(screen.getByRole('button', { name: 'Add_users' }));
 
-	await screen.findByText('User_is_banned');
+	expect(await screen.findByText('User_is_banned')).toBeInTheDocument();
 	const modal = screen.getAllByRole('dialog').find((dialog) => within(dialog).queryByText('User_is_banned')) as HTMLElement;
 	await userEvent.click(within(modal).getByRole('checkbox'));
 	await userEvent.click(within(modal).getByRole('button', { name: 'Add_users' }));
 
 	await waitFor(() => expect(isOutdated()).toBe(true));
+});
+
+const openUnbanModal = async () => {
+	await userEvent.click(screen.getByRole('button', { name: 'Pick carol' }));
+	await userEvent.click(screen.getByRole('button', { name: 'Add_users' }));
+
+	expect(await screen.findByText('User_is_banned')).toBeInTheDocument();
+	return screen.getAllByRole('dialog').find((dialog) => within(dialog).queryByText('User_is_banned')) as HTMLElement;
+};
+
+it('should offer to unban a banned user listed after the first page of bans', async () => {
+	const others = Array.from({ length: 50 }, (_, i) => ({ _id: `user-${i}`, username: `user${i}` }));
+	const getBannedUsers = jest.fn(({ offset = 0 }: { offset?: number }) =>
+		offset === 0 ? bannedUsersPage(others, 0, 51) : bannedUsersPage([{ _id: 'carol-id', username: 'carol' }], 50, 51),
+	);
+	const invite = jest.fn().mockRejectedValueOnce({ errorType: 'error-user-is-banned' }).mockResolvedValue({ channel: room });
+	renderAddUsers(invite, { getBannedUsers });
+
+	const modal = await openUnbanModal();
+
+	expect(modal).toBeInTheDocument();
+	expect(getBannedUsers).toHaveBeenCalledWith(expect.objectContaining({ offset: 50 }));
+});
+
+it('should not unban a user again when retrying after the invite failed', async () => {
+	const invite = jest
+		.fn()
+		.mockRejectedValueOnce({ errorType: 'error-user-is-banned' })
+		.mockRejectedValueOnce(new Error('Invite failed'))
+		.mockResolvedValue({ channel: room });
+	const unbanUser = jest.fn(() => null);
+	const { isOutdated } = renderAddUsers(invite, { unbanUser });
+
+	const modal = await openUnbanModal();
+	await userEvent.click(within(modal).getByRole('checkbox'));
+	await userEvent.click(within(modal).getByRole('button', { name: 'Add_users' }));
+
+	expect(await within(modal).findByText('Invite failed')).toBeInTheDocument();
+
+	await userEvent.click(within(modal).getByRole('button', { name: 'Add_users' }));
+
+	await waitFor(() => expect(isOutdated()).toBe(true));
+	expect(unbanUser).toHaveBeenCalledTimes(1);
 });

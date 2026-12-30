@@ -53,11 +53,32 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 	const { handleSubmit, control, getValues } = useForm({ defaultValues: { users: [] } });
 	const { isDirty, isSubmitting, errors } = useFormState({ control });
 
+	// Finds which of the given users are banned from the room, however many bans the room has.
+	const findBannedUsers = useStableCallback(async (users: string[]) => {
+		const wanted = new Set(users);
+		const found = new Set<string>();
+		let offset = 0;
+
+		while (found.size < wanted.size) {
+			const { bannedUsers, total } = await getBannedUsers({ roomId: rid, offset });
+			for (const { username } of bannedUsers) {
+				if (wanted.has(username)) {
+					found.add(username);
+				}
+			}
+			offset += bannedUsers.length;
+
+			if (bannedUsers.length === 0 || offset >= total) {
+				break;
+			}
+		}
+
+		return users.filter((username) => found.has(username));
+	});
+
 	const handleSave = useStableCallback(async ({ users, unbanConfirmed }: { users: string[]; unbanConfirmed?: boolean }) => {
 		if (unbanConfirmed) {
-			const { bannedUsers } = await getBannedUsers({ roomId: rid });
-			const bannedSet = new Set(bannedUsers.map((u) => u.username));
-			const usersToUnban = users.filter((username) => bannedSet.has(username));
+			const usersToUnban = await findBannedUsers(users);
 
 			if (usersToUnban.length) {
 				await Promise.all(usersToUnban.map((username) => unbanUser({ roomId: rid, username })));
@@ -77,16 +98,23 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 			await handleSave({ users });
 		} catch (error: any) {
 			if (error.errorType === 'error-user-is-banned') {
-				const { bannedUsers } = await getBannedUsers({ roomId: rid });
-				const bannedSet = new Set(bannedUsers.map((u) => u.username));
-				const usersToUnban = users.filter((username) => bannedSet.has(username));
+				const usersToUnban = await findBannedUsers(users);
 
 				if (usersToUnban.length) {
+					const unbanned = new Set<string>();
+
 					setModal(
 						<BannedUsersUnbanModal
 							onClose={() => setModal(null)}
 							onConfirm={async () => {
-								await Promise.all(usersToUnban.map((username) => unbanUser({ roomId: rid, username })));
+								await Promise.all(
+									usersToUnban
+										.filter((username) => !unbanned.has(username))
+										.map(async (username) => {
+											await unbanUser({ roomId: rid, username });
+											unbanned.add(username);
+										}),
+								);
 								await Promise.all(
 									users.map((username) =>
 										room.t === 'c' ? inviteToChannel({ roomId: rid, username }) : inviteToGroup({ roomId: rid, username }),
