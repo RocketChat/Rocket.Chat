@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { once } from 'node:events';
 
 import { License } from '@rocket.chat/license';
 // import { Users } from '@rocket.chat/models';
@@ -6,6 +7,7 @@ import semver from 'semver';
 
 import { Info } from '../../rocketchat.info';
 import { describeMongoServer } from '../database/connection';
+import { httpServer } from '../lib/http/httpServer';
 import { showErrorBox, showSuccessBox, showWarningBox } from '../lib/logger/showBox';
 import { getMongoInfo } from '../lib/utils/functions/getMongoInfo';
 // import { i18n } from '../lib/i18n';
@@ -86,6 +88,9 @@ export const reportServerRunning = async (): Promise<void> => {
 			exitIfNotBypassed(process.env.BYPASS_MONGO_VALIDATION);
 		}
 
+		if (process.env.NODE_ENV === 'development' && !httpServer.listening) {
+			await once(httpServer, 'listening');
+		}
 		showSuccessBox('SERVER RUNNING', msg);
 
 		// Deprecation
