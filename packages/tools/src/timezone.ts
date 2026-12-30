@@ -25,7 +25,7 @@ const LEGACY_TO_CANONICAL: Record<string, string> = {
 };
 
 export const canonicalizeTimezone = (name: string): string => {
-	if (LEGACY_TO_CANONICAL[name]) {
+	if (Object.prototype.hasOwnProperty.call(LEGACY_TO_CANONICAL, name)) {
 		return LEGACY_TO_CANONICAL[name];
 	}
 

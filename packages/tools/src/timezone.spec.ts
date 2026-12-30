@@ -45,6 +45,12 @@ describe('canonicalizeTimezone', () => {
 		expect(canonicalizeTimezone('Asia/Ho_Chi_Minh')).toBe('Asia/Ho_Chi_Minh');
 	});
 
+	it('does not treat inherited object properties as timezone aliases', () => {
+		expect(canonicalizeTimezone('constructor')).toBe('constructor');
+		expect(canonicalizeTimezone('__proto__')).toBe('__proto__');
+		expect(canonicalizeTimezone('toString')).toBe('toString');
+	});
+
 	it('returns the input unchanged when it is not a recognized zone', () => {
 		const input = 'Not/A_Zone';
 		expect(canonicalizeTimezone(input)).toBe(input);
