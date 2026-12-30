@@ -370,24 +370,21 @@ export class E2ERoom extends Emitter {
 		return true;
 	}
 
-	async resetRoomKey() {
+	async resetRoomKey(): Promise<void> {
 		const span = this.session.roomLog.span('resetRoomKey');
 
 		if (!this.session.publicKey) {
-			span.error('No public key found');
-			return;
+			throw new Error('No public key found');
 		}
 
 		this.setState('CREATING_KEYS');
 		try {
 			const e2eKeyId = await this.cipher.createKey();
-
-			const e2eNewKeys = { e2eKeyId, e2eKey: await this.encryptGroupKeyForParticipant(this.session.publicKey) };
+			const e2eKey = await this.cipher.wrapKeyFor(this.session.publicKey);
 
 			this.setState('READY');
+			await this.session.dependencies.rest.post('/v1/e2e.resetRoomKey', { rid: this.roomId, e2eKeyId, e2eKey });
 			span.set('kid', this.keyID).info('Room key reset successfully');
-
-			return e2eNewKeys;
 		} catch (error) {
 			span.error('Error resetting room key', error);
 			throw error;

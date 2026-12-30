@@ -9,7 +9,7 @@ type Store<T> = {
 
 export type E2EERoom = {
 	state: Store<E2ERoomState | undefined>;
-	resetKey(): Promise<{ e2eKey: string; e2eKeyId: string } | undefined>;
+	resetKey(): Promise<void>;
 	decryptContent(content: NonNullable<IMessage['content']>): Promise<Pick<Partial<IMessage>, 'msg'>>;
 };
 

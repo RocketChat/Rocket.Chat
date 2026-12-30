@@ -1,10 +1,10 @@
 import { ModalFooterAnnotation, ModalIcon } from '@rocket.chat/fuselage';
 import { ExternalLink, GenericModal, links } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useE2EE, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useMutation } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 
 import ModalParagraph from '../../../../components/ModalParagraph';
-import { useE2EEResetRoomKey } from '../../hooks/useE2EEResetRoomKey';
 
 const E2EE_RESET_KEY_LINK = links.go.e2eeGuide;
 
@@ -16,26 +16,25 @@ export type ResetKeysE2EEModalProps = {
 
 const ResetKeysE2EEModal = ({ roomType, roomId, onCancel }: ResetKeysE2EEModalProps) => {
 	const { t } = useTranslation();
-	const resetRoomKeyMutation = useE2EEResetRoomKey();
-
+	const { getRoom } = useE2EE();
 	const dispatchToastMessage = useToastMessageDispatch();
 
-	const handleResetRoomKey = () => {
-		resetRoomKeyMutation.mutate(
-			{ roomId },
-			{
-				onSuccess: () => {
-					dispatchToastMessage({ type: 'success', message: t('E2E_reset_encryption_keys_success') });
-				},
-				onError: () => {
-					dispatchToastMessage({ type: 'error', message: t('E2E_reset_encryption_keys_error') });
-				},
-				onSettled: () => {
-					onCancel();
-				},
-			},
-		);
-	};
+	const { mutate: resetRoomKey } = useMutation({
+		mutationFn: async () => {
+			const e2eRoom = await getRoom(roomId);
+			if (!e2eRoom) {
+				throw new Error('Cannot reset room key');
+			}
+
+			await e2eRoom.resetKey();
+		},
+		onSuccess: () => {
+			dispatchToastMessage({ type: 'success', message: t('E2E_reset_encryption_keys_success') });
+		},
+		onError: () => {
+			dispatchToastMessage({ type: 'error', message: t('E2E_reset_encryption_keys_error') });
+		},
+	});
 
 	return (
 		<GenericModal
@@ -45,7 +44,7 @@ const ResetKeysE2EEModal = ({ roomType, roomId, onCancel }: ResetKeysE2EEModalPr
 			confirmText={t('E2E_reset_encryption_keys')}
 			dontAskAgain={<ModalFooterAnnotation>{t('This_action_cannot_be_undone')}</ModalFooterAnnotation>}
 			onCancel={onCancel}
-			onConfirm={handleResetRoomKey}
+			onConfirm={() => resetRoomKey(undefined, { onSettled: onCancel })}
 			onDismiss={() => undefined}
 		>
 			<ModalParagraph>

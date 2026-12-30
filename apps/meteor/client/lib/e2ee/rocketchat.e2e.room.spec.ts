@@ -94,6 +94,24 @@ describe('E2ERoom.createGroupKey', () => {
 	});
 });
 
+describe('E2ERoom.resetRoomKey', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('should send the new key to the server, and fail when the server refuses it', async () => {
+		jest.replaceProperty(e2e, 'publicKey', '{"kty":"RSA"}');
+		const e2eRoom = makeRoom();
+		jest.spyOn(e2eRoom['cipher'], 'wrapKeyFor').mockResolvedValue('mykey');
+
+		await e2eRoom.resetRoomKey();
+		expect(sdk.rest.post).toHaveBeenLastCalledWith('/v1/e2e.resetRoomKey', { rid: 'room-1', e2eKeyId: e2eRoom.keyID, e2eKey: 'mykey' });
+
+		(sdk.rest.post as jest.Mock).mockRejectedValueOnce(new Error('error-e2e-key-reset-failed'));
+		await expect(e2eRoom.resetRoomKey()).rejects.toThrow('error-e2e-key-reset-failed');
+	});
+});
+
 describe('E2ERoom.decryptMessage and the search index', () => {
 	// The server stores a file under the SHA-256 hash of its real name.
 	const storedFileName = 'a'.repeat(64);
