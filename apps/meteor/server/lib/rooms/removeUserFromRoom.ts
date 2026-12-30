@@ -88,6 +88,10 @@ export const removeUserFromRoom = async function (
 		return;
 	}
 
+	if (await Subscriptions.findOneBannedSubscription(rid, user._id)) {
+		return;
+	}
+
 	// Rationale: for an abac room, we don't want apps to be able to prevent a user from leaving
 	if (!options?.skipAppPreEvents) {
 		try {

@@ -11,9 +11,8 @@ class AbacContractError extends Error {}
 const sandbox = sinon.createSandbox();
 
 const triggerEvent = sandbox.stub();
-const Message = { saveSystemMessage: sandbox.stub() };
 const Team = { addMember: sandbox.stub() };
-const Room = { createUserSubscription: sandbox.stub(), removeSubscription: sandbox.stub() };
+const Room = { createUserSubscription: sandbox.stub() };
 const allowMemberAction = sandbox.stub();
 const getRoomDirectives = sandbox.stub();
 const beforeAddUserToRoomPatch = sandbox.stub();
@@ -21,11 +20,10 @@ const beforeAddUserToRoom = { run: sandbox.stub() };
 const settingsGet = sandbox.stub();
 const callbacksRun = sandbox.stub();
 const notifyOnRoomChangedById = sandbox.stub();
-const notifyOnSubscriptionChanged = sandbox.stub();
 
 const Rooms = { findOneById: sandbox.stub(), addUserIdToE2EEQueueByRoomIds: sandbox.stub() };
 const Users = { findOneById: sandbox.stub() };
-const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub() };
+const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub(), findOneBannedSubscription: sandbox.stub() };
 
 const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoined: 'IPostRoomUserJoined' };
 
@@ -42,13 +40,13 @@ describe('addUserToRoom', () => {
 	before(async () => {
 		mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
 		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
-		mock.module('@rocket.chat/core-services', { exports: { Message, Team, Room, ClientSafeError, isClientSafeError } });
+		mock.module('@rocket.chat/core-services', { exports: { Team, Room, ClientSafeError, isClientSafeError } });
 		mock.module('./roomCoordinator', { exports: { roomCoordinator: { getRoomDirectives } } });
 		mock.module('../../hooks/rooms/beforeAddUserToRoom', { exports: { beforeAddUserToRoom: beforeAddUserToRoomPatch } });
 		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
 		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
 		mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
-		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChanged } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById } });
 		({ addUserToRoom } = await import('./addUserToRoom'));
 	});
 
@@ -239,58 +237,19 @@ describe('addUserToRoom', () => {
 
 		expect(Subscriptions.findOneByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
 		expect(result).to.be.true;
-		expect(Room.removeSubscription.called).to.be.false;
 		expect(Room.createUserSubscription.called).to.be.false;
 		expect(notifyOnRoomChangedById.called).to.be.false;
 	});
 
-	describe('banned user', () => {
-		beforeEach(() => {
-			Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub1', status: 'BANNED' });
-		});
+	it('should keep the ban and run no hooks when the user is banned from the room', async () => {
+		Subscriptions.findOneBannedSubscription.resolves({ _id: 'sub1', status: 'BANNED' });
 
-		it('removes the ban, posts user-unbanned and subscribes the user again', async () => {
-			const deletedSub = { _id: 'sub1', status: 'BANNED', rid: 'rid1' };
-			Room.removeSubscription.resolves(deletedSub);
+		const result = await addUserToRoom('rid1', user, inviter);
 
-			const result = await addUserToRoom('rid1', user, inviter);
-
-			expect(Room.removeSubscription.firstCall.args).to.deep.equal(['rid1', 'u1']);
-			expect(notifyOnSubscriptionChanged.firstCall.args).to.deep.equal([deletedSub, 'removed']);
-			const [type, rid, username, author, extra] = Message.saveSystemMessage.firstCall.args;
-			expect([type, rid, username, author]).to.deep.equal(['user-unbanned', 'rid1', 'alice', inviter]);
-			expect(extra.ts).to.equal(Room.createUserSubscription.firstCall.args[0].ts);
-			expect(Message.saveSystemMessage.firstCall.calledBefore(Room.createUserSubscription.firstCall)).to.be.true;
-			expect(result).to.be.true;
-		});
-
-		it('does not post user-unbanned without an inviter', async () => {
-			Room.removeSubscription.resolves({ _id: 'sub1' });
-
-			await addUserToRoom('rid1', user);
-
-			expect(Message.saveSystemMessage.called).to.be.false;
-			expect(Room.createUserSubscription.calledOnce).to.be.true;
-		});
-
-		it('does not post user-unbanned when skipSystemMessage is set', async () => {
-			Room.removeSubscription.resolves({ _id: 'sub1' });
-
-			await addUserToRoom('rid1', user, inviter, { skipSystemMessage: true });
-
-			expect(Message.saveSystemMessage.called).to.be.false;
-			expect(Room.createUserSubscription.calledOnce).to.be.true;
-		});
-
-		it('returns true without subscribing when the banned subscription was already gone', async () => {
-			Room.removeSubscription.resolves(null);
-
-			const result = await addUserToRoom('rid1', user, inviter);
-
-			expect(result).to.be.true;
-			expect(notifyOnSubscriptionChanged.called).to.be.false;
-			expect(Room.createUserSubscription.called).to.be.false;
-		});
+		expect(result).to.be.undefined;
+		expect(Subscriptions.findOneBannedSubscription.firstCall.args).to.deep.equal(['rid1', 'u1']);
+		expect(beforeAddUserToRoom.run.called).to.be.false;
+		expect(Room.createUserSubscription.called).to.be.false;
 	});
 
 	it('creates the subscription with the given options, notifies the room and returns true', async () => {
