@@ -1,6 +1,15 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
+import { escapeRegExp } from '@rocket.chat/tools';
 import type BadWordsFilter from 'bad-words';
+
+// Bad words are matched as literal text, never as patterns
+const escapeBadWord = (word: string) => escapeRegExp(word).replace(/\\([-=!:])/g, '$1');
+
+const masksGoodWord = (badWord: string, goodWords: string[]) => {
+	const matcher = new RegExp(`^(?:${escapeBadWord(badWord)})$`, 'iu');
+	return goodWords.some((goodWord) => matcher.test(goodWord));
+};
 
 export class BeforeSaveBadWords {
 	badWords: BadWordsFilter | null = null;
@@ -20,6 +29,7 @@ export class BeforeSaveBadWords {
 				?.split(',')
 				.map((word) => word.trim())
 				.filter(Boolean) || [];
+		const goodWords = goodWordsList?.length ? goodWordsList.split(',').map((word) => word.trim()) : [];
 
 		const options = {
 			list: badWords,
@@ -34,15 +44,19 @@ export class BeforeSaveBadWords {
 
 		this.badWords = new Filter(options);
 
+		this.badWordsRegex = null;
 		try {
-			this.badWordsRegex = new RegExp(`(?<=^|[\\p{P}\\p{Z}])(${badWords.join('|')})(?=$|[\\p{P}\\p{Z}])`, 'gmiu');
+			// Good words are never masked
+			const regexWords = badWords.filter((word) => !masksGoodWord(word, goodWords));
+			if (regexWords.length) {
+				this.badWordsRegex = new RegExp(`(?<=^|[\\p{P}\\p{Z}])(${regexWords.map(escapeBadWord).join('|')})(?=$|[\\p{P}\\p{Z}])`, 'gmiu');
+			}
 		} catch (err) {
-			this.badWordsRegex = null;
 			this.logger.error({ msg: 'Error when initializing bad words filter', err });
 		}
 
-		if (goodWordsList?.length) {
-			this.badWords.removeWords(...goodWordsList.split(',').map((word) => word.trim()));
+		if (goodWords.length) {
+			this.badWords.removeWords(...goodWords);
 		}
 	}
 
