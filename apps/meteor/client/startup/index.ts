@@ -1,4 +1,5 @@
 import '../lib/rooms/roomTypes';
+import './roomRoutes';
 // Before appRoot: the conference window looks its call provider up while rendering.
 import './embeddedCallProviders';
 import './appRoot';

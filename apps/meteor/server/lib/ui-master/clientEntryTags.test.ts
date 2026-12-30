@@ -6,6 +6,7 @@ import type { ViteManifest } from './clientEntryTags';
 import { getClientEntryTags } from './clientEntryTags';
 
 const manifest: ViteManifest = {
+	'conference.html': { file: 'bundle/conference-pqr.js', isEntry: true, imports: ['_react.js'] },
 	'index.html': {
 		file: 'bundle/index-abc.js',
 		isEntry: true,
@@ -20,7 +21,7 @@ const manifest: ViteManifest = {
 
 describe('getClientEntryTags', () => {
 	it('loads the stylesheets of the entry and every chunk it imports, then preloads those chunks and runs the entry', () => {
-		expect(getClientEntryTags(manifest, '').split('\n')).to.deep.equal([
+		expect(getClientEntryTags(manifest, 'index.html', '').split('\n')).to.deep.equal([
 			'<link rel="stylesheet" crossorigin href="/bundle/lib-ghi.css">',
 			'<link rel="stylesheet" crossorigin href="/bundle/index-abc.css">',
 			'<link rel="modulepreload" crossorigin href="/bundle/react-def.js">',
@@ -30,8 +31,15 @@ describe('getClientEntryTags', () => {
 		]);
 	});
 
+	it('loads only what the entry of the given page needs', () => {
+		expect(getClientEntryTags(manifest, 'conference.html', '').split('\n')).to.deep.equal([
+			'<link rel="modulepreload" crossorigin href="/bundle/react-def.js">',
+			'<script type="module" crossorigin src="/bundle/conference-pqr.js"></script>',
+		]);
+	});
+
 	it('leaves the chunks only loaded on demand out', () => {
-		expect(getClientEntryTags(manifest, '')).to.not.include('admin-mno');
+		expect(getClientEntryTags(manifest, 'index.html', '')).to.not.include('admin-mno');
 	});
 
 	for (const [name, prefix, bundleUrl] of [
@@ -39,19 +47,19 @@ describe('getClientEntryTags', () => {
 		['a CDN', 'https://cdn.example.com/', 'https://cdn.example.com/bundle/'],
 	] as const) {
 		it(`serves every file under ${name}`, () => {
-			const tags = getClientEntryTags(manifest, prefix).split('\n');
+			const tags = getClientEntryTags(manifest, 'index.html', prefix).split('\n');
 			expect(tags).to.have.lengthOf(6);
 			tags.forEach((tag) => expect(tag).to.include(`"${bundleUrl}`));
 		});
 	}
 
 	it('escapes the prefix', () => {
-		expect(getClientEntryTags(manifest, 'https://cdn.example.com/"><x')).to.include(
+		expect(getClientEntryTags(manifest, 'index.html', 'https://cdn.example.com/"><x')).to.include(
 			'src="https://cdn.example.com/&quot;&gt;&lt;x/bundle/index-abc.js"',
 		);
 	});
 
 	it('renders nothing for a manifest without an entry', () => {
-		expect(getClientEntryTags({ '_react.js': { file: 'bundle/react-def.js' } }, '')).to.equal('');
+		expect(getClientEntryTags({ '_react.js': { file: 'bundle/react-def.js' } }, 'index.html', '')).to.equal('');
 	});
 });

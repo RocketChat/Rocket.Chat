@@ -45,6 +45,7 @@ const readManifest = async (): Promise<ViteManifest | undefined> => {
 const manifest = await readManifest();
 if (manifest) {
 	settings.watchMultiple(['CDN_PREFIX', 'CDN_PREFIX_ALL', 'CDN_JSCSS_PREFIX'], () => {
-		injectIntoHead('client-entry', getClientEntryTags(manifest, getBundlePrefix()));
+		const prefix = getBundlePrefix();
+		injectIntoHead('client-entry', (page) => getClientEntryTags(manifest, page, prefix));
 	});
 }

@@ -1,5 +1,7 @@
 import { escapeHTML } from '@rocket.chat/tools';
 
+import type { ClientPage } from '../../../lib/clientPages';
+
 export type ViteManifestChunk = {
 	file: string;
 	css?: string[];
@@ -10,12 +12,12 @@ export type ViteManifestChunk = {
 export type ViteManifest = Record<string, ViteManifestChunk>;
 
 /**
- * The tags that load the Vite-built client: the stylesheets and chunks it needs up front, then its entry.
+ * The tags that load the Vite-built client into `page`: the stylesheets and chunks it needs up front, then its entry.
  * Every URL starts with `prefix`, the CDN or path prefix the server serves the bundle under.
  */
-export const getClientEntryTags = (manifest: ViteManifest, prefix: string): string => {
-	const entry = Object.values(manifest).find((chunk) => chunk.isEntry);
-	if (!entry) {
+export const getClientEntryTags = (manifest: ViteManifest, page: ClientPage, prefix: string): string => {
+	const entry = manifest[page];
+	if (!entry?.isEntry) {
 		return '';
 	}
 

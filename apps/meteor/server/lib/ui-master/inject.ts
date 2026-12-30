@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import type { ClientPage } from '../../../lib/clientPages';
 import { setStaticFilesHeaders } from '../cors/cors';
 import { fallbackUrlUnder, pathnameOf, routePatternUnder } from '../http/fallbackUrl';
 import { httpApp } from '../http/httpServer';
@@ -7,6 +8,7 @@ import { getURL } from '../utils/getURL';
 
 type Injection =
 	| string
+	| ((page: ClientPage) => string)
 	| {
 			content: string;
 			type: 'JS' | 'CSS';
@@ -99,13 +101,16 @@ export const injectIntoBody = (key: string, value: string): void => {
 /** A number that changes whenever the head or the body is injected into. */
 export const injectionsRevision = (): number => revision;
 
-/** What the page's head holds, in the order its keys were first injected; an asset with no content is left out. */
-export const headHtml = (): string =>
+/** What the head of `page` holds, in the order its keys were first injected; an asset with no content is left out. */
+export const headHtml = (page: ClientPage): string =>
 	[...headInjections.values()]
 		.filter((injection) => !!injection)
 		.map((injection) => {
 			if (typeof injection === 'string') {
 				return injection;
+			}
+			if (typeof injection === 'function') {
+				return injection(page);
 			}
 			return injection.content.trim().length > 0 ? injection.tag : '';
 		})

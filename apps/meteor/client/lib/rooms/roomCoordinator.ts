@@ -1,5 +1,5 @@
 import type { IRoom, RoomType, IUser, AtLeast, ValueOf, ISubscription } from '@rocket.chat/core-typings';
-import type { RouteName } from '@rocket.chat/ui-contexts';
+import type { IRouterPaths, RouteName } from '@rocket.chat/ui-contexts';
 
 import type {
 	RoomSettingsEnum,
@@ -13,11 +13,14 @@ import type {
 import { RoomCoordinator } from '../../../lib/rooms/coordinator';
 import { router } from '../../providers/RouterProvider';
 import { Subscriptions } from '../../stores';
-import RoomRoute from '../../views/room/RoomRoute';
-import MainLayout from '../../views/root/MainLayout';
 import { absoluteUrl } from '../absoluteUrl';
-import { appLayout } from '../appLayout';
 import { hasPermission } from '../authorization';
+
+type RoomRouteDefinition = {
+	id: RouteName;
+	path: IRouterPaths[RouteName]['pattern'];
+	extractOpenRoomParams: Required<IRoomTypeClientDirectives>['extractOpenRoomParams'];
+};
 
 class RoomCoordinatorClient extends RoomCoordinator {
 	public add(roomConfig: IRoomTypeClientConfig, directives: Partial<IRoomTypeClientDirectives>): void {
@@ -170,26 +173,13 @@ class RoomCoordinatorClient extends RoomCoordinator {
 		}
 	}
 
-	protected override addRoomType(roomConfig: IRoomTypeClientConfig, directives: IRoomTypeClientDirectives): void {
-		super.addRoomType(roomConfig, directives);
+	/** The routes that open a room, for each page to register with what it shows there. */
+	public getRoomRoutes(): RoomRouteDefinition[] {
+		return Object.values(this.roomTypes).flatMap(({ config: { route }, directives }) => {
+			const { extractOpenRoomParams } = directives as IRoomTypeClientDirectives;
 
-		if (roomConfig.route?.path && roomConfig.route.name && directives.extractOpenRoomParams) {
-			const {
-				route: { name, path },
-			} = roomConfig;
-			const { extractOpenRoomParams } = directives;
-			router.defineRoutes([
-				{
-					path,
-					id: name,
-					element: appLayout.wrap(
-						<MainLayout>
-							<RoomRoute key={name} extractOpenRoomParams={extractOpenRoomParams} />
-						</MainLayout>,
-					),
-				},
-			]);
-		}
+			return route?.path && extractOpenRoomParams ? [{ id: route.name, path: route.path, extractOpenRoomParams }] : [];
+		});
 	}
 
 	public getURL(roomType: string, subData: RoomIdentification): string | false {
