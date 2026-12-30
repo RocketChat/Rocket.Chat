@@ -47,7 +47,7 @@ jobs:
           cache-modules: true
           install: true
 
-      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
         if: steps.changes.outputs.affected == 'true'
 
       - uses: ./.github/actions/restore-packages
@@ -69,7 +69,7 @@ jobs:
       # A pull request that bumps Node.js would otherwise build the base with a version its engines reject.
       - name: Setup the merge-base's NodeJS
         if: steps.changes.outputs.affected == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
 
