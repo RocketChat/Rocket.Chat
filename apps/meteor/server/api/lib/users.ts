@@ -147,9 +147,6 @@ export async function findPaginatedUsersByStatus({
 		actualSort.active = sort.status;
 		delete actualSort.status;
 	}
-	if (!('username' in actualSort) && !('_id' in actualSort)) {
-		actualSort._id = 1;
-	}
 	const match: Filter<IUser & RootFilterOperators<IUser>> = {};
 	switch (status) {
 		case 'active':
