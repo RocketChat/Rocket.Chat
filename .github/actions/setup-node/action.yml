@@ -66,11 +66,17 @@ runs:
     - name: yarn install
       if: inputs.install && inputs.type == 'development'
       shell: bash
+      env:
+        # A runner starts with an empty hardlink store, so filling it only writes every file twice.
+        YARN_NM_MODE: classic
       run: YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn
 
     - name: yarn install production
       if: inputs.install && inputs.type == 'production'
       shell: bash
+      env:
+        # A runner starts with an empty hardlink store, so filling it only writes every file twice.
+        YARN_NM_MODE: classic
       run: YARN_ENABLE_HARDENED_MODE=${{ inputs.HARDENED_MODE }} yarn workspaces focus --all --production
 
     - name: restore yarn config file

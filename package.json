@@ -30,10 +30,16 @@
 		"format": "oxfmt --write",
 		"format:check": "oxfmt --check",
 		"lint": "turbo run lint",
+		"lint:ci": "yarn format:check && yarn oxlint && node scripts/scan-style-props.mjs --max 0 ${TMPDIR:-/tmp}/style-props-findings.json && node scripts/scan-raw-layout.mjs --max 73 ${TMPDIR:-/tmp}/raw-layout-findings.json && node scripts/scan-view-isolation.mjs --max 38 --max-hook 23 --max-exempt 103 ${TMPDIR:-/tmp}/view-isolation-findings.json && yarn lint:spacing && yarn workspaces foreach -A run stylelint && yarn workspace @rocket.chat/fuselage verify:css-hacks:check && yarn workspace @rocket.chat/fuselage verify:selectors:check && yarn workspace @rocket.chat/i18n run check",
 		"lint:spacing": "node scripts/spacing-scale/check.mjs",
 		"storybook": "yarn workspace @rocket.chat/meteor run storybook",
 		"test-storybook": "turbo run test-storybook",
 		"testunit": "turbo run testunit"
+	},
+	"dependenciesMeta": {
+		"ttf2woff2": {
+			"built": false
+		}
 	},
 	"resolutions": {
 		"file-type@npm:^16.5.4": "patch:file-type@npm%3A16.5.4#~/.yarn/patches/file-type-npm-16.5.4-d653e66a40.patch",

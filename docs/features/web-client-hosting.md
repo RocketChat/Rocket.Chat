@@ -12,7 +12,7 @@ copies:
 - the livechat widget from `packages/livechat/dist`, without its source maps, to `_public/livechat`, and its page to
   `private/livechat/index.html`. `yarn dev` copies it too, unless `RC_SERVER_URL` is set.
 
-`yarn build:ci` runs it before `yarn build:server`, then copies `private/` to `dist/private`, and `_public/` (following its
+`yarn build:ci` runs it alongside `yarn build:server`, then copies `private/` to `dist/private`, and `_public/` (following its
 symlinks into `node_modules`) and `vite/dist/bundle` to `dist/_public`. The server serves the client's static files from
 `dist/_public` in a build, and from `_public/` under `yarn dev` (see [HTTP server](http-server.md#client-files)). The
 Docker images strip the source maps from that directory.

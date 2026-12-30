@@ -1,6 +1,11 @@
 name: Setup Playwright
 description: 'Setup Playwright binaries and dependencies'
 
+inputs:
+  chromium-only:
+    description: 'Install only full Chromium for tests using the chromium channel'
+    default: 'false'
+
 runs:
   using: 'composite'
 
@@ -12,10 +17,12 @@ runs:
         path: |
           ~/.cache/ms-playwright
         # This is the version of Playwright that we are using, if you are willing to upgrade, you should update this.
-        key: playwright-${{ runner.arch }}-${{ runner.os }}-1.52.0
+        key: playwright-${{ runner.arch }}-${{ runner.os }}-1.52.0${{ inputs.chromium-only == 'true' && '-chromium' || '' }}
+        # Chromium jobs can also use the full browser cache shared by develop.
+        restore-keys: ${{ inputs.chromium-only == 'true' && format('playwright-{0}-{1}-1.52.0', runner.arch, runner.os) || '' }}
 
     - name: Install Playwright
       shell: bash
-      if: steps.cache-playwright.outputs.cache-hit != 'true'
+      if: steps.cache-playwright.outputs.cache-hit == ''
       working-directory: .
-      run: npx playwright install --with-deps
+      run: npx playwright install --with-deps ${{ inputs.chromium-only == 'true' && 'chromium --no-shell' || '' }}

@@ -38,27 +38,14 @@ runs:
         install: true
         NPM_TOKEN: ${{ inputs.NPM_TOKEN }}
 
-    - name: Cache vite
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+    - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
       if: steps.cache-build.outputs.cache-hit != 'true'
-      with:
-        path: ./node_modules/.vite
-        key: vite-local-cache-${{ runner.arch }}-${{ runner.os }}-${{ hashFiles('package.json') }}
-        restore-keys: |
-          vite-local-cache-${{ runner.arch }}-${{ runner.os }}-
 
-    - uses: rharkor/caching-for-turbo@00a0515f175df9fd2e15c4560144ad5fdbebb0c7 # v2.3.13
-
-    - name: Restore packages build
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-      with:
-        name: packages-build
-        path: /tmp
-
-    - name: Unpack packages build
+    # Not the packages-build artifact: waiting for it costs more than building what the shared turbo cache misses.
+    - name: Build the packages the app uses
       shell: bash
-      run: |
-        tar -xzf /tmp/RocketChat-packages-build.tar.gz -C .
+      if: steps.cache-build.outputs.cache-hit != 'true'
+      run: yarn turbo run build --filter='@rocket.chat/meteor^...'
 
     - name: Build Rocket.Chat
       shell: bash
@@ -72,7 +59,7 @@ runs:
     - name: Prepare build
       shell: bash
       if: steps.cache-build.outputs.cache-hit != 'true'
-      run: tar czf /tmp/Rocket.Chat.tar.gz -C /tmp/build-context .
+      run: tar --use-compress-program="$(command -v pigz || command -v gzip)" -cf /tmp/Rocket.Chat.tar.gz -C /tmp/build-context .
 
     - name: Pack release tarball
       shell: bash
@@ -86,6 +73,7 @@ runs:
       with:
         name: build-${{ inputs.type }}
         path: /tmp/Rocket.Chat.tar.gz
+        compression-level: 0
         overwrite: true
         include-hidden-files: true
 

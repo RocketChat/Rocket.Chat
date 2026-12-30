@@ -19,6 +19,15 @@ Or all the tests with
 $ yarn test:e2e
 ```
 
+CI groups whole files into path ranges based on recent CE and EE runtimes. To reproduce a shard, check out the same revision and use the fraction in the job name.
+For example, to run shard 3 of 5 against an Enterprise test server, run this from `apps/meteor`.
+
+```sh
+$ IS_EE=true E2E_SHARD=3 E2E_TOTAL_SHARD=5 yarn test:e2e
+```
+
+For Community Edition, leave `IS_EE` unset. Append `--list` to inspect the selected tests without launching a browser.
+
 We can also provide some env vars to `test:e2e` script:
 - `BASE_URL=<any_url>` Run the tests to the given url
 - `PWDEBUG=1` Control the test execution

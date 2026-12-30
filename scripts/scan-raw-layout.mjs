@@ -72,7 +72,7 @@ if (options.max !== undefined) {
 	}
 	if (findings.length < max) {
 		console.log(
-			`\n${findings.length} findings, fewer than the allowed ${max}: lower --max to ${findings.length} in .github/workflows/ci-code-check.yml.`,
+			`\n${findings.length} findings, fewer than the allowed ${max}: lower --max to ${findings.length} in the lint:ci script of package.json.`,
 		);
 	}
 }

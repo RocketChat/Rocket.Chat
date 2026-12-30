@@ -27,7 +27,7 @@
 		".testunit:jest": "TZ=UTC TS_NODE_COMPILER_OPTIONS='{\"allowJs\": false}' jest",
 		".testunit:server": "node --test --experimental-test-isolation=none --experimental-test-module-mocks --require tsx --require ./tests/setup/deferTracingSdk.cjs --require ./tests/setup/moduleCachePerSuite.cjs --require ./tests/setup/chaiPlugins.ts '**/*.test.{ts,js}'",
 		".testunit:server:cov": "nyc -r text -r lcov --report-dir coverage/server yarn .testunit:server",
-		"build:ci": "yarn build:client && NODE_ENV=production yarn build:server && rm -rf dist/private dist/_public && cp -R private dist/ && cp -RL _public dist/ && cp -R vite/dist/bundle dist/_public/",
+		"build:ci": "bash -c 'yarn build:client & client=$!; NODE_ENV=production yarn build:server; server=$?; wait $client && exit $server' && rm -rf dist/private dist/_public && cp -R private dist/ && cp -RL _public dist/ && cp -R vite/dist/bundle dist/_public/",
 		"build:server": "node vite/serverBundle.mjs",
 		"build:client": "node vite/buildForServer.mjs",
 		"build:vite": "vite build --config vite/vite.config.mts",
