@@ -128,6 +128,31 @@ describe('decodeType2Message', () => {
 
 		expect(() => decodeType2Message(`NTLM ${buf.toString('base64')}`)).toThrow('out of bounds');
 	});
+
+	it('refuses a message shorter than the 32-byte Type 2 header', () => {
+		const buf = Buffer.alloc(16);
+		buf.write(NTLM_SIGNATURE, 0, 'ascii');
+		buf.writeUInt32LE(2, 8);
+
+		expect(() => decodeType2Message(`NTLM ${buf.toString('base64')}`)).toThrow('too short');
+	});
+
+	it('refuses a message whose target name points past its own end', () => {
+		const buf = bodyOf(buildType2({ flags: UNICODE, challenge: SPEC.challenge, targetName: 'Domain', targetInfo: SPEC.targetInfo }));
+		buf.writeUInt32LE(buf.length, 16);
+
+		expect(() => decodeType2Message(`NTLM ${buf.toString('base64')}`)).toThrow('target name out of bounds');
+	});
+
+	it('refuses a message with target info flag that is shorter than 48 bytes', () => {
+		const buf = Buffer.alloc(32);
+		buf.write(NTLM_SIGNATURE, 0, 'ascii');
+		buf.writeUInt32LE(2, 8);
+		buf.writeUInt32LE(NTLM_FLAGS.NEGOTIATE_TARGET_INFO, 20);
+		SPEC.challenge.copy(buf, 24);
+
+		expect(() => decodeType2Message(`NTLM ${buf.toString('base64')}`)).toThrow('too short for target info');
+	});
 });
 
 describe('createType3Message', () => {
