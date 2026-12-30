@@ -25,11 +25,11 @@ Every day, tens of millions of users in over 150 countries and in organizations 
 
 Rocket.Chat provides endless possibilities. Here’s an overview of the features you benefit from:
 
-- [**Deployment and workspace management**](https://docs.rocket.chat/docs/deploy-rocketchat): Flexible and reliable self-hosted, cloud, and air-gapped deployment options with scalable architecture and performance monitoring.
+- [**Deployment and workspace management**](https://docs.rocket.chat/docs/deployment-guide): Flexible and reliable self-hosted, cloud, and air-gapped deployment options with scalable architecture and performance monitoring.
 
 - [**Security and sovereignty**](https://docs.rocket.chat/docs/secure-rocketchat): Rocket.Chat is secure by design, with features such as identity management, end-to-end encryption, and role and attribute-based access control.
 
-- [**Team collaboration**](https://docs.rocket.chat/docs/collaborate-using-rocketchat): Unified collaboration experience for asynchronous and real-time communication with seamless messaging options, voice calls, and federation.
+- [**Team collaboration**](https://docs.rocket.chat/docs/user-guide): Unified collaboration experience for asynchronous and real-time communication with seamless messaging options, voice calls, and federation.
 
 - [**Extend and integrate**](https://docs.rocket.chat/docs/extend-and-integrate-rocketchat-capabilities): Install public apps from the Rocket.Chat Marketplace, build your own apps with Apps-Engine, and integrate with external systems.
 
@@ -39,13 +39,13 @@ Rocket.Chat provides endless possibilities. Here’s an overview of the features
 
 We support different methods of deployment for different needs. Choose your method:
 
-- Are you deploying Rocket.Chat on your own servers? You can deploy using one of the recommended methods: Docker, Podman, or Kubernetes. Refer to the [Deployment Guide](https://docs.rocket.chat/docs/deploy-rocketchat) for details. Before you deploy, make sure to check the [system requirements](https://docs.rocket.chat/docs/system-requirements) to deploy a workspace successfully. Alternatively, deploy Rocket.Chat using [Launchpad](https://docs.rocket.chat/docs/deploy-with-launchpad) for a quick and straightforward Kubernetes setup where you don't have to manage each dependency.
+- Are you deploying Rocket.Chat on your own servers? You can deploy using one of the recommended methods: Docker, Podman, or Kubernetes. Refer to the [Deployment Guide](https://docs.rocket.chat/docs/deployment-guide) for details. Before you deploy, make sure to check the [system requirements](https://docs.rocket.chat/docs/system-requirements) to deploy a workspace successfully. Alternatively, deploy Rocket.Chat using [Launchpad](https://docs.rocket.chat/docs/deploy-with-launchpad) for a quick and straightforward Kubernetes setup where you don't have to manage each dependency.
 
 - Do you need to run the workspace on an isolated network? Set up an [air-gapped workspace](https://docs.rocket.chat/docs/rocketchat-air-gapped-deployment) to use Rocket.Chat without internet access, suitable for high-security or regulated environments.
 
 - Looking for a custom cloud-hosted solution without handling infrastructure? Check out our premium, dedicated [cloud hosting options](https://docs.rocket.chat/docs/rocketchat-cloud-hosting-service-level-agreement-sla) that adapt to your needs.
 
-- Interested in decentralized communication? Enable [federation](https://docs.rocket.chat/docs/rocketchat-native-federation) to securely communicate and share resources across a federated network.
+- Interested in decentralized communication? Enable [federation](https://docs.rocket.chat/docs/decentralized-communication-with-federation-in-rocketchat) to securely communicate and share resources across a federated network.
 
 # 📱 Desktop and mobile apps
 
@@ -64,8 +64,8 @@ Refer to the [Installation guide](https://docs.rocket.chat/docs/desktop-mobile-a
 
 - [User documentation](https://docs.rocket.chat/docs/rocketchat)
 - [Administrator's guide](https://docs.rocket.chat/docs/administrators-guide)
-- [Developer documentation](https://developer.rocket.chat/docs/rocketchat-developer)
-- [API documentation](https://developer.rocket.chat/apidocs)
+- [Developer documentation](https://docs.rocket.chat/docs/developer-guide)
+- [API documentation](https://docs.rocket.chat/apidocs)
 - [YouTube Rocket.Chat Learning Center](https://www.youtube.com/playlist?list=PLee3gqXJQrFVXnNs5GiuoTMy269ydvcOB)
 
 # 🛡️ Trust and compliance
@@ -80,15 +80,15 @@ The architecture of Rocket.Chat is designed to protect sensitive data, enforce r
 
 You can set up a Rocket.Chat development environment by following the guides below:
 
-- **[Server](https://developer.rocket.chat/docs/server)**: See how to set up a Rocket.Chat server development environment on Linux distributions, Windows, Mac, and Gitpod.
+- **[Server](https://docs.rocket.chat/docs/server)**: See how to set up a Rocket.Chat server development environment on Linux distributions, Windows, Mac, and Gitpod.
 
-- **[Desktop](https://developer.rocket.chat/docs/desktop-app)**: Learn how to set up and customize a desktop development environment. You can follow and contribute to the [Rocket.Chat.Electron](https://github.com/RocketChat/Rocket.Chat.Electron) repository.
+- **[Desktop](https://docs.rocket.chat/docs/desktop-app)**: Learn how to set up and customize a desktop development environment. You can follow and contribute to the [Rocket.Chat.Electron](https://github.com/RocketChat/Rocket.Chat.Electron) repository.
 
-- **[Mobile](https://developer.rocket.chat/docs/mobile-app)**: Learn about mobile app development and configuring push notifications. You can follow and contribute to the [Rocket.Chat.ReactNative](https://github.com/RocketChat/Rocket.Chat.ReactNative) repository.
+- **[Mobile](https://docs.rocket.chat/docs/mobile-app)**: Learn about mobile app development and configuring push notifications. You can follow and contribute to the [Rocket.Chat.ReactNative](https://github.com/RocketChat/Rocket.Chat.ReactNative) repository.
 
 # 🧩 Apps-Engine
 
-Develop your own apps that can be integrated with Rocket.Chat. We provide an [open-source Apps-Engine framework](https://developer.rocket.chat/docs/rocketchat-apps-engine) which expands the integration possibilities within the Rocket.Chat ecosystem.
+Develop your own apps that can be integrated with Rocket.Chat. We provide an [open-source Apps-Engine framework](https://docs.rocket.chat/docs/rocketchat-apps-engine) which expands the integration possibilities within the Rocket.Chat ecosystem.
 
 # 🆕 Feature request
 
@@ -103,7 +103,7 @@ Join [#support](https://open.rocket.chat/channel/support) and [#general](https:/
 
 # 👥 Contributions
 
-Rocket.Chat is an open-source project, and we are very happy to accept community contributions. Refer to the [Contribution guide](https://developer.rocket.chat/docs/contribute-to-rocketchat) for more details.
+Rocket.Chat is an open-source project, and we are very happy to accept community contributions. Refer to the [Contribution guide](https://docs.rocket.chat/docs/contribute-to-rocketchat) for more details.
 
 
 # 💼 Become a Rocketeer
