@@ -12,6 +12,7 @@ import { Users } from './fixtures/userStates';
 import { Registration } from './page-objects';
 import { convertHexToRGB } from './utils/convertHexToRGB';
 import { createCustomRole, deleteCustomRole } from './utils/custom-role';
+import { getSettingValueById } from './utils/getSettingValueById';
 import { getUserInfo } from './utils/getUserInfo';
 import { saveSettings } from './utils/saveSettings';
 import { setSettingValueById } from './utils/setSettingValueById';
@@ -561,10 +562,6 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test.fixme('User Merge - By Custom Identifier', async () => {
-		// Test user merge with a custom identifier configured in the fieldmap
-	});
-
 	test.describe('Logout Request Signature Validation', () => {
 		// This is a valid logout request for user samluser1
 		const logoutRequest =
@@ -617,16 +614,6 @@ test.describe('SAML', () => {
 				await expectLoggedOutAfterLogoutRequest(page);
 			});
 		});
-	});
-
-	test.fixme('Login - User without username', async () => {
-		// Test login with a SAML user with no username
-		// Test different variations of the Immutable Property setting
-	});
-
-	test.fixme('Login - User without email', async () => {
-		// Test login with a SAML user with no email
-		// Test different variations of the Immutable Property setting
 	});
 
 	test('Login - User without name', async ({ page, browser, api }) => {
@@ -779,7 +766,31 @@ test.describe('SAML', () => {
 		});
 	});
 
-	test.fixme('Data Sync - Custom Field Map', async () => {
-		// Test the data sync using a custom fieldmap setting
+	test.describe('Data Sync - Custom Field Map', () => {
+		let previousFieldMap: unknown;
+
+		test.beforeAll(async ({ api }) => {
+			previousFieldMap = await getSettingValueById(api, 'SAML_Custom_Default_user_data_custom_fieldmap');
+			await doChangeSetting(api, 'SAML_Custom_Default_user_data_custom_fieldmap', '{"eduPersonAffiliation":"affiliation"}');
+		});
+
+		test.afterAll(async ({ api }) => {
+			await doChangeSetting(api, 'SAML_Custom_Default_user_data_custom_fieldmap', previousFieldMap);
+		});
+
+		test('should save the IdP attributes in the custom fields the map names', async ({ page }) => {
+			await loginViaProvider(page, 'samluser1');
+
+			await test.step('expect the mapped attribute in the custom fields of the user', async () => {
+				const connection = await MongoClient.connect(constants.URL_MONGODB);
+				try {
+					await expect
+						.poll(async () => (await connection.db().collection('users').findOne({ username: 'samluser1' }))?.customFields)
+						.toMatchObject({ affiliation: 'group1' });
+				} finally {
+					await connection.close();
+				}
+			});
+		});
 	});
 });
