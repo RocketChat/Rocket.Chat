@@ -3,7 +3,7 @@ import { Button, Divider, IconButton, LinkButton, Stack, Text } from '@rocket.ch
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import MatrixDeviceIdentity from '../devices/MatrixDeviceIdentity.js';
+import DeviceRow from '../devices/DeviceRow.js';
 import { deviceName } from '../devices/ownVerificationDevices.js';
 import EncryptionDialog from '../layout/EncryptionDialog.js';
 
@@ -41,41 +41,33 @@ const MatrixDevicePicker = ({ devices, busy, onRequest, onRefresh, onClose, onRe
 					const name = deviceName(deviceId, displayName) ?? t('Federation_Matrix_Other_browser');
 					const open = expanded === deviceId;
 					return (
-						<Stack key={deviceId} gap='x16'>
-							<Divider flush />
-							<Stack gap='x8'>
-								<Stack direction='row' align='center' gap='x12' wrap justify='end'>
-									<MatrixDeviceIdentity name={name}>
-										{t('Device_ID')} · …{deviceId.slice(-4)}
-									</MatrixDeviceIdentity>
-									<Stack direction='row' align='center' gap='x12'>
-										<Button
-											variant='primary'
-											size='small'
-											data-testid='matrix-verify-request'
-											data-peer-device={deviceId}
-											aria-label={`${send}: ${name} · ${deviceId}`}
-											disabled={busy}
-											onPress={() => onRequest(deviceId)}
-										>
-											{send}
-										</Button>
-										<IconButton
-											size='small'
-											icon={open ? 'chevron-down' : 'chevron-right'}
-											aria-expanded={open}
-											aria-label={`${t('Details')}: ${name} · ${deviceId}`}
-											onPress={() => setExpanded(open ? undefined : deviceId)}
-										/>
-									</Stack>
-								</Stack>
-								{open && (
-									<Text fontScale='c1' breakWords>
-										{t('Federation_Matrix_Access_full_device_id')}: {deviceId}
-									</Text>
-								)}
-							</Stack>
-						</Stack>
+						<DeviceRow
+							key={deviceId}
+							name={name}
+							hint={`${t('Device_ID')} · …${deviceId.slice(-4)}`}
+							detailsLabel={`${t('Details')}: ${name} · ${deviceId}`}
+							expanded={open}
+							onToggle={() => setExpanded(open ? undefined : deviceId)}
+							status={
+								<Button
+									variant='primary'
+									size='small'
+									data-testid='matrix-verify-request'
+									data-peer-device={deviceId}
+									aria-label={`${send}: ${name} · ${deviceId}`}
+									disabled={busy}
+									onPress={() => onRequest(deviceId)}
+								>
+									{send}
+								</Button>
+							}
+						>
+							{open && (
+								<Text fontScale='c1' breakWords>
+									{t('Federation_Matrix_Access_full_device_id')}: {deviceId}
+								</Text>
+							)}
+						</DeviceRow>
 					);
 				})}
 				<Divider flush />

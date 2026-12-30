@@ -4,22 +4,24 @@ import {
 	ButtonGroup,
 	Callout,
 	CodeSnippet,
-	Divider,
 	Field,
 	FieldError,
 	FieldHint,
 	FieldLabel,
 	FieldRow,
+	Icon,
 	Stack,
+	Tag,
 	Text,
 	TextInput,
 } from '@rocket.chat/fuselage';
-import { useClipboard } from '@rocket.chat/fuselage-hooks';
+import { CopyableCode } from '@rocket.chat/ui-client';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import EncryptionDialog from '../layout/EncryptionDialog.js';
-import DeviceSummary from './DeviceSummary.js';
+import { deviceLabel } from './deviceLabel.js';
+import DeviceRow from './DeviceRow.js';
 import MatrixDeviceName from './MatrixDeviceName.js';
 
 export type MatrixDeviceRowProps = {
@@ -57,11 +59,6 @@ const MatrixDeviceRow = ({
 	const current = deviceId === currentDeviceId;
 	const [expanded, setExpanded] = useState(false);
 	const pending = status === 'pending';
-	const [copyFailed, setCopyFailed] = useState(false);
-	const { copy, hasCopied } = useClipboard(fingerprint, {
-		onCopyError: () => setCopyFailed(true),
-		onCopySuccess: () => setCopyFailed(false),
-	});
 	const [entered, setEntered] = useState('');
 	const [review, setReview] = useState<'provide' | 'revoke'>();
 	if (review && !(review === 'provide' ? onProvide : onRevoke)) setReview(undefined);
@@ -77,19 +74,36 @@ const MatrixDeviceRow = ({
 		return signing ? <Callout type='warning'>{t('Federation_Matrix_Revoke_primary_warning')}</Callout> : null;
 	};
 
+	const { name, hint } = deviceLabel(device, current, t);
+	const hasActions = [onApprove, !pending && onVerify, onReset, onRevoke].some(Boolean);
+	const renderStatus = () => {
+		if (!pending) {
+			return (
+				<Stack direction='row' align='center' gap='x4'>
+					<Icon name='shield-check' color='status-font-on-success' size='x16' />
+					<Text fontScale='p2'>{t('Active')}</Text>
+				</Stack>
+			);
+		}
+		if (!onVerify) return <Tag variant='secondary-warning'>{t('Pending')}</Tag>;
+		return (
+			<Button size='small' variant='primary' disabled={verificationBusy} onPress={() => onVerify(deviceId)}>
+				{t('Verify')}
+			</Button>
+		);
+	};
+
 	return (
 		<Stack gap='x12' role='group' aria-label={deviceId} data-device-id={deviceId} data-device-status={status} data-current-device={current}>
-			<Divider flush />
-			<DeviceSummary
-				device={device}
-				current={current}
+			<DeviceRow
+				name={name}
+				hint={hint}
+				status={renderStatus()}
+				detailsLabel={t('Details')}
 				expanded={expanded}
-				onVerify={onVerify}
-				verificationBusy={verificationBusy}
 				onToggle={() => {
 					setExpanded(!expanded);
 					setEntered('');
-					setCopyFailed(false);
 				}}
 			/>
 			{!current && !pending && device.interruptedRecovery && (
@@ -111,12 +125,14 @@ const MatrixDeviceRow = ({
 					</Text>
 					{signing && <FieldHint>{t('Federation_Matrix_Device_primary')}</FieldHint>}
 					{onRename && <MatrixDeviceName name={device.displayName} onSave={(value) => onRename(deviceId, value)} />}
-					{(current || status === 'active') && (
+					{current && (
+						<CopyableCode data-testid='matrix-fingerprint' label={t('Federation_Matrix_Device_fingerprint')} code={fingerprint} />
+					)}
+					{!current && status === 'active' && (
 						<CodeSnippet data-testid='matrix-fingerprint' aria-label={t('Federation_Matrix_Device_fingerprint')}>
 							{fingerprint}
 						</CodeSnippet>
 					)}
-					{copyFailed && <FieldHint role='status'>{t('Federation_Matrix_Recovery_copy_failed')}</FieldHint>}
 					{onApprove && (
 						<Field>
 							<FieldLabel htmlFor={id}>{t('Federation_Matrix_Device_fingerprint')}</FieldLabel>
@@ -135,33 +151,30 @@ const MatrixDeviceRow = ({
 							{mismatch && <FieldError id={`${id}-error`}>{t('Federation_Matrix_Device_mismatch')}</FieldError>}
 						</Field>
 					)}
-					<ButtonGroup wrap>
-						{current && (
-							<Button disabled={hasCopied} onPress={() => copy()}>
-								{hasCopied ? t('Copied') : t('Copy')}
-							</Button>
-						)}
-						{onApprove && (
-							<Button variant='primary' disabled={entered !== fingerprint} onPress={() => onApprove(deviceId, entered)}>
-								{t('Federation_Matrix_Approve_device')}
-							</Button>
-						)}
-						{!pending && onVerify && (
-							<Button disabled={verificationBusy} onPress={() => onVerify(deviceId)}>
-								{t('Verify')}
-							</Button>
-						)}
-						{onReset && (
-							<Button variant='secondary-danger' data-testid='matrix-reset-identity' onPress={onReset}>
-								{t('Federation_Matrix_Reset_identity')}
-							</Button>
-						)}
-						{onRevoke && (
-							<Button variant='secondary-danger' onPress={() => setReview('revoke')}>
-								{t('Federation_Matrix_Revoke_device')}
-							</Button>
-						)}
-					</ButtonGroup>
+					{hasActions && (
+						<ButtonGroup wrap>
+							{onApprove && (
+								<Button variant='primary' disabled={entered !== fingerprint} onPress={() => onApprove(deviceId, entered)}>
+									{t('Federation_Matrix_Approve_device')}
+								</Button>
+							)}
+							{!pending && onVerify && (
+								<Button disabled={verificationBusy} onPress={() => onVerify(deviceId)}>
+									{t('Verify')}
+								</Button>
+							)}
+							{onReset && (
+								<Button variant='secondary-danger' data-testid='matrix-reset-identity' onPress={onReset}>
+									{t('Federation_Matrix_Reset_identity')}
+								</Button>
+							)}
+							{onRevoke && (
+								<Button variant='secondary-danger' onPress={() => setReview('revoke')}>
+									{t('Federation_Matrix_Revoke_device')}
+								</Button>
+							)}
+						</ButtonGroup>
+					)}
 				</Stack>
 			)}
 			{review === 'provide' && onProvide && (
