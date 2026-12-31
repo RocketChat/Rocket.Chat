@@ -235,6 +235,7 @@ export async function findPaginatedUsersByStatus({
 			limit: count,
 			projection,
 			allowDiskUse: true,
+			collation: { locale: 'en', strength: 2 },
 		},
 	);
 	const [users, total] = await Promise.all([cursor.toArray(), totalCount]);

@@ -1430,6 +1430,7 @@ When the Premium **User status hiding** feature is enabled, users who have hidde
 ### Changelog
 | Version      | Description |
 | ---------------- | ------------|
+|9.3.0            | Sorting by name, username or email ignores letter case. |
 |8.8.0            | Added status visibility filtering. |
 |6.8.0            | Added       |`,
 		examples: {
