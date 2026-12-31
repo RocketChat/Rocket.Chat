@@ -29,8 +29,9 @@
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"chai": "^4.5.0",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

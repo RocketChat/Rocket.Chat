@@ -5,10 +5,8 @@ import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
 import { trim } from '../../../../lib/utils/stringUtils';
 import { Messages, Rooms } from '../../../stores';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { messagesBeingUpserted } from '../../RoomHistoryManager';
-import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getUserId, getUser } from '../../user';
@@ -60,16 +58,6 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 	if (processed.tmid) {
 		upsertThreadMessageInCache(processed, processed.rid, processed.tmid);
 	}
-};
-
-const prepareBeforeSend = async (message: IMessage, isEditing: boolean): Promise<IMessage> => {
-	const prepared = (await onClientBeforeSendMessage({ ...message, isEditing })) as IMessage & { isEditing?: boolean };
-
-	// e2e should be a client property only
-	delete prepared.e2e;
-	delete prepared.isEditing;
-
-	return prepared;
 };
 
 type ResolvedCancelledEdit = {
@@ -159,7 +147,7 @@ const process = async (
 		return message;
 	}
 
-	message = await prepareBeforeSend(message, Boolean(chat.currentEditingMessage.getMID()));
+	message = await chat.delivery.prepare(message);
 
 	if (await processMessageEditing(chat, message, previewUrls)) {
 		return message;
@@ -171,14 +159,14 @@ const process = async (
 			return fallback.message;
 		}
 
-		message = await prepareBeforeSend(fallback.message, false);
+		message = await chat.delivery.prepare(fallback.message);
 		dismissQuotes(chat, fallback.quoteIds);
 	}
 
 	chat.composer?.clear();
 	await runOptimisticSendMessage(message);
 
-	const { message: sentMessage } = await sdk.rest.post('/v1/chat.sendMessage', { message, previewUrls });
+	const sentMessage = await chat.delivery.send(message, previewUrls);
 
 	const isStillPending = Messages.state.some((record) => record._id === message._id && record.temp === true);
 
@@ -277,6 +265,9 @@ export const sendMessage = async (
 		};
 
 		try {
+			// Commands, long texts, and optimistic quote dismissal must wait until the room can accept messages.
+			chat.delivery.assertCanSend(message.rid);
+
 			if (editResolvedAsNewMessage) {
 				// Dismiss quoted messages optimistically — they are already baked into
 				// `message` by composeMessage above, so the composer preview must unmount

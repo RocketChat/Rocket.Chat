@@ -1,6 +1,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -10,7 +10,10 @@ import request from 'supertest';
 
 import type { APIClass } from './ApiClass';
 
-const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', false]]);
+const mockSettingsStore = new Map<string, unknown>([
+	['API_Enable_Rate_Limiter', false],
+	['Accounts_LoginExpiration', 30],
+]);
 
 const mockLogin = sinon.stub();
 const logoutSession = sinon.stub();
@@ -18,16 +21,13 @@ const user = { _id: 'user-id', username: 'alice' };
 
 let api: APIClass<'/auth-test'>;
 let app: ReturnType<typeof createNodeServer>;
+let loginContext: ReturnType<typeof import('../lib/auth/login/loginContext').getLoginContext>;
 
 describe('APIClass login and logout', () => {
 	before(async () => {
-		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: { callAsync: mockLogin } } });
+		const accounts = await import('@rocket.chat/accounts');
+		mock.module('@rocket.chat/accounts', { exports: { ...accounts, loginMethod: mockLogin } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
-		mock.module(require.resolve('meteor/ddp'), {
-			exports: { DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } },
-		});
-		mock.module(require.resolve('meteor/ddp-common'), { exports: { DDPCommon: { MethodInvocation: sinon.stub() } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
 		mock.module('../settings', {
 			exports: {
@@ -40,12 +40,14 @@ describe('APIClass login and logout', () => {
 				},
 			},
 		});
+		mock.module('../lib/error-handler/reportException', { exports: { reportException: sinon.stub() } });
 		mock.module('../lib/notifyListener', { exports: { notifyOnUserChangeAsync: sinon.stub() } });
 		mock.module('./lib/getUserInfo', { exports: { getUserInfo: (u: unknown) => u } });
 		mockModel('Users', { findOne: sinon.stub().resolves(user), updateOne: sinon.stub() });
 		mockModel('TwoFactorChallenges', { findOneByPendingChallengeId: sinon.stub().resolves(null) });
 		mockModel('Sessions', { logoutBySessionIdAndUserId: logoutSession });
 
+		loginContext = (await import('../lib/auth/login/loginContext')).getLoginContext();
 		const { API } = await import('./api');
 		await import('./v1/twoFactorChallenges');
 		const { APIClass } = await import('./ApiClass');
@@ -65,7 +67,11 @@ describe('APIClass login and logout', () => {
 	it('passes provider-specific login fields through and returns the authenticated user', async () => {
 		mockLogin.onFirstCall().resolves({ id: user._id, token: 'session-token' });
 		const response = await request(app).post('/auth-test/login').send({ resume: 'resume-token' }).expect(200);
-		expect(mockLogin.calledWith('login', { resume: 'resume-token' })).to.be.true;
+		const [[invocation, options, context]] = mockLogin.args;
+		expect(options).to.deep.equal({ resume: 'resume-token' });
+		expect(invocation).to.have.all.keys('connection');
+		expect(invocation.connection).to.include({ clientAddress: '' }).and.not.have.property('token');
+		expect(context).to.deep.equal(loginContext);
 		expect(response.body).to.deep.equal({
 			success: true,
 			status: 'success',

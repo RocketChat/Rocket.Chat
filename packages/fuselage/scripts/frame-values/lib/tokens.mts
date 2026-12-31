@@ -69,3 +69,6 @@ export const offScale = (pixels: number) => {
 	}
 	return pixels;
 };
+
+/** A share of white over whatever is under a control drawn on a dark scrim: its hover and press feedback. */
+export const veil = (share: number) => `color-mix(in srgb, ${themed('font-pure-white')} ${share}%, transparent)`;

@@ -1,12 +1,14 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
 import { ajv, validateBadRequestErrorResponse, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../..';
 import { FileUpload } from '../../../lib/media/file-upload';
 import { fileUploadIsValidContentType } from '../../../lib/utils/restrictions';
 import { sendFileLivechatMessage } from '../../../meteor-methods/omnichannel/sendFileLivechatMessage';
 import { settings } from '../../../settings';
+import { documentedParameters } from '../../lib/documentedParameters';
 import { MultipartUploadHandler } from '../../lib/MultipartUploadHandler';
 
 API.v1.post(
@@ -93,9 +95,7 @@ API.v1.post(
 				},
 			},
 		},
-		parameterDescriptions: {
-			rid: 'The room ID.',
-		},
+		params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 		bodyContentType: 'multipart/form-data',
 		bodySchema: {
 			type: 'object',

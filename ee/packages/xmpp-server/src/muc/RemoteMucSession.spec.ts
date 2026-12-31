@@ -1,11 +1,13 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
+import { OutboundChatStates } from '../chatstates/OutboundChatStates';
 import { RemoteMucSession } from './RemoteMucSession';
 import type { RemoteMucSessionDeps } from './RemoteMucSession';
 
 const NS_MUC = 'http://jabber.org/protocol/muc';
 const NS_CORRECT = 'urn:xmpp:message-correct:0';
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
@@ -18,15 +20,25 @@ const createSession = (overrides: Partial<RemoteMucSessionDeps> = {}): { session
 		send: async (stanza) => {
 			sent.push(stanza);
 		},
+		chatStates: new OutboundChatStates({ enabled: true, sendPaused: () => undefined }),
 		onJoined: () => undefined,
 		onJoinFailed: () => undefined,
 		onOccupantJoined: () => undefined,
 		onOccupantLeft: () => undefined,
 		onMessage: () => undefined,
+		onChatState: () => undefined,
 		...overrides,
 	});
 	return { session, sent };
 };
+
+/** The room's own presence with status 110, which admits the member it joined as `alice`. */
+const admit = (session: RemoteMucSession) =>
+	session.handlePresence(
+		p(
+			"<presence from='team@conference.remote.tld/alice'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='member' role='participant'/><status code='110'/></x></presence>",
+		),
+	);
 
 const joinStanza = async (maxHistoryStanzas?: number): Promise<Element> => {
 	const { session, sent } = createSession({ maxHistoryStanzas });
@@ -55,6 +67,121 @@ describe('RemoteMucSession', () => {
 
 		expect(sent[0].attrs).toMatchObject({ to: 'team@conference.remote.tld', type: 'groupchat', id: 'm2' });
 		expect(sent[0].getChild('replace', NS_CORRECT)?.attrs.id).toBe('m1');
+	});
+
+	it('puts active on a message to the remote room (R11)', async () => {
+		const { session, sent } = createSession();
+
+		await session.sendMessage({ body: 'hi', id: 'm1' });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat" id="m1"><body>hi</body><active xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+	});
+
+	it("sends the member's chat state alone from their occupant JID, once per change (R7)", async () => {
+		const { session, sent } = createSession();
+		await session.join();
+		admit(session);
+		sent.length = 0;
+
+		await session.reportActivity({ typing: true });
+		await session.reportActivity({ typing: true });
+		await session.reportActivity({ typing: false });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+	});
+
+	it("ends the member's chat session when they leave or their join fails, so their next typing sends composing again (R17)", async () => {
+		const chatStates = new OutboundChatStates({ enabled: true, sendPaused: () => undefined });
+		const typeThenEnd = async (end: (session: RemoteMucSession) => Promise<void>, { admitted = true } = {}) => {
+			const { session, sent } = createSession({ chatStates });
+			await session.join();
+			if (admitted) {
+				admit(session);
+			}
+			await session.reportActivity({ typing: true });
+			await end(session);
+			return sent.filter((stanza) => stanza.name === 'message').map((stanza) => stanza.getChildElements()[0]?.name);
+		};
+
+		const left = await typeThenEnd((session) => session.leave());
+		// Typing while the join is unanswered sends nothing (R7), so the refusal leaves nothing recorded either
+		const refused = await typeThenEnd(
+			async (session) =>
+				session.handlePresence(
+					p(
+						"<presence from='team@conference.remote.tld/alice' type='error'><error type='cancel'><conflict xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></presence>",
+					),
+				),
+			{ admitted: false },
+		);
+		const afterwards = await typeThenEnd(async () => undefined);
+		chatStates.dispose();
+
+		expect([left, refused, afterwards]).toEqual([['composing'], [], ['composing']]);
+	});
+
+	it('sends no chat state until the room admits the member, and records none meanwhile (R7)', async () => {
+		const { session, sent } = createSession();
+		await session.join();
+		sent.length = 0;
+
+		await session.reportActivity({ typing: true });
+		await session.sendPaused();
+		admit(session);
+		await session.reportActivity({ typing: true });
+
+		expect(sent.map((stanza) => stanza.getChildElements()[0]?.name)).toEqual(['composing']);
+	});
+
+	it('sends the room nothing more once it removes the member, and keeps going through a nick change (remote-muc R16)', async () => {
+		const chatStates = new OutboundChatStates({ enabled: true, sendPaused: () => undefined });
+		const typingAfterOwnUnavailable = async (codes: number[]) => {
+			const { session, sent } = createSession({ chatStates });
+			await session.join();
+			admit(session);
+			session.handlePresence(
+				p(
+					`<presence from='team@conference.remote.tld/alice' type='unavailable'><x xmlns='http://jabber.org/protocol/muc#user'><item affiliation='none' role='none'/>${codes.map((code) => `<status code='${code}'/>`).join('')}</x></presence>`,
+				),
+			);
+			await session.reportActivity({ typing: true });
+			await session.sendPaused();
+			return sent.filter((stanza) => stanza.name === 'message').map((stanza) => stanza.getChildElements()[0]?.name);
+		};
+
+		const kicked = await typingAfterOwnUnavailable([307, 110]);
+		const banned = await typingAfterOwnUnavailable([301]);
+		const renamed = await typingAfterOwnUnavailable([303, 110]);
+		chatStates.dispose();
+
+		expect([kicked, banned, renamed]).toEqual([[], [], ['composing', 'paused']]);
+	});
+
+	it('reports a chat state alone and the one on a message, from any nick but its own (R10)', () => {
+		const onMessage = jest.fn();
+		const onChatState = jest.fn();
+		const { session } = createSession({ onMessage, onChatState });
+
+		session.handleMessage(
+			p(`<message from='team@conference.remote.tld/bob' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		session.handleMessage(
+			p(
+				`<message from='team@conference.remote.tld/bob' type='groupchat' id='m1'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		session.handleMessage(
+			p(`<message from='team@conference.remote.tld/alice' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		session.handleMessage(p("<message from='team@conference.remote.tld/bob' type='groupchat'><x xmlns='jabber:x:event'/></message>"));
+
+		expect(onChatState.mock.calls.map(([event]) => [event.fromNick, event.chatState])).toEqual([['bob', 'composing']]);
+		expect(onMessage.mock.calls.map(([event]) => [event.fromNick, event.body, event.chatState])).toEqual([['bob', 'hi', 'active']]);
 	});
 
 	it('reports the message a received correction replaces', () => {

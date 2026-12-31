@@ -38,7 +38,7 @@
 		"@rocket.chat/media-signaling": "workspace:^",
 		"@types/node": "~26.6.12",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

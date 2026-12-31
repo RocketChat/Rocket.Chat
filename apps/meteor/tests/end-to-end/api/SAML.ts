@@ -17,7 +17,8 @@ import {
 	idpCertificate,
 	samlIdpIssuer,
 } from '../../data/saml.helper';
-import { deleteUserIfExists } from '../../data/users.helper';
+import { password } from '../../data/user';
+import { createUser, deleteUserIfExists, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const provider = 'api-test-sp';
@@ -375,6 +376,54 @@ const findUserByUsername = (username: string) => withDatabase((db) => db.collect
 
 		it('should redirect home for an unknown action', async () => {
 			await request.get(`/_saml/unknown-action/${provider}`).expect(302).expect('Location', `${apiUrl}/home`);
+		});
+
+		describe('[/saml.logout]', () => {
+			let user: IUser;
+			let userCredentials: Awaited<ReturnType<typeof login>>;
+
+			const setSamlSession = (saml: Record<string, string>) =>
+				withDatabase((db) => db.collection<IUser>('users').updateOne({ _id: user._id }, { $set: { 'services.saml': saml } }));
+
+			before(async () => {
+				user = await createUser();
+				userCredentials = await login(user.username, password);
+			});
+
+			after(() => deleteUserIfExists(user));
+
+			it('should return the identity provider URL that ends the caller SAML session', async () => {
+				await setSamlSession({ provider, idp: 'https://idp.example.com', nameID: 'name-id', idpSession: 'idp-session' });
+
+				const res = await request.post(api('saml.logout')).set(userCredentials).send({ provider }).expect(200);
+
+				const url = new URL(res.body.url);
+				expect(`${url.origin}${url.pathname}`).to.equal(sloRedirectUrl);
+				expect(url.searchParams.get('SAMLRequest')).to.be.a('string').and.not.be.empty;
+				const stored = await withDatabase((db) => db.collection<IUser>('users').findOne({ _id: user._id }));
+				expect(stored).to.have.nested.property('services.saml.inResponseTo').that.is.a('string');
+			});
+
+			it('should return no URL when the caller has no SAML session with the provider', async () => {
+				await setSamlSession({
+					provider: 'another-provider',
+					idp: 'https://idp.example.com',
+					nameID: 'name-id',
+					idpSession: 'idp-session',
+				});
+
+				const res = await request.post(api('saml.logout')).set(userCredentials).send({ provider }).expect(200);
+
+				expect(res.body).to.not.have.property('url');
+			});
+
+			it('should reject a request without a provider', async () => {
+				await request.post(api('saml.logout')).set(userCredentials).send({}).expect(400);
+			});
+
+			it('should reject an unauthenticated request', async () => {
+				await request.post(api('saml.logout')).send({ provider }).expect(401);
+			});
 		});
 
 		describe('POST /api/v1/login with a SAML credential token', () => {

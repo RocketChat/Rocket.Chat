@@ -85,7 +85,7 @@ export const ButtonDefaults: Story = {
 	render: () => (
 		<MessageReactions>
 			<MessageReaction id='default' title='default' />
-			<MessageReaction id='custom' title='custom' role='switch' tabIndex={-1} />
+			<MessageReaction id='custom' title='custom' role='switch' aria-checked={false} tabIndex={-1} />
 			<MessageReactionAction id='action' title='action' />
 		</MessageReactions>
 	),

@@ -12,9 +12,8 @@ const settings = new Map<string, unknown>();
 let getUserInfo: typeof import('./getUserInfo').getUserInfo;
 
 describe('getUserInfo', () => {
-	let originalRuntime: PropertyDescriptor | undefined;
 	before(async () => {
-		originalRuntime = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
+		mock.module('../../lib/rootUrl', { exports: { getRootUrlPathPrefix: () => '' } });
 		mock.module('../../../rocketchat.info', {
 			exports: {
 				Info: {
@@ -40,16 +39,9 @@ describe('getUserInfo', () => {
 			},
 		});
 		({ getUserInfo } = await import('./getUserInfo'));
-		// @ts-expect-error __meteor_runtime_config__ is not defined in the type definitions
-		global.__meteor_runtime_config__ = {
-			ROOT_URL: 'http://localhost:3000',
-			ROOT_URL_PATH_PREFIX: '',
-		};
 	});
 	after(() => {
 		mock.restoreAll();
-		if (originalRuntime) Object.defineProperty(globalThis, '__meteor_runtime_config__', originalRuntime);
-		else Reflect.deleteProperty(globalThis, '__meteor_runtime_config__');
 	});
 	let user: Parameters<typeof getUserInfo>[0];
 

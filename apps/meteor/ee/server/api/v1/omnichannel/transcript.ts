@@ -6,9 +6,11 @@ import {
 	validateUnauthorizedErrorResponse,
 	validateSuccessResponse,
 } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
 import { API } from '../../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { canAccessRoomAsync } from '../../../../../server/lib/authorization/canAccessRoom';
 import { requestPdfTranscript } from '../../../lib/omnichannel/requestPdfTranscript';
 
@@ -28,9 +30,7 @@ Omnichannel <a href="https://docs.rocket.chat/docs/managers" target="_blank">man
 | Version      | Description |
 | ---------------- | ------------|
 |6.0.0            | Added       |`,
-		parameterDescriptions: {
-			rid: 'The room ID.',
-		},
+		params: documentedParameters({ rid: z.string().describe('The room ID.') }),
 		authRequired: true,
 		permissionsRequired: ['request-pdf-transcript'],
 		license: ['livechat-enterprise'],

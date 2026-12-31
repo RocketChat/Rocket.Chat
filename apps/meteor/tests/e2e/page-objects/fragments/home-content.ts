@@ -4,7 +4,7 @@ import { resolve, join, relative } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 
 import { createMediaResponsePromise } from '../../fixtures/responses/mediaResponse';
-import { expect } from '../../utils/test';
+import { expect, waitForApp } from '../../utils/test';
 import { RoomComposer, ThreadComposer } from './composer';
 import { RoomHeader } from './room-header';
 
@@ -182,13 +182,11 @@ export class HomeContent {
 		await this.page.keyboard.press('Enter');
 	}
 
-	async forwardMessage(chatName: string) {
-		await this.messageListItems.last().hover();
-		await this.page.locator('role=button[name="Forward message"]').click();
+	async forwardMessage(chatName: string, message = this.lastUserMessage) {
+		await message.hover();
+		await message.getByRole('button', { name: 'Forward message', exact: true }).click();
 
-		await this.page.getByRole('textbox', { name: 'Person or channel', exact: true }).click();
-		await this.page.keyboard.type(chatName);
-		await this.page.locator('#position-container').getByText(chatName).waitFor();
+		await this.page.getByRole('textbox', { name: 'Person or channel', exact: true }).fill(chatName);
 		await this.page.locator('#position-container').getByText(chatName).click();
 		await this.page.locator('role=button[name="Forward"]').click();
 	}
@@ -615,10 +613,10 @@ export class HomeContent {
 	}
 
 	async waitForChannel(): Promise<void> {
-		await this.page.locator('role=main').waitFor();
+		await waitForApp(this.page.locator('role=main'));
 
 		// a room the user cannot preview renders a join screen instead of the header and message list
-		await this.mainMessageList.or(this.btnJoinChannel).first().waitFor();
+		await waitForApp(this.mainMessageList.or(this.btnJoinChannel).first());
 
 		if (await this.btnJoinChannel.isVisible()) {
 			return;

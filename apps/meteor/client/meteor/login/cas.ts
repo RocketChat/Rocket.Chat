@@ -2,13 +2,6 @@ import { Random } from '@rocket.chat/random';
 
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
 
-declare module 'meteor/meteor' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Meteor {
-		function loginWithCas(_?: unknown, callback?: (err?: any) => void): void;
-	}
-}
-
 registerLoginWithMethod('loginWithCas', (_?: unknown, callback?: (err?: any) => void) => {
 	const credentialToken = Random.id();
 	import('../../lib/openCASLoginPopup')
@@ -18,7 +11,7 @@ registerLoginWithMethod('loginWithCas', (_?: unknown, callback?: (err?: any) => 
 				throw new Error('CAS login was not completed');
 			}
 
-			return callLoginMethod({ methodArguments: [{ cas: { credentialToken: loginToken } }] });
+			return callLoginMethod({ cas: { credentialToken: loginToken } });
 		})
 		.then(() => callback?.())
 		.catch(callback);

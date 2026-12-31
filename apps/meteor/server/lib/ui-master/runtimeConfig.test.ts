@@ -4,7 +4,6 @@ import { expect } from 'chai';
 
 describe('runtimeConfig', () => {
 	let runtimeConfig: typeof import('./runtimeConfig');
-	let inheritedConfig: unknown;
 
 	const config = {
 		ROOT_URL: 'http://localhost:3000/chat',
@@ -12,8 +11,9 @@ describe('runtimeConfig', () => {
 	};
 
 	before(async () => {
-		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
-		Object.assign(globalThis, { __meteor_runtime_config__: config });
+		mock.module('../rootUrl', {
+			exports: { getRootUrl: () => config.ROOT_URL, getRootUrlPathPrefix: () => config.ROOT_URL_PATH_PREFIX },
+		});
 		mock.module('./clientVersion', {
 			exports: { getClientVersion: () => ({ _id: 'web.browser', version: 'v', versionRefreshable: 'v', versionNonRefreshable: 'v' }) },
 		});
@@ -22,7 +22,6 @@ describe('runtimeConfig', () => {
 
 	after(() => {
 		mock.restoreAll();
-		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
 	});
 
 	beforeEach(() => {
@@ -36,7 +35,6 @@ describe('runtimeConfig', () => {
 		expect(runtimeConfig.getRuntimeConfig()).to.deep.equal({
 			ROOT_URL: 'http://localhost:3000/chat',
 			ROOT_URL_PATH_PREFIX: '/chat',
-			isModern: true,
 			autoupdate: { versions: { 'web.browser': { versionRefreshable: 'v', versionNonRefreshable: 'v' } } },
 		});
 	});

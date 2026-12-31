@@ -1,7 +1,8 @@
+import { getLoginUsername } from '@rocket.chat/accounts';
+import type { ILoginAttempt } from '@rocket.chat/accounts';
+
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
-import { getLoginOptions } from './ILoginAttempt';
-import type { ILoginAttempt } from './ILoginAttempt';
 
 export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
 	if (!settings.get('Login_Logs_Enabled')) {
@@ -9,7 +10,7 @@ export const logFailedLoginAttempts = (login: ILoginAttempt): void => {
 	}
 
 	let user = 'unknown';
-	const username = getLoginOptions(login)?.user?.username;
+	const username = getLoginUsername(login);
 	if (username && settings.get('Login_Logs_Username')) {
 		user = username;
 	}

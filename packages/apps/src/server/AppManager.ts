@@ -31,7 +31,7 @@ import { AppRuntimeManager } from './managers/AppRuntimeManager';
 import { AppSignatureManager } from './managers/AppSignatureManager';
 import { UIActionButtonManager } from './managers/UIActionButtonManager';
 import type { IMarketplaceInfo } from './marketplace';
-import { defaultPermissions } from './permissions/AppPermissions';
+import { getGrantedPermissions } from './permissions/getGrantedPermissions';
 import { ProxiedApp } from './ProxiedApp';
 import { EmptyRuntime } from './runtime/EmptyRuntime';
 import type { IAppStorageItem } from './storage';
@@ -455,9 +455,7 @@ export class AppManager {
 		if (!app) {
 			return [];
 		}
-		const { permissionsGranted } = app.getStorageItem();
-
-		return permissionsGranted || defaultPermissions;
+		return getGrantedPermissions(app.getStorageItem());
 	}
 
 	public async enable(id: string): Promise<boolean> {

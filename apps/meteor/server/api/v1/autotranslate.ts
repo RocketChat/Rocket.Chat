@@ -227,9 +227,6 @@ Make sure that the auto-translate feature is configured in your workspace. For d
 					},
 				},
 			},
-			parameterDescriptions: {
-				targetLanguage: 'Language in which the language names will be returned.',
-			},
 			authRequired: true,
 			query: isAutotranslateGetSupportedLanguagesParamsGET,
 			response: {

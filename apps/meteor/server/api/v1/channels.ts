@@ -202,8 +202,8 @@ const roomTargetBody = <T>() =>
 const roomTargetQuery = ajvQuery.compile<{ roomId?: string; roomName?: string }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -464,20 +464,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			latest: 'The end of time range of messages to retrieve. The default value is the current date and time.',
-			oldest: 'The start of the time range of messages to retrieve',
-			inclusive: 'Whether messages which land on the latest and oldest dates should be included. The default value is false.',
-			showThreadMessages: 'Whether thread messages should be included in the response',
-			unreads: 'Whether the number of unread messages should be included. The default value is false.',
-		},
 		authRequired: true,
 		query: isChannelsHistoryProps,
 		response: {
@@ -593,10 +579,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
 		authRequired: true,
 		query: isChannelsRolesProps,
@@ -986,18 +968,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room id.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			mentionIds:
-				'Filter the messages where a user has been mentioned by the userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-			starredIds: 'Filter the messages a user have starred by userId. For a set of userIds, use an array (`["838ndhd79w", "dud0wu900"]`).',
-			pinned: 'Filter pinned messages.',
-		},
 		authRequired: true,
 		query: isChannelsMessagesProps,
 		permissionsRequired: ['view-c-room'],
@@ -1324,14 +1294,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room id.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-		},
 		authRequired: true,
 		query: isChannelsGetAllUserMentionsByChannelProps,
 		response: {
@@ -1413,13 +1375,6 @@ List all the moderators in a channel.
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			user: 'Accepted for compatibility; not used by this endpoint.',
-			userId: 'Accepted for compatibility; not used by this endpoint.',
-			username: 'Accepted for compatibility; not used by this endpoint.',
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
 		authRequired: true,
 		query: isChannelsModeratorsProps,
@@ -1833,18 +1788,13 @@ Permission required: \`view-room-administration\`
 				},
 			},
 		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			userId: 'The user ID.',
-		},
 		authRequired: true,
 		query: ajvQuery.compile<{ roomId?: string; roomName?: string; userId?: string }>({
 			type: 'object',
 			properties: {
-				roomId: { type: 'string' },
-				roomName: { type: 'string' },
-				userId: { type: 'string' },
+				roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+				roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+				userId: { type: 'string', description: 'The user ID.' },
 			},
 			anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 			additionalProperties: false,
@@ -2204,24 +2154,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			onlyConfirmed: 'When truthy, only returns confirmed files, leaving out files that still have an expiration date.',
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			typeGroup: `Filter results by the type of file. Available options:
-- \`all\`: Return all file types.
-- \`image\`: Filter by image files.
-- \`video\`: Filter by video files.
-- \`audio\`: Filter by audio files.
-- \`text\`: Filter by text documents.
-- \`application\`: Filter by other file types.`,
-			name: 'The name of the file to search for.',
-		},
 		authRequired: true,
 		query: isChannelsFilesListProps,
 		response: {
@@ -2284,11 +2216,18 @@ const channelsGetIntegrationsQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		includeAllPublicChannels: { type: 'string' },
+		roomId: { type: 'string', description: 'The room id.' },
+		roomName: { type: 'string', description: 'Name of the channel; an alternative to `roomId`.' },
+		includeAllPublicChannels: {
+			type: 'string',
+			description: 'Set to `false` to leave out integrations that target all public channels; defaults to `true`.',
+		},
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -2377,16 +2316,6 @@ It will return the integrations based on the user's permission.
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			includeAllPublicChannels: 'Set to `false` to leave out integrations that target all public channels; defaults to `true`.',
-			roomName: 'Name of the channel; an alternative to `roomId`.',
-			roomId: 'The room id.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: channelsGetIntegrationsQuery,
@@ -2502,10 +2431,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
 		},
 		authRequired: true,
 		query: roomTargetQuery,
@@ -2791,17 +2716,6 @@ API.v1.get(
 				},
 			},
 		},
-		parameterDescriptions: {
-			_id: 'Only returns the channel with this room ID.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
- * \`name\`: Sort by the channel name. For example, \`sort={"name":1}\` (this is the default sorting mechanism).
- * \`ts\`: Sort by channel creation timestamp. For example, \`sort={"ts":-1}\`
- * \`usersCount\`: Sort by the number of users in the channel. For example, \`sort={"usersCount":1}\``,
-		},
 		authRequired: true,
 		permissionsRequired: {
 			GET: { permissions: ['view-c-room', 'view-joined-room'], operation: 'hasAny' },
@@ -2884,11 +2798,15 @@ const channelsListJoinedQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		_id: { type: 'string' },
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		_id: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
+		roomId: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
+		roomName: { type: 'string', description: 'Accepted for compatibility; not used by this endpoint.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	required: [],
 	additionalProperties: false,
@@ -2938,16 +2856,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			_id: 'Accepted for compatibility; not used by this endpoint.',
-			roomId: 'Accepted for compatibility; not used by this endpoint.',
-			roomName: 'Accepted for compatibility; not used by this endpoint.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: channelsListJoinedQuery,
@@ -3002,12 +2910,19 @@ const channelsMembersQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
-		filter: { type: 'string' },
-		status: { type: 'array', items: { type: 'string' } },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
+		filter: {
+			type: 'string',
+			description: 'Extra search filters to be applied to the fields defined in the `Accounts_SearchFields`setting.',
+		},
+		status: { type: 'array', items: { type: 'string' }, description: "The user's status (search filter)." },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -3096,17 +3011,6 @@ If the channel is a broadcast channel, you need the \`view-broadcast-member-list
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			status: "The user's status (search filter).",
-			filter: 'Extra search filters to be applied to the fields defined in the `Accounts_SearchFields`setting.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authRequired: true,
 		query: channelsMembersQuery,
@@ -3212,9 +3116,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			_id: "The channel's id.",
 		},
 		authRequired: true,
 		query: isChannelsOnlineProps,
@@ -4129,10 +4030,14 @@ const channelsAnonymousReadQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		roomId: { type: 'string', description: 'The room ID. It is required if the `roomName` is not provided.' },
+		roomName: { type: 'string', description: 'The room name.  It is required if the `roomId` is not provided.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
+		},
 	},
 	anyOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
 	additionalProperties: false,
@@ -4277,15 +4182,6 @@ API.v1.get(
 					},
 				},
 			},
-		},
-		parameterDescriptions: {
-			roomId: 'The room ID. It is required if the `roomName` is not provided.',
-			roomName: 'The room name.  It is required if the `roomId` is not provided.',
-			offset:
-				'Number of items to "skip" in the query, i.e. requests return count items, skipping the first offset items. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			count:
-				'The number of items to return. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
-			sort: 'List of fields to order by, and in which direction. This is a JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, {"value": -1, "_id": 1}. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		authOrAnonRequired: true,
 		query: channelsAnonymousReadQuery,

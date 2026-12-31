@@ -51,17 +51,19 @@
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/storybook-config": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:~",
+		"@storybook/react-webpack5": "~10.6.10",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"i18next": "~26.4.7",
 		"jest": "~30.5.2",
+		"jest-axe": "~11.0.0",
 		"react": "~19.2.9",
 		"react-dom": "~19.2.9",
 		"react-i18next": "~17.0.21",
 		"storybook": "~10.6.10",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
 		"@rocket.chat/fuselage": "2.0.0",

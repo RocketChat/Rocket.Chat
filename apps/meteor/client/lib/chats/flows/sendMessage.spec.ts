@@ -2,9 +2,7 @@ import type { IUser } from '@rocket.chat/core-typings';
 
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { Messages, Rooms } from '../../../stores';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { sdk } from '../../SDKClient';
 import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getUser, getUserId } from '../../user';
@@ -17,8 +15,7 @@ import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 import { sendMessage } from './sendMessage';
 
-jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
-jest.mock('../../onClientBeforeSendMessage', () => ({ onClientBeforeSendMessage: jest.fn() }));
+jest.mock('../../SDKClient', () => ({ sdk: {} }));
 jest.mock('../../onClientMessageReceived', () => ({ onClientMessageReceived: jest.fn() }));
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
 jest.mock('../../user', () => ({ getUser: jest.fn(), getUserId: jest.fn() }));
@@ -38,9 +35,8 @@ jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }
 const { processTooLongMessage: actualProcessTooLongMessage } =
 	jest.requireActual<typeof import('./processTooLongMessage')>('./processTooLongMessage');
 
-const mockedPost = jest.mocked(sdk.rest.post);
+const delivery = { assertCanSend: jest.fn(), prepare: jest.fn(), send: jest.fn() };
 const mockedSettingsPeek = jest.mocked(settings.peek);
-const mockedOnClientBeforeSendMessage = jest.mocked(onClientBeforeSendMessage);
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
 const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
 const mockedGetUser = jest.mocked(getUser);
@@ -79,6 +75,7 @@ const createChat = () => {
 			uploads: { get: () => [] },
 			quotedMessages: { get: getQuotedMessages },
 		},
+		delivery,
 		currentEditingMessage: { getMID: () => undefined },
 		readStateManager: { clearUnreadMark: jest.fn() },
 		data: {
@@ -94,13 +91,13 @@ const createChat = () => {
 
 beforeEach(() => {
 	mockedSettingsPeek.mockReset();
-	mockedPost.mockResolvedValue({ message: createFakeMessage({ msg: 'hello' }) });
+	delivery.send.mockResolvedValue(createFakeMessage({ msg: 'hello' }));
 	mockedProcessSetReaction.mockResolvedValue(false);
 	mockedProcessTooLongMessage.mockResolvedValue(false);
 	mockedProcessSlashCommand.mockResolvedValue(false);
 	mockedProcessMessageUploads.mockResolvedValue(false);
 	mockedProcessMessageEditing.mockResolvedValue(false);
-	mockedOnClientBeforeSendMessage.mockImplementation(async (message) => message);
+	delivery.prepare.mockImplementation(async (message) => message);
 	mockedOnClientMessageReceived.mockImplementation(async (message) => message);
 	mockedGetUserId.mockReturnValue('john.doe');
 	mockedGetUser.mockReturnValue({ _id: 'john.doe', username: 'john.doe', name: 'John Doe' } as IUser);
@@ -125,7 +122,7 @@ describe('sendMessage', () => {
 
 		const [clearOrder] = clear.mock.invocationCallOrder;
 		const [optimisticOrder] = mockedStoreMessage.mock.invocationCallOrder;
-		const [postOrder] = mockedPost.mock.invocationCallOrder;
+		const [postOrder] = delivery.send.mock.invocationCallOrder;
 
 		expect(clearOrder).toBeLessThan(optimisticOrder);
 		expect(optimisticOrder).toBeLessThan(postOrder);
@@ -138,17 +135,56 @@ describe('sendMessage', () => {
 		await sendMessage(chat, { text: 'hello' });
 
 		expect(clear).toHaveBeenCalledTimes(1);
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should leave the composer intact when the flow fails before committing', async () => {
 		const { chat, clear } = createChat();
-		mockedOnClientBeforeSendMessage.mockRejectedValue(new Error('encryption failed'));
+		delivery.prepare.mockRejectedValue(new Error('encryption failed'));
 
 		await sendMessage(chat, { text: 'hello' });
 
 		expect(clear).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
+		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+	});
+
+	it('should send nothing, not even a command or a long text, to a room whose encryption is not supported', async () => {
+		const { chat, clear } = createChat();
+		delivery.assertCanSend.mockImplementationOnce(() => {
+			throw new Error('unsupported');
+		});
+
+		await sendMessage(chat, { text: '/shrug hello', isSlashCommandAllowed: true });
+
+		expect(mockedProcessSlashCommand).not.toHaveBeenCalled();
+		expect(mockedProcessTooLongMessage).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
+		expect(clear).not.toHaveBeenCalled();
+		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+	});
+
+	it('should preserve draft text and pending quotes when delivery.assertCanSend throws', async () => {
+		const pendingQuote = createFakeMessage({ _id: 'quote-id', msg: 'pending quote' });
+		let quoted = [pendingQuote];
+		const { chat, clear, dismissAllQuotedMessages, dismissQuotedMessage, getQuotedMessages } = createChat();
+		getQuotedMessages.mockImplementation(() => quoted);
+		dismissAllQuotedMessages.mockImplementation(async () => {
+			quoted = [];
+		});
+		delivery.assertCanSend.mockImplementationOnce(() => {
+			throw new Error('unsupported');
+		});
+		chat.composer?.setText('unsent draft');
+
+		await sendMessage(chat, { text: chat.composer?.text ?? '' });
+
+		expect(clear).not.toHaveBeenCalled();
+		expect(chat.composer?.text).toBe('unsent draft');
+		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
+		expect(dismissQuotedMessage).not.toHaveBeenCalled();
+		expect(chat.composer?.quotedMessages.get()).toEqual([pendingQuote]);
+		expect(delivery.send).not.toHaveBeenCalled();
 		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
 	});
 
@@ -180,7 +216,7 @@ describe('sendMessage', () => {
 		await sendMessage(chat, { text: '/help', isSlashCommandAllowed: true });
 
 		expect(clear).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should pass pending quoted messages to composeMessage and dismiss them when sending a new message', async () => {
@@ -195,7 +231,7 @@ describe('sendMessage', () => {
 			expect.objectContaining({ quotedMessages: [pendingQuote], originalMessage: null }),
 		);
 		expect(dismissAllQuotedMessages).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledTimes(1);
 	});
 
 	it('should edit an existing message without dismissing quotes when no quote is pending', async () => {
@@ -218,7 +254,7 @@ describe('sendMessage', () => {
 			undefined,
 		);
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should not pass pending quoted messages to composeMessage while editing an existing message', async () => {
@@ -242,7 +278,7 @@ describe('sendMessage', () => {
 			expect.objectContaining({ _id: original._id, msg: 'edited message' }),
 			undefined,
 		);
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should preserve pending quoted messages in the composer after editing an existing message', async () => {
@@ -300,7 +336,7 @@ describe('sendMessage', () => {
 		);
 		expect(dismissAllQuotedMessages).toHaveBeenCalledTimes(1);
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
-		expect(mockedPost).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledTimes(1);
 	});
 
 	it('should attach and dismiss the pending quote if editing is cancelled during findMessageByID', async () => {
@@ -318,29 +354,23 @@ describe('sendMessage', () => {
 			mid = undefined;
 			return original;
 		});
-		jest
-			.mocked(chat.data.composeMessage)
-			.mockImplementation(async (text, { quotedMessages }) =>
-				createFakeMessage({ msg: quotedMessages.length > 0 ? `quoted: ${text}` : text }),
-			);
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) =>
+			createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: quotedMessages.length > 0 ? `quoted: ${text}` : text,
+			}),
+		);
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
-
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => ({ ...message }));
 
 		await sendMessage(chat, { text: 'new message' });
 
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(expect.objectContaining({ isEditing: false }));
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }));
 		expect(mockedProcessMessageEditing).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledWith(
-			'/v1/chat.sendMessage',
-			expect.objectContaining({
-				message: expect.objectContaining({ msg: 'quoted: new message' }),
-			}),
-		);
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }), undefined);
 		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(
-			expect.objectContaining({ msg: 'quoted: new message' }),
+			expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }),
 			expect.any(String),
 		);
 		expect(dismissQuotedMessage).toHaveBeenCalledTimes(1);
@@ -361,27 +391,23 @@ describe('sendMessage', () => {
 			quoted = quoted.filter(({ _id }) => _id !== quoteId);
 		});
 		jest.mocked(chat.data.findMessageByID).mockResolvedValue(original);
-		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages }) => {
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) => {
 			mid = undefined;
-			return createFakeMessage({ msg: quotedMessages.length > 0 ? `quoted: ${text}` : text });
+			return createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: quotedMessages.length > 0 ? `quoted: ${text}` : text,
+			});
 		});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => ({ ...message }));
-
 		await sendMessage(chat, { text: 'new message' });
 
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(expect.objectContaining({ isEditing: false }));
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledWith(
-			'/v1/chat.sendMessage',
-			expect.objectContaining({
-				message: expect.objectContaining({ msg: 'quoted: new message' }),
-			}),
-		);
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }));
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }), undefined);
 		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(
-			expect.objectContaining({ msg: 'quoted: new message' }),
+			expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }),
 			expect.any(String),
 		);
 		expect(dismissQuotedMessage).toHaveBeenCalledTimes(1);
@@ -402,32 +428,26 @@ describe('sendMessage', () => {
 			quoted = quoted.filter(({ _id }) => _id !== quoteId);
 		});
 		jest.mocked(chat.data.findMessageByID).mockResolvedValue(original);
-		jest
-			.mocked(chat.data.composeMessage)
-			.mockImplementation(async (text, { quotedMessages }) =>
-				createFakeMessage({ msg: quotedMessages.length > 0 ? `quoted: ${text}` : text }),
-			);
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) =>
+			createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: quotedMessages.length > 0 ? `quoted: ${text}` : text,
+			}),
+		);
 		mockedProcessSetReaction.mockImplementationOnce(async () => {
 			mid = undefined;
 			return false;
 		});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => ({ ...message }));
-
 		await sendMessage(chat, { text: 'new message' });
 
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(expect.objectContaining({ isEditing: false }));
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledWith(
-			'/v1/chat.sendMessage',
-			expect.objectContaining({
-				message: expect.objectContaining({ msg: 'quoted: new message' }),
-			}),
-		);
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }));
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }), undefined);
 		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(
-			expect.objectContaining({ msg: 'quoted: new message' }),
+			expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }),
 			expect.any(String),
 		);
 		expect(dismissQuotedMessage).toHaveBeenCalledTimes(1);
@@ -467,15 +487,15 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).toHaveBeenCalledWith(pendingQuote._id);
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
-		expect(mockedOnClientBeforeSendMessage).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.prepare).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(
 			expect.objectContaining({ msg: 'quoted: new message' }),
 			expect.any(String),
 		);
 	});
 
-	it('should run onClientBeforeSendMessage once when editing is cancelled during processMessageUploads', async () => {
+	it('should run delivery.prepare once when editing is cancelled during processMessageUploads', async () => {
 		const original = createFakeMessage({ _id: 'edit-id', msg: 'original message' });
 		const pendingQuote = createFakeMessage({ _id: 'quote-id', msg: 'pending quote' });
 		let mid: string | undefined = original._id;
@@ -487,32 +507,26 @@ describe('sendMessage', () => {
 			quoted = quoted.filter(({ _id }) => _id !== quoteId);
 		});
 		jest.mocked(chat.data.findMessageByID).mockResolvedValue(original);
-		jest
-			.mocked(chat.data.composeMessage)
-			.mockImplementation(async (text, { quotedMessages }) =>
-				createFakeMessage({ msg: quotedMessages.length > 0 ? `quoted: ${text}` : text }),
-			);
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) =>
+			createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: quotedMessages.length > 0 ? `quoted: ${text}` : text,
+			}),
+		);
 		mockedProcessMessageUploads.mockImplementationOnce(async () => {
 			mid = undefined;
 			return false;
 		});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => ({ ...message }));
-
 		await sendMessage(chat, { text: 'new message' });
 
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(expect.objectContaining({ isEditing: false }));
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledWith(
-			'/v1/chat.sendMessage',
-			expect.objectContaining({
-				message: expect.objectContaining({ msg: 'quoted: new message' }),
-			}),
-		);
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }));
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		expect(delivery.send).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }), undefined);
 		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(
-			expect.objectContaining({ msg: 'quoted: new message' }),
+			expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }),
 			expect.any(String),
 		);
 		expect(dismissQuotedMessage).toHaveBeenCalledTimes(1);
@@ -521,7 +535,7 @@ describe('sendMessage', () => {
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
 	});
 
-	it('should encrypt and send the pending quote without copying stale E2EE edit attachments when cancelled during onClientBeforeSendMessage', async () => {
+	it('should encrypt and send the pending quote without copying stale E2EE edit attachments when cancelled during delivery.prepare', async () => {
 		const original = createFakeMessage({
 			_id: 'edit-id',
 			msg: 'original message',
@@ -545,43 +559,51 @@ describe('sendMessage', () => {
 				msg: quotedMessages.length > 0 ? `quoted: ${text}` : text,
 			}),
 		);
-		mockedOnClientBeforeSendMessage.mockImplementation(async (message) => {
-			if (message.isEditing) {
+		delivery.prepare
+			.mockImplementationOnce(async (message) => {
 				mid = undefined;
-			}
-			return {
+				return {
+					...message,
+					t: 'e2e',
+					content: { algorithm: 'rc.v2.aes-sha2', ciphertext: `enc:${message.msg}`, iv: 'iv', kid: 'kid' },
+					msg: '',
+				};
+			})
+			.mockImplementationOnce(async (message) => ({
 				...message,
 				t: 'e2e',
-				e2e: 'pending',
 				content: { algorithm: 'rc.v2.aes-sha2', ciphertext: `enc:${message.msg}`, iv: 'iv', kid: 'kid' },
 				msg: '',
-			};
-		});
+			}));
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
 		await sendMessage(chat, { text: 'new message' });
 
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(2);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenNthCalledWith(1, expect.objectContaining({ isEditing: true }));
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenNthCalledWith(
-			2,
-			expect.objectContaining({ isEditing: false, msg: 'quoted: new message' }),
+		expect(delivery.prepare).toHaveBeenCalledTimes(2);
+		expect(delivery.prepare).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				_id: 'edit-id',
+				attachments: original.attachments,
+				file: original.file,
+			}),
 		);
+		expect(delivery.prepare).toHaveBeenNthCalledWith(2, expect.objectContaining({ _id: 'fresh-id', msg: 'quoted: new message' }));
+		expect(delivery.prepare.mock.calls[1]?.[0]?.attachments).toBeUndefined();
+		expect(delivery.prepare.mock.calls[1]?.[0]?.file).toBeUndefined();
 		expect(mockedProcessMessageEditing).toHaveBeenCalledTimes(1);
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message).toEqual(
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage).toEqual(
 			expect.objectContaining({
 				_id: 'fresh-id',
 				t: 'e2e',
 				content: { algorithm: 'rc.v2.aes-sha2', ciphertext: 'enc:quoted: new message', iv: 'iv', kid: 'kid' },
 			}),
 		);
-		expect(postedPayload.message.attachments).toBeUndefined();
-		expect(postedPayload.message.file).toBeUndefined();
-		expect(postedPayload.message.e2e).toBeUndefined();
-		expect(postedPayload.message.isEditing).toBeUndefined();
-		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(postedPayload.message, expect.any(String));
+		expect(sentMessage.attachments).toBeUndefined();
+		expect(sentMessage.file).toBeUndefined();
+		expect(mockedAfterSendMessageCallback).toHaveBeenCalledWith(sentMessage, expect.any(String));
 		expect(dismissQuotedMessage).toHaveBeenCalledTimes(1);
 		expect(dismissQuotedMessage).toHaveBeenCalledWith(pendingQuote._id);
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
@@ -611,23 +633,21 @@ describe('sendMessage', () => {
 		);
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => ({ ...message }));
-
 		await sendMessage(chat, { text: 'new message' });
 
 		expect(chat.data.composeMessage).toHaveBeenCalledTimes(2);
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledWith(expect.objectContaining({ isEditing: false }));
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message._id).toBe('fresh-id');
-		expect(postedPayload.message.attachments).toBeUndefined();
-		expect(postedPayload.message.file).toBeUndefined();
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledWith(expect.objectContaining({ _id: 'fresh-id', msg: 'new message' }));
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage._id).toBe('fresh-id');
+		expect(sentMessage.attachments).toBeUndefined();
+		expect(sentMessage.file).toBeUndefined();
 	});
 
-	it('should drop edit _id and copied E2EE attachments/file when editing without pending quotes is cancelled during onClientBeforeSendMessage', async () => {
+	it('should drop edit _id and copied E2EE attachments/file when editing without pending quotes is cancelled during delivery.prepare', async () => {
 		const original = createFakeMessage({
 			_id: 'edit-id',
 			msg: 'original message',
@@ -645,10 +665,8 @@ describe('sendMessage', () => {
 				msg: text,
 			}),
 		);
-		mockedOnClientBeforeSendMessage.mockImplementation(async (message) => {
-			if (message.isEditing) {
-				mid = undefined;
-			}
+		delivery.prepare.mockImplementationOnce(async (message) => {
+			mid = undefined;
 			return { ...message };
 		});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
@@ -658,14 +676,21 @@ describe('sendMessage', () => {
 		expect(chat.data.composeMessage).toHaveBeenCalledTimes(2);
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(2);
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenNthCalledWith(1, expect.objectContaining({ isEditing: true, _id: 'edit-id' }));
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenNthCalledWith(2, expect.objectContaining({ isEditing: false, _id: 'fresh-id' }));
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message._id).toBe('fresh-id');
-		expect(postedPayload.message.attachments).toBeUndefined();
-		expect(postedPayload.message.file).toBeUndefined();
+		expect(delivery.prepare).toHaveBeenCalledTimes(2);
+		expect(delivery.prepare).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				_id: 'edit-id',
+				attachments: original.attachments,
+				file: original.file,
+			}),
+		);
+		expect(delivery.prepare).toHaveBeenNthCalledWith(2, expect.objectContaining({ _id: 'fresh-id', msg: 'new message' }));
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage._id).toBe('fresh-id');
+		expect(sentMessage.attachments).toBeUndefined();
+		expect(sentMessage.file).toBeUndefined();
 	});
 
 	it('should keep edit submissions out of processSlashCommand when a quote is pending', async () => {
@@ -684,7 +709,7 @@ describe('sendMessage', () => {
 		expect(mockedProcessMessageEditing).toHaveBeenCalledTimes(1);
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should validate message length after resolving pending quotes before dismissing or preparing uploads', async () => {
@@ -712,8 +737,8 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(mockedProcessMessageUploads).not.toHaveBeenCalled();
-		expect(mockedOnClientBeforeSendMessage).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.prepare).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
 	it('should validate message length after resolving pending quotes in the late-cancel fallback before preparing or dismissing quotes', async () => {
@@ -729,7 +754,7 @@ describe('sendMessage', () => {
 			.mockImplementation(async (text, { quotedMessages }) =>
 				createFakeMessage({ msg: quotedMessages.length > 0 ? `quoted: ${text}` : text }),
 			);
-		mockedOnClientBeforeSendMessage.mockImplementationOnce(async (message) => {
+		delivery.prepare.mockImplementationOnce(async (message) => {
 			mid = undefined;
 			return { ...message };
 		});
@@ -740,13 +765,13 @@ describe('sendMessage', () => {
 
 		expect(mockedProcessTooLongMessage).toHaveBeenCalledTimes(2);
 		expect(mockedProcessTooLongMessage).toHaveBeenNthCalledWith(2, chat, expect.objectContaining({ msg: 'quoted: new message' }));
-		expect(mockedOnClientBeforeSendMessage).toHaveBeenCalledTimes(1);
+		expect(delivery.prepare).toHaveBeenCalledTimes(1);
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 	});
 
-	it('should dismiss only the quotes captured for the fallback message when a new quote is added while prepareBeforeSend awaits', async () => {
+	it('should dismiss only the quotes captured for the fallback message when a new quote is added while delivery.prepare awaits', async () => {
 		const original = createFakeMessage({ _id: 'edit-id', msg: 'original message' });
 		const quoteA = createFakeMessage({ _id: 'quote-a', msg: 'quote A' });
 		const quoteB = createFakeMessage({ _id: 'quote-b', msg: 'quote B' });
@@ -765,14 +790,15 @@ describe('sendMessage', () => {
 				msg: quotedMessages.length > 0 ? `${quotedMessages.map(({ _id }) => _id).join(',')}: ${text}` : text,
 			}),
 		);
-		mockedOnClientBeforeSendMessage.mockImplementation(async (message) => {
-			if (message.isEditing) {
+		delivery.prepare
+			.mockImplementationOnce(async (message) => {
 				mid = undefined;
-			} else {
+				return { ...message };
+			})
+			.mockImplementationOnce(async (message) => {
 				quoted.push(quoteB);
-			}
-			return { ...message };
-		});
+				return { ...message };
+			});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
 
 		await sendMessage(chat, { text: 'new message' });
@@ -781,12 +807,7 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).toHaveBeenCalledWith(quoteA._id);
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(chat.composer?.quotedMessages.get()).toEqual([quoteB]);
-		expect(mockedPost).toHaveBeenCalledWith(
-			'/v1/chat.sendMessage',
-			expect.objectContaining({
-				message: expect.objectContaining({ msg: 'quote-a: new message' }),
-			}),
-		);
+		expect(delivery.send).toHaveBeenCalledWith(expect.objectContaining({ msg: 'quote-a: new message' }), undefined);
 	});
 
 	it('should recompose pending quotes before slash-command dispatch when a slash-prefixed edit is cancelled early', async () => {
@@ -826,10 +847,10 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).toHaveBeenCalledWith(pendingQuote._id);
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message._id).toBe('fresh-id');
-		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id) /topic updated');
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage._id).toBe('fresh-id');
+		expect(sentMessage.msg).toBe('[ ](https://chat.local/?msg=quote-id) /topic updated');
 	});
 
 	it('should restore the unquoted draft and retain pending quotes when pre-upload length validation aborts, then quote once on retry', async () => {
@@ -874,15 +895,15 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(chat.composer?.quotedMessages.get()).toEqual([pendingQuote]);
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 
 		// Shorten the restored unquoted draft so it fits within Message_MaxAllowedSize on retry.
 		chat.composer?.setText('short');
 		await sendMessage(chat, { text: chat.composer?.text ?? '' });
 
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
 	});
 
@@ -907,10 +928,8 @@ describe('sendMessage', () => {
 				msg: [...quotedMessages.map(({ _id }) => `[ ](https://chat.local/?msg=${_id})`), text].join('\n'),
 			}),
 		);
-		mockedOnClientBeforeSendMessage.mockImplementation(async (message) => {
-			if (message.isEditing) {
-				mid = undefined;
-			}
+		delivery.prepare.mockImplementationOnce(async (message) => {
+			mid = undefined;
 			return { ...message };
 		});
 		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
@@ -932,15 +951,15 @@ describe('sendMessage', () => {
 		expect(dismissQuotedMessage).not.toHaveBeenCalled();
 		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
 		expect(chat.composer?.quotedMessages.get()).toEqual([pendingQuote]);
-		expect(mockedPost).not.toHaveBeenCalled();
+		expect(delivery.send).not.toHaveBeenCalled();
 
 		// Shorten the restored unquoted draft so it fits within Message_MaxAllowedSize on retry.
 		chat.composer?.setText('short');
 		await sendMessage(chat, { text: chat.composer?.text ?? '' });
 
-		expect(mockedPost).toHaveBeenCalledTimes(1);
-		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
-		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
+		expect(delivery.send).toHaveBeenCalledTimes(1);
+		const sentMessage = delivery.send.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(sentMessage.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
 		expect(chat.composer?.quotedMessages.get()).toEqual([]);
 	});
 });

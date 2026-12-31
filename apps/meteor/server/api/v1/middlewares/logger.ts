@@ -27,6 +27,7 @@ export const loggerMiddleware =
 			{
 				redact: [
 					'payload.password', // Potentially logged by v1/login
+					'payload.token', // Potentially logged by v1/users.resetPassword
 				],
 			},
 		);

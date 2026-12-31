@@ -1126,6 +1126,40 @@ describe('[Users]', () => {
 				]);
 			});
 
+			it('should tell whether a registration secret is the one set for the secret URL', async () => {
+				const validRes = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'valid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+				expect(validRes.body).to.have.property('valid', true);
+
+				const invalidRes = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: 'invalid-secret' })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+				expect(invalidRes.body).to.have.property('valid', false);
+			});
+
+			it('should reject a registration secret check without a secret', async () => {
+				const res = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({})
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
+			});
+
+			it('should reject an empty registration secret', async () => {
+				const res = await request
+					.post(api('users.checkRegistrationSecret'))
+					.send({ secret: '' })
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+				expect(res.body).to.have.property('errorType', 'error-invalid-params');
+			});
+
 			it('should reject registration without a secret when registration is limited to a secret URL', async () => {
 				const username = `missingSecret_${Date.now()}`;
 				const email = `${username}@rocket.chat`;
@@ -3951,6 +3985,35 @@ describe('[Users]', () => {
 				expect(res.body).to.have.property('success', true);
 				expect(res.body.user.name).to.be.equal(editedName);
 				expect(res.body.user.username).to.be.equal(editedUsername);
+			});
+		});
+
+		describe('custom fields', () => {
+			let customFieldsUser: TestUser<IUser>;
+			let customFieldsUserCredentials: Credentials;
+			let previousCustomFields: Awaited<ReturnType<typeof getSettingValueById>>;
+
+			before(async () => {
+				previousCustomFields = await getSettingValueById('Accounts_CustomFields');
+				await setCustomFields({ customFieldText: { ...customFieldText, required: false } });
+				customFieldsUser = await createUser();
+				customFieldsUserCredentials = await login(customFieldsUser.username, password);
+			});
+
+			after(() => Promise.all([deleteUser(customFieldsUser), updateSetting('Accounts_CustomFields', previousCustomFields)]));
+
+			it('should save the username when none of the custom fields sent is configured', async () => {
+				const username = `basicInfo.customFields${Date.now()}`;
+
+				const res = await request
+					.post(api('users.updateOwnBasicInfo'))
+					.set(customFieldsUserCredentials)
+					.send({ data: { username }, customFields: { customFields: { customFieldText: 'value' } } })
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.user.username).to.be.equal(username);
 			});
 		});
 

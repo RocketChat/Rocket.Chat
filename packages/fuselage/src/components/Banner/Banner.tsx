@@ -217,7 +217,18 @@ const variants: BannerVariant[] = ['neutral', 'info', 'success', 'warning', 'dan
 const ICON_MIN_INLINE_SIZE = 375;
 
 const Banner = (props: BannerProps) => {
-	const { actionable, children, className, closeable, icon, inline = false, link, linkText = 'More info', linkTarget = '_blank' } = props;
+	const {
+		actionable,
+		children,
+		className,
+		closeable,
+		closeLabel = 'Close',
+		icon,
+		inline = false,
+		link,
+		linkText = 'More info',
+		linkTarget = '_blank',
+	} = props;
 	const { onAction, onClose, title, variant: requestedVariant = 'neutral' } = props;
 	const ref = useRef<WebDivElement>(null);
 	const mergedRef = useMergedRefs(ref, props.ref);
@@ -286,7 +297,7 @@ const Banner = (props: BannerProps) => {
 			</BannerContent>
 			{closeable && (
 				<BannerCloseButton density={density} className={cx('rcx-banner__close-button', inline && 'rcx-banner__close-button--inline')}>
-					<IconButton size='small' onClick={handleCloseButtonClick} icon='cross' />
+					<IconButton size='small' aria-label={closeLabel} onClick={handleCloseButtonClick} icon='cross' />
 				</BannerCloseButton>
 			)}
 		</BannerFrame>

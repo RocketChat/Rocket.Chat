@@ -26,7 +26,7 @@ export const useNotification = () => {
 			return;
 		}
 
-		const { rid, tmid, name: roomName, _id: msgId, conferenceId } = notification.payload;
+		const { rid, tmid, name: roomName, _id: msgId, conferenceId, sender } = notification.payload;
 		if (!rid) {
 			return;
 		}
@@ -56,10 +56,13 @@ export const useNotification = () => {
 			return;
 		}
 
+		// Reactions from different users to one message each get their own notification, with their own avatar.
+		const tag = msgId && sender && !conferenceId ? `${msgId}-${sender._id}` : msgId;
+
 		const n = new Notification(notification.title, {
-			icon: notification.icon || getUserAvatarURL(notification.payload.sender?.username),
+			icon: notification.icon || getUserAvatarURL(sender?.username),
 			body: stripTags(message?.msg),
-			tag: msgId,
+			tag,
 			canReply: true,
 			silent: true,
 			requireInteraction,

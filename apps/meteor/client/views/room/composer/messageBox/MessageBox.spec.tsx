@@ -66,6 +66,20 @@ afterEach(() => {
 });
 
 describe('MessageBox drafts', () => {
+	it('keeps the draft and caret when the chat instance changes', async () => {
+		const user = userEvent.setup();
+		const onSend = jest.fn();
+		const { rerender } = renderMessageBox(onSend, jest.fn());
+		const input = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(input, 'draft.{ArrowLeft}');
+
+		(useChat as jest.Mock).mockReturnValue(createChatStub());
+		rerender(<MessageBox showFormattingTips={false} onSend={onSend} />);
+
+		await user.keyboard('s');
+		expect(input).toHaveValue('drafts.');
+	});
+
 	it('should not discard a newer draft when a pending send resolves after the room changed', async () => {
 		const user = userEvent.setup();
 		const endpointHandler = jest.fn(() => null);

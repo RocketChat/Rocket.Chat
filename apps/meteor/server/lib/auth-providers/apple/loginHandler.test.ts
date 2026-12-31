@@ -1,13 +1,19 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
 import sinon from 'sinon';
 
-const Accounts = {
-	registerLoginHandler: sinon.stub<Parameters<typeof import('meteor/accounts-base').Accounts.registerLoginHandler>, void>(),
-	LoginCancelledError: { numericError: 400 },
-};
+class LoginCancelledError extends ClientSafeError {
+	constructor(reason: string) {
+		super(0x8acdc2f, reason);
+	}
+}
+
+const registerLoginHandler = sinon.stub<Parameters<typeof import('@rocket.chat/accounts').registerLoginHandler>, void>();
 
 const settings = { get: sinon.stub<[string], unknown>() };
+
+const context = { onError: sinon.stub(), loginExpirationInDays: undefined };
 
 const handleIdentityToken = sinon.stub<
 	Parameters<typeof import('./handleIdentityToken').handleIdentityToken>,
@@ -20,15 +26,15 @@ const updateOrCreateUserFromExternalService = sinon.stub<
 >();
 
 describe('Apple OAuth loginHandler', () => {
-	let loginHandlerCallback: Parameters<typeof Accounts.registerLoginHandler>[1];
+	let loginHandlerCallback: Parameters<typeof registerLoginHandler>[1];
 
 	before(async () => {
-		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
+		mock.module('@rocket.chat/accounts', { exports: { registerLoginHandler, LoginCancelledError } });
 		mock.module('../../../settings', { exports: { settings } });
 		mock.module('../../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
 		mock.module('./handleIdentityToken', { exports: { handleIdentityToken } });
 		await import('./loginHandler');
-		loginHandlerCallback = Accounts.registerLoginHandler.args[0][1];
+		loginHandlerCallback = registerLoginHandler.args[0][1];
 	});
 	after(() => mock.restoreAll());
 
@@ -56,7 +62,7 @@ describe('Apple OAuth loginHandler', () => {
 
 		updateOrCreateUserFromExternalService.resolves({ type: 'apple', userId: 'new-user-id' });
 
-		await loginHandlerCallback(maliciousLoginRequest);
+		await loginHandlerCallback(maliciousLoginRequest, context);
 
 		sinon.assert.calledWithExactly(
 			updateOrCreateUserFromExternalService,
@@ -79,7 +85,7 @@ describe('Apple OAuth loginHandler', () => {
 
 		updateOrCreateUserFromExternalService.resolves({ type: 'apple', userId: 'user-id' });
 
-		await loginHandlerCallback(legitLoginRequest);
+		await loginHandlerCallback(legitLoginRequest, context);
 
 		sinon.assert.calledWithExactly(
 			updateOrCreateUserFromExternalService,
@@ -99,10 +105,13 @@ describe('Apple OAuth loginHandler', () => {
 		handleIdentityToken.resolves({ id: 'apple-sub-123' });
 		updateOrCreateUserFromExternalService.resolves({ type: 'apple', userId: 'user-id' });
 
-		await loginHandlerCallback({
-			identityToken: 'valid.token.with_mobile_default_audience',
-			fullName: { givenName: 'Mobile', familyName: 'User' },
-		});
+		await loginHandlerCallback(
+			{
+				identityToken: 'valid.token.with_mobile_default_audience',
+				fullName: { givenName: 'Mobile', familyName: 'User' },
+			},
+			context,
+		);
 
 		sinon.assert.calledWithExactly(handleIdentityToken, 'valid.token.with_mobile_default_audience', '');
 	});

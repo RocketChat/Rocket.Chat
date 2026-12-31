@@ -1,33 +1,42 @@
-import type { OutgoingIntegrationEvent } from './IIntegration';
-import type { IMessage } from './IMessage';
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface IIntegrationHistory extends IRocketChatRecord {
-	type: string;
-	step: string;
-	integration: {
-		_id: string;
-	};
-	event: OutgoingIntegrationEvent;
-	_createdAt: Date;
-	data?: {
-		user?: any;
-		room?: any;
-		owner?: any;
-		message_id?: string;
-		channel_id?: string;
-		user_id?: string;
-	};
-	ranPrepareScript: boolean;
-	finished: boolean;
+import { OutgoingIntegrationEventSchema } from './IIntegration';
+import { IMessageSchema } from './IMessage';
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { TimestampSchema } from './utils';
 
-	triggerWord?: string;
-	prepareSentMessage?: { channel: string; message: Partial<IMessage> }[];
-	processSentMessage?: { channel: string; message: Partial<IMessage> }[];
-	url?: string;
-	httpCallData?: Record<string, any>;
-	httpError?: any;
-	httpResult?: string;
-	error?: any;
-	errorStack?: any;
-}
+const IntegrationHistorySentMessageSchema = z.object({ channel: z.string(), message: IMessageSchema.partial() });
+
+export const IIntegrationHistorySchema = IRocketChatRecordSchema.extend({
+	type: z.string(),
+	step: z.string(),
+	integration: z.object({
+		_id: z.string(),
+	}),
+	event: OutgoingIntegrationEventSchema,
+	_createdAt: TimestampSchema,
+	data: z
+		.object({
+			user: z.any().optional(),
+			room: z.any().optional(),
+			owner: z.any().optional(),
+			message_id: z.string().optional(),
+			channel_id: z.string().optional(),
+			user_id: z.string().optional(),
+		})
+		.optional(),
+	ranPrepareScript: z.boolean(),
+	finished: z.boolean(),
+
+	triggerWord: z.string().optional(),
+	prepareSentMessage: z.array(IntegrationHistorySentMessageSchema).optional(),
+	processSentMessage: z.array(IntegrationHistorySentMessageSchema).optional(),
+	url: z.string().optional(),
+	httpCallData: z.record(z.string(), z.any()).optional(),
+	httpError: z.any().optional(),
+	httpResult: z.string().optional(),
+	error: z.any().optional(),
+	errorStack: z.any().optional(),
+});
+
+export type IIntegrationHistory = z.infer<typeof IIntegrationHistorySchema>;

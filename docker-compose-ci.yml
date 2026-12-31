@@ -16,7 +16,6 @@ services:
       - DEBUG=${DEBUG:-}
       - EXIT_UNHANDLEDPROMISEREJECTION=true
       - MONGO_URL=mongodb://mongo:27017/rocketchat?replicaSet=rs0
-      - 'MONGO_OPLOG_URL=${MONGO_OPLOG_URL:-}'
       - 'TRANSPORTER=${TRANSPORTER:-}'
       - MOLECULER_LOG_LEVEL=info
       - 'ROCKETCHAT_LICENSE=${ENTERPRISE_LICENSE:-}'
@@ -27,6 +26,7 @@ services:
       - Federation_Service_Enabled=true
       - 'Federation_Service_Domain=rc.host'
       - HEAP_USAGE_PERCENT=99
+      - ENABLE_DEPRECATED_ACCOUNT_METHODS=true
       # keep server sockets alive longer than traefik's 90s idleConnTimeout so
       # the proxy always closes pooled conns first and never reuses a dead one
       - HTTP_SOCKET_TIMEOUT_MS=120000

@@ -13,7 +13,7 @@ arguments: [spec]
 Paths in this skill are relative to `ee/packages/xmpp-server/`, wherever the session
 started. `$spec` may be given relative to the package or to the repository root.
 
-Run this in plan mode with `/model opus`; use `fable` when the plan crosses into Meteor or
+Run this in plan mode with `/model opus`; use `fable` when the plan crosses into the Rocket.Chat server or
 changes the data model. If the session is on a smaller model, say so in one line first:
 the plan is the most leveraged document in the loop, and a wrong order is paid for in
 every step.
@@ -53,7 +53,7 @@ From the template, `Status: approved`, dated today.
 - **Files that change**: every file, one line each, new files marked. Include the spec
   itself (Design, `code`, `tests`, status) and `docs/compliance.md` as the last step.
 - **Order of work**: numbered steps, each small enough to be one commit, each naming the
-  `R`s it satisfies. Protocol core before service, service before Meteor hooks. A step
+  `R`s it satisfies. Protocol core before service, service before the Rocket.Chat server's hooks. A step
   that adds behaviour adds its test in the same step.
 - **Risks**: which peers (Prosody, ejabberd, Openfire) might read the standard differently
   and how the plan finds out; what data is left half-migrated if work stops after step n;

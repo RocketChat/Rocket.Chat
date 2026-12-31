@@ -46,6 +46,20 @@ const freePort = (): Promise<number> =>
 
 const cursorOf = <T>(items: T[]) => ({ toArray: async () => items });
 
+const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
+	new Promise((resolve, reject) => {
+		const started = Date.now();
+		const timer = setInterval(() => {
+			if (check()) {
+				clearInterval(timer);
+				resolve();
+			} else if (Date.now() - started > timeoutMs) {
+				clearInterval(timer);
+				reject(new Error('Timed out'));
+			}
+		}, 25);
+	});
+
 describe('XMPPServerService: a local user whose username cannot be a JID', () => {
 	const unaddressable = { _id: 'long-id', username: 'a'.repeat(1053), status: UserStatus.ONLINE };
 	const bob = { _id: 'bob-id', username: 'bob', status: UserStatus.ONLINE };
@@ -54,7 +68,13 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 	const hostedA = { _id: 'room-a', t: 'c', xmppFederation: { version: 1, role: 'host-muc', muc: 'room-a@conference.a.localhost' } };
 	const hostedB = { _id: 'room-b', t: 'c', xmppFederation: { version: 1, role: 'host-muc', muc: 'room-b@conference.a.localhost' } };
 	const remoteC = { _id: 'room-c', t: 'p', xmppFederation: { version: 1, role: 'remote-muc', muc: 'team@conference.b.localhost' } };
-	const dm = { _id: 'dm', t: 'd', xmppFederation: { version: 1, role: 'dm', with: 'carol@b.localhost' } };
+	const dm = { _id: 'dm', t: 'd', uids: ['long-id', 'carol-id'], xmppFederation: { version: 1, role: 'dm', with: 'carol@b.localhost' } };
+	const dmOfBob = {
+		_id: 'dm-of-bob',
+		t: 'd',
+		uids: ['bob-id', 'carol-id'],
+		xmppFederation: { version: 1, role: 'dm', with: 'carol@b.localhost' },
+	};
 	const membersByRoom: Record<string, string[]> = { 'room-a': ['long-id'], 'room-b': ['bob-id'], 'room-c': ['long-id', 'bob-id'] };
 
 	const addLocalOccupant = jest.spyOn(XMPPServer.prototype, 'mucAddLocalOccupant');
@@ -62,7 +82,9 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 	const sendPresence = jest.spyOn(XMPPServer.prototype, 'sendPresence').mockResolvedValue();
 	const sendChatMessage = jest.spyOn(XMPPServer.prototype, 'sendChatMessage').mockResolvedValue();
 	const broadcastMessage = jest.spyOn(XMPPServer.prototype, 'mucBroadcastMessage');
+	const reportActivity = jest.spyOn(XMPPServer.prototype, 'reportActivity').mockResolvedValue();
 
+	const settled: string[] = [];
 	let service: XMPPServerService;
 
 	beforeAll(async () => {
@@ -72,7 +94,7 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 		});
 		mockModel('Rooms', {
 			findByXMPPRole: (role: string) => cursorOf(role === 'host-muc' ? [hostedA, hostedB] : [remoteC]),
-			findOneById: async (id: string) => [hostedA, hostedB, remoteC].find(({ _id }) => _id === id) ?? null,
+			findOneById: async (id: string) => [hostedA, hostedB, remoteC, dm, dmOfBob].find(({ _id }) => _id === id) ?? null,
 			findXMPPDirectMessagesByUserId: () => cursorOf([dm]),
 		});
 		const membersOf = (rid: string) => cursorOf((membersByRoom[rid] ?? []).map((_id) => ({ u: { _id } })));
@@ -83,7 +105,7 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 		settings.set('XMPP_Server_Port', await freePort());
 		settings.set('XMPP_Server_Presence_Enabled', true);
 
-		service = new XMPPServerService();
+		service = new XMPPServerService({ observeHandler: (event) => () => settled.push(event) });
 		await service.started();
 		if (!service.isRunning()) {
 			throw new Error('The service did not start its XMPP listener');
@@ -123,5 +145,25 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 
 		expect(sendChatMessage).not.toHaveBeenCalled();
 		expect(broadcastMessage).not.toHaveBeenCalled();
+	});
+
+	it('sends no chat state for them (addressing R13)', async () => {
+		const { onEvent } = service as unknown as { onEvent: jest.Mock };
+		const [, onActivity] = onEvent.mock.calls.find(([event]) => event === 'room.user-activity');
+		const { warn } = (service as unknown as { logger: { warn: jest.Mock } }).logger;
+		warn.mockClear();
+
+		for (const rid of ['dm', 'room-a', 'room-c']) {
+			await onActivity({ rid, uid: unaddressable._id, activities: ['user-typing'] });
+		}
+		await waitFor(() => settled.length === 3);
+
+		expect(reportActivity).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalledTimes(3);
+		expect(warn).toHaveBeenCalledWith(expect.objectContaining({ user: unaddressable._id }));
+
+		await onActivity({ rid: 'dm-of-bob', uid: bob._id, activities: ['user-typing'] });
+		await waitFor(() => settled.length === 4);
+		expect(reportActivity).toHaveBeenCalledWith({ kind: 'dm', userJid: 'bob@a.localhost', partnerJid: 'carol@b.localhost', typing: true });
 	});
 });

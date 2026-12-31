@@ -99,7 +99,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 	});
 
 	// Create sessions
-	test.beforeEach(async ({ browser }) => {
+	test.beforeAll(async ({ browser }) => {
 		sessions = await Promise.all([Users.user1, Users.user2, Users.admin].map((user) => createAuxContext(browser, user).then(wrapSession)));
 	});
 
@@ -110,9 +110,8 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 	});
 
 	// Close sessions
-	test.afterEach(async () => {
+	test.afterAll(async () => {
 		await Promise.all(sessions.map(({ page }) => page.close()));
-		sessions = [];
 	});
 
 	test.afterAll(async ({ api }) => {
@@ -139,7 +138,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 		await test.step('expect transfer to department with no online agents to fail', async () => {
 			await poOmnichannel.content.forwardChatModal.selectDepartment(emptyDepartment.data.name);
-			await poOmnichannel.content.forwardChatModal.inputComment.type('transfer_attempt');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('transfer_attempt');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			await poOmnichannel.toastMessage.waitForDisplay({ type: 'error' });
@@ -174,7 +173,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 		await test.step('expect to transfer from dep a to dep b', async () => {
 			await poOmnichannel.content.forwardChatModal.selectDepartment(departmentB.name);
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			await poOmnichannel.content.forwardChatModal.waitForDismissal();
@@ -217,7 +216,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 		await test.step('expect to transfer from user1 to user2', async () => {
 			await poOmnichannel.content.forwardChatModal.selectUser(`user2`);
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			// await expect(agentA.poHomeOmnichannel.toastSuccess).toBeVisible();
@@ -261,7 +260,7 @@ test.describe('OC - Chat transfers [Monitor role]', () => {
 
 		await test.step('expect to transfer from dep a to dep b', async () => {
 			await poOmnichannel.content.forwardChatModal.selectUser('rocketchat.internal.admin.test');
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			// await expect(agentA.poHomeOmnichannel.toastSuccess).toBeVisible();
@@ -290,7 +289,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 	let conversations: Awaited<ReturnType<typeof createConversation>>[];
 	let agents: Awaited<ReturnType<typeof createAgent>>[];
 	let managers: Awaited<ReturnType<typeof createManager>>[];
-	let sessions: { page: Page; poHomeOmnichannel: HomeOmnichannel }[];
+	let sessions: { page: Page; poHomeOmnichannel: HomeOmnichannel }[] = [];
 
 	let poOmnichannel: HomeOmnichannel;
 
@@ -347,7 +346,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 	});
 
 	// Create sessions
-	test.beforeEach(async ({ browser }) => {
+	test.beforeAll(async ({ browser }) => {
 		sessions = await Promise.all([
 			createAuxContext(browser, Users.user1).then(wrapSession),
 			createAuxContext(browser, Users.user2).then(wrapSession),
@@ -362,7 +361,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 	});
 
 	// Close sessions
-	test.afterEach(async () => {
+	test.afterAll(async () => {
 		await Promise.all(sessions.map(({ page }) => page.close()));
 	});
 
@@ -397,7 +396,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 
 		await test.step('expect to transfer from dep a to dep b', async () => {
 			await poOmnichannel.content.forwardChatModal.selectDepartment(departmentB.name);
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			await poOmnichannel.content.forwardChatModal.waitForDismissal();
@@ -440,7 +439,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 
 		await test.step('expect to transfer from user1 to user2', async () => {
 			await poOmnichannel.content.forwardChatModal.selectUser(`user2`);
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			// await expect(agentA.poHomeOmnichannel.toastSuccess).toBeVisible();
@@ -484,7 +483,7 @@ test.describe('OC - Chat transfers [Manager role]', () => {
 
 		await test.step('expect to transfer from dep a to dep b', async () => {
 			await poOmnichannel.content.forwardChatModal.selectUser('rocketchat.internal.admin.test');
-			await poOmnichannel.content.forwardChatModal.inputComment.type('any_comment');
+			await poOmnichannel.content.forwardChatModal.inputComment.fill('any_comment');
 			await expect(poOmnichannel.content.forwardChatModal.btnForward).toBeEnabled();
 			await poOmnichannel.content.forwardChatModal.btnForward.click();
 			// await expect(agentA.poHomeOmnichannel.toastSuccess).toBeVisible();

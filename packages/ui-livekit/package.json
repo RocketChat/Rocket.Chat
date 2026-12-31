@@ -31,6 +31,7 @@
 		"livekit-client": "^2.20.1"
 	},
 	"devDependencies": {
+		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
@@ -52,9 +53,10 @@
 		"react": "~19.2.9",
 		"react-dom": "~19.2.9",
 		"react-i18next": "~17.0.21",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
+		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "0.44.1",
 		"@rocket.chat/ui-client": "workspace:^",

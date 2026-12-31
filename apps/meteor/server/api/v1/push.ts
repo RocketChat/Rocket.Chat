@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { Push, ClientSafeError } from '@rocket.chat/core-services';
 import { pushTokenTypes } from '@rocket.chat/core-typings';
 import type { IMessage, IPushNotificationConfig, IPushToken, IPushTokenTypes, PushTokenTarget } from '@rocket.chat/core-typings';
@@ -440,9 +440,6 @@ const pushGetInfoEndpoints = API.v1
 						},
 					},
 				},
-			},
-			parameterDescriptions: {
-				id: 'The message ID.',
 			},
 			authRequired: true,
 			query: isPushGetProps,

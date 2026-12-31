@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { retry } from '../../../../../apps/meteor/tests/data/retry';
 import { federationPolling, uniqueSuffix } from './helper/config';
-import { isPresenceFrom } from './helper/predicates';
+import { capsOf, isPresenceFrom } from './helper/predicates';
 import type { Predicate } from './helper/predicates';
 import {
 	connectSession,
@@ -18,7 +18,7 @@ import {
 	waitForMessage,
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
+import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
 
 const SETTING_PROPAGATION_MS = 2000;
@@ -29,6 +29,11 @@ const isSubscriptionReply =
 	(from: string, type: 'subscribe' | 'subscribed' | 'unsubscribed'): Predicate =>
 	(stanza) =>
 		isPresenceFrom(from)(stanza) && stanza.attrs.type === type;
+
+const isAvailabilityFrom =
+	(from: string): Predicate =>
+	(stanza) =>
+		isPresenceFrom(from)(stanza) && [undefined, 'unavailable'].includes(stanza.attrs.type);
 
 describe('XMPP federation: presence', () => {
 	let rc: RocketChat;
@@ -137,5 +142,43 @@ describe('XMPP federation: presence', () => {
 		const dm = await waitForDirectMessageWith(rc, local, alice.bareJid);
 		await waitForMessage(local, dm, text);
 		assert.equal((await findUser(rc, alice.bareJid))?.status, 'busy');
+	});
+
+	it("sends the user's presence with caps when the contact's server probes (R8)", async () => {
+		// The XMPP server probes only a contact the user is subscribed to, so this contact subscribes for the first time
+		const dora = await registerXmppUser(rc, 'dora');
+		const text = `hello from dora ${uniqueSuffix()}`;
+		await dora.sendChat(local.jid, text);
+		await waitForMessage(local, await waitForDirectMessageWith(rc, local, dora.bareJid), text);
+		const decodedProbes = async () => (await serviceStats())?.decoded['presence.probe'] ?? 0;
+		const probesAtSubscription = await decodedProbes();
+		const subscribed = dora.cursor();
+		await dora.sendPresence({ to: local.jid, type: 'subscribe' });
+		await dora.waitFor(isSubscriptionReply(local.jid, 'subscribed'), 'the subscription approval', { after: subscribed });
+
+		// The approval's own presences settle first, so the one after logging in again answers that login's probe: the
+		// presence that follows the approval (presence R7), and the answer to any probe the XMPP server sends on it
+		await dora.waitFor(isAvailabilityFrom(local.jid), "the local user's presence after the approval", { after: subscribed });
+		await sleep(PROBE_REPLY_MS);
+		await retry(
+			"the approval's probes to be answered",
+			async () => {
+				const probes = (await decodedProbes()) - probesAtSubscription;
+				assert.ok(dora.received(isAvailabilityFrom(local.jid), subscribed).length > probes);
+			},
+			federationPolling,
+		);
+
+		const probesBefore = await decodedProbes();
+		const loggedIn = dora.cursor();
+		await dora.logInAgain();
+
+		const presence = await dora.waitFor(isAvailabilityFrom(local.jid), "the local user's presence after logging in again", {
+			after: loggedIn,
+		});
+		const caps = capsOf(presence);
+		assert.ok(caps, `no caps on ${presence.toString()}`);
+		assert.equal(caps.node, 'https://rocket.chat');
+		assert.ok((await decodedProbes()) > probesBefore, 'the XMPP server sent no probe');
 	});
 });

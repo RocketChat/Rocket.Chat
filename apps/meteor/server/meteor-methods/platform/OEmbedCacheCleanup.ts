@@ -1,10 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { OEmbedCache } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
+import { executeClearOEmbedCache } from '../../cron/oembed';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { settings } from '../../settings';
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -12,16 +12,10 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-export const executeClearOEmbedCache = async () => {
-	const date = new Date();
-	const expirationDays = settings.get<number>('API_EmbedCacheExpirationDays');
-	date.setDate(date.getDate() - expirationDays);
-	return OEmbedCache.removeBeforeDate(date);
-};
-
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async OEmbedCacheCleanup() {
-		const uid = Meteor.userId();
+		methodDeprecationLogger.method('OEmbedCacheCleanup', '10.0.0', '/v1/oembedCache.clear');
+		const uid = this.userId;
 		if (!uid || !(await hasPermissionAsync(uid, 'clear-oembed-cache'))) {
 			throw new ClientSafeError('error-not-allowed', 'Not allowed', {
 				method: 'OEmbedCacheCleanup',

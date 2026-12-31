@@ -1,12 +1,11 @@
-import { LivechatVisitors, Sessions, Subscriptions, ModerationReports, getCollectionName } from '@rocket.chat/models';
+import { getCollectionName, getDb, LivechatVisitors, ModerationReports, Sessions, Subscriptions } from '@rocket.chat/models';
 
-import { db } from '../../database/utils';
 import { addMigration } from '../../lib/migrations';
 
 addMigration({
 	version: 343,
 	async up() {
-		const readReceipts = db.collection(getCollectionName('read_receipts'));
+		const readReceipts = getDb().collection(getCollectionName('read_receipts'));
 
 		const result = await Promise.allSettled([
 			Sessions.dropIndex('ip_1_loginAt_-1'),

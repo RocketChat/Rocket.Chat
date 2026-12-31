@@ -115,7 +115,7 @@ yarn workspace @rocket.chat/core-typings lint
 yarn workspace @rocket.chat/core-typings typecheck
 ```
 
-`schemas` is generated at compile time by [typia](https://typia.io/). The `build` script patches the TypeScript compiler with `ts-patch` and `typia patch` before compiling, so build with the script rather than plain `tsc`.
+The main types are inferred from [zod](https://zod.dev/) schemas, and `schemas` is generated from them with `z.toJSONSchema` the first time it is read.
 
 ## License
 
