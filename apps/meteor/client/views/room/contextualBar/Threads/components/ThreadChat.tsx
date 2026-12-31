@@ -4,7 +4,7 @@ import { CheckBox, Label } from '@rocket.chat/fuselage';
 import { clientCallbacks, ContextualbarContent } from '@rocket.chat/ui-client';
 import { useEndpoint, useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { ComponentProps } from 'react';
-import { useState, useEffect, useCallback, useId } from 'react';
+import { useState, useEffect, useCallback, useId, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DropTargetOverlay from '../../../body/DropTargetOverlay';
@@ -34,6 +34,10 @@ const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => 
 	if (!chat) {
 		throw new Error('No ChatContext provided');
 	}
+	const isEditing = useSyncExternalStore(
+		(callback) => chat.composer?.editing.subscribe(callback) ?? (() => undefined),
+		() => chat.composer?.editing.get() ?? false,
+	);
 
 	const sendToChannelPreference = useUserPreference<'always' | 'never' | 'default'>('alsoSendThreadToChannel');
 
@@ -124,6 +128,7 @@ const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => 
 									checked={sendToChannel}
 									onChange={() => setSendToChannel((checked) => !checked)}
 									name='alsoSendThreadToChannel'
+									disabled={isEditing}
 								/>
 								<Label htmlFor={sendToChannelID}>{t('Also_send_to_channel')}</Label>
 							</ThreadComposerOption>
