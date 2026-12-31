@@ -1,7 +1,9 @@
 import { composeStories } from '@storybook/react';
+import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
 import { render } from '../../testing';
+import PasswordInput from './PasswordInput';
 import * as stories from './PasswordInput.stories';
 
 const { Default } = composeStories(stories);
@@ -12,5 +14,12 @@ describe('[PasswordInput Component]', () => {
 
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
+	});
+
+	it('keeps type="password" when spread props carry another type', () => {
+		const props = { type: 'text' };
+		render(<PasswordInput {...props} aria-label='Password' />);
+
+		expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
 	});
 });

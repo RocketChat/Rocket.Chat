@@ -1,7 +1,9 @@
 import { composeStories } from '@storybook/react';
+import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
 import { render } from '../../testing';
+import NumberInput from './NumberInput';
 import * as stories from './NumberInput.stories';
 
 const { Default } = composeStories(stories);
@@ -12,5 +14,12 @@ describe('[NumberInput Component]', () => {
 
 		const results = await axe(container);
 		expect(results).toHaveNoViolations();
+	});
+
+	it('keeps type="number" when spread props carry another type', () => {
+		const props = { type: 'text' };
+		render(<NumberInput {...props} aria-label='Amount' />);
+
+		expect(screen.getByLabelText('Amount')).toHaveAttribute('type', 'number');
 	});
 });
