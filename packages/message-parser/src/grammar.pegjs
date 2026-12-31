@@ -387,12 +387,13 @@ InlineItemPattern
   / & "("    @InlineEmoticon
   / & [BDOX] @InlineItemAlphaOrEmoticon
   / & [bdox] @InlineItemAlphaPath
-  / & [08]       @InlineItemAlphaOrEmoticon
+  / & [08]       @InlineItemDigitOrEmoticon
   / & "c"        @InlineItemAlphaOrColor
-  / & [a-zA-Z1-79]  @InlineItemAlphaPath
+  / & [a-zA-Z]   @InlineItemAlphaPath
+  / & [1-79]     @InlineItemDigitPath
   / InlineItemNonAlphaSlowPath
 
-// Letters/digits: email, URL, channel(text#), then plain
+// Letters: email, URL, channel(text#), then plain
 // Emphasis removed: alpha can't start ** ~~ or _x_ (underscore dispatched separately)
 InlineItemAlphaPath
   = AutolinkedEmail
@@ -401,11 +402,30 @@ InlineItemAlphaPath
   / PlainWordUnderscore
   / PlainRun
 
-// Alpha chars that can also start emoticons (B D O X 0 8 b d o x)
+// Digits 1-7, 9: try InlineEmoji before PlainRun so keycap sequences (e.g. 1️⃣) are not swallowed as plain text
+InlineItemDigitPath
+  = AutolinkedEmail
+  / AutolinkedURL
+  / ChannelMention
+  / PlainWordUnderscore
+  / InlineEmoji
+  / PlainRun
+
+// Alpha chars that can also start emoticons (B D O X b d o x)
 InlineItemAlphaOrEmoticon
   = AutolinkedEmail
   / AutolinkedURL
   / PlainWordUnderscore
+  / InlineEmoticon
+  / ChannelMention
+  / PlainRun
+
+// Digits 0, 8 can start keycap emojis (0️⃣, 8️⃣) as well as emoticons
+InlineItemDigitOrEmoticon
+  = AutolinkedEmail
+  / AutolinkedURL
+  / PlainWordUnderscore
+  / InlineEmoji
   / InlineEmoticon
   / ChannelMention
   / PlainRun
