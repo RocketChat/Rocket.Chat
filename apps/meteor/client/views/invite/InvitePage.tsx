@@ -1,6 +1,6 @@
 import { HeroLayout, HeroLayoutTitle } from '@rocket.chat/layout';
-import { useRouteParameter, useUserId } from '@rocket.chat/ui-contexts';
-import { useEffect, useRef } from 'react';
+import { useRouteParameter, useSessionDispatch, useSetting, useUserId } from '@rocket.chat/ui-contexts';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import PageLoading from '../../components/PageLoading';
@@ -20,6 +20,23 @@ const InvitePage = () => {
 
 	const getInviteRoomMutation = useInviteTokenMutation();
 
+	const registrationForm = useSetting('Accounts_RegistrationForm');
+	const setLoginDefaultState = useSessionDispatch('loginDefaultState');
+	const [isLoginStateReady, setIsLoginStateReady] = useState(false);
+
+	useEffect(() => {
+		if (validateInvite.isSuccess && validateInvite.data && token) {
+			if (registrationForm !== 'Disabled') {
+				setLoginDefaultState('invite-register');
+			} else {
+				setLoginDefaultState('login');
+			}
+			setIsLoginStateReady(true);
+		} else {
+			setIsLoginStateReady(false);
+		}
+	}, [validateInvite.isSuccess, validateInvite.data, token, registrationForm, setLoginDefaultState]);
+
 	useEffect(() => {
 		// TODO: this is so hacky, get from the url and set the storage
 		setToken(token || null);
@@ -32,7 +49,7 @@ const InvitePage = () => {
 		}
 	}, [getInviteRoomMutation, setToken, token, userId]);
 
-	if (validateInvite.isPending) {
+	if (validateInvite.isPending || (validateInvite.isSuccess && validateInvite.data && token && !isLoginStateReady)) {
 		return <PageLoading />;
 	}
 
