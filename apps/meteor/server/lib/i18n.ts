@@ -1,11 +1,17 @@
-import { availableTranslationNamespaces, defaultTranslationNamespace, extractTranslationNamespaces } from '@rocket.chat/i18n';
+import {
+	availableTranslationNamespaces,
+	defaultFallbackLng,
+	defaultTranslationNamespace,
+	extractTranslationNamespaces,
+} from '@rocket.chat/i18n';
 import languages from '@rocket.chat/i18n/dist/languages';
 
 import { i18n } from '../../lib/i18n';
 
 void i18n.init({
 	lng: 'en',
-	fallbackLng: 'en',
+	fallbackLng: defaultFallbackLng,
+	load: 'currentOnly',
 	defaultNS: defaultTranslationNamespace,
 	ns: availableTranslationNamespaces,
 	nsSeparator: '.',
