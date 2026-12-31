@@ -7,7 +7,6 @@ import { Readable } from 'node:stream';
 import { getDb } from '@rocket.chat/models';
 import type { ObjectId } from 'bson';
 import mime from 'mime-type/with-db';
-import mkdirp from 'mkdirp';
 import { GridFSBucket, type GridFSBucketReadStream } from 'mongodb';
 
 import { sanitizeFileName } from './functions/sanitizeFileName';
@@ -137,7 +136,7 @@ class FileSystem implements IRocketChatFileStore {
 			}
 		}
 		this.absolutePath = path.resolve(absolutePath);
-		mkdirp.sync(this.absolutePath);
+		fs.mkdirSync(this.absolutePath, { recursive: true });
 	}
 
 	createWriteStream(fileName: string) {

@@ -1,9 +1,8 @@
 import fs from 'node:fs';
-import { unlink } from 'node:fs/promises';
+import { mkdir, unlink } from 'node:fs/promises';
 import { isNativeError } from 'node:util/types';
 
 import type { IUpload } from '@rocket.chat/core-typings';
-import mkdirp from 'mkdirp';
 
 import { UploadFS } from './ufs';
 import type { StoreOptions } from './ufs-store';
@@ -48,7 +47,7 @@ export class LocalStore extends Store {
 		fs.stat(path, (err) => {
 			if (err) {
 				// Create the directory
-				mkdirp(path, { mode })
+				mkdir(path, { mode, recursive: true })
 					.then(() => {
 						console.info(`LocalStore: store created at ${path}`);
 					})

@@ -33,7 +33,6 @@
 		"@rocket.chat/streamer": "workspace:^",
 		"@rocket.chat/tracing": "workspace:^",
 		"eventemitter3": "^5.0.4",
-		"jaeger-client": "^3.19.0",
 		"mem": "^8.1.1",
 		"moleculer": "^0.14.36",
 		"mongodb": "6.16.0",
