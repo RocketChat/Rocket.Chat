@@ -386,6 +386,28 @@ describe('saveRoomSettings', () => {
 			await expectRefused({ encrypted: true });
 		});
 
+		it('should refuse to encrypt a federated room', async () => {
+			grant('toggle-room-e2e-encryption', rid);
+
+			givenRoom({ t: 'p', federated: true });
+			await expectRefused({ encrypted: true });
+
+			givenRoom({ t: 'd', federated: true });
+			await expectRefused({ encrypted: true });
+
+			givenRoom({ t: 'p', xmppFederation: { version: 1, role: 'host-muc', muc: 'room@muc.local.test' } });
+			await expectRefused({ encrypted: true });
+		});
+
+		it('should still turn encryption off in a federated room', async () => {
+			grant('toggle-room-e2e-encryption', rid);
+			givenRoom({ t: 'p', federated: true, encrypted: true });
+
+			await saveRoomSettings(userId, rid, { encrypted: false });
+
+			expect(roomWrites.saveEncryptedById.calledOnceWith(rid, false)).to.be.true;
+		});
+
 		it('should refuse a change in a group without the encryption permission', async () => {
 			givenRoom({ t: 'p' });
 

@@ -1961,11 +1961,14 @@ For ABAC-managed rooms, the following guardrails apply:
 - Changing \`roomType\` from \`p\` to \`c\` is rejected with \`error-action-not-allowed\`. The same guard applies to private rooms in ABAC-managed private teams.
 - When \`roomType\` changes to \`c\` (public) and conversion is allowed, existing room ABAC attributes are cleared as part of the conversion.
 
+End-to-end encryption can't be turned on in a federated room: \`encrypted: true\` is rejected with \`error-action-not-allowed\`.
+
 Permission required: \`edit-room\`
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
+| 9.3.0   | Refuses to turn on end-to-end encryption in a federated room. |
 | 8.5.0   | Added ABAC guardrails: announcement, topic, description, default flag, and conversion to public are blocked on ABAC-managed rooms. |
 | 3.13.0  | Added       |`,
 		examples: {
