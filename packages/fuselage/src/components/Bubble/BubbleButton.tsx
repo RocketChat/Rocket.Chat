@@ -1,13 +1,12 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebButtonBehavior, WebButtonProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { BubblePartContract } from './Bubble.contract';
 import { BubbleContent, type BubblePartLook } from './BubbleContent';
 
@@ -96,17 +95,9 @@ const bubblePaints = {
 const bubbleSizes = {
 	regular: {
 		height: 'x28',
-		fontSize: '0.75rem',
-		lineHeight: '1rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 	small: {
 		height: 'x20',
-		fontSize: '0.625rem',
-		lineHeight: '0.75rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 } as const;
 
@@ -166,7 +157,7 @@ export const BubbleButton = ({ look, part = {}, icon, label, onClick }: BubbleBu
 	const { className, disabled } = part;
 
 	return (
-		<PressTarget press={{ ...part, onPress: onClick }}>
+		<Pressable press={{ ...part, onPress: onClick }}>
 			<BubbleButtonFrame
 				paint={disabled ? `${look.kind}-disabled` : look.kind}
 				sizing={look.small ? 'small' : 'regular'}
@@ -193,8 +184,8 @@ export const BubbleButton = ({ look, part = {}, icon, label, onClick }: BubbleBu
 					/>
 				}
 			>
-				<BubbleContent place='button' icon={icon} label={label} />
+				<BubbleContent place='button' labelSize={look.small ? 'small' : 'regular'} icon={icon} label={label} />
 			</BubbleButtonFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };

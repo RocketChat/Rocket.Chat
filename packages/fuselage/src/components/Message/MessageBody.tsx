@@ -1,12 +1,11 @@
-import { styled, Text } from '@tamagui/core';
 import { memo, useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { MessageBodyContract } from './Message.contract';
 import { MessagePendingContext } from './MessageContext';
 
@@ -52,7 +51,7 @@ const MessageBody = (props: MessageBodyProps) => {
 	// One branch per line count: the zero-runtime compiler takes `numberOfLines` only as a literal
 	if (props.clamp) {
 		return (
-			<PressTarget press={props} text>
+			<Pressable press={props} text>
 				<BodyFrame
 					pending={pending}
 					numberOfLines={2}
@@ -73,12 +72,12 @@ const MessageBody = (props: MessageBodyProps) => {
 				>
 					{props.children}
 				</BodyFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={props} text>
+		<Pressable press={props} text>
 			<BodyFrame
 				pending={pending}
 				className={cx('rcx-message-body', props.className)}
@@ -98,7 +97,7 @@ const MessageBody = (props: MessageBodyProps) => {
 			>
 				{props.children}
 			</BodyFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

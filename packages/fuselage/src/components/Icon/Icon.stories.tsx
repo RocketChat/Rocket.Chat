@@ -3,11 +3,11 @@ import nameToCharacterMapping from '@rocket.chat/icons';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
+import { iconSizes } from '../../primitives/Icon/Icon.contract';
 import { Box } from '../Box';
 import { Divider } from '../Divider';
 import { InputBox } from '../InputBox';
 import Icon from './Icon';
-import { iconSizes } from './Icon.contract';
 
 export default {
 	title: 'Data Display/Icon',

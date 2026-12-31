@@ -1,11 +1,9 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { Pressable, styled, Text, View } from '../../../primitives';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
 import type { MessageDividerContract } from './MessageDivider.contract';
 
 export type MessageDividerProps = WebInteractiveDivProps<MessageDividerContract>;
@@ -72,7 +70,7 @@ const MessageDivider = (props: MessageDividerProps) => {
 	const { children, unreadLabel, className } = props;
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<DividerFrame
 				className={cx('rcx-message-divider', !!unreadLabel && 'rcx-message-divider--unread', className)}
 				render={
@@ -98,7 +96,7 @@ const MessageDivider = (props: MessageDividerProps) => {
 					{unreadLabel && <UnreadLabelFrame className='rcx-message-divider__wrapper--unread'>{unreadLabel}</UnreadLabelFrame>}
 				</BarFrame>
 			</DividerFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

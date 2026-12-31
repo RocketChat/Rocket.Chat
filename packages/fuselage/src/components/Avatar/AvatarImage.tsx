@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { Image, styled } from '../../primitives';
 import type { WebImageProps } from '../../types/WebTriggerProps';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
@@ -77,8 +77,7 @@ const avatarImageInteractive = {
 
 // end of generated
 
-const AvatarImageFrame = styled(View, {
-	render: 'img',
+const AvatarImageFrame = styled(Image, {
 	...avatarImageFrame,
 	variants: {
 		shape: avatarImageShape,

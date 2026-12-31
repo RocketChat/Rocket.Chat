@@ -1,12 +1,11 @@
-import { styled, Text, View } from '@tamagui/core';
 import { useContext, useEffect, useState } from 'react';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { Image, Pressable, styled, Text, View } from '../../../primitives';
 import type { WebButtonProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
 import type { MessageMediaTileContract } from './MessageMedia.contract';
 import { MessageMediaTileContext } from './MessageMediaContext';
 
@@ -36,7 +35,6 @@ const messageMediaTileFrame = {
 
 const messageMediaTileImage = {
 	display: 'block',
-	render: 'img',
 	width: '100%',
 	height: '100%',
 	objectFit: 'cover',
@@ -136,7 +134,7 @@ const TileFrame = styled(View, {
 		},
 	},
 });
-const ImageFrame = styled(View, { ...messageMediaTileImage });
+const ImageFrame = styled(Image, { ...messageMediaTileImage });
 const PressFrame = styled(View, { ...messageMediaTilePress });
 const ReadOnlyFrame = styled(View, { ...messageMediaTileReadOnly });
 const OverflowFrame = styled(Text, { ...messageMediaTileOverflow });
@@ -173,10 +171,10 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 			className={cx('rcx-message-media__tile', props.className)}
 			render={<div onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={slot?.activate} />}
 		>
-			{src && <ImageFrame render={<img src={src} alt='' aria-hidden='true' draggable={false} />} />}
+			{src && <ImageFrame src={src} alt='' aria-hidden render={<img alt='' draggable={false} />} />}
 			{overflowCount > 0 && <OverflowFrame>{`+${overflowCount}`}</OverflowFrame>}
 			{pressable ? (
-				<PressTarget press={props}>
+				<Pressable press={props}>
 					<PressFrame
 						className='rcx-message-media__tile-press'
 						render={
@@ -199,7 +197,7 @@ const MessageMediaTile = (props: MessageMediaTileProps) => {
 							/>
 						}
 					/>
-				</PressTarget>
+				</Pressable>
 			) : (
 				<ReadOnlyFrame render={<div {...ariaAndDataAttributes(props)} role='img' aria-label={label} id={props.id} title={props.title} />} />
 			)}

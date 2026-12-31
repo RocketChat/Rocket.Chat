@@ -1,7 +1,6 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
+import { styled, View } from '../../primitives';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
 import type { BubbleContract } from './Bubble.contract';
 import { BubbleButton, type BubblePartProps } from './BubbleButton';

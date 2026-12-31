@@ -1,8 +1,6 @@
-import { styled } from '@tamagui/core';
 import { useContext } from 'react';
-import { Image } from 'react-native';
 
-import { PressTarget } from '../PressTarget';
+import { Image, Pressable, styled } from '../../primitives';
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
 
@@ -90,13 +88,13 @@ const AvatarImage = (props: AvatarImageProps) => {
 	const stacked = useContext(AvatarStackContext);
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<AvatarImageFrame
 				shape={rounded ? 'rounded' : shapeOf(size)}
 				objectFit={objectFit}
 				ring={stacked}
 				interactive={Boolean(props.onPress)}
-				source={{ uri: url }}
+				src={url}
 				alt={alt || ''}
 				aria-label={props['aria-label']}
 				aria-hidden={props['aria-hidden']}
@@ -104,7 +102,7 @@ const AvatarImage = (props: AvatarImageProps) => {
 				testID={props.testID}
 				ref={props.ref}
 			/>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

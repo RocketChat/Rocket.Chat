@@ -25,6 +25,8 @@ const generate = () => {
 		...Object.fromEntries(statusTones.map((tone) => [tone, { borderColor: themed(`status-font-on-${tone}`) }])),
 	};
 
+	const iconTones = Object.fromEntries(statusTones.map((tone) => [tone, { color: themed(`status-font-on-${tone}`) }]));
+
 	const body = {
 		...boxDefaults,
 		flexGrow: 1,
@@ -62,6 +64,7 @@ const generate = () => {
 	return [
 		`const calloutFrame = ${literal(frame)} as const;`,
 		`const calloutTones = ${literal(tones)} as const;`,
+		`const calloutIconTones = ${literal(iconTones)} as const;`,
 		`const calloutBody = ${literal(body)} as const;`,
 		`const calloutLayouts = ${literal(layouts)} as const;`,
 		`const calloutText = ${literal(text)} as const;`,

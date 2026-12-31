@@ -1,4 +1,3 @@
-import { styled, View } from '@tamagui/core';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { useMemo } from 'react';
 import type { SliderAria } from 'react-aria';
@@ -6,6 +5,7 @@ import type { SliderState } from 'react-stately';
 
 import { openStyle } from '../../helpers/openStyle';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { WebDivElement } from '../../types/WebElementProps';
 
 type SliderTrackProps = {

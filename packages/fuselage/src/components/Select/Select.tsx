@@ -3,8 +3,8 @@ import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, Ref
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useOverlayTriggerState } from 'react-stately';
 
+import { Icon } from '../../primitives';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Icon } from '../Icon';
 import { Listbox, ListboxOption } from '../Listbox';
 import { OptionContainer } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
@@ -312,7 +312,7 @@ function Select<V extends Key = Key>({
 				<SelectValue placeholder={!selectedOption} small={small}>
 					{selectedOption ? (selectedOption[1] ?? selectedOption[0]) : placeholder}
 				</SelectValue>
-				<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size='x20' color='titles-labels' />
+				<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size='x20' color='rcx-font-titles-labels' />
 			</SelectBox>
 			<PositionAnimated
 				visible={isOpen ? AnimatedVisibility.VISIBLE : AnimatedVisibility.HIDDEN}

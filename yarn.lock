@@ -15021,6 +15021,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tamagui/compiler-core@patch:@tamagui/compiler-core@npm%3A3.0.18#~/.yarn/patches/@tamagui-compiler-core-npm-3.0.18-5836023235.patch":
+  version: 3.0.18
+  resolution: "@tamagui/compiler-core@patch:@tamagui/compiler-core@npm%3A3.0.18#~/.yarn/patches/@tamagui-compiler-core-npm-3.0.18-5836023235.patch::version=3.0.18&hash=0133e8"
+  dependencies:
+    "@jridgewell/gen-mapping": "npm:0.3.13"
+    magic-string: "npm:0.30.21"
+    yuku-analyzer: "npm:0.6.1"
+  checksum: 10/b256d68286a178f31da7d43ce628225b7ace693162c699083db72d072e3ac7955f5034fc8fd71f6128c8b2dc2cf51b1b48a5b7aa304040d50dca4b3d5ead220a
+  languageName: node
+  linkType: hard
+
 "@tamagui/compose-refs@npm:3.0.18":
   version: 3.0.18
   resolution: "@tamagui/compose-refs@npm:3.0.18"
@@ -16091,7 +16102,7 @@ __metadata:
 
 "@tamagui/static@patch:@tamagui/static@npm%3A3.0.18#~/.yarn/patches/@tamagui-static-npm-3.0.18-189ad8b0b3.patch":
   version: 3.0.18
-  resolution: "@tamagui/static@patch:@tamagui/static@npm%3A3.0.18#~/.yarn/patches/@tamagui-static-npm-3.0.18-189ad8b0b3.patch::version=3.0.18&hash=21bc56"
+  resolution: "@tamagui/static@patch:@tamagui/static@npm%3A3.0.18#~/.yarn/patches/@tamagui-static-npm-3.0.18-189ad8b0b3.patch::version=3.0.18&hash=549519"
   dependencies:
     "@tamagui/animation-helpers": "npm:3.0.18"
     "@tamagui/cli-color": "npm:3.0.18"
@@ -16121,7 +16132,7 @@ __metadata:
     react-native-web: "npm:~0.21.0"
   peerDependencies:
     react: ">=19"
-  checksum: 10/3168523ca8c79e88a0624d2495a0fd4e4eb05e7dae03d424eda83a83bb1b817c05ff03cfc8aa8079c3edd663aec6d710ea894306ea5d871ea8c2559dac098cfc
+  checksum: 10/b0e8a6c6916dd5c1ca091c12848cb85e9e5fc112ca493e16b4b4018f7068917a720d91cb05bb160d186f15c4bd95020e4633efee1d3ed850f11737b45f7afe33
   languageName: node
   linkType: hard
 

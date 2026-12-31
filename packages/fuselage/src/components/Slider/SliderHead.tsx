@@ -1,7 +1,7 @@
-import { styled, View } from '@tamagui/core';
 import type { SliderAria } from 'react-aria';
 import type { SliderState } from 'react-stately';
 
+import { styled, View } from '../../primitives';
 import { Label } from '../Label';
 import type { LabelProps } from '../Label';
 

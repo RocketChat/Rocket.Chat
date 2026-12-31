@@ -1,5 +1,4 @@
-import { styled, View } from '@tamagui/core';
-
+import { styled, View } from '../../../primitives';
 import { ButtonGroup, type ButtonGroupProps } from '../../ButtonGroup';
 
 export type MessageToolbarProps = ButtonGroupProps;

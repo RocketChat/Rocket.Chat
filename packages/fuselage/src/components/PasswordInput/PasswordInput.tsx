@@ -1,6 +1,6 @@
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 
-import { Icon } from '../Icon';
+import { Icon } from '../../primitives';
 import { InputBox, type InputBoxProps } from '../InputBox';
 
 // TODO: fix a11y issues
@@ -16,7 +16,7 @@ function PasswordInput(props: PasswordInputProps) {
 	return (
 		<InputBox
 			type={hidden ? 'password' : 'text'}
-			endAddon={<Icon name={hidden ? 'eye-off' : 'eye'} size={20} onClick={handleAddonClick} />}
+			endAddon={<Icon name={hidden ? 'eye-off' : 'eye'} size='x20' onClick={handleAddonClick} />}
 			{...props}
 		/>
 	);

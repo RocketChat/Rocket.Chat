@@ -1,9 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebTableSectionProps } from './TableWebProps';
 
 export type TableFootProps = WebTableSectionProps;
@@ -25,7 +23,7 @@ const tableFootFrame = {
 const TableFootFrame = styled(View, tableFootFrame);
 
 const TableFoot = (props: TableFootProps) => (
-	<PressTarget press={props}>
+	<Pressable press={props}>
 		<TableFootFrame
 			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__foot')}
 			render={
@@ -42,7 +40,7 @@ const TableFoot = (props: TableFootProps) => (
 		>
 			{props.children}
 		</TableFootFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default TableFoot;

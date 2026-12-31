@@ -1,10 +1,10 @@
-import { styled, View } from '@tamagui/core';
 import { createContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebDivProps } from '../../types/WebElementAttributes';
 import type { FieldContract } from './Field.contract';
 

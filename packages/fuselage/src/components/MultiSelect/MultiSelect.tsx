@@ -3,10 +3,10 @@ import type { ElementType, MouseEventHandler, ReactNode, RefAttributes } from 'r
 import { useState, useRef, useEffect, useId } from 'react';
 
 import { prevent } from '../../helpers/prevent';
+import { Icon } from '../../primitives';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
 import type { IconProps } from '../Icon';
-import { Icon } from '../Icon';
 import { CheckOption } from '../Option';
 import { Options, useCursor } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';

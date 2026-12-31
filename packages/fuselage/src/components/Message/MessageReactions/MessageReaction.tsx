@@ -1,11 +1,9 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
+import { Pressable, styled, View } from '../../../primitives';
 import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
 import type { MessageReactionContract } from './MessageReactions.contract';
 
 export type MessageReactionProps = WebPressableDivProps<MessageReactionContract> & { title?: string };
@@ -38,10 +36,6 @@ const messageReactionFrame = {
 	boxShadow: {
 		'focus-visible': '0 0 0 2px rcx-stroke-extra-light-highlight',
 	},
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 } as const;
 
 const messageReactionMine = {
@@ -73,7 +67,7 @@ function MessageReaction(props: MessageReactionProps) {
 	const { role = 'button', tabIndex = 0, mine } = props;
 
 	return (
-		<PressTarget press={{ ...props, role }}>
+		<Pressable press={{ ...props, role }}>
 			<ReactionFrame
 				mine={!!mine}
 				className={cx('rcx-message-reactions__reaction', !!mine && 'rcx-message-reactions__reaction--mine', props.className)}
@@ -92,7 +86,7 @@ function MessageReaction(props: MessageReactionProps) {
 			>
 				{props.children}
 			</ReactionFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

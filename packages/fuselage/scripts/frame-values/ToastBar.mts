@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { radius, size } from './lib/tokens.mts';
+import { radius, size, themed } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/ToastBar', file);
@@ -26,4 +26,15 @@ const generateProgress = () =>
 		}),
 	);
 
-export default [{ file: component('ToastBarProgress.tsx'), generate: generateProgress }] satisfies Target[];
+const generateIcon = () =>
+	constant('toastBarIconVariants', {
+		// The info icon takes the color of the row
+		info: {},
+		success: { color: themed('status-font-on-success') },
+		error: { color: themed('status-font-on-danger') },
+	});
+
+export default [
+	{ file: component('ToastBarProgress.tsx'), generate: generateProgress },
+	{ file: component('ToastBarIcon.tsx'), generate: generateIcon },
+] satisfies Target[];

@@ -16,7 +16,7 @@ const messagesFor = (code) =>
 					files: ['**/*.js'],
 					languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } },
 					plugins: { rc: { rules: { 'render-element-spread': rule } } },
-					rules: { 'rc/render-element-spread': ['error', { safeCalls }] },
+					rules: { 'rc/render-element-spread': ['error', { safeCalls, selfDrawn: ['Icon'] }] },
 				},
 			],
 			'test.js',
@@ -52,6 +52,19 @@ test('reports any spread on a frame, even of a safe call', () => {
 
 	assert.equal(messages.length, 2);
 	assert.match(messages[0], /never `\{\.\.\.props\}`/);
+});
+
+test('allows only a safe call on a frame that draws its own element', () => {
+	const declare = "import { Icon as IconPrimitive, View } from '../../primitives';\n";
+	const frames = 'const Mark = styled(IconPrimitive, {});\nconst RoundMark = styled(Mark, {});\nconst Box = styled(View, {});\n';
+	const spread = (name, value) => messagesFor(`${declare}const A = (props) => <${name} {...${value}} />;\n${frames}`);
+
+	for (const name of ['Mark', 'RoundMark']) {
+		assert.deepEqual(spread(name, 'ariaAndDataAttributes(props)'), [], name);
+		assert.match(spread(name, 'props')[0], /safe call/, name);
+	}
+	assert.match(spread('Box', 'ariaAndDataAttributes(props)')[0], /never `\{\.\.\.props\}`/);
+	assert.match(messagesFor('const Loop = styled(Loop, {});\nconst A = (props) => <Loop {...props} />;')[0], /never `\{\.\.\.props\}`/);
 });
 
 test('reports an unsafe spread in every branch of a conditional or logical render element', () => {

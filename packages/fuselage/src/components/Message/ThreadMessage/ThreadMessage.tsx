@@ -1,6 +1,5 @@
-import { styled, View } from '@tamagui/core';
-
 import { cx } from '../../../helpers/composeClassNames';
+import { styled, View } from '../../../primitives';
 import Item from '../../Item/Item';
 import { ItemRowContext } from '../../Item/ItemContext';
 import { countLines } from '../../Item/lines';
@@ -24,10 +23,6 @@ const threadContentFrame = {
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
 	color: 'rcx-font-info',
-	fontSize: '0.75rem',
-	lineHeight: '1rem',
-	fontWeight: '400',
-	letterSpacing: 0,
 } as const;
 
 // end of generated

@@ -1,12 +1,11 @@
-/* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
-import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+/* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
+import { Pressable, styled, Text, View } from '../../primitives';
 import { TableHeadContext } from './TableHead';
 import type { WebTableCellProps } from './TableWebProps';
 
@@ -174,7 +173,7 @@ const TableCell = (props: TableCellProps) => {
 
 	if ((props.is ?? (headerKind || rowHeader ? 'th' : 'td')) === 'th') {
 		return (
-			<PressTarget press={props}>
+			<Pressable press={props}>
 				<TableCellFrame
 					tone={color ?? (rowHeader ? 'hint' : 'secondary')}
 					scale={scale}
@@ -204,12 +203,12 @@ const TableCell = (props: TableCellProps) => {
 				>
 					{innerElement}
 				</TableCellFrame>
-			</PressTarget>
+			</Pressable>
 		);
 	}
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<TableCellFrame
 				tone={color ?? (rowHeader ? 'hint' : 'secondary')}
 				scale={scale}
@@ -239,7 +238,7 @@ const TableCell = (props: TableCellProps) => {
 			>
 				{innerElement}
 			</TableCellFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

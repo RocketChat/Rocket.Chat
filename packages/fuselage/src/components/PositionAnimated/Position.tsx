@@ -4,8 +4,8 @@ import type { RefObject, ReactElement } from 'react';
 import { useRef, useMemo, cloneElement } from 'react';
 
 import { cx } from '../../helpers/composeClassNames';
+import { Overlay } from '../../primitives';
 import type { ElementProps } from '../../types/ElementProps';
-import { Overlay } from '../Overlay';
 
 export type PositionProps = Omit<ElementProps<HTMLElement>, 'children'> & {
 	anchor: RefObject<Element | null>;

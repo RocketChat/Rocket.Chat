@@ -1,10 +1,10 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { BubblePartProps } from './BubbleButton';
 import { BubbleContent, type BubblePartLook } from './BubbleContent';
 
@@ -45,17 +45,9 @@ const bubbleItemPaints = {
 const bubbleSizes = {
 	regular: {
 		height: 'x28',
-		fontSize: '0.75rem',
-		lineHeight: '1rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 	small: {
 		height: 'x20',
-		fontSize: '0.625rem',
-		lineHeight: '0.75rem',
-		fontWeight: '700',
-		letterSpacing: 0,
 	},
 } as const;
 
@@ -127,6 +119,6 @@ export const BubbleItem = ({ look, part = {}, icon, label }: BubbleItemProps) =>
 			/>
 		}
 	>
-		<BubbleContent place='item' icon={icon} label={label} />
+		<BubbleContent place='item' labelSize={look.small ? 'small' : 'regular'} icon={icon} label={label} />
 	</BubbleItemFrame>
 );

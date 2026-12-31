@@ -21,8 +21,7 @@ export default {
 		docs: {
 			description: {
 				component:
-					'Lays out its children in a row or a column, spaced by `gap`. It takes no `Box` styling props: the space between children is the `gap`, and anything else stays on a `Box`.\n\n' +
-					'It lines up with the Tamagui stacks: `direction="row"` is `XStack` and `direction="column"` is `YStack`; `align`, `justify`, `wrap`, `grow` and `gap` become their `alignItems`, `justifyContent`, `flexWrap`, `flexGrow` and `gap`.',
+					'Lays out its children in a row or a column, spaced by `gap`. It takes no `Box` styling props: the space between children is the `gap`, and anything else stays on a `Box`.',
 			},
 		},
 	},

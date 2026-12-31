@@ -1,10 +1,9 @@
-import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { Icon, styled, View } from '../../primitives';
 import type { WebFullSpanProps } from '../../types/WebBoundProps';
-import { Icon } from '../Icon';
 import type { ChevronContract } from './Chevron.contract';
 
 export type ChevronProps = WebFullSpanProps<ChevronContract>;
@@ -62,7 +61,7 @@ const directionOf = ({ up, right, down, left }: Pick<ChevronContract, 'up' | 'ri
 /** An arrowhead that points down, or the way its props say, for a control that expands, collapses or steps. */
 function Chevron(props: ChevronProps) {
 	const { up, right, down, left, top: _top, bottom: _bottom, size, align = 'center', className, ref, ...rest } = props;
-	const children = useMemo(() => <Icon name='chevron-down' size={size} />, [size]);
+	const children = useMemo(() => <Icon name='chevron-down' size={typeof size === 'number' ? `x${size}` : size} />, [size]);
 
 	return (
 		<ChevronFrame

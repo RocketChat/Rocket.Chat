@@ -1,6 +1,5 @@
-import { styled, View } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { styled, View } from '../../primitives';
 import type { WebStackProps } from '../../types/WebBoundProps';
 import type { WebTagRef } from '../../types/WebElementProps';
 import { BoxTransforms } from '../Box/BoxTransforms';

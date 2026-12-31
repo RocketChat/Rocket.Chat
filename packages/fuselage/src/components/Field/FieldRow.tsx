@@ -1,10 +1,9 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import WithErrorWrapper from '../../helpers/WithErrorWrapper';
+import { styled, View } from '../../primitives';
 import type { WebSpanProps } from '../../types/WebElementAttributes';
 import { FieldContext } from './Field';
 import type { FieldRowContract } from './Field.contract';

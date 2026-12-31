@@ -1,9 +1,9 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import { styled, Text } from '../../primitives';
 import type { WebDivRef } from '../../types/WebElementAttributes';
 import { joinClasses } from './classes';
 import type { ItemDescriptionContract } from './Item.contract';

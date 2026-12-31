@@ -1,7 +1,6 @@
-import { styled, Text, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
+import { styled, Text, View } from '../../primitives';
 import type { WebPartAttributes } from '../../types/WebAttributes';
 import type { MarkupTableContract } from './Markup.contract';
 import { MarkupTableHeaderContext } from './MarkupContext';

@@ -1,10 +1,10 @@
 import { useBorderBoxSize, useButtonPattern, useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { styled, Text, View } from '@tamagui/core';
 import { useCallback, useMemo, useRef } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text, View } from '../../primitives';
 import type { WebDivElement, WebDivProps } from '../../types/WebElementProps';
 import { IconButton } from '../Button';
 import type { BannerContract, BannerVariant } from './Banner.contract';

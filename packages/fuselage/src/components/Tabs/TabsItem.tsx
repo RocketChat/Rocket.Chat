@@ -1,12 +1,11 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { Pressable, styled, Text } from '../../primitives';
 import type { WebButtonProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
 import type { TabsItemContract } from './Tabs.contract';
 import { TabsContext } from './TabsContext';
 
@@ -189,7 +188,7 @@ function TabsItem(props: TabsItemProps) {
 	const look = (selected && (disabled ? 'selectedDisabled' : 'selected')) || `${disabled ? 'disabled' : 'idle'}${grows}`;
 
 	return (
-		<PressTarget press={{ ...props, 'role': props.role ?? 'tab', 'aria-selected': props['aria-selected'] ?? selected, disabled }}>
+		<Pressable press={{ ...props, 'role': props.role ?? 'tab', 'aria-selected': props['aria-selected'] ?? selected, disabled }}>
 			<TabsItemFrame
 				look={look}
 				divider={divider ? 'with' : 'without'}
@@ -219,7 +218,7 @@ function TabsItem(props: TabsItemProps) {
 			>
 				{children}
 			</TabsItemFrame>
-		</PressTarget>
+		</Pressable>
 	);
 }
 

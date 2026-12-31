@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { useRef } from 'react';
 
 import { mergeRefs } from '../../helpers/mergeRefs';
+import { Icon } from '../../primitives';
 import type { WebFieldAttributes, WebFieldElement } from '../../types/WebBoundProps';
-import { Icon } from '../Icon';
 import type { InputBoxContract } from './InputBox.contract';
 import InputBoxAddon from './InputBoxAddon';
 import InputBoxWrapper from './InputBoxWrapper';

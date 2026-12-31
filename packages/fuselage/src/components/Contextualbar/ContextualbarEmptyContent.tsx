@@ -1,5 +1,4 @@
-import { styled, View } from '@tamagui/core';
-
+import { styled, View } from '../../primitives';
 import { StatesIcon, States, StatesTitle, StatesSubtitle, type StatesIconProps } from '../States';
 import ContextualbarContent from './ContextualbarContent';
 import type { ContextualbarContentProps } from './ContextualbarContent';

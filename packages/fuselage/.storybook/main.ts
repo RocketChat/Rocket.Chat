@@ -5,6 +5,8 @@ import type { StorybookConfig } from '@storybook/react-vite';
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
 import type { Plugin, PluginOption } from 'vite';
 
+import { resolvePrimitives } from '../scripts/resolve-primitives.mjs';
+
 // With FUSELAGE_ZERO_RUNTIME=1 the stories render Fuselage compiled as the web client compiles it; without it, on the
 // Tamagui runtime, as npm consumers and Jest run it.
 const zeroRuntime = process.env.FUSELAGE_ZERO_RUNTIME === '1';
@@ -86,12 +88,15 @@ const config: StorybookConfig = {
 		plugins: [
 			...(config.plugins ?? []),
 			...(zeroRuntime
-				? tamaguiPluginWithRatchet({
-						config: './src/tamagui.config.ts',
-						components: [],
-						outputCSS: './.tamagui/zero/tamagui-zero.css',
-						experimental: { zeroRuntime: true },
-					})
+				? [
+						resolvePrimitives(),
+						tamaguiPluginWithRatchet({
+							config: './src/tamagui.config.ts',
+							components: ['./src/primitives/bases.ts'],
+							outputCSS: './.tamagui/zero/tamagui-zero.css',
+							experimental: { zeroRuntime: true },
+						}),
+					]
 				: []),
 		],
 	}),

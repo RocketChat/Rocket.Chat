@@ -1,7 +1,6 @@
-import { styled, View } from '@tamagui/core';
-
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { ModalBackdropProps } from './ModalWebProps';
 
 export type { ModalBackdropProps } from './ModalWebProps';

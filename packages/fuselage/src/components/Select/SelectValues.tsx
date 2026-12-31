@@ -1,5 +1,6 @@
-import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
+
+import { styled, View } from '../../primitives';
 
 export type SelectValuesProps = {
 	/** Leaves more room between the values. */

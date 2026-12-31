@@ -1,9 +1,8 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
 import { mergeRefs } from '../../../helpers/mergeRefs';
 import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
+import { styled, View } from '../../../primitives';
 import type { WebDivProps } from '../../../types/WebBoundProps';
 import { flattenFragments } from './flattenFragments';
 import type { MessageMediaMosaicContract } from './MessageMedia.contract';

@@ -1,9 +1,9 @@
-import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { ContainerContract } from '../../types/Container.contract';
 import type { WebDivProps } from '../../types/WebBoundProps';
 import { CardContext } from './CardContext';

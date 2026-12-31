@@ -1,10 +1,8 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+import { Pressable, styled, View } from '../../primitives';
 import type { WebTableRowProps } from './TableWebProps';
 
 export type TableRowProps = WebTableRowProps;
@@ -69,7 +67,7 @@ const TableRow = (props: TableRowProps) => {
 	const paint = (selected && (action ? 'selectedAction' : 'selected')) || (action ? 'action' : 'plain');
 
 	return (
-		<PressTarget press={props}>
+		<Pressable press={props}>
 			<TableRowFrame
 				paint={paint}
 				className={prependClassName(
@@ -91,7 +89,7 @@ const TableRow = (props: TableRowProps) => {
 			>
 				{props.children}
 			</TableRowFrame>
-		</PressTarget>
+		</Pressable>
 	);
 };
 

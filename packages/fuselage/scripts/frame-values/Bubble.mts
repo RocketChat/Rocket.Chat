@@ -2,11 +2,10 @@ import { join } from 'node:path';
 
 import { boxDefaults } from './lib/boxDefaults.mts';
 import { disabledPaint, kindColors, paintStyle } from './lib/buttonFrames.mts';
-import { iconFrames } from './lib/iconFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, offScale, radius, rem, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, radius, size, space, themed } from './lib/tokens.mts';
 
 const constant = (name: string, value: Value) => `const ${name} = ${literal(value)} as const;`;
 
@@ -91,10 +90,7 @@ const generate = () => {
 	// The content of a pressed button sits 1px lower
 	const nudge = { transform: { 'default': 'none', 'group-press/bubble': 'translateY(1px)' } };
 
-	const sizes = constant('bubbleSizes', {
-		regular: { height: size('x28'), ...fontScale('c2') },
-		small: { height: size('x20'), ...fontScale('micro') },
-	});
+	const sizes = constant('bubbleSizes', { regular: { height: size('x28') }, small: { height: size('x20') } });
 	// A leading icon asks for more room at the end, unless the dismiss button sits there
 	const trails = constant('bubbleTrails', { regular: { paddingInlineEnd: space('x8') }, wide: { paddingInlineEnd: space('x12') } });
 	const cornerSet = constant('bubbleCorners', { alone: corners(true, true), first: corners(true, false), last: corners(false, true) });
@@ -105,12 +101,11 @@ const generate = () => {
 		item: () => [constant('bubbleItem', item), constant('bubbleItemPaints', itemPaints), sizes, trails, cornerSet].join('\n\n'),
 		content: () =>
 			[
-				iconFrames('bubbleGlyph', ['Glyph']),
-				constant('bubbleGlyphFrame', { fontSize: rem(16) }),
-				// In a button the glyph moves with the press; in a static bubble it keeps its distance from the label
-				constant('bubbleGlyphPlaces', { button: nudge, item: { marginInlineEnd: space('x8') } }),
+				// In a button the icon moves with the press; in a static bubble it keeps its distance from the label
+				constant('bubbleIconPlaces', { button: nudge, item: { marginInlineEnd: space('x8') } }),
 				constant('bubbleLabel', label),
 				constant('bubbleLabelPlaces', { button: nudge, item: {} }),
+				constant('bubbleLabelSizes', { regular: fontScale('c2'), small: fontScale('micro') }),
 			].join('\n\n'),
 	};
 };

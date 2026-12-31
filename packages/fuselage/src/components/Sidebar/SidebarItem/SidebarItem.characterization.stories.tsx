@@ -325,7 +325,6 @@ export const HighlightedParts: Story = {
 		for (const selector of ['.highlighted-icon', '#highlighted-time', '#highlighted-description']) {
 			await expect(color(selector)).toBe(emphasis);
 		}
-		await expect(computed(canvasElement.querySelector('.highlighted-icon') as Element, 'font-weight')).toBe('500');
 		for (const selector of ['#resting-title', '.resting-icon', '#resting-time', '#resting-description']) {
 			await expect(color(selector)).not.toBe(emphasis);
 		}

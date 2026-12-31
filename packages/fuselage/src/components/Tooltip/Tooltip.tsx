@@ -1,10 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle } from '../../helpers/pickPositionStyle';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, Text } from '../../primitives';
 import type { WebDivRef, WebTooltipProps } from '../../types/WebBoundProps';
 import type { TooltipContract } from './Tooltip.contract';
 

@@ -1,8 +1,7 @@
-/* oxlint-disable jsx-a11y/heading-has-content -- the frame renders the consumer's content inside the heading */
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx } from '../../helpers/composeClassNames';
+/* oxlint-disable jsx-a11y/heading-has-content -- the frame renders the consumer's content inside the heading */
+import { styled, Text } from '../../primitives';
 import type { WebPartAttributes } from '../../types/WebAttributes';
 import type { MarkupHeadingContract } from './Markup.contract';
 

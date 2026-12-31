@@ -35,10 +35,16 @@ The component contract is platform-neutral, and the web is one renderer of it.
 | Layer | Content | Shared |
 | --- | --- | --- |
 | L0 Tokens | Colour, space, size, radius, font scale, z-layer, motion; the light, dark and high-contrast themes | All |
-| L1 Primitives | `View`, `Text`, `Stack`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
-| L2 Components | `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
+| L1 Primitives | `View`, `Text`, `Pressable`, `Icon`, `Image`, `ScrollArea`, `Overlay`, `TextField`. The only layer that imports `@tamagui/*` | Frames shared; `Image`, `Icon`, `Overlay`, `ScrollArea`, `TextField` per platform |
+| L2 Components | `Stack`, `Button`, `Tag`, `Avatar`, `Field`, `Item`, the Message parts | Shared, split only where structure differs (`Menu`, `Select`, `Modal`, `Tooltip`, `Dropdown`) |
 | L3 Behaviour | Headless hooks: press, selection, disclosure, list navigation, focus management; `measure(ref)` | Interface shared; react-aria on web, React Native accessibility and gestures on native |
 | L4 Containers | `Page`, `Contextualbar`, `FilterBar`, sheets, in `ui-client` or the app | Per platform, same names where the role exists on both |
+
+A primitive hides how something is drawn or handled, so nothing above it has to know. That can be Tamagui, a platform
+API, or whether an icon is a font character or an SVG.
+
+A frameable primitive is one that `styled` can declare a frame from: `View`, `Text`, `Icon`, `Image` and `TextField`. A
+frame is a frameable primitive, or another frame, with a look of its own: styles and variants.
 
 A component imports L0, L1 and L3, never a platform API. A module is platform-independent whenever it can be, one file
 for both platforms. Where it can't, in L1, L3 and the few L2 components that differ structurally, the unsuffixed module
@@ -87,6 +93,11 @@ for both platforms. Where it can't, in L1, L3 and the few L2 components that dif
     `PaletteStyleTag` stays the only run-time palette writer and emits both variable families on the scope selectors
     it uses today: the theme keys a frame reads, `--rcx-<key>`, and the palette variables the stylesheets read,
     `--rcx-color-<key>`. There is no run-time Tamagui theme object.
+12. **Fuselage doesn't force an application to use Tamagui.** A consumer's application code never needs Tamagui's APIs.
+    Tamagui still has to be declared explicitly in other places, such as a manifest (decision 7) or the build file of an
+    app that enables zero-runtime. Inside Fuselage, only L1 and the build tooling may import `@tamagui/*`. Components
+    take `View`, `Text`, `Image`, `TextField`, `styled`, `Pressable`, `Icon`, `Overlay` and `ScrollArea` from
+    `packages/fuselage/src/primitives`.
 
 ### Requirements from the spikes
 

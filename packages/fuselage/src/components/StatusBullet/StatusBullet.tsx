@@ -1,8 +1,7 @@
-import { styled, View } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickSvgTitle } from '../../helpers/pickSvgTitle';
 import { prependClassName } from '../../helpers/prependClassName';
+import { styled, View } from '../../primitives';
 import type { WebSvgProps } from '../../types/WebElementProps';
 import type { StatusBulletContract } from './StatusBullet.contract';
 

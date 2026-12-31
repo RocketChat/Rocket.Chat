@@ -1,11 +1,9 @@
-import { styled, Text } from '@tamagui/core';
-
 import { ariaAndDataAttributes } from '../../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../../helpers/pickWebPressHandlers';
+import { Pressable, styled, Text } from '../../../../primitives';
 import type { WebInteractiveDivProps } from '../../../../types/WebAttributes';
-import { PressTarget } from '../../../PressTarget';
 import type { MessageMetricsPartContract } from '../MessageMetrics.contract';
 
 export type MessageMetricsItemProps = WebInteractiveDivProps<MessageMetricsPartContract>;
@@ -32,7 +30,7 @@ const messageMetricsItemFrame = {
 const ItemFrame = styled(Text, { render: 'div', ...messageMetricsItemFrame });
 
 const MessageMetricsItem = (props: MessageMetricsItemProps) => (
-	<PressTarget press={props} text>
+	<Pressable press={props} text>
 		<ItemFrame
 			className={cx('rcx-message-metrics__item', props.className)}
 			render={
@@ -50,7 +48,7 @@ const MessageMetricsItem = (props: MessageMetricsItemProps) => (
 		>
 			{props.children}
 		</ItemFrame>
-	</PressTarget>
+	</Pressable>
 );
 
 export default MessageMetricsItem;
