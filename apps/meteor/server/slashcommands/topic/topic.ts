@@ -8,7 +8,7 @@ slashCommands.add({
 	command: 'topic',
 	callback: async ({ params, message, userId }: SlashCommandCallbackParams<'topic'>): Promise<void> => {
 		if (userId && (await hasPermissionAsync(userId, 'edit-room', message.rid))) {
-			await saveRoomSettings(userId, message.rid, 'roomTopic', params);
+			await saveRoomSettings(userId, message.rid, 'roomTopic', params.trim());
 		}
 	},
 	options: {
