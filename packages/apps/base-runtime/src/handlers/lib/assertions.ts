@@ -1,6 +1,5 @@
 import type { App } from '@rocket.chat/apps-engine/definition/App';
-
-import { JsonRpcError } from '../../lib/jsonrpc';
+import { JsonRpcError } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 /**
  * Known failures that can happen in the runtime.
