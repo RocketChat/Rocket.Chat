@@ -200,11 +200,30 @@ describe('parseMessageSearchQuery', () => {
 			query: { $text: { $search: 'hello world' } },
 			options: { projection: { score: { $meta: 'textScore' } }, sort: { ts: -1, _id: -1 }, skip: 0, limit: 20 },
 		},
+		{
+			text: '/foo/i',
+			query: { msg: { $regex: 'foo', $options: 'i' } },
+			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
+		},
+		{
+			text: '/https:\\/\\/example\\.com/',
+			query: { msg: { $regex: 'https:\\/\\/example\\.com', $options: '' } },
+			options: { projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 },
+		},
 	].forEach(({ text, query: expectedQuery, options: expectedOptions }) => {
 		it(`should parse ${JSON.stringify(text)}`, () => {
 			const { query, options } = parseMessageSearchQuery(text, params);
 			expect(query).to.deep.equal(expectedQuery);
 			expect(options).to.deep.equal(expectedOptions);
 		});
+	});
+
+	it('escapes plain text when forceRegex is enabled', () => {
+		const { query, options } = parseMessageSearchQuery('error [500]', { ...params, forceRegex: true });
+
+		expect(query).to.deep.equal({
+			msg: { $regex: 'error \\[500\\]', $options: 'i' },
+		});
+		expect(options).to.deep.equal({ projection: {}, sort: { ts: -1 }, skip: 0, limit: 20 });
 	});
 });

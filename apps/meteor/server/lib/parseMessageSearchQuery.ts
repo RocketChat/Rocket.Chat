@@ -2,6 +2,40 @@ import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Filter, FindOptions } from 'mongodb';
 
+const REGEX_SEARCH_FLAGS = /^[imxs]*$/;
+
+const parseRegexSearchLiteral = (text: string): { pattern: string; flags: string } | undefined => {
+	if (!text.startsWith('/')) {
+		return undefined;
+	}
+
+	let index = 1;
+	while (index < text.length) {
+		const char = text[index];
+		if (char === '\\') {
+			index += 2;
+			continue;
+		}
+		if (char === '/') {
+			if (index === 1) {
+				return undefined;
+			}
+
+			const pattern = text.slice(1, index);
+			const flags = text.slice(index + 1);
+
+			if (!REGEX_SEARCH_FLAGS.test(flags) || index + 1 + flags.length !== text.length) {
+				return undefined;
+			}
+
+			return { pattern, flags };
+		}
+		index++;
+	}
+
+	return undefined;
+};
+
 class MessageSearchQueryParser {
 	private query: Exclude<Filter<IMessage>, Partial<IMessage>> = {};
 
@@ -248,21 +282,25 @@ class MessageSearchQueryParser {
 			return text;
 		}
 
-		if (/^\/.+\/[imxs]*$/.test(text)) {
-			const r = text.split('/');
+		const regexLiteral = parseRegexSearchLiteral(text);
+
+		if (regexLiteral) {
+			const { pattern, flags } = regexLiteral;
 
 			// We remove the 'x' flag that JS does not support but Mongo does
-			new RegExp(r[1], r[2].replace(/x/g, ''));
+			new RegExp(pattern, flags.replace(/x/g, ''));
 
 			this.query.msg = {
-				$regex: r[1],
-				$options: r[2],
+				$regex: pattern,
+				$options: flags,
 			};
 		} else if (this.forceRegex) {
-			new RegExp(text, 'i');
+			const pattern = escapeRegExp(text);
+
+			new RegExp(pattern, 'i');
 
 			this.query.msg = {
-				$regex: text,
+				$regex: pattern,
 				$options: 'i',
 			};
 		} else {
