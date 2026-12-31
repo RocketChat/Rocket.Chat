@@ -1068,8 +1068,10 @@ app is never enabled outside EE.
 
 `endCall` runs when something tells Rocket.Chat the call is over. For a third-party provider, nothing does:
 the Jitsi app never reports an end, so before closing the window became a signal, conferences sat at `STARTED`
-until `videoConferencesCron` expired them a day later — and the expire path wrote no history at all. Both gaps
-are closed: leaving ends the call when nobody is left, and expiry writes history as a backstop.
+until `videoConferencesCron` expired them a day later. Leaving ends the call when nobody is left, and expiry
+(24 hours by default, configurable via `VideoConf_Call_Expiration_Hours`; `0` disables automatic expiration)
+sets `status` to `EXPIRED` with `endedAt` and releases embedded participants' presence claims, without writing
+history rows.
 
 Conferences expired *before* this landed have `endedAt` set already, so they are permanently invisible to
 history — the duplicate guard can't distinguish them from ones already written. Only conferences that stop from

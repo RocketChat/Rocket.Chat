@@ -7695,6 +7695,8 @@
   "video-conf-provider-not-configured": "**Conference call not enabled**: A workspace admin needs to enable the conference calls feature first.",
   "Videocall_declined": "Video call declined.",
   "Videocall_enabled": "Video call enabled",
+  "VideoConf_Call_Expiration_Hours": "Mark calls as ended after (hours)",
+  "VideoConf_Call_Expiration_Hours_Description": "How long an active video conference call stays open before being marked as expired (in hours). Checked every 3 hours. Set to 0 to disable automatic expiration.",
   "VideoConf_Conference_Window_Enabled": "Enable call window",
   "VideoConf_Conference_Window_Enabled_Description": "When enabled, calls open a dedicated call window in Rocket.Chat instead of the provider's own page, and incoming calls are listed alongside the calls already running instead of taking over the screen. Off by default; unrelated to Persistent Chat, which only controls whether each call gets a discussion or thread.",
   "VideoConf_Default_Provider": "Default provider",
