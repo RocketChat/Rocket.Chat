@@ -37,7 +37,25 @@ const getToneRegexes = () => {
 	return [exactFinalTone, colorBlind, seeColor];
 };
 
+// Only open the emoji popup for `:-` inputs when a matching shortcode prefix exists in `emoji.list`
+const shouldOpenEmojiPopup = (filter: string) => {
+	if (!filter.startsWith('-')) {
+		return true;
+	}
+	if (filter.length === 1) {
+		return false;
+	}
+
+	const key = `:${filter}`.toLowerCase();
+	return Object.keys(emoji.list).some((id) => id.toLowerCase().startsWith(key));
+};
+
 const matchesEmojiSuggestion = (id: string, key: string, filterRegex: RegExp, [exactFinalTone, colorBlind, seeColor]: RegExp[]) => {
+	// Require a prefix match for `:-` filters so emoticons do not match mid-word hyphens like `:fleur-de-lis:`
+	if (key.startsWith(':-') && !id.toLowerCase().startsWith(key.toLowerCase())) {
+		return false;
+	}
+
 	if (!filterRegex.test(id)) {
 		return false;
 	}
@@ -219,6 +237,8 @@ const ComposerPopupProvider = ({ children, room }: ComposerPopupProviderProps) =
 					prefix: '',
 					title: t('Emoji'),
 					triggerLength: 2,
+					shouldOpen: shouldOpenEmojiPopup,
+					requireNavigationForEnter: true,
 					getItemsFromLocal: async (filter: string) => {
 						const toneRegexes = getToneRegexes();
 

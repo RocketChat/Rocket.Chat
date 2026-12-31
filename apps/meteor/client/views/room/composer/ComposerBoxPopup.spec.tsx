@@ -76,6 +76,13 @@ describe('ComposerBoxPopup', () => {
 		expect(screen.getByRole('option', { name: 'Second' })).toHaveAttribute('aria-selected', 'false');
 	});
 
+	it('should mark no option as selected when focused is undefined', () => {
+		renderPopup({ focused: undefined });
+
+		expect(screen.getByRole('option', { name: 'First' })).toHaveAttribute('aria-selected', 'false');
+		expect(screen.getByRole('option', { name: 'Second' })).toHaveAttribute('aria-selected', 'false');
+	});
+
 	it('should ring the active option only while the keyboard drives the list', () => {
 		const { rerender } = renderPopup({ focusVisible: false });
 		expect(screen.getByRole('option', { name: 'First' })).not.toHaveClass('rcx-item--focus-visible');
