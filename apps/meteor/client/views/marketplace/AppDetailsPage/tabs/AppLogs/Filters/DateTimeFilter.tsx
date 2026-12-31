@@ -8,9 +8,10 @@ export type DateTimeFilterProps = {
 	id?: string;
 	control: Control<{ startDate?: string; startTime?: string; endDate?: string; endTime?: string }>;
 	error?: boolean;
+	onChange?: () => void;
 };
 
-const DateTimeFilter = ({ type, control, id, error }: DateTimeFilterProps) => {
+const DateTimeFilter = ({ type, control, id, error, onChange }: DateTimeFilterProps) => {
 	const { t } = useTranslation();
 
 	return (
@@ -23,6 +24,10 @@ const DateTimeFilter = ({ type, control, id, error }: DateTimeFilterProps) => {
 						aria-label={type === 'start' ? t('Start_Date') : t('End_Date')}
 						type='date'
 						{...field}
+						onChange={(event) => {
+							onChange?.();
+							field.onChange(event);
+						}}
 						error={error ? t('Required_field') : undefined}
 					/>
 				)}
@@ -31,7 +36,17 @@ const DateTimeFilter = ({ type, control, id, error }: DateTimeFilterProps) => {
 			<Controller
 				control={control}
 				name={type === 'start' ? 'startTime' : 'endTime'}
-				render={({ field }) => <InputBox aria-label={type === 'start' ? t('Start_Time') : t('End_Time')} type='time' {...field} />}
+				render={({ field }) => (
+					<InputBox
+						aria-label={type === 'start' ? t('Start_Time') : t('End_Time')}
+						type='time'
+						{...field}
+						onChange={(event) => {
+							onChange?.();
+							field.onChange(event);
+						}}
+					/>
+				)}
 			/>
 		</Stack>
 	);

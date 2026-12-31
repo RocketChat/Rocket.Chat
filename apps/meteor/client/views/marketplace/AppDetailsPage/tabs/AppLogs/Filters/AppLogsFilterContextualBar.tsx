@@ -25,7 +25,8 @@ export type AppLogsFilterContextualBarProps = {
 export const AppLogsFilterContextualBar = ({ appId, onClose = () => undefined }: AppLogsFilterContextualBarProps) => {
 	const { t } = useTranslation();
 
-	const { control, reset } = useAppLogsFilterFormContext();
+	const { control, reset, setValue } = useAppLogsFilterFormContext();
+	const clearPresetDateRange = () => setValue('presetDateRange', null);
 
 	return (
 		<ContextualbarDialog onClose={onClose}>
@@ -46,13 +47,13 @@ export const AppLogsFilterContextualBar = ({ appId, onClose = () => undefined }:
 				<Field>
 					<FieldLabel htmlFor='timeFilter'>{t('Logs_from')}</FieldLabel>
 					<FieldRow>
-						<DateTimeFilter control={control} type='start' />
+						<DateTimeFilter control={control} type='start' onChange={clearPresetDateRange} />
 					</FieldRow>
 				</Field>
 				<Field>
 					<FieldLabel htmlFor='timeFilter'>{t('Until')}</FieldLabel>
 					<FieldRow>
-						<DateTimeFilter control={control} type='end' />
+						<DateTimeFilter control={control} type='end' onChange={clearPresetDateRange} />
 					</FieldRow>
 				</Field>
 				<Field>
