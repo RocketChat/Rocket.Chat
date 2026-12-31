@@ -162,14 +162,12 @@ export function OverflowElement({ block }: { block: UiKit.OverflowElement }) {
 	const showMenu = () => {
 		const labels = block.options.map((o) => o.text.text);
 		if (Platform.OS === 'ios') {
-			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			ActionSheetIOS.showActionSheetWithOptions({ options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (index) => {
 				if (index < block.options.length) {
 					fireAction(onAction, block, block.options[index].value);
 				}
 			});
 		} else {
-			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			Alert.alert('Options', undefined, [
 				...block.options.map((o) => ({ text: o.text.text, onPress: () => fireAction(onAction, block, o.value) })),
 				{ text: 'Cancel', style: 'cancel' as const },

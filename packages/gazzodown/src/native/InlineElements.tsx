@@ -68,7 +68,6 @@ type InlineTheme = {
 const link = (src: string, children: ReactNode, key: number, linkColor: string) => (
 	<Text
 		key={key}
-		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		onPress={dangerous.test(src) ? undefined : () => Linking.openURL(src).catch(() => undefined)}
 		style={{ color: linkColor, textDecorationLine: 'underline' }}
 	>
@@ -94,7 +93,6 @@ function InlineImage({ src, label }: { src: string; label: MessageParser.Markup 
 	// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 	const alt = Array.isArray(label) ? label.map((n) => ('value' in n && typeof n.value === 'string' ? n.value : '')).join('') : '';
 	return (
-		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		<Text onPress={() => Linking.openURL(src).catch(() => undefined)} accessibilityRole='link'>
 			<Image
 				source={{ uri: src }}

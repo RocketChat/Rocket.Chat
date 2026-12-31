@@ -45,7 +45,6 @@ const ActionsBlock = ({ block, surfaceRenderer }: ActionsBlockProps) => {
 	);
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 	showMore: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4 },

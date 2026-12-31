@@ -19,7 +19,6 @@ const TOUCH_SLOP = 8;
 
 // ponytail: single thumb only, no multiThumb; add a second thumb when a range slider is needed
 function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 100, step = 1, disabled = false }: SliderProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const btn = buttonTokens[themeKey];
@@ -67,7 +66,6 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 
 	// A gesture changes the value only once it is a horizontal drag or a tap, so a vertical swipe still scrolls the page
 	const responder = useRef(
-		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		PanResponder.create({
 			onStartShouldSetPanResponder: () => !latest.current.disabled,
 			onMoveShouldSetPanResponder: () => !latest.current.disabled,

@@ -64,7 +64,6 @@ export function VideoBlock({ block, renderer }: BlockProps<UiKit.VideoBlock>) {
 
 	const openVideo = () => {
 		const url = safeVideoUrl ?? titleUrl;
-		// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		if (url) Linking.openURL(url).catch(() => undefined);
 	};
 
@@ -102,7 +101,6 @@ export function VideoBlock({ block, renderer }: BlockProps<UiKit.VideoBlock>) {
 			</Pressable>
 			{title ? (
 				<Pressable
-					// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 					onPress={titleUrl ? () => Linking.openURL(titleUrl).catch(() => undefined) : undefined}
 					disabled={!titleUrl}
 					style={{ marginTop: 8 }}
