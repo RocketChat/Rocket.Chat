@@ -68,6 +68,107 @@ describe('ModifyUpdater', () => {
 		_spy.mock.restore();
 	});
 
+	it('includes blocks added via addBlocks() with assigned IDs in doUpdate payload', async () => {
+		const _spy = mock.method(modifyUpdater, 'senderFn' as any, async (r: any) => ({
+			id: '1',
+			jsonrpc: '2.0' as const,
+			result: r.method === 'bridges:getMessageBridge:doGetById' ? { id: '123' } : structuredClone(r),
+		}));
+
+		try {
+			const messageBuilder = await modifyUpdater.message('123', { id: '456' } as IUser);
+			messageBuilder.setRoom({ id: 'room-1' } as IRoom).setSender({ id: 'sender-1' } as IUser);
+
+			messageBuilder.addBlocks([
+				{
+					type: 'actions',
+					elements: [{ type: 'button', text: { type: 'plain_text', text: 'Click' } }],
+				} as any,
+			]);
+
+			await modifyUpdater.finish(messageBuilder);
+
+			const updateCall = _spy.mock.calls.find((c) => (c.arguments[0] as any)?.method === 'bridges:getMessageBridge:doUpdate')?.arguments[0] as any;
+			assert.ok(updateCall, 'expected doUpdate call');
+			const payload = updateCall.params[0];
+			assert.strictEqual(payload.blocks?.length, 1);
+			assert.strictEqual(payload.blocks[0].appId, 'deno-test');
+			assert.ok(payload.blocks[0].blockId, 'expected blockId to be assigned');
+			assert.ok(payload.blocks[0].elements[0].actionId, 'expected actionId to be assigned');
+		} finally {
+			_spy.mock.restore();
+		}
+	});
+
+	it('includes blocks added via addBlocks() after setUpdateData() without stale snapshot', async () => {
+		const _spy = mock.method(modifyUpdater, 'senderFn' as any);
+
+		try {
+			const messageBuilder = await modifyUpdater.message('123', { id: '456' } as IUser);
+
+			messageBuilder.setUpdateData(
+				{
+					id: '123',
+					room: { id: 'room-1' } as IRoom,
+					sender: { id: 'sender-1' } as IUser,
+					text: 'Hello World',
+					blocks: [{ type: 'section', text: { type: 'plain_text', text: 'Existing' } } as any],
+				} as IMessage,
+				{ id: '456' } as IUser,
+			);
+
+			messageBuilder.addBlocks([
+				{
+					type: 'actions',
+					elements: [{ type: 'button', text: { type: 'plain_text', text: 'Added' } }],
+				} as any,
+			]);
+
+			await modifyUpdater.finish(messageBuilder);
+
+			const updateCall = _spy.mock.calls.find((c) => (c.arguments[0] as any)?.method === 'bridges:getMessageBridge:doUpdate')?.arguments[0] as any;
+			assert.ok(updateCall, 'expected doUpdate call');
+			const payload = updateCall.params[0];
+			assert.strictEqual(payload.blocks?.length, 2);
+			assert.strictEqual(payload.blocks[0].text.text, 'Existing');
+			assert.strictEqual(payload.blocks[0].appId, 'deno-test');
+			assert.ok(payload.blocks[0].blockId, 'expected existing blockId to be assigned');
+			assert.strictEqual(payload.blocks[1].appId, 'deno-test');
+			assert.ok(payload.blocks[1].blockId, 'expected added blockId to be assigned');
+			assert.ok(payload.blocks[1].elements[0].actionId, 'expected added actionId to be assigned');
+		} finally {
+			_spy.mock.restore();
+		}
+	});
+
+	it('includes all blocks when setBlocks() is followed by addBlocks()', async () => {
+		const _spy = mock.method(modifyUpdater, 'senderFn' as any);
+
+		try {
+			const messageBuilder = await modifyUpdater.message('123', { id: '456' } as IUser);
+			messageBuilder.setRoom({ id: 'room-1' } as IRoom).setSender({ id: 'sender-1' } as IUser);
+			messageBuilder.getMessage().id = '123';
+
+			messageBuilder.setBlocks([{ type: 'section', text: { type: 'plain_text', text: 'First' } } as any]);
+			messageBuilder.addBlocks([{ type: 'section', text: { type: 'plain_text', text: 'Second' } } as any]);
+
+			await modifyUpdater.finish(messageBuilder);
+
+			const updateCall = _spy.mock.calls.find((c) => (c.arguments[0] as any)?.method === 'bridges:getMessageBridge:doUpdate')?.arguments[0] as any;
+			assert.ok(updateCall, 'expected doUpdate call');
+			const payload = updateCall.params[0];
+			assert.strictEqual(payload.blocks?.length, 2);
+			assert.strictEqual(payload.blocks[0].text.text, 'First');
+			assert.strictEqual(payload.blocks[1].text.text, 'Second');
+			assert.strictEqual(payload.blocks[0].appId, 'deno-test');
+			assert.strictEqual(payload.blocks[1].appId, 'deno-test');
+			assert.ok(payload.blocks[0].blockId);
+			assert.ok(payload.blocks[1].blockId);
+		} finally {
+			_spy.mock.restore();
+		}
+	});
+
 	it('correctly formats requests for the update room flow', async () => {
 		const _spy = mock.method(modifyUpdater, 'senderFn' as any);
 
