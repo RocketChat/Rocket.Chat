@@ -75,6 +75,7 @@ const prepareBeforeSend = async (message: IMessage, isEditing: boolean): Promise
 type ResolvedCancelledEdit = {
 	message: IMessage;
 	quoteIds: string[];
+	recoveryText: string;
 };
 
 const dismissQuotes = (chat: ChatAPI, quoteIds: string[]): void => {
@@ -92,6 +93,18 @@ const dismissQuotes = (chat: ChatAPI, quoteIds: string[]): void => {
 	chat.composer?.dismissAllQuotedMessages();
 };
 
+const abortIfTooLong = async (chat: ChatAPI, { message, quoteIds, recoveryText }: ResolvedCancelledEdit): Promise<boolean> => {
+	if (quoteIds.length === 0 || !(await processTooLongMessage(chat, message))) {
+		return false;
+	}
+
+	if (chat.composer?.text !== '' && chat.composer?.text !== recoveryText) {
+		chat.composer?.setText(recoveryText);
+	}
+
+	return true;
+};
+
 const syncCancelledEditQuotes = async (
 	chat: ChatAPI,
 	current: IMessage,
@@ -102,7 +115,7 @@ const syncCancelledEditQuotes = async (
 		return { message: current, aborted: false };
 	}
 
-	if (resolved.quoteIds.length > 0 && (await processTooLongMessage(chat, resolved.message))) {
+	if (await abortIfTooLong(chat, resolved)) {
 		return { message: resolved.message, aborted: true };
 	}
 
@@ -154,7 +167,7 @@ const process = async (
 
 	const fallback = await resolveCancelledEdit?.();
 	if (fallback) {
-		if (fallback.quoteIds.length > 0 && (await processTooLongMessage(chat, fallback.message))) {
+		if (await abortIfTooLong(chat, fallback)) {
 			return fallback.message;
 		}
 
@@ -219,6 +232,7 @@ export const sendMessage = async (
 	}
 
 	if (text || hasFiles) {
+		const recoveryText = text;
 		let editResolvedAsNewMessage = !mid;
 		let message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
@@ -258,6 +272,7 @@ export const sendMessage = async (
 			return {
 				message: recomposed,
 				quoteIds: pendingQuotes.map(({ _id }) => _id),
+				recoveryText,
 			};
 		};
 

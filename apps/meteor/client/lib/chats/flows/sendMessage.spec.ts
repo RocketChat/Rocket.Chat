@@ -5,6 +5,7 @@ import { Messages, Rooms } from '../../../stores';
 import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { onClientMessageReceived } from '../../onClientMessageReceived';
 import { sdk } from '../../SDKClient';
+import { settings } from '../../settings';
 import { dispatchToastMessage } from '../../toast';
 import { getUser, getUserId } from '../../user';
 import type { ChatAPI } from '../ChatAPI';
@@ -34,7 +35,11 @@ jest.mock('./processSetReaction', () => ({ processSetReaction: jest.fn() }));
 jest.mock('./processSlashCommand', () => ({ processSlashCommand: jest.fn() }));
 jest.mock('./processTooLongMessage', () => ({ processTooLongMessage: jest.fn() }));
 
+const { processTooLongMessage: actualProcessTooLongMessage } =
+	jest.requireActual<typeof import('./processTooLongMessage')>('./processTooLongMessage');
+
 const mockedPost = jest.mocked(sdk.rest.post);
+const mockedSettingsPeek = jest.mocked(settings.peek);
 const mockedOnClientBeforeSendMessage = jest.mocked(onClientBeforeSendMessage);
 const mockedOnClientMessageReceived = jest.mocked(onClientMessageReceived);
 const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
@@ -51,7 +56,13 @@ const mockedAfterSendMessageCallback = jest.mocked(afterSendMessageCallback);
 const mockedProcessMessageEditing = jest.mocked(processMessageEditing);
 
 const createChat = () => {
-	const clear = jest.fn();
+	let composerText = '';
+	const clear = jest.fn(() => {
+		composerText = '';
+	});
+	const setText = jest.fn((nextText: string) => {
+		composerText = nextText;
+	});
 	const dismissAllQuotedMessages = jest.fn();
 	const dismissQuotedMessage = jest.fn();
 	const getQuotedMessages = jest.fn(() => [] as ReturnType<typeof createFakeMessage>[]);
@@ -59,6 +70,10 @@ const createChat = () => {
 	const chat = {
 		composer: {
 			clear,
+			setText,
+			get text() {
+				return composerText;
+			},
 			dismissAllQuotedMessages,
 			dismissQuotedMessage,
 			uploads: { get: () => [] },
@@ -74,10 +89,11 @@ const createChat = () => {
 		},
 	} as unknown as ChatAPI;
 
-	return { chat, clear, dismissAllQuotedMessages, dismissQuotedMessage, getQuotedMessages };
+	return { chat, clear, setText, dismissAllQuotedMessages, dismissQuotedMessage, getQuotedMessages };
 };
 
 beforeEach(() => {
+	mockedSettingsPeek.mockReset();
 	mockedPost.mockResolvedValue({ message: createFakeMessage({ msg: 'hello' }) });
 	mockedProcessSetReaction.mockResolvedValue(false);
 	mockedProcessTooLongMessage.mockResolvedValue(false);
@@ -814,5 +830,117 @@ describe('sendMessage', () => {
 		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
 		expect(postedPayload.message._id).toBe('fresh-id');
 		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id) /topic updated');
+	});
+
+	it('should restore the unquoted draft and retain pending quotes when pre-upload length validation aborts, then quote once on retry', async () => {
+		const original = createFakeMessage({ _id: 'edit-id', msg: 'original message' });
+		const pendingQuote = createFakeMessage({ _id: 'quote-id', msg: 'pending quote' });
+		let mid: string | undefined = original._id;
+		let quoted = [pendingQuote];
+		const { chat, setText, dismissAllQuotedMessages, dismissQuotedMessage, getQuotedMessages } = createChat();
+		jest.spyOn(chat.currentEditingMessage, 'getMID').mockImplementation(() => mid);
+		getQuotedMessages.mockImplementation(() => quoted);
+		dismissQuotedMessage.mockImplementation(async (quoteId) => {
+			quoted = quoted.filter(({ _id }) => _id !== quoteId);
+		});
+		dismissAllQuotedMessages.mockImplementation(async () => {
+			quoted = [];
+		});
+		jest.mocked(chat.data.findMessageByID).mockImplementationOnce(async () => {
+			mid = undefined;
+			return original;
+		});
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) =>
+			createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: [...quotedMessages.map(({ _id }) => `[ ](https://chat.local/?msg=${_id})`), text].join('\n'),
+			}),
+		);
+		mockedSettingsPeek.mockImplementation((key) => {
+			if (key === 'Message_MaxAllowedSize') {
+				return 45;
+			}
+			return false;
+		});
+		mockedProcessTooLongMessage.mockImplementation(actualProcessTooLongMessage);
+
+		const unquotedDraft = '123456789012345';
+		chat.composer?.setText('stale composer content');
+		await sendMessage(chat, { text: unquotedDraft });
+
+		expect(mockedDispatchToastMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+		expect(setText).toHaveBeenLastCalledWith(unquotedDraft);
+		expect(chat.composer?.text).toBe(unquotedDraft);
+		expect(dismissQuotedMessage).not.toHaveBeenCalled();
+		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
+		expect(chat.composer?.quotedMessages.get()).toEqual([pendingQuote]);
+		expect(mockedPost).not.toHaveBeenCalled();
+
+		// Shorten the restored unquoted draft so it fits within Message_MaxAllowedSize on retry.
+		chat.composer?.setText('short');
+		await sendMessage(chat, { text: chat.composer?.text ?? '' });
+
+		expect(mockedPost).toHaveBeenCalledTimes(1);
+		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
+		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
+		expect(chat.composer?.quotedMessages.get()).toEqual([]);
+	});
+
+	it('should restore the unquoted draft and retain pending quotes when late-cancel fallback length validation aborts, then quote once on retry', async () => {
+		const original = createFakeMessage({ _id: 'edit-id', msg: 'original message' });
+		const pendingQuote = createFakeMessage({ _id: 'quote-id', msg: 'pending quote' });
+		let mid: string | undefined = original._id;
+		let quoted = [pendingQuote];
+		const { chat, setText, dismissAllQuotedMessages, dismissQuotedMessage, getQuotedMessages } = createChat();
+		jest.spyOn(chat.currentEditingMessage, 'getMID').mockImplementation(() => mid);
+		getQuotedMessages.mockImplementation(() => quoted);
+		dismissQuotedMessage.mockImplementation(async (quoteId) => {
+			quoted = quoted.filter(({ _id }) => _id !== quoteId);
+		});
+		dismissAllQuotedMessages.mockImplementation(async () => {
+			quoted = [];
+		});
+		jest.mocked(chat.data.findMessageByID).mockResolvedValue(original);
+		jest.mocked(chat.data.composeMessage).mockImplementation(async (text, { quotedMessages, originalMessage }) =>
+			createFakeMessage({
+				_id: originalMessage?._id ?? 'fresh-id',
+				msg: [...quotedMessages.map(({ _id }) => `[ ](https://chat.local/?msg=${_id})`), text].join('\n'),
+			}),
+		);
+		mockedOnClientBeforeSendMessage.mockImplementation(async (message) => {
+			if (message.isEditing) {
+				mid = undefined;
+			}
+			return { ...message };
+		});
+		mockedProcessMessageEditing.mockImplementation(async () => Boolean(mid));
+		mockedSettingsPeek.mockImplementation((key) => {
+			if (key === 'Message_MaxAllowedSize') {
+				return 45;
+			}
+			return false;
+		});
+		mockedProcessTooLongMessage.mockImplementation(actualProcessTooLongMessage);
+
+		const unquotedDraft = '123456789012345';
+		chat.composer?.setText(unquotedDraft);
+		await sendMessage(chat, { text: chat.composer?.text ?? '' });
+
+		expect(mockedDispatchToastMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+		expect(setText).toHaveBeenLastCalledWith(unquotedDraft);
+		expect(chat.composer?.text).toBe(unquotedDraft);
+		expect(dismissQuotedMessage).not.toHaveBeenCalled();
+		expect(dismissAllQuotedMessages).not.toHaveBeenCalled();
+		expect(chat.composer?.quotedMessages.get()).toEqual([pendingQuote]);
+		expect(mockedPost).not.toHaveBeenCalled();
+
+		// Shorten the restored unquoted draft so it fits within Message_MaxAllowedSize on retry.
+		chat.composer?.setText('short');
+		await sendMessage(chat, { text: chat.composer?.text ?? '' });
+
+		expect(mockedPost).toHaveBeenCalledTimes(1);
+		const postedPayload = mockedPost.mock.calls[0]?.[1] as unknown as { message: Record<string, unknown> };
+		expect(postedPayload.message.msg).toBe('[ ](https://chat.local/?msg=quote-id)\nshort');
+		expect(chat.composer?.quotedMessages.get()).toEqual([]);
 	});
 });
