@@ -363,22 +363,63 @@ describe('AppRoomBridge.update', () => {
 	});
 
 	it('resolves omitted target fields from the current room after a failed rename', async () => {
-		const renameError = new Error('subscription write failed');
+		const convertAppRoom = sinon.stub();
+		convertAppRoom.onFirstCall().resolves({ name: 'B', fname: 'Room B' });
+		convertAppRoom.onSecondCall().resolves({ fname: 'Room B2' });
+		const bridge = new AppRoomBridge({
+			debugLog: () => undefined,
+			getConverters: () => ({ get: () => ({ convertAppRoom }) }),
+		});
+
 		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'A', fname: 'Old A', u: { _id: 'owner-id' } });
-		updateNameAndAlertByRoomId.onFirstCall().rejects(renameError);
+		updateNameAndAlertByRoomId.onFirstCall().rejects(new Error('subscription write failed'));
 		updateNameAndAlertByRoomId.onSecondCall().resolves({ modifiedCount: 1 });
-		const bridge = makeBridge({ name: 'B', fname: 'Room B' });
+		updateIntegrationRoomName.onFirstCall().rejects(new Error('integration write failed'));
+		updateIntegrationRoomName.onSecondCall().resolves({ modifiedCount: 1 });
 
 		await expect(bridge.update({ id: 'room-id' } as IRoom, [], 'app-id')).to.be.rejectedWith('subscription write failed');
 
-		// Later display-name-only update omits name; must keep current room name 'B' and move integrations A -> B.
+		// Later display-name-only update on the same bridge omits name; must keep current room name 'B' and retry integrations A -> B.
 		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'B', fname: 'Room B', u: { _id: 'owner-id' } });
-		const displayOnlyBridge = makeBridge({ fname: 'Room B2' });
-		await displayOnlyBridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+		await bridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
 
 		expect(updateNameAndAlertByRoomId.secondCall.args).to.deep.equal(['room-id', 'B', 'Room B2']);
-		expect(updateIntegrationRoomName.calledOnceWithExactly('A', 'B')).to.be.true;
+		expect(updateIntegrationRoomName.calledTwice).to.be.true;
+		expect(updateIntegrationRoomName.secondCall.args).to.deep.equal(['A', 'B']);
 		expect(notifyOnIntegrationChangedByChannels.calledOnceWithExactly(['#B'])).to.be.true;
+	});
+
+	it('preserves the original callback snapshot while advancing integration renames across consecutive renames', async () => {
+		const convertAppRoom = sinon.stub();
+		convertAppRoom.onFirstCall().resolves({ name: 'B', fname: 'B' });
+		convertAppRoom.onSecondCall().resolves({ name: 'C', fname: 'C' });
+		const bridge = new AppRoomBridge({
+			debugLog: () => undefined,
+			getConverters: () => ({ get: () => ({ convertAppRoom }) }),
+		});
+
+		const roomA = { _id: 'room-id', t: 'c', name: 'A', fname: 'A', u: { _id: 'owner-id' } };
+		const roomB = { _id: 'room-id', t: 'c', name: 'B', fname: 'B', u: { _id: 'owner-id' } };
+		findRoomById.resolves(roomA);
+		callbacksRun.onFirstCall().rejects(new Error('callback failed'));
+		callbacksRun.onSecondCall().resolves(undefined);
+
+		await expect(bridge.update({ id: 'room-id' } as IRoom, [], 'app-id')).to.be.rejectedWith('callback failed');
+
+		findRoomById.resolves(roomB);
+		await bridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+
+		expect(updateIntegrationRoomName.firstCall.args).to.deep.equal(['A', 'B']);
+		expect(updateIntegrationRoomName.secondCall.args).to.deep.equal(['B', 'C']);
+		expect(callbacksRun.secondCall.args).to.deep.equal([
+			'afterRoomNameChange',
+			{
+				room: roomA,
+				name: 'C',
+				oldName: 'A',
+				user: { _id: 'owner-id', username: 'owner' },
+			},
+		]);
 	});
 
 	it('preserves the original rename error if member lookup fails', async () => {

@@ -403,7 +403,7 @@ export class AppRoomBridge extends RoomBridge {
 		let renameError: unknown;
 		const pending: PendingRoomRename | undefined = isRename
 			? {
-					previousRoom,
+					previousRoom: existingPending?.callbackPending ? existingPending.previousRoom : previousRoom,
 					subscriptionsPending: true,
 					integrationsOldName:
 						existingPending?.integrationsOldName ??
