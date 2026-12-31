@@ -109,6 +109,7 @@ describe('sendNotification', () => {
 			notificationMessage: 'raw message',
 			room,
 			mentionIds: [],
+			userMentionIds: [],
 			disableAllMessageNotifications: false,
 		};
 	});
@@ -341,10 +342,19 @@ describe('sendNotification', () => {
 		expect(scheduleItem.called).to.equal(false);
 	});
 
+	it('should not mark the email as a mention for a thread follower who was not mentioned', async () => {
+		shouldNotifyEmail.returns(true);
+
+		await sendNotification({ ...params, mentionIds: ['receiver-id'], userMentionIds: [], hasReplyToThread: true });
+
+		expect(getEmailData.calledOnce).to.equal(true);
+		expect(getEmailData.firstCall.args[0].isMentioned).to.equal(false);
+	});
+
 	it('should schedule one email to the first verified address with emoji converted', async () => {
 		shouldNotifyEmail.returns(true);
 
-		await sendNotification({ ...params, mentionIds: ['receiver-id'] });
+		await sendNotification({ ...params, mentionIds: ['receiver-id'], userMentionIds: ['receiver-id'] });
 
 		expect(getEmailData.calledOnce).to.equal(true);
 		expect(getEmailData.firstCall.args[0]).to.deep.equal({
@@ -354,7 +364,7 @@ describe('sendNotification', () => {
 			subscription,
 			room,
 			emailAddress: 'first@x.com',
-			hasMentionToUser: true,
+			isMentioned: true,
 		});
 		expect(
 			scheduleItem.calledOnceWithExactly({

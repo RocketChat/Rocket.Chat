@@ -3,7 +3,7 @@ import { describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-const loadEmail = (settingsValue: boolean) => {
+const loadEmail = (settingsValue: boolean, isGroupChat = true) => {
 	mock.module('@rocket.chat/tools', { exports: { escapeHTML: (str: string) => str } });
 	mock.module('../../callbacks', { exports: { callbacks: { run: () => {} } } });
 	mock.module('../../i18n', { exports: { i18n: { t: (trans: string) => trans } } });
@@ -11,7 +11,7 @@ const loadEmail = (settingsValue: boolean) => {
 		exports: {
 			roomCoordinator: {
 				getRoomDirectives: () => ({
-					isGroupChat: () => true,
+					isGroupChat: () => isGroupChat,
 				}),
 				getRoomName: () => '',
 			},
@@ -62,5 +62,39 @@ describe('getEmailContent', () => {
 			room,
 		});
 		expect(result).to.be.equal('User_sent_a_message_on_channel');
+	});
+
+	describe('thread replies', () => {
+		it('should say the message was sent in a thread on the channel', async () => {
+			const { getEmailContent } = loadEmail(false);
+
+			const result = await getEmailContent({ message: { ...message, msg: 'hi', tmid: 'thread-id' }, user: undefined, room });
+			expect(result).to.be.equal('User_sent_a_message_in_thread_on_channel');
+		});
+
+		it('should say the message was sent to you in a thread for a direct message', async () => {
+			const { getEmailContent } = loadEmail(false, false);
+
+			const result = await getEmailContent({ message: { ...message, msg: 'hi', tmid: 'thread-id' }, user: undefined, room });
+			expect(result).to.be.equal('User_sent_a_message_in_thread_to_you');
+		});
+
+		it('should say files were uploaded in a thread on the channel', async () => {
+			const { getEmailContent } = loadEmail(false);
+
+			const result = await getEmailContent({
+				message: { ...message, tmid: 'thread-id', files: [{ name: 'a.png' }, { name: 'b.png' }] },
+				user: undefined,
+				room,
+			});
+			expect(result).to.be.equal('User_uploaded_files_in_thread_on_channel');
+		});
+
+		it('should keep the channel wording for messages outside a thread', async () => {
+			const { getEmailContent } = loadEmail(false);
+
+			const result = await getEmailContent({ message: { ...message, msg: 'hi' }, user: undefined, room });
+			expect(result).to.be.equal('User_sent_a_message_on_channel');
+		});
 	});
 });
