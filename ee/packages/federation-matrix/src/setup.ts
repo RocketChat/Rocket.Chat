@@ -2,7 +2,7 @@ import { federationSDK, init } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
 import { registerEvents } from './events';
-import { configureMatrixRTC, isMatrixRTCEnabled } from './matrixrtc/config';
+import { configureMatrixRTC, getMatrixRTCProfile, isMatrixRTCEnabled } from './matrixrtc/config';
 import { scheduleRTCSessionsRebuild } from './matrixrtc/inbound';
 import { allowsPrivateTokenServices } from './matrixrtc/tokens/outbound';
 
@@ -37,7 +37,7 @@ function validateDomain(domain: string): boolean {
 
 /** Without federation there are no calls in federated rooms, whatever their own setting says. */
 export function disableFederationMatrixRTC(): void {
-	configureMatrixRTC({ enabled: false });
+	configureMatrixRTC({ enabled: false, profile: getMatrixRTCProfile() });
 }
 
 export async function configureFederationMatrixSettings(settings: {
@@ -56,6 +56,7 @@ export async function configureFederationMatrixSettings(settings: {
 	xmppBridgeHSToken: string;
 	xmppBridgeASToken: string;
 	matrixRTCEnabled: boolean;
+	matrixRTCProfile: string;
 }) {
 	const {
 		instanceId,
@@ -73,6 +74,7 @@ export async function configureFederationMatrixSettings(settings: {
 		xmppBridgeHSToken,
 		xmppBridgeASToken,
 		matrixRTCEnabled,
+		matrixRTCProfile,
 	} = settings;
 
 	if (!validateDomain(serverName)) {
@@ -117,11 +119,13 @@ export async function configureFederationMatrixSettings(settings: {
 			processPresence: processEDUPresence,
 			processReceipt: processEDUReceipt,
 		},
+		// Every profile reads sticky memberships, and `matrix_2_0` sends its memberships, rings and declines sticky.
+		enableStickyEvents: matrixRTCEnabled,
 	});
 
 	// What happened in rooms with calls while they were off was not read, so each time they come on it is caught up on.
 	const wasEnabled = isMatrixRTCEnabled();
-	configureMatrixRTC({ enabled: matrixRTCEnabled });
+	configureMatrixRTC({ enabled: matrixRTCEnabled, profile: matrixRTCProfile });
 	if (matrixRTCEnabled && !wasEnabled) {
 		scheduleRTCSessionsRebuild();
 		if (allowsPrivateTokenServices()) {

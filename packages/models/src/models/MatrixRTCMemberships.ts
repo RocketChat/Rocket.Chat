@@ -58,7 +58,18 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 
 		return this.findOneAndUpdate(
 			{ callId, uid, local: true, $or: [{ expiresAt: { $lte: now } }, { leavingUntil: { $lte: now } }] },
-			{ $set: claim, $unset: { eventId: 1, hand: 1, notification: 1, refreshingUntil: 1, leavingUntil: 1 } },
+			{
+				$set: claim,
+				$unset: {
+					eventId: 1,
+					hand: 1,
+					notification: 1,
+					refreshingUntil: 1,
+					leavingUntil: 1,
+					// A sticky claim may take the place of a compatibility membership, whose state key it must not keep.
+					...(claim.stateKey === undefined && { stateKey: 1 }),
+				},
+			},
 			{ upsert: true, returnDocument: 'after' },
 		);
 	}
@@ -156,16 +167,20 @@ export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> imple
 		joinedAt,
 		...membership
 	}: Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>): Promise<UpdateResult> {
-		const { mrid, userId, stateKey, memberId } = membership;
+		const { mrid, userId, mode, stateKey, memberId } = membership;
+		const key = mode === 'compatibility' ? { stateKey } : { memberId };
 
 		// A device that joined again under the same state key starts afresh: nothing of its earlier join carries over.
-		await this.updateOne(
-			{ mrid, userId, stateKey, local: false, memberId: { $ne: memberId } },
-			{ $set: { joinedAt }, $unset: { hand: 1, notification: 1 } },
-		);
+		// A sticky membership's key is its member id, fresh for every join, so a rejoin is a membership of its own.
+		if (mode === 'compatibility') {
+			await this.updateOne(
+				{ mrid, userId, mode, stateKey, local: false, memberId: { $ne: memberId } },
+				{ $set: { joinedAt }, $unset: { hand: 1, notification: 1 } },
+			);
+		}
 
 		return this.updateOne(
-			{ mrid, userId, stateKey, local: false },
+			{ mrid, userId, mode, local: false, ...key },
 			{ $set: { ...membership, local: false }, $setOnInsert: { joinedAt } },
 			{ upsert: true },
 		);

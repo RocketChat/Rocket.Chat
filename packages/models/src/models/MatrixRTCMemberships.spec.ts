@@ -113,6 +113,7 @@ describe('MatrixRTCMembershipsRaw.upsertRemote', () => {
 		rid: 'room1',
 		mrid: '!room:remote',
 		slotId: 'm.call#ROOM',
+		mode: 'compatibility',
 		userId: '@bob:remote',
 		uid: 'bob',
 		deviceId: 'DEV',
@@ -135,13 +136,36 @@ describe('MatrixRTCMembershipsRaw.upsertRemote', () => {
 
 		await model.upsertRemote(membership);
 
-		const key = { mrid: '!room:remote', userId: '@bob:remote', stateKey: '_@bob:remote_DEV_m.call', local: false };
+		const key = { mrid: '!room:remote', userId: '@bob:remote', mode: 'compatibility', local: false };
+		const stateKey = '_@bob:remote_DEV_m.call';
 		expect(updateOne).toHaveBeenNthCalledWith(
 			1,
-			{ ...key, memberId: { $ne: 'join-2' } },
+			{ ...key, stateKey, memberId: { $ne: 'join-2' } },
 			{ $set: { joinedAt }, $unset: { hand: 1, notification: 1 } },
 		);
-		expect(updateOne).toHaveBeenNthCalledWith(2, key, { $set: { ...rest, local: false }, $setOnInsert: { joinedAt } }, { upsert: true });
+		expect(updateOne).toHaveBeenNthCalledWith(
+			2,
+			{ ...key, stateKey },
+			{ $set: { ...rest, local: false }, $setOnInsert: { joinedAt } },
+			{ upsert: true },
+		);
+	});
+
+	// A sticky membership's member id is fresh for every join, so a rejoin never lands on an earlier one.
+	it('should key a sticky membership by its member id, with nothing to start afresh', async () => {
+		const model = new MatrixRTCMembershipsRaw({ collection: () => ({}) } as never);
+		const updateOne = jest.fn().mockResolvedValue({});
+		Object.defineProperty(model, 'updateOne', { value: updateOne });
+		const { joinedAt, stateKey: _, ...sticky } = { ...membership, mode: 'matrix_2_0' as const };
+
+		await model.upsertRemote({ ...sticky, joinedAt });
+
+		expect(updateOne).toHaveBeenCalledTimes(1);
+		expect(updateOne).toHaveBeenCalledWith(
+			{ mrid: '!room:remote', userId: '@bob:remote', mode: 'matrix_2_0', local: false, memberId: 'join-2' },
+			{ $set: { ...sticky, local: false }, $setOnInsert: { joinedAt } },
+			{ upsert: true },
+		);
 	});
 });
 
@@ -173,6 +197,7 @@ describe("MatrixRTCMembershipsRaw: this server's members, on any instance", () =
 		uid: 'alice',
 		local: true,
 		deviceId: 'DEV',
+		mode: 'compatibility',
 		memberId: '@alice:rc:DEV',
 		stateKey: '_@alice:rc_DEV_m.call',
 		transport: { type: 'livekit', serviceUrl: 'https://rc/jwt' },
@@ -202,6 +227,20 @@ describe("MatrixRTCMembershipsRaw: this server's members, on any instance", () =
 		expect(findOneAndUpdate).toHaveBeenCalledWith(
 			{ callId: 'call1', uid: 'alice', local: true, $or: [{ expiresAt: { $lte: now } }, { leavingUntil: { $lte: now } }] },
 			{ $set: claim, $unset: { eventId: 1, hand: 1, notification: 1, refreshingUntil: 1, leavingUntil: 1 } },
+			{ upsert: true, returnDocument: 'after' },
+		);
+	});
+
+	it('should leave no state key behind when a sticky claim takes the place of a compatibility membership', async () => {
+		const { model, findOneAndUpdate } = setupWrites();
+		const { stateKey: _, ...rest } = claim;
+		const sticky = { ...rest, mode: 'matrix_2_0', memberId: 'f3c1d2e4-member' } as const;
+
+		await model.claimLocal(sticky, now);
+
+		expect(findOneAndUpdate).toHaveBeenCalledWith(
+			{ callId: 'call1', uid: 'alice', local: true, $or: [{ expiresAt: { $lte: now } }, { leavingUntil: { $lte: now } }] },
+			{ $set: sticky, $unset: { eventId: 1, hand: 1, notification: 1, refreshingUntil: 1, leavingUntil: 1, stateKey: 1 } },
 			{ upsert: true, returnDocument: 'after' },
 		);
 	});

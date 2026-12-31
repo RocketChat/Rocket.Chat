@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import { VideoConf } from '@rocket.chat/core-services';
 import { getVideoConferenceMemberFederation, isUserNativeFederated } from '@rocket.chat/core-typings';
@@ -14,19 +14,25 @@ import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { isMatrixRTCEnabled } from './config';
+import { getMatrixRTCProfile, isMatrixRTCEnabled } from './config';
 import { liveKitRoomAliasFor } from './derive';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
 	COMPAT_MEMBERSHIP_EXPIRY_MS,
+	DECLINE_STICKY_DURATION_MS,
+	MEMBERSHIP_STICKY_DURATION_MS,
+	NOTIFICATION_STICKY_DURATION_MS,
 	RAISED_HAND_REACTION_KEY,
 	RTC_DECLINE_EVENT_TYPES,
+	RTC_MEMBER_EVENT_TYPE,
 	RTC_NOTIFICATION_EVENT_TYPES,
 	buildCallReaction,
 	buildCompatMembership,
 	buildCompatMembershipLeave,
 	buildRtcDecline,
+	buildRtcMembership,
+	buildRtcMembershipLeave,
 	buildRtcNotification,
 	compatMembershipStateKey,
 } from './events';
@@ -127,9 +133,57 @@ const sendCompatMembership = async ({
 	return eventId;
 };
 
+/** Sticky for the hour js-sdk keeps a membership: it stops counting then unless announced again. */
+const sendRtcMembership = async (
+	mrid: string,
+	membership: Pick<IMatrixRTCMembership, 'userId' | 'deviceId' | 'memberId' | 'transport'>,
+	now: Date,
+): Promise<Required<Pick<IMatrixRTCMembership, 'eventId' | 'expiresAt'>> & { sentAt: Date }> => {
+	const { userId } = membership;
+	const content = buildRtcMembership({ ...membership, callIntent: CALL_INTENT });
+	const { eventId } = await federationSDK.sendStickyEvent(
+		mrid as RoomID,
+		RTC_MEMBER_EVENT_TYPE,
+		content,
+		userId as UserID,
+		MEMBERSHIP_STICKY_DURATION_MS,
+	);
+	const sentAt = new Date((await originServerTsOf(eventId)) ?? now.getTime());
+
+	return { eventId, sentAt, expiresAt: new Date(sentAt.getTime() + MEMBERSHIP_STICKY_DURATION_MS) };
+};
+
+type Announcement = Required<Pick<IMatrixRTCMembership, 'eventId' | 'joinedAt' | 'expiresAt'>>;
+
+/** Sends a claimed membership in the form it was claimed in. */
+async function sendClaimedMembership(claim: IMatrixRTCMembership, now: Date): Promise<Announcement> {
+	const { _id, mode, mrid, userId, deviceId, stateKey, transport } = claim;
+
+	if (mode === 'matrix_2_0') {
+		const { eventId, sentAt, expiresAt } = await sendRtcMembership(mrid, claim, now);
+		return { eventId, joinedAt: sentAt, expiresAt };
+	}
+
+	if (!stateKey) {
+		throw new Error(`Membership ${_id} lacks what its compatibility announcement needs`);
+	}
+
+	const eventId = await sendCompatMembership({
+		mrid,
+		userId,
+		deviceId,
+		stateKey,
+		serviceUrl: transport.serviceUrl,
+		expires: COMPAT_MEMBERSHIP_EXPIRY_MS,
+	});
+	const joinedAt = new Date((await originServerTsOf(eventId)) ?? now.getTime());
+
+	return { eventId, joinedAt, expiresAt: new Date(joinedAt.getTime() + COMPAT_MEMBERSHIP_EXPIRY_MS) };
+}
+
 /**
- * Claims the membership a join is about to announce: a new device, a new member id, and this server's SFU. None when
- * another one of the member's stands, announced or being announced by another join.
+ * Claims the membership a join is about to announce, in the configured profile: a new device, a new member id, and
+ * this server's SFU. None when another one of the member's stands, announced or being announced by another join.
  */
 async function claimMembership(call: IVideoConference, user: IUser, now: Date): Promise<IMatrixRTCMembership | null> {
 	const { mrid, slotId } = sessionOf(call);
@@ -141,6 +195,15 @@ async function claimMembership(call: IVideoConference, user: IUser, now: Date): 
 
 	const userId = matrixUserIdOf(user);
 	const deviceId = generateDeviceId();
+	const form: Pick<MatrixRTCMembershipClaim, 'mode' | 'memberId' | 'stateKey'> =
+		getMatrixRTCProfile() === 'compatibility'
+			? {
+					mode: 'compatibility',
+					// The member id the OpenID `/get_token` path reads from a compatibility membership is its `membershipID`.
+					memberId: `${userId}:${deviceId}`,
+					stateKey: compatMembershipStateKey(userId, deviceId, await roomVersionOf(mrid)),
+				}
+			: { mode: 'matrix_2_0', memberId: randomUUID() };
 
 	const claim: MatrixRTCMembershipClaim = {
 		rid: call.rid,
@@ -151,9 +214,7 @@ async function claimMembership(call: IVideoConference, user: IUser, now: Date): 
 		uid: user._id,
 		local: true,
 		deviceId,
-		// The member id the OpenID `/get_token` path reads from a compatibility membership is its `membershipID`.
-		memberId: `${userId}:${deviceId}`,
-		stateKey: compatMembershipStateKey(userId, deviceId, await roomVersionOf(mrid)),
+		...form,
 		transport: { type: 'livekit', serviceUrl: ownTransport.serviceUrl },
 		serverName: federationSDK.getConfig('serverName'),
 		livekitIdentity: localLiveKitIdentityFor({ userId, deviceId }),
@@ -178,20 +239,11 @@ async function claimMembership(call: IVideoConference, user: IUser, now: Date): 
  * it; one whose claim was withdrawn meanwhile, by a leave, is taken back.
  */
 async function announceClaimed(claim: IMatrixRTCMembership, now: Date): Promise<IMatrixRTCMembership> {
-	const { _id, mrid, userId, deviceId, stateKey, transport } = claim;
+	const { _id, deviceId } = claim;
 
-	let announcement: Required<Pick<IMatrixRTCMembership, 'eventId' | 'joinedAt' | 'expiresAt'>>;
+	let announcement: Announcement;
 	try {
-		const eventId = await sendCompatMembership({
-			mrid,
-			userId,
-			deviceId,
-			stateKey,
-			serviceUrl: transport.serviceUrl,
-			expires: COMPAT_MEMBERSHIP_EXPIRY_MS,
-		});
-		const joinedAt = new Date((await originServerTsOf(eventId)) ?? now.getTime());
-		announcement = { eventId, joinedAt, expiresAt: new Date(joinedAt.getTime() + COMPAT_MEMBERSHIP_EXPIRY_MS) };
+		announcement = await sendClaimedMembership(claim, now);
 	} catch (err) {
 		await MatrixRTCMemberships.removeClaimById(_id, deviceId).catch((removeErr) =>
 			logger.error({ msg: 'Failed to give up the claim of a membership that was not announced', membershipId: _id, err: removeErr }),
@@ -200,7 +252,7 @@ async function announceClaimed(claim: IMatrixRTCMembership, now: Date): Promise<
 	}
 
 	if (!(await MatrixRTCMemberships.setAnnouncedById(_id, deviceId, announcement))) {
-		await announceLeave({ ...claim, ...announcement });
+		await announceLeave({ ...claim, ...announcement }, now);
 		throw new Error(
 			`User ${claim.uid}'s claim on conference ${claim.callId} was withdrawn while it was being announced: they left, or the claim lapsed`,
 		);
@@ -211,30 +263,41 @@ async function announceClaimed(claim: IMatrixRTCMembership, now: Date): Promise<
 }
 
 /**
- * Announces the membership again before it stops counting. It must differ from the last announcement, since identical
- * state would be a no-op, so it keeps its `created_ts` and grows its `expires`.
+ * Announces the membership again before it stops counting. A sticky one is sent again as it was; a compatibility one
+ * must differ, since identical state would be a no-op, so it keeps its `created_ts` and grows its `expires`.
  */
-async function refreshMembership(membership: IMatrixRTCMembership): Promise<IMatrixRTCMembership> {
-	const { mrid, userId, deviceId, stateKey, transport, joinedAt } = membership;
+async function refreshMembership(membership: IMatrixRTCMembership, now: Date): Promise<IMatrixRTCMembership> {
+	const { _id, mode, mrid, userId, deviceId, stateKey, transport, joinedAt } = membership;
 
-	const expires = membership.expiresAt.getTime() - joinedAt.getTime() + COMPAT_MEMBERSHIP_EXPIRY_MS;
-	const eventId = await sendCompatMembership({
-		mrid,
-		userId,
-		deviceId,
-		stateKey,
-		serviceUrl: transport.serviceUrl,
-		expires,
-		createdTs: joinedAt.getTime(),
-	});
-	const expiresAt = new Date(joinedAt.getTime() + expires);
+	let announcement: Required<Pick<IMatrixRTCMembership, 'eventId' | 'expiresAt'>>;
+	if (mode === 'matrix_2_0') {
+		const { eventId, expiresAt } = await sendRtcMembership(mrid, membership, now);
+		announcement = { eventId, expiresAt };
+	} else {
+		if (!stateKey) {
+			throw new Error(`Membership ${_id} lacks what its compatibility announcement needs`);
+		}
 
-	if (!(await MatrixRTCMemberships.updateAnnouncementById(membership._id, deviceId, { eventId, expiresAt }))) {
-		await announceLeave(membership);
-		throw new Error(`Membership ${membership._id} was withdrawn while it was being announced again`);
+		const expires = membership.expiresAt.getTime() - joinedAt.getTime() + COMPAT_MEMBERSHIP_EXPIRY_MS;
+		const eventId = await sendCompatMembership({
+			mrid,
+			userId,
+			deviceId,
+			stateKey,
+			serviceUrl: transport.serviceUrl,
+			expires,
+			createdTs: joinedAt.getTime(),
+		});
+		announcement = { eventId, expiresAt: new Date(joinedAt.getTime() + expires) };
 	}
 
-	return { ...membership, eventId, expiresAt };
+	const refreshed = { ...membership, ...announcement };
+	if (!(await MatrixRTCMemberships.updateAnnouncementById(_id, deviceId, announcement))) {
+		await announceLeave(refreshed, now);
+		throw new Error(`Membership ${_id} was withdrawn while it was being announced again`);
+	}
+
+	return refreshed;
 }
 
 const redactQuietly = async (mrid: string, eventId: string, msg: string): Promise<void> => {
@@ -313,7 +376,7 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 
 	let refreshed: IMatrixRTCMembership;
 	try {
-		refreshed = await refreshMembership(membership);
+		refreshed = await refreshMembership(membership, now);
 	} catch (err) {
 		logger.error({ msg: 'Failed to refresh a MatrixRTC membership', membershipId: membership._id, callId: membership.callId, err });
 		return membership;
@@ -332,9 +395,28 @@ async function refreshIfDue(membership: IMatrixRTCMembership, now: Date): Promis
 	}
 }
 
-async function announceLeave({ _id, mrid, userId, stateKey }: IMatrixRTCMembership): Promise<void> {
+/**
+ * A sticky membership that ran out has already stopped counting, so there is nothing left to supersede; one announced
+ * before calls in federated rooms were turned off runs out on its own.
+ */
+async function announceLeave({ _id, mode, mrid, userId, stateKey, memberId, expiresAt }: IMatrixRTCMembership, now: Date): Promise<void> {
 	try {
-		await federationSDK.sendStateEvent(mrid as RoomID, CALL_MEMBER_EVENT_TYPE, stateKey, buildCompatMembershipLeave(), userId as UserID);
+		if (mode === 'matrix_2_0') {
+			if (expiresAt > now && isMatrixRTCEnabled()) {
+				await federationSDK.sendStickyEvent(
+					mrid as RoomID,
+					RTC_MEMBER_EVENT_TYPE,
+					buildRtcMembershipLeave(memberId),
+					userId as UserID,
+					MEMBERSHIP_STICKY_DURATION_MS,
+				);
+			}
+			return;
+		}
+
+		if (stateKey) {
+			await federationSDK.sendStateEvent(mrid as RoomID, CALL_MEMBER_EVENT_TYPE, stateKey, buildCompatMembershipLeave(), userId as UserID);
+		}
 	} catch (err) {
 		logger.error({ msg: 'Failed to announce that a member left a MatrixRTC session', membershipId: _id, err });
 	}
@@ -401,7 +483,7 @@ async function withdrawMembership(membership: IMatrixRTCMembership, now: Date): 
 		return;
 	}
 
-	await announceLeave(membership);
+	await announceLeave(membership, now);
 	await MatrixRTCMemberships.removeByIdAndDeviceId(_id, deviceId);
 }
 
@@ -421,8 +503,9 @@ export async function leaveRTCSession(call: IVideoConference, uid: IUser['_id'])
 
 /**
  * Rings, or tells about the call, the members of other servers through the room, mentioning each of them. The ring
- * relates to the caller's own membership, so the caller must be announced first. Refused while calls in federated rooms
- * are off.
+ * relates to the caller's own membership, so the caller must be announced first, and goes out in that membership's
+ * form: sticky beside a sticky membership, a plain event beside room state. Refused while calls in federated rooms are
+ * off.
  */
 export async function notifyRTCSession(
 	call: IVideoConference,
@@ -445,16 +528,27 @@ export async function notifyRTCSession(
 		membershipEventId: membership.eventId,
 		senderTs: Date.now(),
 		callIntent: membership.callIntent,
+		sticky: membership.mode === 'matrix_2_0',
 	});
 
-	const { eventId } = await federationSDK.sendCustomEvent(mrid, RTC_NOTIFICATION_EVENT_TYPES[0], content, membership.userId);
+	const { eventId } =
+		membership.mode === 'matrix_2_0'
+			? await federationSDK.sendStickyEvent(
+					mrid as RoomID,
+					RTC_NOTIFICATION_EVENT_TYPES[0],
+					content,
+					membership.userId as UserID,
+					NOTIFICATION_STICKY_DURATION_MS,
+				)
+			: await federationSDK.sendCustomEvent(mrid, RTC_NOTIFICATION_EVENT_TYPES[0], content, membership.userId);
 
 	await MatrixRTCMemberships.setNotificationById(membership._id, { eventId, userIds });
 }
 
 /**
- * Turns down, for one of this server's users, the ring another server rang them with in a conference, if any. Rings
- * are not heard while calls in federated rooms are off, so there is none to turn down then.
+ * Turns down, for one of this server's users, the ring another server rang them with in a conference, if any, in the
+ * form this server announces in. Rings are not heard while calls in federated rooms are off, so there is none to turn
+ * down then.
  */
 export async function declineRTCSession(call: IVideoConference, user: IUser): Promise<void> {
 	if (!isMatrixRTCEnabled()) {
@@ -469,7 +563,14 @@ export async function declineRTCSession(call: IVideoConference, user: IUser): Pr
 		return;
 	}
 
-	await federationSDK.sendCustomEvent(mrid, RTC_DECLINE_EVENT_TYPES[0], buildRtcDecline(ringer.notification.eventId), userId);
+	const sticky = getMatrixRTCProfile() === 'matrix_2_0';
+	const content = buildRtcDecline(ringer.notification.eventId, { sticky });
+	if (sticky) {
+		await federationSDK.sendStickyEvent(mrid as RoomID, RTC_DECLINE_EVENT_TYPES[0], content, userId as UserID, DECLINE_STICKY_DURATION_MS);
+		return;
+	}
+
+	await federationSDK.sendCustomEvent(mrid, RTC_DECLINE_EVENT_TYPES[0], content, userId);
 }
 
 /** This server's user's membership in a federated conference, which their hand and reactions relate to. */

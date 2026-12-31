@@ -15,21 +15,25 @@ import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
 	RTC_DECLINE_EVENT_TYPES,
+	RTC_MEMBER_EVENT_TYPES,
 	RTC_NOTIFICATION_EVENT_TYPES,
 	isNotificationLive,
 	parseCallReaction,
 	parseCompatMembership,
 	parseRaisedHand,
 	parseRtcDecline,
+	parseRtcMembership,
 	parseRtcNotification,
 } from './events';
 import type { AnnouncedMembership, RtcNotification } from './events';
-import { remoteLiveKitIdentityFor } from './identities';
+import { remoteLiveKitIdentitiesFor } from './identities';
 import { createKeyedQueue } from './keyedQueue';
 
 const logger = new Logger('MatrixRTCInbound');
 
 type MatrixEvent = HomeserverEventSignatures['homeserver.matrix.event'];
+
+type ActiveStickyEvent = Awaited<ReturnType<typeof federationSDK.getActiveStickyEvents>>[number];
 
 export type RemoteMembership = Omit<IMatrixRTCMembership, '_id' | '_updatedAt' | 'callId' | 'local'>;
 
@@ -38,6 +42,8 @@ const REACTION_FRESHNESS_MS = 30_000;
 
 /** The services a rebuild reports to may still be starting when calls first become possible. */
 const STARTUP_REBUILD_DELAY_MS = 10_000;
+
+const RTC_MEMBER_TYPES = new Set<string>(RTC_MEMBER_EVENT_TYPES);
 
 const RTC_NOTIFICATION_TYPES = new Set<string>(RTC_NOTIFICATION_EVENT_TYPES);
 
@@ -50,9 +56,36 @@ const queuedRebuilds = new Map<string, Promise<void>>();
 
 const isOwnUser = (userId: string): boolean => extractDomainFromMatrixUserId(userId) === federationSDK.getConfig('serverName');
 
-type Announcement = { membership: AnnouncedMembership; eventId: string; stateKey: string };
+const isMembershipEvent = (type: string): boolean => type === CALL_MEMBER_EVENT_TYPE || RTC_MEMBER_TYPES.has(type);
 
-/** Every member of another server the room announces in its call right now. */
+const stickyKeyOf = ({ content }: ActiveStickyEvent['event']): unknown => content.msc4354_sticky_key ?? content.sticky_key;
+
+/**
+ * The entry js-sdk keeps for each `(type, sender, sticky key)`: the one sticky for longest, then the highest event
+ * id. A leave is an entry too, which is how it supersedes the join it ends.
+ */
+const currentStickyEntries = (events: ActiveStickyEvent[]): ActiveStickyEvent[] => {
+	const entries = new Map<string, ActiveStickyEvent>();
+
+	for (const entry of events) {
+		const stickyKey = stickyKeyOf(entry.event);
+		if (typeof stickyKey !== 'string') {
+			continue;
+		}
+
+		const key = JSON.stringify([entry.event.type, entry.event.sender, stickyKey]);
+		const current = entries.get(key);
+		if (!current || entry.expiresAt > current.expiresAt || (entry.expiresAt === current.expiresAt && entry.event_id > current.event_id)) {
+			entries.set(key, entry);
+		}
+	}
+
+	return [...entries.values()];
+};
+
+type Announcement = { membership: AnnouncedMembership; eventId: string; stateKey?: string };
+
+/** Every member of another server the room announces in its call right now, in either form. */
 async function readAnnouncements(mrid: RoomID, now: number): Promise<Announcement[]> {
 	const state = await federationSDK.getLatestRoomState(mrid);
 
@@ -75,33 +108,47 @@ async function readAnnouncements(mrid: RoomID, now: number): Promise<Announcemen
 		}
 	}
 
+	const stickyEvents = (
+		await Promise.all(RTC_MEMBER_EVENT_TYPES.map((type) => federationSDK.getActiveStickyEvents(mrid, { type, now })))
+	).flat();
+
+	for (const { event, event_id: eventId, expiresAt } of currentStickyEntries(stickyEvents)) {
+		const change = parseRtcMembership(event, { now, expiresAt });
+		if (change?.kind === 'join' && counts(change)) {
+			const { kind: _, ...membership } = change;
+			announcements.push({ membership, eventId });
+		}
+	}
+
 	return announcements;
 }
 
 async function toRemoteMembership(room: IRoomNativeFederated, { membership, eventId, stateKey }: Announcement): Promise<RemoteMembership> {
-	const { userId, deviceId, memberId, slotId, transport, callIntent, joinedAt, expiresAt } = membership;
+	const { form, userId, deviceId, memberId, slotId, transport, callIntent, joinedAt, expiresAt } = membership;
 	const user = await getOrCreateFederatedUser(userId);
 
 	return {
 		rid: room._id,
 		mrid: room.federation.mrid,
 		slotId,
+		mode: form,
 		userId,
 		uid: user._id,
 		deviceId,
 		memberId,
-		stateKey,
+		...(stateKey !== undefined && { stateKey }),
 		eventId,
 		transport,
 		serverName: extractDomainFromMatrixUserId(userId),
-		livekitIdentity: remoteLiveKitIdentityFor(membership),
+		...remoteLiveKitIdentitiesFor(membership),
 		...(callIntent && { callIntent }),
 		joinedAt: new Date(joinedAt),
 		expiresAt: new Date(expiresAt),
 	};
 }
 
-const keyOf = ({ userId, stateKey }: Pick<IMatrixRTCMembership, 'userId' | 'stateKey'>): string => JSON.stringify([userId, stateKey]);
+const keyOf = ({ mode, userId, stateKey, memberId }: Pick<IMatrixRTCMembership, 'mode' | 'userId' | 'stateKey' | 'memberId'>): string =>
+	JSON.stringify(mode === 'compatibility' ? [userId, 'state', stateKey] : [userId, 'sticky', memberId]);
 
 /**
  * Brings this server's record of the members other servers announce in a room's call in line with the room itself,
@@ -307,7 +354,7 @@ type RTCEventKind = 'session' | 'ring' | 'decline' | 'hand' | 'lowered-hand' | '
 const kindOf = async (payload: MatrixEvent): Promise<RTCEventKind | undefined> => {
 	const { event } = payload;
 	if (!isOwnUser(event.sender)) {
-		if (event.type === CALL_MEMBER_EVENT_TYPE) {
+		if (isMembershipEvent(event.type)) {
 			return 'session';
 		}
 		if (RTC_NOTIFICATION_TYPES.has(event.type)) {
@@ -331,7 +378,7 @@ const kindOf = async (payload: MatrixEvent): Promise<RTCEventKind | undefined> =
 };
 
 /**
- * What another server says about a room's call; everything else is ignored. Each room's events are
+ * What another server says about a room's call, in any form; everything else is ignored. Each room's events are
  * handled in the order they arrive, so a ring finds the membership announced before it.
  */
 export function handleMatrixRTCEvent(payload: MatrixEvent): Promise<void> {
@@ -341,7 +388,7 @@ export function handleMatrixRTCEvent(payload: MatrixEvent): Promise<void> {
 
 	// The order is the one events arrive in, so their place in the room's queue is taken before anything is read.
 	const { event, room_id: mrid } = payload;
-	if (event.type === CALL_MEMBER_EVENT_TYPE && !isOwnUser(event.sender)) {
+	if (isMembershipEvent(event.type) && !isOwnUser(event.sender)) {
 		return queueRebuild(mrid, () => handleInRoomOrder(payload));
 	}
 
