@@ -19,7 +19,7 @@ const PriorityField = ({ id }: PriorityFieldProps) => {
 	}
 
 	if (isLoading) {
-		return <FormSkeleton />;
+		return <FormSkeleton pi={24} />;
 	}
 
 	if (isError || !data) {
