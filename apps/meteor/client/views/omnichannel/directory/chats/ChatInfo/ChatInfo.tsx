@@ -106,7 +106,7 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 						<InfoPanelField>
 							<InfoPanelLabel id={`${roomId}-tags`}>{t('Tags')}</InfoPanelLabel>
 							<InfoPanelText>
-								<TagList tags={tags} disabled aria-labelledby={`${roomId}-tags`} />
+								<TagList tags={tags} aria-labelledby={`${roomId}-tags`} />
 							</InfoPanelText>
 						</InfoPanelField>
 					)}

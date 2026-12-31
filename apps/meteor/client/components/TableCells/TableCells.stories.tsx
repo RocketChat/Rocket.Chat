@@ -70,7 +70,7 @@ export const ChatsTable: StoryObj = {
 					<GenericTableCell>
 						<IdentityCell title='Jane Doe'>
 							<div>
-								<Tag disabled>billing</Tag> <Tag disabled>priority</Tag>
+								<Tag>billing</Tag> <Tag>priority</Tag>
 							</div>
 						</IdentityCell>
 					</GenericTableCell>
