@@ -10,7 +10,7 @@ const mockRoom = { _id: 'room-id', name: 'general' };
 jest.mock('../stores', () => ({ Messages: { state: { find: () => undefined } }, Subscriptions: { state: { find: () => undefined } } }));
 jest.mock('./RoomHistoryManager', () => ({ RoomHistoryManager: { close: jest.fn() }, upsertMessage: jest.fn() }));
 jest.mock('./RoomManager', () => ({ RoomManager: { close: jest.fn() } }));
-jest.mock('./SDKClient', () => ({ sdk: { stream: jest.fn(() => ({ stop: () => undefined, ready: async () => undefined })) } }));
+jest.mock('./SDKClient', () => ({ sdk: { stream: jest.fn(() => ({ stop: () => undefined, onChange: () => undefined })) } }));
 jest.mock('./utils/fireGlobalEvent', () => ({ fireGlobalEvent: jest.fn() }));
 jest.mock('./rooms/roomCoordinator', () => ({ roomCoordinator: { getRoomDirectives: () => ({ findRoom: () => mockRoom }) } }));
 
