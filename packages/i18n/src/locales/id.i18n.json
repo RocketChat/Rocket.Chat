@@ -335,9 +335,6 @@
   "Body": "Tubuh",
   "bold": "bold",
   "bot_request": "Permintaan bot",
-  "BotHelpers_userFields": "Bidang pengguna",
-  "BotHelpers_userFields_Description": "CSV bidang pengguna yang bisa diakses dengan metode pembantu bots.",
-  "Bots": "Bots",
   "Branch": "Cabang",
   "Broadcast_channel": "Saluran Siaran",
   "Broadcast_channel_Description": "Hanya pengguna yang berwenang yang dapat menulis pesan baru, tetapi pengguna lain akan dapat membalas",
@@ -2638,5 +2635,6 @@
   "Your_password_is_wrong": "password Anda salah!",
   "Your_push_was_sent_to_s_devices": "push dikirim ke%s perangkat",
   "Your_server_link": "Tautan server Anda",
-  "Your_workspace_is_ready": "Ruang kerja Anda siap digunakan 🎉"
+  "Your_workspace_is_ready": "Ruang kerja Anda siap digunakan 🎉",
+  "Bots": "Bots"
 }

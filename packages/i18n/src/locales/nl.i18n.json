@@ -615,9 +615,6 @@
   "Body": "Body",
   "bold": "vetgedrukt",
   "bot_request": "Bot-verzoek",
-  "BotHelpers_userFields": "Gebruikersvelden",
-  "BotHelpers_userFields_Description": "CSV van gebruikersvelden die toegankelijk zijn voor bots-helpermethoden.",
-  "Bots": "Bots",
   "Branch": "Branch",
   "Broadcast": "Broadcast",
   "Broadcast_channel": "Broadcast channel",
@@ -4693,5 +4690,6 @@
   "Your_temporary_password_is_password": "Uw tijdelijke wachtwoord is: <strong>[password]</strong>",
   "Your_TOTP_has_been_reset": "Uw Two Factor TOTP werd gereset.",
   "Your_workspace_is_ready": "Je werkruimte is klaar voor gebruik 🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

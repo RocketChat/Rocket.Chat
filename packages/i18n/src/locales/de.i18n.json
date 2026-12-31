@@ -1003,10 +1003,9 @@
   "Bold": "Fett",
   "bold": "fett",
   "Bot": "Bot",
-  "bot_request": "Bot-Anfrage",
-  "BotHelpers_userFields": "Benutzerfelder",
-  "BotHelpers_userFields_Description": "CSV-Datei mit Benutzerfeldern die von Bot-Methoden genutzt werden dürfen.",
   "Bots": "Bots",
+
+  "bot_request": "Bot-Anfrage",
   "Bots_Description": "Legen Sie die Felder fest, die bei der Entwicklung von Bots referenziert und verwendet werden können.",
   "Branch": "Zweig",
   "Broadcast": "Broadcast",

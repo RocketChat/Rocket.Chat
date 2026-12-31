@@ -346,9 +346,6 @@
   "Body": "ຮ່າງກາຍ",
   "bold": "ກ້າຫານ",
   "bot_request": "ຄໍາຂໍ Bot",
-  "BotHelpers_userFields": "User fields",
-  "BotHelpers_userFields_Description": "CSV ຂອງເຂດຂໍ້ມູນຜູ້ໃຊ້ທີ່ສາມາດເຂົ້າເຖິງໄດ້ໂດຍວິທີການຊ່ວຍເຫຼືອ bots.",
-  "Bots": "Bots",
   "Branch": "ສາຂາ",
   "Broadcast_channel": "Broadcast channel",
   "Broadcast_channel_Description": "ພຽງຜູ້ໃຊ້ທີ່ມີອໍານາດສາມາດຂຽນຂໍ້ຄວາມໃຫມ່ແຕ່ຜູ້ໃຊ້ອື່ນໆຈະສາມາດຕອບ",
@@ -2665,5 +2662,6 @@
   "Your_password_is_wrong": "ລະຫັດຜ່ານຂອງທ່ານແມ່ນຜິດພາດ!",
   "Your_push_was_sent_to_s_devices": "ການຊຸກຍູ້ຂອງທ່ານໄດ້ຖືກສົ່ງໄປອຸປະກອນ %s",
   "Your_server_link": "ເຊື່ອມຕໍ່ເຊີຟເວີຂອງທ່ານ",
-  "Your_workspace_is_ready": "ພື້ນທີ່ເຮັດວຽກຂອງທ່ານແມ່ນພ້ອມທີ່ຈະໃຊ້🎉"
+  "Your_workspace_is_ready": "ພື້ນທີ່ເຮັດວຽກຂອງທ່ານແມ່ນພ້ອມທີ່ຈະໃຊ້🎉",
+  "Bots": "Bots"
 }

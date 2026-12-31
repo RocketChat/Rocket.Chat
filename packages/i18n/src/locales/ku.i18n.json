@@ -334,9 +334,6 @@
   "Body": "Beden",
   "bold": "hesabî",
   "bot_request": "Daxwaza Bot",
-  "BotHelpers_userFields": "Qada bikarhêner",
-  "BotHelpers_userFields_Description": "CSV yên zeviyên ku dikarin bi rêbazên rêbazên alîkarî yên bordeyan têne kirin.",
-  "Bots": "Bots",
   "Branch": "Liq",
   "Broadcast_channel": "Channel Broadcast",
   "Broadcast_channel_Description": "Tenê bikarhênerên xwedîkirî dikarin dikarin peyamên nû binivîse, lê bikarhênerên din dê bikaribin bersiv bikin",
@@ -2621,5 +2618,6 @@
   "Your_password_is_wrong": "Te şîfreya xwe ji xelet e!",
   "Your_push_was_sent_to_s_devices": "push xwe ji bo cîhazên %s hate şandin",
   "Your_server_link": "Girêdana serverê",
-  "Your_workspace_is_ready": "Karên te yên amadekar e amade ye"
+  "Your_workspace_is_ready": "Karên te yên amadekar e amade ye",
+  "Bots": "Bots"
 }

@@ -608,9 +608,6 @@
   "Body": "本文",
   "bold": "太字",
   "bot_request": "ボット要求",
-  "BotHelpers_userFields": "ユーザーフィールド",
-  "BotHelpers_userFields_Description": "ボットヘルパーメソッドでアクセスできるユーザーフィールドのCSV。",
-  "Bots": "ボット",
   "Branch": "ブランチ",
   "Broadcast": "ブロードキャスト",
   "Broadcast_channel": "放送Channel",
@@ -4635,5 +4632,6 @@
   "Your_temporary_password_is_password": "一時的なパスワードは<strong>[password]</strong>です。",
   "Your_TOTP_has_been_reset": "あなたの2要素TOTPがリセットされました。",
   "Your_workspace_is_ready": "ワークスペースを使用できます🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

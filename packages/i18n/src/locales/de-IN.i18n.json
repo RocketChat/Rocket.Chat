@@ -386,9 +386,6 @@
   "Body": "Textkörper",
   "bold": "fett",
   "bot_request": "Bot-Anfrage",
-  "BotHelpers_userFields": "Benutzerfelder",
-  "BotHelpers_userFields_Description": "CSV-Datei mit Benutzerfeldern die von Bot-Methoden genutzt werden dürfen.",
-  "Bots": "Bots",
   "Branch": "Zweig",
   "Broadcast_channel": "Rundfunkkanal",
   "Broadcast_channel_Description": "Nur autorisierte Benutzer können neue Nachrichten schreiben, die anderen Benutzer können jedoch antworten",
@@ -2925,5 +2922,6 @@
   "Your_push_was_sent_to_s_devices": "Eine Push-Nachricht wurde an %s Geräte gesendet.",
   "Your_question": "Deine Frage",
   "Your_server_link": "Dein Server-Link",
-  "Your_workspace_is_ready": "Dein Arbeitsbereich ist einsatzbereit 🎉"
+  "Your_workspace_is_ready": "Dein Arbeitsbereich ist einsatzbereit 🎉",
+  "Bots": "Bots"
 }

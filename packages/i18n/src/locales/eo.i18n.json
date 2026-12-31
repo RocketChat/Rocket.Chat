@@ -335,9 +335,6 @@
   "Body": "Korpo",
   "bold": "aŭdaca",
   "bot_request": "Bot peto",
-  "BotHelpers_userFields": "Uzaj Kampoj",
-  "BotHelpers_userFields_Description": "CSV de uzaj kampoj, kiujn oni povas aliri per botaj helpiloj.",
-  "Bots": "Bots",
   "Branch": "Branĉo",
   "Broadcast_channel": "Broadcast Kanalo",
   "Broadcast_channel_Description": "Nur rajtigitaj uzantoj povas skribi novajn mesaĝojn, sed la aliaj uzantoj povos respondi",
@@ -2632,5 +2629,6 @@
   "Your_push_was_sent_to_s_devices": "Via push estis sendita al%s aparatoj",
   "Your_server_link": "Via servilo-ligilo",
   "Your_temporary_password_is_password": "Via provizora pasvorto estas: <strong>[pasvorto]</strong>",
-  "Your_workspace_is_ready": "Via labora spaco pretas uzi 🎉"
+  "Your_workspace_is_ready": "Via labora spaco pretas uzi 🎉",
+  "Bots": "Bots"
 }

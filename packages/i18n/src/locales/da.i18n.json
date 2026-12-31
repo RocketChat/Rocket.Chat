@@ -577,9 +577,6 @@
   "Body": "Body",
   "bold": "fed",
   "bot_request": "Bot-anmodning",
-  "BotHelpers_userFields": "Brugerfelter",
-  "BotHelpers_userFields_Description": "CSV af brugerfelter der kan fås ved hjælp af bots hjælper-metode.",
-  "Bots": "Botter",
   "Branch": "Filial",
   "Broadcast_channel": "Broadcast-kanal",
   "Broadcast_channel_Description": "Kun autoriserede brugere kan skrive nye beskeder, men andre brugere kan besvare dem",
@@ -3930,5 +3927,6 @@
   "Your_question": "Dit spørgsmål",
   "Your_server_link": "Din server link",
   "Your_temporary_password_is_password": "Din midlertidige adgangskode er <strong>[password]</strong>.",
-  "Your_workspace_is_ready": "Dit arbejdsområde er klar til brug 🎉"
+  "Your_workspace_is_ready": "Dit arbejdsområde er klar til brug 🎉",
+  "Bots": "Bots"
 }

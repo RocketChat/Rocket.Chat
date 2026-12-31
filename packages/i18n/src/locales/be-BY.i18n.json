@@ -351,9 +351,6 @@
   "Body": "цела",
   "bold": "паўтлусты",
   "bot_request": "запыт Bot",
-  "BotHelpers_userFields": "поля карыстальніка",
-  "BotHelpers_userFields_Description": "CSV палёў карыстальнікаў, якія могуць быць даступныя ботамі дапаможныя метады.",
-  "Bots": "боты",
   "Branch": "філіял",
   "Broadcast_channel": "Broadcast channel",
   "Broadcast_channel_Description": "Толькі аўтарызаваныя карыстальнікі могуць пакідаць новыя паведамленні, але іншыя карыстальнікі змогуць адказаць",
@@ -2665,5 +2662,6 @@
   "Your_password_is_wrong": "Ваш няправільны пароль!",
   "Your_push_was_sent_to_s_devices": "Ваш штуршок быў адпраўлены ў%s прылад",
   "Your_server_link": "Ваша спасылка сервера",
-  "Your_workspace_is_ready": "Ваша працоўная вобласць гатова да выкарыстання 🎉"
+  "Your_workspace_is_ready": "Ваша працоўная вобласць гатова да выкарыстання 🎉",
+  "Bots": "Bots"
 }

@@ -383,9 +383,6 @@
   "Body": "Tijelo",
   "bold": "podebljaj",
   "bot_request": "Bot zahtjev",
-  "BotHelpers_userFields": "Korisnička polja",
-  "BotHelpers_userFields_Description": "CSV korisničkih polja kojima mogu pristupiti metode botova.",
-  "Bots": "Botovi",
   "Branch": "Podružnica",
   "Broadcast_channel": "Kanal emitiranja",
   "Broadcast_channel_Description": "Samo ovlašteni korisnici mogu napisati nove poruke, ali ostali će korisnici moći odgovoriti",
@@ -2760,5 +2757,6 @@
   "Your_password_is_wrong": "Vaša lozinka je pogrešna!",
   "Your_push_was_sent_to_s_devices": "Push obavijest je poslana %s uređaje",
   "Your_server_link": "Veza poslužitelja",
-  "Your_workspace_is_ready": "Radni je prostor spreman za upotrebu 🎉"
+  "Your_workspace_is_ready": "Radni je prostor spreman za upotrebu 🎉",
+  "Bots": "Bots"
 }

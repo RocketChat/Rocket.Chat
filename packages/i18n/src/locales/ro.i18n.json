@@ -335,9 +335,6 @@
   "Body": "Corp",
   "bold": "îngroșat",
   "bot_request": "Cerere bot",
-  "BotHelpers_userFields": "Câmpuri utilizator",
-  "BotHelpers_userFields_Description": "CSV de câmpuri de utilizator care pot fi accesate prin intermediul metodelor de ajutor bots.",
-  "Bots": "Motoare de cautare",
   "Branch": "ramură",
   "Broadcast_channel": "Canal difuzat",
   "Broadcast_channel_Description": "Numai utilizatorii autorizați pot scrie mesaje noi, dar ceilalți utilizatori vor putea răspunde",
@@ -2627,5 +2624,6 @@
   "Your_password_is_wrong": "Parola dvs. este greșită!",
   "Your_push_was_sent_to_s_devices": "Mesajul Push a fost trimis la %s dispozitive",
   "Your_server_link": "Linkul dvs. de server",
-  "Your_workspace_is_ready": "Spațiul dvs. de lucru este gata de utilizare 🎉"
+  "Your_workspace_is_ready": "Spațiul dvs. de lucru este gata de utilizare 🎉",
+  "Bots": "Bots"
 }

@@ -280,8 +280,6 @@
   "Body": "Тело",
   "bold": "подебљан",
   "bot_request": "Бот захтев",
-  "BotHelpers_userFields": "Корисничка поља",
-  "Bots": "Ботови",
   "Branch": "Грана",
   "Broadcast_channel_Description": "Само овлашћени корисници могу написати нове поруке, али други корисници ће моћи да одговоре",
   "Build_Environment": "Изградите окружење",
@@ -2467,5 +2465,6 @@
   "Your_password_is_wrong": "Ваша лозинка није у реду!",
   "Your_push_was_sent_to_s_devices": "Ваш притиском је послат на %s уређајима",
   "Your_server_link": "Веза са сервером",
-  "Your_workspace_is_ready": "Ваш радни простор је спреман за кориштење 🎉"
+  "Your_workspace_is_ready": "Ваш радни простор је спреман за кориштење 🎉",
+  "Bots": "Bots"
 }

@@ -1179,5 +1179,6 @@
   "Your_entry_has_been_deleted": "سىزنىڭ تۈرىڭىز ئاللىبۇرۇن يۇيۇۋېتىلدى .",
   "Your_file_has_been_deleted": "سىزنىڭ ھۆججىتىڭىز ئاللىبۇرۇن يۇيۇۋېتىلدى .",
   "Your_password_is_wrong": "پارول خاتا !",
-  "Your_push_was_sent_to_s_devices": "ئۈسكىنىگە يوللاندى %s سىزنىڭ ئىتتىرگىنىڭىز"
+  "Your_push_was_sent_to_s_devices": "ئۈسكىنىگە يوللاندى %s سىزنىڭ ئىتتىرگىنىڭىز",
+  "Bots": "Bots"
 }

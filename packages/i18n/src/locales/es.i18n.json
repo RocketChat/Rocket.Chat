@@ -630,9 +630,6 @@
   "Body": "Cuerpo",
   "bold": "negrita",
   "bot_request": "Solicitud de bot",
-  "BotHelpers_userFields": "Campos de usuario",
-  "BotHelpers_userFields_Description": "CSV de los campos de usuario a los que se puede acceder mediante los métodos de asistente de bots.",
-  "Bots": "Bots",
   "Branch": "Rama",
   "Broadcast": "Transmitir",
   "Broadcast_channel": "Transmitir Channel",
@@ -4913,5 +4910,6 @@
   "Your_temporary_password_is_password": "Tu contraseña temporal es <strong>[password]</strong>.",
   "Your_TOTP_has_been_reset": "Tu TOTP de segundo factor se ha restablecido.",
   "Your_workspace_is_ready": "Tu espacio de trabajo está listo para usar 🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

@@ -341,9 +341,6 @@
   "Body": "Σώμα",
   "bold": "έντονα",
   "bot_request": "Αίτημα bot",
-  "BotHelpers_userFields": "Πεδία Χρήστη",
-  "BotHelpers_userFields_Description": "CSV με πεδία χρήστη τα οποία μπορούν να προσπελαστούν από βοηθητικές μεθόδους bot.",
-  "Bots": "Μποτς",
   "Branch": "Κλάδος",
   "Broadcast_channel": "Κανάλι Broadcast",
   "Broadcast_channel_Description": "Μόνο οι εξουσιοδοτημένοι χρήστες μπορούν να γράψουν νέα μηνύματα, αλλά οι άλλοι χρήστες θα μπορούν να απαντήσουν",
@@ -2637,5 +2634,6 @@
   "Your_password_is_wrong": "Ο κωδικός πρόσβασής σας είναι λάθος!",
   "Your_push_was_sent_to_s_devices": "ώθηση σας στάλθηκε σε συσκευές %s",
   "Your_server_link": "Σύνδεσμος διακομιστή σας",
-  "Your_workspace_is_ready": "Ο χώρος εργασίας σας είναι έτοιμος για χρήση 🎉"
+  "Your_workspace_is_ready": "Ο χώρος εργασίας σας είναι έτοιμος για χρήση 🎉",
+  "Bots": "Bots"
 }

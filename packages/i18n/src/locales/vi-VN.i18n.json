@@ -433,9 +433,6 @@
   "Body": "Thân",
   "bold": "Dũng cảm",
   "bot_request": "Yêu cầu Bot",
-  "BotHelpers_userFields": "Trường người dùng",
-  "BotHelpers_userFields_Description": "CSV của các trường người dùng có thể được truy cập bằng phương pháp trợ giúp bots.",
-  "Bots": "Bots",
   "Branch": "Nhánh",
   "Broadcast_channel": "Kênh phát sóng",
   "Broadcast_channel_Description": "Chỉ những người dùng được ủy quyền mới có thể viết thư mới, nhưng những người dùng khác sẽ có thể trả lời",
@@ -2738,5 +2735,6 @@
   "Your_password_is_wrong": "Mật khẩu của bạn sai!",
   "Your_push_was_sent_to_s_devices": "Đã được gửi tới % thiết bị",
   "Your_server_link": "Đường dẫn máy chủ của bạn",
-  "Your_workspace_is_ready": "Workspace của bạn đã sẵn sàng"
+  "Your_workspace_is_ready": "Workspace của bạn đã sẵn sàng",
+  "Bots": "Bots"
 }

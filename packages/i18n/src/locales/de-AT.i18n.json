@@ -335,9 +335,6 @@
   "Body": "Body",
   "bold": "fett",
   "bot_request": "Bot-Anfrage",
-  "BotHelpers_userFields": "Benutzerfelder",
-  "BotHelpers_userFields_Description": "CSV von Benutzerfeldern, auf die von Bots-Hilfsmethoden zugegriffen werden kann.",
-  "Bots": "Bots",
   "Branch": "Branch",
   "Broadcast_channel": "Rundfunkkanal",
   "Broadcast_channel_Description": "Nur autorisierte Benutzer können neue Nachrichten schreiben, die anderen Benutzer können jedoch antworten",
@@ -2633,5 +2630,6 @@
   "Your_password_is_wrong": "Falsches Passwort",
   "Your_push_was_sent_to_s_devices": "Die Push-Nachricht wurde an %s Geräte gesendet.",
   "Your_server_link": "Ihre Serververbindung",
-  "Your_workspace_is_ready": "Ihr Arbeitsbereich ist einsatzbereit 🎉"
+  "Your_workspace_is_ready": "Ihr Arbeitsbereich ist einsatzbereit 🎉",
+  "Bots": "Bots"
 }
