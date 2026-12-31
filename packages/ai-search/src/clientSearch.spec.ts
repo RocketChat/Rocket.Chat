@@ -223,6 +223,14 @@ describe('AI Search client helpers', () => {
 			expect(parseSearchInput(serializeSearchQuery(query))).toEqual(query);
 		});
 
+		it('preserves consecutive whitespace inside quoted filter values while normalizing free text', () => {
+			const filters = [appliedFilter('in', 'team  room')];
+			const serialized = serializeSearchQuery({ text: '  fruit   colors  ', filters });
+
+			expect(serialized).toBe('in:"team  room" fruit colors');
+			expect(parseSearchInput(serialized)).toEqual({ text: 'fruit colors', filters });
+		});
+
 		it('keeps the room name, not the display label, so the query resolves to the same room', () => {
 			const filter = { ...appliedFilter('in', 'rAnd0mIdA'), meta: { rid: 'discussion-a', label: 'Standup' } };
 
