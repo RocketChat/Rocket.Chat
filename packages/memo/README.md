@@ -14,7 +14,7 @@ Rocket.Chat's styling packages use it to cache CSS support checks and evaluated 
 npm install @rocket.chat/memo
 ```
 
-There are no dependencies. The package ships CommonJS (`dist/cjs`), ES modules (`dist/esm`) and TypeScript types.
+The package has no runtime dependencies. It ships an ES module (`dist/index.js`) and TypeScript declarations (`dist/index.d.ts`).
 
 ## Usage
 

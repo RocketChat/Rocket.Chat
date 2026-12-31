@@ -14,7 +14,7 @@ It has no dependencies and does not rely on Node.js or DOM APIs. Rocket.Chat use
 npm install @rocket.chat/emitter
 ```
 
-There are no dependencies. The package ships CommonJS (`dist/index.js`), an ES module build (`dist/index.module.js`) and TypeScript types.
+The package has no runtime dependencies. It ships an ES module (`dist/index.js`) and TypeScript declarations (`dist/index.d.ts`).
 
 ## Usage
 
