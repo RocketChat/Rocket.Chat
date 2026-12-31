@@ -230,6 +230,7 @@ export const Parts: Story = {
 		for (const id of ['header', 'title', 'controls', 'row']) {
 			await expect([id, computed(el(id), 'align-items')]).toEqual([id, 'center']);
 		}
+		await expect(computed(el('controls'), 'flex-wrap')).toBe('wrap');
 		await expect(computed(el('body'), 'flex-grow')).toBe('1');
 		await expect(computed(el('row'), 'flex-grow')).toBe('1');
 		await expect(computed(el('row'), 'flex-shrink')).toBe('1');

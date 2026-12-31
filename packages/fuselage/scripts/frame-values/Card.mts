@@ -88,7 +88,8 @@ const targets: Target[] = [
 	{ file: join(directory, 'Card.tsx'), generate: generateCard },
 	{ file: join(directory, 'CardBody.tsx'), generate: generateCardBody },
 	{ file: join(directory, 'CardCol.tsx'), generate: generateCardCol },
-	{ file: join(directory, 'CardControls.tsx'), generate: generateLine('cardControlsFrame') },
+	// The actions wrap onto more lines rather than overflow a narrow card
+	{ file: join(directory, 'CardControls.tsx'), generate: generateLine('cardControlsFrame', { flexWrap: 'wrap' }) },
 	{ file: join(directory, 'CardHeader.tsx'), generate: generateLine('cardHeaderFrame') },
 	{ file: join(directory, 'CardRow.tsx'), generate: generateLine('cardRowFrame', { flexGrow: 1, flexShrink: 1 }) },
 	{ file: join(directory, 'CardTitle.tsx'), generate: generateCardTitle },
