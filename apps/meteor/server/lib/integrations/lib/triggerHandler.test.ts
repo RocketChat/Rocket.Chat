@@ -376,7 +376,7 @@ describe('triggerHandler', () => {
 			const room = makeRoom();
 			const owner = makeUser({ _id: 'owner-9', username: 'creator' });
 
-			sinon.assert.match(mapped({ event: 'roomCreated', message: makeMessage(), room, owner }), {
+			sinon.assert.match(mapped({ event: 'roomCreated', room, owner }), {
 				channel_id: 'room-1',
 				channel_name: 'general',
 				timestamp: room.ts,
@@ -392,7 +392,7 @@ describe('triggerHandler', () => {
 			const user = makeUser({ _id: 'user-7', username: 'joiner' });
 
 			for (const event of ['roomArchived', 'roomJoined', 'roomLeft'] as const) {
-				const data = mapped({ event, message: makeMessage(), room, user });
+				const data = mapped({ event, room, user });
 
 				sinon.assert.match(data, {
 					channel_id: 'room-1',
@@ -410,7 +410,7 @@ describe('triggerHandler', () => {
 		it('maps the userCreated payload', () => {
 			const user = makeUser({ _id: 'user-7', username: 'newbie' });
 
-			const data = mapped({ event: 'userCreated', message: makeMessage(), room: makeRoom(), user });
+			const data = mapped({ event: 'userCreated', user });
 
 			sinon.assert.match(data, { timestamp: user.createdAt, user_id: 'user-7', user_name: 'newbie', user });
 			expect(data).to.not.have.property('channel_id');
@@ -419,8 +419,8 @@ describe('triggerHandler', () => {
 		it('flags bot users on room and user events', () => {
 			const bot = makeUser({ type: 'bot' });
 
-			expect(mapped({ event: 'roomJoined', message: makeMessage(), room: makeRoom(), user: bot }).bot).to.equal(true);
-			expect(mapped({ event: 'userCreated', message: makeMessage(), room: makeRoom(), user: bot }).bot).to.equal(true);
+			expect(mapped({ event: 'roomJoined', room: makeRoom(), user: bot }).bot).to.equal(true);
+			expect(mapped({ event: 'userCreated', user: bot }).bot).to.equal(true);
 		});
 
 		it('strips the services field from the user and owner before they reach the payload', () => {
@@ -435,7 +435,6 @@ describe('triggerHandler', () => {
 			});
 			const withOwner = mapped({
 				event: 'roomCreated',
-				message: makeMessage(),
 				room: makeRoom(),
 				owner: { ...makeUser(), services } as IUser,
 			});
@@ -454,14 +453,16 @@ describe('triggerHandler', () => {
 
 			const incomplete: Parameters<typeof sharedTriggerHandler.mapEventArgsToData>[1][] = [
 				{ event: 'roomCreated', message, room },
+				{ event: 'roomCreated', owner: user },
 				{ event: 'roomArchived', message, room },
 				{ event: 'roomJoined', message, room },
 				{ event: 'roomLeft', message, room },
+				{ event: 'roomJoined', user },
 				{ event: 'userCreated', message, room },
 				{ event: 'sendMessage', room, user, owner: user },
-				{ event: 'roomCreated', room, owner: user },
-				{ event: 'userCreated', room, user },
 				{ event: 'sendMessage', message },
+				{ event: 'fileUploaded', room, user },
+				{ event: 'fileUploaded', message, user },
 			];
 
 			for (const args of incomplete) {
@@ -983,15 +984,20 @@ describe('triggerHandler', () => {
 		});
 	});
 
-	describe('payloads for message-less events (current behavior)', () => {
-		it('sends an empty payload for every event dispatched without a message', async () => {
+	describe('payloads for message-less events', () => {
+		it('sends the full event payload for every event dispatched without a message', async () => {
+			const owner = makeUser({ _id: 'owner-9', username: 'creator' });
+			const user = makeUser({ _id: 'user-7', username: 'member' });
+			const privateRoom = makeRoom({ _id: 'room-p', name: 'private-room', t: 'p' });
+			const publicRoom = makeRoom({ _id: 'room-c', name: 'public-room', t: 'c' });
+
 			const events: [string, ...unknown[]][] = [
-				['roomCreated', makeUser({ _id: 'owner-9' }), makeRoom({ t: 'p' })],
-				['roomArchived', makeRoom({ t: 'p' }), makeUser()],
+				['roomCreated', owner, privateRoom],
+				['roomArchived', privateRoom, user],
 				// roomJoined/roomLeft do use channels, so they land in the public-channel bucket.
-				['roomJoined', makeUser(), makeRoom({ t: 'c' })],
-				['roomLeft', { user: makeUser() }, makeRoom({ t: 'c' })],
-				['userCreated', makeUser()],
+				['roomJoined', user, publicRoom],
+				['roomLeft', { user }, publicRoom],
+				['userCreated', user],
 			];
 
 			for (const [event] of events) {
@@ -1002,9 +1008,61 @@ describe('triggerHandler', () => {
 			}
 			await settle();
 
-			expect(serverFetch.args.map(([, options]) => (options as Record<string, any>).body)).to.deep.equal(
-				events.map(() => ({ token: 'integration-token', bot: false })),
-			);
+			const bodies = serverFetch.args.map(([, options]) => (options as Record<string, any>).body);
+			expect(bodies).to.have.lengthOf(5);
+			sinon.assert.match(bodies[0], {
+				token: 'integration-token',
+				bot: false,
+				channel_id: 'room-p',
+				channel_name: 'private-room',
+				timestamp: privateRoom.ts,
+				user_id: 'owner-9',
+				user_name: 'creator',
+				owner,
+				room: privateRoom,
+			});
+			sinon.assert.match(bodies[1], {
+				token: 'integration-token',
+				bot: false,
+				channel_id: 'room-p',
+				channel_name: 'private-room',
+				user_id: 'user-7',
+				user_name: 'member',
+				user,
+				room: privateRoom,
+			});
+			expect(bodies[1].timestamp).to.be.instanceOf(Date);
+			sinon.assert.match(bodies[2], {
+				token: 'integration-token',
+				bot: false,
+				channel_id: 'room-c',
+				channel_name: 'public-room',
+				user_id: 'user-7',
+				user_name: 'member',
+				user,
+				room: publicRoom,
+			});
+			expect(bodies[2].timestamp).to.be.instanceOf(Date);
+			sinon.assert.match(bodies[3], {
+				token: 'integration-token',
+				bot: false,
+				channel_id: 'room-c',
+				channel_name: 'public-room',
+				user_id: 'user-7',
+				user_name: 'member',
+				user,
+				room: publicRoom,
+			});
+			expect(bodies[3].timestamp).to.be.instanceOf(Date);
+			sinon.assert.match(bodies[4], {
+				token: 'integration-token',
+				bot: false,
+				timestamp: user.createdAt,
+				user_id: 'user-7',
+				user_name: 'member',
+				user,
+			});
+			expect(bodies[4]).to.not.have.property('channel_id');
 		});
 	});
 });
