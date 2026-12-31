@@ -1124,7 +1124,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		if (hidden == null) {
 			hidden = true;
 		}
-		const query = { _id };
+		const query: Filter<IMessage> = hidden ? { _id, _hidden: { $ne: true }, t: { $ne: 'rm' } } : { _id };
 
 		const update: UpdateFilter<IMessage> = {
 			$set: {
@@ -1151,7 +1151,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	setAsDeletedByIdAndUser(_id: string, user: IMessage['u']): Promise<UpdateResult> {
-		const query = { _id };
+		const query: Filter<IMessage> = { _id, _hidden: { $ne: true }, t: { $ne: 'rm' } };
 
 		const update: UpdateFilter<IMessage> = {
 			$set: {

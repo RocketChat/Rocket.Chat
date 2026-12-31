@@ -60,6 +60,75 @@ describe('[Direct Messages]', () => {
 
 	after(() => deleteUser(user));
 
+	it('preserves a manually marked DM when a different previously read message is deleted', async () => {
+		const recipient = await createUser();
+		try {
+			const auth = await login(recipient.username, password);
+			const room = await request.post(api('im.create')).set(credentials).send({ username: recipient.username }).expect(200);
+			const roomId = room.body.room._id;
+			const expectUnread = async (count: number) => {
+				await retry(
+					'Check DM unread count',
+					async () => {
+						const response = await request.get(api('subscriptions.getOne')).set(auth).query({ roomId }).expect(200);
+						expect(response.body.subscription.unread).to.equal(count);
+					},
+					{ retries: 20, delayMs: 100 },
+				);
+			};
+			const first = await sendMessage({ message: { rid: roomId, msg: 'Mark this unread' } }).expect(200);
+			const second = await sendMessage({ message: { rid: roomId, msg: 'Delete this one' } }).expect(200);
+			await expectUnread(2);
+			await request.post(api('subscriptions.read')).set(auth).send({ rid: roomId, readThreads: false }).expect(200);
+			await expectUnread(0);
+			await request
+				.post(api('subscriptions.unread'))
+				.set(auth)
+				.send({ firstUnreadMessage: { _id: first.body.message._id } })
+				.expect(200);
+			await expectUnread(1);
+			await request.post(api('chat.delete')).set(credentials).send({ roomId, msgId: second.body.message._id }).expect(200);
+			const response = await request.get(api('subscriptions.getOne')).set(auth).query({ roomId }).expect(200);
+			expect(response.body.subscription.unread).to.equal(1);
+			expect(response.body.subscription.alert).to.equal(true);
+			await request.post(api('chat.delete')).set(credentials).send({ roomId, msgId: first.body.message._id }).expect(200);
+			await expectUnread(0);
+		} finally {
+			await deleteUser(recipient);
+		}
+	});
+
+	it('keeps a newer DM unread when deleting a read message and clears the last unread on deletion', async () => {
+		const recipient = await createUser();
+		try {
+			const auth = await login(recipient.username, password);
+			const room = await request.post(api('im.create')).set(credentials).send({ username: recipient.username }).expect(200);
+			const roomId = room.body.room._id;
+			const expectUnread = async (count: number) => {
+				await retry(
+					'Check DM unread count',
+					async () => {
+						const response = await request.get(api('subscriptions.getOne')).set(auth).query({ roomId }).expect(200);
+						expect(response.body.subscription.unread).to.equal(count);
+					},
+					{ retries: 20, delayMs: 100 },
+				);
+			};
+			const first = await sendMessage({ message: { rid: roomId, msg: 'Read this one' } }).expect(200);
+			await expectUnread(1);
+			await request.post(api('subscriptions.read')).set(auth).send({ rid: roomId, readThreads: false }).expect(200);
+			await expectUnread(0);
+			const second = await sendMessage({ message: { rid: roomId, msg: 'Still unread' } }).expect(200);
+			await expectUnread(1);
+			await request.post(api('chat.delete')).set(credentials).send({ roomId, msgId: first.body.message._id }).expect(200);
+			await expectUnread(1);
+			await request.post(api('chat.delete')).set(credentials).send({ roomId, msgId: second.body.message._id }).expect(200);
+			await expectUnread(0);
+		} finally {
+			await deleteUser(recipient);
+		}
+	});
+
 	describe('/im.blockUser', () => {
 		const fetchOwnSubscription = async (roomId: IRoom['_id']) => {
 			const res = await request.get(api('subscriptions.getOne')).set(credentials).query({ roomId }).expect(200);
@@ -467,6 +536,52 @@ describe('[Direct Messages]', () => {
 			.expect(200);
 
 		expect(res.body).to.have.property('success', true);
+	});
+
+	it('should decrease the unread count after deleting an unread direct message', async () => {
+		const recipient = await createUser();
+
+		try {
+			const recipientCredentials = await login(recipient.username, password);
+
+			const room = await request.post(api('im.create')).set(credentials).send({ username: recipient.username }).expect(200);
+
+			const roomId = room.body.room._id;
+
+			const getUnread = async () => {
+				const response = await request.get(api('subscriptions.getOne')).set(recipientCredentials).query({ roomId }).expect(200);
+
+				return response.body.subscription.unread;
+			};
+
+			await sendMessage({
+				message: { rid: roomId, msg: 'First unread message' },
+			}).expect(200);
+
+			const second = await sendMessage({
+				message: { rid: roomId, msg: 'Second unread message' },
+			}).expect(200);
+
+			await retry(
+				'Wait for both unread messages',
+				async () => {
+					expect(await getUnread()).to.equal(2);
+				},
+				{ retries: 20, delayMs: 100 },
+			);
+
+			await request.post(api('chat.delete')).set(credentials).send({ roomId, msgId: second.body.message._id }).expect(200);
+
+			await retry(
+				'Wait for unread count to decrease',
+				async () => {
+					expect(await getUnread()).to.equal(1);
+				},
+				{ retries: 20, delayMs: 100 },
+			);
+		} finally {
+			await deleteUser(recipient);
+		}
 	});
 
 	describe('/im.counters', () => {

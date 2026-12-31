@@ -137,6 +137,16 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		options?: AggregateOptions,
 	): Promise<SpotlightUser[]>;
 
+	decrementUnreadDMByRoomIdAndUserId(
+		roomId: IRoom['_id'],
+		recipientId: IUser['_id'],
+		senderId: IUser['_id'],
+		sentAt: Date,
+		recipientMentioned: boolean,
+		groupMentioned: boolean,
+		deletedId: string,
+	): Promise<UpdateResult>;
+
 	incUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
 		userIds: IUser['_id'][],
@@ -288,7 +298,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	getMinimumLastSeenByRoomId(rid: string): Promise<Pick<ISubscription, '_id' | 'ls'> | null>;
 
-	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date): Promise<UpdateResult>;
+	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date, anchorId: string): Promise<UpdateResult>;
 
 	archiveByRoomId(roomId: string): Promise<UpdateResult | Document>;
 	findArchivedByRoomId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

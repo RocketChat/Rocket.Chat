@@ -245,13 +245,10 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		};
 
 		const update = {
-			...(readThreads && {
-				$unset: {
-					tunread: 1,
-					tunreadUser: 1,
-					tunreadGroup: 1,
-				} as const,
-			}),
+			$unset: {
+				manualUnread: 1,
+				...(readThreads && ({ tunread: 1, tunreadUser: 1, tunreadGroup: 1 } as const)),
+			} as const,
 			$set: {
 				open: true,
 				alert,
@@ -535,6 +532,51 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			],
 			options,
 		).toArray();
+	}
+
+	decrementUnreadDMByRoomIdAndUserId(
+		roomId: IRoom['_id'],
+		recipientId: IUser['_id'],
+		senderId: IUser['_id'],
+		sentAt: Date,
+		recipientMentioned: boolean,
+		groupMentioned: boolean,
+		deletedId: string,
+	): Promise<UpdateResult> {
+		// Check the read boundary in the same write, in case the recipient just opened the DM.
+		return this.updateManyWithoutTimestamp(
+			{
+				'rid': roomId,
+				't': 'd',
+				'u._id': recipientId,
+				'ignored': { $ne: senderId },
+				'unread': { $gt: 0 },
+				// A manual mark replaces the previous count with a single unread message.
+				'$and': [
+					{ $or: [{ ls: { $exists: false } }, { ls: { $lt: sentAt } }] },
+					{
+						$or: [
+							{ manualUnread: { $exists: false } },
+							{ 'manualUnread.anchorId': deletedId },
+							{ 'manualUnread.markedAt': { $lt: sentAt } },
+						],
+					},
+				],
+			},
+			[
+				{
+					$set: {
+						unread: { $subtract: ['$unread', 1] },
+						...(recipientMentioned && { userMentions: { $max: [0, { $subtract: [{ $ifNull: ['$userMentions', 0] }, 1] }] } }),
+						...(groupMentioned && { groupMentions: { $max: [0, { $subtract: [{ $ifNull: ['$groupMentions', 0] }, 1] }] } }),
+						alert: {
+							$cond: [{ $and: [{ $eq: ['$unread', 1] }, { $eq: [{ $size: { $ifNull: ['$tunread', []] } }, 0] }] }, false, '$alert'],
+						},
+						_updatedAt: '$$NOW',
+					},
+				},
+			],
+		);
 	}
 
 	incUnreadForRoomIdExcludingUserIds(
@@ -1272,22 +1314,26 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date): Promise<UpdateResult> {
+	setAsUnreadByRoomIdAndUserId(roomId: string, userId: string, firstMessageUnreadTimestamp: Date, anchorId: string): Promise<UpdateResult> {
 		const query = {
 			'rid': roomId,
 			'u._id': userId,
 		};
 
-		const update: UpdateFilter<ISubscription> = {
-			$set: {
-				open: true,
-				alert: true,
-				ls: new Date(firstMessageUnreadTimestamp.getTime() - 1), // make sure last seen is before the first unread message
-				unread: 1,
+		return this.updateManyWithoutTimestamp(query, [
+			{
+				$set: {
+					open: true,
+					alert: true,
+					ls: new Date(firstMessageUnreadTimestamp.getTime() - 1),
+					unread: 1,
+					manualUnread: {
+						$cond: [{ $eq: ['$t', 'd'] }, { anchorId: { $literal: anchorId }, markedAt: '$$NOW' }, '$$REMOVE'],
+					},
+					_updatedAt: '$$NOW',
+				},
 			},
-		};
-
-		return this.updateOne(query, update);
+		]);
 	}
 
 	setCustomFieldsDirectMessagesByUserId(userId: string, fields: Record<string, any>): Promise<UpdateResult | Document> {

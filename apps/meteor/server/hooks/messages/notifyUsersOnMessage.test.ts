@@ -221,6 +221,17 @@ describe('notifyUsersOnMessage', () => {
 		expect(modelsMock.Messages.findOneById.called).to.be.false;
 	});
 
+	it('counts a highlighted group message as a user mention for the matching recipient', async () => {
+		modelsMock.Subscriptions.findByRoomWithUserHighlights.returns(cursor([{ u: { _id: 'recipient' }, userHighlights: ['deploy'] }]));
+
+		await send({ msg: 'deploy @all', mentions: [{ _id: 'all', username: 'all' }] });
+
+		const [, mentioned] = modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args;
+		const [, excluded] = modelsMock.Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds.firstCall.args;
+		expect(mentioned).to.deep.equal(['recipient']);
+		expect(excluded).to.include('recipient');
+	});
+
 	it('should not count a group mention for a user the message also mentions by name', async () => {
 		const subscription = (uid: string) => ({ u: { _id: uid }, unread: 0, userMentions: 0, groupMentions: 0 });
 		modelsMock.Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds.returns(

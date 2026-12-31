@@ -21,7 +21,7 @@ export const unreadMessages = async (userId: string, firstUnreadMessage?: Pick<I
 			});
 		}
 
-		const setAsUnreadResponse = await Subscriptions.setAsUnreadByRoomIdAndUserId(lastMessage.rid, userId, lastMessage.ts);
+		const setAsUnreadResponse = await Subscriptions.setAsUnreadByRoomIdAndUserId(lastMessage.rid, userId, lastMessage.ts, lastMessage._id);
 		if (setAsUnreadResponse.modifiedCount) {
 			void notifyOnSubscriptionChangedByRoomIdAndUserId(lastMessage.rid, userId);
 		}
@@ -38,6 +38,7 @@ export const unreadMessages = async (userId: string, firstUnreadMessage?: Pick<I
 
 	const originalMessage = await Messages.findOneById(firstUnreadMessage._id, {
 		projection: {
+			_id: 1,
 			u: 1,
 			rid: 1,
 			ts: 1,
@@ -65,7 +66,12 @@ export const unreadMessages = async (userId: string, firstUnreadMessage?: Pick<I
 		msg: 'Updating unread message as the first unread',
 		timestamp: originalMessage.ts,
 	});
-	const setAsUnreadResponse = await Subscriptions.setAsUnreadByRoomIdAndUserId(originalMessage.rid, userId, originalMessage.ts);
+	const setAsUnreadResponse = await Subscriptions.setAsUnreadByRoomIdAndUserId(
+		originalMessage.rid,
+		userId,
+		originalMessage.ts,
+		originalMessage._id,
+	);
 	if (setAsUnreadResponse.modifiedCount) {
 		void notifyOnSubscriptionChangedByRoomIdAndUserId(originalMessage.rid, userId);
 	}
