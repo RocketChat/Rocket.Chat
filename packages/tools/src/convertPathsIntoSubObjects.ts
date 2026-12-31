@@ -1,9 +1,11 @@
+import { isRecord } from './isRecord';
+
 export function convertPathsIntoSubObjects(object: Record<string, any>): Record<string, any> {
 	const newObject: Record<string, any> = {};
 
 	for (const key of Object.keys(object)) {
 		const value = object[key];
-		if (!value && typeof value !== 'boolean') {
+		if (value === undefined) {
 			continue;
 		}
 		const keyProperties = key.split('.');
@@ -15,19 +17,18 @@ export function convertPathsIntoSubObjects(object: Record<string, any>): Record<
 
 		const finalProperty = keyProperties.pop() as string;
 		for (const property of keyProperties) {
-			if (!(property in current) || typeof current[property] !== 'object') {
+			const child = current[property];
+			if (!isRecord(child) && !Array.isArray(child)) {
 				current[property] = {};
 			}
 
 			current = current[property];
 		}
 
-		if (current[finalProperty]) {
-			current[finalProperty] = {
-				...(typeof value === 'object' && value),
-				...current[finalProperty],
-			};
-		} else {
+		const existing = current[finalProperty];
+		if (isRecord(existing) && isRecord(value)) {
+			current[finalProperty] = { ...value, ...existing };
+		} else if (!isRecord(existing) && !Array.isArray(existing)) {
 			current[finalProperty] = value;
 		}
 	}
