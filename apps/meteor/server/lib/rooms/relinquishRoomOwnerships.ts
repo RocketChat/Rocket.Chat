@@ -39,7 +39,7 @@ const bulkRoomCleanUp = async (rids: string[]) => {
 	const [, , , , deletedRoomIds] = await Promise.all([
 		(async () => {
 			await Subscriptions.removeByRoomIds(rids, {
-				async onTrash(doc) {
+				onTrash(doc) {
 					void notifyOnSubscriptionChanged(doc, 'removed');
 				},
 			});

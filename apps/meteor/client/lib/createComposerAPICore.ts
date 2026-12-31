@@ -66,6 +66,8 @@ type ComposerAPICore = Pick<
 	| 'uploads'
 >;
 
+const initializedInputs = new WeakMap<HTMLElement, ComposerAPICoreParams['room']>();
+
 export const createComposerAPICore = ({
 	input,
 	composerRef,
@@ -230,9 +232,12 @@ export const createComposerAPICore = ({
 		stopFormatterSubscription();
 	};
 
-	setText(initialValue, {
-		skipFocus: true,
-	});
+	// A room key refresh can reattach the composer to an input the user is already editing.
+	const previousRoom = initializedInputs.get(input);
+	if (previousRoom?.rid !== rid || previousRoom.tmid !== tmid) {
+		setText(initialValue, { skipFocus: true });
+		initializedInputs.set(input, { rid, tmid });
+	}
 
 	input.addEventListener('input', persist);
 

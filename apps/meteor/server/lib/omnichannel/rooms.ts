@@ -290,7 +290,7 @@ export async function removeOmnichannelRoom(rid: string) {
 		Messages.removeByRoomId(rid),
 		ReadReceipts.removeByRoomId(rid),
 		Room.removeRoomSubscriptions(rid, {
-			async onTrash(doc) {
+			onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},
 		}),

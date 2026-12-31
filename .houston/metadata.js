@@ -16,21 +16,11 @@ const getMongoVersion = async function({ version, git }) {
 	return [];
 };
 
-const getNodeNpmVersions = async function({ version, git, request }) {
+const getNodeNpmVersions = async function({ version, git }) {
 	try {
-		const meteorRelease = await git.show([`${ version }:apps/meteor/.meteor/release`]);
-		if (!/^METEOR@(\d+\.){1,2}\d/.test(meteorRelease)) {
-			return {};
-		}
+		const { volta } = JSON.parse(await git.show([`${ version }:package.json`]));
 
-		const meteorVersion = meteorRelease.replace(/\n|\s/g, '');
-
-		const requestResult = await request(`https://raw.githubusercontent.com/meteor/meteor/release/${ meteorVersion }/scripts/build-dev-bundle-common.sh`);
-
-		return {
-			node_version: requestResult.match(/NODE_VERSION=((?:\d+\.){2}\d+)/m)[1],
-			npm_version: requestResult.match(/NPM_VERSION=((?:\d+\.){2}\d+)/m)[1],
-		};
+		return { node_version: volta?.node };
 	} catch (e) {
 		console.error(e);
 	}
@@ -55,14 +45,14 @@ const getAppsEngineVersion = async function({ version, git }) {
 	return undefined;
 };
 
-module.exports = async function({ version, git, request }) {
+module.exports = async function({ version, git }) {
 	const mongo_versions = await getMongoVersion({ version, git });
 	const apps_engine_version = await getAppsEngineVersion({ version, git });
 
 	const {
 		node_version,
 		npm_version,
-	} = await getNodeNpmVersions({ version, git, request });
+	} = await getNodeNpmVersions({ version, git });
 
 	return {
 		node_version,

@@ -1,1 +1,1 @@
-../../../node_modules/@rocket.chat/mp3-encoder/dist/index.js
+../../../../../node_modules/@rocket.chat/mp3-encoder/dist/index.js

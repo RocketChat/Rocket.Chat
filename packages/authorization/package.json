@@ -16,8 +16,7 @@
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
-		"testunit": "jest",
-		"typecheck": "tsc --noEmit"
+		"testunit": "jest"
 	},
 	"dependencies": {
 		"@rocket.chat/core-services": "workspace:^",
@@ -31,7 +30,7 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/node": "~26.6.12",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

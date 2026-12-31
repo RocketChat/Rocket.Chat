@@ -19,8 +19,7 @@
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
-		"testunit": "node --test --experimental-test-isolation=none --require tsx 'src/**/*.test.ts'",
-		"typecheck": "tsc --noEmit"
+		"testunit": "node --test --experimental-test-isolation=none --require tsx 'src/**/*.test.ts'"
 	},
 	"dependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
@@ -33,7 +32,7 @@
 		"@rocket.chat/apps-engine": "workspace:^",
 		"mongodb": "6.16.0",
 		"tsx": "~4.22.5",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

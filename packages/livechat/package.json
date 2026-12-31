@@ -65,6 +65,7 @@
 		"@rocket.chat/fuselage-tokens": "workspace:^",
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/logo": "workspace:~",
+		"@rocket.chat/rest-typings": "workspace:^",
 		"@rocket.chat/storybook-config": "workspace:~",
 		"@rocket.chat/ui-contexts": "workspace:^",
 		"@storybook/addon-docs": "~10.6.10",
@@ -94,7 +95,7 @@
 		"stylelint": "^16.10.0",
 		"stylelint-order": "^6.0.4",
 		"svg-loader": "^0.0.2",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"vite": "~8.2.6"
 	},
 	"peerDependencies": {

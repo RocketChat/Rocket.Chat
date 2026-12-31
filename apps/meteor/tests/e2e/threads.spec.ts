@@ -2,7 +2,7 @@ import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannelAndReturnFullRoom, deleteChannel, markRoomAsRead, sendMessage } from './utils';
 import { sendFillerMessages } from './utils/sendMessage';
-import { expect, test } from './utils/test';
+import { expect, test, useSerialPage } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
 test.describe.serial('Threads', () => {
@@ -44,10 +44,9 @@ test.describe.serial('Threads', () => {
 		await expect(poHomeChannel.threadComposer.inputMessage).toHaveValue('thread reply to edit after load');
 	});
 
-	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page }) => {
-		await poHomeChannel.gotoChannel(targetChannel.name);
-		await poHomeChannel.content.sendMessage('this is a message for reply');
-		await poHomeChannel.content.openReplyInThread();
+	test('expect thread message preview if alsoSendToChannel checkbox is checked', async ({ page, api }) => {
+		const parentId = await sendMessage(api, targetChannel._id, 'this is a message for reply');
+		await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
 
 		await expect(page).toHaveURL(/.*thread/);
 
@@ -108,9 +107,21 @@ test.describe.serial('Threads', () => {
 	});
 
 	test.describe('thread message actions', () => {
+		useSerialPage((page) => new HomeChannel(page).gotoChannel(targetChannel.name));
+
 		test.beforeEach(async ({ api }) => {
 			const parentId = await sendMessage(api, targetChannel._id, 'this is a message for reply');
-			await poHomeChannel.gotoChannelThread(targetChannel.name, parentId);
+			const parent = poHomeChannel.content.getMessageById(parentId);
+			await parent.hover();
+			await parent.getByRole('button', { name: 'Reply in thread' }).click();
+			await poHomeChannel.content.waitForThread();
+		});
+
+		test.afterEach(async () => {
+			if (await poHomeChannel.btnContextualbarClose.isVisible()) {
+				await poHomeChannel.btnContextualbarClose.click();
+				await expect(poHomeChannel.btnContextualbarClose).toBeHidden();
+			}
 		});
 
 		test('expect delete the thread message and close thread if has only one message', async ({ page }) => {
@@ -160,6 +171,7 @@ test.describe.serial('Threads', () => {
 			const addReaction = poHomeChannel.content.getLastThreadMessageActionButton('Add reaction');
 
 			// 2552 lays the thread panel out on a fractional pixel, the case the toolbar must survive.
+			const viewport = page.viewportSize();
 			for (const width of [1440, 2552, 1920]) {
 				// Clear hover and focus so an already open toolbar cannot mask the next size's visibility check.
 				await poHomeChannel.threadComposer.inputMessage.click();
@@ -168,6 +180,9 @@ test.describe.serial('Threads', () => {
 				await reply.hover();
 
 				await expect(addReaction).toBeVisible();
+			}
+			if (viewport) {
+				await page.setViewportSize(viewport);
 			}
 		});
 
@@ -181,8 +196,8 @@ test.describe.serial('Threads', () => {
 			await expect(poHomeChannel.content.lastUserMessageBody).toHaveText('this is a message for reply');
 		});
 
-		test('copy thread text and link to the clipboard', async ({ page, context }) => {
-			await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		test('copy thread text and link to the clipboard', async ({ page }) => {
+			await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 			await poHomeChannel.content.openLastThreadMessageMenu();
 			await page.locator('role=menuitem[name="Copy text"]').click();
 
@@ -192,6 +207,7 @@ test.describe.serial('Threads', () => {
 			await page.locator('role=menuitem[name="Copy link"]').click();
 
 			await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('http');
+			await page.context().clearPermissions();
 		});
 
 		test('expect close thread if has only one message and user press escape', async ({ page }) => {

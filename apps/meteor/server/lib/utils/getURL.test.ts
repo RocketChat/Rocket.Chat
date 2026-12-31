@@ -9,26 +9,14 @@ const settingsValues: Record<string, string> = {
 
 let getWorkspaceURL: typeof import('./getURL').getWorkspaceURL;
 
-const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
-
 describe('getWorkspaceURL', () => {
 	before(async () => {
+		mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key] } } });
 		({ getWorkspaceURL } = await import('./getURL'));
 	});
 
 	after(() => mock.restoreAll());
-
-	let previousRuntimeConfig: typeof runtimeGlobal.__meteor_runtime_config__;
-
-	before(() => {
-		previousRuntimeConfig = runtimeGlobal.__meteor_runtime_config__;
-		runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: '/chat' };
-	});
-
-	after(() => {
-		runtimeGlobal.__meteor_runtime_config__ = previousRuntimeConfig;
-	});
 
 	it('should return the site URL without a trailing slash', () => {
 		expect(getWorkspaceURL()).to.equal('https://open.rocket.chat/chat');

@@ -1,6 +1,7 @@
 {
 	"extends": "expo/tsconfig.base",
 	"compilerOptions": {
+		"target": "es2026",
 		"strict": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,

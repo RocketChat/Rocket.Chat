@@ -1,7 +1,7 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
-		"target": "es6",
+		"target": "es2021",
 		"module": "commonjs",
 		"esModuleInterop": true,
 		"sourceMap": true,

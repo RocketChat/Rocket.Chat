@@ -49,6 +49,7 @@
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@rocket.chat/ui-kit": "workspace:~",
 		"@types/debug": "^4.1.13",
 		"@types/lodash.clonedeep": "^4.5.9",
 		"@types/node": "~26.6.12",
@@ -57,7 +58,7 @@
 		"@types/uuid": "~10.0.0",
 		"npm-run-all": "^4.1.5",
 		"tsx": "~4.22.5",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

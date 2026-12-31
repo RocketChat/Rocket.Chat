@@ -817,41 +817,33 @@ test.describe('OC - Livechat API', () => {
 	test.describe('Widget Listeners', () => {
 		// Tests that listen to events from the widget, and check if they are being triggered
 
-		let poAuxContext: { page: Page; poHomeOmnichannel: HomeOmnichannel };
+		let poAgent: HomeOmnichannel;
 		let poLiveChat: OmnichannelLiveChatEmbedded;
 		let page: Page;
 		let agent: Awaited<ReturnType<typeof createAgent>>;
 
-		test.beforeAll(async ({ api }) => {
+		test.beforeAll(async ({ api, browser }) => {
 			agent = await createAgent(api, 'user1');
 			expect((await api.post('/settings/Livechat_offline_email', { value: 'test@testing.com' })).status()).toBe(200);
 			await api.post('/settings/Livechat_enabled_when_agent_idle', { value: false });
+
+			const { page: agentPage } = await createAuxContext(browser, Users.user1);
+			poAgent = new HomeOmnichannel(agentPage);
+			await poAgent.navbar.changeUserStatus('online');
 		});
 
-		test.beforeEach(async ({ browser }, testInfo) => {
+		test.beforeEach(async ({ browser }) => {
 			page = await browser.newPage();
-
 			poLiveChat = new OmnichannelLiveChatEmbedded(page);
-
-			const { page: pageCtx } = await createAuxContext(browser, Users.user1);
-			poAuxContext = { page: pageCtx, poHomeOmnichannel: new HomeOmnichannel(pageCtx) };
-
-			// This is needed since the livechat will not react to online/offline status changes if already loaded in a page
-			if (testInfo.title === 'Expect onOfflineFormSubmit to trigger callback') {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('offline');
-			} else {
-				await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('online');
-			}
-
 			await poLiveChat.goto();
 		});
 
 		test.afterEach(async () => {
-			await poAuxContext.page.close();
 			await page.close();
 		});
 
 		test.afterAll(async ({ api }) => {
+			await poAgent?.page.close();
 			await agent.delete();
 			await api.post('/settings/Livechat_enabled_when_agent_idle', { value: true });
 		});
@@ -913,8 +905,8 @@ test.describe('OC - Livechat API', () => {
 					}),
 				);
 
-				await poAuxContext.poHomeOmnichannel.navbar.openChat(newVisitor.name);
-				await poAuxContext.poHomeOmnichannel.quickActionsRoomToolbar.closeChat({ comment: 'this_is_a_test_comment' });
+				await poAgent.navbar.openChat(newVisitor.name);
+				await poAgent.quickActionsRoomToolbar.closeChat({ comment: 'this_is_a_test_comment' });
 				await watchForTrigger;
 			});
 		});
@@ -971,8 +963,8 @@ test.describe('OC - Livechat API', () => {
 				}),
 			);
 
-			await poAuxContext.poHomeOmnichannel.navbar.openChat(newVisitor.name);
-			await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('offline');
+			await poAgent.navbar.openChat(newVisitor.name);
+			await poAgent.navbar.changeUserStatus('offline');
 
 			await watchForTrigger;
 		});
@@ -980,8 +972,8 @@ test.describe('OC - Livechat API', () => {
 		test('OC - Livechat API - onOfflineFormSubmit', async () => {
 			const newVisitor = createFakeVisitor();
 
-			await poAuxContext.poHomeOmnichannel.navbar.changeUserStatus('offline');
-			await poAuxContext.poHomeOmnichannel.navbar.switchOmnichannelStatus('offline');
+			await poAgent.navbar.changeUserStatus('offline');
+			await poAgent.navbar.switchOmnichannelStatus('offline');
 
 			const watchForTrigger = page.waitForFunction(() => window.onOfflineFormSubmit === true);
 
@@ -997,6 +989,8 @@ test.describe('OC - Livechat API', () => {
 			await poLiveChat.sendMessage(newVisitor, true);
 
 			await watchForTrigger;
+			await poAgent.navbar.changeUserStatus('online');
+			await poAgent.navbar.switchOmnichannelStatus('online');
 		});
 
 		test('OC - Livechat API - onWidgetHidden & onWidgetShown', async () => {

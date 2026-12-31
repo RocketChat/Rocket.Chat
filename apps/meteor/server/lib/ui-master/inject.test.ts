@@ -12,7 +12,7 @@ let httpApp: RootApp;
 const loadInject = (): typeof import('./inject') => {
 	httpApp = createRootApp();
 	httpApp.notFound((c) => c.text('fallback', 404));
-	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+	mock.module('../rootUrl', { exports: { getRootUrlPathPrefix: () => '/chat' } });
 	mock.module('../http/httpServer', { exports: { httpApp } });
 	mock.module('../cors/cors', { exports: { setStaticFilesHeaders } });
 	mock.module('../utils/getURL', { exports: { getURL: (path: string) => `/chat/${path}` } });

@@ -2,6 +2,7 @@
 	"name": "@rocket.chat/patch-injection",
 	"version": "0.0.2",
 	"private": true,
+	"type": "module",
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
@@ -15,14 +16,13 @@
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
-		"testunit": "jest",
-		"typecheck": "tsc --noEmit"
+		"testunit": "jest"
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

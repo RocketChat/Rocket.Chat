@@ -55,7 +55,7 @@
 		"react-dom": "~19.2.9",
 		"react-i18next": "~17.0.21",
 		"storybook": "~10.6.10",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
 		"@react-aria/visually-hidden": "*",

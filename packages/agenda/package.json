@@ -20,19 +20,18 @@
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
-		"lint:fix": "yarn run -T oxlint --fix",
-		"typecheck": "tsc --noEmit"
+		"lint:fix": "yarn run -T oxlint --fix"
 	},
 	"dependencies": {
 		"cron": "~1.8.2",
 		"date.js": "~0.3.3",
-		"debug": "~4.3.7",
+		"debug": "^4.3.7",
 		"human-interval": "^2.0.1",
 		"mongodb": "6.16.0"
 	},
 	"devDependencies": {
 		"@types/debug": "^4.1.13",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

@@ -28,6 +28,10 @@ created over REST.
 | `POST /api/v1/users.resetPassword` | `resetPasswordMethod`, directly; it also closes the user's open connections, which the method does not |
 | `method.call`, `method.callAnon`, ddp-streamer's forwarded methods, and the other account methods on the DDP server | the method of that name, which `login/methods.ts` registers with `registerUntracedMethod`: its arguments carry credentials, so calls are not traced, timed or logged |
 
+Only `login`, `logout` and `resetPassword` are registered by default. The deprecated `verifyEmail`, `createUser`,
+`changePassword`, `forgotPassword`, `getNewToken`, `removeOtherTokens` and `logoutAllClients` are registered only when
+`ENABLE_DEPRECATED_ACCOUNT_METHODS` is `true` or `yes`, until their removal in 10.0.0; otherwise a call answers 404.
+
 account-service logs ddp-streamer sessions in on its own and is not part of this pipeline.
 
 ## Token lifetimes

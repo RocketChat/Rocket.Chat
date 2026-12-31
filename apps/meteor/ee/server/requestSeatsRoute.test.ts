@@ -31,11 +31,8 @@ const send = (path: string, headers: Record<string, string> = {}) => sendUnprefi
 const sessionCookie = ({ _id, token }: { _id: string; token: string }) => ({ cookie: `rc_uid=${_id}; rc_token=${token}` });
 
 describe('request seats', () => {
-	let previousConfig: PropertyDescriptor | undefined;
-
 	before(async () => {
-		previousConfig = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
-		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: PREFIX } });
+		mock.module('../../server/lib/rootUrl', { exports: { getRootUrlPathPrefix: () => PREFIX } });
 
 		mock.module('@rocket.chat/core-services', {
 			exports: { Analytics: { saveSeatRequest: async () => undefined }, Authorization: { hasPermission } },
@@ -66,11 +63,6 @@ describe('request seats', () => {
 	after(() => {
 		server?.close();
 		mock.restoreAll();
-		if (previousConfig) {
-			Object.defineProperty(globalThis, '__meteor_runtime_config__', previousConfig);
-		} else {
-			Reflect.deleteProperty(globalThis, '__meteor_runtime_config__');
-		}
 	});
 
 	beforeEach(() => {
