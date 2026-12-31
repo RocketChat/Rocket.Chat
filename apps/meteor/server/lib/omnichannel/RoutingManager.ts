@@ -16,6 +16,10 @@ import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { LivechatInquiry, LivechatRooms, Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
+import { settings } from '../../settings';
+import { callbacks } from '../callbacks';
+import { notifyOnLivechatInquiryChangedById, notifyOnLivechatInquiryChanged } from '../notifyListener';
+import { conditionalLockAgent } from './conditionalLockAgent';
 import {
 	createLivechatSubscription,
 	dispatchAgentDelegated,
@@ -26,11 +30,7 @@ import {
 	updateChatDepartment,
 	allowAgentSkipQueue,
 } from './Helper';
-import { conditionalLockAgent } from './conditionalLockAgent';
 import { afterTakeInquiry, beforeDelegateAgent } from './hooks';
-import { settings } from '../../settings';
-import { callbacks } from '../callbacks';
-import { notifyOnLivechatInquiryChangedById, notifyOnLivechatInquiryChanged } from '../notifyListener';
 
 const logger = new Logger('RoutingManager');
 

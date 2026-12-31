@@ -8,10 +8,10 @@ import {
 } from '@rocket.chat/core-typings';
 import type { Options } from '@rocket.chat/message-parser';
 
+import type { AutoTranslateOptions } from '../views/room/MessageList/hooks/useAutoTranslate';
 import { getDecryptedFileUrl } from './e2ee/getDecryptedFileUrl';
 import type { MessageWithMdEnforced } from './parseMessageTextToAstMarkdown';
 import { parseMessageTextToAstMarkdown } from './parseMessageTextToAstMarkdown';
-import type { AutoTranslateOptions } from '../views/room/MessageList/hooks/useAutoTranslate';
 
 const normalizeAttachments = (attachments: MessageAttachment[], name?: string, type?: string): MessageAttachment[] => {
 	return attachments.map((attachment) => {

@@ -3,12 +3,12 @@ import { mountRouter } from '@rocket.chat/http-router';
 import type { Router } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 
-import { APIClass } from './ApiClass';
-import type { RateLimiterOptions } from './definition';
-import { type APIActionHandler, RocketChatAPIRouter } from './router';
 import { httpApp } from '../lib/http/httpServer';
 import { metrics } from '../lib/metrics';
 import { settings } from '../settings';
+import { APIClass } from './ApiClass';
+import type { RateLimiterOptions } from './definition';
+import { type APIActionHandler, RocketChatAPIRouter } from './router';
 import { cors } from './v1/middlewares/cors';
 import { experimentalWarningMiddleware } from './v1/middlewares/experimental';
 import { loggerMiddleware } from './v1/middlewares/logger';

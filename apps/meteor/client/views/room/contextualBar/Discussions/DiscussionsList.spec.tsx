@@ -5,8 +5,8 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import * as React from 'react';
 import { Children, forwardRef, isValidElement } from 'react';
 
-import * as stories from './DiscussionsList.stories';
 import { expectListKeyboard, listWrapper } from '../../../../../tests/mocks/utils/listContract';
+import * as stories from './DiscussionsList.stories';
 
 jest.mock('../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

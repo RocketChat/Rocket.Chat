@@ -177,6 +177,7 @@ describe('miscellaneous', () => {
 					'enableMobileRinging',
 					'featuresPreview',
 					'desktopNotificationVoiceCalls',
+					'receiveReactionNotifications',
 				].filter((p) => Boolean(p));
 
 				expect(res.body).to.have.property('success', true);

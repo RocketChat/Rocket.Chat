@@ -34,6 +34,7 @@ export const createSmarshSettings = () =>
 			placeholder: 'no-email@example.com',
 		});
 
+		// TODO(10.0.0): use getTimezoneNames; it drops aliases (US/Pacific) and Etc/GMT±N, so saved values need a migration
 		const zoneValues = moment.tz.names().map(function _timeZonesToSettings(name) {
 			return {
 				key: name,

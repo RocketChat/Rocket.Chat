@@ -1,7 +1,7 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
-import { UpdaterImpl } from '@rocket.chat/models';
+import { UpdaterImpl, Users as UsersProxy } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import { set, unset } from 'lodash';
@@ -46,8 +46,9 @@ const loadSaveUser = () => {
 	mock.module('./setPasswordUpdater', { exports: { setPasswordUpdater } });
 	mock.module('./validateUserData', { exports: { validateUserData } });
 	mock.module('./validateUserEditing', { exports: { validateUserEditing } });
-	mock.module('../../../database/utils', {
+	mock.module('@rocket.chat/models', {
 		exports: {
+			Users: UsersProxy,
 			wrapInSessionTransaction:
 				(curried: (s: unknown) => (...args: unknown[]) => unknown) =>
 				(...args: unknown[]) =>
@@ -80,11 +81,11 @@ const loadSaveUser = () => {
 let saveUser: any;
 let isUpdateUserData: any;
 
-before(() => {
-	({ saveUser, isUpdateUserData } = loadSaveUser());
-});
-
 describe('saveUser', () => {
+	before(() => {
+		({ saveUser, isUpdateUserData } = loadSaveUser());
+	});
+
 	let Users: Record<string, sinon.SinonStub>;
 	let oldUser: Record<string, any>;
 	let updateFilter: Record<string, any> | undefined;

@@ -1,8 +1,8 @@
 import { Button, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import SecuritySection from './layout/SecuritySection';
 import { useResetE2EPasswordMutation } from '../../hooks/useResetE2EPasswordMutation';
+import SecuritySection from './layout/SecuritySection';
 
 export const ResetPassphrase = () => {
 	const { t } = useTranslation();

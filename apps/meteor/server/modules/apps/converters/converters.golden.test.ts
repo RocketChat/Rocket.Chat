@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -489,6 +489,8 @@ describe('apps converters — golden snapshots (pre-codec behaviour)', () => {
 			const { AppUploadsConverter } = await import('./uploads');
 			converter = new AppUploadsConverter(stubOrch);
 		});
+
+		after(() => mock.restoreAll());
 
 		it('convertToApp maps an upload and resolves room/user/visitor via converters', async () => {
 			const upload = {

@@ -1,7 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 
-import { useReloadOnError } from './useReloadOnError';
 import { FakeResponse } from '../../../../../../../tests/mocks/utils/FakeResponse';
+import { useReloadOnError } from './useReloadOnError';
 
 interface ITestMediaElement extends HTMLAudioElement {
 	_emit: (type: string) => void;

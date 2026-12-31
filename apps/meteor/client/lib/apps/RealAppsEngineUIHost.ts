@@ -3,10 +3,10 @@ import type { IExternalComponentRoomInfo } from '@rocket.chat/apps/dist/client/d
 import type { IExternalComponentUserInfo } from '@rocket.chat/apps/dist/client/definition/IExternalComponentUserInfo';
 
 import { Rooms } from '../../stores';
-import { RoomManager } from '../RoomManager';
-import { sdk } from '../SDKClient';
 import { baseURI } from '../baseURI';
 import { getUserAvatarURL } from '../getUserAvatarURL';
+import { RoomManager } from '../RoomManager';
+import { sdk } from '../SDKClient';
 import { getUser } from '../user';
 
 export class RealAppsEngineUIHost extends AppsEngineUIHost {

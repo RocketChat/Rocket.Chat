@@ -22,7 +22,7 @@ MAX_WAIT_TIME=240  # 4 minutes
 CHECK_INTERVAL=5   # Check every 5 seconds
 
 # Build configuration
-# Use a temporary directory outside the repo to avoid symlink traversal issues during Meteor build
+# The Docker build context of the Rocket.Chat image is staged outside the repo
 BUILD_DIR="$(mktemp -d "${FEDERATION_TEST_TMPDIR:-/tmp}/rc-federation-build-XXXXXX")"
 ROCKETCHAT_ROOT="$(cd "$PACKAGE_ROOT/../../.." && pwd)"  # Go up to project root
 
@@ -220,10 +220,8 @@ if [ "$START_CONTAINERS" = true ]; then
         cd "$ROCKETCHAT_ROOT"
         yarn build
 
-        # Build the Meteor bundle (must be run from the meteor directory)
-        log_info "Building Meteor bundle..."
-        cd "$ROCKETCHAT_ROOT/apps/meteor"
-        METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$BUILD_DIR"
+        log_info "Building Rocket.Chat..."
+        bash "$ROCKETCHAT_ROOT/apps/meteor/.docker/stage-context.sh" "$BUILD_DIR"
 
         log_success "Build completed!"
     else

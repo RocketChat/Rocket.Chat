@@ -11,9 +11,9 @@ import type { ComponentProps } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 import type { DateTimeModalFormData } from './DateTimeModal';
 import { DateTimeModal } from './DateTimeModal';
-import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
 
 type DateRange = {
 	start: Date;
@@ -21,7 +21,15 @@ type DateRange = {
 };
 
 type DateRangeAction =
-	'all' | 'today' | 'last5Minutes' | 'last15Minutes' | 'last30Minutes' | 'last1Hour' | 'thisWeek' | 'custom' | 'pickCustomRange';
+	| 'all'
+	| 'today'
+	| 'last5Minutes'
+	| 'last15Minutes'
+	| 'last30Minutes'
+	| 'last1Hour'
+	| 'thisWeek'
+	| 'custom'
+	| 'pickCustomRange';
 
 export type TimeFilterSelectProps = { compactView?: boolean } & Omit<ComponentProps<typeof Select>, 'onChange' | 'options'>;
 

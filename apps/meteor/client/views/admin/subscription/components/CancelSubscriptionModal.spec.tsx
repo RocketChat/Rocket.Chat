@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { CancelSubscriptionModal } from './CancelSubscriptionModal';
 import { DOWNGRADE_LINK } from '../utils/links';
+import { CancelSubscriptionModal } from './CancelSubscriptionModal';
 
 it('should display plan name in the title', async () => {
 	const confirmFn = jest.fn();

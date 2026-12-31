@@ -4,13 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import RoomListCollapser from './RoomListCollapser';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
-
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: () => ({ data: { isEnterprise: true } }),
-}));
+import RoomListCollapser from './RoomListCollapser';
 
 jest.mock('../categories/CategoryMenu', () => ({
 	__esModule: true,

@@ -1,12 +1,11 @@
 import { clientCallbacks } from '@rocket.chat/ui-client';
 
 import { createFakeRoom } from '../../../tests/mocks/data';
-import { sdk } from '../../lib/SDKClient';
 import { hasPermission } from '../../lib/authorization';
+import { sdk } from '../../lib/SDKClient';
 import { slashCommands } from '../../lib/slashCommand';
 import { dispatchToastMessage } from '../../lib/toast';
 import { Rooms } from '../../stores';
-
 import './topic';
 
 jest.mock('@rocket.chat/ui-client', () => ({

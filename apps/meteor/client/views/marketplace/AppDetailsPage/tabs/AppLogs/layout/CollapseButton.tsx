@@ -37,7 +37,7 @@ export const CollapseButton = ({ regionId, children, expanded, onClick }: Collap
 				focusable
 				color={Palette.text['font-default']}
 			>
-				<Chevron size={32} down={!expanded} up={expanded} style={{ alignSelf: 'flex-start' }} />
+				<Chevron size={32} down={!expanded} up={expanded} align='start' />
 				<Box paddingBlock='x4' paddingInline='x4' fontWeight='700'>
 					{children}
 				</Box>

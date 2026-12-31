@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import GenericGroupPage from './GenericGroupPage';
 import { PageTabs } from '../../../../components/PageTabs';
 import { useEditableSettingsGroupSections } from '../../EditableSettingsContext';
+import GenericGroupPage from './GenericGroupPage';
 
 export type TabbedGroupPageProps = {
 	headerButtons?: ReactNode;

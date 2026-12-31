@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { render } from '../../testing';
 import LinkButton from './LinkButton';
 import * as stories from './LinkButton.stories';
-import { render } from '../../testing';
 
 const { Default, InSentence } = composeStories(stories);
 
@@ -33,5 +33,13 @@ describe('[LinkButton Component]', () => {
 		render(<InSentence />);
 		expect(screen.getByRole('button', { name: 'change email' })).toBeInTheDocument();
 		expect(screen.getByRole('paragraph')).toHaveTextContent("Didn't receive email? Resend or change email");
+	});
+});
+
+describe('[LinkButton testID]', () => {
+	it('renders the testID as data-testid', () => {
+		render(<LinkButton testID='resend'>Resend</LinkButton>);
+
+		expect(screen.getByTestId('resend')).toBe(screen.getByRole('button', { name: 'Resend' }));
 	});
 });

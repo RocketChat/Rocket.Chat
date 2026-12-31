@@ -16,10 +16,15 @@ esac
 NODE_PIN="$(awk '/"volta"/{v=1} v && /"node"/{gsub(/[",]/,"",$2); print $2; exit}' "$ROOT/package.json")"
 NODE_RANGE="$(awk '/"engines"/{e=1} e && /"node"/{sub(/^[^:]*: *"/,""); sub(/",?$/,""); print; exit}' "$ROOT/package.json")"
 YARN_PIN="$(sed -n 's/.*"packageManager": *"yarn@\([^"]*\)".*/\1/p' "$ROOT/package.json")"
-METEOR_PIN="$(sed 's/METEOR@//' "$ROOT/apps/meteor/.meteor/release")"
+RUST_TOOLCHAIN_FILE="$ROOT/packages/message-parser-napi/rust-toolchain.toml"
+if [ -f "$RUST_TOOLCHAIN_FILE" ]; then
+	RUST_PIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$RUST_TOOLCHAIN_FILE")"
+else
+	RUST_PIN=""
+fi
 
 FAILED=0
-# Installs made by fnm, nvm or the Meteor installer only reach this script's shell; the caller must run these.
+# Installs made by fnm, nvm or rustup only reach this script's shell; the caller must run these.
 NEXT=''
 ok() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
@@ -72,26 +77,36 @@ if [ "$YARN_V" = "$YARN_PIN" ]; then ok "yarn $YARN_V"
 elif [ -z "$YARN_V" ]; then fail "yarn not found — run: corepack enable"
 else fail "yarn $YARN_V, expected $YARN_PIN — run: corepack enable"; fi
 
-echo "Meteor (project release $METEOR_PIN)"
-if ! has meteor && [ $INSTALL -eq 1 ]; then
-	curl -fsSL "https://install.meteor.com/?release=$METEOR_PIN" | sh
-	if ! has meteor && [ -x "$HOME/.meteor/meteor" ]; then
-		export PATH="$HOME/.meteor:$PATH"
-		NEXT="$NEXT  export PATH=\"\$HOME/.meteor:\$PATH\"   # add it to your shell profile too\n"
+if [ -n "$RUST_PIN" ]; then
+	echo "Rust (pinned $RUST_PIN via rust-toolchain.toml, builds packages/message-parser-napi)"
+	CARGO_DIR="${CARGO_HOME:-$HOME/.cargo}"
+	if ! has cargo && [ $INSTALL -eq 1 ]; then
+		curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST_PIN"
+		if ! has cargo && [ -x "$CARGO_DIR/bin/cargo" ]; then
+			export PATH="$CARGO_DIR/bin:$PATH"
+			if [ -n "${CARGO_HOME:-}" ]; then CARGO_ENV='"$CARGO_HOME/env"'; else CARGO_ENV='"$HOME/.cargo/env"'; fi
+			NEXT="$NEXT  . $CARGO_ENV   # rustup also adds this to your shell profile\n"
+		fi
 	fi
+	if has cargo && ! cargo --version >/dev/null 2>&1 && [ $INSTALL -eq 1 ] && has rustup; then
+		rustup toolchain install "$RUST_PIN" --profile minimal
+		rustup override set "$RUST_PIN" --path "$ROOT/packages/message-parser-napi"
+	fi
+	CARGO_V="$(has cargo && cargo --version 2>/dev/null | awk '{print $2}')"
+	if [ -n "$CARGO_V" ]; then
+		if ! has rustup; then
+			warn "cargo $CARGO_V installed without rustup — rust-toolchain.toml pin ($RUST_PIN) will not be enforced"
+		elif [ "$CARGO_V" != "$RUST_PIN" ]; then
+			ok "cargo $CARGO_V (rustup switches to $RUST_PIN automatically inside the package)"
+		else
+			ok "cargo $CARGO_V"
+		fi
+	elif has cargo; then fail "cargo is installed but has no usable toolchain — run: rustup toolchain install $RUST_PIN"
+	else fail "cargo not found — run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"; fi
 fi
-# The meteor tool downloads the project's release on first run inside apps/meteor.
-if has meteor; then ok "meteor found at $(command -v meteor)"
-else fail "meteor not found — run: curl https://install.meteor.com/?release=$METEOR_PIN | sh"; fi
 
 echo "Git"
 if has git; then ok "$(git --version)"; else fail "git not found — install it from https://git-scm.com"; fi
-
-# Outside macOS, @parcel/watcher prefers Watchman over inotify, and Watchman breaks Meteor's watcher.
-if [ "$(uname)" != "Darwin" ] && has watchman; then
-	echo "Watchman"
-	warn "watchman is installed and Meteor's file watching may fail — see docs/meteor-modern-stack.md"
-fi
 
 echo
 if [ -n "$NEXT" ]; then printf 'Run in your shell before continuing:\n%b\n' "$NEXT"; fi

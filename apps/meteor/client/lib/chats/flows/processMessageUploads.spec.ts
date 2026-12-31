@@ -1,79 +1,88 @@
-import type { FileAttachmentProps, IMessage } from '@rocket.chat/core-typings';
+import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
 
-import { processMessageUploads } from './processMessageUploads';
-import { sdk } from '../../SDKClient';
-import { e2e } from '../../e2ee/rocketchat.e2e';
-import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
-import { dispatchToastMessage } from '../../toast';
+import { createFakeMessage } from '../../../../tests/mocks/data';
 import type { ChatAPI } from '../ChatAPI';
 import type { EncryptedUpload } from '../Upload';
+import { processMessageUploads } from './processMessageUploads';
 
-jest.mock('@rocket.chat/ui-client', () => ({ imperativeModal: { open: jest.fn(), close: jest.fn() }, GenericModal: jest.fn() }));
-jest.mock('../../../../lib/i18n', () => ({ t: (key: string) => key }));
-jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
-jest.mock('../../e2ee/rocketchat.e2e', () => ({ e2e: { getInstanceByRoomId: jest.fn() } }));
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
 
-const mockedPost = jest.mocked(sdk.rest.post);
-const mockedGetInstanceByRoomId = jest.mocked(e2e.getInstanceByRoomId);
-const mockedDispatchToastMessage = jest.mocked(dispatchToastMessage);
-
-const createEncryptedUpload = (file: File, imageDimensions?: { height: number; width: number }): EncryptedUpload => ({
-	id: 'upload-id',
+const file = new File(['secret'], 'secret.txt', { type: 'text/plain' });
+const upload: EncryptedUpload = {
+	id: 'file-1',
 	file,
-	url: '/file-upload/upload-id/photo',
+	url: '/file-upload/file-1',
 	percentage: 100,
 	encryptedFile: { file, key: {}, iv: 'iv', type: file.type, hash: 'hash' },
-	metadataForEncryption: {},
-	...(imageDimensions && { imageDimensions }),
-});
+	metadataForEncryption: { name: file.name },
+};
+const message = createFakeMessage({ rid: 'room-1', msg: 'secret text', tmid: undefined });
+const encrypted = { algorithm: 'rc.v2.aes-sha2', kid: 'kid', iv: 'iv', ciphertext: 'ciphertext' } as const;
 
-const createChat = (upload: EncryptedUpload) =>
-	({
-		composer: {
-			uploads: {
-				get: () => [upload],
-				setProcessingUploads: jest.fn(),
-				removeUpload: jest.fn(),
-			},
-		},
-		currentEditingMessage: { getMID: jest.fn().mockReturnValue(undefined) },
-	}) as unknown as ChatAPI;
-
-const sendAndGetAttachment = async (upload: EncryptedUpload) => {
-	const encryptMessageContent = jest.fn(async (content: { attachments?: FileAttachmentProps[] }) => content);
-	mockedGetInstanceByRoomId.mockResolvedValue({
-		shouldConvertSentMessages: jest.fn().mockResolvedValue(true),
-		encryptMessageContent,
-	} as unknown as E2ERoom);
-
-	await processMessageUploads(createChat(upload), { _id: 'message-id', rid: 'rid', msg: '' } as IMessage);
-
-	return encryptMessageContent.mock.calls.find(([content]) => content.attachments)?.[0].attachments?.[0];
+const createChat = (encryption: FileEncryption | null, uploads = [upload]) => {
+	const confirmFile = jest.fn();
+	const chat = {
+		composer: { uploads: { get: () => uploads, setProcessingUploads: jest.fn(), removeUpload: jest.fn() } },
+		currentEditingMessage: { getMID: () => undefined },
+		delivery: { getFileEncryption: async () => encryption, confirmFile },
+	} as unknown as ChatAPI;
+	return { chat, confirmFile };
 };
 
-afterEach(() => {
-	jest.clearAllMocks();
+it('sends the text and the file details only inside the encrypted content', async () => {
+	const encryptMessageContent = jest.fn(async () => encrypted);
+	const { chat, confirmFile } = createChat({ isReady: () => true, shouldConvertSentMessages: async () => true, encryptMessageContent });
+
+	await processMessageUploads(chat, message);
+
+	expect(encryptMessageContent).toHaveBeenCalledWith(expect.objectContaining({ msg: 'secret text' }));
+	expect(confirmFile).toHaveBeenCalledWith('room-1', 'file-1', {
+		tmid: undefined,
+		t: 'e2e',
+		msg: '',
+		content: encrypted,
+		fileContent: encrypted,
+	});
 });
 
-describe('processMessageUploads', () => {
-	it('should send the image with its dimensions when they were measured', async () => {
-		const attachment = await sendAndGetAttachment(
-			createEncryptedUpload(new File(['png'], 'photo.png', { type: 'image/png' }), { height: 480, width: 640 }),
-		);
+it('sends the text as it is to a room without encryption', async () => {
+	const { chat, confirmFile } = createChat(null);
 
-		expect(attachment).toMatchObject({ image_type: 'image/png', image_dimensions: { height: 480, width: 640 } });
-		expect(mockedPost).toHaveBeenCalledWith('/v1/rooms.mediaConfirm/rid/upload-id', expect.anything());
-		expect(mockedDispatchToastMessage).not.toHaveBeenCalled();
+	await processMessageUploads(chat, message);
+
+	expect(confirmFile).toHaveBeenCalledWith('room-1', 'file-1', expect.objectContaining({ msg: 'secret text', fileName: 'secret.txt' }));
+});
+
+describe('image dimensions in an encrypted room', () => {
+	const sendImage = async (image: Partial<EncryptedUpload>) => {
+		const encryptMessageContent = jest.fn(async () => encrypted);
+		const { chat, confirmFile } = createChat({ isReady: () => true, shouldConvertSentMessages: async () => true, encryptMessageContent }, [
+			{ ...upload, ...image },
+		]);
+
+		await processMessageUploads(chat, message);
+
+		expect(confirmFile).toHaveBeenCalledTimes(1);
+		return encryptMessageContent;
+	};
+
+	it('sends the dimensions when they were measured', async () => {
+		const encryptMessageContent = await sendImage({
+			file: new File(['png'], 'photo.png', { type: 'image/png' }),
+			imageDimensions: { height: 480, width: 640 },
+		});
+
+		expect(encryptMessageContent).toHaveBeenCalledWith(
+			expect.objectContaining({ attachments: [expect.objectContaining({ image_dimensions: { height: 480, width: 640 } })] }),
+		);
 	});
 
 	// HEIC photos from phones are image/* but most browsers can't decode them; the send must not be aborted.
-	it('should send the image without dimensions when the browser could not decode it', async () => {
-		const attachment = await sendAndGetAttachment(createEncryptedUpload(new File(['heic'], 'photo.heic', { type: 'image/heic' })));
+	it('leaves the dimensions out when the browser could not decode the image', async () => {
+		const encryptMessageContent = await sendImage({ file: new File(['heic'], 'photo.heic', { type: 'image/heic' }) });
 
-		expect(attachment).toMatchObject({ image_url: '/file-upload/upload-id/photo', image_type: 'image/heic' });
-		expect(attachment).not.toHaveProperty('image_dimensions');
-		expect(mockedPost).toHaveBeenCalledWith('/v1/rooms.mediaConfirm/rid/upload-id', expect.anything());
-		expect(mockedDispatchToastMessage).not.toHaveBeenCalled();
+		expect(encryptMessageContent).toHaveBeenCalledWith(
+			expect.objectContaining({ attachments: [expect.not.objectContaining({ image_dimensions: undefined })] }),
+		);
 	});
 });

@@ -7,15 +7,15 @@ import { format } from 'date-fns/format';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMessagesSent } from './useMessagesSent';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodLabel } from '../../../../components/dashboards/usePeriodLabel';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
 import CounterSet from '../../../../components/dataView/CounterSet';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import { useMessagesSent } from './useMessagesSent';
 
 export type MessagesSentSectionProps = {
 	timezone: 'utc' | 'local';

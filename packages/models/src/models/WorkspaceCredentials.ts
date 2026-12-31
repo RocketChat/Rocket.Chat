@@ -42,6 +42,6 @@ export class WorkspaceCredentialsRaw extends BaseRaw<IWorkspaceCredentials> impl
 	}
 
 	removeAllCredentials(): Promise<DeleteResult> {
-		return this.col.deleteMany({});
+		return this.deleteMany({});
 	}
 }

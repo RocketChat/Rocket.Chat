@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import * as stories from './RoomMembers.stories';
 import { expectListKeyboard, listWrapper } from '../../../../../tests/mocks/utils/listContract';
 import { useUserInfoActions } from '../../hooks/useUserInfoActions';
+import * as stories from './RoomMembers.stories';
 
 jest.mock('../../hooks/useUserInfoActions', () => ({
 	useUserInfoActions: jest.fn(),

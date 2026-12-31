@@ -1,26 +1,15 @@
 import type { ISetting, ISettingColor, ISettingSelectOption, RocketChatRecordDeleted, SettingValue } from '@rocket.chat/core-typings';
 import type { ISettingsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type {
-	Collection,
-	FindCursor,
-	Db,
-	Filter,
-	UpdateFilter,
-	UpdateResult,
-	Document,
-	FindOneAndUpdateOptions,
-	WithId,
-	UpdateOptions,
-} from 'mongodb';
+import type { FindCursor, Db, Filter, UpdateFilter, UpdateResult, Document, FindOneAndUpdateOptions, WithId, UpdateOptions } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 type PublicSettingFields<T extends ISetting> = T extends ISettingColor
 	? Pick<T, '_id' | 'value' | 'editor' | 'enterprise' | 'invalidValue' | 'modules' | 'requiredOnWizard'>
 	: Pick<T, '_id' | 'value' | 'enterprise' | 'invalidValue' | 'modules' | 'requiredOnWizard'>;
 
 export class SettingsRaw extends BaseRaw<ISetting> implements ISettingsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ISetting>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ISetting>>) {
 		super(db, 'settings', trash);
 	}
 

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import CallBar from './CallBar.js';
 import CallControls from '../call/CallControls.js';
 import { remoteParticipants, withCall } from '../fixtures/callFixtures.js';
 import { CallSurface, conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import CallBar from './CallBar.js';
 
 /** The in-call control bar along the bottom of the conference window, holding the call's own controls. */
 const meta = {
@@ -25,5 +25,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-	args: { centre: <CallControls layout='grid' onLayoutChange={() => undefined} onOpenDiagnostics={() => undefined} /> },
+	args: {
+		centre: (
+			<CallControls
+				layout='grid'
+				onLayoutChange={() => undefined}
+				onOpenDiagnostics={() => undefined}
+				onOpenBackgrounds={() => undefined}
+			/>
+		),
+	},
 };

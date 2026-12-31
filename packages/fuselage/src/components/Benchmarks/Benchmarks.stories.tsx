@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 
 import { Avatar } from '../Avatar';
 import { Box } from '../Box';
+import { avatarUrl } from '../Message/helpers';
 import Message from '../Message/Message';
 import MessageBody from '../Message/MessageBody';
 import MessageContainer from '../Message/MessageContainer';
@@ -16,7 +17,6 @@ import MessageReactions, { MessageReaction, MessageReactionCounter } from '../Me
 import MessageTimestamp from '../Message/MessageTimestamp';
 import { MessageToolbar, MessageToolbarItem, MessageToolbarWrapper } from '../Message/MessageToolbar';
 import MessageUsername from '../Message/MessageUsername';
-import { avatarUrl } from '../Message/helpers';
 import { Sidebar } from '../Sidebar';
 import { GenericCondensedItem } from '../Sidebar/helpers';
 

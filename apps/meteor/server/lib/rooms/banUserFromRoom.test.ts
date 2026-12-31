@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -31,20 +31,22 @@ const afterBanFromRoomCallbackMock = { run: sinon.stub() };
 let performUserBan: any;
 let banUserFromRoom: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { Message: messageMock, ClientSafeError } });
-	mock.module('../callbacks/afterBanFromRoomCallback', { exports: { afterBanFromRoomCallback: afterBanFromRoomCallbackMock } });
-	mock.module('../roles/removeUserFromRoles', { exports: { removeUserFromRolesAsync: removeUserFromRolesAsyncMock } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnRoomChangedById: notifyOnRoomChangedByIdMock,
-			notifyOnSubscriptionChanged: notifyOnSubscriptionChangedMock,
-		},
-	});
-	({ performUserBan, banUserFromRoom } = await import('./banUserFromRoom'));
-});
-
 describe('banUserFromRoom', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { Message: messageMock, ClientSafeError } });
+		mock.module('../callbacks/afterBanFromRoomCallback', { exports: { afterBanFromRoomCallback: afterBanFromRoomCallbackMock } });
+		mock.module('../roles/removeUserFromRoles', { exports: { removeUserFromRolesAsync: removeUserFromRolesAsyncMock } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnRoomChangedById: notifyOnRoomChangedByIdMock,
+				notifyOnSubscriptionChanged: notifyOnSubscriptionChangedMock,
+			},
+		});
+		({ performUserBan, banUserFromRoom } = await import('./banUserFromRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const mockByUser = { _id: 'admin1', username: 'admin' };
 
 	before(() => {

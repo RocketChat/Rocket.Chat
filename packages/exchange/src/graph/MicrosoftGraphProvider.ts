@@ -1,7 +1,5 @@
 import type { ExtendedFetchOptions, Response } from '@rocket.chat/server-fetch';
 
-import { DEFAULT_GRAPH_HOST, GraphTokenClient } from './GraphTokenClient';
-import type { GraphTokenClientConfig } from './GraphTokenClient';
 import type { IExchangeProvider } from '../definition/IExchangeProvider';
 import type {
 	ContactFolder,
@@ -16,16 +14,21 @@ import type {
 	ExchangeProviderCapabilities,
 	Page,
 } from '../definition/types';
-import { ExchangeError } from '../errors';
+import { ExchangeError, isExchangeError } from '../errors';
 import { fetchGraphWithRetry } from '../http/fetchGraphWithRetry';
 import { logger } from '../logger';
 import { MAX_CONTACT_PHOTO_BYTES } from '../sync/limits';
+import { DEFAULT_GRAPH_HOST, GraphTokenClient } from './GraphTokenClient';
+import type { GraphTokenClientConfig } from './GraphTokenClient';
 
 const GRAPH_API_VERSION = 'v1.0';
 
 const REQUEST_TIMEOUT_MS = 30000;
 
-const MASTER_FETCH_BATCH_SIZE = 5;
+/** Outlook takes at most four requests at once from one app on one mailbox. */
+const MASTER_FETCH_BATCH_SIZE = 4;
+
+const CACHED_SERIES_MASTERS_TTL_MS = 5 * 60 * 1000;
 
 /** Without this, Graph answers in the mailbox's own timezone with the zone in a sibling field. */
 const PREFER_UTC = 'outlook.timezone="UTC"';
@@ -145,6 +148,8 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 	private readonly configuredGraphHost: string;
 
+	private readonly cachedSeriesMastersByNextLink = new Map<string, { cachedMasters: Map<string, GraphEvent>; storedAt: number }>();
+
 	constructor(config: GraphTokenClientConfig, tokenClient = new GraphTokenClient(config)) {
 		this.tokenClient = tokenClient;
 		this.configuredGraphHost = config.graphHost || DEFAULT_GRAPH_HOST;
@@ -173,15 +178,21 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 		const raw = Array.isArray(payload.value) ? (payload.value as GraphEvent[]) : [];
 		const nextLink = asString(payload['@odata.nextLink']);
-		const { events, complete } = await this.resolveSeries(mailbox, raw);
+		const cachedMasters = this.takeCachedSeriesMasters(cursor);
+		const { events, unresolvedSeries } = await this.resolveSeries(mailbox, raw, cachedMasters);
+
+		if (nextLink) {
+			this.cachedSeriesMastersByNextLink.set(nextLink, { cachedMasters, storedAt: Date.now() });
+		}
 
 		return {
 			items: events.map((event) => this.toExchangeEvent(event)).filter((event): event is ExchangeEvent => event !== undefined),
 			// A `nextLink` resumes this round, a `deltaLink` opens the next one. Both come back as the cursor.
 			cursor: nextLink ?? asString(payload['@odata.deltaLink']),
 			hasMore: Boolean(nextLink),
-			coverage: complete ? 'delta' : 'partial',
+			coverage: unresolvedSeries.length ? 'partial' : 'delta',
 			resyncedSeries: this.resyncedSeries(raw),
+			unresolvedSeries,
 		};
 	}
 
@@ -246,10 +257,12 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 	public async *getContactPhotos(mailbox: string, folderId: string, externalIds: string[]): AsyncIterable<ExchangeContactPhoto> {
 		const batchUrl = `${this.graphHost}/${GRAPH_API_VERSION}/$batch`;
 		const contactsPath = this.contactsPath(mailbox, folderId);
+		let failedStatus: number | undefined;
 
 		for (let i = 0; i < externalIds.length; i += GRAPH_BATCH_SIZE) {
 			const chunk = externalIds.slice(i, i + GRAPH_BATCH_SIZE);
 			const batch: ExchangeContactPhoto[] = [];
+			let throttled = false;
 
 			const batchPayload = {
 				requests: chunk.map((externalId) => ({
@@ -259,56 +272,79 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 				})),
 			};
 
-			try {
-				const batchResult = await this.requestJson<GraphBatchResponse>(batchUrl, {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(batchPayload),
-				});
+			const batchResult = await this.requestJson<GraphBatchResponse>(batchUrl, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(batchPayload),
+			});
 
-				for (const res of batchResult.responses ?? []) {
-					if (res.status !== 200 || !res.body) {
-						continue;
-					}
-
-					const base64Length = res.body.length;
-					if (!base64Length) {
-						continue;
-					}
-
-					let padding = 0;
-					if (res.body.endsWith('==')) padding = 2;
-					else if (res.body.endsWith('=')) padding = 1;
-
-					const estimatedByteLength = (base64Length * 3) / 4 - padding;
-					if (estimatedByteLength > MAX_CONTACT_PHOTO_BYTES) {
-						logger.warn({
-							msg: 'Skipping a Graph contact photo above the size cap (pre-allocation check)',
-							externalId: res.id,
-							bytes: estimatedByteLength,
-						});
-						continue;
-					}
-
-					const data = new Uint8Array(Buffer.from(res.body, 'base64'));
-
-					if (!data.byteLength) {
-						continue;
-					}
-
-					const contentType = res.headers?.['Content-Type'] ?? res.headers?.['content-type'] ?? 'image/jpeg';
-
-					batch.push({
-						externalId: res.id,
-						data,
-						contentType,
-					});
+			for (const res of batchResult.responses ?? []) {
+				if (res.status === 429) {
+					throttled = true;
+					continue;
 				}
-			} catch (error) {
-				logger.error({ msg: 'Failed to fetch contact photos batch from Graph', mailbox, error });
+
+				if (res.status === 404) {
+					batch.push({ kind: 'deleted', externalId: res.id });
+					continue;
+				}
+
+				if (res.status !== 200) {
+					failedStatus ??= res.status;
+					continue;
+				}
+
+				if (!res.body) {
+					continue;
+				}
+
+				const base64Length = res.body.length;
+				if (!base64Length) {
+					continue;
+				}
+
+				let padding = 0;
+				if (res.body.endsWith('==')) {
+					padding = 2;
+				} else if (res.body.endsWith('=')) {
+					padding = 1;
+				}
+
+				const estimatedByteLength = (base64Length * 3) / 4 - padding;
+				if (estimatedByteLength > MAX_CONTACT_PHOTO_BYTES) {
+					logger.warn({
+						msg: 'Skipping a Graph contact photo above the size cap (pre-allocation check)',
+						externalId: res.id,
+						bytes: estimatedByteLength,
+					});
+					continue;
+				}
+
+				const data = new Uint8Array(Buffer.from(res.body, 'base64'));
+
+				if (!data.byteLength) {
+					continue;
+				}
+
+				const contentType = res.headers?.['Content-Type'] ?? res.headers?.['content-type'] ?? 'image/jpeg';
+
+				batch.push({
+					kind: 'upsert',
+					externalId: res.id,
+					data,
+					contentType,
+				});
 			}
 
 			yield* batch;
+
+			if (throttled) {
+				throw new ExchangeError('mailbox-rate-limited', 'Microsoft Graph throttled the contact photos of this mailbox');
+			}
+		}
+
+		if (failedStatus !== undefined) {
+			throw new ExchangeError('unexpected-response', `Microsoft Graph answered a contact photo read with ${failedStatus}`);
 		}
 	}
 
@@ -377,24 +413,45 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 		};
 	}
 
+	/** The cached masters of the read continued by `cursor`, or none when `cursor` starts a read. */
+	private takeCachedSeriesMasters(cursor: string | undefined): Map<string, GraphEvent> {
+		const now = Date.now();
+		for (const [nextLink, { storedAt }] of this.cachedSeriesMastersByNextLink) {
+			if (now - storedAt > CACHED_SERIES_MASTERS_TTL_MS) {
+				this.cachedSeriesMastersByNextLink.delete(nextLink);
+			}
+		}
+
+		const carried = cursor ? this.cachedSeriesMastersByNextLink.get(cursor) : undefined;
+
+		if (cursor) {
+			this.cachedSeriesMastersByNextLink.delete(cursor);
+		}
+
+		return carried?.cachedMasters ?? new Map<string, GraphEvent>();
+	}
+
 	/**
 	 * Turns a delta page into the events of the window. A recurring series arrives as its master plus one
 	 * stub per occurrence: the stub carries the times and nothing else, so it is read on top of its master,
 	 * and the master itself is dropped because the occurrences are what happens in the window.
 	 */
-	private async resolveSeries(mailbox: string, raw: GraphEvent[]): Promise<{ events: GraphEvent[]; complete: boolean }> {
-		const masters = new Map<string, GraphEvent>();
+	private async resolveSeries(
+		mailbox: string,
+		raw: GraphEvent[],
+		cachedMasters: Map<string, GraphEvent>,
+	): Promise<{ events: GraphEvent[]; unresolvedSeries: string[] }> {
 		for (const event of raw) {
 			const id = asString(event.id);
 			if (id && event.type === 'seriesMaster') {
-				masters.set(id, event);
+				cachedMasters.set(id, event);
 			}
 		}
 
 		const missing = new Set<string>();
 		for (const event of raw) {
 			const masterId = asString(event.seriesMasterId);
-			if (masterId && !event['@removed'] && !masters.has(masterId)) {
+			if (masterId && !event['@removed'] && !cachedMasters.has(masterId)) {
 				missing.add(masterId);
 			}
 		}
@@ -407,13 +464,13 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 			for (const [id, master] of fetched) {
 				if (master) {
-					masters.set(id, master);
+					cachedMasters.set(id, master);
 				}
 			}
 		}
 
 		const resolved: GraphEvent[] = [];
-		let unresolved = 0;
+		const unresolvedSeries: string[] = [];
 
 		for (const event of raw) {
 			if (event.type === 'seriesMaster' && !event['@removed']) {
@@ -427,10 +484,10 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 				continue;
 			}
 
-			const master = masters.get(masterId);
+			const master = cachedMasters.get(masterId);
 
 			if (!master) {
-				unresolved += 1;
+				unresolvedSeries.push(masterId);
 				continue;
 			}
 
@@ -438,11 +495,15 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 			resolved.push({ ...master, ...event });
 		}
 
-		if (unresolved) {
-			logger.warn({ msg: 'Occurrences left out of this round, so the stored events keep what they have', mailbox, unresolved });
+		if (unresolvedSeries.length) {
+			logger.warn({
+				msg: 'Occurrences left out of this round, so the stored events keep what they have',
+				mailbox,
+				unresolved: unresolvedSeries.length,
+			});
 		}
 
-		return { events: resolved, complete: unresolved === 0 };
+		return { events: resolved, unresolvedSeries };
 	}
 
 	/**
@@ -468,6 +529,10 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 		try {
 			return await this.requestJson<GraphEvent>(url, { headers: { Prefer: PREFER_UTC } });
 		} catch (err) {
+			if (isExchangeError(err) && err.code === 'mailbox-rate-limited') {
+				throw err;
+			}
+
 			logger.warn({ msg: 'Could not read the series master of a recurring event', mailbox, masterId: id, err });
 			return undefined;
 		}
@@ -546,14 +611,17 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 	private async authorizedFetch(url: string, init: Omit<ExtendedFetchOptions, 'ignoreSsrfValidation' | 'allowList'>): Promise<Response> {
 		const token = await this.tokenClient.getAccessToken();
 
-		return fetchGraphWithRetry(url, {
-			...init,
-			headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
-			timeout: REQUEST_TIMEOUT_MS,
-			// SSRF validation stays on: a cursor is a URL that Graph handed back.
-			ignoreSsrfValidation: false,
-			allowList: this.tokenClient.allowList,
-		});
+		return fetchGraphWithRetry(
+			url,
+			{
+				...init,
+				headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
+				timeout: REQUEST_TIMEOUT_MS,
+				ignoreSsrfValidation: false,
+				allowList: this.tokenClient.allowList,
+			},
+			{ perMailbox: true },
+		);
 	}
 
 	private async toError(response: Response, url: string, delta: boolean): Promise<ExchangeError> {

@@ -17,7 +17,6 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { LivechatRooms, Messages, Uploads, Users } from '@rocket.chat/models';
 import createDOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
-import moment from 'moment-timezone';
 
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -142,6 +141,15 @@ export async function sendTranscript({
 			.replace(/\//g, '&#x2F;');
 	}
 
+	const dateFormatter = new Intl.DateTimeFormat(userLanguage, {
+		timeZone: timezone,
+		calendar: 'gregory',
+		year: 'numeric',
+		month: 'long',
+		day: 'numeric',
+	});
+	const timeFormatter = new Intl.DateTimeFormat(userLanguage, { timeZone: timezone, hour: 'numeric', minute: '2-digit' });
+
 	for await (const message of messages) {
 		let author;
 		if (message.u._id === visitor._id) {
@@ -160,13 +168,13 @@ export async function sendTranscript({
 		let filesHTML = '';
 
 		if (message.attachments && message.attachments?.length > 0) {
-			messageContent = message.attachments[0].description || '';
-			escapeHtml(messageContent);
+			messageContent = escapeHtml(message.attachments[0].description || '');
 
 			filesHTML = await buildAttachmentsHTML(message.attachments, message.files, room._id, InvalidFileMessage, escapeHtml);
 		}
 
-		const datetime = moment.tz(message.ts, timezone).locale(userLanguage).format('LLL');
+		// Some mail clients can't render the narrow no-break space Intl puts before AM/PM
+		const datetime = `${dateFormatter.format(new Date(message.ts))} ${timeFormatter.format(new Date(message.ts))}`.replace(/\u202f/g, ' ');
 		const singleMessage = `
 			<p><strong>${escapeHtml(author)}</strong>  <em>${escapeHtml(datetime)}</em></p>
 			<p>${messageContent}</p>

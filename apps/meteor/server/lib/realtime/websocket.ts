@@ -4,6 +4,7 @@ import type { Duplex } from 'node:stream';
 import { Session } from '@rocket.chat/ddp-server';
 import { WebSocketServer } from 'ws';
 
+import { getRootUrlPathPrefix } from '../rootUrl';
 import { ddpServer } from './ddpServer';
 import { lifecycle } from './sessions';
 
@@ -36,7 +37,7 @@ const wss = new WebSocketServer({ noServer: true });
 export const handleDdpUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): boolean => {
 	// `new URL` throws on request targets such as `//a:b@/`, and nothing catches a throw from the upgrade listener
 	const [pathname] = (req.url ?? '/').split('?', 1);
-	const transport = getDdpTransport(pathname, __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '');
+	const transport = getDdpTransport(pathname, getRootUrlPathPrefix());
 	if (!transport) {
 		return false;
 	}

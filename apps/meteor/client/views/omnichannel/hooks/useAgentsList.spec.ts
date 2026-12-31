@@ -2,8 +2,8 @@ import type { ILivechatAgent, Serialized } from '@rocket.chat/core-typings';
 import { MockedAppRootBuilder } from '@rocket.chat/mock-providers/dist/MockedAppRootBuilder';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useAgentsList } from './useAgentsList';
 import { createFakeAgent } from '../../../../tests/mocks/data';
+import { useAgentsList } from './useAgentsList';
 
 const formatAgentItem = (agent: Serialized<ILivechatAgent>) => ({
 	_id: agent._id,

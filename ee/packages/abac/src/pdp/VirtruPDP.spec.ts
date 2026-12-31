@@ -3,8 +3,8 @@ import { mockModel } from '@rocket.chat/models/testing';
 
 import { OnlyCompliantCanBeAddedToRoomError, PdpHealthCheckError } from '../errors';
 import { PREVIEW_SCAN_LIMIT } from '../helper';
-import { getDeniedSubjects, VIRTRU_PREVIEW_MIN_MATCHES, VirtruPDP } from './VirtruPDP';
 import type { Decision } from './types';
+import { getDeniedSubjects, VIRTRU_PREVIEW_MIN_MATCHES, VirtruPDP } from './VirtruPDP';
 
 const serverFetchMock = jest.fn();
 jest.mock('@rocket.chat/server-fetch', () => ({ serverFetch: (...a: unknown[]) => serverFetchMock(...a) }));

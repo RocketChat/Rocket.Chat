@@ -7,4 +7,5 @@ export function patchOmniCore(): void {
 }
 
 export * from './outbound-communication';
+export * from './units/getMonitoredUnitIds';
 export * from './units/getUnitsFromUser';

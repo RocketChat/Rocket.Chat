@@ -1,9 +1,13 @@
 import { IconButton, SidepanelHeader, SidepanelHeaderActions, SidepanelHeaderTitle, SidepanelSearch } from '@rocket.chat/fuselage';
+import { GenericMenu } from '@rocket.chat/ui-client';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { RoomListItemViewMode } from '../components/RoomListItem/RoomListItem';
+import { useCreateNewMenu } from '../navbar/NavBarPagesGroup/hooks/useCreateNewMenu';
+import { isSmallSearch } from './lib/isSmallSearch';
 import SidebarRoomList from './RoomList';
 
 const Inbox = () => {
@@ -12,7 +16,8 @@ const Inbox = () => {
 	const searchButtonRef = useRef<HTMLButtonElement>(null);
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [filterText, setFilterText] = useState('');
-	const sidebarViewMode = useUserPreference('sidebarViewMode');
+	const sidebarViewMode = useUserPreference<RoomListItemViewMode>('sidebarViewMode');
+	const createNewSections = useCreateNewMenu();
 
 	const closeSearch = () => {
 		setSearchOpen(false);
@@ -38,13 +43,23 @@ const Inbox = () => {
 						pressed={searchOpen}
 						onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
 					/>
+					{createNewSections.length > 0 && (
+						<GenericMenu
+							icon='pencil-box'
+							title={t('Create_new')}
+							sections={createNewSections}
+							is={IconButton}
+							size='small'
+							placement='bottom-end'
+						/>
+					)}
 				</SidepanelHeaderActions>
 			</SidepanelHeader>
 			{searchOpen && (
 				<SidepanelSearch
 					variant='rooms-list'
 					id={searchId}
-					small={sidebarViewMode === 'condensed'}
+					small={isSmallSearch(sidebarViewMode)}
 					autoFocus
 					value={filterText}
 					onChange={(event: ChangeEvent<HTMLInputElement>) => setFilterText(event.currentTarget.value)}

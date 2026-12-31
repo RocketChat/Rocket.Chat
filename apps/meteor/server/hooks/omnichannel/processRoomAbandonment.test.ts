@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -29,23 +29,25 @@ let parseDays: any;
 let getSecondsSinceLastAgentResponse: any;
 let onCloseRoom: any;
 
-before(async () => {
-	mock.module('../../lib/callbacks', {
-		exports: {
-			callbacks: { add: sinon.stub(), priority: { HIGH: 'high' } },
-		},
-	});
-	mock.module('../../settings', {
-		exports: {
-			settings: { get: settingsStub },
-		},
-	});
-	mock.module('../../lib/omnichannel/business-hour', { exports: { businessHourManager: businessHourManagerMock } });
-	({ getSecondsWhenOfficeHoursIsDisabled, parseDays, getSecondsSinceLastAgentResponse, onCloseRoom } =
-		await import('./processRoomAbandonment'));
-});
-
 describe('processRoomAbandonment', () => {
+	before(async () => {
+		mock.module('../../lib/callbacks', {
+			exports: {
+				callbacks: { add: sinon.stub(), priority: { HIGH: 'high' } },
+			},
+		});
+		mock.module('../../settings', {
+			exports: {
+				settings: { get: settingsStub },
+			},
+		});
+		mock.module('../../lib/omnichannel/business-hour', { exports: { businessHourManager: businessHourManagerMock } });
+		({ getSecondsWhenOfficeHoursIsDisabled, parseDays, getSecondsSinceLastAgentResponse, onCloseRoom } =
+			await import('./processRoomAbandonment'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatDepartment', models.LivechatDepartment);
 		mockModel('LivechatBusinessHours', models.LivechatBusinessHours);

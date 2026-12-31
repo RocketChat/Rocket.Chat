@@ -6,9 +6,9 @@ import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 import { AppInterface } from '@rocket.chat/apps-engine/definition/metadata';
 
 import type { AppManager } from '../../../src/server/AppManager';
-import { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppFabricationFulfillment } from '../../../src/server/compiler';
 import { AppPermissions } from '../../../src/server/permissions/AppPermissions';
+import { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { IAppStorageItem } from '../../../src/server/storage';
 import { TestData } from '../../test-data/utilities';
 

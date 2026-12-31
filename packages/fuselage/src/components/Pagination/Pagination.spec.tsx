@@ -2,8 +2,8 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import * as stories from './Pagination.stories';
 import { render } from '../../testing';
+import * as stories from './Pagination.stories';
 
 const { Default } = composeStories(stories);
 

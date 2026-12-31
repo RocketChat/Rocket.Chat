@@ -10,29 +10,27 @@ const modelsMock = {
 	ImportData: {
 		find: sinon.stub(),
 		updateOne: sinon.stub(),
-		col: {
-			insertOne: sinon.stub(),
-		},
+		insertOne: sinon.stub(),
 	},
 };
 
 let TestConverter: any;
 
-before(async () => {
-	const { RecordConverter } = await import('./RecordConverter');
-
-	TestConverter = class extends RecordConverter<IImportRecord> {
-		constructor(workInMemory = true) {
-			super({ workInMemory });
-		}
-
-		protected override getDataType(): IImportRecordType {
-			return 'user';
-		}
-	};
-});
-
 describe('Record Converter', () => {
+	before(async () => {
+		const { RecordConverter } = await import('./RecordConverter');
+
+		TestConverter = class extends RecordConverter<IImportRecord> {
+			constructor(workInMemory = true) {
+				super({ workInMemory });
+			}
+
+			protected override getDataType(): IImportRecordType {
+				return 'user';
+			}
+		};
+	});
+
 	before(() => {
 		mockModel('ImportData', modelsMock.ImportData);
 	});
@@ -46,7 +44,7 @@ describe('Record Converter', () => {
 
 	describe('Working with Mongo Collection', () => {
 		beforeEach(() => {
-			modelsMock.ImportData.col.insertOne.reset();
+			modelsMock.ImportData.insertOne.reset();
 			modelsMock.ImportData.find.reset();
 			modelsMock.ImportData.updateOne.reset();
 			modelsMock.ImportData.find.callsFake(() => ({ toArray: () => [] }));
@@ -57,7 +55,7 @@ describe('Record Converter', () => {
 				const converter = new TestConverter(false);
 
 				await converter.addObject(userToImport);
-				expect(modelsMock.ImportData.col.insertOne.getCall(0)).to.not.be.null;
+				expect(modelsMock.ImportData.insertOne.getCall(0)).to.not.be.null;
 			});
 
 			it('should read objects from the collection', async () => {
@@ -89,7 +87,7 @@ describe('Record Converter', () => {
 
 	describe('Working in Memory', () => {
 		beforeEach(() => {
-			modelsMock.ImportData.col.insertOne.reset();
+			modelsMock.ImportData.insertOne.reset();
 			modelsMock.ImportData.updateOne.reset();
 			modelsMock.ImportData.find.reset();
 			settingsStub.reset();
@@ -100,7 +98,7 @@ describe('Record Converter', () => {
 				const converter = new TestConverter(true);
 
 				await converter.addObject(userToImport);
-				expect(modelsMock.ImportData.col.insertOne.getCall(0)).to.be.null;
+				expect(modelsMock.ImportData.insertOne.getCall(0)).to.be.null;
 			});
 
 			it('should not try to read objects from the collection', async () => {

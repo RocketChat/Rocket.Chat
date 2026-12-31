@@ -1,11 +1,12 @@
 import { OmnichannelAnalytics } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { LivechatRooms, Users, LivechatVisitors, LivechatAgentActivity } from '@rocket.chat/models';
+import { format } from 'date-fns';
 import mem from 'mem';
-import moment from 'moment';
 
 import { secondsToHHMMSS } from '../../../../lib/utils/secondsToHHMMSS';
 import { settings } from '../../../settings';
+import { parseDate } from '../../utils/parseDate';
 import { getAnalyticsOverviewDataCachedForRealtime } from '../AnalyticsTyped';
 import {
 	findPercentageOfAbandonedRoomsAsync,
@@ -92,7 +93,7 @@ const getAgentsProductivityMetricsAsync = async ({
 	// TODO: check type of date
 	const averageOfAvailableServiceTime = (
 		await LivechatAgentActivity.findAllAverageAvailableServiceTime({
-			date: parseInt(moment(start).format('YYYYMMDD')) as any,
+			date: parseInt(format(parseDate(start), 'yyyyMMdd')) as any,
 			departmentId,
 		})
 	)[0];
@@ -296,22 +297,19 @@ const findAllChatMetricsByAgentAsync = async ({
 		departmentId,
 	});
 
-	const result: Record<string, { open: number; closed: number; onhold?: number }> = {};
+	const result: Record<string, { open: number; closed: number; onhold: number }> = Object.create(null);
+	const countsOf = (agent: unknown) => {
+		result[String(agent)] ??= { open: 0, closed: 0, onhold: 0 };
+		return result[String(agent)];
+	};
 	open.forEach(({ _id, chats }) => {
-		result[String(_id)] = { open: chats, closed: 0, onhold: 0 };
+		countsOf(_id).open = chats;
 	});
 	closed.forEach(({ _id, chats }) => {
-		result[String(_id)] = {
-			open: result[String(_id)]?.open ?? 0,
-			closed: chats,
-		};
+		countsOf(_id).closed = chats;
 	});
-
 	onhold.forEach(({ _id, chats }) => {
-		result[String(_id)] = {
-			...result[String(_id)],
-			onhold: chats,
-		};
+		countsOf(_id).onhold = chats;
 	});
 	return result;
 };

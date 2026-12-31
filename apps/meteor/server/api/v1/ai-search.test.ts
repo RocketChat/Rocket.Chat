@@ -59,23 +59,6 @@ const registerRoute = (path: string, options: (typeof routeOptions)[string], act
 	routeOptions[path] = options;
 };
 
-before(async () => {
-	mock.module('../../lib/utils/lib/normalizeMessagesForUser', { exports: { normalizeMessagesForUser: normalizeMessages } });
-	mock.module('../api', {
-		exports: {
-			API: {
-				v1: {
-					get: registerRoute,
-					post: registerRoute,
-					success: (body: unknown) => ({ statusCode: 200, body }),
-					forbidden: () => ({ statusCode: 403 }),
-				},
-			},
-		},
-	});
-	await import('./ai-search');
-});
-
 const userId = 'user-id';
 
 type FindOptions = { projection: Record<string, 1> };
@@ -135,6 +118,25 @@ const expectRefused = async (request: Promise<unknown>, error: string) => {
 };
 
 describe('AI search endpoints', () => {
+	before(async () => {
+		mock.module('../../lib/utils/lib/normalizeMessagesForUser', { exports: { normalizeMessagesForUser: normalizeMessages } });
+		mock.module('../api', {
+			exports: {
+				API: {
+					v1: {
+						get: registerRoute,
+						post: registerRoute,
+						success: (body: unknown) => ({ statusCode: 200, body }),
+						forbidden: () => ({ statusCode: 403 }),
+					},
+				},
+			},
+		});
+		await import('./ai-search');
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		api.setBroker(new LocalBroker());
 		services.forEach((service) => api.registerService(service));

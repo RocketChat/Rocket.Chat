@@ -15,21 +15,21 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useMemo, useCallback, useState } from 'react';
 import semver from 'semver';
 
+import WarningModal from '../../../components/WarningModal';
+import type { AddonActionType } from '../AppsList/AddonRequiredModal';
+import AddonRequiredModal from '../AppsList/AddonRequiredModal';
+import UninstallGrandfatheredAppModal from '../components/UninstallGrandfatheredAppModal/UninstallGrandfatheredAppModal';
+import type { Actions } from '../helpers';
+import { appEnabledStatuses, appButtonProps } from '../helpers';
+import { handleAPIError } from '../helpers/handleAPIError';
+import { warnEnableDisableApp } from '../helpers/warnEnableDisableApp';
+import IframeModal from '../IframeModal';
 import { useAppInstallationHandler } from './useAppInstallationHandler';
 import type { MarketplaceRouteContext } from './useAppsCountQuery';
 import { useAppsCountQuery } from './useAppsCountQuery';
 import { useMarketplaceActions } from './useMarketplaceActions';
 import { useOpenAppPermissionsReviewModal } from './useOpenAppPermissionsReviewModal';
 import { useOpenIncompatibleModal } from './useOpenIncompatibleModal';
-import WarningModal from '../../../components/WarningModal';
-import type { AddonActionType } from '../AppsList/AddonRequiredModal';
-import AddonRequiredModal from '../AppsList/AddonRequiredModal';
-import IframeModal from '../IframeModal';
-import UninstallGrandfatheredAppModal from '../components/UninstallGrandfatheredAppModal/UninstallGrandfatheredAppModal';
-import type { Actions } from '../helpers';
-import { appEnabledStatuses, appButtonProps } from '../helpers';
-import { handleAPIError } from '../helpers/handleAPIError';
-import { warnEnableDisableApp } from '../helpers/warnEnableDisableApp';
 
 export type AppMenuOption = {
 	id: string;
@@ -69,7 +69,14 @@ export const useAppMenu = (app: App, isAppDetailsPage: boolean) => {
 
 	const button = appButtonProps({ ...app, isAdminUser, endUserRequested: false });
 	const buttonLabel = button?.label.replace(' ', '_') as
-		'Update' | 'Install' | 'Subscribe' | 'See_Pricing' | 'Try_now' | 'Buy' | 'Request' | 'Requested';
+		| 'Update'
+		| 'Install'
+		| 'Subscribe'
+		| 'See_Pricing'
+		| 'Try_now'
+		| 'Buy'
+		| 'Request'
+		| 'Requested';
 	const action = button?.action || '';
 
 	const setAppStatus = useEndpoint<'POST', '/apps/:id/status'>('POST', '/apps/:id/status', { id: app.id });

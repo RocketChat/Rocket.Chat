@@ -3,11 +3,11 @@ import { License } from '@rocket.chat/license';
 import type { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 
-import { logger } from './Logger';
 import type { ConverterCache } from '../../../../server/lib/import/classes/converters/ConverterCache';
 import type { RecordConverterOptions } from '../../../../server/lib/import/classes/converters/RecordConverter';
 import { UserConverter, type UserConverterOptions } from '../../../../server/lib/import/classes/converters/UserConverter';
 import { settings } from '../../../../server/settings';
+import { logger } from './Logger';
 
 export class LDAPUserConverter extends UserConverter {
 	private mergeExistingUsers: boolean;

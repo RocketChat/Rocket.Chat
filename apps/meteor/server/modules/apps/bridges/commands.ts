@@ -1,7 +1,7 @@
 import type { IAppServerOrchestrator, IAppsRoom, IAppsUser } from '@rocket.chat/apps';
-import { CommandBridge } from '@rocket.chat/apps/dist/server/bridges/CommandBridge';
 import type { ISlashCommand, ISlashCommandPreview, ISlashCommandPreviewItem } from '@rocket.chat/apps-engine/definition/slashcommands';
 import { SlashCommandContext } from '@rocket.chat/apps-engine/definition/slashcommands';
+import { CommandBridge } from '@rocket.chat/apps/dist/server/bridges/CommandBridge';
 import type { IMessage, RequiredField, SlashCommand, SlashCommandCallbackParams } from '@rocket.chat/core-typings';
 
 import { Utilities } from '../../../../ee/lib/misc/Utilities';
@@ -113,7 +113,8 @@ export class AppCommandsBridge extends CommandBridge {
 			providesPreview: command.providesPreview,
 			previewer: command.providesPreview ? this._appCommandPreviewer.bind(this) : undefined,
 			previewCallback: (command.providesPreview ? this._appCommandPreviewExecutor.bind(this) : undefined) as
-				(typeof slashCommands.commands)[string]['previewCallback'] | undefined,
+				| (typeof slashCommands.commands)[string]['previewCallback']
+				| undefined,
 		} as SlashCommand;
 
 		slashCommands.commands[command.command.toLowerCase()] = item;

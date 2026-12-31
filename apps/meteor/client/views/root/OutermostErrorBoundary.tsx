@@ -4,9 +4,9 @@ import BugsnagPluginReact from '@bugsnag/plugin-react';
 import type { ReactNode } from 'react';
 import * as React from 'react';
 
-import AppErrorPage from './AppErrorPage';
 import { Info } from '../../../rocketchat.info';
 import ReportableErrorBoundary from '../../components/ErrorReport/ReportableErrorBoundary';
+import AppErrorPage from './AppErrorPage';
 
 declare global {
 	interface Window {

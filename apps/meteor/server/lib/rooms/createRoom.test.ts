@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -12,7 +12,7 @@ const selfTriggerEvent = sandbox.stub();
 const appsTriggerEvent = sandbox.stub();
 const FederationMatrix = { canUserAccessFederation: sandbox.stub(), ensureFederatedUsersExistLocally: sandbox.stub() };
 const Message = { saveSystemMessage: sandbox.stub() };
-const Room = { createUserSubscription: sandbox.stub() };
+const Room = { createUserSubscription: sandbox.stub(), addSubscription: sandbox.stub() };
 const Team = { getOneById: sandbox.stub() };
 const XMPPServer = { ensureXMPPUsersExistLocally: sandbox.stub() };
 const createDirectRoom = sandbox.stub();
@@ -32,6 +32,7 @@ const Rooms = { createWithFullRoomData: sandbox.stub(), incUsersCountById: sandb
 const Subscriptions = { createWithRoomAndManyUsers: sandbox.stub(), createWithRoomAndUser: sandbox.stub() };
 const Users = {
 	findUsersByUsernames: sandbox.stub(),
+	findByUsernamesIgnoringCase: sandbox.stub(),
 	findOneByUsername: sandbox.stub(),
 	addRoomByUserIds: sandbox.stub(),
 	assignRoomRolePrioritiesByUserIdPriorityMap: sandbox.stub(),
@@ -46,28 +47,32 @@ const AppEvents = {
 
 let createRoom: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: { Apps: { self: { triggerEvent: selfTriggerEvent }, triggerEvent: appsTriggerEvent }, AppEvents },
-	});
-	mock.module('@rocket.chat/core-services', { exports: { FederationMatrix, Message, Room, Team, ClientSafeError, XMPPServer } });
-	mock.module('./createDirectRoom', { exports: { createDirectRoom } });
-	mock.module('./filterUsersAllowedInRoom', { exports: { filterUsersAllowedInRoom } });
-	mock.module('../callbacks', { exports: { callbacks } });
-	mock.module('../callbacks/afterCreateRoomCallback', { exports: { afterCreateRoomCallback } });
-	mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
-	mock.module('../callbacks/beforeCreateRoomCallback', { exports: { beforeCreateRoomCallback, prepareCreateRoomCallback } });
-	mock.module('../getSubscriptionAutotranslateDefaultConfig', { exports: { getSubscriptionAutotranslateDefaultConfig } });
-	mock.module('../notifyListener', { exports: { notifyOnRoomChanged, notifyOnSubscriptionChangedById } });
-	mock.module('../roles/syncRoomRolePriority', { exports: { syncRoomRolePriorityForUserAndRoom } });
-	mock.module('../utils/lib/getValidRoomName', { exports: { getValidRoomName } });
-	({ createRoom } = await import('./createRoom'));
-});
-
 const owner = { _id: 'owner1', username: 'owner', name: 'Owner' };
 const alice = { _id: 'u2', username: 'alice' };
 
 describe('createRoom', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: { Apps: { self: { triggerEvent: selfTriggerEvent }, triggerEvent: appsTriggerEvent }, AppEvents },
+		});
+		mock.module('@rocket.chat/core-services', { exports: { FederationMatrix, Message, Room, Team, ClientSafeError, XMPPServer } });
+		mock.module('@rocket.chat/xmpp-server', { exports: { normalizeDomain: sandbox.stub() } });
+		mock.module('../../settings', { exports: { settings: { get: sandbox.stub() } } });
+		mock.module('./createDirectRoom', { exports: { createDirectRoom } });
+		mock.module('./filterUsersAllowedInRoom', { exports: { filterUsersAllowedInRoom } });
+		mock.module('../callbacks', { exports: { callbacks } });
+		mock.module('../callbacks/afterCreateRoomCallback', { exports: { afterCreateRoomCallback } });
+		mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
+		mock.module('../callbacks/beforeCreateRoomCallback', { exports: { beforeCreateRoomCallback, prepareCreateRoomCallback } });
+		mock.module('../getSubscriptionAutotranslateDefaultConfig', { exports: { getSubscriptionAutotranslateDefaultConfig } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChanged, notifyOnSubscriptionChangedById } });
+		mock.module('../roles/syncRoomRolePriority', { exports: { syncRoomRolePriorityForUserAndRoom } });
+		mock.module('../utils/lib/getValidRoomName', { exports: { getValidRoomName } });
+		({ createRoom } = await import('./createRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		mockModel('Rooms', Rooms);
@@ -365,7 +370,7 @@ describe('createRoom', () => {
 	describe('federated rooms', () => {
 		beforeEach(() => {
 			FederationMatrix.canUserAccessFederation.resolves(true);
-			Subscriptions.createWithRoomAndUser.resolves({ insertedId: 'ownerSub' });
+			Room.addSubscription.resolves({ insertedId: 'ownerSub' });
 			Users.findOneByUsername.withArgs('bob:server@remote').resolves({ _id: 'remote1', username: 'bob:server@remote' });
 		});
 
@@ -378,9 +383,9 @@ describe('createRoom', () => {
 				originalMemberList: ['bob:server@remote', 'owner'],
 				options: { subscriptionExtra: { prid: 'x' } },
 			});
-			expect(federationCall?.calledBefore(Subscriptions.createWithRoomAndUser.firstCall)).to.be.true;
+			expect(federationCall?.calledBefore(Room.addSubscription.firstCall)).to.be.true;
 
-			const [room, user, extra] = Subscriptions.createWithRoomAndUser.firstCall.args;
+			const [room, user, extra] = Room.addSubscription.firstCall.args;
 			expect(room._id).to.equal('rid1');
 			expect(user).to.equal(owner);
 			expect(extra).to.deep.include({ prid: 'x', open: true, roles: ['owner'] });
@@ -404,6 +409,26 @@ describe('createRoom', () => {
 
 			expect(error).to.be.instanceOf(Error);
 			expect((error as Error).message).to.equal('Federated user not found locally');
+		});
+	});
+
+	describe('rooms hosted over XMPP', () => {
+		const hostedMuc = { xmppFederation: { version: 1, role: 'host-muc', muc: 'general@conference.rc.example', origin: 'rc.example' } };
+
+		it('adds a local member under their own username however the JID was spelled, and materializes only XMPP accounts (addressing R12)', async () => {
+			Users.findByUsernamesIgnoringCase.returns({
+				toArray: async () => [{ username: 'Carol@Corp.Example' }, { username: 'alice@corp.example' }],
+			});
+
+			await createRoom('c', 'general', owner, ['carol@corp.example', 'alice@corp.example.', 'bob@XMPP.example.'], false, false, hostedMuc);
+
+			expect(XMPPServer.ensureXMPPUsersExistLocally.firstCall.args[0]).to.deep.equal(['bob@xmpp.example']);
+			expect(Users.findUsersByUsernames.firstCall.args[0]).to.deep.equal([
+				'Carol@Corp.Example',
+				'alice@corp.example',
+				'bob@xmpp.example',
+				'owner',
+			]);
 		});
 	});
 

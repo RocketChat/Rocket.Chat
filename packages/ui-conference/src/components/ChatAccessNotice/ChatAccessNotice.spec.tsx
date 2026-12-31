@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import ChatAccessNotice from './ChatAccessNotice.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { ConferenceChatAccess } from '../../context/definitions.js';
 import { JOHN_DOE_ID, buildConferenceContext } from '../../fixtures/storyFixtures.js';
 import { buildChatAccess } from '../../fixtures/testFixtures.js';
+import ChatAccessNotice from './ChatAccessNotice.js';
 
 // The conference says who is reading, so the member without access has to be that same user to test
 // self-exclusion.

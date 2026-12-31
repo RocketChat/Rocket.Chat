@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next';
 
+import { createFakeSubscription, createFakeMessage } from '../../../../tests/mocks/data';
 import { getMessagePreview } from './getMessagePreview';
 import { normalizeMessagePreview } from './normalizeMessagePreview';
-import { createFakeSubscription, createFakeMessage } from '../../../../tests/mocks/data';
 
 jest.mock('./normalizeMessagePreview');
 

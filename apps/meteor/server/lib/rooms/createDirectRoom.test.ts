@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -27,20 +27,22 @@ const AppEvents = {
 
 let createDirectRoom: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
-	mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChangedByRoomIdAndUserId } });
-	({ createDirectRoom } = await import('./createDirectRoom'));
-});
-
 const alice = { _id: 'u2', username: 'alice', name: 'Alice' };
 const bob = { _id: 'u1', username: 'bob', name: 'Bob' };
 const carol = { _id: 'u3', username: 'carol', name: 'Carol' };
 
 describe('createDirectRoom', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: { self: { triggerEvent } }, AppEvents } });
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChangedByRoomIdAndUserId } });
+		({ createDirectRoom } = await import('./createDirectRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.reset();
 		mockModel('Users', Users);

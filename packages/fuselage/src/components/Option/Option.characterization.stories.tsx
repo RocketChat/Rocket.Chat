@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom, skipA11yRules } from '../../testing/g0';
+import { Item, ItemContent, ItemTitle } from '../Item';
 import CheckOption from './CheckOption';
 import Option from './Option';
 import OptionAvatar from './OptionAvatar';
@@ -15,7 +17,6 @@ import OptionInput from './OptionInput';
 import OptionMenu from './OptionMenu';
 import OptionSkeleton from './OptionSkeleton';
 import OptionTitle from './OptionTitle';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 
 // G0 characterization of Option and its parts on their develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md. `li.rcx-option` and `.rcx-option__content` are located
@@ -55,6 +56,8 @@ const attributes = (name: string) => ({
 });
 
 export const Forwarding: Story = {
+	// the story renders an option as a div, which a list cannot hold
+	parameters: skipA11yRules('list'),
 	render: () => (
 		<ul>
 			<Option {...attributes('option')} ref={optionRef} {...handlers} onClick={onClick} label='Name' />
@@ -101,10 +104,10 @@ const disabledClick = fn();
 
 export const SelectedAndDisabled: Story = {
 	render: () => (
-		<ul>
-			<Option id='plain' label='Plain' />
-			<Option id='selected' label='Selected' selected onClick={selectedClick} />
-			<Option id='disabled' label='Disabled' disabled onClick={disabledClick} />
+		<ul role='listbox' aria-label='Options'>
+			<Option role='option' id='plain' label='Plain' />
+			<Option role='option' id='selected' label='Selected' selected onClick={selectedClick} />
+			<Option role='option' id='disabled' label='Disabled' disabled onClick={disabledClick} />
 		</ul>
 	),
 	play: async ({ canvasElement }) => {
@@ -154,6 +157,8 @@ const partClick = fn();
 const partHandlers = { onFocus: fn(), onBlur: fn(), onMouseEnter: fn() };
 
 export const PartsForwarding: Story = {
+	// OptionTitle renders a div, which a list cannot hold, and the header is presentational: the story forwards props to every part in one tree
+	parameters: skipA11yRules('list', 'presentation-role-conflict'),
 	render: () => (
 		<ul>
 			<OptionTitle {...attributes('title')} {...partHandlers}>
@@ -212,9 +217,11 @@ export const PartsForwarding: Story = {
 
 export const IconPart: Story = {
 	render: () => (
-		<Option>
-			<OptionIcon name='user' className='consumer-icon' data-qa='icon-qa' />
-		</Option>
+		<ul>
+			<Option>
+				<OptionIcon name='user' className='consumer-icon' data-qa='icon-qa' />
+			</Option>
+		</ul>
 	),
 	play: async ({ canvasElement }) => {
 		const column = canvasElement.querySelector('.rcx-option__column') as HTMLElement;
@@ -227,11 +234,13 @@ export const IconPart: Story = {
 
 export const CheckOptionBehavior: Story = {
 	render: () => (
-		<ul>
-			<CheckOption id='checked' selected>
+		<ul role='listbox' aria-label='Options'>
+			<CheckOption role='option' id='checked' selected>
 				Checked
 			</CheckOption>
-			<CheckOption id='unchecked'>Unchecked</CheckOption>
+			<CheckOption role='option' id='unchecked'>
+				Unchecked
+			</CheckOption>
 		</ul>
 	),
 	play: async ({ canvasElement }) => {
@@ -284,7 +293,7 @@ const EXPECTED_CLASSES = [
 	'root > ul > li[8]: rcx-item rcx-item--clickable rcx-item--inset-md rcx-option rcx-option--primary',
 	'root > ul > li[8] > div: rcx-item__content rcx-option__content',
 	'root > ul > li[8] > div > div: rcx-item__title',
-	'root > ul > li[9]: rcx-item rcx-item--clickable rcx-item--inset-md rcx-option rcx-option--align-top',
+	'root > ul > li[9]: rcx-item rcx-item--align-start rcx-item--clickable rcx-item--inset-md rcx-option rcx-option--align-top',
 	'root > ul > li[9] > div: rcx-item__content rcx-option__content',
 	'root > ul > li[9] > div > div: rcx-item__title',
 	'root > ul > li[10]: rcx-item rcx-item--clickable rcx-item--inset-md rcx-option',
@@ -298,27 +307,27 @@ const EXPECTED_CLASSES = [
 
 const EXPECTED_ARIA = [
 	'- list:',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Plain"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Focus"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "FocusVisible"',
-	'  - listitem [disabled=false] [selected]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Selected"',
-	'  - listitem [disabled] [selected=false]:',
+	'  - listitem [disabled]:',
 	'    - text: "Disabled"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Danger"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Success"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Warning"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Primary"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "Described"',
-	'  - listitem [disabled=false] [selected=false]:',
+	'  - listitem [disabled=false]:',
 	'    - text: "A"',
 	'    - text: "Rich"',
 ].join('\n');
@@ -345,5 +354,72 @@ export const Variations: Story = {
 		await expect(rows[10]).toHaveClass('a', 'b');
 		await expect(classContract(canvasElement)).toBe(EXPECTED_CLASSES);
 		await expect(ariaSnapshot(canvasElement)).toBe(EXPECTED_ARIA);
+	},
+};
+
+const byId = (root: HTMLElement, id: string) => root.querySelector(`#${id}`) as HTMLElement;
+
+// What the stylesheet gives an option over its `Item`. `primary` stays out: it has no color on develop, and gets one
+export const ComputedStyles: Story = {
+	render: () => (
+		<div style={{ width: 320 }}>
+			<ul>
+				<Option id='plain' label='Plain' />
+				<Option id='success' label='Success' variant='success' />
+				<Option id='warning' label='Warning' variant='warning' />
+				<Option id='danger' label='Danger' variant='danger' icon='user' />
+				<Option id='described' label='Described' description='More' />
+				<Option id='parts'>
+					<OptionColumn id='column' />
+					<OptionContent>Parts</OptionContent>
+					<OptionDescription id='description'>Inline</OptionDescription>
+					<OptionInput id='input' />
+				</Option>
+				<Option id='block'>
+					<OptionDescriptionBlock id='description-block'>
+						{'A description long enough to wrap onto lines. '.repeat(4)}
+					</OptionDescriptionBlock>
+				</Option>
+			</ul>
+			<Item id='item-success' variant='success'>
+				<ItemContent>
+					<ItemTitle>Success</ItemTitle>
+				</ItemContent>
+			</Item>
+			<Item id='item-warning' variant='warning'>
+				<ItemContent>
+					<ItemTitle>Warning</ItemTitle>
+				</ItemContent>
+			</Item>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		if (isJsdom()) return;
+		const color = (id: string) => computed(byId(canvasElement, id), 'color');
+
+		// The tones are the ones an `Item` gives, and the icon takes the option's color
+		await expect(color('success')).toBe(color('item-success'));
+		await expect(color('warning')).toBe(color('item-warning'));
+		await expect(color('success')).not.toBe(color('plain'));
+		await expect(computed(byId(canvasElement, 'danger').querySelector('.rcx-option__icon') as HTMLElement, 'color')).toBe(color('danger'));
+
+		// A described option aligns its slots to the top
+		await expect(computed(byId(canvasElement, 'described'), 'align-items')).toBe('flex-start');
+		await expect(computed(byId(canvasElement, 'plain'), 'align-items')).toBe('center');
+
+		// An empty column and an empty input keep a 20px slot, the input at the end
+		await expect(byId(canvasElement, 'column').getBoundingClientRect().width).toBeGreaterThanOrEqual(20);
+		await expect(computed(byId(canvasElement, 'input'), 'min-width')).toBe('20px');
+		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flex-end');
+
+		// The block description wraps in body type, in the description's color
+		const block = byId(canvasElement, 'description-block');
+		await expect(computed(block, 'font-size')).toBe('14px');
+		await expect(computed(block, 'padding-top')).toBe('4px');
+		await expect(computed(block, 'padding-left')).toBe('4px');
+		await expect(computed(block, 'white-space')).toBe('normal');
+		await expect(computed(block, 'word-break')).toBe('break-word');
+		await expect(computed(block, 'color')).toBe(color('description'));
+		await expect(block.getBoundingClientRect().height).toBeGreaterThan(40);
 	},
 };

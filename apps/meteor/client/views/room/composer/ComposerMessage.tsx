@@ -3,9 +3,9 @@ import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.cha
 import type { ReactNode } from 'react';
 import { memo, useMemo, useSyncExternalStore } from 'react';
 
-import ComposerSkeleton from './ComposerSkeleton';
 import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { useRoom } from '../contexts/RoomContext';
+import ComposerSkeleton from './ComposerSkeleton';
 import type { ComposerActions } from './hooks/useComposerActions';
 import MessageBox from './messageBox/MessageBox';
 import RichTextMessageBox from './messageBox/RichTextMessageBox';

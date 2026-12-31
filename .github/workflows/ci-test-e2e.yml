@@ -77,6 +77,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      id-token: write
 
     env:
       # if building for production on develop branch or release, add suffix for coverage images
@@ -129,7 +130,7 @@ jobs:
       # Download Docker images from build artifacts
       - name: Download Docker images
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        if: github.event.pull_request.head.repo.full_name != github.repository && github.event_name != 'release' && github.ref != 'refs/heads/develop'
+        if: (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && github.event_name != 'release' && github.ref != 'refs/heads/develop'
         with:
           pattern: ${{ inputs.release == 'ce' && 'docker-image-rocketchat-amd64-coverage' || (inputs.fips && 'docker-image-*-amd64-fips' || 'docker-image-*-amd64-coverage') }}
           path: /tmp/docker-images
@@ -137,7 +138,7 @@ jobs:
 
       # Load Docker images
       - name: Load Docker images
-        if: github.event.pull_request.head.repo.full_name != github.repository && github.event_name != 'release' && github.ref != 'refs/heads/develop'
+        if: (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && github.event_name != 'release' && github.ref != 'refs/heads/develop'
         shell: bash
         run: |
           set -o xtrace
@@ -224,6 +225,7 @@ jobs:
           WEBHOOK_TEST_URL: 'http://httpbin.dev'
           APP_TEST_URL: 'http://mock-server.dev:8080/__fixtures/appsrocketchattester.zip'
           IS_EE: ${{ inputs.release == 'ee' && 'true' || '' }}
+          FLAKINESS_PROJECT: ${{ vars.FLAKINESS_PROJECT }}
         run: |
           set -o xtrace
 
@@ -240,6 +242,7 @@ jobs:
         env:
           WEBHOOK_TEST_URL: 'http://httpbin.dev'
           IS_EE: ${{ inputs.release == 'ee' && 'true' || '' }}
+          FLAKINESS_PROJECT: ${{ vars.FLAKINESS_PROJECT }}
         run: |
           set -o xtrace
 
@@ -268,6 +271,7 @@ jobs:
           REPORTER_ROCKETCHAT_PR: ${{ github.event.pull_request.number }}
           QASE_API_TOKEN: ${{ secrets.QASE_API_TOKEN }}
           QASE_REPORT: ${{ github.ref == 'refs/heads/develop' && 'true' || '' }}
+          FLAKINESS_PROJECT: ${{ vars.FLAKINESS_PROJECT }}
           CI: true
           PLAYWRIGHT_RETRIES: ${{ inputs.retries }}
           E2E_SHARD: ${{ matrix.shard }}

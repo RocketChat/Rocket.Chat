@@ -5,11 +5,11 @@ import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useNotificationSounds, useRouter, useStream, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
+import { openNotifications } from '../../../../lib/openNotifications';
+import { RoomManager } from '../../../../lib/RoomManager';
+import { fireGlobalEvent } from '../../../../lib/utils/fireGlobalEvent';
 import { useDesktopNotification } from './useDesktopNotification';
 import { useNewMessageNotification } from './useNewMessageNotification';
-import { RoomManager } from '../../../../lib/RoomManager';
-import { openNotifications } from '../../../../lib/openNotifications';
-import { fireGlobalEvent } from '../../../../lib/utils/fireGlobalEvent';
 
 export const useNotifyUser = (user: IUser) => {
 	const router = useRouter();

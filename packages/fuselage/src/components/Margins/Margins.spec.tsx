@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 
-import Margins from './Margins';
 import { render } from '../../testing';
 import { Box } from '../Box';
+import Margins from './Margins';
 
 describe('[Margins Component]', () => {
 	it('renders without crashing', () => {

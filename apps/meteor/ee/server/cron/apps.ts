@@ -2,10 +2,10 @@ import { cronJobs } from '@rocket.chat/cron';
 import { License } from '@rocket.chat/license';
 import { Settings, Users } from '@rocket.chat/models';
 
-import { notifyAdminsAboutInvalidApps } from './notifyAdminsAboutInvalidApps';
-import { notifyAdminsAboutRenewedApps } from './notifyAdminsAboutRenewedApps';
 import { getWorkspaceAccessToken } from '../../../server/lib/cloud';
 import { Apps } from '../lib/apps/orchestrator';
+import { notifyAdminsAboutInvalidApps } from './notifyAdminsAboutInvalidApps';
+import { notifyAdminsAboutRenewedApps } from './notifyAdminsAboutRenewedApps';
 
 const appsUpdateMarketplaceInfo = async function _appsUpdateMarketplaceInfo() {
 	if (License.hasOfflineLicense()) {

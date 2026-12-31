@@ -236,14 +236,11 @@ type TestUser = { user: IUser; credentials: Credentials };
 			expect(body.departments.find((d: any) => d._id === noUnitDepartment._id)).to.exist;
 			expect(body.departments.find((d: any) => d._id === unitDepartment._id)).to.exist;
 		});
-		// OnlyMyDepartments to return data from units + the ones you serve in
-		it.skip('should not return a department when monitor is only assigned as agent there', async () => {
+		it('should also return a department where the monitor serves as an agent', async (t) => {
+			const monitorAsAgent = { agentId: monitor.user._id, username: monitor.user.username!, count: 0, order: 0 };
 			await createAgent(monitor.user.username!);
-			await addOrRemoveAgentFromDepartment(
-				noUnitDepartment._id,
-				{ agentId: monitor.user._id, username: monitor.user.username!, count: 0, order: 0 },
-				true,
-			);
+			await addOrRemoveAgentFromDepartment(noUnitDepartment._id, monitorAsAgent, true);
+			t.after(() => addOrRemoveAgentFromDepartment(noUnitDepartment._id, monitorAsAgent, false));
 
 			const { body } = await request
 				.get(api('livechat/department'))
@@ -253,8 +250,7 @@ type TestUser = { user: IUser; credentials: Credentials };
 				.expect(200);
 
 			expect(body).to.have.property('departments').that.is.an('array');
-			expect(body.departments.length).to.be.equal(1);
-			expect(body.departments.find((d: any) => d._id === noUnitDepartment._id)).to.not.exist;
+			expect(body.departments.map((d: any) => d._id)).to.have.members([unitDepartment._id, noUnitDepartment._id]);
 		});
 	});
 

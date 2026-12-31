@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
+import { render } from '../../testing';
 import MessageBlock from './MessageBlock';
 import MessageContainer from './MessageContainer';
 import MessageContainerFixed from './MessageContainerFixed';
@@ -35,7 +36,6 @@ import ThreadMessageBody from './ThreadMessage/ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessage/ThreadMessageContainer';
 import ThreadMessageOrigin from './ThreadMessage/ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessage/ThreadMessageRow';
-import { render } from '../../testing';
 
 const cases: [string, () => ReactElement, string][] = [
 	['MessageBlock', () => <MessageBlock data-testid='part' className='custom' />, 'rcx-message-block'],

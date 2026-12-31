@@ -1,4 +1,4 @@
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@rocket.chat/fuselage';
+import { MarkupTable, MarkupTableCell, MarkupTableRow } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
 import InlineElements from '../elements/InlineElements';
@@ -6,6 +6,8 @@ import InlineElements from '../elements/InlineElements';
 export type TableBlockProps = {
 	header: MessageParser.TableCell[];
 	rows: MessageParser.TableRow[];
+	spacedBefore: boolean;
+	spacedAfter: boolean;
 };
 
 // Explicit mapping (not an object lookup) so a crafted AST align like `__proto__`
@@ -23,29 +25,30 @@ const toAlign = (align: MessageParser.TableCell['align']): 'start' | 'center' | 
 	}
 };
 
-const TableBlock = ({ header, rows }: TableBlockProps) => (
-	<Table striped fixed={false}>
-		<TableHead>
-			<TableRow>
+const TableBlock = ({ header, rows, spacedBefore, spacedAfter }: TableBlockProps) => (
+	<MarkupTable
+		spacedBefore={spacedBefore}
+		spacedAfter={spacedAfter}
+		head={
+			<MarkupTableRow>
 				{header.map((cell, index) => (
-					<TableCell key={index} align={toAlign(cell.align)}>
+					<MarkupTableCell key={index} align={toAlign(cell.align)}>
 						<InlineElements>{cell.value}</InlineElements>
-					</TableCell>
+					</MarkupTableCell>
 				))}
-			</TableRow>
-		</TableHead>
-		<TableBody>
-			{rows.map((row, rowIndex) => (
-				<TableRow key={rowIndex}>
-					{row.value.map((cell, cellIndex) => (
-						<TableCell key={cellIndex} align={toAlign(cell.align)}>
-							<InlineElements>{cell.value}</InlineElements>
-						</TableCell>
-					))}
-				</TableRow>
-			))}
-		</TableBody>
-	</Table>
+			</MarkupTableRow>
+		}
+	>
+		{rows.map((row, rowIndex) => (
+			<MarkupTableRow key={rowIndex} tinted={rowIndex % 2 === 1}>
+				{row.value.map((cell, cellIndex) => (
+					<MarkupTableCell key={cellIndex} align={toAlign(cell.align)}>
+						<InlineElements>{cell.value}</InlineElements>
+					</MarkupTableCell>
+				))}
+			</MarkupTableRow>
+		))}
+	</MarkupTable>
 );
 
 export default TableBlock;

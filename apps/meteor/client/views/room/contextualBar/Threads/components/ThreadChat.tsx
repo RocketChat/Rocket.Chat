@@ -7,17 +7,17 @@ import type { ComponentProps } from 'react';
 import { useState, useEffect, useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ThreadMessageList from './ThreadMessageList';
-import MessageListErrorBoundary from '../../../MessageList/MessageListErrorBoundary';
 import DropTargetOverlay from '../../../body/DropTargetOverlay';
 import { useFileUploadDropTarget } from '../../../body/hooks/useFileUploadDropTarget';
 import ComposerContainer from '../../../composer/ComposerContainer';
 import RoomComposer from '../../../composer/RoomComposer/RoomComposer';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
+import MessageListErrorBoundary from '../../../MessageList/MessageListErrorBoundary';
 import { DateListProvider } from '../../../providers/DateListProvider';
 import ThreadChatSection from '../layout/ThreadChatSection';
 import ThreadComposerOption from '../layout/ThreadComposerOption';
+import ThreadMessageList from './ThreadMessageList';
 
 export type ThreadChatProps = {
 	mainMessage: IThreadMainMessage;
@@ -95,11 +95,10 @@ const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => 
 	const [shouldJumpToBottom, setShouldJumpToBottom] = useState(true);
 
 	return (
-		// The caller's own props before the drop target's, so no caller can take `onDragEnter` off it by accident.
-		<ContextualbarContent flush {...boxProps} {...fileUploadTriggerProps}>
+		<ContextualbarContent flush {...boxProps}>
 			<DateListProvider>
-				<DropTargetOverlay {...fileUploadOverlayProps} />
-				<ThreadChatSection>
+				<ThreadChatSection onDragEnter={fileUploadTriggerProps.onDragEnter} onDragLeave={fileUploadTriggerProps.onDragLeave}>
+					<DropTargetOverlay {...fileUploadOverlayProps} />
 					<MessageListErrorBoundary>
 						<ThreadMessageList
 							mainMessage={mainMessage}

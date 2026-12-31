@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Icon from './Icon';
 import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import Icon from './Icon';
 
 // G0 characterization of Icon on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -93,7 +93,7 @@ const everyVariation = (
 		<Icon name='chat' />
 		<Icon name='chat' size='x16' />
 		<Icon name='chat' size={24} />
-		<Icon name='chat' size='60px' />
+		<Icon name='chat' size='x60' />
 		<Icon name='chat' color='danger' />
 		<Icon name='chat' color='hint' />
 		<Icon name='chat' color='status-font-on-warning' />

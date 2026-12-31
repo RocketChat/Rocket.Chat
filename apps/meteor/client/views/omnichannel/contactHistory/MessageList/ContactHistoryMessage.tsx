@@ -22,9 +22,9 @@ import { useUserCard } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import Attachments from '../../../../components/message/content/Attachments';
 import MessageContentBody from '../../../../components/message/MessageContentBody';
 import StatusIndicators from '../../../../components/message/StatusIndicators';
-import Attachments from '../../../../components/message/content/Attachments';
 import UiKitMessageBlock from '../../../../components/message/uikit/UiKitMessageBlock';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
@@ -58,7 +58,6 @@ const ContactHistoryMessage = ({ message, sequential, isNewDay, showUserAvatar }
 							username={message.u.username}
 							size='x18'
 							onClick={(e) => openUserCard(e, message.u.username)}
-							style={{ cursor: 'pointer' }}
 							role='button'
 							{...triggerProps}
 						/>
@@ -94,7 +93,6 @@ const ContactHistoryMessage = ({ message, sequential, isNewDay, showUserAvatar }
 							username={message.u.username}
 							size='x36'
 							onClick={(e) => openUserCard(e, message.u.username)}
-							style={{ cursor: 'pointer' }}
 							role='button'
 							{...triggerProps}
 						/>
