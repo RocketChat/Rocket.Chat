@@ -22,7 +22,7 @@ export const ResetPasswordForm = ({ setLoginRoute }: ResetPasswordFormProps) => 
 	const {
 		register,
 		handleSubmit,
-		formState: { errors, isSubmitting },
+		formState: { errors },
 	} = useForm<{
 		email: string;
 	}>();
@@ -33,7 +33,7 @@ export const ResetPasswordForm = ({ setLoginRoute }: ResetPasswordFormProps) => 
 		}
 	}, []);
 
-	const { mutateAsync, isSuccess } = useSendForgotPassword();
+	const { mutate, isSuccess, isPending } = useSendForgotPassword();
 
 	return (
 		<Form
@@ -42,7 +42,7 @@ export const ResetPasswordForm = ({ setLoginRoute }: ResetPasswordFormProps) => 
 			aria-labelledby={formLabelId}
 			aria-describedby='welcomeTitle'
 			onSubmit={handleSubmit((data) => {
-				void mutateAsync({ email: data.email });
+				mutate({ email: data.email });
 			})}
 		>
 			<FormHeader>
@@ -88,7 +88,7 @@ export const ResetPasswordForm = ({ setLoginRoute }: ResetPasswordFormProps) => 
 			</FormContainer>
 			<FormFooter>
 				<ButtonGroup>
-					<Button type='submit' loading={isSubmitting} variant='primary'>
+					<Button type='submit' loading={isPending} variant='primary'>
 						{t('registration.page.resetPassword.sendInstructions')}
 					</Button>
 				</ButtonGroup>
