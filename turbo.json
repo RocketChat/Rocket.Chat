@@ -16,13 +16,20 @@
 			"outputs": ["dist/**"]
 		},
 		"test-storybook": {
+			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
 		"testunit": {
 			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
+		"@rocket.chat/meteor#testunit": {
+			"dependsOn": ["^build"],
+			"inputs": ["$TURBO_DEFAULT$", "!tests/e2e/**/*.spec.ts", "!tests/end-to-end/**", "!.docker/**"],
+			"outputs": ["coverage/**"]
+		},
 		"lint": {
+			"dependsOn": ["^build"],
 			"outputs": []
 		},
 		"typecheck": {
