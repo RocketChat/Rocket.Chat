@@ -176,6 +176,11 @@ export function prepareMessageObject(
 		delete message.tshow;
 	}
 
+	// Remove null or empty thread IDs so non-threaded messages are treated the same as omitted tmid.
+	if (!message.tmid) {
+		delete message.tmid;
+	}
+
 	const { _id, username, name } = user;
 	message.u = {
 		_id,

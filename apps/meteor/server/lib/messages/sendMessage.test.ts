@@ -50,6 +50,7 @@ const answeredByApps = (message: Partial<IMessage>, changes: Partial<IMessage> =
 const appModifiesWith = (changes: Partial<IMessage>) =>
 	triggerEvent.withArgs(AppEvents.IPreMessageSentModify).callsFake(async (_event, message) => answeredByApps(message, changes));
 
+let prepareMessageObject: typeof import('./sendMessage').prepareMessageObject;
 let sendMessage: typeof import('./sendMessage').sendMessage;
 
 /** Copies of the arguments of each write, as they were when it happened. */
@@ -84,7 +85,7 @@ describe('sendMessage', () => {
 		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById } });
 		mockModel('Messages', { findOneById, insertOne, updateOne });
 
-		({ sendMessage } = await import('./sendMessage'));
+		({ prepareMessageObject, sendMessage } = await import('./sendMessage'));
 	});
 
 	after(() => {
@@ -255,6 +256,36 @@ describe('sendMessage', () => {
 
 			expectNothingSaved();
 			expectNotAnnounced();
+		});
+	});
+
+	describe('thread id normalization (tmid)', () => {
+		[null, undefined, ''].forEach((tmid) => {
+			it(`should strip ${JSON.stringify(tmid)} tmid in prepareMessageObject`, () => {
+				const message: Record<string, unknown> = { rid: room._id, msg: 'hello', tmid };
+
+				prepareMessageObject(message, room._id, user);
+
+				expect(message).to.not.have.property('tmid');
+			});
+		});
+
+		it('should keep a non-empty string tmid in prepareMessageObject', () => {
+			const message: Record<string, unknown> = { rid: room._id, msg: 'reply', tmid: 'parent-id' };
+
+			prepareMessageObject(message, room._id, user);
+
+			expect(message.tmid).to.equal('parent-id');
+		});
+
+		it('should not persist a tmid property when tmid is null', async () => {
+			isLoaded.returns(false);
+
+			const sent = await sendMessage(user, { msg: 'hello', tmid: null } as unknown as Partial<IMessage>, room);
+
+			expect(writes.insertOne).to.have.lengthOf(1);
+			expect(writes.insertOne[0][0]).to.not.have.property('tmid');
+			expect(sent).to.not.have.property('tmid');
 		});
 	});
 });

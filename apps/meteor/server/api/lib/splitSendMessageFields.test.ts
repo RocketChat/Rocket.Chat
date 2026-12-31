@@ -23,6 +23,20 @@ describe('splitSendMessageFields', () => {
 			expect(unsupportedNames).to.have.lengthOf(0);
 		});
 
+		it('should omit supported fields whose value is null or undefined', () => {
+			const { supported, unsupportedNames } = splitSendMessageFields({
+				rid: 'rid',
+				msg: '',
+				tmid: null,
+				location: undefined,
+				parseUrls: false,
+				pinned: null,
+			});
+
+			expect(supported).to.deep.equal({ rid: 'rid', msg: '', parseUrls: false });
+			expect(unsupportedNames).to.deep.equal(['pinned']);
+		});
+
 		it('should keep the fields that encrypted rooms need', () => {
 			const message = { rid: 'rid', t: 'e2e', content: { algorithm: 'rc.v2.aes-sha2' } };
 
