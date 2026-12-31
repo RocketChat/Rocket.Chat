@@ -930,6 +930,11 @@ export type RoomsMediaConfirmProps = {
 	fileContent?: IE2EEMessage['content'];
 };
 
+export type RoomsMediaConfirmGroupProps = Pick<RoomsMediaConfirmProps, 'msg' | 'tmid' | 't' | 'content'> & {
+	mediaGroupType: NonNullable<IMessage['mediaGroupType']>;
+	files: (Pick<RoomsMediaConfirmProps, 'description' | 'content' | 'fileName' | 'fileContent'> & { _id: IUpload['_id'] })[];
+};
+
 export type RoomsEndpoints = {
 	'/v1/rooms.autocomplete.channelAndPrivate': {
 		GET: (params: RoomsAutoCompleteChannelAndPrivateProps) => {
@@ -1008,6 +1013,13 @@ export type RoomsEndpoints = {
 		POST: (params: { file: File }) => { file: { _id: string; url?: string } };
 	};
 
+	'/v1/rooms.mediaConfirmGroup/:rid': {
+		POST: (params: RoomsMediaConfirmGroupProps) => {
+			message: IMessage;
+			files: IMessage[];
+		};
+	};
+
 	'/v1/rooms.mediaConfirm/:rid/:fileId': {
 		POST: (params: RoomsMediaConfirmProps) => {
 			message: IMessage | null;
@@ -1077,7 +1089,7 @@ export type RoomsEndpoints = {
 
 	'/v1/rooms.images': {
 		GET: (params: RoomsImagesProps) => PaginatedResult<{
-			files: IUpload[];
+			files: (IUpload & { mid?: IMessage['_id'] })[];
 		}>;
 	};
 

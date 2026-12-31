@@ -1,5 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
+import type { GroupedMessage } from '../lib/groupFileMessages';
+
 const KEEP_MOUNTED_EMBEDS_LIMIT = 5;
 
 /** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
@@ -34,4 +36,20 @@ export const useKeepMountedMessages = (
 		}
 		return acc;
 	}, []);
+};
+
+/** `leadingRows` counts the rows the list renders above the first message, such as a header or a loader. */
+export const useKeepMountedGroupedMessages = (
+	groupedMessages: GroupedMessage[],
+	leadingRows: number,
+	isTextOnly: (message: IMessage) => boolean = () => false,
+): number[] => {
+	const keepMounted = useKeepMountedMessages(
+		groupedMessages.map(({ message }) => message),
+		leadingRows,
+		isTextOnly,
+	);
+	const withFiles = groupedMessages.flatMap(({ files }, index) => (files.length ? [index + leadingRows] : []));
+
+	return [...new Set([...keepMounted, ...withFiles])].sort((a, b) => a - b);
 };

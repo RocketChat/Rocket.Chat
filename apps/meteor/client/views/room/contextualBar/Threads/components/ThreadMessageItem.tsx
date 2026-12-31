@@ -1,4 +1,4 @@
-import type { IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IThreadMainMessage, IThreadMessage } from '@rocket.chat/core-typings';
 import { Bubble, MessageDivider } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,8 @@ import { useDateRef } from '../../../providers/DateListProvider';
 
 type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;
-	previous: IThreadMessage | IThreadMainMessage;
+	files?: IMessage[];
+	previous: IThreadMessage | IThreadMainMessage | undefined;
 	sequential: boolean;
 	shouldShowAsSequential: boolean;
 	showUserAvatar: boolean;
@@ -22,6 +23,7 @@ type ThreadMessageProps = {
 
 export const ThreadMessageItem = ({
 	message,
+	files,
 	previous,
 	shouldShowAsSequential,
 	showUserAvatar,
@@ -66,6 +68,7 @@ export const ThreadMessageItem = ({
 			) : (
 				<ThreadMessage
 					message={message}
+					files={files}
 					sequential={shouldShowAsSequential}
 					unread={firstUnread}
 					showUserAvatar={showUserAvatar}

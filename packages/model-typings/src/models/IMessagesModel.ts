@@ -168,8 +168,21 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	findFilesByUserId(userId: string, options?: FindOptions<IMessage>): FindCursor<Pick<IMessage, 'file' | 'files'>>;
+	findFileIdsByRoomIdAndFileIds(rid: IRoom['_id'], fileIds: string[]): FindCursor<Pick<IMessage, '_id' | 'file' | 'files'>>;
 	findVisibleByIds<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		ids: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findVisibleFilesByMediaGroupIds<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		mediaGroupIds: IMessage['_id'][],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findMediaGroupsByRoomIdPinnedThreadOrTimestamp<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		rid: IRoom['_id'],
+		criteria: { pinned: boolean; withReplies: boolean; ts: Filter<IMessage>['ts'] },
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	findVisibleByRoomIdNotContainingTypes<

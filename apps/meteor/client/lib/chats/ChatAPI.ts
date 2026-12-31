@@ -1,6 +1,6 @@
 import type { IMessage, IRoom, ISubscription, IE2EEMessage, IUpload, Serialized } from '@rocket.chat/core-typings';
 import type { FileEncryption } from '@rocket.chat/ddp-client/e2ee';
-import type { RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
+import type { RoomsMediaConfirmGroupProps, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import type { IActionManager } from '@rocket.chat/ui-contexts';
 import type { RefObject } from 'react';
 
@@ -138,6 +138,8 @@ export type MessageDelivery = {
 	/** Resolves to `null` when the files of the room go unencrypted, and rejects when that cannot be told. */
 	getFileEncryption(rid: IRoom['_id']): Promise<FileEncryption | null>;
 	confirmFile(rid: IRoom['_id'], fileId: string, message: RoomsMediaConfirmProps): Promise<void>;
+	/** Resolves to the file messages that were sent; files missing from it were not. */
+	confirmFileGroup(rid: IRoom['_id'], group: RoomsMediaConfirmGroupProps): Promise<Serialized<IMessage>[]>;
 };
 
 export type ChatAPI = {

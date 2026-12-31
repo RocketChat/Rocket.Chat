@@ -15,6 +15,8 @@ const modelsMock = {
 		clearFilesByMessageIds: sinon.stub(),
 		findByDiscussionIdsOrQuotingInRoomIds: sinon.stub(),
 		replaceQuotedFileAttachmentsByMessageIds: sinon.stub(),
+		findVisibleFilesByMediaGroupIds: sinon.stub(),
+		findMediaGroupsByRoomIdPinnedThreadOrTimestamp: sinon.stub(),
 	},
 	Rooms: {
 		resetLastMessageById: sinon.stub(),
@@ -86,6 +88,8 @@ describe('cleanRoomHistory', () => {
 
 		modelsMock.Rooms.findDiscussionsWithOriginMessageByParentRoomId.returns(cursorOf([]));
 		modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.returns(cursorOf([]));
+		modelsMock.Messages.findVisibleFilesByMediaGroupIds.returns(cursorOf([]));
+		modelsMock.Messages.findMediaGroupsByRoomIdPinnedThreadOrTimestamp.returns(cursorOf([]));
 		modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.resolves([]);
 		modelsMock.Messages.removeByIdPinnedTimestampLimitAndUsers.callsFake(async (...args: unknown[]) => ({
 			count: (args[7] as string[]).length,
@@ -133,6 +137,34 @@ describe('cleanRoomHistory', () => {
 		expect(modelsMock.ReadReceipts.removeByMessageIds.calledOnceWithExactly(['deleted'])).to.be.true;
 		expect(modelsMock.ReadReceiptsArchive.removeByMessageIds.calledOnceWithExactly(['deleted'])).to.be.true;
 		expect(broadcastMock.calledOnceWith('notify.deleteMessageBulk', 'rid', sinon.match({ ids: ['deleted'] }))).to.be.true;
+	});
+
+	it('deletes every file of a media group whose main message was the last one within the limit and the range', async () => {
+		const latest = new Date('2026-01-10T10:00:00.000Z');
+		modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.onCall(0).resolves(['main']);
+		modelsMock.Messages.findVisibleFilesByMediaGroupIds
+			.withArgs(['main'])
+			.returns(cursorOf([{ _id: 'photo', file: { _id: 'photo-upload' }, files: [{ _id: 'photo-upload' }, { _id: 'photo-thumb' }] }]));
+
+		const count = await cleanRoomHistory({ rid: 'rid', latest, limit: 1 });
+
+		expect(count).to.equal(2);
+		const [, , , ts, , , , selectedIds] = modelsMock.Messages.removeByIdPinnedTimestampLimitAndUsers.secondCall.args;
+		expect(ts).to.not.have.any.keys('$lt', '$lte');
+		expect(selectedIds).to.deep.equal(['photo']);
+		expect(deleteUploadMock.args.flat()).to.have.members(['photo-upload', 'photo-thumb']);
+		expect(broadcastMock.firstCall.args[2].ids).to.deep.equal(['main', 'photo']);
+		expect(modelsMock.ReadReceipts.removeByMessageIds.calledOnceWithExactly(['main', 'photo'])).to.be.true;
+	});
+
+	it('spares the files of a media group whose main message is kept', async () => {
+		modelsMock.Messages.findMediaGroupsByRoomIdPinnedThreadOrTimestamp.returns(cursorOf([{ _id: 'pinned-main' }]));
+		modelsMock.Messages.findVisibleFilesByMediaGroupIds.withArgs(['pinned-main']).returns(cursorOf([{ _id: 'photo' }]));
+
+		await cleanRoomHistory({ rid: 'rid' });
+
+		expect(modelsMock.Messages.findFilesByRoomIdPinnedTimestampAndUsers.firstCall.args[6]).to.deep.equal(['photo']);
+		expect(modelsMock.Messages.findByIdPinnedTimestampLimitAndUsers.firstCall.args[7]).to.deep.equal(['photo']);
 	});
 
 	it('never selects more messages than the requested limit', async () => {

@@ -1,0 +1,13 @@
+.file-group-item-scope {
+	position: relative;
+}
+
+.file-group-item-scope:hover .file-group-item-toolbar-reveal,
+.file-group-item-scope:focus-within .file-group-item-toolbar-reveal {
+	display: inline-block;
+}
+
+.file-group-item-highlighted {
+	outline: 2px solid var(--rcx-color-stroke-highlight, #156ff5);
+	background-color: var(--rcx-color-status-background-warning-2, #fff8e0);
+}

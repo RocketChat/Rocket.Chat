@@ -1,11 +1,8 @@
 import type { IRoom, IMessage } from '@rocket.chat/core-typings';
-import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { getPermaLink } from '../../../../../lib/getPermaLink';
-import ForwardMessageModal from '../../../../../views/room/modals/ForwardMessageModal';
 import MessageToolbarItem from '../../MessageToolbarItem';
-import { useUnavailableActionReason } from '../../useUnavailableActionReason';
+import { useForwardMessageAction } from '../../useForwardMessageAction';
 
 export type ForwardMessageActionProps = {
 	message: IMessage;
@@ -13,29 +10,16 @@ export type ForwardMessageActionProps = {
 };
 
 const ForwardMessageAction = ({ message, room }: ForwardMessageActionProps) => {
-	const setModal = useSetModal();
 	const { t } = useTranslation();
-
-	const unavailableReason = useUnavailableActionReason('forward', message, room);
+	const forward = useForwardMessageAction(message, { room });
 
 	return (
 		<MessageToolbarItem
-			id='forward-message'
-			icon='arrow-forward'
-			title={unavailableReason ?? t('Forward_message')}
-			disabled={!!unavailableReason}
-			onClick={async () => {
-				const permalink = await getPermaLink(message._id);
-				setModal(
-					<ForwardMessageModal
-						message={message}
-						permalink={permalink}
-						onClose={() => {
-							setModal(null);
-						}}
-					/>,
-				);
-			}}
+			id={forward.id}
+			icon={forward.icon}
+			title={forward.tooltip ?? t(forward.label)}
+			disabled={forward.disabled}
+			onClick={forward.action}
 		/>
 	);
 };

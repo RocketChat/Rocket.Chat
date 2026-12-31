@@ -51,10 +51,15 @@ const images = [
 	swatch('#334155', '#94a3b8'),
 ];
 
+// as wide as the app's, which is wider than the small tiles
 const tileToolbar = (
 	<MessageToolbar>
-		<MessageToolbarItem icon='reply-directly' aria-label='Reply' />
-		<MessageToolbarItem icon='download' aria-label='Download' />
+		<MessageToolbarItem icon='emoji' aria-label='Smile' />
+		<MessageToolbarItem icon='star' aria-label='Star' />
+		<MessageToolbarItem icon='add-reaction' aria-label='Add reaction' />
+		<MessageToolbarItem icon='quote' aria-label='Quote' />
+		<MessageToolbarItem icon='thread' aria-label='Reply in thread' />
+		<MessageToolbarItem icon='arrow-forward' aria-label='Forward' />
 		<MessageToolbarItem icon='kebab' aria-label='More' />
 	</MessageToolbar>
 );

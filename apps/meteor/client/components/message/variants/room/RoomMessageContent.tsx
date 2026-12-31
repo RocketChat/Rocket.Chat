@@ -9,6 +9,7 @@ import { useChat } from '../../../../views/room/contexts/ChatContext';
 import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
+import FileGroup from '../../content/fileGroup/FileGroup';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
 import MessageText from '../../content/MessageText';
@@ -22,13 +23,14 @@ import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
 export type RoomMessageContentProps = {
 	message: IMessage;
+	files?: IMessage[];
 	unread: boolean;
 	mention: boolean;
 	all: boolean;
 	searchText?: string;
 };
 
-const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
+const RoomMessageContent = ({ message, files, unread, all, mention, searchText }: RoomMessageContentProps) => {
 	const oembedEnabled = useMessageListOembedEnabled();
 	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
@@ -48,6 +50,8 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				id={`${normalizedMessage._id}-content`}
 				searchText={searchText}
 			/>
+
+			{normalizedMessage.mediaGroupType && <FileGroup message={normalizedMessage} files={files} />}
 
 			{!!attachments && (
 				<Attachments

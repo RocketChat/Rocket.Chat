@@ -18,7 +18,7 @@ let sendFileMessage: (typeof import('./sendFileMessage'))['sendFileMessage'];
 describe('sendFileMessage', () => {
 	before(() => {
 		mock.module('../../lib/media/file-upload/lib/FileUpload', { exports: { FileUpload: { getPath } } });
-		mock.module('../../lib/media/file-upload/isImagePreviewSupported', { exports: { isImagePreviewSupported } });
+		mock.module('../../../lib/utils/isImagePreviewSupported', { exports: { isImagePreviewSupported } });
 		mock.module('../../../lib/utils/getFileExtension', { exports: { getFileExtension } });
 		mock.module('../../lib/callbacks', { exports: { callbacks: { runAsync: sinon.stub() } } });
 		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
@@ -122,7 +122,22 @@ describe('sendFileMessage', () => {
 			expect(executeSendMessage.calledOnce).to.equal(true);
 		});
 
-		[{ u: { _id: 'other' } }, { msg: {} }, { groupable: 'yes' }, { content: { algorithm: 'a' } }, { content: null }].forEach((msgData) => {
+		it('should store the media group the file was sent in, without notifying about the file', async () => {
+			await sendFileMessage('user123', { roomId: 'room123', file, mediaGroupId: 'main123' });
+
+			expect(executeSendMessage.firstCall.args[1]).to.include({ mediaGroupId: 'main123', groupable: true });
+			expect(executeSendMessage.firstCall.args[2].options).to.include({ skipNotifications: true, skipUnread: true });
+		});
+
+		[
+			{ u: { _id: 'other' } },
+			{ msg: {} },
+			{ groupable: 'yes' },
+			{ mediaGroupId: 'main123' },
+			{ mediaGroupType: 'album' },
+			{ content: { algorithm: 'a' } },
+			{ content: null },
+		].forEach((msgData) => {
 			it(`should reject msgData ${JSON.stringify(msgData)}`, async () => {
 				await expect(sendFileMessage('user123', { roomId: 'room123', file, msgData })).to.be.rejectedWith('Invalid arguments');
 				expect(executeSendMessage.called).to.equal(false);

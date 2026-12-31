@@ -16,6 +16,7 @@ const dividerClassName = css`
 
 export type MessageListItemProps = {
 	message: IMessage;
+	files?: IMessage[];
 	newDay: boolean;
 	showUnreadDivider: boolean;
 
@@ -31,6 +32,7 @@ export type MessageListItemProps = {
 
 export const MessageListItem = memo(function MessageListItem({
 	message,
+	files,
 	newDay,
 	showUnreadDivider,
 	sequential,
@@ -77,6 +79,7 @@ export const MessageListItem = memo(function MessageListItem({
 			{visible && (
 				<RoomMessage
 					message={message}
+					files={files}
 					showUserAvatar={showUserAvatar}
 					sequential={shouldShowAsSequential}
 					unread={unread}

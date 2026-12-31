@@ -62,6 +62,9 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			{ key: { 'pinnedBy._id': 1 }, sparse: true },
 			{ key: { 'starred._id': 1 }, sparse: true },
 
+			// media groups
+			{ key: { mediaGroupId: 1 }, sparse: true },
+
 			// discussions
 			{ key: { drid: 1 }, sparse: true },
 
@@ -667,6 +670,13 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.find(query, { projection: { 'file._id': 1, 'files._id': 1 }, ...options });
 	}
 
+	findFileIdsByRoomIdAndFileIds(rid: IRoom['_id'], fileIds: string[]): FindCursor<Pick<IMessage, '_id' | 'file' | 'files'>> {
+		return this.find(
+			{ rid, $or: [{ 'file._id': { $in: fileIds } }, { 'files._id': { $in: fileIds } }] },
+			{ projection: { 'file._id': 1, 'files._id': 1 } },
+		);
+	}
+
 	findFilesByRoomIdPinnedTimestampAndUsers<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
@@ -746,6 +756,36 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			_hidden: {
 				$ne: true,
 			},
+		};
+
+		return this.find<T, O>(query, options);
+	}
+
+	findVisibleFilesByMediaGroupIds<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		mediaGroupIds: IMessage['_id'][],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query: Filter<IMessage> = {
+			mediaGroupId: { $in: mediaGroupIds },
+			_hidden: { $ne: true },
+			t: { $ne: 'rm' },
+		};
+
+		return this.find<T, O>(query, { sort: { ts: 1 }, ...options } as unknown as O);
+	}
+
+	findMediaGroupsByRoomIdPinnedThreadOrTimestamp<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		rid: IRoom['_id'],
+		{ pinned, withReplies, ts }: { pinned: boolean; withReplies: boolean; ts: Filter<IMessage>['ts'] },
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query: Filter<IMessage> = {
+			rid,
+			mediaGroupType: { $exists: true },
+			$or: [{ ts }, ...(pinned ? [{ pinned: true }] : []), ...(withReplies ? [{ tcount: { $exists: true } }] : [])],
 		};
 
 		return this.find<T, O>(query, options);

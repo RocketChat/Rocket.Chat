@@ -13,7 +13,7 @@ import {
 	type UserStatus,
 } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users, Uploads, Subscriptions } from '@rocket.chat/models';
-import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
+import type { Notifications, RoomAvailableForTeams, RoomsMediaConfirmGroupProps, RoomsMediaConfirmProps } from '@rocket.chat/rest-typings';
 import {
 	ajv,
 	ajvQuery,
@@ -52,6 +52,7 @@ import {
 import { isTruthy } from '@rocket.chat/tools';
 import * as z from 'zod';
 
+import { MAX_MULTIPLE_UPLOADED_FILES } from '../../../lib/constants';
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
@@ -65,6 +66,7 @@ import { eraseRoom } from '../../lib/eraseRoom';
 import { findUsersOfRoomOrderedByRole } from '../../lib/findUsersOfRoomOrderedByRole';
 import { FileUpload } from '../../lib/media/file-upload';
 import { loadRoomHistory, type RoomHistoryResult } from '../../lib/messages/loadRoomHistory';
+import { sendMediaGroup } from '../../lib/messages/sendMediaGroup';
 import { notifyOnSubscriptionChanged } from '../../lib/notifyListener';
 import { openRoom } from '../../lib/openRoom';
 import type { RoomRoles } from '../../lib/roles/getRoomRoles';
@@ -1319,12 +1321,44 @@ API.v1.get(
 	},
 );
 
+/** Adds to each file the ID of the message that sent it, so callers can act on that message. */
+const withMessageIds = async <T extends IUpload>(rid: IRoom['_id'], files: T[]): Promise<(T & { mid?: IMessage['_id'] })[]> => {
+	if (!files.length) {
+		return files;
+	}
+
+	const messages = await Messages.findFileIdsByRoomIdAndFileIds(
+		rid,
+		files.map(({ _id }) => _id),
+	).toArray();
+
+	const midByFileId = new Map<string, string>();
+	for (const { _id, file, files: messageFiles } of messages) {
+		for (const fileId of [file?._id, ...(messageFiles ?? []).map(({ _id }) => _id)]) {
+			if (fileId) {
+				midByFileId.set(fileId, _id);
+			}
+		}
+	}
+
+	return files.map((file) => {
+		const mid = midByFileId.get(file._id);
+		return mid ? { ...file, mid } : file;
+	});
+};
+
 API.v1.get(
 	'rooms.images',
 	{
 		summary: 'Get Room Images',
 		tags: ['Rooms'],
-		description: 'Retrieves the images of a room that you are a member of.',
+		description: `Retrieves the images of a room that you are a member of. Each file carries \`mid\`, the ID of the message that sent it, when that message still exists.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Each file returns \`mid\`, the ID of the message that sent it. |
+| 6.8.0   | Added |`,
 		examples: {
 			query: {
 				roomId: '654c9d1ca2f73c7460e1918b',
@@ -1357,6 +1391,7 @@ API.v1.get(
 									etag: 'yvaG9cjz6YRRdMg4L',
 									path: '/file-upload/666fdecb4ac1a8e6404ededd/oauth-screen.png',
 									progress: 1,
+									mid: 'Bk6JfrSMAm7sWuyHT',
 									token: '1888eA0A0B',
 									uploadedAt: '2024-06-17T06:59:23.602Z',
 									uploading: false,
@@ -1411,7 +1446,7 @@ API.v1.get(
 		authRequired: true,
 		query: isRoomsImagesProps,
 		response: {
-			200: ajv.compile<{ files: IUpload[]; count: number; offset: number; total: number }>({
+			200: ajv.compile<{ files: (IUpload & { mid?: IMessage['_id'] })[]; count: number; offset: number; total: number }>({
 				type: 'object',
 				properties: {
 					files: { type: 'array', items: { type: 'object' } }, // relaxed: IUpload with user transform
@@ -1452,7 +1487,7 @@ API.v1.get(
 			});
 			const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
 
-			return API.v1.success({ files: files.map(normalizeLegacyUfsLocation), count, offset, total });
+			return API.v1.success({ files: await withMessageIds(room._id, files.map(normalizeLegacyUfsLocation)), count, offset, total });
 		}
 
 		const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomId(room._id, initialImage?.uploadedAt, {
@@ -1468,7 +1503,7 @@ API.v1.get(
 		}
 
 		return API.v1.success({
-			files: files.map(normalizeLegacyUfsLocation),
+			files: await withMessageIds(room._id, files.map(normalizeLegacyUfsLocation)),
 			count,
 			offset,
 			total,
@@ -2972,6 +3007,46 @@ const mediaConfirmResponse = ajv.compile<{ message: IMessage | null }>({
 	additionalProperties: false,
 });
 
+const mediaConfirmGroupBody = ajv.compile<RoomsMediaConfirmGroupProps>({
+	type: 'object',
+	properties: {
+		mediaGroupType: { type: 'string', enum: ['album', 'files'] },
+		msg: fileMessageDataSchema.properties.msg,
+		tmid: fileMessageDataSchema.properties.tmid,
+		t: { type: 'string', enum: ['e2e'] },
+		content: fileMessageDataSchema.properties.content,
+		files: {
+			type: 'array',
+			minItems: 2,
+			maxItems: MAX_MULTIPLE_UPLOADED_FILES,
+			items: {
+				type: 'object',
+				properties: {
+					_id: { type: 'string' },
+					fileName: { type: 'string' },
+					description: { type: 'string' },
+					content: fileMessageDataSchema.properties.content,
+					fileContent: fileMessageDataSchema.properties.content,
+				},
+				required: ['_id'],
+				additionalProperties: false,
+			},
+		},
+	},
+	required: ['mediaGroupType', 'files'],
+	additionalProperties: false,
+});
+const mediaConfirmGroupResponse = ajv.compile<{ message: IMessage; files: IMessage[] }>({
+	type: 'object',
+	properties: {
+		success: { const: true },
+		message: { $ref: '#/components/schemas/IMessage' },
+		files: { type: 'array', items: { $ref: '#/components/schemas/IMessage' } },
+	},
+	required: ['success', 'message', 'files'],
+	additionalProperties: false,
+});
+
 export const roomEndpoints = API.v1
 	.post(
 		'rooms.media/:rid',
@@ -3063,7 +3138,9 @@ export const roomEndpoints = API.v1
 			tags: ['Rooms'],
 			description: `Use this endpoint to send an uploaded file to a room. You can use this endpoint only after calling the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Media Files to a Room</a> endpoint and getting the file ID.
 
-Call it within 24 hours of the upload, using the same user account and room that uploaded the file. Otherwise, the request fails with \`invalid-file\`.`,
+Call it within 24 hours of the upload, using the same user account and room that uploaded the file. Otherwise, the request fails with \`invalid-file\`.
+
+To send files together as one message, use the \`Send Uploaded Files to a Room as a Group\` endpoint.`,
 			examples: {
 				params: {
 					rid: '66cd971f6fcbb8e8b3cf8e69',
@@ -3205,6 +3282,53 @@ Call it within 24 hours of the upload, using the same user account and room that
 			return API.v1.success({
 				message,
 			});
+		},
+	)
+	.post(
+		'rooms.mediaConfirmGroup/:rid',
+		{
+			summary: 'Send Uploaded Files to a Room as a Group',
+			tags: ['Rooms'],
+			description: `Use this endpoint to send 2 to ${MAX_MULTIPLE_UPLOADED_FILES} uploaded files together. You can use it only after calling the <a href='https://docs.rocket.chat/apidocs/upload-media-files-to-a-room' target='_blank'>Upload Media Files to a Room</a> endpoint for each file. The same limits of time, user and room apply: if any file is not valid, the request fails with \`invalid-file\` and nothing is sent.
+
+It creates a main message, with the text in \`msg\` if there is any, and then one message for each file. The main message has a \`mediaGroupType\`: \`album\` to show the files as images, or \`files\` to show them as a list. Each file message has the ID of the main message in \`mediaGroupId\`. Deleting the main message deletes the files.
+
+The \`files\` in the response has only the messages that were sent, which can be fewer than requested if one fails while it is saved.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Added       |`,
+			examples: {
+				params: { rid: '66cd971f6fcbb8e8b3cf8e69' },
+				body: {
+					Example: {
+						value: {
+							mediaGroupType: 'album',
+							msg: 'Team offsite',
+							files: [
+								{ _id: '69424442ddfe6ceaf280f93f', fileName: 'beach.jpg' },
+								{ _id: '69424442ddfe6ceaf280f940', description: 'The team at dinner' },
+							],
+						},
+					},
+				},
+			},
+			parameterDescriptions: {
+				rid: 'The ID of the room where the files will be sent.',
+			},
+			authRequired: true,
+			body: mediaConfirmGroupBody,
+			response: { 200: mediaConfirmGroupResponse, ...mediaErrors },
+		},
+		async function action() {
+			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
+				return API.v1.forbidden();
+			}
+
+			return API.v1.success(
+				await applyAirGappedRestrictionsValidation(() => sendMediaGroup(this.user, this.urlParams.rid, this.bodyParams)),
+			);
 		},
 	)
 	.get(
