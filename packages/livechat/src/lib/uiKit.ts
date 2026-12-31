@@ -110,6 +110,9 @@ const showModal = (viewId: string, openView: OpenView) => {
 	const { appId, view, errors } = openView;
 
 	const finish = async (type: string, payload: Record<string, unknown>) => {
+		// The response may store a replacement under this view id; the cleanup below must only remove the view that was open before it.
+		const closingView = openViews.get(viewId)?.view;
+
 		let result: string | undefined;
 		try {
 			result = await triggerAction({
@@ -124,13 +127,14 @@ const showModal = (viewId: string, openView: OpenView) => {
 		}
 
 		if (
-			type === UIKitIncomingInteractionType.VIEW_CLOSED ||
-			![
-				UIKitInteractionType.ERRORS,
-				UIKitInteractionType.MODAL_UPDATE,
-				UIKitInteractionType.MODAL_OPEN,
-				UIKitInteractionType.MODAL_PUSH,
-			].includes(result ?? '')
+			openViews.get(viewId)?.view === closingView &&
+			(type === UIKitIncomingInteractionType.VIEW_CLOSED ||
+				![
+					UIKitInteractionType.ERRORS,
+					UIKitInteractionType.MODAL_UPDATE,
+					UIKitInteractionType.MODAL_OPEN,
+					UIKitInteractionType.MODAL_PUSH,
+				].includes(result ?? ''))
 		) {
 			closeModal(viewId);
 		}
