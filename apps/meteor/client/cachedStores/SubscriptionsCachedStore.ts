@@ -50,6 +50,14 @@ const mapOmnichannelAndFederationRoomFields = (room: IRoom | undefined, subscrip
 	xmppFederation: room?.xmppFederation,
 });
 
+const toTimestamp = (value?: Date | string | number): number => {
+	if (!value) {
+		return 0;
+	}
+	const time = value instanceof Date ? value.getTime() : new Date(value).getTime();
+	return Number.isNaN(time) ? 0 : time;
+};
+
 class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, ISubscription> {
 	constructor() {
 		super({
@@ -82,7 +90,7 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 					federation: room.federation,
 				}),
 
-			lm: subscription.lr ? new Date(Math.max(subscription.lr.getTime(), lastRoomUpdate?.getTime() || 0)) : lastRoomUpdate,
+			lm: subscription.lr ? new Date(Math.max(toTimestamp(subscription.lr), toTimestamp(lastRoomUpdate))) : lastRoomUpdate,
 		};
 	}
 

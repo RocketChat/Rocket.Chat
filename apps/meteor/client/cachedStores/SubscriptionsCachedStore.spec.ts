@@ -285,6 +285,24 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 
 		expect(mapped?.lm).toEqual(new Date('2026-03-01T00:00:00Z'));
 	});
+
+	it('handles string and numeric timestamps for lr and lastRoomUpdate without throwing', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: '2026-02-01T00:00:00Z' } as unknown as IRoom);
+
+		const withStringLr = await mapThroughStore(buildSubscription({ lr: '2026-03-01T00:00:00Z' as unknown as Date }));
+		expect(withStringLr?.lm).toEqual(new Date('2026-03-01T00:00:00Z'));
+
+		const withNumericLr = await mapThroughStore(buildSubscription({ lr: Date.parse('2026-01-15T00:00:00Z') as unknown as Date }));
+		expect(withNumericLr?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+	});
+
+	it('ignores an invalid lr date when lastRoomUpdate is valid', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
+
+		const mapped = await mapThroughStore(buildSubscription({ lr: 'not-a-date' as unknown as Date }));
+
+		expect(mapped?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+	});
 });
 
 describe('SubscriptionsCachedStore', () => {
