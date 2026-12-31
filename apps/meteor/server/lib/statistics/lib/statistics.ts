@@ -458,32 +458,49 @@ export const statistics = {
 
 		statsPms.push(Analytics.resetSeatRequestCount());
 
-		// TODO: Is that the best way to do this? maybe we should use a promise.all()
-
 		statistics.dashboardCount = settings.get('Engagement_Dashboard_Load_Count');
 		statistics.messageAuditApply = settings.get('Message_Auditing_Apply_Count');
 		statistics.messageAuditLoad = settings.get('Message_Auditing_Panel_Load_Count');
 		statistics.joinJitsiButton = settings.get('Jitsi_Click_To_Join_Count');
 		statistics.slashCommandsJitsi = settings.get('Jitsi_Start_SlashCommands_Count');
-		statistics.totalBroadcastRooms = await Rooms.countByBroadcast({ readPreference });
 		statistics.totalTriggeredEmails = settings.get('Triggered_Emails_Count');
-		statistics.totalRoomsWithStarred = await Messages.countRoomsWithStarredMessages({ readPreference });
-		statistics.totalRoomsWithPinned = await Messages.countRoomsWithPinnedMessages({ readPreference });
-		statistics.totalUserTOTP = await Users.countActiveUsersTOTPEnable({ readPreference });
-		statistics.totalUserEmail2fa = await Users.countActiveUsersEmail2faEnable({ readPreference });
-		statistics.totalPinned = await Messages.countPinned({ readPreference });
-		statistics.totalStarred = await Messages.countStarred({ readPreference });
-		statistics.totalLinkInvitation = await Invites.estimatedDocumentCount();
-		statistics.totalLinkInvitationUses = await Invites.countUses();
 		statistics.totalEmailInvitation = settings.get('Invitation_Email_Count');
-		statistics.totalE2ERooms = await Rooms.countByE2E({ readPreference });
 		statistics.logoChange = Object.keys(settings.get('Assets_logo') || {}).includes('url');
 		statistics.showHomeButton = settings.get('Layout_Show_Home_Button');
-		statistics.totalEncryptedMessages = await Messages.countByType('e2e', { readPreference });
 		statistics.totalManuallyAddedUsers = settings.get('Manual_Entry_User_Count');
-		statistics.totalSubscriptionRoles = await RolesRaw.countByScope('Subscriptions', { readPreference });
-		statistics.totalUserRoles = await RolesRaw.countByScope('Users', { readPreference });
-		statistics.totalCustomRoles = await RolesRaw.countCustomRoles({ readPreference });
+
+		[
+			statistics.totalBroadcastRooms,
+			statistics.totalRoomsWithStarred,
+			statistics.totalRoomsWithPinned,
+			statistics.totalUserTOTP,
+			statistics.totalUserEmail2fa,
+			statistics.totalPinned,
+			statistics.totalStarred,
+			statistics.totalLinkInvitation,
+			statistics.totalLinkInvitationUses,
+			statistics.totalE2ERooms,
+			statistics.totalEncryptedMessages,
+			statistics.totalSubscriptionRoles,
+			statistics.totalUserRoles,
+			statistics.totalCustomRoles,
+		] = await Promise.all([
+			Rooms.countByBroadcast({ readPreference }),
+			Messages.countRoomsWithStarredMessages({ readPreference }),
+			Messages.countRoomsWithPinnedMessages({ readPreference }),
+			Users.countActiveUsersTOTPEnable({ readPreference }),
+			Users.countActiveUsersEmail2faEnable({ readPreference }),
+			Messages.countPinned({ readPreference }),
+			Messages.countStarred({ readPreference }),
+			Invites.estimatedDocumentCount(),
+			Invites.countUses(),
+			Rooms.countByE2E({ readPreference }),
+			Messages.countByType('e2e', { readPreference }),
+			RolesRaw.countByScope('Subscriptions', { readPreference }),
+			RolesRaw.countByScope('Users', { readPreference }),
+			RolesRaw.countCustomRoles({ readPreference }),
+		]);
+
 		statistics.totalWebRTCCalls = settings.get('WebRTC_Calls_Count');
 		statistics.uncaughtExceptionsCount = settings.get('Uncaught_Exceptions_Count');
 
