@@ -349,14 +349,12 @@ Permission required: \`manage-emoji\`
 			}
 
 			const [, extension] = mimetype.split('/');
-			fields.extension = extension;
 
 			const emojiData = await insertOrUpdateEmoji(this.userId, {
-				...fields,
 				newFile: true,
 				aliases: fields.aliases || '',
 				name: fields.name,
-				extension: fields.extension,
+				extension,
 			});
 
 			await uploadEmojiCustomWithBuffer(this.userId, fileBuffer, mimetype, emojiData);
