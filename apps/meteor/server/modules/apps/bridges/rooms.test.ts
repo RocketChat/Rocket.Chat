@@ -361,4 +361,34 @@ describe('AppRoomBridge.update', () => {
 		expect(updateNameAndAlertByRoomId.calledTwice).to.be.true;
 		expect(callbacksRun.calledOnce).to.be.true;
 	});
+
+	it('resolves omitted target fields from the current room after a failed rename', async () => {
+		const renameError = new Error('subscription write failed');
+		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'A', fname: 'Old A', u: { _id: 'owner-id' } });
+		updateNameAndAlertByRoomId.onFirstCall().rejects(renameError);
+		updateNameAndAlertByRoomId.onSecondCall().resolves({ modifiedCount: 1 });
+		const bridge = makeBridge({ name: 'B', fname: 'Room B' });
+
+		await expect(bridge.update({ id: 'room-id' } as IRoom, [], 'app-id')).to.be.rejectedWith('subscription write failed');
+
+		// Later display-name-only update omits name; must keep current room name 'B' and move integrations A -> B.
+		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'B', fname: 'Room B', u: { _id: 'owner-id' } });
+		const displayOnlyBridge = makeBridge({ fname: 'Room B2' });
+		await displayOnlyBridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+
+		expect(updateNameAndAlertByRoomId.secondCall.args).to.deep.equal(['room-id', 'B', 'Room B2']);
+		expect(updateIntegrationRoomName.calledOnceWithExactly('A', 'B')).to.be.true;
+		expect(notifyOnIntegrationChangedByChannels.calledOnceWithExactly(['#B'])).to.be.true;
+	});
+
+	it('preserves the original rename error if member lookup fails', async () => {
+		const renameError = new Error('subscription write failed');
+		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'old-name', fname: 'Old Name', u: { _id: 'owner-id' } });
+		updateNameAndAlertByRoomId.rejects(renameError);
+		findUserByUsername.rejects(new Error('member lookup failed'));
+		const bridge = makeBridge({ name: 'new-name', fname: 'New Name' });
+
+		await expect(bridge.update({ id: 'room-id' } as IRoom, ['alice'], 'app-id')).to.be.rejectedWith('subscription write failed');
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('room-id')).to.be.true;
+	});
 });
