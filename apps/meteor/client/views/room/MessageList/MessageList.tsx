@@ -336,6 +336,7 @@ export const MessageList = function MessageList({
 								mention={!!subscription?.tunreadUser?.includes(message._id)}
 								all={!!subscription?.tunreadGroup?.includes(message._id)}
 								ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
+								ignoredUsers={subscription?.ignored}
 								system={system}
 							/>
 						</Fragment>

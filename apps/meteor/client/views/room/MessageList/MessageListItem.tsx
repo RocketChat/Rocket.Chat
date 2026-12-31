@@ -1,4 +1,4 @@
-import { isThreadMessage, type IMessage } from '@rocket.chat/core-typings';
+import { isThreadMessage, type IMessage, type ISubscription } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
 import { Box, Bubble, MessageDivider } from '@rocket.chat/fuselage';
 import { memo } from 'react';
@@ -26,6 +26,7 @@ export type MessageListItemProps = {
 	mention: boolean;
 	all: boolean;
 	ignoredUser: boolean;
+	ignoredUsers?: ISubscription['ignored'];
 	system: boolean;
 };
 
@@ -40,6 +41,7 @@ export const MessageListItem = memo(function MessageListItem({
 	mention,
 	all,
 	ignoredUser,
+	ignoredUsers,
 	system,
 }: MessageListItemProps) {
 	const { t } = useTranslation();
@@ -95,6 +97,8 @@ export const MessageListItem = memo(function MessageListItem({
 						sequential={shouldShowAsSequential}
 						message={message}
 						showUserAvatar={showUserAvatar}
+						ignoredUser={ignoredUser}
+						ignoredUsers={ignoredUsers}
 					/>
 				</div>
 			)}

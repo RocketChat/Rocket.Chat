@@ -1,4 +1,4 @@
-import type { IThreadMessage } from '@rocket.chat/core-typings';
+import type { ISubscription, IThreadMessage } from '@rocket.chat/core-typings';
 import {
 	Skeleton,
 	ThreadMessage,
@@ -40,9 +40,18 @@ export type ThreadMessagePreviewProps = {
 	message: IThreadMessage;
 	showUserAvatar: boolean;
 	sequential: boolean;
+	ignoredUser?: boolean;
+	ignoredUsers?: ISubscription['ignored'];
 } & ComponentProps<typeof ThreadMessage>;
 
-const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
+const ThreadMessagePreview = ({
+	message,
+	showUserAvatar,
+	sequential,
+	ignoredUser,
+	ignoredUsers,
+	...props
+}: ThreadMessagePreviewProps) => {
 	const parentMessage = useParentMessage(message.tmid);
 	const uid = useUserId();
 	const threadMainMessage = Messages.useStore((state) => state.get(message.tmid)) ?? parentMessage.data;
@@ -62,6 +71,14 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 	const messageBody = useMessageBody(parentMessage.data);
 
 	const previewMessage = isParsedMessage(messageBody) ? { md: messageBody } : { msg: messageBody };
+
+	const isParentIgnored = Boolean(
+		(parentMessage.data as { ignored?: boolean } | undefined)?.ignored ||
+			(parentMessage.data?.u?._id && ignoredUsers?.includes(parentMessage.data.u._id)),
+	);
+	const isMessageIgnored = Boolean(
+		ignoredUser || (message as { ignored?: boolean }).ignored || (message.u?._id && ignoredUsers?.includes(message.u._id)),
+	);
 
 	const goToThread = useGoToThread();
 
@@ -102,21 +119,21 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin system={!!messageType}>
-							{parentMessage.isSuccess && !messageType && (
-								<>
-									{(parentMessage.data as { ignored?: boolean })?.ignored ? (
-										t('Message_Ignored')
-									) : (
+							{parentMessage.isSuccess &&
+								!messageType &&
+								(isParentIgnored ? (
+									t('Message_Ignored')
+								) : (
+									<>
 										<ThreadMessagePreviewBody message={{ ...parentMessage.data, ...previewMessage }} />
-									)}
-									{translated && (
-										<>
-											{' '}
-											<MessageStatusIndicatorItem name='language' color='info' title={t('Translated')} />
-										</>
-									)}
-								</>
-							)}
+										{translated && (
+											<>
+												{' '}
+												<MessageStatusIndicatorItem name='language' color='info' title={t('Translated')} />
+											</>
+										)}
+									</>
+								))}
 							{messageType?.text(t, message)}
 							{parentMessage.isLoading && <Skeleton />}
 						</ThreadMessageOrigin>
@@ -137,7 +154,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 				</MessageLeftContainer>
 				<ThreadMessageContainer>
 					<ThreadMessageBody>
-						{(message as { ignored?: boolean }).ignored ? (
+						{isMessageIgnored ? (
 							t('Message_Ignored')
 						) : (
 							<>
