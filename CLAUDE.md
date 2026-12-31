@@ -11,7 +11,9 @@ code that lives in another file — that belongs in `docs/features/`. Full rules
 Every database operation goes through a named model method in `packages/models`; code
 outside a model never passes a filter or update document to `find`, `findOne`, `updateOne`
 and the like. Models hold no business logic: they don't call other models or validate their
-arguments. Full rules: [docs/database-access.md](docs/database-access.md).
+arguments. A driver error is recognized with the helpers in `@rocket.chat/models`
+(`isDuplicateKeyMongoError`, `isCursorNotFoundMongoError`), never with a check of its own on
+its message, `code`, `name` or class. Full rules: [docs/database-access.md](docs/database-access.md).
 
 Work starts from a clear definition in the draft pull request body (what, why, out of scope),
 plus the decisions a person made and the open gaps; an agent's own choices are gaps until a
@@ -63,7 +65,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 - [docs/backend-folder-structure.md](docs/backend-folder-structure.md) — how `apps/meteor/` server code is organized and where new code goes
 - [docs/features/http-server.md](docs/features/http-server.md) — the server's own HTTP server: base middlewares, routes on the root app, where to add a route
 - [docs/features/ddp-sessions.md](docs/features/ddp-sessions.md) — DDP over the WebSocket with `@rocket.chat/ddp-server`: endpoints, what a session can call, login, who follows a session
-- [docs/database-access.md](docs/database-access.md) — every query and write is a named model method; what callers may still pass, how to add a method, why models never call other models or validate input
+- [docs/database-access.md](docs/database-access.md) — every query and write is a named model method; what callers may still pass, how to add a method, why models never call other models or validate input, how to recognize a driver error
 - [docs/api-endpoint-migration.md](docs/api-endpoint-migration.md) — the validated `API.v1.get()`/`.post()`/… pattern (schemas, errors, tests); `addRoute()` is gone
 - [docs/ajv-instances.md](docs/ajv-instances.md) — when to use `ajv` vs `ajvQuery` in `@rocket.chat/rest-typings`
 - [docs/api-endpoint-documentation.md](docs/api-endpoint-documentation.md) — what a route declares for the generated API document (summary, tags, description, examples) and when to add a row to its changelog
