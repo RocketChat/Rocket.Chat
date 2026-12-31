@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
 import { EmailInput } from '../EmailInput';
 import { NumberInput } from '../NumberInput';
 import { PasswordInput } from '../PasswordInput';
@@ -463,5 +463,25 @@ export const ClassContract: Story = {
 				'root > label[3] > span > i: rcx-box rcx-box--full rcx-icon rcx-icon--name-clock',
 			].join('\n'),
 		);
+	},
+};
+
+export const TextAreaWrapping: Story = {
+	render: () => (
+		<>
+			<TextAreaInput aria-label='area' />
+			<TextAreaInput aria-label='area with addon' endAddon={<span>@</span>} />
+		</>
+	),
+	play: async ({ canvasElement }) => {
+		if (isJsdom()) return;
+
+		const [plain, withAddon] = [...canvasElement.querySelectorAll('textarea')];
+
+		// Lines break between words, and only a word longer than the line breaks inside
+		await expectComputed(plain, 'word-break', 'normal');
+		await expectComputed(plain, 'overflow-wrap', 'break-word');
+		await expectComputed(withAddon, 'word-break', 'normal');
+		await expectComputed(withAddon, 'overflow-wrap', 'break-word');
 	},
 };

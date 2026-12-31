@@ -138,7 +138,14 @@ const generateInput = () => {
 	};
 
 	const controls = {
-		'textarea': { overflow: 'auto', resize: 'none', wordWrap: 'break-word', verticalAlign: 'middle', whiteSpace: 'normal' },
+		'textarea': {
+			overflow: 'auto',
+			resize: 'none',
+			wordWrap: 'break-word',
+			wordBreak: 'normal',
+			verticalAlign: 'middle',
+			whiteSpace: 'normal',
+		},
 		'select': { overflow: 'auto', appearance: 'none' },
 		'select-multiple': { overflow: 'auto', appearance: 'none', verticalAlign: 'middle' },
 		'filter': { appearance: 'none', verticalAlign: 'middle' },
