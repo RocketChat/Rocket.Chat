@@ -3,9 +3,13 @@
 /* oxlint-disable typescript/no-unsafe-return -- the file is untyped until it gets properly converted */
 /* oxlint-disable-next-line @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
+import type { Readable } from 'node:stream';
+
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
 const SLACK_FILE_HOSTS = ['slack.com', 'slack-files.com'];
+
+const FILE_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;
 
 const isSlackFileUrl = (fileUrl) => {
 	const { protocol, hostname } = new URL(fileUrl);
@@ -245,13 +249,19 @@ export class SlackAPI {
 			headers: {
 				Authorization: `Bearer ${this.token}`,
 			},
+			timeout: FILE_DOWNLOAD_TIMEOUT_MS,
 			...(maxSize > 0 && { size: maxSize }),
 		});
-		if (!request.ok) {
-			throw new Error(`Unexpected response status ${request.status}`);
-		}
 
-		return { content: await request.buffer(), contentType: request.headers.get('content-type') };
+		try {
+			if (!request.ok) {
+				throw new Error(`Unexpected response status ${request.status}`);
+			}
+
+			return { content: await request.buffer(), contentType: request.headers.get('content-type') };
+		} finally {
+			(request.body as Readable).destroy();
+		}
 	}
 
 	static async verifyToken(token) {

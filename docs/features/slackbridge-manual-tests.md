@@ -180,6 +180,8 @@ that scope Slack answers downloads with its sign-in page, so every file falls ba
 | 3   | Upload several files in one message                | Every file is attached to the one message.                                    |
 | 4   | Upload a file larger than `FileUpload_MaxFileSize` | The message carries the file's Slack link instead, and the failure is logged. |
 
+Repeat on a channel without rocketbot: no file is imported and nothing is posted.
+
 ## Coverage gaps
 
 The matrices above are the historical manual suite and deliberately mirror it. They do **not**

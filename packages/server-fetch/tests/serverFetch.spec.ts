@@ -73,7 +73,10 @@ describe('serverFetch', () => {
 		});
 		const url = await listen((_req, res) => res.writeHead(302, { location: target.replace('127.0.0.1', 'localhost') }).end());
 
-		await serverFetch(url, { ignoreSsrfValidation: true, headers: { 'Authorization': 'Bearer token', 'cookie': 'a=b', 'X-Custom': 'kept' } });
+		await serverFetch(url, {
+			ignoreSsrfValidation: true,
+			headers: { 'Authorization': 'Bearer token', 'cookie': 'a=b', 'X-Custom': 'kept' },
+		});
 
 		expect(received).toEqual([expect.objectContaining({ 'x-custom': 'kept' })]);
 		expect(received[0]).not.toHaveProperty('authorization');

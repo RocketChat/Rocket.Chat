@@ -1,8 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const models = {
@@ -13,27 +12,7 @@ const fileStore = { insert: sinon.stub() };
 const parseFileIntoMessageAttachments = sinon.stub();
 const slackLogger = { debug: sinon.stub(), error: sinon.stub(), info: sinon.stub() };
 
-const { default: SlackAdapter } = proxyquire.noCallThru().load('./SlackAdapter', {
-	'@rocket.chat/core-services': { Message: {}, ClientSafeError: Error },
-	'@slack/bolt': { App: class {} },
-	'@slack/rtm-api': { RTMClient: class {} },
-	'./SlackAPI': { SlackAPI: class {} },
-	'./logger': { slackLogger },
-	'../../lib/media/file-upload': { FileUpload: { getStore: () => fileStore } },
-	'../../lib/messages/deleteMessage': { deleteMessage: sinon.stub() },
-	'../../lib/messages/sendMessage': { sendMessage: sinon.stub() },
-	'../../lib/messages/updateMessage': { updateMessage: sinon.stub() },
-	'../../lib/messaging/reactions/setReaction': { executeSetReaction: sinon.stub() },
-	'../../lib/rooms/addUserToRoom': { addUserToRoom: sinon.stub() },
-	'../../lib/rooms/archiveRoom': { archiveRoom: sinon.stub() },
-	'../../lib/rooms/removeUserFromRoom': { removeUserFromRoom: sinon.stub() },
-	'../../lib/rooms/settings': { saveRoomName: sinon.stub(), saveRoomTopic: sinon.stub() },
-	'../../lib/rooms/unarchiveRoom': { unarchiveRoom: sinon.stub() },
-	'../../lib/utils/getURL': { getWorkspaceURL: sinon.stub() },
-	'../../lib/utils/getUserAvatarURL': { getUserAvatarURL: sinon.stub() },
-	'../../meteor-methods/messages/sendFileMessage': { parseFileIntoMessageAttachments },
-	'../../settings': { settings: { get: settingsGet } },
-});
+let SlackAdapter: typeof import('./SlackAdapter').default;
 
 const rocketChannel = { _id: 'room1' };
 const rocketUser = { _id: 'user1', username: 'alice' };
@@ -64,9 +43,29 @@ describe('SlackAdapter', () => {
 		let rocket: Record<string, sinon.SinonStub>;
 		let downloadFile: sinon.SinonStub;
 
-		before(() => {
+		before(async () => {
 			mockModel('Messages', models.Messages);
+			mock.module('@slack/bolt', { exports: { App: class {} } });
+			mock.module('@slack/rtm-api', { exports: { RTMClient: class {} } });
+			mock.module('./SlackAPI', { exports: { SlackAPI: class {} } });
+			mock.module('./logger', { exports: { slackLogger } });
+			mock.module('../../lib/media/file-upload', { exports: { FileUpload: { getStore: () => fileStore } } });
+			mock.module('../../lib/messages/deleteMessage', { exports: { deleteMessage: sinon.stub() } });
+			mock.module('../../lib/messages/sendMessage', { exports: { sendMessage: sinon.stub() } });
+			mock.module('../../lib/messages/updateMessage', { exports: { updateMessage: sinon.stub() } });
+			mock.module('../../lib/messaging/reactions/setReaction', { exports: { executeSetReaction: sinon.stub() } });
+			mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom: sinon.stub() } });
+			mock.module('../../lib/rooms/archiveRoom', { exports: { archiveRoom: sinon.stub() } });
+			mock.module('../../lib/rooms/removeUserFromRoom', { exports: { removeUserFromRoom: sinon.stub() } });
+			mock.module('../../lib/rooms/settings', { exports: { saveRoomName: sinon.stub(), saveRoomTopic: sinon.stub() } });
+			mock.module('../../lib/rooms/unarchiveRoom', { exports: { unarchiveRoom: sinon.stub() } });
+			mock.module('../../lib/utils/getURL', { exports: { getWorkspaceURL: sinon.stub() } });
+			mock.module('../../lib/utils/getUserAvatarURL', { exports: { getUserAvatarURL: sinon.stub() } });
+			mock.module('../../meteor-methods/messages/sendFileMessage', { exports: { parseFileIntoMessageAttachments } });
+			mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+			SlackAdapter = (await import('./SlackAdapter')).default;
 		});
+		after(() => mock.restoreAll());
 
 		beforeEach(() => {
 			for (const stub of [models.Messages.findOneById, settingsGet, fileStore.insert, parseFileIntoMessageAttachments, slackLogger.error]) {
