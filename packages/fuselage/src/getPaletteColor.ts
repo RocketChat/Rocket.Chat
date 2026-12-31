@@ -1,5 +1,4 @@
 import tokenColors from '@rocket.chat/fuselage-tokens/dist/colors.json';
-import invariant from 'invariant';
 
 const isPaletteColorRef = (ref: unknown): ref is keyof typeof tokenColors => typeof ref === 'string' && ref in tokenColors;
 
@@ -19,13 +18,17 @@ export const getPaletteColor = (
 	alpha?: number,
 ): [customPropertyName: string, value: string] => {
 	const ref = `${mapTypeToPrefix[type]}${grade}`;
-	invariant(isPaletteColorRef(ref), 'invalid color reference');
+	if (!isPaletteColorRef(ref)) {
+		throw new Error('invalid color reference');
+	}
 
 	const baseColor = tokenColors[ref];
 
 	const matches = /^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$/.exec(baseColor);
 
-	invariant(!!matches, 'invalid color token format');
+	if (!matches) {
+		throw new Error('invalid color token format');
+	}
 
 	if (alpha !== undefined) {
 		const [, r, g, b] = matches;

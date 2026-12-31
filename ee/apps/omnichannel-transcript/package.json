@@ -45,14 +45,12 @@
 		"nats": "^2.28.2",
 		"pino": "10.3.1",
 		"polka": "^0.5.2",
-		"prom-client": "^14.2.0",
-		"prometheus-gc-stats": "^1.1.0"
+		"prom-client": "^14.2.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@types/i18next-sprintf-postprocessor": "^0.2.3",
 		"@types/polka": "^0.5.8",
-		"@types/prometheus-gc-stats": "^0.6.4",
 		"@types/react": "~19.2.18",
 		"react": "~19.2.9",
 		"ts-node": "^10.9.2",
