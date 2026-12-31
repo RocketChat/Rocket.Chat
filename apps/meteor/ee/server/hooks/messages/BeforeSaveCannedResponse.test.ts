@@ -167,4 +167,23 @@ describe('Omnichannel canned responses', () => {
 		expect(message).to.have.property('msg', 'John Doe Agent');
 		expect(spy.called).to.be.true;
 	});
+
+	it('should insert names containing replacement patterns as they are', async () => {
+		BeforeSaveCannedResponse.enabled = true;
+
+		const visitorsModel = new LivechatVisitorsModel(db as unknown as any, 'visitor');
+		sinon.stub(visitorsModel, 'findOneEnabledById').returns({ name: 'Ca$&h' });
+
+		mockModel('LivechatVisitors', visitorsModel);
+
+		const canned = new BeforeSaveCannedResponse();
+
+		const message = await canned.replacePlaceholders({
+			message: createMessage('Hello {{contact.name}}, I am {{agent.name}}'),
+			room: createRoom({ t: 'l', servedBy: { _id: 'agent' }, v: { _id: 'visitor' } }),
+			user: createUser({ _id: 'agent', name: 'Pay$$Day' }),
+		});
+
+		expect(message).to.have.property('msg', 'Hello Ca$&h, I am Pay$$Day');
+	});
 });
