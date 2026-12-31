@@ -55,6 +55,11 @@ export interface IModerationReportsModel extends IBaseModel<IModerationReport> {
 		options?: FindOptions<IModerationReport>,
 	): FindPaginated<FindCursor<Pick<MessageReport, '_id' | 'message' | 'ts' | 'room'>>>;
 
+	findNotHiddenMessageReportsByUserId(
+		userId: string,
+		limit: number,
+	): FindCursor<Pick<MessageReport, '_id' | 'message' | 'ts' | 'room'>>;
+
 	findUserReportsByReportedUserId(
 		userId: string,
 		selector: string,
@@ -64,6 +69,13 @@ export interface IModerationReportsModel extends IBaseModel<IModerationReport> {
 
 	hideMessageReportsByMessageId(
 		messageId: IMessage['_id'],
+		userId: string,
+		reason: string,
+		action: string,
+	): Promise<UpdateResult | Document>;
+
+	hideMessageReportsByMessageIds(
+		messageIds: IMessage['_id'][],
 		userId: string,
 		reason: string,
 		action: string,

@@ -703,26 +703,39 @@ API.v1.post(
 
 		const { user: moderator } = this;
 
-		const { count = 50, offset = 0 } = await getPaginationItems(this.queryParams);
+		const batchSize = 100;
+		const deletedMessageIds = new Set<string>();
+		let hasReportedMessages = false;
 
-		const { cursor, totalCount } = ModerationReports.findReportedMessagesByReportedUserId(userId, '', {
-			offset,
-			count,
-			sort: { ts: -1 },
-		});
+		while (true) {
+			const reports = await ModerationReports.findNotHiddenMessageReportsByUserId(userId, batchSize).toArray();
+			if (reports.length === 0) {
+				break;
+			}
 
-		const [messages, total] = await Promise.all([cursor.toArray(), totalCount]);
+			hasReportedMessages = true;
 
-		if (total === 0) {
-			return API.v1.failure('No reported messages found for this user.');
+			const uniqueMessages = Array.from(new Map(reports.map((report) => [report.message._id, report.message])).values());
+			const messageIds = uniqueMessages.map((message) => message._id);
+			const messagesToDelete = uniqueMessages.filter((message) => !deletedMessageIds.has(message._id));
+
+			if (messagesToDelete.length > 0) {
+				await deleteReportedMessages(messagesToDelete, moderator);
+				for (const message of messagesToDelete) {
+					deletedMessageIds.add(message._id);
+				}
+			}
+
+			await ModerationReports.hideMessageReportsByMessageIds(messageIds, this.userId, sanitizedReason, 'DELETE Messages');
+
+			if (reports.length < batchSize) {
+				break;
+			}
 		}
 
-		await deleteReportedMessages(
-			messages.map((message) => message.message),
-			moderator,
-		);
-
-		await ModerationReports.hideMessageReportsByUserId(userId, this.userId, sanitizedReason, 'DELETE Messages');
+		if (!hasReportedMessages) {
+			return API.v1.failure('No reported messages found for this user.');
+		}
 
 		return API.v1.success();
 	},
