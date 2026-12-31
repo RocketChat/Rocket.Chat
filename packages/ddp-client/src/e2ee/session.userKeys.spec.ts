@@ -311,7 +311,16 @@ describe('E2ESession and the keys of the user', () => {
 		expect(keysWhenReady).toEqual([storedPostQuantumKey()?.public_key]);
 	});
 
-	it('creates no key when the setting is off, and works with a server that has no list of keys', async () => {
+	it('creates the key when the setting is off too, to open the rooms that already use it, and keeps RSA for new room keys', async () => {
+		postQuantumEnabled = false;
+
+		const session = await startWithPassword();
+
+		expect(session.isUserKeyMissing(POST_QUANTUM_KEY_TYPE)).toBe(false);
+		expect(session.getOwnKeys()).toEqual([{ type: Rsa.KEY_TYPE, publicKey }]);
+	});
+
+	it('creates no key when the setting is off with a server that has no list of keys', async () => {
 		server = { public_key: publicKey, private_key: await encryptWith(privateKey, password) };
 		postQuantumEnabled = false;
 

@@ -516,8 +516,7 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return { ...key, private_key: JSON.stringify(await this.keychain.encryptKey(key.private_key, password)) };
 	}
 
-	private async createUserKey(password: string, generation: number): Promise<IUserE2EKey | undefined> {
-		const type = this.roomKeyType;
+	private async createUserKey(type: string, password: string, generation: number): Promise<IUserE2EKey | undefined> {
 		const userKey = await keyAlgorithms.get(type)?.generateUserKey?.();
 		if (!userKey) {
 			return;
@@ -537,9 +536,10 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		const span = this.log.span('loadUserKeys');
 		const encryptedKeys = this.db_keys?.filter(({ type }) => type !== Rsa.KEY_TYPE) ?? [];
 
-		if (!encryptedKeys.some(({ type }) => type === this.roomKeyType)) {
+		const newestType = this.db_keys ? getSupportedKeyTypes()[0] : this.roomKeyType;
+		if (!encryptedKeys.some(({ type }) => type === newestType)) {
 			try {
-				const createdKey = await this.createUserKey(password, generation);
+				const createdKey = await this.createUserKey(newestType, password, generation);
 				encryptedKeys.push(...(createdKey ? [createdKey] : []));
 			} catch (error) {
 				span.set('error', error).error('Error creating the user key');
