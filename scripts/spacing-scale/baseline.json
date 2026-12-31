@@ -44,7 +44,6 @@
 	"apps/meteor/client/components/PlanTag.tsx": 1,
 	"apps/meteor/client/components/RoomAutoCompleteMultiple/RoomAutoCompleteMultiple.tsx": 1,
 	"apps/meteor/client/components/Sidebar/Header.tsx": 2,
-	"apps/meteor/client/components/TextCopy.tsx": 2,
 	"apps/meteor/client/components/TwoFactorModal/TwoFactorEmailModal.tsx": 1,
 	"apps/meteor/client/components/UrlChangeModal.tsx": 1,
 	"apps/meteor/client/components/UserAndRoomAutoCompleteMultiple/UserAndRoomAutoCompleteMultiple.tsx": 1,
