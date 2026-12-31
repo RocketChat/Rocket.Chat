@@ -20,7 +20,6 @@ import type { ComponentProps, KeyboardEvent } from 'react';
 import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Messages } from '../../../stores';
 import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import {
 	useIsSelecting,
@@ -43,10 +42,9 @@ export type ThreadMessagePreviewProps = {
 } & ComponentProps<typeof ThreadMessage>;
 
 const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }: ThreadMessagePreviewProps) => {
-	const parentMessage = useParentMessage(message.tmid);
+	const { data: parentMessage, isLoading: isParentLoading } = useParentMessage(message.tmid);
 	const uid = useUserId();
-	const threadMainMessage = Messages.useStore((state) => state.get(message.tmid)) ?? parentMessage.data;
-	const following = Boolean(uid && threadMainMessage?.replies?.includes(uid));
+	const following = Boolean(uid && parentMessage?.replies?.includes(uid));
 	const followStateId = useId();
 
 	const translated = useShowTranslated(message);
@@ -58,8 +56,8 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 	const isSelected = useIsSelectedMessage(message._id);
 	useCountSelected();
 
-	const messageType = parentMessage.isSuccess ? MessageTypes.getType(parentMessage.data) : null;
-	const messageBody = useMessageBody(parentMessage.data);
+	const messageType = parentMessage ? MessageTypes.getType(parentMessage) : null;
+	const messageBody = useMessageBody(parentMessage);
 
 	const previewMessage = isParsedMessage(messageBody) ? { md: messageBody } : { msg: messageBody };
 
@@ -102,12 +100,12 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin system={!!messageType}>
-							{parentMessage.isSuccess && !messageType && (
+							{parentMessage && !messageType && (
 								<>
-									{(parentMessage.data as { ignored?: boolean })?.ignored ? (
+									{(parentMessage as { ignored?: boolean })?.ignored ? (
 										t('Message_Ignored')
 									) : (
-										<ThreadMessagePreviewBody message={{ ...parentMessage.data, ...previewMessage }} />
+										<ThreadMessagePreviewBody message={{ ...parentMessage, ...previewMessage }} />
 									)}
 									{translated && (
 										<>
@@ -118,7 +116,7 @@ const ThreadMessagePreview = ({ message, showUserAvatar, sequential, ...props }:
 								</>
 							)}
 							{messageType?.text(t, message)}
-							{parentMessage.isLoading && <Skeleton />}
+							{isParentLoading && <Skeleton />}
 						</ThreadMessageOrigin>
 						{following ? <ThreadMessageFollow /> : <ThreadMessageUnfollow />}
 					</ThreadMessageContainer>
