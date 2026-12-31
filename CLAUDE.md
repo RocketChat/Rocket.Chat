@@ -11,9 +11,7 @@ code that lives in another file — that belongs in `docs/features/`. Full rules
 Every database operation goes through a named model method in `packages/models`; code
 outside a model never passes a filter or update document to `find`, `findOne`, `updateOne`
 and the like. Models hold no business logic: they don't call other models or validate their
-arguments. A driver error is recognized with the helpers in `@rocket.chat/models`
-(`isDuplicateKeyMongoError`, `isCursorNotFoundMongoError`), never with a check of its own on
-its message, `code`, `name` or class. Full rules: [docs/database-access.md](docs/database-access.md).
+arguments. Full rules: [docs/database-access.md](docs/database-access.md).
 
 Work starts from a clear definition in the draft pull request body (what, why, out of scope),
 plus the decisions a person made and the open gaps; an agent's own choices are gaps until a
