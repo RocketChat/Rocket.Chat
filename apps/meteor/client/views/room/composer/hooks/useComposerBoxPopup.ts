@@ -170,12 +170,6 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 
 	const handleKeyUp = useStableCallback((event: KeyboardEvent) => {
 		if (event.which === keys.ESC) {
-			if (option?.closeOnEsc === true) {
-				setOptionIndex(-1);
-				setFocused(undefined);
-				event.preventDefault();
-				event.stopImmediatePropagation();
-			}
 			return;
 		}
 
@@ -184,6 +178,17 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 
 	const handleKeyDown = useStableCallback((event: KeyboardEvent) => {
 		if (!option) {
+			return;
+		}
+
+		if (event.which === keys.ESC) {
+			if (option.closeOnEsc === true && !(option.preview && suspended)) {
+				setOptionIndex(-1);
+				setFocused(undefined);
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				return true;
+			}
 			return;
 		}
 
