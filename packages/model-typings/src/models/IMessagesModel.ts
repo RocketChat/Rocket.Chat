@@ -139,6 +139,8 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	): Promise<DocumentWithProjection<T, O> | null>;
 
 	setReactions(messageId: string, reactions: IMessage['reactions']): Promise<UpdateResult>;
+	addReaction(messageId: string, reaction: string, username: string): Promise<WithId<IMessage> | null>;
+	removeReaction(messageId: string, reaction: string, username: string): Promise<WithId<IMessage> | null>;
 	setRoomIdByToken(token: string, rid: string): Promise<UpdateResult | Document>;
 	createWithTypeRoomIdMessageUserAndUnread(
 		type: MessageTypesValues,

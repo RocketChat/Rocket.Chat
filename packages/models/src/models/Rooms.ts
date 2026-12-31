@@ -31,6 +31,7 @@ import type {
 import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
+import { buildRemoveReactionPipeline } from './removeReactionPipeline';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
@@ -953,6 +954,18 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 
 	unsetReactionsInLastMessage(roomId: IRoom['_id']): Promise<UpdateResult> {
 		return this.updateOne({ _id: roomId }, { $unset: { 'lastMessage.reactions': 1 } });
+	}
+
+	addReactionInLastMessage(roomId: IRoom['_id'], messageId: IMessage['_id'], reaction: string, username: string): Promise<UpdateResult> {
+		const path = `lastMessage.reactions.${reaction}.usernames`;
+		return this.updateOne({ '_id': roomId, 'lastMessage._id': messageId, [path]: { $ne: username } }, { $addToSet: { [path]: username } });
+	}
+
+	removeReactionInLastMessage(roomId: IRoom['_id'], messageId: IMessage['_id'], reaction: string, username: string): Promise<UpdateResult> {
+		return this.updateOne(
+			{ '_id': roomId, 'lastMessage._id': messageId, [`lastMessage.reactions.${reaction}.usernames`]: username },
+			buildRemoveReactionPipeline('lastMessage.reactions', reaction, username),
+		);
 	}
 
 	unsetAllImportIds(): Promise<Document | UpdateResult> {

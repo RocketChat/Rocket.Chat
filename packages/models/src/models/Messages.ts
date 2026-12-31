@@ -32,6 +32,7 @@ import type {
 
 import { readSecondaryPreferred } from '../database/database';
 import { BaseRaw, type TrashStore } from './BaseRaw';
+import { buildRemoveReactionPipeline } from './removeReactionPipeline';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {
@@ -574,6 +575,23 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 
 	setReactions(messageId: string, reactions: IMessage['reactions']): Promise<UpdateResult> {
 		return this.updateOne({ _id: messageId }, { $set: { reactions } });
+	}
+
+	addReaction(messageId: string, reaction: string, username: string): Promise<WithId<IMessage> | null> {
+		const path = `reactions.${reaction}.usernames`;
+		return this.findOneAndUpdate(
+			{ _id: messageId, [path]: { $ne: username } },
+			{ $addToSet: { [path]: username } },
+			{ returnDocument: 'after' },
+		);
+	}
+
+	removeReaction(messageId: string, reaction: string, username: string): Promise<WithId<IMessage> | null> {
+		return this.findOneAndUpdate(
+			{ _id: messageId, [`reactions.${reaction}.usernames`]: username },
+			buildRemoveReactionPipeline('reactions', reaction, username),
+			{ returnDocument: 'after' },
+		);
 	}
 
 	setRoomIdByToken(token: string, rid: string): Promise<UpdateResult | Document> {

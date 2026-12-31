@@ -46,49 +46,39 @@ export async function setReaction(room: IRoom, user: IUser, message: IMessage, r
 		}
 	}
 
-	let isReacted;
+	const username = user.username as string;
+	let isReacted: boolean;
+	let updatedMessage: IMessage | null;
 	if (userAlreadyReacted) {
 		const oldMessage = JSON.parse(JSON.stringify(message));
-		removeUserReaction(message, reaction, user.username as string);
-		if (Object.keys(message.reactions || {}).length === 0) {
-			delete message.reactions;
-			await Messages.unsetReactions(message._id);
-			if (isTheLastMessage(room, message)) {
-				await Rooms.unsetReactionsInLastMessage(room._id);
-			}
-		} else {
-			await Messages.setReactions(message._id, message.reactions);
-			if (isTheLastMessage(room, message)) {
-				await Rooms.setReactionsInLastMessage(room._id, message.reactions);
-			}
+		updatedMessage = await Messages.removeReaction(message._id, reaction, username);
+		if (!updatedMessage) {
+			return;
 		}
-		void callbacks.run('afterUnsetReaction', message, { user, reaction, shouldReact: false, oldMessage, room });
+		if (isTheLastMessage(room, message)) {
+			await Rooms.removeReactionInLastMessage(room._id, message._id, reaction, username);
+		}
+		void callbacks.run('afterUnsetReaction', updatedMessage, { user, reaction, shouldReact: false, oldMessage, room });
 
 		isReacted = false;
 	} else {
-		if (!message.reactions) {
-			message.reactions = {};
+		updatedMessage = await Messages.addReaction(message._id, reaction, username);
+		if (!updatedMessage) {
+			return;
 		}
-		if (!message.reactions[reaction]) {
-			message.reactions[reaction] = {
-				usernames: [],
-			};
-		}
-		message.reactions[reaction].usernames.push(user.username as string);
-		await Messages.setReactions(message._id, message.reactions);
 		if (isTheLastMessage(room, message)) {
-			await Rooms.setReactionsInLastMessage(room._id, message.reactions);
+			await Rooms.addReactionInLastMessage(room._id, message._id, reaction, username);
 		}
 
-		void callbacks.run('afterSetReaction', message, { user, reaction, shouldReact: true, room });
+		void callbacks.run('afterSetReaction', updatedMessage, { user, reaction, shouldReact: true, room });
 
 		isReacted = true;
 	}
 
-	void Apps.self?.triggerEvent(AppEvents.IPostMessageReacted, message, user, reaction, isReacted);
+	void Apps.self?.triggerEvent(AppEvents.IPostMessageReacted, updatedMessage, user, reaction, isReacted);
 
 	void notifyOnMessageChange({
-		id: message._id,
+		id: updatedMessage._id,
 	});
 }
 
