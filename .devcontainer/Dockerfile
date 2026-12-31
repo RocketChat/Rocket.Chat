@@ -33,16 +33,6 @@ RUN set -ex && \
 RUN echo "export NVM_DIR=$NVM_DIR" >> /etc/bash.bashrc && \
     echo '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"' >> /etc/bash.bashrc
 
-# Install Meteor
-ENV METEOR_INSTALL="/usr/local/meteor"
-ENV PATH="$METEOR_INSTALL/bin:$PATH"
-
-RUN curl -fsSL https://install.meteor.com/ | sh && \
-    mv ~/.meteor "$METEOR_INSTALL"
-
-RUN echo 'export METEOR_INSTALL="/usr/local/meteor"' >> /etc/bash.bashrc && \
-    echo 'export PATH="$METEOR_INSTALL/bin:$PATH"' >> /etc/bash.bashrc
-
 RUN  rm -f /tmp/install-nvm.sh /tmp/package.json
 
 CMD ["bash"]
