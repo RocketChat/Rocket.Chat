@@ -2,7 +2,7 @@ import type { IAppServerOrchestrator } from '@rocket.chat/apps';
 import type { IHttpResponse } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IHttpBridgeRequestInfo } from '@rocket.chat/apps/dist/server/bridges/HttpBridge';
 import { HttpBridge } from '@rocket.chat/apps/dist/server/bridges/HttpBridge';
-import { serverFetch as fetch, type ExtendedFetchOptions } from '@rocket.chat/server-fetch';
+import { serverFetch as fetch, serverFetchBounded, type ExtendedFetchOptions } from '@rocket.chat/server-fetch';
 import { censorUrl } from '@rocket.chat/tools';
 
 import { settings } from '../../../settings';
@@ -73,7 +73,15 @@ export class AppHttpBridge extends HttpBridge {
 
 		// end comptability with old HTTP.call API
 
-		this.orch.debugLog({ msg: `The App ${info.appId} is requesting from the outter webs:`, info: { ...info, url: censorUrl(info.url) } });
+		if (request.maxResponseBytes === undefined && request.redirect === undefined) {
+			this.orch.debugLog({ msg: `The App ${info.appId} is requesting from the outter webs:`, info: { ...info, url: censorUrl(info.url) } });
+		} else if (
+			request.maxResponseBytes === undefined ||
+			(request.redirect !== undefined && request.redirect !== 'error') ||
+			(request.timeout !== undefined && (!Number.isInteger(request.timeout) || request.timeout < 1 || request.timeout > 2_147_483_647))
+		) {
+			throw new Error('invalid-bounded-request');
+		}
 
 		const shouldIgnoreSsrf = request.ssrfValidation !== true;
 		const fetchOptions: ExtendedFetchOptions = {
@@ -86,12 +94,17 @@ export class AppHttpBridge extends HttpBridge {
 				: { ignoreSsrfValidation: false, allowList: settings.get<string>('SSRF_Allowlist') }),
 		};
 
-		const response = await fetch(
-			url.href,
-			fetchOptions,
+		const allowSelfSignedCerts =
 			(Object.hasOwn(request, 'strictSSL') && !request.strictSSL) ||
-				(Object.hasOwn(request, 'rejectUnauthorized') && request.rejectUnauthorized),
-		);
+			(Object.hasOwn(request, 'rejectUnauthorized') && request.rejectUnauthorized);
+
+		const { response, body } =
+			request.maxResponseBytes === undefined
+				? await fetch(url.href, fetchOptions, allowSelfSignedCerts).then(async (response) => ({
+						response,
+						body: Buffer.from(await response.arrayBuffer()),
+					}))
+				: await serverFetchBounded(url.href, fetchOptions, request.maxResponseBytes, allowSelfSignedCerts);
 
 		const result: IHttpResponse = {
 			url: info.url,
@@ -99,8 +112,6 @@ export class AppHttpBridge extends HttpBridge {
 			statusCode: response.status,
 			headers: Object.fromEntries(response.headers),
 		};
-
-		const body = Buffer.from(await response.arrayBuffer());
 
 		if (request.encoding === null) {
 			/**

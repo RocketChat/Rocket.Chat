@@ -40,6 +40,14 @@ export interface IHttpRequest {
 	};
 	timeout?: number;
 	/**
+	 * Opt into an identity-only response body limit (positive integer bytes, all statuses).
+	 * Redirects are rejected before following. Timeout covers validation through body completion.
+	 * Use encoding: null for binary content. Requires a host implementing this option.
+	 */
+	maxResponseBytes?: number;
+	/** Explicit zero-hop policy. Requires maxResponseBytes; implicit when a limit is supplied. */
+	redirect?: 'error';
+	/**
 	 * The encoding to be used on response data.
 	 *
 	 * If null, the body is returned as a Buffer. Anything else (including the default value of undefined)

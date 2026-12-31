@@ -46,6 +46,7 @@ export class Http implements IHttp {
 
 	private async _processHandler(url: string, method: RequestMethod, options?: IHttpRequest): Promise<IHttpResponse> {
 		let request = options || {};
+		const { maxResponseBytes, redirect, timeout } = request;
 
 		if (typeof request.headers === 'undefined') {
 			request.headers = {};
@@ -69,6 +70,14 @@ export class Http implements IHttp {
 
 		for (const handler of this.httpExtender.getPreRequestHandlers()) {
 			request = await handler.executePreHttpRequest(url, request, this.read, this.persistence);
+		}
+
+		// A handler may replace the whole request. Never silently downgrade a bounded call.
+		if (maxResponseBytes !== undefined || redirect !== undefined) {
+			if (request.maxResponseBytes !== maxResponseBytes || request.redirect !== redirect || request.timeout !== timeout) {
+				throw new Error('invalid-bounded-request');
+			}
+			request = { ...request, maxResponseBytes, redirect, timeout };
 		}
 
 		// `appId` here is a field inside the payload object, not a top-level positional

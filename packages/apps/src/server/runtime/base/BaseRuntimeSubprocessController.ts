@@ -21,6 +21,14 @@ import { ProcessMessenger } from './ProcessMessenger';
 
 const inspect = (value: unknown) => utilInspect(value, { depth: 10, compact: true, breakLength: Infinity });
 
+const isPrivateHttp = (method: string, params: unknown): boolean => {
+	if (method !== 'bridges:getHttpBridge:doCall' || !Array.isArray(params)) {
+		return false;
+	}
+	const request = params[0]?.request;
+	return request?.maxResponseBytes !== undefined || request?.redirect !== undefined;
+};
+
 const COMMAND_PONG = '_zPONG';
 
 export const JSONRPC_METHOD_NOT_FOUND = -32601;
@@ -398,7 +406,8 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 	private async handleBridgeMessage({ method, id, params }: jsonrpc.RequestObject): Promise<jsonrpc.SuccessObject | jsonrpc.ErrorObject> {
 		const [bridgeName, bridgeMethod] = method.substring(8).split(':');
 
-		this.debug('Handling bridge message %s().%s() with params %s', bridgeName, bridgeMethod, inspect(params));
+		const privateHttp = isPrivateHttp(method, params);
+		this.debug('Handling bridge message %s().%s() with params %s', bridgeName, bridgeMethod, privateHttp ? '[redacted]' : inspect(params));
 
 		if (!bridgeMethod.startsWith('do') || !Array.isArray(params)) {
 			throw new Error('Invalid bridge request');
@@ -440,7 +449,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 				params.map((value: unknown) => (value === 'APP_ID' ? this.appPackage.info.id : value)),
 			);
 		} catch (error) {
-			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, inspect(error.message));
+			this.debug('Error executing bridge method %s().%s() %s', bridgeName, bridgeMethod, privateHttp ? '[redacted]' : inspect(error.message));
 			const jsonRpcError = new jsonrpc.JsonRpcError(error.message, jsonrpc.SERVER_ERROR, error);
 			return jsonrpc.error(id, jsonRpcError);
 		}
@@ -521,7 +530,11 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 	}
 
 	private parseSubprocessMessage(message: unknown): void {
-		this.debug('Received message from subprocess %s', inspect(message));
+		const logMessage =
+			(jsonrpc.isRequestObject(message) || jsonrpc.isNotificationObject(message)) && isPrivateHttp(message.method, message.params)
+				? '[redacted]'
+				: message;
+		this.debug('Received message from subprocess %s', inspect(logMessage));
 
 		try {
 			// Process PONG resonse first as it is not JSON RPC
@@ -534,19 +547,19 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 			if (jsonrpc.isRequestObject(message) || jsonrpc.isNotificationObject(message)) {
 				this.handleIncomingMessage(message).catch((reason) =>
-					console.error(`[${this.getAppId()}] Error executing handler`, reason, message),
+					console.error(`[${this.getAppId()}] Error executing handler`, reason, logMessage),
 				);
 				return;
 			}
 
 			if (jsonrpc.isSuccessObject(message) || jsonrpc.isErrorObject(message)) {
-				this.handleResultMessage(message).catch((reason) => console.error(`[${this.getAppId()}] Error executing handler`, reason, message));
+				this.handleResultMessage(message).catch((reason) => console.error(`[${this.getAppId()}] Error executing handler`, reason, logMessage));
 				return;
 			}
 
 			console.error('Unrecognized message type', message);
 		} catch (e) {
-			console.error(`[${this.getAppId()}] Error executing handler`, e, message);
+			console.error(`[${this.getAppId()}] Error executing handler`, e, logMessage);
 		}
 	}
 
