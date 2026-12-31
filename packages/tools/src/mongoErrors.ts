@@ -3,10 +3,9 @@ const MongoErrorCode = {
 	DuplicateKey: 11000,
 } as const;
 
-// Matches by code rather than `instanceof`: the driver that raises the error is not the copy of `mongodb` callers can import.
+// by code rather than `instanceof` since the driver that raises the error is not the copy of `mongodb` callers can import.
 const hasCode = (error: object, code: number): boolean => 'code' in error && error.code === code;
 
-// A bulk write carries the code of its first write error only, so it counts as a duplicate when every write error is one.
 export const isDuplicateKeyMongoError = (error: unknown): boolean => {
 	if (typeof error !== 'object' || error === null) {
 		return false;
