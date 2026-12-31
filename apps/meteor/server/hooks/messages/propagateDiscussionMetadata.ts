@@ -6,6 +6,7 @@ import { SystemLogger } from '../../lib/logger/system';
 import {
 	expandHiddenSystemMessageTypes,
 	incrementAndNotifyParentRoomWithParentMessage,
+	renameDiscussionCardAndNotify,
 	updateAndNotifyParentRoomWithParentMessage,
 } from '../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage';
 import { deleteRoom } from '../../lib/rooms/deleteRoom';
@@ -100,6 +101,17 @@ callbacks.add(
 	},
 	callbacks.priority.LOW,
 	'updateTopicDiscussion',
+);
+
+callbacks.add(
+	'afterRoomNameChange',
+	async ({ room, name }) => {
+		if (room.prid) {
+			await renameDiscussionCardAndNotify(room._id, name);
+		}
+	},
+	callbacks.priority.LOW,
+	'RenameDiscussionCard',
 );
 
 callbacks.add(

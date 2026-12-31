@@ -61,3 +61,7 @@ export const incrementAndNotifyParentRoomWithParentMessage = async (
 
 	notifyParentMessage(await Messages.incDiscussionMetadata(room, isHidden ? 0 : countDelta));
 };
+
+export const renameDiscussionCardAndNotify = async (drid: IRoom['_id'], name: string): Promise<void> => {
+	notifyParentMessage(await Messages.setDiscussionCardNameByDiscussionId(drid, name));
+};

@@ -2641,7 +2641,7 @@ describe('[Rooms]', () => {
 		});
 	});
 
-	describe('discussion messages count', () => {
+	describe('discussion card in the parent room', () => {
 		let testChannel: IRoom;
 		let discussion: IRoom;
 
@@ -2673,6 +2673,13 @@ describe('[Rooms]', () => {
 
 		// deleting the parent channel also deletes its discussions
 		afterEach(() => deleteRoom({ type: 'c', roomId: testChannel._id }));
+
+		it('should show the new name when the discussion is renamed', async () => {
+			const roomName = `renamed.test.${Date.now()}`;
+			await saveDiscussionSettings({ roomName });
+
+			expect(await getDiscussionMessage()).to.have.property('msg', roomName);
+		});
 
 		describe('with no system message hidden', () => {
 			it('should count the message just sent on the discussion', async () => {

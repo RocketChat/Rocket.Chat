@@ -1708,6 +1708,10 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		);
 	}
 
+	setDiscussionCardNameByDiscussionId(drid: IRoom['_id'], name: string): Promise<null | WithId<IMessage>> {
+		return this.findOneAndUpdate({ drid, t: 'discussion-created' }, { $set: { msg: name } }, { returnDocument: 'after' });
+	}
+
 	// //////////////////////////////////////////////////////////////////
 	// threads
 

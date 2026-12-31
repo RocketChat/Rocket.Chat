@@ -349,6 +349,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date): Promise<UpdateResult>;
 	refreshDiscussionMetadata(room: Pick<IRoom, '_id' | 'msgs' | 'lm'>): Promise<null | WithId<IMessage>>;
 	incDiscussionMetadata(room: Pick<IRoom, '_id' | 'lm'>, dcountInc: number): Promise<null | WithId<IMessage>>;
+	setDiscussionCardNameByDiscussionId(drid: IRoom['_id'], name: string): Promise<null | WithId<IMessage>>;
 	findUnreadThreadMessagesByDate(
 		rid: string,
 		tmid: string,
