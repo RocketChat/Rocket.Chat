@@ -125,7 +125,7 @@ export class PendingFileImporter extends Importer {
 					void this.downloadFile(url, details)
 						.then(async (rawData) => {
 							// Bypass the fileStore filters
-							const file = await fileStore._doInsert(details, rawData);
+							const file = await fileStore._doInsert(details, rawData, { uploadedAt: message.ts });
 
 							const rocketChatUrl = FileUpload.getPath(`${file._id}/${encodeURI(file.name || '')}`);
 							const user = await Users.findOneById(message.u._id);

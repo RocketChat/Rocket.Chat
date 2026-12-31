@@ -41,12 +41,12 @@ const createMockHttpModule = (responseFactory: () => MockIncomingMessage, errorO
 	},
 });
 
-const createPendingFileImporter = (httpMock: ReturnType<typeof createMockHttpModule>) => {
+const createPendingFileImporter = (httpMock: ReturnType<typeof createMockHttpModule>, getStore = sinon.stub()) => {
 	mock.module('node:http', { exports: { default: httpMock } });
 	mock.module('node:https', { exports: { default: httpMock } });
 	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: sinon.stub() } } });
 	mock.module('@rocket.chat/random', { exports: { Random: { id: () => 'random-id' } } });
-	mock.module('../../media/file-upload', { exports: { FileUpload: { getStore: sinon.stub(), getPath: sinon.stub() } } });
+	mock.module('../../media/file-upload', { exports: { FileUpload: { getStore, getPath: sinon.stub() } } });
 	mock.module('../../../meteor-methods/messages/sendFileMessage', { exports: { parseFileIntoMessageAttachments: sinon.stub() } });
 	mock.module('..', {
 		exports: {
@@ -103,6 +103,35 @@ const createPendingFileImporter = (httpMock: ReturnType<typeof createMockHttpMod
 };
 
 describe('PendingFileImporter', () => {
+	it('keeps each message date when pending downloads finish out of order', async () => {
+		const dates = [new Date('2021-11-08T09:49:28Z'), new Date('2022-04-03T12:00:00Z')];
+		const messages = dates.map((ts, i) => ({
+			_id: String(i),
+			ts,
+			rid: 'room',
+			u: { _id: 'user' },
+			_importFile: { id: String(i), downloadUrl: `https://example.com/${i}` },
+		}));
+		const Messages = { findAllImportedMessagesWithFilesToDownload: () => messages, setImportFileRocketChatAttachment: sinon.stub() };
+		mock.module('@rocket.chat/models', { exports: { Messages, Users: { findOneById: sinon.stub() } } });
+		const insert = sinon.stub().resolves({ _id: 'file', name: 'document.pdf', type: 'application/pdf' });
+		const importer = createPendingFileImporter(
+			createMockHttpModule(() => new MockIncomingMessage(200)),
+			sinon.stub().returns({ _doInsert: insert }),
+		);
+		const downloads = dates.map(() => Promise.withResolvers<Buffer>());
+		const download = sinon.stub(importer, 'downloadFile');
+		downloads.forEach(({ promise }, i) => download.onCall(i).returns(promise));
+
+		await importer.startImport({});
+		downloads[1].resolve(Buffer.from('second'));
+		downloads[0].resolve(Buffer.from('first'));
+		await new Promise<void>((resolve) => setImmediate(resolve));
+
+		expect(insert.firstCall.args[2]).to.deep.equal({ uploadedAt: dates[1] });
+		expect(insert.secondCall.args[2]).to.deep.equal({ uploadedAt: dates[0] });
+	});
+
 	describe('downloadFile', () => {
 		it('should resolve with buffer on successful 200 response', async () => {
 			const responseData = Buffer.from('file content');

@@ -11,6 +11,12 @@ import type { ClientSession, OptionalId } from 'mongodb';
 import { UploadFS } from '.';
 import { Filter } from './ufs-filter';
 
+export type UploadWriteOptions = {
+	session?: ClientSession;
+	/** Original date for imported files. Ordinary uploads use the completion time. */
+	uploadedAt?: Date;
+};
+
 export type StoreOptions = {
 	collection?: IBaseUploadsModel<IUpload>;
 	filter?: Filter;
@@ -47,7 +53,7 @@ export class Store {
 		rs: stream.Readable,
 		fileId: string,
 		callback: (err?: Error, file?: IUpload) => void,
-		options?: { session?: ClientSession },
+		options?: UploadWriteOptions,
 	) => Promise<void>;
 
 	constructor(options: StoreOptions) {
@@ -169,7 +175,7 @@ export class Store {
 					file.progress = 1;
 					file.token = this.generateToken();
 					file.uploading = false;
-					file.uploadedAt = new Date();
+					file.uploadedAt = options?.uploadedAt ?? new Date();
 
 					// Execute callback
 					if (typeof this.onFinishUpload === 'function') {

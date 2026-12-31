@@ -2,11 +2,11 @@ import fs from 'node:fs';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUpload } from '@rocket.chat/core-typings';
-import type { ClientSession } from 'mongodb';
 
 import { UploadFS } from './ufs';
+import type { UploadWriteOptions } from './ufs-store';
 
-export async function ufsComplete(fileId: string, storeName: string, options?: { session?: ClientSession }): Promise<IUpload> {
+export async function ufsComplete(fileId: string, storeName: string, options?: UploadWriteOptions): Promise<IUpload> {
 	// Get store
 	const store = UploadFS.getStore(storeName);
 	if (!store) {
@@ -64,7 +64,7 @@ export async function ufsComplete(fileId: string, storeName: string, options?: {
 						}
 						resolve(file);
 					},
-					{ session: options?.session },
+					options,
 				);
 			} catch (err: any) {
 				// If write failed, remove the file
