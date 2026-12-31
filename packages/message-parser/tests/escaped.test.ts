@@ -19,6 +19,8 @@ test.each([
 	['~\\<t:1708551317>~', [paragraph([strike([plain('<t:1708551317>')])])]],
 	['*\\<t:1708551317>*', [paragraph([bold([plain('<t:1708551317>')])])]],
 	['_\\<t:1708551317>_', [paragraph([italic([plain('<t:1708551317>')])])]],
+	['*(\\<t:1708551317>)*', [paragraph([bold([plain('(<t:1708551317>)')])])]],
+	['_(\\<t:1708551317>)_', [paragraph([italic([plain('(<t:1708551317>)')])])]],
 ])('parses %p', (input, output) => {
 	expect(parse(input)).toEqual(output);
 });
