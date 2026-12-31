@@ -702,6 +702,15 @@ Permission required: \`view-livechat-manager\``,
 		{
 			summary: 'Get Dashboard Chart Data',
 			tags: ['Omnichannel Dashboards'],
+			description: `Returns the points of an Omnichannel analytics chart: one per hour when \`start\` and \`end\` are the same day, one per day otherwise. Hours and days follow the workspace's reporting time zone.
+
+Permission required: \`view-livechat-manager\`
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.3.0   | Hours and days follow the reporting time zone. Hourly labels end at the start of the next hour, for example \`9AM-10AM\`. |
+| 7.11.0  | Added |`,
 			response: {
 				200: GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
 				400: validateBadRequestErrorResponse,
