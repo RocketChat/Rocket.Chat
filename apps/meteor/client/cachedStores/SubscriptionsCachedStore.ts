@@ -50,7 +50,7 @@ const mapOmnichannelAndFederationRoomFields = (room: IRoom | undefined, subscrip
 	xmppFederation: room?.xmppFederation,
 });
 
-const toValidDate = (value?: Date | string | number): Date | undefined => {
+export const toValidDate = (value?: Date | string | number): Date | undefined => {
 	if (value === undefined || value === null || value === '') {
 		return undefined;
 	}

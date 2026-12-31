@@ -152,4 +152,26 @@ describe('RoomsCachedStore', () => {
 		expect(Rooms.useStore.getState().get('cached-room')).toBeDefined();
 		expect(JSON.stringify(lastWrittenSubscriptions())).not.toContain('okapi');
 	});
+
+	it('merges serialized string lm values without throwing when subscription cache loads before room cache', async () => {
+		const room = { ...createFakeRoom({ _id: 'seq-room', t: 'c' }), lm: '2026-02-01T00:00:00Z' };
+		const subscription = { ...createFakeSubscription({ _id: 'seq-sub', rid: 'seq-room', t: 'c' }), lm: '2026-01-15T00:00:00Z' };
+		mockCall.mockImplementation(async () => ({ update: [], remove: [] }));
+
+		const { SubscriptionsCachedStore, RoomsCachedStore, Rooms, Subscriptions } = await freshStores({
+			subscriptions: { version: Number.MAX_SAFE_INTEGER, token: 'token', records: [subscription], updatedAt: new Date() },
+			rooms: { version: Number.MAX_SAFE_INTEGER, token: 'token', records: [room], updatedAt: new Date() },
+		});
+
+		await SubscriptionsCachedStore.init();
+		await RoomsCachedStore.init();
+
+		const cachedRoom = Rooms.useStore.getState().get('seq-room');
+		expect(cachedRoom?.lm).toBeInstanceOf(Date);
+		expect(cachedRoom?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+
+		const mergedSub = Subscriptions.useStore.getState().get('seq-sub');
+		expect(mergedSub?.lm).toBeInstanceOf(Date);
+		expect(mergedSub?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+	});
 });

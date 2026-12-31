@@ -4,7 +4,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { Rooms, Subscriptions } from '../stores';
-import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
+import { SubscriptionsCachedStore, toValidDate } from './SubscriptionsCachedStore';
 
 class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 	constructor() {
@@ -16,6 +16,9 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 	}
 
 	private merge(room: IRoom, sub: SubscriptionWithRoom): SubscriptionWithRoom {
+		const subLm = toValidDate(sub.lm);
+		const roomLm = toValidDate(room.lm);
+
 		return {
 			...sub,
 			encrypted: !!room.encrypted,
@@ -67,7 +70,7 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 					lowerCaseFName: String(fname).toLowerCase(),
 				};
 			})(),
-			lm: (sub.lm?.getTime() ?? -1) < (room.lm?.getTime() ?? -1) ? room.lm : sub.lm,
+			lm: (subLm?.getTime() ?? -1) < (roomLm?.getTime() ?? -1) ? roomLm : subLm,
 		};
 	}
 
@@ -120,6 +123,10 @@ class RoomsCachedStore extends PrivateCachedStore<IRoom> {
 
 		if (deserialized?.lastMessage?._updatedAt) {
 			deserialized.lastMessage._updatedAt = new Date(deserialized.lastMessage._updatedAt);
+		}
+
+		if (deserialized && deserialized.lm !== undefined) {
+			deserialized.lm = toValidDate(deserialized.lm);
 		}
 
 		return deserialized;
