@@ -21,4 +21,4 @@ export const FileAttachmentPropsSchema = z.union([
 export type FileAttachmentProps = z.infer<typeof FileAttachmentPropsSchema>;
 
 export const isFileAttachment = (attachment: MessageAttachmentBase): attachment is FileAttachmentProps =>
-	'type' in attachment && (attachment as any).type === 'file';
+	'type' in attachment && (attachment as Record<string, unknown>).type === 'file';
