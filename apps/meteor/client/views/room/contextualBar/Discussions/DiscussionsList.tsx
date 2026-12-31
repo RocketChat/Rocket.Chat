@@ -22,6 +22,7 @@ import ListViewport from '../../../../components/ListViewport';
 import { PaginatedVirtualList } from '../../../../components/PaginatedVirtualList';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
+import { getErrorMessage } from '../../../../lib/errorHandling';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
 import DiscussionsListRow from './DiscussionsListRow';
 
@@ -32,7 +33,7 @@ export type DiscussionsListProps = {
 	isPending: boolean;
 	isSuccess: boolean;
 	onClose: () => void;
-	error: unknown;
+	error?: Error | null;
 	text: string;
 	onChangeFilter: (e: ChangeEvent<HTMLInputElement>) => void;
 };
@@ -86,12 +87,12 @@ function DiscussionsList({
 			<ContextualbarContent flush>
 				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={itemCount} />
 				{isPending && <ContextualbarSkeletonContent />}
-				{error instanceof Error && (
+				{error && (
 					<ContextualbarEmptyContent
 						icon='circle-exclamation'
 						iconVariation='danger'
 						title={t('Something_went_wrong')}
-						subtitle={error.toString()}
+						subtitle={getErrorMessage(error, t('Something_went_wrong'))}
 					/>
 				)}
 				{isSuccess && (

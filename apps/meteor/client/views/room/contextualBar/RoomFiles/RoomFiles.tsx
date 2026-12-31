@@ -21,6 +21,7 @@ import { Virtuoso } from 'react-virtuoso';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import ListViewport from '../../../../components/ListViewport';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
+import { getErrorMessage } from '../../../../lib/errorHandling';
 import FileItem from './components/FileItem';
 import RoomFileItemWrapper from './RoomFileItemWrapper';
 import RoomFilesListWrapper from './RoomFilesListWrapper';
@@ -28,6 +29,7 @@ import RoomFilesListWrapper from './RoomFilesListWrapper';
 export type RoomFilesProps = {
 	rid: IRoom['_id'];
 	isPending: boolean;
+	error?: Error | null;
 	isSuccess: boolean;
 	type: string;
 	text: string;
@@ -43,6 +45,7 @@ export type RoomFilesProps = {
 const RoomFiles = ({
 	rid,
 	isPending,
+	error,
 	isSuccess,
 	type,
 	text,
@@ -94,6 +97,14 @@ const RoomFiles = ({
 			<ContextualbarContent flush>
 				<ResultsLiveRegion shouldAnnounce={isSuccess} itemCount={total} />
 				{isPending && <ContextualbarSkeletonContent />}
+				{error && (
+					<ContextualbarEmptyContent
+						icon='circle-exclamation'
+						iconVariation='danger'
+						title={t('Something_went_wrong')}
+						subtitle={getErrorMessage(error, t('Something_went_wrong'))}
+					/>
+				)}
 				{isSuccess && (
 					<ListViewport id={filesListId}>
 						{filesItems.length === 0 && <ContextualbarEmptyContent title={t('No_files_found')} />}

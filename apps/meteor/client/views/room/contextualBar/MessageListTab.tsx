@@ -17,6 +17,7 @@ import { useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import ListViewport from '../../../components/ListViewport';
@@ -24,6 +25,7 @@ import RoomMessage from '../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../hooks/useMessageRowListNavigation';
+import { getErrorMessage } from '../../../lib/errorHandling';
 import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { isMessageNewDay } from '../MessageList/lib/isMessageNewDay';
@@ -39,6 +41,7 @@ export type MessageListTabProps = {
 };
 
 const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryResult }: MessageListTabProps) => {
+	const { t } = useTranslation();
 	const formatDate = useFormatDate();
 	const messageListRef = useMessageRowListNavigation();
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
@@ -59,6 +62,14 @@ const MessageListTab = ({ iconName, title, emptyResultMessage, context, queryRes
 			</ContextualbarHeader>
 			<ContextualbarContent flush>
 				{queryResult.isLoading && <ContextualbarSkeletonContent />}
+				{queryResult.error && (
+					<ContextualbarEmptyContent
+						icon='circle-exclamation'
+						iconVariation='danger'
+						title={t('Something_went_wrong')}
+						subtitle={getErrorMessage(queryResult.error, t('Something_went_wrong'))}
+					/>
+				)}
 				{queryResult.isSuccess && (
 					<>
 						{queryResult.data.length === 0 && <ContextualbarEmptyContent title={emptyResultMessage} />}
