@@ -335,6 +335,7 @@ const Pagination = (props: PaginationProps) => {
 											className='rcx-box rcx-box--full rcx-pagination__link'
 											render={
 												<button
+													type='button'
 													tabIndex={itemsPerPage === itemsPerPageOption ? -1 : 0}
 													disabled={itemsPerPage === itemsPerPageOption}
 													aria-label={`Show ${itemsPerPageOption} items per page`}
@@ -368,7 +369,12 @@ const Pagination = (props: PaginationProps) => {
 									kind={currentPage === 0 ? 'disabled' : 'enabled'}
 									className='rcx-box rcx-box--full rcx-pagination__back'
 									render={
-										<button disabled={currentPage === 0} aria-label='Previous page' onClick={handleSetPageLinkClick(currentPage - 1)} />
+										<button
+											type='button'
+											disabled={currentPage === 0}
+											aria-label='Previous page'
+											onClick={handleSetPageLinkClick(currentPage - 1)}
+										/>
 									}
 								>
 									<Chevron left size='x16' />
@@ -393,6 +399,7 @@ const Pagination = (props: PaginationProps) => {
 											className='rcx-box rcx-box--full rcx-pagination__link'
 											render={
 												<button
+													type='button'
 													disabled={currentPage === page}
 													aria-label={`Page ${Number(page) + 1}`}
 													onClick={handleSetPageLinkClick(Number(page))}
@@ -418,7 +425,12 @@ const Pagination = (props: PaginationProps) => {
 									kind={currentPage === pages - 1 ? 'disabled' : 'enabled'}
 									className='rcx-box rcx-box--full rcx-pagination__forward'
 									render={
-										<button disabled={currentPage === pages - 1} aria-label='Next page' onClick={handleSetPageLinkClick(currentPage + 1)} />
+										<button
+											type='button'
+											disabled={currentPage === pages - 1}
+											aria-label='Next page'
+											onClick={handleSetPageLinkClick(currentPage + 1)}
+										/>
 									}
 								>
 									<Chevron right size='x16' />
