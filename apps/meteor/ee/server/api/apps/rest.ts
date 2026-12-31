@@ -623,13 +623,14 @@ export class AppsRestApi {
 					try {
 						clusterStatus = await fetchAppsStatusFromCluster();
 					} catch (error) {
-						if (!(error instanceof AppsEngineNoNodesFoundError)) {
-							throw error;
-						}
-
+						if (!(error instanceof AppsEngineNoNodesFoundError)) {						
 						orchestrator
 							.getRocketChatLogger()
 							.debug('Request to /apps/installed with includeClusterStatus=true, but no cluster nodes found');
+					}	else{
+						orchestrator
+							.getRocketChatLogger()
+							.warn({ msg: 'Failed to fetch apps status from cluster, returning apps without it', err: error });							
 					}
 				}
 
