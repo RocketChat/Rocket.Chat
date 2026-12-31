@@ -1,10 +1,10 @@
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import type { NoiseMethod, NoiseSuppressionSelection } from '@rocket.chat/ui-conference';
-import { supportsRnnoise, useNoiseSuppressionPreference } from '@rocket.chat/ui-conference';
+import type { NoiseMethod, NoiseSuppressionSelection } from '@rocket.chat/ui-conference/window';
+import { supportsRnnoise, useNoiseSuppressionPreference } from '@rocket.chat/ui-conference/window';
 import type { AudioCaptureOptions, LocalAudioTrack, Room } from 'livekit-client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { RnnoiseProcessor } from './rnnoiseProcessor';
+import { RnnoiseProcessor } from './rnnoiseProcessor.js';
 
 /** Weakest first, the order the microphone menu offers them in. */
 const ORDER: NoiseMethod[] = ['none', 'browser', 'rnnoise'];

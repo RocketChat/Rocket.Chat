@@ -2,8 +2,8 @@
  * @jest-environment node
  */
 
-import { MockedLicenseBuilder, getReadyLicenseManager } from './MockedLicenseBuilder';
 import { applyNewestLicense } from '../src/applyLicense';
+import { MockedLicenseBuilder, getReadyLicenseManager } from './MockedLicenseBuilder';
 
 const OLDER = new Date('2026-01-01T00:00:00.000Z');
 const NEWER = new Date('2026-06-01T00:00:00.000Z');

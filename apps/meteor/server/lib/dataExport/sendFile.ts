@@ -5,6 +5,7 @@ import path, { join } from 'node:path';
 import type { IUser } from '@rocket.chat/core-typings';
 
 import { i18n } from '../i18n';
+import { getURL } from '../utils/getURL';
 import { copyFileUpload } from './copyFileUpload';
 import { exportRoomMessagesToFile } from './exportRoomMessagesToFile';
 import { getPath } from './getPath';
@@ -12,7 +13,6 @@ import { getRoomData } from './getRoomData';
 import { makeZipFile } from './makeZipFile';
 import { sendEmail } from './sendEmail';
 import { uploadZipFile } from './uploadZipFile';
-import { getURL } from '../utils/getURL';
 
 type ExportFile = {
 	rid: string;

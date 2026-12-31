@@ -56,7 +56,7 @@ export const addUiKitRateLimiter = (): void => {
 	// use specific rate limit of 600 (which is 60 times the default limits) requests per minute (around 10/second)
 	const apiLimiter = rateLimit({
 		windowMs: settings.get('API_Enable_Rate_Limiter_Limit_Time_Default'),
-		max: (settings.get('API_Enable_Rate_Limiter_Limit_Calls_Default') as number) * 60,
+		max: settings.get<number>('API_Enable_Rate_Limiter_Limit_Calls_Default') * 60,
 		skip: () =>
 			settings.get('API_Enable_Rate_Limiter') !== true ||
 			(process.env.NODE_ENV === 'development' && settings.get('API_Enable_Rate_Limiter_Dev') !== true),
@@ -255,7 +255,7 @@ export class AppUIKitInteractionApi {
 
 			await withDefaultCloseTarget(result, container, appId, reqUser?._id);
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -282,7 +282,7 @@ export class AppUIKitInteractionApi {
 		try {
 			const result = await orch.triggerEvent(AppEvents.IUIKitInteractionHandler, action);
 
-			res.send(result);
+			res.send(result ?? {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -340,7 +340,7 @@ export class AppUIKitInteractionApi {
 			}
 
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });
@@ -448,7 +448,7 @@ export class AppUIKitInteractionApi {
 			}
 
 			const delivered = await recordInteractionView(result, appId, reqUser?._id);
-			res.send(delivered ? result : {});
+			res.send(delivered ? (result ?? {}) : {});
 		} catch (e) {
 			const error = e instanceof Error ? e.message : e;
 			res.status(500).send({ error });

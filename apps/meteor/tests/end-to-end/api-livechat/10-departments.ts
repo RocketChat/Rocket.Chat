@@ -743,6 +743,22 @@ import { IS_EE } from '../../e2e/config/constants';
 					expect(res.body.items.every((department: ILivechatDepartment) => department._id !== dep1._id)).to.be.true;
 				});
 		});
+
+		it('should ignore query operators sent as selector.conditions', async () => {
+			await updatePermission('view-livechat-departments', ['admin']);
+			await updatePermission('view-l-room', ['admin']);
+			const department = await createDepartment(undefined, `autocomplete-${Date.now()}`);
+
+			const response = await request
+				.get(api('livechat/department.autocomplete'))
+				.set(credentials)
+				.query({ selector: JSON.stringify({ term: department.name, conditions: { _id: { $ne: department._id } } }) })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(response.body.items.map(({ _id }: ILivechatDepartment) => _id)).to.deep.equal([department._id]);
+			await deleteDepartment(department._id);
+		});
 	});
 
 	describe('GET livechat/departments.listByIds', () => {
@@ -766,13 +782,13 @@ import { IS_EE } from '../../e2e/config/constants';
 				});
 		});
 
-		it('should return an error when the query is not an array', async () => {
+		it('should return an error when the ids are not a list of strings', async () => {
 			await updatePermission('view-livechat-departments', ['admin']);
 			await updatePermission('view-l-room', ['admin']);
 			await request
 				.get(api('livechat/department.listByIds'))
 				.set(credentials)
-				.query({ ids: 'test' })
+				.query({ ids: { name: 'test' } })
 				.expect('Content-Type', 'application/json')
 				.expect(400)
 				.expect((res: Response) => {
@@ -880,7 +896,7 @@ import { IS_EE } from '../../e2e/config/constants';
 				.set(credentials)
 				.expect(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', "must have required property 'upsert' [error-invalid-params]");
+			expect(res.body).to.have.property('error', "must have required property 'upsert'");
 			await deleteDepartment(dep._id);
 		});
 
@@ -894,7 +910,7 @@ import { IS_EE } from '../../e2e/config/constants';
 				.send({ upsert: [{}], remove: [] })
 				.expect(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', "must have required property 'agentId' [error-invalid-params]");
+			expect(res.body).to.have.property('error', "must have required property 'agentId'");
 			await deleteDepartment(dep._id);
 		});
 

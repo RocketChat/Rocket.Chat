@@ -4,15 +4,16 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Page, PageFooter, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useRouteParameter, useToastMessageDispatch, usePermission, useRouter } from '@rocket.chat/ui-contexts';
 import { useMemo, useCallback } from 'react';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { AppClientOrchestratorInstance } from '../../../lib/apps/orchestrator';
+import { handleAPIError } from '../helpers/handleAPIError';
+import { useAppInfo } from '../hooks/useAppInfo';
 import AppDetailsPageHeader from './AppDetailsPageHeader';
 import AppDetailsPageLoading from './AppDetailsPageLoading';
 import AppDetailsPageTabs from './AppDetailsPageTabs';
 import AppDetailsPageBody from './layout/AppDetailsPageBody';
-import { handleAPIError } from '../helpers/handleAPIError';
-import { useAppInfo } from '../hooks/useAppInfo';
 import AppDetails from './tabs/AppDetails';
 import AppInstances from './tabs/AppInstances';
 import AppLogs from './tabs/AppLogs';
@@ -23,7 +24,6 @@ import AppRequests from './tabs/AppRequests/AppRequests';
 import AppSecurity from './tabs/AppSecurity/AppSecurity';
 import AppSettings from './tabs/AppSettings';
 import { useCompactMode } from './useCompactMode';
-import { AppClientOrchestratorInstance } from '../../../lib/apps/orchestrator';
 
 type AppDetailsPageFormData = Record<string, SettingValue>;
 
@@ -79,11 +79,8 @@ const AppDetailsPage = ({ id }: AppDetailsPageProps) => {
 	}, [settings]);
 
 	const settingsFormMethods = useForm<AppDetailsPageFormData>({ values: reducedSettings });
-	const {
-		handleSubmit,
-		reset,
-		formState: { isDirty, isSubmitting },
-	} = settingsFormMethods;
+	const { handleSubmit, reset, control } = settingsFormMethods;
+	const { isDirty, isSubmitting } = useFormState({ control });
 
 	const logsFilterFormMethods = useAppLogsFilterForm();
 

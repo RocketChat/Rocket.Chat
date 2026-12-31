@@ -1,7 +1,6 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
-		"target": "es2024",
 		"module": "node20",
 		"moduleResolution": "node16",
 		"rootDir": "./src",

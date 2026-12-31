@@ -109,11 +109,15 @@ export * from './IOmnichannelServiceLevelAgreements';
 
 export type * from './autoTranslate';
 export * from './IVideoConference';
+export * from './IMatrixRTCMembership';
+export type * from './IMatrixRTCOpenIdToken';
 export type * from './VideoConferenceCapabilities';
 
 export type * from './SpotlightUser';
 export type * from './ICalendarEvent';
+export * from './IContact';
 export type * from './IExchangeCalendarSyncState';
+export type * from './IExchangeContactSyncState';
 export type * from './IExchangeSyncLease';
 
 export type * from './search';

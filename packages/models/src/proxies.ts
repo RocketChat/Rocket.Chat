@@ -12,6 +12,8 @@ import type {
 	IEmojiCustomModel,
 	IExportOperationsModel,
 	IFederationKeysModel,
+	IMatrixRTCMembershipsModel,
+	IMatrixRTCOpenIdTokensModel,
 	IInstanceStatusModel,
 	IIntegrationHistoryModel,
 	IIntegrationsModel,
@@ -64,6 +66,8 @@ import type {
 	IUsersModel,
 	IVideoConferenceModel,
 	ICalendarEventModel,
+	IContactsModel,
+	IExchangeContactSyncStateModel,
 	IExchangeCalendarSyncStateModel,
 	IExchangeSyncLeaseModel,
 	IOmnichannelServiceLevelAgreementsModel,
@@ -103,6 +107,8 @@ export const EmailMessageHistory = proxify<IEmailMessageHistoryModel>('IEmailMes
 export const EmojiCustom = proxify<IEmojiCustomModel>('IEmojiCustomModel');
 export const ExportOperations = proxify<IExportOperationsModel>('IExportOperationsModel');
 export const FederationKeys = proxify<IFederationKeysModel>('IFederationKeysModel');
+export const MatrixRTCMemberships = proxify<IMatrixRTCMembershipsModel>('IMatrixRTCMembershipsModel');
+export const MatrixRTCOpenIdTokens = proxify<IMatrixRTCOpenIdTokensModel>('IMatrixRTCOpenIdTokensModel');
 export const ImportData = proxify<IImportDataModel>('IImportDataModel');
 export const Imports = proxify<IImportsModel>('IImportsModel');
 export const InstanceStatus = proxify<IInstanceStatusModel>('IInstanceStatusModel');
@@ -159,6 +165,8 @@ export const UserDataFiles = proxify<IUserDataFilesModel>('IUserDataFilesModel')
 export const UsersSessions = proxify<IUsersSessionsModel>('IUsersSessionsModel');
 export const VideoConference = proxify<IVideoConferenceModel>('IVideoConferenceModel');
 export const CalendarEvent = proxify<ICalendarEventModel>('ICalendarEventModel');
+export const Contacts = proxify<IContactsModel>('IContactsModel');
+export const ExchangeContactSyncState = proxify<IExchangeContactSyncStateModel>('IExchangeContactSyncStateModel');
 export const ExchangeCalendarSyncState = proxify<IExchangeCalendarSyncStateModel>('IExchangeCalendarSyncStateModel');
 export const ExchangeSyncLease = proxify<IExchangeSyncLeaseModel>('IExchangeSyncLeaseModel');
 export const OmnichannelServiceLevelAgreements = proxify<IOmnichannelServiceLevelAgreementsModel>(

@@ -1,21 +1,18 @@
-import { LDAP, ClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
-import { Users } from '@rocket.chat/models';
+import { getMongoClient, Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
-import type { DoneCallback } from 'passport';
 import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
-import { normalizers, fromTemplate, renameInvalidProperties } from './transform_helpers';
-import { client } from '../../../database/utils';
 import { settings } from '../../../settings/cached';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
 import { saveUserIdentity } from '../../users/saveUserIdentity';
 import { validateUsername } from '../../users/validateUsername';
+import { normalizers, fromTemplate, renameInvalidProperties } from './transform_helpers';
 
 const logger = new Logger('CustomOAuth');
 const BeforeUpdateOrCreateUserFromExternalService = new Map<
@@ -23,6 +20,18 @@ const BeforeUpdateOrCreateUserFromExternalService = new Map<
 	(serviceName: string, serviceData: Record<string, any>) => Promise<void>
 >();
 const CustomOAuthInstances = new Map<string, CustomOAuthStrategy>();
+
+const resolveEndpoint = (serverURL: string, path: string): string => {
+	if (isAbsoluteURL(path)) {
+		return path;
+	}
+
+	if (path.startsWith('?')) {
+		return serverURL + path;
+	}
+
+	return `${serverURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+};
 
 export class CustomOAuthStrategy extends Strategy {
 	options: StrategyOptions;
@@ -64,9 +73,11 @@ export class CustomOAuthStrategy extends Strategy {
 			throw new ClientSafeError('customOAuth: serverURL is required and must be String');
 		}
 
+		const tokenURL = resolveEndpoint(config.serverURL, config.tokenPath || '/oauth/token');
+
 		const options: StrategyOptions = {
-			authorizationURL: config.serverURL + config.authorizePath,
-			tokenURL: config.serverURL + config.tokenPath,
+			authorizationURL: resolveEndpoint(config.serverURL, config.authorizePath || '/oauth/authorize'),
+			tokenURL,
 			clientID: config.clientId,
 			clientSecret: config.clientSecret,
 			callbackURL: `${settings.get<string>('Site_Url').replace(/\/$/, '')}/_oauth/${name}`,
@@ -78,8 +89,8 @@ export class CustomOAuthStrategy extends Strategy {
 		super(options, verify);
 
 		this.serverURL = config.serverURL;
-		this.tokenPath = config.tokenPath || '/oauth/token';
-		this.identityPath = config.identityPath || '/me';
+		this.tokenPath = tokenURL;
+		this.identityPath = resolveEndpoint(config.serverURL, config.identityPath || '/me');
 		this.tokenSentVia = config.tokenSentVia;
 		this.identityTokenSentVia = config.identityTokenSentVia;
 		this.keyField = config.keyField;
@@ -96,14 +107,6 @@ export class CustomOAuthStrategy extends Strategy {
 			this.identityTokenSentVia = this.tokenSentVia;
 		}
 
-		if (!isAbsoluteURL(this.tokenPath)) {
-			this.tokenPath = this.serverURL + this.tokenPath;
-		}
-
-		if (!isAbsoluteURL(this.identityPath)) {
-			this.identityPath = this.serverURL + this.identityPath;
-		}
-
 		if (this.emailPath && !isAbsoluteURL(this.emailPath)) {
 			this.emailPath = this.serverURL + this.emailPath;
 		}
@@ -114,10 +117,6 @@ export class CustomOAuthStrategy extends Strategy {
 
 		if (config.accessTokenParam && config.accessTokenParam !== 'access_token') {
 			this._oauth2.setAccessTokenName(config.accessTokenParam);
-		}
-
-		if (config.addAutopublishFields && typeof config.addAutopublishFields === 'object') {
-			Accounts.addAutopublishFields(config.addAutopublishFields);
 		}
 
 		this.name = name;
@@ -227,7 +226,7 @@ export class CustomOAuthStrategy extends Strategy {
 		return renameInvalidProperties(identity);
 	}
 
-	override userProfile(accessToken: string, done: DoneCallback) {
+	override userProfile(accessToken: string, done: Parameters<Strategy['userProfile']>[1]) {
 		if (!this.identityPath) {
 			return done(new Error(`identityPath is required for ${this.name} custom oauth`));
 		}
@@ -249,7 +248,7 @@ export class CustomOAuthStrategy extends Strategy {
 				normalizedIdentity._OAuthCustom = true;
 				return done(null, normalizedIdentity);
 			} catch (e) {
-				return done(new Error(`Failed to parse identity from ${this.name} at ${this.identityPath}. ${e}`));
+				return done(new Error(`Failed to parse identity from ${this.name} at ${this.identityPath}. ${String(e)}`));
 			}
 		});
 	}
@@ -305,7 +304,7 @@ export class CustomOAuthStrategy extends Strategy {
 					},
 				];
 
-				const session = client.startSession();
+				const session = getMongoClient().startSession();
 				try {
 					// Extend the session to match the ExtendedSession type expected by saveUserIdentity
 					Object.assign(session, {
@@ -351,7 +350,7 @@ export class CustomOAuthStrategy extends Strategy {
 	}
 }
 
-Accounts.validateNewUser((user: IUser & { email: string }) => {
+export const applyCustomOAuthUserFields = (user: Partial<IUser> & { email?: string }) => {
 	for (const [name, instance] of CustomOAuthInstances) {
 		const service = user.services?.[name as keyof NonNullable<IUser['services']>];
 		if (!service?.id) {
@@ -373,45 +372,14 @@ Accounts.validateNewUser((user: IUser & { email: string }) => {
 			user.name = service.name;
 		}
 	}
+};
 
-	return true;
-});
+// only admin-created services have this setting (built-in providers reuse this class); covers the window before services reload
+export const isCustomOAuthServiceAllowed = (serviceName: string) =>
+	settings.get(`Accounts_OAuth_Custom-${capitalize(serviceName)}`) === undefined || License.hasModule('oauth-enterprise');
 
-const { updateOrCreateUserFromExternalService } = Accounts;
-
-Accounts.updateOrCreateUserFromExternalService = async function (...args) {
-	// only admin-created services have this setting (built-in providers reuse this class); covers the window before services reload
-	if (settings.get(`Accounts_OAuth_Custom-${capitalize(args[0])}`) !== undefined && !License.hasModule('oauth-enterprise')) {
-		return undefined;
-	}
-
+export const processCustomOAuthUser = async (serviceName: string, serviceData: Record<string, any>) => {
 	for (const hook of BeforeUpdateOrCreateUserFromExternalService.values()) {
-		await hook.apply(this, args as unknown as [string, Record<string, any>]);
+		await hook(serviceName, serviceData);
 	}
-
-	const [serviceName, serviceData] = args;
-
-	const user = await updateOrCreateUserFromExternalService.apply(this, args);
-
-	if (!user?.userId) {
-		return undefined;
-	}
-
-	const fullUser = await Users.findOneById(user.userId as string);
-
-	if (!fullUser) {
-		return undefined;
-	}
-
-	if (settings.get('LDAP_Update_Data_On_OAuth_Login') && fullUser.username) {
-		await LDAP.loginAuthenticatedUserRequest(fullUser.username);
-	}
-
-	await callbacks.run('afterValidateNewOAuthUser', {
-		identity: serviceData,
-		serviceName,
-		user: fullUser,
-	});
-
-	return user;
 };

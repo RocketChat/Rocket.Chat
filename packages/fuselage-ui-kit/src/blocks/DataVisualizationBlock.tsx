@@ -2,14 +2,14 @@ import { Box, Skeleton } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { Suspense, lazy, memo, useMemo } from 'react';
 
-import ErrorBoundary from './DataVisualizationErrorBoundary';
-import ChartTable from './DataVisualizationTable';
 import type { BlockProps } from '../utils/BlockProps';
 import { toChartModel } from '../utils/dataVisualization';
+import ErrorBoundary from './DataVisualizationErrorBoundary';
+import ChartTable from './DataVisualizationTable';
 
 export type DataVisualizationBlockProps = BlockProps<UiKit.DataVisualizationBlock>;
 
-// The chart libraries are only fetched once a message holds a chart; the Meteor bundler does not tree-shake them.
+// The chart libraries are only fetched once a message holds a chart.
 // A lazy component keeps a failed import for good, so after one the next chart to mount gets a fresh one that tries again.
 // A chart that fails to draw leaves it alone: its code did load.
 const loadChart = () =>
@@ -21,6 +21,7 @@ const loadChart = () =>
 let DataVisualizationChart = lazy(loadChart);
 
 const chartHeight = 280;
+const chartMaxWidth = 622;
 
 const DataVisualizationBlock = ({ className, block }: DataVisualizationBlockProps) => {
 	const model = useMemo(() => toChartModel(block.chart), [block.chart]);
@@ -30,7 +31,7 @@ const DataVisualizationBlock = ({ className, block }: DataVisualizationBlockProp
 	}
 
 	return (
-		<Box className={className} display='flex' flexDirection='column' gap='x8'>
+		<Box className={className} display='flex' flexDirection='column' gap='x8' maxWidth={chartMaxWidth}>
 			<Box fontScale='h4' color='default'>
 				{block.title}
 			</Box>

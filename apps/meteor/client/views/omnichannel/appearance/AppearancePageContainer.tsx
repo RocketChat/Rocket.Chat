@@ -4,9 +4,9 @@ import { useEndpoint, usePermission } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import AppearancePage from './AppearancePage';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import AppearancePage from './AppearancePage';
 
 const AppearancePageContainer = () => {
 	const { t } = useTranslation();

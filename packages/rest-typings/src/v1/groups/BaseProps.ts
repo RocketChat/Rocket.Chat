@@ -9,6 +9,7 @@ export const withGroupBaseProperties = (properties: Record<string, any> = {}, re
 			properties: {
 				roomId: {
 					type: 'string',
+					description: 'The room ID. It is required if the `roomName` is not provided.',
 				},
 				...properties,
 			},
@@ -20,6 +21,7 @@ export const withGroupBaseProperties = (properties: Record<string, any> = {}, re
 			properties: {
 				roomName: {
 					type: 'string',
+					description: 'The room name. It is required if the `roomId` is not provided.',
 				},
 				...properties,
 			},

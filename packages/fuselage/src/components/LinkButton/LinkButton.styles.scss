@@ -1,0 +1,8 @@
+// Web only. The native button's own look, which a frame cannot state: its font, which a link button takes from the
+// sentence around it, and its appearance.
+.rcx-link-button {
+	letter-spacing: inherit;
+
+	font: inherit;
+	appearance: none;
+}

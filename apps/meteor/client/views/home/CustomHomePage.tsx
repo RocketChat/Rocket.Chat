@@ -1,7 +1,7 @@
 import { Page, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 
-import HomePageHeader from './HomePageHeader';
 import CustomContentCard from './cards/CustomContentCard';
+import HomePageHeader from './HomePageHeader';
 
 const CustomHomePage = () => {
 	return (

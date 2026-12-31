@@ -5,15 +5,15 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, AtLeast, IMessage, IUser, IOmnichannelRoomInfo, SelectedAgent } from '@rocket.chat/core-typings';
 import { LivechatDepartment, Messages } from '@rocket.chat/models';
 
-import type { ILivechatMessage } from './localTypes';
-import { getRoom } from './rooms';
-import { showConnecting } from './utils';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { deleteMessage as deleteMessageFunc } from '../messages/deleteMessage';
 import { sendMessage as sendMessageFunc } from '../messages/sendMessage';
 import { updateMessage as updateMessageFunc } from '../messages/updateMessage';
 import * as Mailer from '../notifications/email/api';
+import type { ILivechatMessage } from './localTypes';
+import { getRoom } from './rooms';
+import { showConnecting } from './utils';
 
 const dnsResolveMx = util.promisify(dns.resolveMx);
 
@@ -145,6 +145,7 @@ export async function sendMessage({
 	agent?: SelectedAgent;
 }) {
 	const { room, newRoom } = await getRoom(guest, message, roomInfo, agent);
+	// oxlint-disable-next-line typescript/no-unsafe-return -- spreads the any-typed result of the legacy sendMessage that callers rely on
 	return {
 		...(await sendMessageFunc(guest, { ...message, token: guest.token, ...(guest.name && { alias: guest.name }) }, room)),
 		newRoom,

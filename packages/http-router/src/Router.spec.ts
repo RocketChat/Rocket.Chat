@@ -1,3 +1,4 @@
+import { Logger } from '@rocket.chat/logger';
 import Ajv from 'ajv';
 import request from 'supertest';
 
@@ -221,6 +222,24 @@ describe('Router', () => {
 
 			expect(invalidTypeResponse.status).toBe(400);
 			expect(invalidTypeResponse.body).toHaveProperty('errorType', 'error-invalid-params');
+		});
+
+		it('keeps credentials out of request body validation warnings', async () => {
+			const api = new Router('/hooks');
+			api.post('add/:token', { body: ajv.compile({ type: 'object', required: ['event'] }), response: {} }, () => ({
+				statusCode: 200,
+				body: {},
+			}));
+
+			const warn = jest.spyOn(Logger.prototype, 'warn');
+			try {
+				await request(serve(api)).post('/hooks/add/path-secret').send({ target_url: 'https://example.org/body-secret' }).expect(400);
+
+				expect(warn).toHaveBeenCalledWith(expect.objectContaining({ path: '/hooks/add/:token' }));
+				expect(JSON.stringify(warn.mock.calls)).not.toMatch(/path-secret|body-secret/);
+			} finally {
+				warn.mockRestore();
+			}
 		});
 
 		it('should validate response body in test mode', async () => {
@@ -774,6 +793,25 @@ describe('Router', () => {
 			]);
 			expect(operation.responses[200].description).toBeTruthy();
 			expect(operation.security).toEqual([{ userId: [], authToken: [] }]);
+		});
+
+		it('should keep the whole query schema of a route under its openapi path', () => {
+			const api = new Router('/api');
+			const inner = new Router('/v1');
+			const querySchema = {
+				type: 'object',
+				properties: { userId: { type: 'string' }, username: { type: 'string' } },
+				oneOf: [{ required: ['userId'] }, { required: ['username'] }],
+			};
+
+			inner.get('users/:id', { authRequired: true, query: ajv.compile(querySchema), response: { 200: dummyValidator } }, async () => ({
+				statusCode: 200,
+				body: { success: true },
+			}));
+
+			api.use(inner);
+
+			expect(api.querySchemas['/api/v1/users/{id}'].get).toEqual(querySchema);
 		});
 	});
 });

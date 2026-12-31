@@ -1,3 +1,4 @@
+import { getRootUrlPathPrefix } from '../../../../server/lib/rootUrl';
 import type { McpTool } from './catalog';
 import type { McpAuth } from './server';
 
@@ -12,6 +13,10 @@ export type McpResponseBudget = {
 };
 
 const TOOL_CALL_TIMEOUT_MS = 20_000;
+// routes that wait on an outside provider after their own lookups get a longer deadline
+const TOOL_CALL_TIMEOUT_MS_BY_PATH: Record<string, number> = {
+	'/api/v1/ai.search.answer': 30_000,
+};
 const MAX_TOOL_RESPONSE_BYTES = 5 * 1024 * 1024;
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
 
@@ -94,12 +99,7 @@ export const dispatchTool = async (
 	responseBudget?: McpResponseBudget,
 ): Promise<DispatchResult> => {
 	const port = process.env.PORT || '3000';
-	const runtimeConfig = (
-		globalThis as typeof globalThis & {
-			__meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string };
-		}
-	).__meteor_runtime_config__;
-	const base = `http://127.0.0.1:${port}${runtimeConfig?.ROOT_URL_PATH_PREFIX ?? ''}`;
+	const base = `http://127.0.0.1:${port}${getRootUrlPathPrefix()}`;
 
 	const headers: Record<string, string> = {
 		'Content-Type': 'application/json',
@@ -114,7 +114,7 @@ export const dispatchTool = async (
 		method: tool.method.toUpperCase(),
 		headers,
 		redirect: 'error',
-		signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS),
+		signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS_BY_PATH[tool.path] ?? TOOL_CALL_TIMEOUT_MS),
 	};
 
 	if (tool.method === 'get' || tool.method === 'delete') {

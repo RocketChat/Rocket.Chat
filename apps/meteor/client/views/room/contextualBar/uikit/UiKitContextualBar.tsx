@@ -1,4 +1,4 @@
-import { Avatar, Box, Button, ButtonGroup } from '@rocket.chat/fuselage';
+import { Avatar, Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	UiKitComponent,
@@ -19,13 +19,13 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import type { FormEvent, UIEvent } from 'react';
 import { memo } from 'react';
 
-import { useContextualBarContextValue } from './useContextualBarContextValue';
 import { useUiKitActionManager } from '../../../../hooks/uikit/useUiKitActionManager';
 import { useUiKitView } from '../../../../hooks/uikit/useUiKitView';
 import { getURL } from '../../../../lib/getURL';
 import { preventSyntheticEvent } from '../../../../lib/utils/preventSyntheticEvent';
 import { getButtonStyle } from '../../../modal/uikit/getButtonStyle';
 import { useRoom } from '../../contexts/RoomContext';
+import { useContextualBarContextValue } from './useContextualBarContextValue';
 
 export type UiKitContextualBarProps = {
 	key: UiKit.ContextualBarView['id']; // force re-mount when viewId changes
@@ -116,9 +116,9 @@ const UiKitContextualBar = ({ initialView }: UiKitContextualBarProps) => {
 					{handleClose && <ContextualbarClose onClick={handleClose} />}
 				</ContextualbarHeader>
 				<ContextualbarScrollableContent>
-					<Box is='form' method='post' action='#' onSubmit={handleSubmit}>
+					<form method='post' action='#' onSubmit={handleSubmit}>
 						<UiKitComponent render={UiKitContextualBarSurfaceRender} blocks={view.blocks} />
-					</Box>
+					</form>
 				</ContextualbarScrollableContent>
 				<ContextualbarFooter>
 					<ButtonGroup stretch>

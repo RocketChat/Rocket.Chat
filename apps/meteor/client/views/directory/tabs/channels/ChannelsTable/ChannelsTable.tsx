@@ -17,9 +17,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ChannelsTableRow from './ChannelsTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
+import ChannelsTableRow from './ChannelsTableRow';
 
 const ChannelsTable = () => {
 	const { t } = useTranslation();
@@ -100,7 +100,11 @@ const ChannelsTable = () => {
 	const onClick = useMemo(
 		() => (name: IRoom['name'], type: IRoom['t']) => (e: KeyboardEvent | MouseEvent) => {
 			if (name && (e.type === 'click' || (e as KeyboardEvent).key === 'Enter')) {
-				type === 'c' ? channelRoute.push({ name }) : groupsRoute.push({ name });
+				if (type === 'c') {
+					channelRoute.push({ name });
+				} else {
+					groupsRoute.push({ name });
+				}
 			}
 		},
 		[channelRoute, groupsRoute],

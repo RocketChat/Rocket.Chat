@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import UsersTable from './UsersTable';
 import NotAuthorizedPage from '../../../notAuthorized/NotAuthorizedPage';
+import UsersTable from './UsersTable';
 
 export type UsersTabProps = {
 	workspace?: 'external' | 'local';

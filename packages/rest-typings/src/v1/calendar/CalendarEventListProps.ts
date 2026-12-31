@@ -10,6 +10,7 @@ const calendarEventListPropsSchema: JSONSchemaType<CalendarEventListProps> = {
 		date: {
 			type: 'string',
 			nullable: false,
+			description: 'Enter the date for which you want to view the calendar events. Use the format YYYY-MM-DD.',
 		},
 	},
 	required: ['date'],

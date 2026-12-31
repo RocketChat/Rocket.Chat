@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 import type { ContextType } from 'react';
 
-import { usePerformActionMutation } from './usePerformActionMutation';
 import { createFakeMessage } from '../../../../../../../tests/mocks/data';
 import { ChatContext } from '../../../../../../views/room/contexts/ChatContext';
+import { usePerformActionMutation } from './usePerformActionMutation';
 
 const sendMessage = jest.fn();
 const replyWith = jest.fn();

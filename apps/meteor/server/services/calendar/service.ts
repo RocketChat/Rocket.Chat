@@ -9,10 +9,10 @@ import type { ImportedCalendarEvent, InsertionModel } from '@rocket.chat/model-t
 import { CalendarEvent, Users } from '@rocket.chat/models';
 import type { UpdateResult, DeleteResult } from 'mongodb';
 
-import { getShiftedTime } from './utils/getShiftedTime';
 import { i18n } from '../../lib/i18n';
 import { getUserPreference } from '../../lib/utils/lib/getUserPreference';
 import { settings } from '../../settings';
+import { getShiftedTime } from './utils/getShiftedTime';
 
 const logger = new Logger('Calendar');
 

@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 
 import { Admin, AdminSectionsHref } from './admin';
+import { Pagination, PermissionsTable } from './fragments';
 
 export class AdminPermissions extends Admin {
 	protected readonly route = AdminSectionsHref.permissions;
@@ -13,6 +14,18 @@ export class AdminPermissions extends Admin {
 
 	openRoleByName(name: string): Locator {
 		return this.page.getByRole('table').getByRole('button', { name });
+	}
+
+	get inputSearch(): Locator {
+		return this.pageContent.getByRole('textbox', { name: 'Search' });
+	}
+
+	get permissionsTable(): PermissionsTable {
+		return new PermissionsTable(this.pageContent.getByRole('table'));
+	}
+
+	get pagination(): Pagination {
+		return new Pagination(this.pageContent.getByRole('navigation', { name: 'Pagination Navigation' }));
 	}
 
 	get btnUsersInRole(): Locator {

@@ -1,10 +1,10 @@
 # View isolation
 
-A screen piece (anything under `apps/meteor/client/views/`) should run without Meteor and without a browser: in a test, in Storybook, and one day in React Native. The rules below keep the web-only parts at the edges, where they can be swapped. React Native is planned work, not shipped: nothing here depends on it, and every rule pays off in tests today.
+A screen piece (anything under `apps/meteor/client/views/`) should run without the app's client internals and without a browser: in a test, in Storybook, and one day in React Native. The rules below keep the web-only parts at the edges, where they can be swapped. React Native is planned work, not shipped: nothing here depends on it, and every rule pays off in tests today.
 
 ## 1. Presentation takes props; each subpart with data has its own container
 
-- Reusable components (`apps/meteor/client/components/**`, `packages/ui-client`, layout containers) and presentational views take only props and callbacks: no `useEndpoint`, `useQuery`, `useStream`, router, browser APIs or Meteor.
+- Reusable components (`apps/meteor/client/components/**`, `packages/ui-client`, layout containers) and presentational views take only props and callbacks: no `useEndpoint`, `useQuery`, `useStream`, router, browser APIs or the app's client internals.
 - A subpart that needs data gets a thin container next to it (the `XWithData` pattern, or `X` rendering `XView`). The container owns its query and its loading or Suspense boundary, and passes props down. Don't lift queries to the top of the screen: `useEndpoint` plus `useQuery` are already platform-isolated through `ui-contexts` (another platform provides another `ServerContext`), and lifting them makes the whole screen suspend and remount on every refetch. One slow query should only affect its subpart.
 - Screen-level orchestration that isn't a query goes in a named hook (`useXActions`): actions that combine endpoint, router, toast and modal, state shared between subparts, effects that touch the platform.
 - Containers and hooks reach the world only through `ui-contexts` ([section 2](#2-reach-the-server-and-the-app-only-through-rocketchatui-contexts)); browser APIs sit behind a hook ([section 3](#3-browser-apis-live-behind-a-hook)); web-only widgets behind an app component ([section 4](#4-web-only-widgets-go-through-a-component-the-app-owns)).
@@ -39,10 +39,10 @@ Where it holds: `views/room/UserCard/UserCardWithData.tsx` owns its user query a
 
 ## 2. Reach the server and the app only through `@rocket.chat/ui-contexts`
 
-Views and their hooks read and change the world through `useEndpoint`, `useStream`, `useRouter`, `useSetting`, `useUser`, `useTranslation` and the toast and modal contexts. A test or another platform provides those contexts; it cannot provide Meteor.
+Views and their hooks read and change the world through `useEndpoint`, `useStream`, `useRouter`, `useSetting`, `useUser`, `useTranslation` and the toast and modal contexts. A test or another platform provides those contexts; it cannot provide the app's client internals.
 
 - No `meteor/*` import in `client/views/**`. There are none today, and the lint rule keeps it so.
-- No import from `apps/meteor/app/**`, and none from the client's Meteor shims in `apps/meteor/client/meteor/**`. The two left, each with a lint disable, are `views/root/SAMLLoginRoute.tsx` (`loginWithSamlToken`) and `views/root/hooks/loggedIn/useForceLogout.ts` (`getConnectionSessionId`). A new need for one of them is a new method on a `ui-contexts` context, provided by the app.
+- No import from `apps/meteor/app/**`, and none from the client's connection and login code in `apps/meteor/client/meteor/**`. The two left, each with a lint disable, are `views/root/SAMLLoginRoute.tsx` (`loginWithSamlToken`) and `views/root/hooks/loggedIn/useForceLogout.ts` (`getConnectionSessionId`). A new need for one of them is a new method on a `ui-contexts` context, provided by the app.
 
 ## 3. Browser APIs live behind a hook
 

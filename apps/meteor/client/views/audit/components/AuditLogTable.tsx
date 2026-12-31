@@ -13,9 +13,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AuditLogEntry from './AuditLogEntry';
 import { createEndOfToday, createStartOfToday } from '../utils/dateRange';
 import type { DateRange } from '../utils/dateRange';
+import AuditLogEntry from './AuditLogEntry';
 import DateRangePicker from './forms/DateRangePicker';
 
 const AuditLogTable = () => {
@@ -72,7 +72,7 @@ const AuditLogTable = () => {
 			<Field>
 				<FieldLabel>{t('Date')}</FieldLabel>
 				<FieldRow>
-					<DateRangePicker flexGrow={1} value={dateRange} onChange={setDateRange} />
+					<DateRangePicker value={dateRange} onChange={setDateRange} />
 				</FieldRow>
 			</Field>
 			{isLoading && (

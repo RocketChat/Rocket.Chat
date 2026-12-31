@@ -2,8 +2,8 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 
-import ClassificationBanner from './ClassificationBanner';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
+import ClassificationBanner from './ClassificationBanner';
 
 const booleanSetting = { packageValue: false, blocked: false, public: true, type: 'boolean' as const };
 

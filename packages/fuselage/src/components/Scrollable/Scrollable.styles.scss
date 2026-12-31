@@ -1,0 +1,38 @@
+// Web only. The component patches these classes onto the Box below it, which it does not render, and the scroll bar is
+// drawn by pseudo-elements. An overflow the child sets itself wins, as a Box's own styling props did.
+.rcx-scrollable {
+	position: relative;
+
+	&::-webkit-scrollbar {
+		width: 0.25rem;
+		height: 0.25rem;
+	}
+
+	&::-webkit-scrollbar-track {
+		background-color: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background-color: var(--rcx-theme-scrollbar-thumb-color, rgba(0, 0, 0, 0.05));
+	}
+
+	&:hover::-webkit-scrollbar-thumb {
+		background-color: var(--rcx-theme-scrollbar-thumb-hover-color, rgba(0, 0, 0, 0.15));
+	}
+
+	&--horizontal {
+		overflow-x: auto;
+	}
+
+	&--vertical {
+		overflow-y: auto;
+	}
+
+	&--both {
+		overflow: auto;
+	}
+
+	&--smooth {
+		scroll-behavior: smooth;
+	}
+}

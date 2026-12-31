@@ -1,8 +1,10 @@
 import type { Document, FindOptions } from 'mongodb';
+import * as z from 'zod';
 
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import { IRocketChatRecordSchema, type IRocketChatRecord } from './IRocketChatRecord';
 import type { IRole } from './IRole';
-import type { IUser } from './IUser';
+import { IUserSchema, type IUser } from './IUser';
+import { TimestampSchema } from './utils';
 
 export enum TeamType {
 	PUBLIC = 0,
@@ -11,13 +13,18 @@ export enum TeamType {
 
 export type SortType = -1 | 1;
 
-export interface ITeam extends IRocketChatRecord {
-	name: string;
-	type: TeamType;
-	roomId: string;
-	createdBy: Pick<IUser, '_id' | 'username'>;
-	createdAt: Date;
-}
+export const ITeamSchema = z.object({
+	...IRocketChatRecordSchema.shape,
+	name: z.string(),
+	type: z.enum(TeamType),
+	roomId: z.string(),
+	get createdBy() {
+		return IUserSchema.pick({ _id: true, username: true });
+	},
+	createdAt: TimestampSchema,
+});
+
+export type ITeam = z.infer<typeof ITeamSchema>;
 
 export interface ITeamMember extends IRocketChatRecord {
 	teamId: string;

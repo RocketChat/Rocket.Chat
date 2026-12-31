@@ -1,5 +1,5 @@
 import type { ILivechatAgent, ILivechatAgentStatus, ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
-import { Field, FieldLabel, FieldGroup, FieldRow, TextInput, Button, Box, Icon, Select, ButtonGroup } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldGroup, FieldRow, TextInput, Button, Icon, Select, ButtonGroup } from '@rocket.chat/fuselage';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
@@ -9,11 +9,12 @@ import {
 	ContextualbarScrollableContent,
 	ContextualbarTitle,
 	UserInfoAvatar,
+	InfoPanelAvatar,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo } from 'react';
-import { useForm, Controller, FormProvider } from 'react-hook-form';
+import { useForm, Controller, FormProvider, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
@@ -70,12 +71,8 @@ const AgentEdit = ({ agentData, agentDepartments }: AgentEditProps) => {
 		},
 	});
 
-	const {
-		control,
-		handleSubmit,
-		reset,
-		formState: { isDirty },
-	} = methods;
+	const { control, handleSubmit, reset } = methods;
+	const { isDirty } = useFormState({ control });
 
 	const saveAgentInfo = useEndpoint('POST', '/v1/livechat/agents.saveInfo');
 	const saveAgentStatus = useEndpoint('POST', '/v1/livechat/agent.status');
@@ -114,9 +111,9 @@ const AgentEdit = ({ agentData, agentDepartments }: AgentEditProps) => {
 			<ContextualbarScrollableContent is='form' id={formId} onSubmit={handleSubmit(handleSave)}>
 				<FormProvider {...methods}>
 					{username && (
-						<Box display='flex' flexDirection='column' alignItems='center'>
+						<InfoPanelAvatar>
 							<UserInfoAvatar username={username} />
-						</Box>
+						</InfoPanelAvatar>
 					)}
 					<FieldGroup>
 						<Field>

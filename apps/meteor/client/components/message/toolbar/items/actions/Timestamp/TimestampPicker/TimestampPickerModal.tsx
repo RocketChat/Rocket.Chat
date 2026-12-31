@@ -1,16 +1,16 @@
 import { Box } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import type { ComposerAPI } from '../../../../../../../lib/chats/ChatAPI';
+import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
+import type { TimezoneKey, TimestampFormat } from '../../../../../../../lib/utils/timestamp/types';
 import DatePicker from './DatePicker';
 import FormatSelector from './FormatSelector';
 import Preview from './Preview';
 import TimePicker from './TimePicker';
 import TimezoneSelector from './TimezoneSelector';
-import type { ComposerAPI } from '../../../../../../../lib/chats/ChatAPI';
-import { dateToISOString, generateTimestampMarkup } from '../../../../../../../lib/utils/timestamp/conversion';
-import type { TimezoneKey, TimestampFormat } from '../../../../../../../lib/utils/timestamp/types';
 
 type TimestampForm = {
 	date: Date;
@@ -25,12 +25,7 @@ type TimestampPickerProps = {
 
 export const TimestampPickerModal = ({ onClose, composer }: TimestampPickerProps) => {
 	const { t } = useTranslation();
-	const {
-		control,
-		handleSubmit,
-		watch,
-		formState: { isValid },
-	} = useForm<TimestampForm>({
+	const { control, handleSubmit } = useForm<TimestampForm>({
 		defaultValues: {
 			date: new Date(),
 			format: 'f',
@@ -38,10 +33,11 @@ export const TimestampPickerModal = ({ onClose, composer }: TimestampPickerProps
 		},
 		mode: 'onChange',
 	});
+	const { isValid } = useFormState({ control });
 
-	const currentDate = watch('date');
-	const currentFormat = watch('format');
-	const currentTimezone = watch('timezone');
+	const currentDate = useWatch({ control, name: 'date' });
+	const currentFormat = useWatch({ control, name: 'format' });
+	const currentTimezone = useWatch({ control, name: 'timezone' });
 
 	const onSubmit = (data: TimestampForm) => {
 		const timestamp = dateToISOString(data.date, data.timezone);

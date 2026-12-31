@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { selectedMessageStore } from './SelectedMessageStore';
 import { SelectedMessageContext } from '../MessageList/contexts/SelectedMessagesContext';
+import { selectedMessageStore } from './SelectedMessageStore';
 
 export type SelectedMessagesProviderProps = {
 	children?: ReactNode;

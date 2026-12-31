@@ -6,8 +6,8 @@ import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 
-import GenericModal from './GenericModal';
 import ModalProviderWithRegion from '../../../providers/ModalProvider/ModalProviderWithRegion';
+import GenericModal from './GenericModal';
 
 const renderModal = (modalElement: ReactNode) => {
 	const {

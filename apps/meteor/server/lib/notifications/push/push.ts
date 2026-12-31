@@ -7,12 +7,12 @@ import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { isRecord, pick, truncateString } from '@rocket.chat/tools';
 import { JWT } from 'google-auth-library';
 
+import { settings } from '../../../settings';
+import { getWorkspaceURL } from '../../utils/getURL';
 import { initAPN, sendAPN, shutdownAPN } from './apn';
 import type { PushOptions, PendingPushNotification } from './definition';
 import { sendFCM } from './fcm';
 import { logger } from './logger';
-import { settings } from '../../../settings';
-import { getWorkspaceURL } from '../../utils/getURL';
 
 const PUSH_TITLE_LIMIT = 65;
 const PUSH_MESSAGE_BODY_LIMIT = 240;
@@ -216,7 +216,7 @@ class PushClass {
 				userTokens: pushToken.tokenValue,
 				notification,
 				_removeToken: this.removeToken,
-				options: sendGCMOptions as RequiredField<PushOptions, 'gcm'>,
+				options: sendGCMOptions,
 			});
 			return;
 		}

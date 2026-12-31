@@ -12,13 +12,13 @@ import {
 import type { ChangeEvent, MouseEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
-import AddUsers from './AddUsers';
-import InviteUsers from './InviteUsers';
-import RoomMembers from './RoomMembers';
 import * as Federation from '../../../../lib/federation/Federation';
 import { useMembersList } from '../../../hooks/useMembersList';
 import { useIsRoomAbacLocked } from '../../hooks/useIsRoomAbacLocked';
 import UserInfoWithData from '../UserInfo';
+import AddUsers from './AddUsers';
+import InviteUsers from './InviteUsers';
+import RoomMembers from './RoomMembers';
 
 enum ROOM_MEMBERS_TABS {
 	INFO = 'user-info',

@@ -11,11 +11,9 @@ import {
 	isUserNativeFederated,
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
-import { isBareJid, normalizeBareJid } from '@rocket.chat/tools';
 
-import { createDirectRoom } from './createDirectRoom';
-import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
+import { resolveXMPPUsernames } from '../../services/federation/utils';
 import { callbacks } from '../callbacks';
 import { afterCreateRoomCallback } from '../callbacks/afterCreateRoomCallback';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
@@ -25,6 +23,8 @@ import { notifyOnRoomChanged, notifyOnSubscriptionChangedById } from '../notifyL
 import { syncRoomRolePriorityForUserAndRoom } from '../roles/syncRoomRolePriority';
 import { getDefaultSubscriptionPref } from '../utils/lib/getDefaultSubscriptionPref';
 import { getValidRoomName } from '../utils/lib/getValidRoomName';
+import { createDirectRoom } from './createDirectRoom';
+import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
 
 const isValidName = (name: unknown): name is string => {
 	return typeof name === 'string' && name.trim().length > 0;
@@ -58,7 +58,7 @@ async function createUsersSubscriptions({
 			...getDefaultSubscriptionPref(owner),
 		};
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, owner, extra);
+		const { insertedId } = await Room.addSubscription(room, owner, extra);
 		await syncRoomRolePriorityForUserAndRoom(owner._id, room._id, ['owner']);
 
 		if (insertedId) {
@@ -90,9 +90,9 @@ async function createUsersSubscriptions({
 		return;
 	}
 
-	// A typed JID names the user record of that XMPP account, however its domain was spelled
-	const memberUsernames = isRoomXMPPHostedMuc(room) ? members.map((member) => normalizeBareJid(member) ?? member) : members;
-	const jids = isRoomXMPPHostedMuc(room) ? memberUsernames.filter(isBareJid) : [];
+	const { usernames: memberUsernames, jids } = isRoomXMPPHostedMuc(room)
+		? await resolveXMPPUsernames(members)
+		: { usernames: members, jids: [] };
 	if (jids.length) {
 		await XMPPServer.ensureXMPPUsersExistLocally(jids);
 	}

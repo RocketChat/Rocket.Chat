@@ -1,14 +1,14 @@
 import { URL } from 'node:url';
 
-import type { App } from '../App';
 import type { IConfigurationExtend, IHttp, IModify, IPersistence, IRead } from '../accessors';
 import { HttpStatusCode } from '../accessors';
 import type { IApiEndpointInfo, IApiRequest, IApiResponse } from '../api';
 import { ApiSecurity, ApiVisibility } from '../api';
+import type { App } from '../App';
 import { RocketChatAssociationModel, RocketChatAssociationRecord } from '../metadata';
-import type { IAuthData, IOAuth2Client, IOAuth2ClientOptions } from './IOAuth2';
 import { SettingType } from '../settings';
 import type { IUser } from '../users';
+import type { IAuthData, IOAuth2Client, IOAuth2ClientOptions } from './IOAuth2';
 
 export enum GrantType {
 	RefreshToken = 'refresh_token',

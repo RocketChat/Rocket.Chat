@@ -4,8 +4,8 @@ import type { Logger } from '@rocket.chat/logger';
 import { censorUrl } from '@rocket.chat/tools';
 import type { MiddlewareHandler } from 'hono';
 
-import { getRemoteAddress } from './remoteAddressMiddleware';
 import { getRestPayload } from '../../../lib/logger/logPayloads';
+import { getRemoteAddress } from './remoteAddressMiddleware';
 
 export const loggerMiddleware =
 	(logger: Logger): MiddlewareHandler =>
@@ -27,6 +27,7 @@ export const loggerMiddleware =
 			{
 				redact: [
 					'payload.password', // Potentially logged by v1/login
+					'payload.token', // Potentially logged by v1/users.resetPassword
 				],
 			},
 		);

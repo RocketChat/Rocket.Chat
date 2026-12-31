@@ -21,10 +21,10 @@ import { useContext, memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { UiKitContext } from '../..';
-import { useGoToRoom } from './hooks/useGoToRoom';
-import { useVideoConfDataStream } from './hooks/useVideoConfDataStream';
 import { useSurfaceType } from '../../hooks/useSurfaceType';
 import type { BlockProps } from '../../utils/BlockProps';
+import { useGoToRoom } from './hooks/useGoToRoom';
+import { useVideoConfDataStream } from './hooks/useVideoConfDataStream';
 
 export type VideoConferenceBlockProps = BlockProps<UiKit.VideoConferenceBlock>;
 

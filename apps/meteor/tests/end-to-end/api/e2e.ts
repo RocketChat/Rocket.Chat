@@ -42,6 +42,11 @@ describe('[E2E]', () => {
 		return res.body.usersWaitingForE2EKeys as Record<string, { _id: string; public_key: string }[]>;
 	};
 
+	const queuedUsers = async () => {
+		const { room: roomInfo } = await getRoomInfo(room._id);
+		return roomInfo?.usersWaitingForE2EKeys?.map(({ userId }) => userId) ?? [];
+	};
+
 	before((_t, done) => getCredentials(done));
 
 	before(async () => {
@@ -157,19 +162,45 @@ describe('[E2E]', () => {
 		});
 	});
 
-	describe('[/e2e.rejectSuggestedGroupKey]', () => {
-		it('should drop the suggestion and queue the member to receive another key', async () => {
+	describe('a key suggested to a member who already has the room key', () => {
+		it('should be ignored', async () => {
 			await request
 				.post(api('e2e.updateGroupKey'))
 				.set(ownerCredentials)
-				.send({ rid: room._id, uid: member._id, key: `second-suggestion-${run}` })
+				.send({ rid: room._id, uid: member._id, key: `unneeded-${run}` })
 				.expect(200);
+			await request
+				.post(api('e2e.provideUsersSuggestedGroupKeys'))
+				.set(ownerCredentials)
+				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key: `unneeded-${run}` }] } })
+				.expect(200);
+
+			const subscription = await getSubscriptionByRoomId(room._id, memberCredentials);
+			expect(subscription).to.have.property('E2EKey', `suggested-for-member-${run}`);
+			expect(subscription).to.not.have.property('E2ESuggestedKey');
+		});
+	});
+
+	describe('[/e2e.rejectSuggestedGroupKey]', () => {
+		before(() =>
+			request
+				.post(api('e2e.resetRoomKey'))
+				.set(ownerCredentials)
+				.send({ rid: room._id, e2eKey: `owner-key-for-reject-${run}`, e2eKeyId: 'key-id-reject' }),
+		);
+
+		it('should drop the suggestion and queue the member to receive another key', async () => {
+			await request
+				.post(api('e2e.provideUsersSuggestedGroupKeys'))
+				.set(ownerCredentials)
+				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key: `second-suggestion-${run}` }] } })
+				.expect(200);
+			expect(await queuedUsers()).to.not.include(member._id);
 
 			await request.post(api('e2e.rejectSuggestedGroupKey')).set(memberCredentials).send({ rid: room._id }).expect(200);
 
 			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.not.have.property('E2ESuggestedKey');
-			const { room: roomInfo } = await getRoomInfo(room._id);
-			expect(roomInfo?.usersWaitingForE2EKeys?.map(({ userId }) => userId)).to.include(member._id);
+			expect(await queuedUsers()).to.include(member._id);
 		});
 	});
 
@@ -211,14 +242,21 @@ describe('[E2E]', () => {
 
 		it('should suggest the provided key to each waiting member and take them out of the queue', async () => {
 			await request
+				.post(api('e2e.updateGroupKey'))
+				.set(ownerCredentials)
+				.send({ rid: room._id, uid: member._id, key: `rejected-key-${run}` })
+				.expect(200);
+			await request.post(api('e2e.rejectSuggestedGroupKey')).set(memberCredentials).send({ rid: room._id }).expect(200);
+			expect(await queuedUsers()).to.include(member._id);
+
+			await request
 				.post(api('e2e.provideUsersSuggestedGroupKeys'))
 				.set(ownerCredentials)
 				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key: `provided-key-${run}` }] } })
 				.expect(200);
 
 			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.have.property('E2ESuggestedKey', `provided-key-${run}`);
-			const { room: roomInfo } = await getRoomInfo(room._id);
-			expect(roomInfo?.usersWaitingForE2EKeys?.map(({ userId }) => userId) ?? []).to.not.include(member._id);
+			expect(await queuedUsers()).to.not.include(member._id);
 		});
 	});
 

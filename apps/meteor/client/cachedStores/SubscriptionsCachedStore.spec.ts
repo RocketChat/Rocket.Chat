@@ -1,9 +1,9 @@
 import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
 
-import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
 import { createFakeRoom, createFakeSubscription } from '../../tests/mocks/data';
 import { STORAGE_KEYS } from '../lib/sdk/storage';
 import { Rooms, Subscriptions } from '../stores';
+import { SubscriptionsCachedStore } from './SubscriptionsCachedStore';
 
 jest.mock('localforage', () => ({
 	config: jest.fn(),
@@ -16,6 +16,7 @@ jest.mock('../lib/SDKClient', () => ({
 	sdk: {
 		call: jest.fn().mockResolvedValue({ update: [], remove: [] }),
 		stream: jest.fn(() => ({ stop: jest.fn() })),
+		rest: { get: jest.fn() },
 	},
 }));
 
@@ -47,13 +48,13 @@ const buildSubscription = (overrides: Partial<ISubscription> = {}): ISubscriptio
 
 const mapThroughStore = async (subscription: ISubscription) => {
 	await SubscriptionsCachedStore.upsertSubscription(subscription);
-	return Subscriptions.use.getState().get(subscription._id);
+	return Subscriptions.useStore.getState().get(subscription._id);
 };
 
 describe('SubscriptionsCachedStore mapRecord', () => {
 	beforeEach(() => {
-		Rooms.use.getState().replaceAll([]);
-		Subscriptions.use.getState().replaceAll([]);
+		Rooms.useStore.getState().replaceAll([]);
+		Subscriptions.useStore.getState().replaceAll([]);
 	});
 
 	it('fills room-derived fields with defaults when the room is not in the store', async () => {
@@ -148,7 +149,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 			federated: false,
 			xmppFederation: { version: 1, role: 'host', origin: 'example.com' },
 		} as unknown as IRoom;
-		Rooms.use.getState().store(room);
+		Rooms.useStore.getState().store(room);
 		const subscription = buildSubscription();
 
 		const mapped = await mapThroughStore(subscription);
@@ -198,7 +199,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('turns a false broadcast into undefined and keeps a zero usersCount', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', broadcast: false, usersCount: 0 } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', broadcast: false, usersCount: 0 } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription());
 
@@ -207,7 +208,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('falls back to the default priority weight and waiting time when the room has falsy values', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'l', priorityWeight: 0, estimatedWaitingTimeQueue: 0 } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'l', priorityWeight: 0, estimatedWaitingTimeQueue: 0 } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription());
 
@@ -216,7 +217,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('uses the subscription ts when the room has none', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c' } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c' } as unknown as IRoom);
 		const subscription = buildSubscription();
 
 		const mapped = await mapThroughStore(subscription);
@@ -240,7 +241,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 
 	it('adds the federation field for native federated rooms', async () => {
 		const federation = { mrid: '!room:example.com', origin: 'example.com' };
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', federated: true, federation } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', federated: true, federation } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription());
 
@@ -248,7 +249,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('omits the federation field for federated rooms without federation data', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', federated: true } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', federated: true } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription());
 
@@ -256,7 +257,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('sets lm to the last read date when it is later than the last room update', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription({ lr: new Date('2026-03-01T00:00:00Z') }));
 
@@ -264,7 +265,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('sets lm to the last room update when it is later than the last read date', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription({ lr: new Date('2026-01-15T00:00:00Z') }));
 
@@ -272,7 +273,7 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 	});
 
 	it('falls back to the room ts for lm when neither the room lm nor the subscription ts exist', async () => {
-		Rooms.use.getState().store({ _id: 'room-id', t: 'c', ts: new Date('2025-06-01T00:00:00Z') } as unknown as IRoom);
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', ts: new Date('2025-06-01T00:00:00Z') } as unknown as IRoom);
 
 		const mapped = await mapThroughStore(buildSubscription({ ts: undefined }));
 
@@ -287,17 +288,71 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 });
 
 describe('SubscriptionsCachedStore', () => {
+	// The store read the disk when the module loaded: a logout drops that read, so each test reads its own cache.
+	beforeEach(async () => {
+		jest.requireMock('../lib/SDKClient').sdk.rest.get.mockReset();
+		SubscriptionsCachedStore.clearCacheOnLogout();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+
 	afterEach(() => SubscriptionsCachedStore.release());
 
 	it('should restore a direct message from the cache with the members of its room', async () => {
 		const { getItem } = jest.requireMock('localforage');
 		const subscription = createFakeSubscription({ _id: 'subscription-id', rid: 'dm-id', t: 'd' });
-		Rooms.use.getState().store(createFakeRoom({ _id: 'dm-id', t: 'd', uids: ['me', 'other'] }));
+		Rooms.useStore.getState().store(createFakeRoom({ _id: 'dm-id', t: 'd', uids: ['me', 'other'] }));
 		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
 		getItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [subscription], updatedAt: new Date() });
 
 		await SubscriptionsCachedStore.init();
 
-		expect(Subscriptions.use.getState().get('subscription-id')).toMatchObject({ uids: ['me', 'other'] });
+		expect(Subscriptions.useStore.getState().get('subscription-id')).toMatchObject({ uids: ['me', 'other'] });
+	});
+
+	const cacheWithDrafts = (records: unknown[]) => {
+		const { getItem } = jest.requireMock('localforage');
+		Rooms.useStore.getState().store(createFakeRoom({ _id: 'e2e-id', t: 'p', encrypted: true, uids: ['me', 'other'] }));
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		getItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records, updatedAt: new Date() });
+	};
+
+	it('puts back the drafts that the cache left out of encrypted rooms, with one request for all rooms', async () => {
+		const { sdk } = jest.requireMock('../lib/SDKClient');
+		const drafted = createFakeSubscription({ _id: 'drafted-id', rid: 'e2e-id', t: 'p' });
+		const cleared = createFakeSubscription({ _id: 'cleared-id', rid: 'cleared-room-id', t: 'p' });
+		const gone = createFakeSubscription({ _id: 'gone-id', rid: 'gone-room-id', t: 'p' });
+		cacheWithDrafts([
+			{ ...drafted, hadDraft: true },
+			{ ...cleared, hadDraft: true },
+			{ ...gone, hadDraft: true },
+		]);
+		const drafts = { draft: 'okapi draft', threadDrafts: { 'thread-id': 'okapi thread draft' } };
+		sdk.rest.get.mockImplementation(async (path: string) =>
+			path === '/v1/subscriptions.get' ? { update: [{ ...drafted, ...drafts, name: 'renamed on the server' }, cleared], remove: [] } : {},
+		);
+
+		await SubscriptionsCachedStore.init();
+
+		expect(sdk.rest.get.mock.calls.filter(([path]: [string]) => path === '/v1/subscriptions.get')).toEqual([['/v1/subscriptions.get', {}]]);
+		const restored = Subscriptions.useStore.getState().get('drafted-id');
+		expect(restored).toMatchObject({ ...drafts, encrypted: true, uids: ['me', 'other'], name: drafted.name });
+		expect(restored).not.toHaveProperty('hadDraft');
+		expect(Subscriptions.useStore.getState().get('cleared-id')).not.toHaveProperty('hadDraft');
+		expect(Subscriptions.useStore.getState().get('gone-id')).toHaveProperty('hadDraft', true);
+	});
+
+	it('keeps the marks of the left-out drafts when the request fails', async () => {
+		const { sdk } = jest.requireMock('../lib/SDKClient');
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const drafted = createFakeSubscription({ _id: 'drafted-id', rid: 'e2e-id', t: 'p' });
+		cacheWithDrafts([{ ...drafted, hadDraft: true }]);
+		const error = new Error('offline');
+		sdk.rest.get.mockRejectedValue(error);
+
+		await SubscriptionsCachedStore.init();
+
+		expect(Subscriptions.useStore.getState().get('drafted-id')).toHaveProperty('hadDraft', true);
+		expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('drafts'), error);
+		consoleError.mockRestore();
 	});
 });

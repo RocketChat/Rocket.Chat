@@ -5,10 +5,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 
-import FileInputElement from './FileInputElement';
 import { UiKitContext } from '../contexts/UiKitContext';
 import { modalParser } from '../surfaces';
 import { askConfirmation } from '../utils/askConfirmation';
+import FileInputElement from './FileInputElement';
 
 jest.mock('../utils/askConfirmation', () => ({ askConfirmation: jest.fn() }));
 

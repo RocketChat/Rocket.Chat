@@ -6,12 +6,12 @@ import type { SetStateAction } from 'react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AppRequestItem from './AppRequestItem';
-import AppRequestsLoading from './AppRequestsLoading';
 import ContentColumn from '../../../../../components/ContentColumn';
 import { useAppRequests } from '../../../hooks/useAppRequests';
 import { useAppsReload } from '../../../hooks/useAppsReload';
 import AppDetailsTabContent from '../../layout/AppDetailsTabContent';
+import AppRequestItem from './AppRequestItem';
+import AppRequestsLoading from './AppRequestsLoading';
 
 type itemsPerPage = 25 | 50 | 100;
 

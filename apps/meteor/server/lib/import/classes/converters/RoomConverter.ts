@@ -3,13 +3,13 @@ import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 import limax from 'limax';
 
-import { RecordConverter } from './RecordConverter';
 import { createDirectMessage } from '../../../../meteor-methods/messages/createDirectMessage';
 import { createChannelMethod } from '../../../../meteor-methods/rooms/createChannel';
 import { createPrivateGroupMethod } from '../../../../meteor-methods/rooms/createPrivateGroup';
 import { saveRoomSettings } from '../../../../meteor-methods/rooms/saveRoomSettings';
 import { notifyOnSubscriptionChangedByRoomId } from '../../../notifyListener';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
+import { RecordConverter } from './RecordConverter';
 
 export class RoomConverter extends RecordConverter<IImportChannelRecord> {
 	public startedByUserId: string;
@@ -53,7 +53,7 @@ export class RoomConverter extends RecordConverter<IImportChannelRecord> {
 	}
 
 	async findExistingRoom(data: IImportChannel): Promise<IRoom | null> {
-		if (data._id && data._id.toUpperCase() === 'GENERAL') {
+		if (data._id?.toUpperCase() === 'GENERAL') {
 			const room = await Rooms.findOneById('GENERAL', {});
 			// Prevent the importer from trying to create a new general
 			if (!room) {
@@ -84,7 +84,7 @@ export class RoomConverter extends RecordConverter<IImportChannelRecord> {
 	async updateRoom(room: IRoom, roomData: IImportChannel, startedByUserId: string): Promise<void> {
 		roomData._id = room._id;
 
-		if ((roomData._id as string).toUpperCase() === 'GENERAL' && roomData.name !== room.name) {
+		if (roomData._id.toUpperCase() === 'GENERAL' && roomData.name !== room.name) {
 			await saveRoomSettings(startedByUserId, 'GENERAL', 'roomName', roomData.name);
 		}
 
@@ -132,7 +132,7 @@ export class RoomConverter extends RecordConverter<IImportChannelRecord> {
 			throw e;
 		}
 
-		await this.updateRoomId(roomData._id as 'string', roomData);
+		await this.updateRoomId(roomData._id, roomData);
 	}
 
 	async archiveRoomById(rid: string) {

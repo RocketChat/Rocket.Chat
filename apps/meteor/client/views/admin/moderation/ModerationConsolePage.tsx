@@ -3,11 +3,11 @@ import { useRouteParameter, useToastMessageDispatch } from '@rocket.chat/ui-cont
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
+import { getPermaLink } from '../../../lib/getPermaLink';
 import ModConsoleReportDetails from './ModConsoleReportDetails';
 import ModerationConsoleTable from './ModerationConsoleTable';
 import ModConsoleUsersTable from './UserReports/ModConsoleUsersTable';
-import { PageTabs } from '../../../components/PageTabs';
-import { getPermaLink } from '../../../lib/getPermaLink';
 
 type TabType = 'users' | 'messages';
 

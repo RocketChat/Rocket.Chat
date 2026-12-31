@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import Bubble from './Bubble';
 import * as stories from './Bubble.stories';
-import { render } from '../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -27,5 +27,22 @@ describe('[Bubble className]', () => {
 
 		expect(screen.getByTestId('bubble')).toHaveClass('rcx-bubble', 'custom');
 		expect(screen.getByRole('button', { name: 'Label' })).toHaveClass('rcx-bubble__button', 'content');
+	});
+});
+
+describe('[Bubble contentProps]', () => {
+	test('a label in a form takes the button type, form and focus its consumer gives', () => {
+		render(
+			<form id='host'>
+				<Bubble contentProps={{ type: 'button', form: 'host', autoFocus: true }} onClick={() => undefined}>
+					Label
+				</Bubble>
+			</form>,
+		);
+
+		const button = screen.getByRole('button', { name: 'Label' });
+		expect(button).toHaveAttribute('type', 'button');
+		expect(button).toHaveAttribute('form', 'host');
+		expect(button).toHaveFocus();
 	});
 });

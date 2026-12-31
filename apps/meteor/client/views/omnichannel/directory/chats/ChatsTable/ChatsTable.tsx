@@ -16,12 +16,12 @@ import { hashKey } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPriorities';
+import { useChatsContext } from '../../contexts/ChatsContext';
 import ChatFilterByText from './ChatsTableFilter';
 import ChatsTableRow from './ChatsTableRow';
 import { useCurrentChats } from './hooks/useCurrentChats';
 import { useChatsQuery } from './useChatsQuery';
-import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPriorities';
-import { useChatsContext } from '../../contexts/ChatsContext';
 
 const ChatsTable = () => {
 	const { t } = useTranslation();
@@ -92,7 +92,7 @@ const ChatsTable = () => {
 				<GenericTable columns={columns}>
 					<GenericTableHeader>{headers}</GenericTableHeader>
 					<GenericTableBody>
-						<GenericTableLoadingTable headerCells={headers.props.children.filter(Boolean).length} />
+						<GenericTableLoadingTable headerCells={columns.length} />
 					</GenericTableBody>
 				</GenericTable>
 			)}
