@@ -303,6 +303,18 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 
 		expect(mapped?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
 	});
+
+	it('normalizes string and numeric room.lm to a Date when subscription.lr is absent', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: '2026-02-01T00:00:00Z' } as unknown as IRoom);
+		const withStringLm = await mapThroughStore(buildSubscription({ lr: undefined }));
+		expect(withStringLm?.lm).toBeInstanceOf(Date);
+		expect(withStringLm?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: Date.parse('2026-02-02T00:00:00Z') } as unknown as IRoom);
+		const withNumericLm = await mapThroughStore(buildSubscription({ lr: undefined }));
+		expect(withNumericLm?.lm).toBeInstanceOf(Date);
+		expect(withNumericLm?.lm).toEqual(new Date('2026-02-02T00:00:00Z'));
+	});
 });
 
 describe('SubscriptionsCachedStore', () => {

@@ -50,12 +50,12 @@ const mapOmnichannelAndFederationRoomFields = (room: IRoom | undefined, subscrip
 	xmppFederation: room?.xmppFederation,
 });
 
-const toTimestamp = (value?: Date | string | number): number => {
-	if (!value) {
-		return 0;
+const toValidDate = (value?: Date | string | number): Date | undefined => {
+	if (value === undefined || value === null || value === '') {
+		return undefined;
 	}
-	const time = value instanceof Date ? value.getTime() : new Date(value).getTime();
-	return Number.isNaN(time) ? 0 : time;
+	const date = value instanceof Date ? value : new Date(value);
+	return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
 class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, ISubscription> {
@@ -70,7 +70,8 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 	protected override mapRecord(subscription: ISubscription): SubscriptionWithRoom {
 		const room = Rooms.useStore.getState().find((r) => r._id === subscription.rid);
 
-		const lastRoomUpdate = room?.lm || subscription.ts || room?.ts;
+		const lastRoomUpdate = toValidDate(room?.lm) ?? toValidDate(subscription.ts) ?? toValidDate(room?.ts);
+		const lastRead = toValidDate(subscription.lr);
 
 		return {
 			...subscription,
@@ -90,7 +91,7 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 					federation: room.federation,
 				}),
 
-			lm: subscription.lr ? new Date(Math.max(toTimestamp(subscription.lr), toTimestamp(lastRoomUpdate))) : lastRoomUpdate,
+			lm: lastRead ? new Date(Math.max(lastRead.getTime(), lastRoomUpdate?.getTime() ?? 0)) : lastRoomUpdate,
 		};
 	}
 
