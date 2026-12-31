@@ -65,21 +65,6 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 		>(queryKey, newQueryData);
 	});
 
-	const removeItem = useStableCallback((_id: IMessage['_id']) => {
-		const queryData = queryClient.getQueryData<InfiniteData<{ items: T[] }, number>>(queryKey);
-
-		if (!queryData?.pages.some((page) => page.items.some((item) => item._id === _id))) {
-			return;
-		}
-
-		mutateQueryData((items) => {
-			items.splice(
-				items.findIndex((item) => item._id === _id),
-				1,
-			);
-		});
-	});
-
 	const userId = useUserId();
 
 	useEffect(() => {
@@ -89,7 +74,13 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 
 		const unsubscribeFromRoomMessages = subscribeToRoomMessages(roomId, (message) => {
 			if (!doFilter(message)) {
-				removeItem(message._id);
+				const pages = queryClient.getQueryData<InfiniteData<{ items: T[] }, number>>(getQueryKey())?.pages;
+
+				// A listed message that no longer matches has to leave the list
+				if (pages?.some(({ items }) => items.some(({ _id }) => _id === message._id))) {
+					queryClient.invalidateQueries({ queryKey: getQueryKey() });
+				}
+
 				return;
 			}
 
@@ -105,7 +96,12 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 		});
 
 		const unsubscribeFromDeleteMessage = subscribeToNotifyRoom(`${roomId}/deleteMessage`, ({ _id }) => {
-			removeItem(_id);
+			mutateQueryData((items) => {
+				const index = items.findIndex((i) => i._id === _id);
+				if (index !== -1) {
+					items.splice(index, 1);
+				}
+			});
 		});
 
 		const unsubscribeFromDeleteMessageBulk = subscribeToNotifyRoom(`${roomId}/deleteMessageBulk`, () => {
@@ -117,16 +113,5 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 			unsubscribeFromDeleteMessage();
 			unsubscribeFromDeleteMessageBulk();
 		};
-	}, [
-		subscribeToRoomMessages,
-		subscribeToNotifyRoom,
-		userId,
-		roomId,
-		queryClient,
-		getQueryKey,
-		doFilter,
-		doCompare,
-		mutateQueryData,
-		removeItem,
-	]);
+	}, [subscribeToRoomMessages, subscribeToNotifyRoom, userId, roomId, queryClient, getQueryKey, doFilter, doCompare, mutateQueryData]);
 };
