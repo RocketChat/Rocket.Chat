@@ -67,7 +67,7 @@ export const casLoginHandler: LoginHandler = async (options) => {
 
 			let replacedValue = source;
 			for (const externalName of getObjectKeys(externalAttributes)) {
-				replacedValue = replacedValue.replace(`%${externalName}%`, externalAttributes[externalName]);
+				replacedValue = replacedValue.replace(`%${externalName}%`, () => externalAttributes[externalName]);
 			}
 
 			if (source !== replacedValue) {
