@@ -158,8 +158,13 @@ export const sendNotification = async ({
 
 	const { desktopNotifications, mobilePushNotifications, emailNotifications } = subscription;
 
-	// busy users don't receive desktop notification
+	// A room opt-in can select a subscription for just one channel. Check each channel before delivery.
+	const needsRoomOptIn = disableAllMessageNotifications && !hasMentionToUser && !isHighlighted && !hasReplyToThread;
+	const canNotify = (preference: ISubscription['desktopNotifications'], origin: ISubscription['desktopPrefOrigin']) =>
+		!needsRoomOptIn || (preference === 'all' && origin !== 'user');
+
 	if (
+		canNotify(desktopNotifications, subscription.desktopPrefOrigin) &&
 		shouldNotifyDesktop({
 			disableAllMessageNotifications,
 			status: receiver.status ?? 'offline',
@@ -187,6 +192,7 @@ export const sendNotification = async ({
 	const queueItems: NotificationItem[] = [];
 
 	if (
+		canNotify(mobilePushNotifications, subscription.mobilePrefOrigin) &&
 		shouldNotifyMobile({
 			disableAllMessageNotifications,
 			mobilePushNotifications,
@@ -217,6 +223,7 @@ export const sendNotification = async ({
 
 	if (
 		receiver.emails &&
+		canNotify(emailNotifications, subscription.emailPrefOrigin) &&
 		shouldNotifyEmail({
 			disableAllMessageNotifications,
 			statusConnection: receiver.statusConnection,
@@ -292,51 +299,61 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 
 	const query: WithRequiredProperty<RootFilterOperators<ISubscription>, '$or'> = {
 		rid: room._id,
+		status: { $ne: 'BANNED' },
 		ignored: { $ne: sender._id },
 		disableNotifications: { $ne: true },
 		$or: [{ 'userHighlights.0': { $exists: 1 } }, ...(usersInThread.length > 0 ? [{ 'u._id': { $in: usersInThread } }] : [])],
 	} as const;
 
+	const notificationFieldByKind = {
+		desktop: 'desktopNotifications',
+		mobile: 'mobilePushNotifications',
+		email: 'emailNotifications',
+	} as const;
+
+	const serverPreferenceByKind = {
+		desktop: 'Accounts_Default_User_Preferences_desktopNotifications',
+		mobile: 'Accounts_Default_User_Preferences_pushNotifications',
+		email: 'Accounts_Default_User_Preferences_emailNotificationMode',
+	} as const;
+
+	const directMentions = { 'u._id': { $in: mentionIdsWithoutGroups } };
 	(['desktop', 'mobile', 'email'] as const).forEach((kind) => {
-		const notificationField = kind === 'mobile' ? 'mobilePush' : `${kind}Notifications`;
+		if (kind === 'mobile' && settings.get('Push_enable') !== true) {
+			return;
+		}
+
+		const notificationField = notificationFieldByKind[kind];
 
 		query.$or.push({
 			[notificationField]: 'all',
 			...(disableAllMessageNotifications ? { [`${kind}PrefOrigin`]: { $ne: 'user' } } : {}),
 		});
 
-		if (disableAllMessageNotifications) {
+		const hasGroupMention = hasMentionToAll || (kind === 'desktop' && hasMentionToHere);
+		const notifyAllMentions = !disableAllMessageNotifications && (room.t === 'd' || hasGroupMention);
+
+		if (notifyAllMentions) {
+			query.$or.push({ [notificationField]: 'mentions' });
+		} else if (mentionIdsWithoutGroups.length > 0) {
+			// Above the limit, account-level "all" still allows a direct mention.
+			query.$or.push({
+				[notificationField]: disableAllMessageNotifications ? { $in: ['mentions', 'all'] } : 'mentions',
+				...directMentions,
+			});
+		}
+
+		const serverPreference = settings.get(serverPreferenceByKind[kind]);
+		if (serverPreference !== 'all' && serverPreference !== 'mentions') {
 			return;
 		}
 
-		if (room.t === 'd') {
-			query.$or.push({
-				[notificationField]: 'mentions',
-			});
+		if (notifyAllMentions || (!disableAllMessageNotifications && serverPreference === 'all')) {
+			query.$or.push({ [notificationField]: { $exists: false } });
 		} else if (mentionIdsWithoutGroups.length > 0) {
-			query.$or.push({
-				[notificationField]: 'mentions',
-				'u._id': { $in: mentionIdsWithoutGroups },
-			});
-		}
-
-		const serverField = kind === 'email' ? 'emailNotificationMode' : `${kind}Notifications`;
-		const serverPreference = settings.get(`Accounts_Default_User_Preferences_${serverField}`);
-
-		if (serverPreference === 'all' || hasMentionToAll || hasMentionToHere || room.t === 'd') {
-			query.$or.push({
-				[notificationField]: { $exists: false },
-			});
-		} else if (serverPreference === 'mentions' && mentionIdsWithoutGroups.length > 0) {
-			query.$or.push({
-				[notificationField]: { $exists: false },
-				'u._id': { $in: mentionIdsWithoutGroups },
-			});
+			query.$or.push({ [notificationField]: { $exists: false }, ...directMentions });
 		}
 	});
-
-	// the find below is crucial. All subscription records returned will receive at least one kind of notification.
-	// the query is defined by the server's default values and Notifications_Max_Room_Members setting.
 
 	const subscriptions = await Subscriptions.findNotificationRecipients(query);
 
