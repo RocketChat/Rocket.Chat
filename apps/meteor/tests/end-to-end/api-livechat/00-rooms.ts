@@ -2024,6 +2024,27 @@ describe('LIVECHAT - rooms', () => {
 				});
 		});
 
+		it("should not allow a visitor to transfer another visitor's omnichannel room", async () => {
+			const victimVisitor = await createVisitor();
+			const victimRoom = await createLivechatRoom(victimVisitor.token);
+			omnichannelRoomId = victimRoom._id;
+			visitorToken = victimVisitor.token;
+
+			await request
+				.post(api('livechat/visitor/department.transfer'))
+				.send({
+					rid: victimRoom._id,
+					token: visitor.token,
+					department: 'some-department-id',
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(400)
+				.expect((res: Response) => {
+					expect(res.body).to.have.property('success', false);
+					expect(res.body).to.have.property('error', 'error-invalid-room');
+				});
+		});
+
 		(IS_EE ? it : it.skip)('should return a success message when transferred successfully to a department', async () => {
 			const { department: initialDepartment } = await createDepartmentWithAnOnlineAgent();
 			const { department: forwardToDepartment } = await createDepartmentWithAnOnlineAgent();
