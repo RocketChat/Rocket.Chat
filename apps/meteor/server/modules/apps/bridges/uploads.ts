@@ -1,8 +1,9 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
+import type { IVisitorUploadReceipt } from '@rocket.chat/apps-engine/definition/accessors/IUploadCreator';
 import type { IUpload } from '@rocket.chat/apps-engine/definition/uploads';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
-import { UploadBridge } from '@rocket.chat/apps/dist/server/bridges/UploadBridge';
-import { Messages } from '@rocket.chat/models';
+import { UploadBridge, type VisitorUploadDetails } from '@rocket.chat/apps/dist/server/bridges/UploadBridge';
+import { LivechatRooms, Messages } from '@rocket.chat/models';
 
 import { determineFileType } from '../../../../ee/lib/misc/determineFileType';
 import { FileUpload } from '../../../lib/media/file-upload';
@@ -62,6 +63,46 @@ export class AppUploadBridge extends UploadBridge {
 		}
 
 		return result;
+	}
+
+	protected async createVisitorUpload(details: VisitorUploadDetails, buffer: Buffer): Promise<IVisitorUploadReceipt> {
+		const { filename, rid, visitorToken, caption } = details;
+		if (
+			!Buffer.isBuffer(buffer) ||
+			typeof caption !== 'string' ||
+			[filename, rid, visitorToken].some((value) => typeof value !== 'string' || !value.trim())
+		) {
+			throw new Error('Invalid visitor upload');
+		}
+		if (!settings.get<boolean>('Livechat_fileupload_enabled') || !settings.get<boolean>('FileUpload_Enabled')) {
+			throw new Error('Visitor uploads are disabled');
+		}
+		const type = await determineFileType(buffer, filename);
+		const metadata = { name: filename, size: buffer.length, type, rid, visitorToken };
+		const file = await FileUpload.getStore('Uploads').insert(metadata, buffer);
+		const sent = await sendFileLivechatMessage({ roomId: rid, visitorToken, file, msgData: { msg: caption } });
+		if (!sent || sent.newRoom || sent.rid !== rid || typeof sent._id !== 'string' || !sent._id.trim() || sent._id === file._id) {
+			throw new Error('Visitor upload message not confirmed');
+		}
+		const stored = await Messages.findOneById(sent._id);
+		const room = await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(rid, visitorToken);
+		if (
+			!room?.v._id ||
+			!stored ||
+			stored._id !== sent._id ||
+			stored.rid !== rid ||
+			stored.t ||
+			stored.u?._id !== room.v._id ||
+			stored.token !== visitorToken ||
+			stored.msg !== caption ||
+			stored.file?._id !== file._id ||
+			stored.files?.length !== 1 ||
+			stored.files[0]?._id !== file._id ||
+			!stored.attachments?.length
+		) {
+			throw new Error('Visitor upload message readback failed');
+		}
+		return { uploadId: file._id, messageId: stored._id };
 	}
 
 	protected async createUpload(details: IUploadDetails, buffer: Buffer, appId: string): Promise<IUpload> {

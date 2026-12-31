@@ -1,3 +1,4 @@
+import type { IVisitorUploadDescriptor, IVisitorUploadReceipt } from '@rocket.chat/apps-engine/definition/accessors/IUploadCreator';
 import type { IUpload } from '@rocket.chat/apps-engine/definition/uploads';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
 
@@ -6,7 +7,26 @@ import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
 import { BaseBridge } from './BaseBridge';
 
+export type VisitorUploadDetails = Omit<IVisitorUploadDescriptor, 'room'> & { rid: string };
+
 export abstract class UploadBridge extends BaseBridge {
+	public async doCreateVisitorUpload(details: VisitorUploadDetails, buffer: Buffer, appId: string): Promise<IVisitorUploadReceipt> {
+		if (!this.hasWritePermission(appId)) {
+			throw new Error('Visitor upload denied');
+		}
+		if (!AppPermissionManager.hasPermission(appId, AppPermissions.message.read)) {
+			const error = new PermissionDeniedError({ appId, missingPermissions: [AppPermissions.message.read] });
+			AppPermissionManager.notifyAboutError(error);
+			throw error;
+		}
+		if (!this.createVisitorUpload) {
+			throw new Error('Visitor upload receipts are not supported');
+		}
+		return this.createVisitorUpload(details, buffer);
+	}
+
+	protected createVisitorUpload?(details: VisitorUploadDetails, buffer: Buffer): Promise<IVisitorUploadReceipt>;
+
 	public async doGetById(id: string, appId: string): Promise<IUpload> {
 		if (this.hasReadPermission(appId)) {
 			return this.getById(id, appId);
