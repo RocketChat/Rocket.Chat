@@ -1,5 +1,4 @@
-import { PasswordPolicy } from './PasswordPolicy.js';
-import { PasswordPolicyError } from './PasswordPolicyError.js';
+import { PasswordPolicy, PasswordPolicyError } from './index.js';
 
 describe('Password tests with default options', () => {
 	it('should allow all passwords', () => {
@@ -254,6 +253,44 @@ describe('Password validation messages', () => {
 	});
 });
 
+describe('Password validation messages with all rules enabled', () => {
+	const passwordPolicy = new PasswordPolicy({
+		enabled: true,
+		minLength: 1,
+		maxLength: 5,
+		forbidRepeatingCharacters: true,
+		mustContainAtLeastOneLowercase: true,
+		mustContainAtLeastOneUppercase: true,
+		mustContainAtLeastOneNumber: true,
+		mustContainAtLeastOneSpecialCharacter: true,
+	});
+
+	it.each([
+		[null, false, true, true, false, false, false, false],
+		[undefined, false, true, true, false, false, false, false],
+		['', false, true, true, false, false, false, false],
+		['Aa1!', true, true, true, true, true, true, true],
+		['aaaaaa', true, false, false, true, false, false, false],
+	])(
+		'should return the expected validation messages for %p',
+		(password, minValid, maxValid, repeatsValid, lowerValid, upperValid, numberValid, specialValid) => {
+			expect(passwordPolicy.sendValidationMessage(password)).toEqual([
+				{ name: 'get-password-policy-minLength', limit: 1, isValid: minValid },
+				{ name: 'get-password-policy-maxLength', limit: 5, isValid: maxValid },
+				{ name: 'get-password-policy-forbidRepeatingCharactersCount', limit: 3, isValid: repeatsValid },
+				{ name: 'get-password-policy-mustContainAtLeastOneLowercase', isValid: lowerValid },
+				{ name: 'get-password-policy-mustContainAtLeastOneUppercase', isValid: upperValid },
+				{ name: 'get-password-policy-mustContainAtLeastOneNumber', isValid: numberValid },
+				{ name: 'get-password-policy-mustContainAtLeastOneSpecialCharacter', isValid: specialValid },
+			]);
+		},
+	);
+
+	it.each([null, undefined, ''])('should return no messages for %p when the policy is disabled', (input) => {
+		expect(new PasswordPolicy({ enabled: false, minLength: 5 }).sendValidationMessage(input)).toEqual([]);
+	});
+});
+
 describe('Password policy errors', () => {
 	it('should throw a PasswordPolicyError for an empty password by default', () => {
 		const passwordPolicy = new PasswordPolicy({});
@@ -261,6 +298,7 @@ describe('Password policy errors', () => {
 		expect(() => passwordPolicy.validate('')).toThrow(PasswordPolicyError);
 		expect(() => passwordPolicy.validate('')).toThrow(
 			expect.objectContaining({
+				name: 'PasswordPolicyError',
 				message: "The password provided does not meet the server's password policy.",
 				error: 'error-password-policy-not-met',
 				details: undefined,
