@@ -3,14 +3,14 @@ import { isBusyState, type ClientMediaSignalBody, type CallHangupReason } from '
 import { MediaCallNegotiations, MediaCalls } from '@rocket.chat/models';
 import type { SrfRequest } from 'drachtio-srf';
 
-import { BaseSipCall } from './BaseSipCall';
 import { SIP_CALL_FEATURES } from '../../constants';
 import type { InternalCallParams } from '../../definition/common';
 import { logger } from '../../logger';
 import { BroadcastActorAgent } from '../../server/BroadcastAgent';
 import { mediaCallDirector } from '../../server/CallDirector';
-import type { SipServerSession } from '../Session';
 import { SipError, SipErrorCodes } from '../errorCodes';
+import type { SipServerSession } from '../Session';
+import { BaseSipCall } from './BaseSipCall';
 
 export class OutgoingSipCall extends BaseSipCall {
 	private sipDialogReq: SrfRequest | null;

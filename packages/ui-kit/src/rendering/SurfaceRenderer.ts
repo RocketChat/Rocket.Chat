@@ -1,3 +1,15 @@
+import type { Block } from '../blocks/Block.js';
+import type { BlockElement } from '../blocks/BlockElement.js';
+import { isActionsBlockElement } from '../blocks/isActionsBlockElement.js';
+import { isContextBlockElement } from '../blocks/isContextBlockElement.js';
+import { isInputBlockElement } from '../blocks/isInputBlockElement.js';
+import { isSectionBlockAccessoryElement } from '../blocks/isSectionBlockAccessoryElement.js';
+import { isTextObject } from '../blocks/isTextObject.js';
+import { LayoutBlockType } from '../blocks/LayoutBlockType.js';
+import type { RenderableLayoutBlock } from '../blocks/RenderableLayoutBlock.js';
+import type { Markdown } from '../blocks/text/Markdown.js';
+import type { PlainText } from '../blocks/text/PlainText.js';
+import type { TextObject } from '../blocks/TextObject.js';
 import { BlockContext } from './BlockContext.js';
 import type { BlockRenderers } from './BlockRenderers.js';
 import type { Conditions } from './Conditions.js';
@@ -5,18 +17,6 @@ import { renderBlockElement } from './renderBlockElement.js';
 import { renderLayoutBlock } from './renderLayoutBlock.js';
 import { renderTextObject } from './renderTextObject.js';
 import { resolveConditionalBlocks } from './resolveConditionalBlocks.js';
-import type { Block } from '../blocks/Block.js';
-import type { BlockElement } from '../blocks/BlockElement.js';
-import { LayoutBlockType } from '../blocks/LayoutBlockType.js';
-import type { RenderableLayoutBlock } from '../blocks/RenderableLayoutBlock.js';
-import type { TextObject } from '../blocks/TextObject.js';
-import { isActionsBlockElement } from '../blocks/isActionsBlockElement.js';
-import { isContextBlockElement } from '../blocks/isContextBlockElement.js';
-import { isInputBlockElement } from '../blocks/isInputBlockElement.js';
-import { isSectionBlockAccessoryElement } from '../blocks/isSectionBlockAccessoryElement.js';
-import { isTextObject } from '../blocks/isTextObject.js';
-import type { Markdown } from '../blocks/text/Markdown.js';
-import type { PlainText } from '../blocks/text/PlainText.js';
 
 export abstract class SurfaceRenderer<
 	TOutputObject,

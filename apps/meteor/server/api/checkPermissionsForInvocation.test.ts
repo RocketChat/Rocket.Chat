@@ -1,7 +1,6 @@
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import mock from 'proxyquire';
 import Sinon from 'sinon';
 
 import type { PermissionsPayload } from './api.helpers';
@@ -13,25 +12,32 @@ const userPermissions: { [k: string]: string[] } = {
 	'4r3fsadfasf4': [],
 };
 
-const mocks = {
-	'../lib/authorization/hasPermission': {
-		hasAllPermissionAsync: (userId: string, permissions: string[]): boolean => {
-			return permissions.every((permission) => userPermissions[userId].includes(permission));
-		},
-		hasAtLeastOnePermissionAsync: (userId: string, permissions: string[]): boolean => {
-			return permissions.some((permission) => userPermissions[userId].includes(permission));
-		},
-	},
-	'../lib/deprecationWarningLogger': {
-		apiDeprecationLogger: {
-			endpoint: Sinon.stub(),
-		},
-	},
-};
-
-const { checkPermissionsForInvocation } = mock.noCallThru().load('./api.helpers', mocks);
+let checkPermissionsForInvocation: any;
 
 describe('checkPermissionsForInvocation', () => {
+	before(async () => {
+		mock.module('../lib/authorization/hasPermission', {
+			exports: {
+				hasAllPermissionAsync: (userId: string, permissions: string[]): boolean => {
+					return permissions.every((permission) => userPermissions[userId].includes(permission));
+				},
+				hasAtLeastOnePermissionAsync: (userId: string, permissions: string[]): boolean => {
+					return permissions.some((permission) => userPermissions[userId].includes(permission));
+				},
+			},
+		});
+		mock.module('../lib/deprecationWarningLogger', {
+			exports: {
+				apiDeprecationLogger: {
+					endpoint: Sinon.stub(),
+				},
+			},
+		});
+		({ checkPermissionsForInvocation } = await import('./api.helpers'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should return false when no permissions are provided', async () => {
 		const options = {
 			permissionsRequired: {},

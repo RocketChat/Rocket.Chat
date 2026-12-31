@@ -1,8 +1,7 @@
-import { before, describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 // Create stubs for dependencies
@@ -15,26 +14,39 @@ const stubs = {
 	createReadStream: sinon.stub(),
 };
 
-const { uploadZipFile } = proxyquire.noCallThru().load('./uploadZipFile.ts', {
-	'@rocket.chat/random': {
-		Random: {
-			id: stubs.randomId,
-		},
-	},
-	'node:fs/promises': {
-		stat: stubs.stat,
-	},
-	'node:fs': {
-		createReadStream: stubs.createReadStream,
-	},
-	'../media/file-upload': {
-		FileUpload: {
-			getStore: stubs.getStore,
-		},
-	},
-});
+let uploadZipFile: typeof import('./uploadZipFile').uploadZipFile;
 
 describe('Export - uploadZipFile', () => {
+	before(async () => {
+		mock.module('@rocket.chat/random', {
+			exports: {
+				Random: {
+					id: stubs.randomId,
+				},
+			},
+		});
+		mock.module('node:fs/promises', {
+			exports: {
+				stat: stubs.stat,
+			},
+		});
+		mock.module('node:fs', {
+			exports: {
+				createReadStream: stubs.createReadStream,
+			},
+		});
+		mock.module('../media/file-upload', {
+			exports: {
+				FileUpload: {
+					getStore: stubs.getStore,
+				},
+			},
+		});
+		({ uploadZipFile } = await import('./uploadZipFile'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const randomId = 'random-id';
 	const fileStat = 100;
 	const userName = 'John Doe';

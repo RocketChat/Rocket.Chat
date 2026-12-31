@@ -12,6 +12,10 @@ const mockSounds = Array.from({ length: 25 }, (_, i) => ({
 	_updatedAt: '2024-01-01T00:00:00.000Z',
 }));
 
+afterEach(() => {
+	jest.useRealTimers();
+});
+
 const getMockedAppRoot = () =>
 	mockAppRoot().withEndpoint('GET', '/v1/custom-sounds.list', () => ({
 		sounds: mockSounds,
@@ -36,6 +40,8 @@ test('should enable pagination when data.total exceeds itemsPerPage', async () =
 });
 
 test('should fill each page under the server limit and go back to the first page when filtering', async () => {
+	jest.useFakeTimers();
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 	const limit = 10;
 	const total = 60;
 	const getSounds = jest.fn(({ offset = 0, count = 25 }: { offset?: number; count?: number; name?: string }) => {
@@ -54,13 +60,13 @@ test('should fill each page under the server limit and go back to the first page
 	expect(await screen.findByText('sound-24')).toBeInTheDocument();
 	expect(screen.queryByText('sound-25')).not.toBeInTheDocument();
 
-	await userEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+	await user.click(screen.getByRole('button', { name: 'Page 2' }));
 
 	expect(await screen.findByText('sound-49')).toBeInTheDocument();
 	expect(screen.queryByText('sound-24')).not.toBeInTheDocument();
 
 	getSounds.mockClear();
-	await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'sound');
+	await user.type(screen.getByRole('textbox', { name: 'Search' }), 'sound');
 
 	await waitFor(() => expect(getSounds).toHaveBeenCalledWith(expect.objectContaining({ name: 'sound', offset: 0 })));
 	expect(getSounds).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'sound', offset: 25 }));

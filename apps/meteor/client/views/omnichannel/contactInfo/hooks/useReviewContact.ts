@@ -14,8 +14,8 @@ export const useReviewContact = (invalidateQueries?: QueryKey) => {
 
 	return useMutation({
 		mutationFn: updateContact,
-		onSuccess: async ({ contact }) => {
-			handleNavigate({ context: 'details', id: contact?._id });
+		onSuccess: async () => {
+			handleNavigate({ context: 'details' });
 			dispatchToastMessage({ type: 'success', message: t('Contact_has_been_updated') });
 			await queryClient.invalidateQueries({ queryKey: invalidateQueries });
 		},

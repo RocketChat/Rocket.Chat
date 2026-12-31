@@ -3,12 +3,12 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { prevent } from '../../helpers/prevent';
+import { render } from '../../testing';
 import CheckOption from './CheckOption';
 import Option from './Option';
 import * as stories from './Option.stories';
 import OptionContent from './OptionContent';
-import { prevent } from '../../helpers/prevent';
-import { render } from '../../testing';
 
 jest.mock('../../helpers/prevent');
 

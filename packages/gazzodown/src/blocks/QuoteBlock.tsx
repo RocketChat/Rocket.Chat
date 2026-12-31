@@ -1,3 +1,4 @@
+import { MarkupQuote } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
 import ParagraphBlock from './ParagraphBlock';
@@ -7,11 +8,11 @@ export type QuoteBlockProps = {
 };
 
 const QuoteBlock = ({ children }: QuoteBlockProps) => (
-	<blockquote>
+	<MarkupQuote>
 		{children.map((paragraph, index) => (
 			<ParagraphBlock key={index}>{paragraph.value}</ParagraphBlock>
 		))}
-	</blockquote>
+	</MarkupQuote>
 );
 
 export default QuoteBlock;

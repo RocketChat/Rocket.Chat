@@ -3,8 +3,8 @@ import { useEndpoint, useRouteParameter, useSearchParameter } from '@rocket.chat
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { RoomManager } from '../../../../lib/RoomManager';
 import { messagesQueryKeys } from '../../../../lib/queryKeys';
+import { RoomManager } from '../../../../lib/RoomManager';
 import { mapMessageFromApi } from '../../../../lib/utils/mapMessageFromApi';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
 

@@ -1,20 +1,21 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const settingsStub = sinon.stub();
 const insertMessage = sinon.stub();
 
-const { MessageConverter } = proxyquire.noCallThru().load('./MessageConverter', {
-	'../../../messages/insertMessage': {
-		insertMessage,
-	},
-	'meteor/meteor': sinon.stub(),
-});
+let MessageConverter: any;
 
 describe('Message Converter', () => {
+	before(async () => {
+		mock.module('../../../messages/insertMessage', { exports: { insertMessage } });
+		({ MessageConverter } = await import('./MessageConverter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		insertMessage.reset();
 		settingsStub.reset();

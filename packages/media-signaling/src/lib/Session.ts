@@ -1,7 +1,5 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { ClientMediaCall } from './Call.js';
-import { MediaSignalTransportWrapper } from './TransportWrapper.js';
 import type { IClientMediaCall, CallActorType, CallContact, CallFeature, AnyMediaCallData } from '../definition/call/index.js';
 import type {
 	ClientMediaSignal,
@@ -15,7 +13,9 @@ import type {
 	ServerMediaSignalRegistered,
 } from '../definition/index.js';
 import type { IMediaSignalLogger } from '../definition/logger.js';
+import { ClientMediaCall } from './Call.js';
 import { SessionRegistration } from './components/SessionRegistration.js';
+import { MediaSignalTransportWrapper } from './TransportWrapper.js';
 import { isSameDeviceId } from './utils/isSameDeviceId.js';
 
 export type MediaSignalingEvents = {

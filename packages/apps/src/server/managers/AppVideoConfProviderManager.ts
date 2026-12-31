@@ -1,20 +1,20 @@
 import type { IBlock } from '@rocket.chat/apps-engine/definition/uikit';
+import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences';
+import type { IVideoConferenceUser } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConferenceUser';
 import type {
 	IVideoConferenceOptions,
 	IVideoConfProvider,
 	VideoConfData,
 	VideoConfDataExtended,
 } from '@rocket.chat/apps-engine/definition/videoConfProviders';
-import type { VideoConference } from '@rocket.chat/apps-engine/definition/videoConferences';
-import type { IVideoConferenceUser } from '@rocket.chat/apps-engine/definition/videoConferences/IVideoConferenceUser';
 
 import type { AppManager } from '../AppManager';
 import type { VideoConferenceBridge } from '../bridges';
 import { VideoConfProviderAlreadyExistsError, VideoConfProviderNotRegisteredError } from '../errors';
-import { AppPermissionManager } from './AppPermissionManager';
-import { AppVideoConfProvider } from './AppVideoConfProvider';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { AppPermissionManager } from './AppPermissionManager';
+import { AppVideoConfProvider } from './AppVideoConfProvider';
 
 export class AppVideoConfProviderManager {
 	private readonly bridge: VideoConferenceBridge;

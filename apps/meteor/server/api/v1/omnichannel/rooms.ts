@@ -1,10 +1,19 @@
+import type { IOmnichannelRoom, IOmnichannelRoomWithDepartment } from '@rocket.chat/core-typings';
 import { LivechatRooms } from '@rocket.chat/models';
-import { isGETLivechatRoomsParams } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isGETLivechatRoomsParams,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
-import { findRooms } from './lib/rooms';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { findRooms } from './lib/rooms';
 
 const validateDateParams = (property: string, date?: string) => {
 	let parsedDate: { start?: string; end?: string } | undefined = undefined;
@@ -23,11 +32,151 @@ const validateDateParams = (property: string, date?: string) => {
 
 const isBoolean = (value?: string | boolean): boolean => value === 'true' || value === 'false' || typeof value === 'boolean';
 
-API.v1.addRoute(
-	'livechat/rooms',
-	{ authRequired: true, validateParams: isGETLivechatRoomsParams },
-	{
-		async get() {
+const roomsResponseSchema = ajv.compile<PaginatedResult<{ rooms: IOmnichannelRoomWithDepartment[] }>>({
+	type: 'object',
+	properties: {
+		rooms: { type: 'array', items: { type: 'object' } },
+		count: { type: 'number' },
+		offset: { type: 'number' },
+		total: { type: 'number' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['rooms', 'count', 'offset', 'total', 'success'],
+	additionalProperties: false,
+});
+
+const roomsFiltersResponseSchema = ajv.compile<{ filters: IOmnichannelRoom['source'][] }>({
+	type: 'object',
+	properties: {
+		filters: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					type: { type: 'string' },
+					id: { type: 'string' },
+					alias: { type: 'string' },
+					sidebarIcon: { type: 'string' },
+					defaultIcon: { type: 'string' },
+				},
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['filters', 'success'],
+	additionalProperties: false,
+});
+
+const livechatRoomsEndpoints = API.v1
+	.get(
+		'livechat/rooms',
+		{
+			summary: 'Get List of Omnichannel Rooms',
+			tags: ['Omnichannel Rooms'],
+			description: `Retrieves a list of Omnichannel rooms. You can use the available query parameters to filter the response.
+At least one of the following permissions is required:
+* \`view-livechat-rooms\`
+* \`view-l-room\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|9.0.0   | Removed the \`fields\` and \`query\` parameters.       |
+|7.0.0             | Remove support of filtering by agent's username |
+|2.4.0             | Added support to the parameter \`roomName\`|
+|2.0.0             | Added       |`,
+			examples: {
+				query: {
+					agents: "['b32h3b2hhwb25d']",
+					departmentId: 'AkzpHAvZpdnuchw2a',
+					open: true,
+					createdAt: '{"start": "2018-01-26T00:11:22.345Z", "end": "2018-01-26T00:11:22.345Z"}',
+					closedAt: '{"start": "2018-01-26T00:11:22.345Z", "end": "2018-01-26T00:11:22.345Z"}',
+					tags: "['rocket', 'chat']",
+					customFields: '{"docId": "aobEdbYhXfu5hkeqG"}',
+					roomName: 'room-name',
+					units: "['b32h3b2hhwb25d', 'b32h3b2aaaa']",
+					offset: 50,
+					count: 25,
+				},
+				response: {
+					200: {
+						'Success Example': {
+							value: {
+								rooms: [
+									{
+										_id: '9dQMveZhqxiDgCM3B',
+										msgs: 1,
+										usersCount: 1,
+										lm: '2019-08-09T20:18:02.350Z',
+										fname: 'Marcos Defendi',
+										t: 'l',
+										ts: '2019-08-09T20:18:02.108Z',
+										v: {
+											_id: 'xh45w4y7oPW5SiMJu',
+											username: 'guest-4',
+											token: 'xn5hdkyptei11m07f3me',
+											status: 'online',
+										},
+										servedBy: {
+											_id: '3kyWm8PsmwhC7xgwg',
+											username: 'marcos',
+											ts: '2019-08-09T20:18:02.109Z',
+										},
+										cl: false,
+										open: true,
+										waitingResponse: true,
+										departmentId: 'xnmXQmytuvxp2TuSC',
+										_updatedAt: '2019-08-09T20:19:34.856Z',
+										lastMessage: {
+											_id: 'TBEz7zSCBaKsfyrzc',
+											rid: '9dQMveZhqxiDgCM3B',
+											msg: 'Hello',
+											token: 'xn5hdkyptei11m07f3me',
+											alias: 'Marcos Defendi',
+											ts: '2019-08-09T20:18:02.350Z',
+											u: {
+												_id: 'xh45w4y7oPW5SiMJu',
+												username: 'guest-4',
+												name: 'Marcos Defendi',
+											},
+											_updatedAt: '2019-08-09T20:18:02.383Z',
+											mentions: [],
+											channels: [],
+											newRoom: false,
+											showConnecting: false,
+										},
+										metrics: {
+											v: {
+												lq: '2019-08-09T20:18:02.350Z',
+											},
+										},
+										livechatData: {
+											docId: '0310584343112',
+										},
+										tags: ['rocket', 'chat'],
+										name: 'Marcos Defendi',
+									},
+								],
+								count: 1,
+								offset: 1,
+								total: 7,
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			query: isGETLivechatRoomsParams,
+			response: {
+				200: roomsResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort, fields } = await this.parseJsonQuery();
 			const { agents, departmentId, open, tags, roomName, onhold, queued, units } = this.queryParams;
@@ -37,7 +186,11 @@ API.v1.addRoute(
 			const closedAtParam = validateDateParams('closedAt', closedAt);
 
 			const hasAdminAccess = await hasPermissionAsync(this.user, 'view-livechat-rooms');
-			const hasAgentAccess = (await hasPermissionAsync(this.user, 'view-l-room')) && agents?.includes(this.userId) && agents?.length === 1;
+			const hasAgentAccess =
+				(await hasPermissionAsync(this.user, 'view-l-room')) &&
+				Array.isArray(agents) &&
+				agents.includes(this.userId) &&
+				agents.length === 1;
 			if (!hasAdminAccess && !hasAgentAccess) {
 				return API.v1.forbidden();
 			}
@@ -61,7 +214,7 @@ API.v1.addRoute(
 				await findRooms({
 					agents,
 					roomName,
-					departmentId,
+					departmentId: departmentId as string | undefined,
 					...(isBoolean(open) && { open: open === true || open === 'true' }),
 					createdAt: createdAtParam,
 					closedAt: closedAtParam,
@@ -75,17 +228,74 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/rooms/filters',
-	{ authRequired: true, permissionsRequired: ['view-l-room'] },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/rooms/filters',
+		{
+			summary: 'View Omnichannel Room Sources',
+			tags: ['Omnichannel Rooms'],
+			description:
+				'Use this endpoint to view the sources of the Omnichannel rooms, for example, an app or the Livechat widget. Permission required: `view-l-room`',
+			examples: {
+				response: {
+					200: {
+						'Example 1': {
+							value: {
+								filters: [
+									{},
+									{
+										type: 'app',
+										id: '5e3dadaa-e774-40d8-b3a4-b93b91747168',
+										alias: 'WhatsApp Cloud',
+										sidebarIcon: 'whatsapp',
+										defaultIcon: 'whatsapp',
+									},
+									{
+										type: 'app',
+										id: '99ecc706-ca5a-4b8f-bbaf-c28de243f1db',
+										alias: 'WhatsApp Sandbox',
+										sidebarIcon: 'whatsapp',
+										defaultIcon: 'whatsapp',
+									},
+									{
+										type: 'app',
+										id: 'fc96e832-5472-49e4-aace-1521a7ebeaa6',
+										alias: 'Telegram',
+										sidebarIcon: 'telegram',
+										defaultIcon: 'telegram',
+									},
+									{
+										type: 'sms',
+									},
+									{
+										type: 'widget',
+									},
+								],
+								success: true,
+							},
+						},
+					},
+				},
+			},
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			response: {
+				200: roomsFiltersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			return API.v1.success({
 				filters: (await LivechatRooms.findAvailableSources().toArray())[0].fullTypes,
 			});
 		},
-	},
-);
+	);
+
+type LivechatRoomsEndpoints = ExtractRoutesFromAPI<typeof livechatRoomsEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomsEndpoints {}
+}

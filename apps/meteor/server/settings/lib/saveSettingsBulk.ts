@@ -5,13 +5,13 @@ import { Settings } from '@rocket.chat/models';
 import { isRecord } from '@rocket.chat/tools';
 
 import { settings } from '..';
-import { updateAuditedByUser } from './auditedSettingUpdates';
 import { getSettingPermissionId } from '../../../lib/authorization';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { notifyOnSettingChangedById } from '../../lib/notifyListener';
 import { validateSettingRules } from '../../lib/settingValidationRules';
 import { disableCustomScripts } from '../../lib/shared/disableCustomScripts';
 import { checkSettingValueBounds } from '../checkSettingValueBonds';
+import { updateAuditedByUser } from './auditedSettingUpdates';
 
 const checkJSON = (value: string) => {
 	if (value === '') {

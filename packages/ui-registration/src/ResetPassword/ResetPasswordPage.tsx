@@ -3,12 +3,12 @@ import { Button, FieldGroup, Field, FieldLabel, ButtonGroup, PasswordInput, Fiel
 import { Form, FormContainer, FormFooter, FormHeader, FormSubtitle, FormTitle } from '@rocket.chat/layout';
 import { PasswordVerifier, useValidatePassword } from '@rocket.chat/ui-client';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import { useSetting, useRouter, useRouteParameter, useUser, useMethod, useLoginWithToken, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useSetting, useRouter, useRouteParameter, useUser, useLoginWithToken, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import HorizontalTemplate from '../template/HorizontalTemplate';
+import HorizontalTemplate from '../template/HorizontalTemplate.js';
 
 const getChangePasswordReason = ({
 	requirePasswordChange,
@@ -19,7 +19,7 @@ const ResetPasswordPage = () => {
 	const user = useUser();
 	const { t } = useTranslation();
 	const setBasicInfo = useEndpoint('POST', '/v1/users.updateOwnBasicInfo');
-	const resetPassword = useMethod('resetPassword');
+	const resetPassword = useEndpoint('POST', '/v1/users.resetPassword');
 	const token = useRouteParameter('token');
 
 	const resetPasswordFormRef = useRef<HTMLElement>(null);
@@ -61,8 +61,8 @@ const ResetPasswordPage = () => {
 	const handleResetPassword = async ({ password }: { password: string }) => {
 		try {
 			if (token) {
-				const result = await resetPassword(token, password);
-				await loginWithToken(result.token);
+				const { authToken } = await resetPassword({ token, password });
+				await loginWithToken(authToken);
 				router.navigate('/home');
 			} else {
 				await setBasicInfo({

@@ -1,5 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { FormSkeleton, GenericNoResults } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -28,11 +27,11 @@ const EditDepartmentWithData = ({ id, title }: EditDepartmentWithDataProps) => {
 	}
 
 	if (isError || (id && !data?.department)) {
-		return <Box marginBlockStart={16}>{t('Department_not_found')}</Box>;
+		return <GenericNoResults icon='magnifier' title={t('Department_not_found')} />;
 	}
 
 	if (data?.department?.archived === true) {
-		return <Box marginBlockStart={16}>{t('Department_archived')}</Box>;
+		return <GenericNoResults icon='archive' title={t('Department_archived')} />;
 	}
 
 	return (

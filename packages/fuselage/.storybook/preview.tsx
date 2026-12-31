@@ -32,6 +32,13 @@ const holdRtl = () => {
 
 export default {
 	parameters: {
+		a11y: {
+			test: 'error',
+			config: {
+				// The contrast of the annotation and hint tokens is tracked separately from the g0 characterization
+				rules: [{ id: 'color-contrast', enabled: false }],
+			},
+		},
 		backgrounds: {
 			grid: {
 				cellSize: 4,
@@ -67,7 +74,7 @@ export default {
 	initialGlobals,
 	// Stories that place elements by their measured size, like tooltips, must be measured in the final fonts,
 	// or the visual regression snapshots render where the fallback font left them.
-	loaders: [() => Promise.all([...document.fonts].map((font) => font.load()))],
+	loaders: [() => import('fuselage-tamagui-config'), () => Promise.all([...document.fonts].map((font) => font.load()))],
 	decorators: [
 		function PaletteDecorator(Story, { globals }) {
 			// Only the rtl global touches `dir`, so a story that sets its own direction keeps it

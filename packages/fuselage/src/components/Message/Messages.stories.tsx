@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { Avatar } from '../Avatar';
 import { Box } from '../Box';
+import { MarkupHeading, MarkupList, MarkupListItem } from '../Markup';
+import { avatarUrl } from './helpers';
 import Message from './Message';
 import MessageBlock from './MessageBlock';
 import MessageBody from './MessageBody';
@@ -26,7 +28,8 @@ import MessageReactions, { MessageReaction, MessageReactionAction, MessageReacti
 import MessageRole from './MessageRole';
 import MessageRoles from './MessageRoles';
 import MessageTimestamp from './MessageTimestamp';
-import { MessageToolbar, MessageToolbarItem, MessageToolbarWrapper } from './MessageToolbar';
+import { MessageToolbar, MessageToolbarItem } from './MessageToolbar';
+import RevealedMessageToolbarWrapper from './MessageToolbar/RevealedMessageToolbarWrapper';
 import MessageUsername from './MessageUsername';
 import {
 	ThreadMessage,
@@ -38,7 +41,6 @@ import {
 	ThreadMessageRow,
 	ThreadMessageUnfollow,
 } from './ThreadMessage';
-import { avatarUrl } from './helpers';
 
 export default {
 	title: 'Message/Message',
@@ -162,13 +164,13 @@ export const Default: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -316,26 +318,26 @@ export const WithSequential: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
@@ -348,13 +350,13 @@ export const WithSequential: Story = {
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
@@ -364,13 +366,13 @@ export const WithSequential: Story = {
 						<MessageEmoji name='grinning'>😀</MessageEmoji>
 					</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
@@ -382,13 +384,13 @@ export const WithSequential: Story = {
 						</MessageEmoji>
 					</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -432,26 +434,26 @@ export const MessageWithThread: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
@@ -464,13 +466,13 @@ export const MessageWithThread: Story = {
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<ThreadMessage>
 				<ThreadMessageRow>
@@ -602,26 +604,26 @@ export const MessageEditing: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential isEditing>
 				<MessageLeftContainer />
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' clickable sequential>
 				<MessageLeftContainer />
@@ -634,13 +636,13 @@ export const MessageEditing: Story = {
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -668,11 +670,11 @@ export const MessageUnorderedList: Story = {
 					</MessageHeader>
 					<MessageBody>
 						Unordered list:
-						<ul>
-							<li>Ut enim ad minim</li>
-							<li>Incididunt ut labore</li>
-							<li>Labore et dolore</li>
-						</ul>
+						<MarkupList kind='unordered'>
+							<MarkupListItem>Ut enim ad minim</MarkupListItem>
+							<MarkupListItem>Incididunt ut labore</MarkupListItem>
+							<MarkupListItem>Labore et dolore</MarkupListItem>
+						</MarkupList>
 					</MessageBody>
 					<MessageReactions>
 						<MessageReaction>
@@ -687,13 +689,13 @@ export const MessageUnorderedList: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -721,11 +723,11 @@ export const MessageOrderedList: Story = {
 					</MessageHeader>
 					<MessageBody>
 						Ordered list:
-						<ol>
-							<li value={1}>Ut enim ad minim</li>
-							<li value={2}>Incididunt ut labore</li>
-							<li value={6}>Labore et dolore</li>
-						</ol>
+						<MarkupList kind='ordered'>
+							<MarkupListItem value={1}>Ut enim ad minim</MarkupListItem>
+							<MarkupListItem value={2}>Incididunt ut labore</MarkupListItem>
+							<MarkupListItem value={6}>Labore et dolore</MarkupListItem>
+						</MarkupList>
 					</MessageBody>
 					<MessageReactions>
 						<MessageReaction>
@@ -740,13 +742,13 @@ export const MessageOrderedList: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -778,26 +780,26 @@ export const MessagePending: Story = {
 						eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam...
 					</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' isPending sequential>
 				<MessageLeftContainer />
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 			<Message className='customclass' isPending sequential>
 				<MessageLeftContainer />
@@ -810,13 +812,13 @@ export const MessagePending: Story = {
 				<MessageContainer>
 					<MessageBody>Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -862,13 +864,13 @@ export const MessageWithMetrics: Story = {
 						</MessageMetrics>
 					</MessageBlock>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -895,26 +897,26 @@ export const MessageWithHeadings: Story = {
 						<MessageTimestamp>12:00 PM</MessageTimestamp>
 					</MessageHeader>
 					<MessageBody>
-						<h1 style={{ marginTop: 0 }}>Heading 1</h1>
+						<MarkupHeading level={1}>Heading 1</MarkupHeading>
 						Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
 						enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
 						in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident,
 						sunt in culpa qui officia deserunt mollit anim id est laborum.
-						<h2>Heading 2</h2>
+						<MarkupHeading level={2}>Heading 2</MarkupHeading>
 						Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-						<h3>Heading 3</h3>
+						<MarkupHeading level={3}>Heading 3</MarkupHeading>
 						Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-						<h4>Heading 4</h4>
+						<MarkupHeading level={4}>Heading 4</MarkupHeading>
 						Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
 					</MessageBody>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -954,13 +956,13 @@ export const LotsOfReactions: Story = {
 						<MessageReactionAction />
 					</MessageReactions>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),
@@ -997,13 +999,13 @@ export const BlockAfterHeader: Story = {
 						/>
 					</MessageBlock>
 				</MessageContainer>
-				<MessageToolbarWrapper>
+				<RevealedMessageToolbarWrapper>
 					<MessageToolbar>
 						<MessageToolbarItem icon='quote' />
 						<MessageToolbarItem icon='clock' />
 						<MessageToolbarItem icon='thread' />
 					</MessageToolbar>
-				</MessageToolbarWrapper>
+				</RevealedMessageToolbarWrapper>
 			</Message>
 		</Box>
 	),

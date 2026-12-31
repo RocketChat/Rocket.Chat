@@ -3,8 +3,8 @@ import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 
-import TagEdit from './TagEdit';
 import NotAvailableCallout from '../components/NotAvailableCallout';
+import TagEdit from './TagEdit';
 
 const TagEditWithDepartmentData = ({ tagData, onClose }: { tagData: Serialized<ILivechatTag>; onClose: () => void }) => {
 	const getDepartmentsById = useEndpoint('GET', '/v1/livechat/department.listByIds');

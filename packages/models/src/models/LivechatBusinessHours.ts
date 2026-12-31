@@ -81,52 +81,50 @@ export class LivechatBusinessHoursRaw extends BaseRaw<ILivechatBusinessHour> imp
 	}
 
 	findHoursToScheduleJobs(): Promise<IWorkHoursCronJobsWrapper[]> {
-		return this.col
-			.aggregate<IWorkHoursCronJobsWrapper>([
-				{
-					$facet: {
-						start: [
-							{ $match: { active: true } },
-							{ $project: { _id: 0, workHours: 1 } },
-							{ $unwind: { path: '$workHours' } },
-							{ $match: { 'workHours.open': true } },
-							{
-								$group: {
-									_id: { day: '$workHours.start.cron.dayOfWeek' },
-									times: { $addToSet: '$workHours.start.cron.time' },
-								},
+		return this.aggregate<IWorkHoursCronJobsWrapper>([
+			{
+				$facet: {
+					start: [
+						{ $match: { active: true } },
+						{ $project: { _id: 0, workHours: 1 } },
+						{ $unwind: { path: '$workHours' } },
+						{ $match: { 'workHours.open': true } },
+						{
+							$group: {
+								_id: { day: '$workHours.start.cron.dayOfWeek' },
+								times: { $addToSet: '$workHours.start.cron.time' },
 							},
-							{
-								$project: {
-									_id: 0,
-									day: '$_id.day',
-									times: 1,
-								},
+						},
+						{
+							$project: {
+								_id: 0,
+								day: '$_id.day',
+								times: 1,
 							},
-						],
-						finish: [
-							{ $match: { active: true } },
-							{ $project: { _id: 0, workHours: 1 } },
-							{ $unwind: { path: '$workHours' } },
-							{ $match: { 'workHours.open': true } },
-							{
-								$group: {
-									_id: { day: '$workHours.finish.cron.dayOfWeek' },
-									times: { $addToSet: '$workHours.finish.cron.time' },
-								},
+						},
+					],
+					finish: [
+						{ $match: { active: true } },
+						{ $project: { _id: 0, workHours: 1 } },
+						{ $unwind: { path: '$workHours' } },
+						{ $match: { 'workHours.open': true } },
+						{
+							$group: {
+								_id: { day: '$workHours.finish.cron.dayOfWeek' },
+								times: { $addToSet: '$workHours.finish.cron.time' },
 							},
-							{
-								$project: {
-									_id: 0,
-									day: '$_id.day',
-									times: 1,
-								},
+						},
+						{
+							$project: {
+								_id: 0,
+								day: '$_id.day',
+								times: 1,
 							},
-						],
-					},
+						},
+					],
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 	}
 
 	async findActiveBusinessHoursToOpen(
@@ -148,7 +146,7 @@ export class LivechatBusinessHoursRaw extends BaseRaw<ILivechatBusinessHour> imp
 		if (type) {
 			query.type = type;
 		}
-		return this.col.find(query, options).toArray();
+		return this.find(query, options).toArray();
 	}
 
 	async findActiveBusinessHoursToClose(
@@ -170,7 +168,7 @@ export class LivechatBusinessHoursRaw extends BaseRaw<ILivechatBusinessHour> imp
 		if (type) {
 			query.type = type;
 		}
-		return this.col.find(query, options).toArray();
+		return this.find(query, options).toArray();
 	}
 
 	disableBusinessHour(businessHourId: string): Promise<any> {

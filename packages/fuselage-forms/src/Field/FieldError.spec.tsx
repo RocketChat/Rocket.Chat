@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
-import { Field, FieldLabel, FieldError } from '.';
-import { TextInput } from '../Inputs';
+import { TextInput } from '../Inputs/index.js';
+import { Field, FieldLabel, FieldError } from './index.js';
 
 it('should have an alert element', () => {
 	render(

@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 import type { ContextType } from 'react';
 
-import NowPlayingSection from './NowPlayingSection';
 import { MediaPlayerContext } from '../../providers/MediaPlayerProvider';
 import type { PersistentAudioTrack } from '../../providers/MediaPlayerProvider';
+import NowPlayingSection from './NowPlayingSection';
 
 const noop = () => undefined;
 
@@ -26,12 +26,15 @@ const playerValue = (track: PersistentAudioTrack): ContextType<typeof MediaPlaye
 	currentTime: 2,
 	duration: 10,
 	playbackRate: 1,
+	loading: false,
+	error: false,
 	play: noop,
 	toggle: noop,
 	seek: noop,
 	cyclePlaybackRate: noop,
+	retry: noop,
 	close: noop,
-	isActive: () => true,
+	activeTrackId: track.id,
 });
 
 export default {

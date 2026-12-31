@@ -1,7 +1,7 @@
 import { cronJobs } from '@rocket.chat/cron';
 
-import { checkVersionUpdate } from './functions/checkVersionUpdate';
 import { settings } from '../../../settings';
+import { checkVersionUpdate } from './functions/checkVersionUpdate';
 
 const jobName = 'version_check';
 

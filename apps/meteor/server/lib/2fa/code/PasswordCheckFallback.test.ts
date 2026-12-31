@@ -1,21 +1,25 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const settingsGet = sinon.stub();
 const checkPassword = sinon.stub();
 
-const { PasswordCheckFallback } = proxyquire.noCallThru().load('./PasswordCheckFallback', {
-	'../../compareUserPassword': { compareUserPassword: checkPassword },
-	'../../../settings': { settings: { get: settingsGet } },
-});
+let PasswordCheckFallback: any;
 
 const userWithPassword = { _id: 'user-id', services: { password: { bcrypt: 'hashed' } } };
 const userWithoutPassword = { _id: 'sso-user-id', services: {} };
 
 describe('PasswordCheckFallback', () => {
+	before(async () => {
+		mock.module('../../compareUserPassword', { exports: { compareUserPassword: checkPassword } });
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		({ PasswordCheckFallback } = await import('./PasswordCheckFallback'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsGet.reset();
 		settingsGet.withArgs('Accounts_TwoFactorAuthentication_Enforce_Password_Fallback').returns(true);

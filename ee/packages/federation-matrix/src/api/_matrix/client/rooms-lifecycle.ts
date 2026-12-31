@@ -5,6 +5,9 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Rooms, Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
+import { getFederatedRoomName } from '../../../helpers/getFederatedRoomName';
+import { logger } from '../../logger';
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 import type { ClientRouter } from './_shared';
 import {
 	MATRIX_ROOM_ID_PATTERN,
@@ -18,9 +21,6 @@ import {
 	notImplemented,
 	tags,
 } from './_shared';
-import { getFederatedRoomName } from '../../../helpers/getFederatedRoomName';
-import { logger } from '../../logger';
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 
 const CreateRoomBodySchema = {
 	type: 'object',

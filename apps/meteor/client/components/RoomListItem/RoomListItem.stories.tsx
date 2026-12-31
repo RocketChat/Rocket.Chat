@@ -2,9 +2,9 @@ import { Badge, Box, Icon, IconButton, SidebarItemActions } from '@rocket.chat/f
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
+import { createFakeSubscription } from '../../../tests/mocks/data';
 import RoomListItem from './RoomListItem';
 import type { RoomListItemProps } from './RoomListItem';
-import { createFakeSubscription } from '../../../tests/mocks/data';
 
 const room = createFakeSubscription({ t: 'c', name: 'general', fname: 'general' });
 

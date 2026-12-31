@@ -3,11 +3,13 @@ import { AudioPlayerControls, Box } from '@rocket.chat/fuselage';
 import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
 
+import { useAudioPlayerLabels } from '../../../../../hooks/useAudioPlayerLabels';
 import { useMediaPlayer } from '../../../../../providers/MediaPlayerProvider';
 import type { PersistentAudioTrack } from '../../../../../providers/MediaPlayerProvider';
 import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
+import { useAudioWaveform } from './hooks/useAudioWaveform';
 
 /** Extra context about the message that owns this audio, used by the shared player. */
 export type AudioAttachmentSource = {
@@ -33,10 +35,12 @@ const AudioAttachment = ({
 	collapsed,
 	source,
 }: AudioAttachmentComponentProps) => {
+	const audioPlayerLabels = useAudioPlayerLabels();
 	const getURL = useMediaUrl();
 	const src = useMemo(() => getURL(url), [getURL, url]);
 
-	const { play, toggle, seek, cyclePlaybackRate, isActive, playing, currentTime, duration, playbackRate } = useMediaPlayer();
+	const { play, toggle, seek, cyclePlaybackRate, retry, activeTrackId, playing, currentTime, duration, playbackRate, loading, error } =
+		useMediaPlayer();
 
 	const track = useMemo<PersistentAudioTrack>(
 		() => ({
@@ -53,8 +57,9 @@ const AudioAttachment = ({
 		[source?.mid, source?.rid, source?.username, source?.name, url, src, type, title, size],
 	);
 
-	const active = isActive(track.id);
+	const active = activeTrackId === track.id;
 	const [previewDuration, setPreviewDuration] = useState(0);
+	const waveform = useAudioWaveform(src, size);
 	const [inactiveSeek, setInactiveSeek] = useState<{ trackId: string; time: number }>();
 	const inactiveSeekTime = inactiveSeek?.trackId === track.id ? inactiveSeek.time : 0;
 
@@ -76,18 +81,21 @@ const AudioAttachment = ({
 					borderStyle='solid'
 					borderColor='extra-light'
 					backgroundColor='tint'
-					paddingBlock={12}
-					paddingInlineEnd={8}
-					paddingInlineStart={16}
+					padding={8}
 					borderRadius='medium'
 					width='100%'
-					maxWidth='x300'
+					maxWidth='x368'
 				>
 					<AudioPlayerControls
+						{...audioPlayerLabels}
 						isPlaying={active && playing}
 						currentTime={active ? currentTime : inactiveSeekTime}
 						durationTime={active && duration ? duration : previewDuration}
 						playbackSpeed={playbackRate}
+						waveform={waveform}
+						loading={active && loading}
+						error={active && error}
+						onRetry={retry}
 						onTogglePlay={handleTogglePlay}
 						onSeek={(time) => (active ? seek(time) : setInactiveSeek({ trackId: track.id, time }))}
 						onChangePlaybackSpeed={cyclePlaybackRate}

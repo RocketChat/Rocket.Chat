@@ -1,5 +1,5 @@
-import { getInstanceMethods } from './getInstanceMethods';
 import type { IServiceClass } from '../types/ServiceClass';
+import { getInstanceMethods } from './getInstanceMethods';
 
 const lifecycleMethods = new Set(['created', 'started', 'stopped']);
 

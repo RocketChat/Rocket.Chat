@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 
-import { useIsAtBottomRef } from './useIsAtBottomRef';
 import { RoomManager } from '../../../../lib/RoomManager';
+import { useIsAtBottomRef } from './useIsAtBottomRef';
 
 jest.mock('../../../../lib/RoomManager', () => ({
 	RoomManager: { getStore: jest.fn() },

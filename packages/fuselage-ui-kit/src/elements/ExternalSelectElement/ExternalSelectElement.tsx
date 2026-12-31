@@ -2,10 +2,10 @@ import { AutoComplete } from '@rocket.chat/fuselage';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useExternalSelectOptions } from './hooks/useExternalSelectOptions';
 import { useAutoCompleteKey } from '../../hooks/useAutoCompleteKey';
 import { useUiKitState } from '../../hooks/useUiKitState';
 import type { BlockProps } from '../../utils/BlockProps';
+import { useExternalSelectOptions } from './hooks/useExternalSelectOptions';
 
 export type ExternalSelectElementProps = BlockProps<UiKit.ExternalSelectElement>;
 

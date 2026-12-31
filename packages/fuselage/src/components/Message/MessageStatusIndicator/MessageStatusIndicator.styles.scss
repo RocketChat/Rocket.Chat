@@ -1,9 +1,8 @@
 @use '../../../styles/colors.scss';
 
-.rcx-message-status-indicator {
-	user-select: none;
+// Web only. The frames in this directory state the layout and the colors.
 
-	&__item {
-		color: colors.font(secondary-info);
-	}
+// The color of the status icons. The private indicator carries this class too, and its frame states the same color.
+.rcx-message-status-indicator__item {
+	color: colors.font(secondary-info);
 }

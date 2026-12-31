@@ -13,11 +13,12 @@ import { isBareJid } from '@rocket.chat/tools';
 import { escapeLocalpart, XMPP_SERVER_DEFAULTS } from '@rocket.chat/xmpp-server';
 
 import { callbacks } from '../../../../server/lib/callbacks';
+import { afterBanFromRoomCallback } from '../../../../server/lib/callbacks/afterBanFromRoomCallback';
 import { afterLeaveRoomCallback } from '../../../../server/lib/callbacks/afterLeaveRoomCallback';
 import { afterRemoveFromRoomCallback } from '../../../../server/lib/callbacks/afterRemoveFromRoomCallback';
 import { beforeAddUsersToRoom } from '../../../../server/lib/callbacks/beforeAddUserToRoom';
 import { beforeCreateRoomCallback } from '../../../../server/lib/callbacks/beforeCreateRoomCallback';
-import { isXMPPServerEnabled } from '../../../../server/services/federation/utils';
+import { filterXMPPJids, isXMPPServerEnabled } from '../../../../server/services/federation/utils';
 import { settings } from '../../../../server/settings';
 
 const logger = new Logger('XMPPServerHooks');
@@ -71,7 +72,7 @@ callbacks.add(
 		if (!isXMPPServerEnabled() || !isRoomXMPPFederated(room)) {
 			return;
 		}
-		const jids = members.filter((member): member is string => isBareJid(member));
+		const jids = await filterXMPPJids(members);
 		if (jids.length) {
 			await XMPPServer.ensureXMPPUsersExistLocally(jids);
 		}
@@ -114,6 +115,17 @@ beforeCreateRoomCallback.add(
 	// Ahead of the guards that let XMPP federated rooms through, so they see the room as one
 	callbacks.priority.HIGH - 1,
 	'xmpp-server-before-create-room',
+);
+
+// After the stamping hook, so a hosted room is already recognised as one
+beforeCreateRoomCallback.add(
+	async ({ room, members }) => {
+		if (!isRoomXMPPHostedMuc(room) && (await filterXMPPJids(members)).length) {
+			throw new ClientSafeError('error-xmpp-users-in-non-xmpp-rooms', 'Cannot add XMPP users to non-XMPP-federated rooms');
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-before-create-room-members',
 );
 
 callbacks.add(
@@ -162,7 +174,7 @@ async function syncHostedRoomMember(room: IRoom, userId: string, inviterId?: str
 
 beforeAddUsersToRoom.add(
 	async ({ usernames }, room) => {
-		const jids = usernames.filter(isBareJid);
+		const jids = await filterXMPPJids(usernames);
 		if (!jids.length) {
 			return;
 		}
@@ -231,4 +243,35 @@ afterRemoveFromRoomCallback.add(
 	async ({ removedUser }, room) => withdrawRoomMember({ user: removedUser }, room),
 	callbacks.priority.HIGH,
 	'xmpp-server-after-remove-from-room',
+);
+
+callbacks.add(
+	'beforeDeleteRoom',
+	async (rid) => {
+		if (!isXMPPServerEnabled()) {
+			return;
+		}
+		try {
+			await XMPPServer.destroyHostedRoom(rid);
+		} catch (error) {
+			logger.error({ msg: 'Failed to close deleted XMPP room', err: error });
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-before-delete-room',
+);
+
+afterBanFromRoomCallback.add(
+	async ({ bannedUser }, room) => {
+		if (!isXMPPServerEnabled() || !isRoomXMPPHostedMuc(room)) {
+			return;
+		}
+		try {
+			await XMPPServer.banFromHostedRoom(room._id, bannedUser._id);
+		} catch (error) {
+			logger.error({ msg: 'Failed to ban XMPP room member', err: error });
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-after-ban-from-room',
 );

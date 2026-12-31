@@ -2,8 +2,8 @@ import { useLicenseName } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import { useRemoveLicense } from './useRemoveLicense';
 import { CancelSubscriptionModal } from '../components/CancelSubscriptionModal';
+import { useRemoveLicense } from './useRemoveLicense';
 
 export const useCancelSubscriptionModal = () => {
 	const { data: planName = '' } = useLicenseName();

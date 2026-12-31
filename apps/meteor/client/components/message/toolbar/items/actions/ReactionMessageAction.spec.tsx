@@ -4,10 +4,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ContextType } from 'react';
 
-import ReactionMessageAction from './ReactionMessageAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../../../tests/mocks/data';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import { ChatContext } from '../../../../../views/room/contexts/ChatContext';
+import ReactionMessageAction from './ReactionMessageAction';
 
 jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { readOnly: jest.fn() },

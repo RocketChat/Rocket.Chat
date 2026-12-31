@@ -3,14 +3,20 @@ import { SignedXml } from 'xml-crypto';
 import type { Reference } from 'xml-crypto';
 import xmlenc from 'xml-encryption';
 
+import type { IResponseValidateCallback } from '../../definition/callbacks';
 import type { ISAMLAssertion } from '../../definition/ISAMLAssertion';
 import type { IServiceProviderOptions } from '../../definition/IServiceProviderOptions';
 import type { SAMLPOSTEnvelope } from '../../definition/SAMLEnvelope';
-import type { IResponseValidateCallback } from '../../definition/callbacks';
-import { SAMLUtils } from '../Utils';
 import { StatusCode } from '../constants';
+import { SAMLUtils } from '../Utils';
 
 type XmlParent = Element | Document;
+
+const SAML_ASSERTION_NS = 'urn:oasis:names:tc:SAML:2.0:assertion';
+const DSIG_NS = 'http://www.w3.org/2000/09/xmldsig#';
+const ELEMENT_NODE = 1;
+
+type SignedContent = { element: Element; xml: string };
 
 export class ResponseParser {
 	serviceProviderOptions: IServiceProviderOptions;
@@ -20,16 +26,14 @@ export class ResponseParser {
 	}
 
 	private mapExpiration(assertion: Element, profile: Record<string, any>): void {
-		const notOnOrAfter = assertion
-			.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Conditions')[0]
-			?.getAttribute('NotOnOrAfter');
+		const notOnOrAfter = this.getChildElement(assertion, 'Conditions')?.getAttribute('NotOnOrAfter');
 		if (notOnOrAfter) {
 			profile.expireAt = new Date(notOnOrAfter);
 		}
 	}
 
 	private mapNameID(subject: XmlParent, profile: Record<string, any>): void {
-		const nameID = subject.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'NameID')[0];
+		const nameID = this.getChildElement(subject, 'NameID');
 		if (!nameID) {
 			return;
 		}
@@ -41,7 +45,7 @@ export class ResponseParser {
 	}
 
 	private mapSessionIndex(assertion: Element, profile: Record<string, any>): void {
-		const authnStatement = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'AuthnStatement')[0];
+		const authnStatement = this.getChildElement(assertion, 'AuthnStatement');
 
 		if (!authnStatement) {
 			SAMLUtils.log('No AuthN Statement found');
@@ -139,9 +143,11 @@ export class ResponseParser {
 
 		try {
 			assertionData = this.getAssertion(response, xml);
-			assertion = assertionData.assertion;
+			for (const document of new Set([doc, assertionData.assertion.ownerDocument])) {
+				this.assertNoNestedSignatureContent(document);
+			}
 
-			this.verifySignatures(response, assertionData, xml);
+			assertion = this.verifySignatures(response, assertionData, xml);
 		} catch (e) {
 			return callback(e instanceof Error ? e : String(e), null, false);
 		}
@@ -187,14 +193,14 @@ export class ResponseParser {
 
 		this.mapSessionIndex(assertion, profile);
 
-		const attributeStatement = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'AttributeStatement')[0];
+		const attributeStatement = this.getChildElement(assertion, 'AttributeStatement');
 		if (attributeStatement) {
 			this.mapAttributes(attributeStatement, profile);
 		} else {
 			SAMLUtils.log('No Attribute Statement found in SAML response.');
 		}
 
-		if (!profile.email && profile.nameID && profile.nameIDFormat && profile.nameIDFormat.indexOf('emailAddress') >= 0) {
+		if (!profile.email && profile.nameID && typeof profile.nameIDFormat === 'string' && profile.nameIDFormat.includes('emailAddress')) {
 			profile.email = profile.nameID;
 		}
 
@@ -275,64 +281,70 @@ export class ResponseParser {
 		};
 	}
 
-	private verifySignatures(response: Element, assertionData: ISAMLAssertion, xml: string): void {
+	// Returns the assertion rebuilt from the signed bytes, so only content the signature covers reaches the profile.
+	private verifySignatures(response: Element, assertionData: ISAMLAssertion, xml: string): Element {
 		const signatureType = this.serviceProviderOptions.signatureValidationType;
 
 		const checkEither = signatureType === 'Either';
 		const checkResponse = signatureType === 'Response' || signatureType === 'All' || checkEither;
 		const checkAssertion = signatureType === 'Assertion' || signatureType === 'All' || checkEither;
-		let anyValidSignature = false;
+		let signedResponse: SignedContent | null = null;
+		let signedAssertion: SignedContent | null = null;
 
 		if (!this.serviceProviderOptions.cert) {
 			if (checkResponse || checkAssertion) {
 				SAMLUtils.log('Missing Signature validation params');
 				throw new Error('Unable to validate signature');
 			}
-			return;
+			return assertionData.assertion;
 		}
 
 		if (checkResponse) {
 			SAMLUtils.log('Verify Document Signature');
-			if (!this.validateResponseSignature(xml, this.serviceProviderOptions.cert, response)) {
-				if (!checkEither) {
-					SAMLUtils.log('Document Signature WRONG');
-					throw new Error('Invalid Signature');
-				}
-			} else {
-				anyValidSignature = true;
+			signedResponse = this.validateResponseSignature(xml, this.serviceProviderOptions.cert, response);
+			if (!signedResponse && !checkEither) {
+				SAMLUtils.log('Document Signature WRONG');
+				throw new Error('Invalid Signature');
 			}
 			SAMLUtils.log('Document Signature OK');
 		}
 
 		if (checkAssertion) {
 			SAMLUtils.log('Verify Assertion Signature');
-			if (!this.validateAssertionSignature(assertionData.xml, this.serviceProviderOptions.cert, assertionData.assertion)) {
-				if (!checkEither) {
-					SAMLUtils.log('Assertion Signature WRONG');
-					throw new Error('Invalid Assertion signature');
-				}
-			} else {
-				anyValidSignature = true;
+			signedAssertion = this.validateAssertionSignature(assertionData.xml, this.serviceProviderOptions.cert, assertionData.assertion);
+			if (!signedAssertion && !checkEither) {
+				SAMLUtils.log('Assertion Signature WRONG');
+				throw new Error('Invalid Assertion signature');
 			}
 			SAMLUtils.log('Assertion Signature OK');
 		}
 
-		if (checkEither && !anyValidSignature) {
+		if (checkEither && !signedResponse && !signedAssertion) {
 			SAMLUtils.log('No Valid Signature');
 			throw new Error('No valid SAML Signature found');
 		}
+
+		if (signedAssertion) {
+			return signedAssertion.element;
+		}
+
+		if (signedResponse) {
+			return this.getAssertion(signedResponse.element, signedResponse.xml).assertion;
+		}
+
+		return assertionData.assertion;
 	}
 
-	private validateResponseSignature(xml: string, cert: string, response: Element): boolean {
+	private validateResponseSignature(xml: string, cert: string, response: Element): SignedContent | null {
 		return this.validateSignatureChildren(xml, cert, response);
 	}
 
-	private validateAssertionSignature(xml: string, cert: string, assertion: Element): boolean {
+	private validateAssertionSignature(xml: string, cert: string, assertion: Element): SignedContent | null {
 		return this.validateSignatureChildren(xml, cert, assertion);
 	}
 
-	private validateSignatureChildren(xml: string, cert: string, parent: Element): boolean {
-		const signatures = parent.getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', 'Signature');
+	private validateSignatureChildren(xml: string, cert: string, parent: Element): SignedContent | null {
+		const signatures = parent.getElementsByTagNameNS(DSIG_NS, 'Signature');
 		let signature = null;
 
 		for (let i = 0; i < signatures.length; i++) {
@@ -344,7 +356,7 @@ export class ResponseParser {
 			// Too many signatures
 			if (signature) {
 				SAMLUtils.log('Failed to validate SAML signature: Too Many Signatures');
-				return false;
+				return null;
 			}
 
 			signature = sign;
@@ -352,10 +364,16 @@ export class ResponseParser {
 
 		if (!signature) {
 			SAMLUtils.log('Failed to validate SAML signature: Signature not found');
-			return false;
+			return null;
 		}
 
-		return this.validateSignature(xml, cert, signature, this.getElementId(parent));
+		const signed = this.validateSignature(xml, cert, signature, this.getElementId(parent));
+		if (signed && (signed.element.localName !== parent.localName || signed.element.namespaceURI !== parent.namespaceURI)) {
+			SAMLUtils.log('Failed to validate SAML signature: signed content is not the processed element');
+			return null;
+		}
+
+		return signed;
 	}
 
 	private getElementId(element: Element): string | null {
@@ -385,7 +403,7 @@ export class ResponseParser {
 		});
 	}
 
-	private validateSignature(xml: string, cert: string, signature: Element, expectedId: string | null): boolean {
+	private validateSignature(xml: string, cert: string, signature: Element, expectedId: string | null): SignedContent | null {
 		const sig = new SignedXml({ publicCert: Buffer.from(SAMLUtils.certToPEM(cert)) });
 
 		sig.loadSignature(signature);
@@ -393,35 +411,37 @@ export class ResponseParser {
 		try {
 			if (!sig.checkSignature(xml)) {
 				SAMLUtils.log(sig.getReferences().map((reference) => reference.validationError?.message));
-				return false;
+				return null;
 			}
 		} catch (e) {
 			SAMLUtils.log(e instanceof Error ? e.message : String(e));
-			return false;
+			return null;
 		}
 
 		if (!this.signatureCoversElement(sig, expectedId)) {
 			SAMLUtils.log('Failed to validate SAML signature: signed reference does not match the processed element');
-			return false;
+			return null;
 		}
 
-		return true;
+		const [signedXml] = sig.getSignedReferences();
+		const element = signedXml ? new xmldom.DOMParser().parseFromString(signedXml, 'text/xml').documentElement : null;
+
+		return element ? { element, xml: signedXml } : null;
 	}
 
-	private getIssuer(assertion: Element): any {
-		const issuers = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer');
-		if (issuers.length > 1) {
+	private getIssuer(assertion: Element): Element | undefined {
+		if (assertion.getElementsByTagNameNS(SAML_ASSERTION_NS, 'Issuer').length > 1) {
 			throw new Error('Too many Issuers');
 		}
 
-		return issuers[0];
+		return this.getChildElement(assertion, 'Issuer');
 	}
 
-	private getSubject(assertion: Element): XmlParent {
-		let subject: XmlParent = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Subject')[0];
-		const encSubject = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'EncryptedID')[0];
+	private getSubject(assertion: Element): XmlParent | undefined {
+		let subject: XmlParent | undefined = this.getChildElement(assertion, 'Subject');
+		const encSubject = subject && this.getChildElement(subject, 'EncryptedID');
 
-		if (typeof encSubject !== 'undefined') {
+		if (encSubject) {
 			const options = { key: this.serviceProviderOptions.privateKey, disallowDecryptionWithInsecureAlgorithm: false };
 			xmlenc.decrypt(encSubject.getElementsByTagNameNS('*', 'EncryptedData')[0], options, (err, result) => {
 				if (err) {
@@ -435,12 +455,9 @@ export class ResponseParser {
 	}
 
 	private validateSubjectConditions(subject: XmlParent): void {
-		const subjectConfirmation = subject.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'SubjectConfirmation')[0];
+		const subjectConfirmation = this.getChildElement(subject, 'SubjectConfirmation');
 		if (subjectConfirmation) {
-			const subjectConfirmationData = subjectConfirmation.getElementsByTagNameNS(
-				'urn:oasis:names:tc:SAML:2.0:assertion',
-				'SubjectConfirmationData',
-			)[0];
+			const subjectConfirmationData = this.getChildElement(subjectConfirmation, 'SubjectConfirmationData');
 			if (subjectConfirmationData && !this.validateNotBeforeNotOnOrAfterAssertions(subjectConfirmationData)) {
 				throw new Error('NotBefore / NotOnOrAfter assertion failed');
 			}
@@ -483,9 +500,39 @@ export class ResponseParser {
 	}
 
 	private validateAssertionConditions(assertion: Element): void {
-		const conditions = assertion.getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Conditions')[0];
+		const conditions = this.getChildElement(assertion, 'Conditions');
 		if (conditions && !this.validateNotBeforeNotOnOrAfterAssertions(conditions)) {
 			throw new Error('NotBefore / NotOnOrAfter assertion failed');
+		}
+	}
+
+	// Identity elements are only trusted where the SAML schema puts them, never anywhere deeper in the tree.
+	private getChildElement(parent: XmlParent, localName: string): Element | undefined {
+		for (let node = parent.firstChild; node; node = node.nextSibling) {
+			if (node.nodeType !== ELEMENT_NODE) {
+				continue;
+			}
+
+			const element = node as Element;
+			if (element.localName === localName && element.namespaceURI === SAML_ASSERTION_NS) {
+				return element;
+			}
+		}
+
+		return undefined;
+	}
+
+	// A SAML signature has no use for nested signatures or ds:Object, so a response carrying either is refused.
+	private assertNoNestedSignatureContent(doc: Document): void {
+		const signatures = doc.getElementsByTagNameNS(DSIG_NS, 'Signature');
+		let nested = doc.getElementsByTagNameNS(DSIG_NS, 'Object').length > 0;
+
+		for (let i = 0; i < signatures.length && !nested; i++) {
+			nested = signatures[i].getElementsByTagNameNS(DSIG_NS, 'Signature').length > 0;
+		}
+
+		if (nested) {
+			throw new Error('Invalid SAML signature structure');
 		}
 	}
 

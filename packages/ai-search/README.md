@@ -3,7 +3,7 @@
 Shared AI Search primitives.
 
 This package keeps AI Search provider calls and normalization logic outside the
-Meteor REST handlers. It is intentionally framework-light: callers inject
+server's REST handlers. It is intentionally framework-light: callers inject
 configuration, logger, and `fetch`, which makes the code usable from the current
 monolith or from a future standalone service process.
 

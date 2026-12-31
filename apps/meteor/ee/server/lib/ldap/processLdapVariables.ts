@@ -1,7 +1,7 @@
 import type { ILDAPEntry } from '@rocket.chat/core-typings';
 
-import { mapLogger } from './Logger';
 import { getLdapDynamicValue } from './getLdapDynamicValue';
+import { mapLogger } from './Logger';
 import { executeOperation, type LDAPVariableOperation } from './operations/executeOperation';
 
 export type LDAPVariableConfiguration = {
@@ -17,7 +17,7 @@ export function processLdapVariables(entry: ILDAPEntry, variableMap: LDAPVariabl
 	}
 
 	for (const variableName in variableMap) {
-		if (!variableMap.hasOwnProperty(variableName)) {
+		if (!Object.hasOwn(variableMap, variableName)) {
 			continue;
 		}
 

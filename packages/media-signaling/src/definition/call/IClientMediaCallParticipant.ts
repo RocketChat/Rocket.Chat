@@ -1,5 +1,5 @@
-import type { CallActorType, CallContact, CallRole } from './common.js';
 import type { IMediaStreamWrapper } from '../media/index.js';
+import type { CallActorType, CallContact, CallRole } from './common.js';
 
 export interface IClientMediaCallParticipant {
 	readonly local: boolean;

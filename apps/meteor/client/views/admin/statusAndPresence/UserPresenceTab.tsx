@@ -13,10 +13,10 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UserPresenceTabRow from './UserPresenceTabRow';
+import FilterByText from '../../../components/FilterByText';
 import type { ManagedPresenceUser } from './useManagedPresenceUsers';
 import { useManagedPresenceUsers } from './useManagedPresenceUsers';
-import FilterByText from '../../../components/FilterByText';
+import UserPresenceTabRow from './UserPresenceTabRow';
 
 export type UserPresenceTabProps = {
 	onEdit: (user?: ManagedPresenceUser) => void;

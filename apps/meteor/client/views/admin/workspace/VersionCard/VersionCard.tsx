@@ -10,6 +10,10 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { useExternalLink } from '../../../../hooks/useExternalLink';
+import { useFormatDate } from '../../../../hooks/useFormatDate';
+import { useRegistrationStatus } from '../../../../hooks/useRegistrationStatus';
+import { isOverLicenseLimits } from '../../../../lib/utils/isOverLicenseLimits';
 import VersionCardActionButton from './components/VersionCardActionButton';
 import type { VersionActionItem } from './components/VersionCardActionItem';
 import VersionCardActionItem from './components/VersionCardActionItem';
@@ -17,10 +21,6 @@ import { VersionCardSkeleton } from './components/VersionCardSkeleton';
 import { VersionTag } from './components/VersionTag';
 import { getVersionStatus } from './getVersionStatus';
 import RegisterWorkspaceModal from './modals/RegisterWorkspaceModal';
-import { useExternalLink } from '../../../../hooks/useExternalLink';
-import { useFormatDate } from '../../../../hooks/useFormatDate';
-import { useRegistrationStatus } from '../../../../hooks/useRegistrationStatus';
-import { isOverLicenseLimits } from '../../../../lib/utils/isOverLicenseLimits';
 
 const SUPPORT_EXTERNAL_LINK = links.go.versionSupport;
 const RELEASES_EXTERNAL_LINK = links.go.updateProduct;
@@ -223,5 +223,6 @@ const decodeBase64 = (b64: string): SupportedVersions | undefined => {
 		return;
 	}
 
-	return JSON.parse(atob(bodyEncoded));
+	const versions: SupportedVersions = JSON.parse(atob(bodyEncoded));
+	return versions;
 };

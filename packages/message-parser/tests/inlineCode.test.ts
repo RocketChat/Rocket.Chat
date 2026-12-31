@@ -1,5 +1,5 @@
-import { inlineCode, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { inlineCode, paragraph, plain } from './helpers.js';
 
 test.each([
 	['`[asd](https://localhost)`', [paragraph([inlineCode(plain('[asd](https://localhost)'))])]],
