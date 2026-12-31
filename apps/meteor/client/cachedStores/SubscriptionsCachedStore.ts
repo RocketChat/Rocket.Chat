@@ -130,7 +130,23 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 			deserialized.lastMessage._updatedAt = new Date(deserialized.lastMessage._updatedAt);
 		}
 
-		return deserialized && Rooms.useStore.getState().has(deserialized.rid) ? this.mapRecord(deserialized) : deserialized;
+		if (!deserialized) {
+			return deserialized;
+		}
+
+		if (Rooms.useStore.getState().has(deserialized.rid)) {
+			return this.mapRecord(deserialized);
+		}
+
+		const normalizedLm = toValidDate(deserialized.lm);
+		const normalizedLr = toValidDate(deserialized.lr);
+		const normalizedTs = toValidDate(deserialized.ts);
+		return {
+			...deserialized,
+			...(deserialized.lm !== undefined && { lm: normalizedLm }),
+			...(deserialized.lr !== undefined && { lr: normalizedLr }),
+			...(deserialized.ts !== undefined && { ts: normalizedTs }),
+		};
 	}
 }
 
