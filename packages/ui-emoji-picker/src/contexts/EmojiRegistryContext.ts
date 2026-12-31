@@ -1,6 +1,8 @@
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { createContext, useContext } from 'react';
 
+import type { IEmojiPackEntry } from '../lib/types.js';
+
 type EmojiPackage = {
 	emojiCategories: Array<{ key: string; i18n: TranslationKey }>;
 	categoryIndex?: number;
@@ -17,33 +19,7 @@ type EmojiPackage = {
 
 export type EmojiPackages = {
 	packages: Record<string, EmojiPackage>;
-	list: Record<
-		string,
-		| {
-				name?: string;
-				category: string;
-				emojiPackage: string;
-				shortnames: string[];
-				uc_base: string;
-				uc_greedy: string;
-				uc_match: string;
-				uc_output: string;
-				aliases?: string[];
-				aliasOf?: undefined;
-				extension?: string;
-				etag?: string;
-				unicode?: string;
-		  }
-		| {
-				name?: undefined;
-				emojiPackage: string;
-				aliasOf: string;
-				extension?: undefined;
-				aliases?: undefined;
-				shortnames?: undefined;
-				etag?: string;
-		  }
-	>;
+	list: Record<string, IEmojiPackEntry>;
 };
 
 export type EmojiRegistryContextValue = EmojiPackages;
