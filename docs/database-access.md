@@ -84,8 +84,8 @@ async create(banner: IBanner) {
 ## Recognizing driver errors
 
 To tell which error a database operation threw, call a helper from `@rocket.chat/models`:
-`isDuplicateKeyMongoError` or `isCursorNotFoundMongoError`. Don't write a check of your own on
-the message, `code`, `codeName`, `name` or `instanceof MongoServerError`.
+`isDuplicateKeyMongoError`, `isCursorNotFoundMongoError` or `isIndexNotFoundMongoError`. Don't
+write a check of your own on the message, `code`, `codeName`, `name` or `instanceof MongoServerError`.
 
 ```ts
 // No: each caller decides what a duplicate looks like
