@@ -42,6 +42,14 @@ import { fileUploadIsValidContentType } from '../../../utils/restrictions';
 // Caps GIF frames decoded per thumbnail; limitInputPixels doesn't bound frame count.
 const MAX_ANIMATED_THUMBNAIL_PAGES = 100;
 
+// RFC 8187 value: percent-encodes every character outside attr-char.
+const encodeRFC8187 = (value: string) =>
+	encodeURIComponent(value).replace(/[*'()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+
+// RFC 6266 header carrying a printable-ASCII `filename` for clients that ignore `filename*`, and the exact name in `filename*`.
+const getContentDispositionHeader = (type: 'inline' | 'attachment', fileName: string) =>
+	`${type}; filename="${fileName.replace(/[^\x20-\x7e]|["\\]/gu, '_')}"; filename*=UTF-8''${encodeRFC8187(fileName)}`;
+
 let maxFileSize = 0;
 
 settings.watch('FileUpload_MaxFileSize', async (value: string) => {
@@ -676,7 +684,7 @@ export const FileUpload = {
 		req: http.IncomingMessage,
 		res: http.ServerResponse,
 	) {
-		res.setHeader('Content-Disposition', `${forceDownload ? 'attachment' : 'inline'}; filename="${encodeURI(fileName)}"`);
+		res.setHeader('Content-Disposition', getContentDispositionHeader(forceDownload ? 'attachment' : 'inline', fileName));
 
 		const { range, 'if-range': ifRange } = req.headers;
 		const headers: http.OutgoingHttpHeaders = { ...(range && { range }), ...(typeof ifRange === 'string' && { 'if-range': ifRange }) };
