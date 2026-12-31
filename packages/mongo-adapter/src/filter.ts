@@ -52,20 +52,15 @@ const invertBranchedMatcher =
 
 const getValueBitmask = (value: unknown, length: number): Uint8Array | false => {
 	if (typeof value === 'number' && Number.isSafeInteger(value)) {
-		const buffer = new ArrayBuffer(Math.max(length, 2 * Uint32Array.BYTES_PER_ELEMENT));
-
-		let view: Uint32Array | Uint8Array = new Uint32Array(buffer, 0, 2);
-		view[0] = (value % ((1 << 16) * (1 << 16))) | 0;
-		view[1] = (value / ((1 << 16) * (1 << 16))) | 0;
+		const buffer = new ArrayBuffer(Math.max(length, BigInt64Array.BYTES_PER_ELEMENT));
+		new DataView(buffer).setBigInt64(0, BigInt(value), true);
+		const view = new Uint8Array(buffer);
 
 		if (value < 0) {
-			view = new Uint8Array(buffer, 2);
-			view.forEach((_byte, i) => {
-				view[i] = 0xff;
-			});
+			view.fill(0xff, BigInt64Array.BYTES_PER_ELEMENT);
 		}
 
-		return new Uint8Array(buffer);
+		return view;
 	}
 
 	if (isBinary(value)) {

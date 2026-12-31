@@ -79,6 +79,22 @@ describe('createPredicateFromFilter', () => {
 		expect(fn({ foo: 'car' })).toBe(false);
 	});
 
+	it('preserves clear and set bits of negative numeric values', () => {
+		const document = { foo: -65537 };
+
+		expect(createPredicateFromFilter({ foo: { $bitsAllClear: [16] } })(document)).toBe(true);
+		expect(createPredicateFromFilter({ foo: { $bitsAllSet: [16] } })(document)).toBe(false);
+		expect(createPredicateFromFilter({ foo: { $bitsAnyClear: [16, 17] } })(document)).toBe(true);
+		expect(createPredicateFromFilter({ foo: { $bitsAnySet: [16] } })(document)).toBe(false);
+		expect(createPredicateFromFilter({ foo: { $bitsAllSet: [17, 63, 70] } })(document)).toBe(true);
+	});
+
+	it('preserves bits above 32 for positive and negative safe integers', () => {
+		expect(createPredicateFromFilter({ foo: { $bitsAllClear: [32] } })({ foo: -4294967297 })).toBe(true);
+		expect(createPredicateFromFilter({ foo: { $bitsAllSet: [40] } })({ foo: 2 ** 40 })).toBe(true);
+		expect(createPredicateFromFilter({ foo: { $bitsAllClear: [41, 70] } })({ foo: 2 ** 40 })).toBe(true);
+	});
+
 	it('matches $elemMatch', () => {
 		const fn = createPredicateFromFilter({ foo: { $elemMatch: { bar: 1 } } });
 		expect(fn({ foo: [{ bar: 1 }, { bar: 2 }] })).toBe(true);
