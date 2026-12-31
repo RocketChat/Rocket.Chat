@@ -4338,7 +4338,7 @@ describe('[Rooms]', () => {
 					expect(res.body).to.have.property('success', true);
 				});
 
-			return res.body.message.attachments[0];
+			return { ...res.body.message.attachments[0], mid: res.body.message._id };
 		};
 
 		const getIdFromImgPath = (link: string) => {
@@ -4386,7 +4386,7 @@ describe('[Rooms]', () => {
 			const {
 				group: { _id: roomId },
 			} = body;
-			const { title_link } = await uploadFile({
+			const { title_link, mid } = await uploadFile({
 				roomId,
 				file: fs.createReadStream(path.join(process.cwd(), imgURL)),
 			});
@@ -4400,6 +4400,7 @@ describe('[Rooms]', () => {
 					expect(res.body).to.have.property('success', true);
 					expect(res.body).to.have.property('files').and.to.be.an('array').and.to.have.lengthOf(1);
 					expect(res.body.files[0]).to.have.property('_id', fileId);
+					expect(res.body.files[0]).to.have.property('mid', mid);
 				});
 
 			await deleteRoom({ type: 'p', roomId });

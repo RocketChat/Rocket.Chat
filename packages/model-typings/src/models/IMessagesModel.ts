@@ -168,6 +168,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	findFilesByUserId(userId: string, options?: FindOptions<IMessage>): FindCursor<Pick<IMessage, 'file' | 'files'>>;
+	findFileIdsByRoomIdAndFileIds(rid: IRoom['_id'], fileIds: string[]): FindCursor<Pick<IMessage, '_id' | 'file' | 'files'>>;
 	findVisibleByIds<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		ids: string[],
 		options?: O,

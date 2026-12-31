@@ -1321,12 +1321,44 @@ API.v1.get(
 	},
 );
 
+/** Adds to each file the ID of the message that sent it, so callers can act on that message. */
+const withMessageIds = async <T extends IUpload>(rid: IRoom['_id'], files: T[]): Promise<(T & { mid?: IMessage['_id'] })[]> => {
+	if (!files.length) {
+		return files;
+	}
+
+	const messages = await Messages.findFileIdsByRoomIdAndFileIds(
+		rid,
+		files.map(({ _id }) => _id),
+	).toArray();
+
+	const midByFileId = new Map<string, string>();
+	for (const { _id, file, files: messageFiles } of messages) {
+		for (const fileId of [file?._id, ...(messageFiles ?? []).map(({ _id }) => _id)]) {
+			if (fileId) {
+				midByFileId.set(fileId, _id);
+			}
+		}
+	}
+
+	return files.map((file) => {
+		const mid = midByFileId.get(file._id);
+		return mid ? { ...file, mid } : file;
+	});
+};
+
 API.v1.get(
 	'rooms.images',
 	{
 		summary: 'Get Room Images',
 		tags: ['Rooms'],
-		description: 'Retrieves the images of a room that you are a member of.',
+		description: `Retrieves the images of a room that you are a member of. Each file carries \`mid\`, the ID of the message that sent it, when that message still exists.
+
+### Changelog
+| Version | Description |
+| ------- | ----------- |
+| 9.2.0   | Each file returns \`mid\`, the ID of the message that sent it. |
+| 6.8.0   | Added |`,
 		examples: {
 			query: {
 				roomId: '654c9d1ca2f73c7460e1918b',
@@ -1359,6 +1391,7 @@ API.v1.get(
 									etag: 'yvaG9cjz6YRRdMg4L',
 									path: '/file-upload/666fdecb4ac1a8e6404ededd/oauth-screen.png',
 									progress: 1,
+									mid: 'Bk6JfrSMAm7sWuyHT',
 									token: '1888eA0A0B',
 									uploadedAt: '2024-06-17T06:59:23.602Z',
 									uploading: false,
@@ -1413,7 +1446,7 @@ API.v1.get(
 		authRequired: true,
 		query: isRoomsImagesProps,
 		response: {
-			200: ajv.compile<{ files: IUpload[]; count: number; offset: number; total: number }>({
+			200: ajv.compile<{ files: (IUpload & { mid?: IMessage['_id'] })[]; count: number; offset: number; total: number }>({
 				type: 'object',
 				properties: {
 					files: { type: 'array', items: { type: 'object' } }, // relaxed: IUpload with user transform
@@ -1454,7 +1487,7 @@ API.v1.get(
 			});
 			const [files, total] = await Promise.all([cursor.toArray(), totalCount]);
 
-			return API.v1.success({ files: files.map(normalizeLegacyUfsLocation), count, offset, total });
+			return API.v1.success({ files: await withMessageIds(room._id, files.map(normalizeLegacyUfsLocation)), count, offset, total });
 		}
 
 		const { cursor, totalCount } = Uploads.findConfirmedImagesByRoomId(room._id, initialImage?.uploadedAt, {
@@ -1470,7 +1503,7 @@ API.v1.get(
 		}
 
 		return API.v1.success({
-			files: files.map(normalizeLegacyUfsLocation),
+			files: await withMessageIds(room._id, files.map(normalizeLegacyUfsLocation)),
 			count,
 			offset,
 			total,

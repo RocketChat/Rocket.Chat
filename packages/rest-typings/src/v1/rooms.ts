@@ -1089,7 +1089,7 @@ export type RoomsEndpoints = {
 
 	'/v1/rooms.images': {
 		GET: (params: RoomsImagesProps) => PaginatedResult<{
-			files: IUpload[];
+			files: (IUpload & { mid?: IMessage['_id'] })[];
 		}>;
 	};
 
