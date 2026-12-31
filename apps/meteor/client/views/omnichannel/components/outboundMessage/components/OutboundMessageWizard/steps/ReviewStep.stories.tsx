@@ -2,8 +2,8 @@ import { Box } from '@rocket.chat/fuselage';
 import { WizardContext, StepsLinkedList } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import ReviewStep from './ReviewStep';
 import { createFakeOutboundTemplate } from '../../../../../../../../tests/mocks/data/outbound-message';
+import ReviewStep from './ReviewStep';
 
 const steps = new StepsLinkedList([
 	{ id: 'test-step-1', title: 'Test Step 1' },

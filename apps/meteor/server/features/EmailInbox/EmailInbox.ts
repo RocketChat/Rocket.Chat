@@ -3,10 +3,10 @@ import { EmailInbox, EmailMessageHistory } from '@rocket.chat/models';
 import nodemailer from 'nodemailer';
 import type Mail from 'nodemailer/lib/mailer';
 
-import { onEmailReceived } from './EmailInbox_Incoming';
-import { logger } from './logger';
 import { IMAPInterceptor } from '../../email/IMAPInterceptor';
 import { settings } from '../../settings';
+import { onEmailReceived } from './EmailInbox_Incoming';
+import { logger } from './logger';
 
 export type Inbox = {
 	imap: IMAPInterceptor;

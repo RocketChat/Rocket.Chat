@@ -16,10 +16,8 @@
 		"**/storybook-static",
 		".yarn/**",
 		"apps/meteor/**/public",
-		"apps/meteor/**/private/moment-locales",
+		"apps/meteor/_public",
 		"apps/meteor/**/imports",
-		"apps/meteor/**/packages",
-		"apps/meteor/.meteor/**",
 		"packages/{apps,apps-engine}/{client,definition,docs,server,lib}",
 		"packages/jest-presets/{client,server}/**",
 		"packages/node-poplib/**",
@@ -126,21 +124,9 @@
 					}
 				],
 				"import/named": "error",
-				"react/exhaustive-deps": "warn",
-				"no-restricted-imports": [
-					"error",
-					{
-						"paths": [
-							{
-								"name": "meteor/check",
-								"message": "Validate with an ajv schema (endpoint `body`/`query` from @rocket.chat/rest-typings) or a type guard instead."
-							}
-						]
-					}
-				]
+				"react/exhaustive-deps": "error"
 			},
 			"globals": {
-				"__meteor_runtime_config__": "readonly",
 				"chrome": "readonly",
 				"jscolor": "readonly",
 				"AsyncDisposableStack": "readonly",
@@ -159,10 +145,32 @@
 			}
 		},
 		{
-			"files": ["apps/meteor/**/*.tests.js"],
-			"env": {
-				"mocha": true
-			}
+			"files": ["apps/meteor/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"],
+			"rules": {
+				"jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectListKeyboard"] }]
+			},
+			"plugins": ["jest"]
+		},
+		{
+			"files": ["packages/fuselage/**/*.spec.{ts,tsx}"],
+			"rules": {
+				"jest/expect-expect": [
+					"error",
+					{
+						"assertFunctionNames": [
+							"expect",
+							"expectForwards",
+							"expectKeyboardActivation",
+							"expectTabOrder",
+							"expectCompositeList",
+							"expectCombobox",
+							"expectMenu",
+							"Story.run"
+						]
+					}
+				]
+			},
+			"plugins": ["jest"]
 		},
 		{
 			"files": ["apps/meteor/tests/{end-to-end,unit}/**/*.spec.ts"],
@@ -182,6 +190,14 @@
 			"plugins": ["jest"]
 		},
 		{
+			"files": ["ee/packages/federation-matrix/tests/end-to-end/**/*.spec.ts"],
+			"rules": {
+				"jest-js/no-standalone-expect": "off",
+				"jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectRemotePresence", "expectRemoteTyping", "expectLocalTypingIndicator", "assert"] }]
+			},
+			"plugins": ["jest"]
+		},
+		{
 			"files": ["apps/meteor/tests/{end-to-end,unit}/**/*.ts", "apps/meteor/**/*.{test,spec}.ts"],
 			"rules": {
 				"no-unused-expressions": "off"
@@ -191,8 +207,6 @@
 			"files": [
 				"apps/meteor/client/**/*.{ts,tsx}",
 				"apps/meteor/server/**/*.ts",
-				"apps/meteor/ee/app/**/*.ts",
-				"apps/meteor/ee/client/**/*.{ts,tsx}",
 				"apps/meteor/ee/server/**/*.ts",
 				"packages/i18n/src/scripts/common.mts"
 			],
@@ -218,13 +232,6 @@
 			}
 		},
 		{
-			"files": ["apps/meteor/packages/**/*"],
-			"globals": {
-				"Package": "readonly",
-				"Npm": "readonly"
-			}
-		},
-		{
 			"files": ["packages/apps-engine/**/*", "packages/apps/**/*"],
 			"rules": {
 				"new-cap": "off",
@@ -240,6 +247,20 @@
 				"typescript/no-unnecessary-type-assertion": "off",
 				"typescript/no-unsafe-function-type": "error",
 				"typescript/no-wrapper-object-types": "error"
+			}
+		},
+		{
+			"files": ["packages/apps/**/*.ts"],
+			"rules": {
+				"typescript/only-throw-error": ["error", { "allow": ["JsonRpcError", "ErrorObject"] }]
+			}
+		},
+		{
+			"files": ["packages/apps/**/*.test.ts"],
+			"rules": {
+				"testing-library/no-await-sync-queries": "off",
+				"testing-library/no-debugging-utils": "off",
+				"testing-library/prefer-explicit-assert": "off"
 			}
 		},
 		{
@@ -269,16 +290,14 @@
 		{
 			"files": [
 				"apps/meteor/client/**/*.{ts,tsx}",
-				"apps/meteor/app/**/*.ts",
-				"apps/meteor/ee/app/**/*.ts",
-				"apps/meteor/ee/client/**/*.{ts,tsx}",
 				"apps/meteor/ee/server/**/*.ts",
 				"apps/meteor/server/**/*.ts",
 				"packages/fuselage-ui-kit/**/*.{ts,tsx}",
 				"packages/ui-account/**/*.{ts,tsx}",
+				"packages/ui-contacts/**/*.{ts,tsx}",
 				"packages/ui-client/**/*.{ts,tsx}",
-				"packages/ui-voip/**/*.{ts,tsx}",
-				"packages/web-ui-registration/**/*.{ts,tsx}"
+				"packages/ui-registration/**/*.{ts,tsx}",
+				"packages/ui-voip/**/*.{ts,tsx}"
 			],
 			"rules": {
 				"no-unused-vars": [
@@ -291,7 +310,7 @@
 					}
 				],
 				"typescript/no-misused-promises": [
-					"warn",
+					"error",
 					{
 						"checksVoidReturn": {
 							"arguments": false,
@@ -303,36 +322,12 @@
 			}
 		},
 		{
-			"files": ["packages/{sha256,models}/**/*"],
+			"files": ["packages/{accounts,sha256,models}/**/*"],
 			"rules": {
 				"new-cap": [
 					"error",
 					{
 						"capIsNewExceptions": ["SHA256"]
-					}
-				]
-			}
-		},
-		{
-			"files": ["apps/meteor/server/**/*.{ts,js}", "apps/meteor/ee/server/**/*.{ts,js}"],
-			"rules": {
-				"eslint-js/no-restricted-syntax": [
-					"error",
-					{
-						"selector": "MemberExpression[object.name='Meteor'][property.name='Error']",
-						"message": "Use ClientSafeError from '@rocket.chat/core-services' instead."
-					},
-					{
-						"selector": "TSQualifiedName[left.name='Meteor'][right.name='Error']",
-						"message": "Use ClientSafeError from '@rocket.chat/core-services' instead."
-					},
-					{
-						"selector": "MemberExpression[object.name='Meteor'][property.name='absoluteUrl']",
-						"message": "Use getWorkspaceURL(path) from 'server/lib/utils/getURL' instead."
-					},
-					{
-						"selector": "MemberExpression[object.name='Meteor'][property.name='startup']",
-						"message": "Register at module level, or export a function and call it from runStartupTasks() in server/startup/startupTasks.ts."
 					}
 				]
 			}
@@ -362,6 +357,38 @@
 			}
 		},
 		{
+			"files": ["apps/meteor/client/views/**/*.{ts,tsx}"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"regex": "^(?:(?:\\.\\./)+|/)(?:app|client/meteor)/|^(?:\\.\\./)+meteor/",
+								"message": "Screens reach the app through @rocket.chat/ui-contexts, not apps/meteor/app or client/meteor. See docs/frontend/view-isolation.md."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			"files": ["packages/fuselage/src/**/*.{ts,tsx}", "apps/expo-lab/src/**/*.{ts,tsx}"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "@tamagui/web",
+								"message": "Import from @tamagui/core instead (ADR 0013 decision 7)."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			"files": [
 				"**/*.d.ts",
 				"**/__tests__/**",
@@ -378,7 +405,7 @@
 				"packages/storybook-config/src/logo.svg.d.ts",
 				"{ee/packages,packages}/*/jest.config.ts",
 				"ee/packages/pdf-worker/.storybook/*.{ts,tsx}",
-				"packages/{gazzodown,ui-account,ui-client,ui-composer,ui-voip,web-ui-registration}/.storybook/*.{ts,tsx}"
+				"packages/{gazzodown,ui-account,ui-client,ui-composer,ui-registration,ui-voip}/.storybook/*.{ts,tsx}"
 			],
 			"rules": {
 				"typescript/prefer-optional-chain": "off",
@@ -392,21 +419,10 @@
 			}
 		},
 		{
-			"files": ["packages/fuselage/src/**/*.{ts,tsx}"],
+			"files": ["packages/fuselage/src/**/*.tsx"],
+			"jsPlugins": [{ "name": "rocket.chat", "specifier": "./packages/lint-config/rules/index.js" }],
 			"rules": {
-				"react/display-name": "warn",
-				"react-js/jsx-key": [
-					"warn",
-					{
-						"checkFragmentShorthand": true,
-						"checkKeyMustBeforeSpread": true,
-						"warnOnDuplicates": true
-					}
-				],
-				"react/no-children-prop": "warn",
-				"react/no-multi-comp": "warn",
-				"no-empty-function": "warn",
-				"react/exhaustive-deps": "warn"
+				"rocket.chat/render-element-spread": ["error", { "safeCalls": ["ariaAndDataAttributes", "pickWebPressHandlers", "pickWebInteractionHandlers", "pickWebContainerHandlers", "openStyle", "pickSvgTitle", "pickWebRowHandlers", "pickVirtualizedListStyle", "pickWebAttributes"] }]
 			}
 		},
 		{
@@ -416,30 +432,50 @@
 			}
 		},
 		{
-			"files": ["apps/meteor/tests/e2e/**/*"],
-			"rules": {
-				"importx/order": [
-					"error",
-					{
-						"newlines-between": "always",
-						"groups": ["builtin", "external", "internal", ["parent", "sibling", "index"]],
-						"alphabetize": {
-							"order": "asc"
-						}
-					}
-				]
-			}
-		},
-		{
-			"files": ["ee/packages/federation-matrix/src/api/.well-known/server.ts"],
-			"rules": {
-				"importx/order": "warn"
-			}
-		},
-		{
 			"files": ["packages/livechat/**/*"],
 			"rules": {
-				"react/display-name": "off"
+				"react/display-name": "off",
+				"testing-library/await-async-events": "off",
+				"testing-library/await-async-queries": "off",
+				"testing-library/await-async-utils": "off",
+				"testing-library/no-await-sync-events": "off",
+				"testing-library/no-await-sync-queries": "off",
+				"testing-library/no-container": "off",
+				"testing-library/no-debugging-utils": "off",
+				"testing-library/no-dom-import": "off",
+				"testing-library/no-global-regexp-flag-in-query": "off",
+				"testing-library/no-manual-cleanup": "off",
+				"testing-library/no-node-access": "off",
+				"testing-library/no-promise-in-fire-event": "off",
+				"testing-library/no-render-in-lifecycle": "off",
+				"testing-library/no-unnecessary-act": "off",
+				"testing-library/no-wait-for-multiple-assertions": "off",
+				"testing-library/no-wait-for-side-effects": "off",
+				"testing-library/no-wait-for-snapshot": "off",
+				"testing-library/prefer-find-by": "off",
+				"testing-library/prefer-presence-queries": "off",
+				"testing-library/prefer-query-by-disappearance": "off",
+				"testing-library/prefer-screen-queries": "off",
+				"testing-library/render-result-naming-convention": "off",
+				"testing-library/prefer-explicit-assert": "off",
+				"testing-library/prefer-user-event": "off"
+			}
+		},
+		{
+			"files": ["apps/meteor/ee/server/models/raw/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": ["@rocket.chat/models"],
+								"allowImportNamePattern": "Raw$|^(TrashStore|Updater|queryStatusAgentOnline|readSecondaryPreferred)$",
+								"message": "Models never call other models: read in the caller and pass the result in. See docs/database-access.md."
+							}
+						]
+					}
+				]
 			}
 		}
 	]

@@ -4,6 +4,8 @@ import tokenTypography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import { memoize } from '@rocket.chat/memo';
 import invariant from 'invariant';
 
+import { getPaletteColor } from './getPaletteColor';
+import { toCSSColorValue, toCSSFontValue, toCSSValue } from './helpers/toCSSValue';
 import {
 	isStatusBackgroundColor,
 	isStatusColor,
@@ -21,8 +23,6 @@ import {
 	badgeBackgroundColors,
 } from './Theme';
 import type { BadgeBackgroundColors, StatusBackgroundColors, StatusColors, StrokeColor, SurfaceColors, TextIconColors } from './Theme';
-import { getPaletteColor } from './getPaletteColor';
-import { toCSSColorValue, toCSSFontValue, toCSSValue } from './helpers/toCSSValue';
 
 export type BorderWidth = keyof typeof tokenBorder.width;
 export type BorderRadius = keyof typeof tokenBorder.radius;
@@ -91,7 +91,7 @@ const paletteColorRegex = /^(neutral|blue|green|yellow|red|orange|purple)-(\d+)(
 
 /** Resolves a stroke color that is only known at runtime, such as a `Box` prop; anything else falls back to `color`. */
 export const resolveStrokeColor = memoize((value) => {
-	const colorName = `stroke-${value}`;
+	const colorName = `stroke-${String(value)}`;
 	if (isStrokeColor(colorName)) {
 		return strokeColors[colorName].toString();
 	}
@@ -100,7 +100,7 @@ export const resolveStrokeColor = memoize((value) => {
 
 /** Resolves a background color that is only known at runtime, such as a `Box` prop; anything else falls back to `color`. */
 export const resolveBackgroundColor = memoize((value) => {
-	const colorName = `surface-${value}`;
+	const colorName = `surface-${String(value)}`;
 
 	if (isSurfaceColor(value)) {
 		return surfaceColors[value].toString();
@@ -130,7 +130,7 @@ export const resolveBackgroundColor = memoize((value) => {
 
 /** Resolves a text color that is only known at runtime, such as a `Box` prop; anything else falls back to `color`. */
 export const resolveFontColor = memoize((value) => {
-	const colorName = `font-${value}`;
+	const colorName = `font-${String(value)}`;
 	if (isTextIconColor(colorName)) {
 		return textIconColors[colorName].toString();
 	}

@@ -2,9 +2,9 @@ import type { ISubscription } from '@rocket.chat/core-typings';
 import { useStream, useUserId } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 import { RoomsCachedStore, SubscriptionsCachedStore } from '../../../cachedStores';
 import { mapSubscriptionFromApi } from '../../../lib/utils/mapSubscriptionFromApi';
+import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 
 /**
  * Whether a subscription change is one to apply here: this room's, and not its removal — a removed subscription

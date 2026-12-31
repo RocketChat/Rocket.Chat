@@ -1,9 +1,9 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
-import moment from 'moment';
-import proxyquire from 'proxyquire';
+import { addSeconds } from 'date-fns';
 import sinon from 'sinon';
 
 chai.use(chaiDateTime);
@@ -58,23 +58,29 @@ const settingsGet = sinon.stub();
 const routingConfigMock = sinon.stub();
 const getNextAgent = sinon.stub();
 
-const mocks = {
-	'@rocket.chat/agenda': { Agenda: MockAgendaClass },
-	'../../../../server/database/utils': { client: { db: sinon.stub() } },
-	'../../../../server/lib/omnichannel/RoutingManager': { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
-	'../../../../server/lib/omnichannel/Helper': { forwardRoomToAgent },
-	'../../../../server/lib/omnichannel/rooms': { returnRoomAsInquiry: returnRoomAsInquiryMock },
-	'../../../../server/settings': { settings: { get: settingsGet } },
-	'./logger': { schedulerLogger: mockLogger },
-	'@rocket.chat/models': {
-		LivechatRooms: mockLivechatRooms,
-		Users: mockUsers,
-	},
-};
-
-const { AutoTransferChatSchedulerClass } = proxyquire.noCallThru().load('./AutoTransferChatScheduler', mocks);
+let AutoTransferChatSchedulerClass: any;
 
 describe('AutoTransferChats', () => {
+	before(async () => {
+		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
+		mockDatabase({ db: {} });
+		mock.module('../../../../server/lib/omnichannel/RoutingManager', {
+			exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
+		});
+		mock.module('../../../../server/lib/omnichannel/Helper', { exports: { forwardRoomToAgent } });
+		mock.module('../../../../server/lib/omnichannel/rooms', { exports: { returnRoomAsInquiry: returnRoomAsInquiryMock } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
+		({ AutoTransferChatSchedulerClass } = await import('./AutoTransferChatScheduler'));
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
+		mockModel('LivechatRooms', mockLivechatRooms);
+		mockModel('Users', mockUsers);
+	});
+
 	describe('getSchedulerUser', () => {
 		it('should return rocket.cat user', async () => {
 			const scheduler = new AutoTransferChatSchedulerClass();
@@ -91,7 +97,7 @@ describe('AutoTransferChats', () => {
 			await scheduler.init();
 			scheduler.unscheduleRoom = sinon.stub();
 
-			const myScheduleTime = moment(new Date()).add(10, 's').toDate();
+			const myScheduleTime = addSeconds(new Date(), 10);
 			await scheduler.scheduleRoom('roomId', 10);
 
 			expect(scheduler.unscheduleRoom.calledWith('roomId')).to.be.true;

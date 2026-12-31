@@ -1,10 +1,10 @@
 import { Rooms, Users } from '@rocket.chat/models';
 
+import { RoomMemberActions } from '../../definition/IRoomTypeConfig';
 import { canAccessRoomAsync } from './authorization';
 import { hasPermissionAsync } from './authorization/hasPermission';
 import { executeUnbanUserFromRoom } from './rooms/executeUnbanUserFromRoom';
 import { roomCoordinator } from './rooms/roomCoordinator';
-import { RoomMemberActions } from '../../definition/IRoomTypeConfig';
 
 export const unbanUserFromRoom = async (fromId: string, data: { rid: string; username: string }): Promise<boolean> => {
 	if (!(await hasPermissionAsync(fromId, 'ban-user', data.rid))) {

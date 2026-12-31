@@ -1,6 +1,9 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
+		"target": "es2021",
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
 		"rootDir": "./src",
 		"outDir": "./dist"
 	},

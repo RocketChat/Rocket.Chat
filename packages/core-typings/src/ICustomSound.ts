@@ -1,8 +1,12 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
+import * as z from 'zod';
 
-export interface ICustomSound extends IRocketChatRecord {
-	name: string;
-	extension: string;
-	src?: string;
-	random?: unknown;
-}
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+
+export const ICustomSoundSchema = IRocketChatRecordSchema.extend({
+	name: z.string(),
+	extension: z.string(),
+	src: z.string().optional(),
+	random: z.unknown().optional(),
+});
+
+export type ICustomSound = z.infer<typeof ICustomSoundSchema>;

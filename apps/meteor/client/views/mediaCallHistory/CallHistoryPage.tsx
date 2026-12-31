@@ -3,19 +3,20 @@ import { Pagination } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { useSort, usePagination, usePaginatedQuery, GenericTableLoadingRow, GenericNoResults } from '@rocket.chat/ui-client';
 import { useEndpoint, useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
-import { MediaCallHistoryTable, isCallHistoryUnknownContact, isCallHistoryInternalContact } from '@rocket.chat/ui-voip';
-import type { CallHistoryContact } from '@rocket.chat/ui-voip';
+import { MediaCallHistoryTable, isCallHistoryUnknownContact, isCallHistoryInternalContact } from '@rocket.chat/ui-voip/views';
+import type { CallHistoryContact } from '@rocket.chat/ui-voip/views';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCallHistoryPageFilters } from './CallHistoryPageFilters';
+import UserInfoWithData from '../room/contextualBar/UserInfo/UserInfoWithData';
+import CallHistoryPageFilters, { useCallHistoryPageFilters } from './CallHistoryPageFilters';
+import type { CallHistoryTab } from './CallHistoryPageLayout';
 import CallHistoryPageLayout from './CallHistoryPageLayout';
 import CallHistoryRowExternalUser from './CallHistoryRowExternalUser';
 import CallHistoryRowInternalUser from './CallHistoryRowInternalUser';
 import CallHistoryRowUnknownUser from './CallHistoryRowUnknownUser';
 import MediaCallHistoryContextualbar from './MediaCallHistoryContextualbar';
 import { getExternalContact } from './MediaCallHistoryExternal';
-import UserInfoWithData from '../room/contextualBar/UserInfo/UserInfoWithData';
 
 const getSort = (sortBy: 'contact' | 'type' | 'status' | 'timestamp', sortDirection: 'asc' | 'desc') => {
 	const sortDirectionValue = sortDirection === 'asc' ? 1 : -1;
@@ -68,7 +69,12 @@ type UserInfoTab = {
 
 type Tab = DetailsTab | UserInfoTab;
 
-const CallHistoryPage = () => {
+type CallHistoryPageProps = {
+	tab: CallHistoryTab;
+	onChangeTab: (tab: CallHistoryTab) => void;
+};
+
+const CallHistoryPage = ({ tab: currentTab, onChangeTab }: CallHistoryPageProps) => {
 	const { t } = useTranslation();
 	const [tab, setTab] = useState<Tab | null>(null);
 	const sortProps = useSort<'contact' | 'type' | 'status' | 'timestamp'>('timestamp', 'desc');
@@ -163,7 +169,7 @@ const CallHistoryPage = () => {
 
 	if (isPending) {
 		return (
-			<CallHistoryPageLayout filterProps={filterProps}>
+			<CallHistoryPageLayout filters={<CallHistoryPageFilters {...filterProps} />} tab={currentTab} onChangeTab={onChangeTab}>
 				<MediaCallHistoryTable sort={sortProps}>
 					<GenericTableLoadingRow cols={5} />
 					<GenericTableLoadingRow cols={5} />
@@ -177,7 +183,7 @@ const CallHistoryPage = () => {
 
 	if (error) {
 		return (
-			<CallHistoryPageLayout filterProps={filterProps}>
+			<CallHistoryPageLayout filters={<CallHistoryPageFilters {...filterProps} />} tab={currentTab} onChangeTab={onChangeTab}>
 				<GenericNoResults
 					icon='warning'
 					title={t('Something_went_wrong')}
@@ -190,7 +196,12 @@ const CallHistoryPage = () => {
 	}
 
 	return (
-		<CallHistoryPageLayout filterProps={filterProps} contextualBar={contextualBar}>
+		<CallHistoryPageLayout
+			filters={<CallHistoryPageFilters {...filterProps} />}
+			contextualBar={contextualBar}
+			tab={currentTab}
+			onChangeTab={onChangeTab}
+		>
 			{!tableData || (tableData.length === 0 && <GenericNoResults />)}
 			{tableData && tableData.length > 0 && (
 				<MediaCallHistoryTable sort={sortProps}>

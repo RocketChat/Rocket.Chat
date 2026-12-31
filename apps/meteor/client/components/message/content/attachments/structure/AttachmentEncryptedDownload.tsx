@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 
-import AttachmentDownloadBase from './AttachmentDownloadBase';
 import { useDownloadFromServiceWorker } from '../../../../../hooks/useDownloadFromServiceWorker';
+import AttachmentDownloadBase from './AttachmentDownloadBase';
 
 type AttachmentDownloadProps = ComponentProps<typeof AttachmentDownloadBase>;
 

@@ -110,7 +110,7 @@ Add a TODO comment in the code near where the problem was found.
 // TODO: bug [security] Missing rate limiting on user search endpoint
 // Problem: The /api/v1/users.search endpoint has no rate limiting,
 //          allowing potential abuse through rapid sequential requests.
-// Location: apps/meteor/app/api/server/v1/users.ts - searchUsers()
+// Location: apps/meteor/server/api/v1/users.ts - searchUsers()
 // Impact: High - Security vulnerability, potential DoS vector
 // Suggested fix: Add rate limiting middleware similar to login endpoints,
 //                suggest 10 requests per minute per user.

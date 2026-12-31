@@ -1,7 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { escapeHTML } from '@rocket.chat/tools';
-import { Accounts } from 'meteor/accounts-base';
 
 import { trim } from '../../../lib/utils/stringUtils';
 import { settings } from '../../settings';
@@ -11,7 +10,7 @@ export const Message = {
 	parse(msg: IMessage, language: string) {
 		const messageType = MessageTypes.getType(msg);
 		if (messageType) {
-			return messageType.text(i18n.getFixedT(language || Accounts.storageLocation.getItem('userLanguage') || 'en'), msg);
+			return messageType.text(i18n.getFixedT(language || 'en'), msg);
 		}
 		if (msg.u && msg.u.username === settings.get('Chatops_Username')) {
 			msg.html = msg.msg;

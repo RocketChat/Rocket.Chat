@@ -1,6 +1,6 @@
 import { settingsRegistry } from '.';
-import { validCron } from './functions/validationRuleBuilders';
 import { MessageTypesValues } from '../../lib/MessageTypes';
+import { validCron } from './functions/validationRuleBuilders';
 
 export const createMessageSettings = () =>
 	settingsRegistry.addGroup('Message', async function () {
@@ -142,6 +142,7 @@ export const createMessageSettings = () =>
 		});
 		await this.add('Message_AlwaysSearchRegExp', false, {
 			type: 'boolean',
+			public: true,
 		});
 		await this.add('Message_ShowDeletedStatus', false, {
 			type: 'boolean',
@@ -196,11 +197,15 @@ export const createMessageSettings = () =>
 			type: 'int',
 			public: false,
 		});
-		await this.add('API_Embed_clear_cache_now', 'OEmbedCacheCleanup', {
-			type: 'action',
-			actionText: 'clear',
-			i18nLabel: 'clear_cache_now',
-		});
+		await this.add(
+			'API_Embed_clear_cache_now',
+			{ method: 'POST', path: '/v1/oembedCache.clear' },
+			{
+				type: 'action',
+				actionText: 'clear',
+				i18nLabel: 'clear_cache_now',
+			},
+		);
 		// TODO: deprecate this setting in favor of App
 		await this.add('API_EmbedIgnoredHosts', 'localhost, 127.0.0.1, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16', {
 			type: 'string',

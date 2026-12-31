@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
-import RecipientForm from './RecipientForm';
 import { createFakeContactChannel, createFakeContactWithManagerData } from '../../../../../../../../../tests/mocks/data';
 import { createFakeOutboundTemplate, createFakeProviderMetadata } from '../../../../../../../../../tests/mocks/data/outbound-message';
 import type { OmnichannelContextValue } from '../../../../../../../../contexts/OmnichannelContext';
 import { OmnichannelContext } from '../../../../../../../../contexts/OmnichannelContext';
+import RecipientForm from './RecipientForm';
 
 const recipientOnePhoneNumber = '+12125554567';
 const recipientTwoPhoneNumber = '+12125557788';
@@ -128,7 +128,9 @@ describe('RecipientForm', () => {
 
 		render(<RecipientForm defaultValues={defaultValues} {...defaultProps} />, { wrapper: appRoot.build() });
 
+		// oxlint-disable-next-line testing-library/no-node-access -- the selected value renders beside the input, inside an unlabelled field row
 		await waitFor(() => expect(screen.getByLabelText('Contact*').parentElement).toHaveTextContent('Contact 1'));
+		// oxlint-disable-next-line testing-library/no-node-access -- the selected value renders beside the input, inside an unlabelled field row
 		await waitFor(() => expect(screen.getByLabelText('Channel*').parentElement).toHaveTextContent('Provider 1'));
 		expect(screen.getByLabelText('To*')).toHaveTextContent(/\+1 212-555-4567/);
 		expect(screen.getByLabelText('From*')).toHaveTextContent(/\+1 212-777-4567/);
@@ -331,7 +333,9 @@ describe('RecipientForm', () => {
 			wrapper: appRoot.build(),
 		});
 
-		await userEvent.click(screen.getByLabelText('From*'));
+		const senderField = screen.getByLabelText('From*');
+		await waitFor(() => expect(senderField).toBeEnabled());
+		await userEvent.click(senderField);
 
 		const phoneOption = await screen.findByRole('option', { name: '+1 212-777-4567' });
 		expect(phoneOption).toBeInTheDocument();

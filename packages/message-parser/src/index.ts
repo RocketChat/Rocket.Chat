@@ -7,6 +7,8 @@ export { isNodeOfType } from './guards.js';
 
 export { asciiList } from './asciiList.js';
 
+export { toPlainText } from './toPlainText.js';
+
 export type Options = {
 	colors?: boolean;
 	emoticons?: boolean;

@@ -2,15 +2,16 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import Button from './Button';
 import * as stories from './Button.stories';
-import { render } from '../../testing';
 
 const { Default } = composeStories(stories);
 
 describe('[Button Component]', () => {
 	it('renders Button without crashing', () => {
 		render(<Default />);
+		expect(screen.getByRole('button', { name: 'Button' })).toBeInTheDocument();
 	});
 
 	it('should have no a11y violations', async () => {

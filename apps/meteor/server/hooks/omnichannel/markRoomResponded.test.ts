@@ -1,8 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import moment from 'moment';
-import proxyquire from 'proxyquire';
 import Sinon from 'sinon';
 
 import { createFakeMessage, createFakeUser } from '../../../tests/mocks/data';
@@ -23,15 +22,25 @@ const settingsGetMock = {
 
 const isMessageFromBotMock = { isMessageFromBot: Sinon.stub() };
 
-const { markRoomResponded } = proxyquire.noCallThru().load('./markRoomResponded.ts', {
-	'../../lib/callbacks': { callbacks: { add: Sinon.stub(), priority: { HIGH: 'high' } } },
-	'../../lib/notifyListener': { notifyOnLivechatInquiryChanged: Sinon.stub() },
-	'@rocket.chat/models': models,
-	'../../settings': { settings: settingsGetMock },
-	'../../lib/omnichannel/isMessageFromBot': isMessageFromBotMock,
-});
+let markRoomResponded: any;
 
 describe('markRoomResponded', () => {
+	before(async () => {
+		mock.module('../../lib/callbacks', { exports: { callbacks: { add: Sinon.stub(), priority: { HIGH: 'high' } } } });
+		mock.module('../../lib/notifyListener', { exports: { notifyOnLivechatInquiryChanged: Sinon.stub() } });
+		mock.module('../../settings', { exports: { settings: settingsGetMock } });
+		mock.module('../../lib/omnichannel/isMessageFromBot', { exports: { default: isMessageFromBotMock } });
+		({ markRoomResponded } = await import('./markRoomResponded'));
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
+		mockModel('LivechatContacts', models.LivechatContacts);
+		mockModel('LivechatInquiry', models.LivechatInquiry);
+		mockModel('LivechatRooms', models.LivechatRooms);
+	});
+
 	beforeEach(() => {
 		models.LivechatContacts.isContactActiveOnPeriod.reset();
 		models.LivechatContacts.markContactActiveForPeriod.reset();
@@ -104,6 +113,26 @@ describe('markRoomResponded', () => {
 		expect(models.LivechatContacts.markContactActiveForPeriod.calledOnce).to.be.true;
 	});
 
+	it('should use the UTC month when the server time zone is already in the next month', async () => {
+		const originalTimezone = process.env.TZ;
+		process.env.TZ = 'Pacific/Kiritimati';
+		const clock = Sinon.useFakeTimers({ now: new Date('2026-01-31T12:00:00.000Z'), toFake: ['Date'] });
+
+		try {
+			await markRoomResponded({}, { v: { _id: '1234' } }, {});
+
+			expect(new Date().getMonth()).to.equal(1);
+			expect(models.LivechatContacts.markContactActiveForPeriod.firstCall.args[1]).to.equal('2026-01');
+		} finally {
+			clock.restore();
+			if (originalTimezone === undefined) {
+				delete process.env.TZ;
+			} else {
+				process.env.TZ = originalTimezone;
+			}
+		}
+	});
+
 	it('should try to mark inquiry as active for current period when room.v.activity doesnt include current period', async () => {
 		const message = {};
 		const room = { v: { activity: [] } };
@@ -126,7 +155,7 @@ describe('markRoomResponded', () => {
 
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.calledOnce).to.be.true;
 		expect(models.LivechatRooms.getVisitorActiveForPeriodUpdateQuery.getCall(0).args).to.be.deep.equal([
-			moment().format('YYYY-MM'),
+			new Date().toISOString().slice(0, 7),
 			roomUpdater,
 			null,
 		]);

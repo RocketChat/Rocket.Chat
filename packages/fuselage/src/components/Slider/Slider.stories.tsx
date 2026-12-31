@@ -83,6 +83,8 @@ const renderVertical: Story['render'] = (args) => (
 );
 
 export const SliderPlayExample: Story = {
+	// The slider moves for almost a minute, slowly so that people can follow it: a screenshot would show any point of the way.
+	tags: ['no-visual-regression'],
 	render,
 	args: {
 		'aria-label': 'aria-range-label',

@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { Key } from 'react';
 import { useState } from 'react';
 
+import { PropsVariationSection, variationPseudoStates } from '../../../.storybook/helpers';
 import Select from './Select';
 import type { SelectOption } from './SelectLegacy';
-import { PropsVariationSection, variationPseudoStates } from '../../../.storybook/helpers';
 
 const options: SelectOption[] = Array.from({
 	length: 12,
@@ -106,7 +106,7 @@ export const States: Story = {
 			<PropsVariationSection
 				component={(props) => <Select options={options} aria-label='select' {...props} />}
 				common={{
-					onChange: () => {},
+					onChange: () => undefined,
 				}}
 				xAxis={{
 					'default': {},

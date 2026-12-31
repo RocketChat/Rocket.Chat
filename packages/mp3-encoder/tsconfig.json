@@ -4,7 +4,6 @@
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"rootDir": "./src",
-		"target": "es2024",
 		"lib": ["WebWorker"],
 		"outDir": "./dist",
 		"erasableSyntaxOnly": false,

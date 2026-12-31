@@ -5,8 +5,8 @@ import { useUserDisplayName } from '@rocket.chat/ui-client';
 import type { ComponentProps, ReactElement } from 'react';
 import { memo } from 'react';
 
-import NavBarSearchItem from './NavBarSearchItem';
 import { ReactiveUserStatus } from '../../components/UserStatus';
+import NavBarSearchItem from './NavBarSearchItem';
 
 export type NavBarSearchFilterUserSuggestionProps = {
 	user: SearchUserSuggestionSource;

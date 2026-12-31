@@ -5,13 +5,13 @@ import { useUserPreference } from '@rocket.chat/ui-contexts';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import type { FormEvent } from 'react';
 
-import ModalBlock from './ModalBlock';
-import { useModalContextValue } from './useModalContextValue';
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
 import { useUiKitView } from '../../../hooks/uikit/useUiKitView';
 import { useOpenedRoom } from '../../../lib/RoomManager';
 import { detectEmoji } from '../../../lib/utils/detectEmoji';
 import { preventSyntheticEvent } from '../../../lib/utils/preventSyntheticEvent';
+import ModalBlock from './ModalBlock';
+import { useModalContextValue } from './useModalContextValue';
 
 export type UiKitModalProps = {
 	key: UiKit.ModalView['id']; // force re-mount when viewId changes
@@ -20,7 +20,7 @@ export type UiKitModalProps = {
 
 const UiKitModal = ({ initialView }: UiKitModalProps) => {
 	const actionManager = useUiKitActionManager();
-	const { view, errors, values, updateValues, state } = useUiKitView(initialView);
+	const { view, errors, receivedErrors, clearErrors, values, updateValues, state } = useUiKitView(initialView);
 	// The room on screen, for the elements that default to the current conversation.
 	const rid = useOpenedRoom();
 	const contextValue = useModalContextValue({ view, errors, values, updateValues, rid });
@@ -29,6 +29,10 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 
 	const handleSubmit = useStableCallback((e: FormEvent) => {
 		preventSyntheticEvent(e);
+		if (view.submit_disabled || contextValue.uploading) {
+			return;
+		}
+		clearErrors();
 		void actionManager.emitInteraction(view.appId, {
 			type: 'viewSubmit',
 			payload: {
@@ -41,8 +45,25 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 		});
 	});
 
+	// Returns whether the app is to be told about the close.
+	const beforeClosing = () => {
+		if (view.clearOnClose) {
+			actionManager.clearModals(view.appId);
+		}
+
+		if (view.notifyOnClose === false) {
+			actionManager.disposeView(view.id);
+			return false;
+		}
+
+		return true;
+	};
+
 	const handleCancel = useStableCallback((e: FormEvent) => {
 		preventSyntheticEvent(e);
+		if (!beforeClosing()) {
+			return;
+		}
 		void actionManager.emitInteraction(view.appId, {
 			type: 'viewClosed',
 			payload: {
@@ -57,6 +78,9 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 	});
 
 	const handleClose = useStableCallback(() => {
+		if (!beforeClosing()) {
+			return;
+		}
 		void actionManager.emitInteraction(view.appId, {
 			type: 'viewClosed',
 			payload: {
@@ -79,7 +103,14 @@ const UiKitModal = ({ initialView }: UiKitModalProps) => {
 					convertAsciiToEmoji,
 				}}
 			>
-				<ModalBlock view={view} errors={errors} appId={view.appId} onSubmit={handleSubmit} onCancel={handleCancel} onClose={handleClose} />
+				<ModalBlock
+					view={view}
+					errors={receivedErrors}
+					appId={view.appId}
+					onSubmit={handleSubmit}
+					onCancel={handleCancel}
+					onClose={handleClose}
+				/>
 			</MarkupInteractionContext.Provider>
 		</UiKitContext.Provider>
 	);

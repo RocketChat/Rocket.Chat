@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { Listbox } from '../fragments/listbox';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 export class OmnichannelMonitors extends OmnichannelAdmin {
 	protected readonly route = OmnichannelSectionsHref.monitors;

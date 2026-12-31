@@ -1,8 +1,8 @@
 import { cronJobs } from '@rocket.chat/cron';
 
-import { generateEml } from './functions/generateEml';
 import { settings } from '../../settings';
 import { smarshIntervalValuesToCronMap } from '../../settings/smarsh';
+import { generateEml } from './functions/generateEml';
 
 const smarshJobName = 'Smarsh EML Connector';
 

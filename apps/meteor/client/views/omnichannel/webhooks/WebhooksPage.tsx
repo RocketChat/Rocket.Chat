@@ -1,7 +1,7 @@
 import type { SettingValue } from '@rocket.chat/core-typings';
+import { css } from '@rocket.chat/css-in-js';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import {
-	Box,
 	FieldGroup,
 	Field,
 	FieldRow,
@@ -11,13 +11,15 @@ import {
 	ButtonGroup,
 	NumberInput,
 	FieldLabel,
+	useStyle,
 } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ExternalLink, links, Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import ContentColumn from '../../../components/ContentColumn';
 
@@ -85,7 +87,10 @@ const getInitialValues = ({
 };
 
 const WebhooksPage = ({ settings }: WebhooksPageProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
+	const fieldGroupClassName = useStyle(css`
+		margin-block-start: 1.5rem;
+	`);
 	const dispatchToastMessage = useToastMessageDispatch();
 	const defaultValues = getInitialValues(settings);
 	const {
@@ -172,7 +177,7 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 					<p>
 						<ExternalLink to={INTEGRATION_URL}>{t('Click_here')}</ExternalLink> {t('to_see_more_details_on_how_to_integrate')}
 					</p>
-					<FieldGroup style={{ marginTop: '1.5rem' }}>
+					<FieldGroup className={fieldGroupClassName}>
 						<Field>
 							<FieldLabel>{t('Webhook_URL')}</FieldLabel>
 							<FieldRow>
@@ -200,15 +205,13 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 						<Field>
 							<FieldLabel>{t('Send_request_on')}</FieldLabel>
 							<FieldRow>
-								<Box width='full' display='flex' alignItems='stretch' justifyContent='stretch'>
-									<Controller
-										control={control}
-										name='sendOn'
-										render={({ field: { onChange, value } }) => (
-											<MultiSelect value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
-										)}
-									/>
-								</Box>
+								<Controller
+									control={control}
+									name='sendOn'
+									render={({ field: { onChange, value } }) => (
+										<MultiSelect value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
+									)}
+								/>
 							</FieldRow>
 						</Field>
 						<Field>

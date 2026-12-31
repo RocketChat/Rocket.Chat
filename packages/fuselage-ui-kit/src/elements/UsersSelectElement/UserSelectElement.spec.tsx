@@ -4,9 +4,9 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import UsersSelectElement from './UsersSelectElement';
 import { contextualBarParser } from '../../surfaces';
 import { useUsersData } from './hooks/useUsersData';
+import UsersSelectElement from './UsersSelectElement';
 
 const userBlock: UsersSelectElementType = {
 	type: 'users_select',

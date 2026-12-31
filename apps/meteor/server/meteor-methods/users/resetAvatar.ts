@@ -1,7 +1,6 @@
 import { Upload, ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { settings } from '../../settings';
@@ -37,15 +36,3 @@ export const resetAvatar = async (fromUserId: IUser['_id'], userId: IUser['_id']
 
 	await Upload.resetUserAvatar(user);
 };
-
-DDPRateLimiter.addRule(
-	{
-		type: 'method',
-		name: 'resetAvatar',
-		userId() {
-			return true;
-		},
-	},
-	1,
-	60000,
-);

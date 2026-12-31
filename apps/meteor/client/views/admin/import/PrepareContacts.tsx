@@ -1,6 +1,6 @@
 import type { IImporterSelectionContact } from '@rocket.chat/core-typings';
-import { CheckBox, Table, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
-import { usePagination } from '@rocket.chat/ui-client';
+import { CheckBox, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { GenericTable, usePagination } from '@rocket.chat/ui-client';
 import type { Dispatch, SetStateAction, ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,7 +16,7 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 
 	return (
 		<>
-			<Table columns={['x36', 'auto', 'auto', 'auto']}>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
 						<TableCell>
@@ -57,8 +57,9 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</GenericTable>
 			<Pagination
+				divider
 				current={current}
 				itemsPerPage={itemsPerPage}
 				count={contacts.length || 0}

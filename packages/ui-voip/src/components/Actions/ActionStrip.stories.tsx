@@ -4,8 +4,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ActionStrip from './ActionStrip';
 import Timer from '../Timer';
+import ActionStrip from './ActionStrip';
 import ActionToggleChat from './ActionToggleChat';
 
 export default {

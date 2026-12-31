@@ -2,8 +2,8 @@ import type { IIntegration, ValueOf } from '@rocket.chat/core-typings';
 import { pick } from '@rocket.chat/tools';
 import ivm, { type Reference } from 'isolated-vm';
 
-import { IntegrationScriptEngine } from '../ScriptEngine';
 import type { IScriptClass, CompatibilityScriptResult, FullScriptClass } from '../definition';
+import { IntegrationScriptEngine } from '../ScriptEngine';
 import { buildSandbox } from './buildSandbox';
 import { getCompatibilityScript } from './getCompatibilityScript';
 
@@ -93,7 +93,7 @@ export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends Integrat
 				err,
 			});
 
-			throw new Error('error-evaluating-script');
+			throw new Error('error-evaluating-script', { cause: err });
 		}
 	}
 }

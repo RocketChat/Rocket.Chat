@@ -83,5 +83,5 @@ export const useCollapse = ({
 
 	const barProps = noncollapsible ? nonCollapsibleProps : collapsibleProps;
 
-	return { barProps, titleId, panelId, panelExpanded, expanded };
+	return { barProps, titleId, panelId, panelExpanded, expanded, toggle };
 };

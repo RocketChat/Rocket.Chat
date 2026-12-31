@@ -49,8 +49,8 @@ import {
 	AuthenticationContext,
 	ToastMessagesContext,
 } from '@rocket.chat/ui-contexts';
-import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf';
-import { VideoConfContext } from '@rocket.chat/ui-video-conf';
+import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
+import { VideoConfContext } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
 import type { Decorator } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
@@ -132,6 +132,7 @@ export class MockedAppRootBuilder {
 		connected: true,
 		status: 'connected',
 		retryCount: 0,
+		sessionId: undefined,
 		disconnect: () => {
 			throw new Error('not implemented');
 		},
@@ -278,6 +279,7 @@ export class MockedAppRootBuilder {
 		loginWithToken: () => Promise.resolve(),
 		loginWithService: () => () => Promise.resolve(true),
 		loginWithIframe: async () => Promise.reject(new Error('loginWithIframe not implemented')),
+		loginWithSamlToken: async () => Promise.reject(new Error('loginWithSamlToken not implemented')),
 		loginWithTokenRoute: async () => Promise.reject(new Error('loginWithTokenRoute not implemented')),
 		queryLoginServices: {
 			getCurrentValue: () => this.authServices,
@@ -574,6 +576,60 @@ export class MockedAppRootBuilder {
 		};
 
 		this.authorization.queryRole = outerFn;
+
+		return this;
+	}
+
+	withPermissionScoped(permission: string, scope: IRoom['_id']): this {
+		const innerFn = this.authorization.queryPermission;
+
+		const outerFn = (
+			innerPermission: string | ObjectId,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermission === permission && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn(innerPermission, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryPermission = outerFn;
+
+		const innerFn2 = this.authorization.queryAtLeastOnePermission;
+
+		const outerFn2 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermissions.includes(permission) && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn2(innerPermissions, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryAtLeastOnePermission = outerFn2;
+
+		const innerFn3 = this.authorization.queryAllPermissions;
+
+		const outerFn3 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerScope !== scope || !innerPermissions.includes(permission)) {
+				return innerFn3(innerPermissions, innerScope, innerScopedRoles);
+			}
+
+			const rest = innerPermissions.filter((innerPermission) => innerPermission !== permission);
+
+			return rest.length ? innerFn3(rest, innerScope, innerScopedRoles) : [() => () => undefined, () => true];
+		};
+
+		this.authorization.queryAllPermissions = outerFn3;
 
 		return this;
 	}
@@ -880,12 +936,14 @@ export class MockedAppRootBuilder {
 																			value={{
 																				generateTriggerId: () => '',
 																				emitInteraction: () => Promise.reject(new Error('not implemented')),
+																				suggestOptions: () => Promise.reject(new Error('not implemented')),
 																				getInteractionPayloadByViewId: () => undefined,
 																				handleServerInteraction: () => undefined,
 																				off: () => undefined,
 																				on: () => undefined,
 																				openView: () => undefined,
 																				disposeView: () => undefined,
+																				clearModals: () => undefined,
 																				notifyBusy: () => undefined,
 																				notifyIdle: () => undefined,
 																			}}

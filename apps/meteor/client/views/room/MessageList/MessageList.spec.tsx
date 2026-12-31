@@ -4,12 +4,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
-import type { MessageListProps } from './MessageList';
-import { MessageList } from './MessageList';
-import { useMessages } from './hooks/useMessages';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useChat } from '../contexts/ChatContext';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
+import { useMessages } from './hooks/useMessages';
+import type { MessageListProps } from './MessageList';
+import { MessageList } from './MessageList';
 
 const mockVirtualizerHandle: {
 	scrollToIndex: jest.Mock;
@@ -144,6 +145,7 @@ const defaultProps = {
 	shouldJumpToBottom: false,
 	setShouldJumpToBottom: jest.fn(),
 	isAtBottom: { current: false },
+	scrollerRef: { current: null },
 	isJumpingToMessage: false,
 	setIsJumpingToMessage: jest.fn(),
 	setUnreadCount: jest.fn(),
@@ -298,6 +300,26 @@ describe('MessageList scroll position', () => {
 		});
 	});
 
+	it('should stay at the bottom when the window grows before the virtualizer has measured it', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		mockVirtualizerHandle.scrollOffset = 2760;
+		mockVirtualizerHandle.scrollSize = 3609;
+		mockVirtualizerHandle.viewportSize = 493;
+		const scroller = document.createElement('div');
+		Object.defineProperties(scroller, {
+			scrollHeight: { value: 3640 },
+			clientHeight: { value: 880 },
+			scrollTop: { value: 2760 },
+		});
+		const isAtBottom = { current: false };
+
+		render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, { wrapper: root.build() });
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+
+		expect(isAtBottom.current).toBe(true);
+	});
+
 	it('should persist the virtualizer cache snapshot alongside the scroll position and the message count it was measured against', async () => {
 		const store = {
 			scroll: 1,
@@ -387,5 +409,43 @@ describe('MessageList accessibility', () => {
 		const { container } = render(<MessageList {...defaultProps} {...props} />, { wrapper: root.build() });
 
 		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe('MessageList unread mark', () => {
+	const setIsUnreadMarkVisibleCallback = jest.fn();
+	const isUnreadMarkVisible = () => setIsUnreadMarkVisibleCallback.mock.lastCall?.[0]();
+
+	beforeEach(() => {
+		setIsUnreadMarkVisibleCallback.mockClear();
+		(useChat as jest.Mock).mockReturnValue({ readStateManager: { setIsUnreadMarkVisibleCallback } });
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		(useMessages as jest.Mock).mockReturnValue(['a', 'b', 'c', 'd'].map((id) => createMessage(id)));
+		(useRoomSubscription as jest.Mock).mockReturnValue(undefined);
+		// One row per pixel: the viewport shows the rows from `scrollOffset` to `scrollOffset + viewportSize`.
+		mockVirtualizerHandle.findItemIndex.mockImplementation((offset: number) => offset);
+		mockVirtualizerHandle.scrollOffset = 2;
+		mockVirtualizerHandle.viewportSize = 0;
+	});
+
+	it.each([
+		[true, 'b'],
+		[false, 'c'],
+	])('is visible only on the row of the first unread message (canPreview: %s)', (canPreview, visibleId) => {
+		const wrapper = mockAppRoot().build();
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue('a');
+		const { rerender } = render(<MessageList {...defaultProps} canPreview={canPreview} />, { wrapper });
+		expect(isUnreadMarkVisible()).toBe(false);
+
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(visibleId);
+		rerender(<MessageList {...defaultProps} canPreview={canPreview} />);
+		expect(isUnreadMarkVisible()).toBe(true);
+	});
+
+	it('is not visible when nothing is unread', () => {
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(undefined);
+		render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().build() });
+
+		expect(isUnreadMarkVisible()).toBe(false);
 	});
 });

@@ -1,10 +1,14 @@
 /* oxlint-disable new-cap */
+import { TZDate } from '@date-fns/tz';
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import type { ILivechatRoomsModel } from '@rocket.chat/model-typings';
-import moment from 'moment-timezone';
+import { endOfDay, format, parse, startOfDay } from 'date-fns';
 import type { Filter } from 'mongodb';
 
 import { secondsToHHMMSS } from '../../../lib/utils/secondsToHHMMSS';
+import { DAY_IN_MS } from './utils';
+
+const formatHour = (hour: number) => format(new Date(2000, 0, 1, hour), 'ha');
 
 type OverviewDataValidActions = 'Conversations' | 'Productivity';
 
@@ -20,7 +24,7 @@ export class OverviewData {
 
 	callAction<T extends OverviewDataValidActions>(
 		action: T,
-		...args: [moment.Moment, moment.Moment, string?, string?, ((v: string) => string)?, Filter<IOmnichannelRoom>?]
+		...args: [Date, Date, string?, string?, ((v: string) => string)?, Filter<IOmnichannelRoom>?]
 	) {
 		switch (action) {
 			case 'Conversations':
@@ -56,7 +60,7 @@ export class OverviewData {
 		return sum;
 	}
 
-	getBusiestDay(map: Map<string, Map<string, number>>): string {
+	getBusiestDay(map: Map<string, Map<number, number>>): string {
 		let mostMessages = -1;
 		let busiestDay = '-';
 
@@ -82,22 +86,22 @@ export class OverviewData {
 	}
 
 	async Conversations(
-		from: moment.Moment,
-		to: moment.Moment,
+		from: Date,
+		to: Date,
 		departmentId?: string,
 		timezone = 'UTC',
 		t = (v: string): string => v,
 		extraQuery: Filter<IOmnichannelRoom> = {},
 	) {
-		const analyticsMap = new Map();
+		const analyticsMap = new Map<string, Map<number, number>>();
 		let openConversations = 0; // open conversations
 		let totalMessages = 0; // total msgs
 		let totalConversations = 0; // Total conversations
-		const days = to.diff(from, 'days') + 1; // total days
+		const days = Math.trunc((to.getTime() - from.getTime()) / DAY_IN_MS) + 1; // total days
 
 		const date = {
-			gte: moment.tz(from, timezone).startOf('day').utc(),
-			lte: moment.tz(to, timezone).endOf('day').utc(),
+			gte: new Date(startOfDay(new TZDate(from, timezone)).getTime()),
+			lte: new Date(endOfDay(new TZDate(to, timezone)).getTime()),
 		};
 
 		// @ts-expect-error - Check extraquery usage on this func
@@ -109,20 +113,13 @@ export class OverviewData {
 			if (room.metrics && !room.metrics.chatDuration && !room.onHold) {
 				openConversations++;
 			}
-			const creationDay = moment.tz(room.ts, timezone).format('DD-MM-YYYY'); // @string: 01-01-2021
-			const creationHour = moment.tz(room.ts, timezone).format('H'); // @int : 0, 1, ... 23
+			const createdAt = new TZDate(room.ts, timezone);
+			const creationDay = format(createdAt, 'dd-MM-yyyy'); // @string: 01-01-2021
+			const creationHour = createdAt.getHours();
 
-			if (!analyticsMap.has(creationDay)) {
-				analyticsMap.set(creationDay, new Map());
-			}
-
-			const dayMap = analyticsMap.get(creationDay);
-
-			if (!dayMap.has(creationHour)) {
-				dayMap.set(creationHour, 0);
-			}
-
-			dayMap.set(creationHour, dayMap.get(creationHour) ? dayMap.get(creationHour) + room.msgs : room.msgs);
+			const dayMap = analyticsMap.get(creationDay) ?? new Map<number, number>();
+			analyticsMap.set(creationDay, dayMap);
+			dayMap.set(creationHour, (dayMap.get(creationHour) ?? 0) + room.msgs);
 			totalMessages += room.msgs;
 		}
 
@@ -130,9 +127,9 @@ export class OverviewData {
 		const onHoldConversations = await this.roomsModel.getOnHoldConversationsBetweenDate(from, to, departmentId, extraQuery);
 		const busiestDayFromMap = this.getBusiestDay(analyticsMap); // returns busiest day based on the number of messages sent on that day
 		const busiestHour = this.getKeyHavingMaxValue<number>(analyticsMap.get(busiestDayFromMap) || new Map(), -1); // returns key with max value
-		const busiestTimeFrom = busiestHour >= 0 ? moment.tz(`${busiestHour}`, 'H', timezone).format('hA') : ''; // @string: 12AM, 1AM ...
-		const busiestTimeTo = busiestHour >= 0 ? moment.tz(`${busiestHour}`, 'H', timezone).add(1, 'hour').format('hA') : ''; // @string: 1AM, 2AM ...
-		const busiestDay = busiestDayFromMap !== '-' ? moment.tz(busiestDayFromMap, 'DD-MM-YYYY', timezone).format('dddd') : ''; // @string: Monday, Tuesday ...
+		const busiestTimeFrom = busiestHour >= 0 ? formatHour(busiestHour) : ''; // @string: 12AM, 1AM ...
+		const busiestTimeTo = busiestHour >= 0 ? formatHour(busiestHour + 1) : ''; // @string: 1AM, 2AM ...
+		const busiestDay = busiestDayFromMap !== '-' ? format(parse(busiestDayFromMap, 'dd-MM-yyyy', new Date()), 'EEEE') : ''; // @string: Monday, Tuesday ...
 
 		return [
 			{
@@ -167,8 +164,8 @@ export class OverviewData {
 	}
 
 	async Productivity(
-		from: moment.Moment,
-		to: moment.Moment,
+		from: Date,
+		to: Date,
 		departmentId?: string,
 		_timezone?: string,
 		_t = (v: string): string => v,
@@ -180,8 +177,8 @@ export class OverviewData {
 		let count = 0;
 
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics }) => {

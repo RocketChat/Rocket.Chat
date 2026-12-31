@@ -1,6 +1,5 @@
 import { createFakeMessage } from '../../../tests/mocks/data';
 import { slashCommands } from '../../lib/slashCommand';
-
 import './join';
 
 const getResultHandler = () => {

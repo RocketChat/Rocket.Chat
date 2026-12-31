@@ -1,27 +1,23 @@
-import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { LoginCancelledError, registerLoginHandler } from '@rocket.chat/accounts';
+import { isClientSafeError } from '@rocket.chat/core-services';
 import { License } from '@rocket.chat/license';
 import { CredentialTokens } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
 
-import { SAML } from './lib/SAML';
-import { SAMLUtils } from './lib/Utils';
 import { getUserForCheck } from '../../../../server/lib/2fa/code';
 import { i18n } from '../../../../server/lib/i18n';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { doesUserRequire2FA } from '../../../../server/lib/oauth/twoFactorAuth';
+import { SAML } from './lib/SAML';
+import { SAMLUtils } from './lib/Utils';
 
 const makeError = (message: string): Record<string, any> => ({
 	type: 'saml',
-	error: new ClientSafeError(Accounts.LoginCancelledError.numericError, message),
+	error: new LoginCancelledError(message),
 });
 
-Accounts.registerLoginHandler('saml', async (loginRequest) => {
-	if (
-		!loginRequest.saml ||
-		!loginRequest.credentialToken ||
-		typeof loginRequest.credentialToken !== 'string' ||
-		SAMLUtils.serviceProviders.length === 0
-	) {
+export const samlLoginHandler: LoginHandler = async (options) => {
+	if (!options.saml || !options.credentialToken || typeof options.credentialToken !== 'string' || SAMLUtils.serviceProviders.length === 0) {
 		return undefined;
 	}
 
@@ -31,7 +27,7 @@ Accounts.registerLoginHandler('saml', async (loginRequest) => {
 		return undefined;
 	}
 
-	const loginResult = await SAML.retrieveCredential(loginRequest.credentialToken);
+	const loginResult = await SAML.retrieveCredential(options.credentialToken);
 
 	SAMLUtils.log({ msg: 'RESULT', loginResult });
 
@@ -51,14 +47,14 @@ Accounts.registerLoginHandler('saml', async (loginRequest) => {
 		const user = await getUserForCheck(updatedUser.userId);
 
 		if (!user || !doesUserRequire2FA(user)) {
-			await CredentialTokens.removeById(loginRequest.credentialToken);
+			await CredentialTokens.removeById(options.credentialToken);
 		}
 
 		return updatedUser;
-	} catch (err: any) {
+	} catch (err) {
 		SystemLogger.error({ err });
 
-		let message = err.toString();
+		let message = (err as Error).toString();
 		let errorCode = '';
 
 		if (isClientSafeError(err)) {
@@ -74,8 +70,10 @@ Accounts.registerLoginHandler('saml', async (loginRequest) => {
 			}
 		}
 
-		await CredentialTokens.removeById(loginRequest.credentialToken);
+		await CredentialTokens.removeById(options.credentialToken);
 
 		return makeError(message);
 	}
-});
+};
+
+registerLoginHandler('saml', samlLoginHandler);

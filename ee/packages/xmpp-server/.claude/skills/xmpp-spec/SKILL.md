@@ -41,7 +41,8 @@ point at "Changing the behaviour of an implemented capability" in the README or 
    headings by situation (lifecycle, joining, messages), and make each one pass the
    checklist: visible from outside the package, names the case, says MUST or SHOULD, cites
    the section it implements. Prefer several narrow `R`s over one broad one; the tests will
-   cite them one by one.
+   cite them one by one. Then check the set as the checklist's "The set leaves no case
+   unsaid" says; a pair you cannot settle becomes an open question.
 4. Design says "decided in the plan". Out of scope lists every part of the standard left
    out, with the reason when it is not obvious; this list is what makes the status
    `partial` later. Known defects says "None; not implemented." Open questions holds what
@@ -52,19 +53,45 @@ point at "Changing the behaviour of an implemented capability" in the README or 
    spec as owner, in the same commit. A standard shared with another spec keeps both
    owners.
 7. End with the requirements that you are least sure read the standard correctly, so the
-   reviewer looks there first.
+   reviewer looks there first, and say the review belongs to a new session.
 
 ## Review
 
-1. Read the spec, the ADRs it lists and the standard sections it cites.
+If this session wrote the spec, say so in one line and recommend running the review in a
+new session: a review that shares the author's reading fills the same gaps the same way
+without seeing them. Go on if the user asks.
+
+1. Read the spec, the ADRs it lists, the specs it links to and the standard sections it
+   cites.
 2. Walk each open question. Where the answer is already in an ADR or another spec, say so
    and propose the `R` text that follows. Where it needs a human decision, leave it.
-3. Walk each `R` against the checklist. Rewrite in place one that fails; never renumber,
-   never delete. Say what you changed and why in your reply, not in the spec.
-4. Check Out of scope covers every part of the standard the `R`s do not, and that
+3. Walk each `R` against the checklist. For each, write in your reply the name of the test
+   that would prove it, as a plan's Proof row would read; a choice you had to make to write
+   it means the `R` names no case. Write the name at the level of that choice, such as which
+   presences carry caps, not "carries caps on presence". Rewrite in place one that fails
+   when the rewrite keeps its meaning; one that needs a new choice goes to step 5. Never
+   renumber, never delete. Say what you changed and why in your reply, not in the spec.
+4. Check the set as the checklist's "The set leaves no case unsaid" says. Show the state,
+   requests and events you checked in your reply.
+5. A new choice that a rewrite or a missing case needs becomes `R` text when an ADR,
+   another spec or the standard makes it, naming its source. A missing case that an ADR or
+   another spec leaves out of this capability becomes an Out of scope entry instead, naming
+   that source. Any other choice becomes an open question and changes no `R`, even when you
+   have an answer in mind: put that answer in the question. A reviewer who settles behaviour
+   themselves only moves the unreviewed choice from the plan into the spec diff.
+6. Check Out of scope covers every part of the standard the `R`s do not, and that
    `standards` in the frontmatter matches what the `R`s cite.
-5. End with one of two verdicts: "ready for `planned`", or the list of open questions that
+7. End with one of two verdicts: "ready for `planned`", or the list of open questions that
    block it. Do not change the status yourself: that edit is the reviewer's, in the PR.
+
+When the user answers an open question in this session, one the spec had or one the review
+added, and the answer settles what a peer, a user or the database could observe, write it
+as `R` text that says it is a Rocket.Chat decision, or as an Out of scope entry for what it
+leaves out, naming the question. Rewrite in place an `R` the answer changes, even when its
+meaning changes, since the choice is the user's and nothing cites a draft `R` yet; strike
+through one it removes, naming the question. An answer about how the code is built, such
+as which module owns a piece of state, goes into the question for the plan to state as
+decided. Either way, strike the question through, naming what answers it.
 
 ## Boundaries
 

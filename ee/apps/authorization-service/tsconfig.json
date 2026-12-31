@@ -6,6 +6,5 @@
 		"outDir": "./dist"
 	},
 	"files": ["./src/service.ts", "./src/fips.ts"],
-	"include": ["../../../apps/meteor/definition/externals/meteor"],
 	"exclude": ["./dist"]
 }

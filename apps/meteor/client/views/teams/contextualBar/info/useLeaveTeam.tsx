@@ -1,12 +1,13 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useEndpointMutation } from '@rocket.chat/ui-client';
 import { useRouter, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { LegacyRoomManager } from '../../../../lib/LegacyRoomManager';
 import LeaveTeam from './LeaveTeam';
-import { useEndpointMutation } from '../../../../hooks/useEndpointMutation';
 
-export const useLeaveTeam = ({ teamId }: IRoom) => {
+export const useLeaveTeam = ({ _id: rid, teamId }: Pick<IRoom, '_id' | 'teamId'>) => {
 	const { t } = useTranslation();
 	const setModal = useSetModal();
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -36,6 +37,8 @@ export const useLeaveTeam = ({ teamId }: IRoom) => {
 				teamId,
 				...(roomsToLeave.length && { rooms: roomsToLeave }),
 			});
+
+			[rid, ...roomsToLeave].forEach(LegacyRoomManager.closeByRid);
 		};
 
 		setModal(<LeaveTeam onConfirm={onConfirm} onCancel={() => setModal(null)} teamId={teamId} />);

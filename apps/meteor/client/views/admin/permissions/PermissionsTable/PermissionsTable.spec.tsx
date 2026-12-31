@@ -5,9 +5,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import { createMockedPagination } from '../../../../../tests/mocks/data';
 import PermissionsTable from './PermissionsTable';
 import * as stories from './PermissionsTable.stories';
-import { createMockedPagination } from '../../../../../tests/mocks/data';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

@@ -1,5 +1,5 @@
 import type { IRoom, VideoConference } from '@rocket.chat/core-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 
 import { Authorization } from './Authorization';
 import { canAccessRoom } from './canAccessRoom';
@@ -18,8 +18,6 @@ const canAccessRoomMock = jest.mocked(canAccessRoom);
 
 const roomsModel = { findOneById: jest.fn(), findByIds: jest.fn() };
 
-registerModel('IRoomsModel', roomsModel as any);
-
 type Call = Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>;
 
 const user = { _id: 'user-id', username: 'john.doe', roles: ['user'] };
@@ -29,12 +27,50 @@ const room = (_id: IRoom['_id']): Pick<IRoom, '_id' | 't'> => ({ _id, t: 'c' });
 const cursorOf = (rooms: unknown[]) => ({ toArray: jest.fn().mockResolvedValue(rooms) });
 
 describe('Authorization service', () => {
+	beforeAll(() => {
+		mockModel('Rooms', roomsModel);
+	});
+
 	let service: Authorization;
 
 	beforeEach(() => {
 		jest.resetAllMocks();
 		canAccessRoomMock.mockResolvedValue(true);
 		service = new Authorization();
+	});
+
+	describe('filterAccessibleRoomIds', () => {
+		it('should query each room once and leave out rooms that no longer exist', async () => {
+			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1')]));
+
+			expect(await service.filterAccessibleRoomIds(['rid-1', 'rid-1', 'deleted'], user)).toEqual(['rid-1']);
+			expect(roomsModel.findByIds).toHaveBeenCalledWith(['rid-1', 'deleted'], expect.anything());
+		});
+
+		it('should check at most 50 rooms at the same time', async () => {
+			const rids = Array.from({ length: 120 }, (_, i) => `rid-${i}`);
+			roomsModel.findByIds.mockReturnValue(cursorOf(rids.map((rid) => room(rid))));
+			let running = 0;
+			let mostRunning = 0;
+			canAccessRoomMock.mockImplementation(async () => {
+				mostRunning = Math.max(mostRunning, ++running);
+				await new Promise((resolve) => setImmediate(resolve));
+				running--;
+				return true;
+			});
+
+			expect(await service.filterAccessibleRoomIds(rids, user)).toEqual(rids);
+			expect(mostRunning).toBe(50);
+		});
+
+		it('should return only the rooms the user can access, loading the rooms once', async () => {
+			roomsModel.findByIds.mockReturnValue(cursorOf([room('rid-1'), room('rid-2'), room('rid-3')]));
+			canAccessRoomMock.mockImplementation(async (r) => r?._id !== 'rid-2');
+
+			expect(await service.filterAccessibleRoomIds(['rid-1', 'rid-2', 'rid-3'], user)).toEqual(['rid-1', 'rid-3']);
+			expect(roomsModel.findByIds).toHaveBeenCalledTimes(1);
+			expect(canAccessRoomMock).toHaveBeenCalledWith(expect.objectContaining({ _id: 'rid-1' }), user);
+		});
 	});
 
 	describe('canAccessRoomIds', () => {

@@ -7,8 +7,8 @@ import { useId } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AppearanceForm from './AppearanceForm';
 import ContentColumn from '../../../components/ContentColumn';
+import AppearanceForm from './AppearanceForm';
 
 type LivechatAppearanceSettings = {
 	Livechat_title: string;

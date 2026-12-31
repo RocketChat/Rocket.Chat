@@ -1,5 +1,6 @@
 import type { MessageAttachmentBase } from '@rocket.chat/core-typings';
 import {
+	MessageBlock,
 	MessageGenericPreview,
 	MessageGenericPreviewContent,
 	MessageGenericPreviewIcon,
@@ -11,13 +12,13 @@ import { useId } from 'react';
 import type { UIEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useOpenEncryptedPdf } from './hooks/useOpenEncryptedPdf';
 import { getFileExtension } from '../../../../../../lib/utils/getFileExtension';
 import { forAttachmentDownload, registerDownloadForUid } from '../../../../../hooks/useDownloadFromServiceWorker';
 import MarkdownText from '../../../../MarkdownText';
 import MessageCollapsible from '../../../MessageCollapsible';
 import MessageContentBody from '../../../MessageContentBody';
 import AttachmentSize from '../structure/AttachmentSize';
+import { useOpenEncryptedPdf } from './hooks/useOpenEncryptedPdf';
 
 const openDocumentViewer = window.RocketChatDesktop?.openDocumentViewer;
 const supportedDocumentViewerFormats = window.RocketChatDesktop?.supportedDocumentViewerFormats;
@@ -101,20 +102,22 @@ const GenericFileAttachment = ({
 		<>
 			{descriptionMd ? <MessageContentBody md={descriptionMd} /> : <MarkdownText parseEmoji content={description} />}
 			<MessageCollapsible title={title} hasDownload={hasDownload} link={link} isCollapsed={collapsed}>
-				<MessageGenericPreview style={{ maxWidth: 368, width: '100%' }}>
-					<MessageGenericPreviewContent
-						thumb={<MessageGenericPreviewIcon name='attachment-file' type={format || getFileExtension(title)} />}
-					>
-						<MessageGenericPreviewTitle download={!!openDocumentViewer} externalUrl={getExternalUrl()} onClick={handleTitleClick}>
-							{title}
-						</MessageGenericPreviewTitle>
-						{size && (
-							<MessageGenericPreviewDescription>
-								<AttachmentSize size={size} wrapper={false} />
-							</MessageGenericPreviewDescription>
-						)}
-					</MessageGenericPreviewContent>
-				</MessageGenericPreview>
+				<MessageBlock fixedWidth>
+					<MessageGenericPreview>
+						<MessageGenericPreviewContent
+							thumb={<MessageGenericPreviewIcon name='attachment-file' type={format || getFileExtension(title)} />}
+						>
+							<MessageGenericPreviewTitle download={!!openDocumentViewer} externalUrl={getExternalUrl()} onClick={handleTitleClick}>
+								{title}
+							</MessageGenericPreviewTitle>
+							{size && (
+								<MessageGenericPreviewDescription>
+									<AttachmentSize size={size} wrapper={false} />
+								</MessageGenericPreviewDescription>
+							)}
+						</MessageGenericPreviewContent>
+					</MessageGenericPreview>
+				</MessageBlock>
 			</MessageCollapsible>
 		</>
 	);

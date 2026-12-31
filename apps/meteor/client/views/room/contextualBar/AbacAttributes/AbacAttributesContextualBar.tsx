@@ -1,11 +1,11 @@
 import { ContextualbarDialog, ContextualbarSkeleton } from '@rocket.chat/ui-client';
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 
-import AbacAttributesInfo from './AbacAttributesInfo';
-import AbacAttributesManage from './AbacAttributesManage';
 import { useAssignableAttributes } from '../../../../components/ABAC/AbacRoomCreation';
 import { ABAC_ATTRIBUTES_MANAGE_CONTEXT, ABAC_ATTRIBUTES_TAB } from '../../../../lib/constants';
 import { useRoom } from '../../contexts/RoomContext';
+import AbacAttributesInfo from './AbacAttributesInfo';
+import AbacAttributesManage from './AbacAttributesManage';
 
 const AbacAttributesContextualBar = () => {
 	const room = useRoom();

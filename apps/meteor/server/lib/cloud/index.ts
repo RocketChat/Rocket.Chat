@@ -1,11 +1,11 @@
 import { cronJobs } from '@rocket.chat/cron';
 
+import { SystemLogger } from '../logger/system';
 import { connectWorkspace } from './connectWorkspace';
 import { CloudWorkspaceAccessTokenEmptyError, getWorkspaceAccessToken } from './getWorkspaceAccessToken';
 import { getWorkspaceAccessTokenWithScope } from './getWorkspaceAccessTokenWithScope';
 import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
 import { syncWorkspace } from './syncWorkspace';
-import { SystemLogger } from '../logger/system';
 
 const licenseCronName = 'Cloud Workspace Sync';
 

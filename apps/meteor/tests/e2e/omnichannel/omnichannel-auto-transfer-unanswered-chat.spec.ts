@@ -25,16 +25,13 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 			api.post('/settings/Livechat_auto_transfer_chat_timeout', { value: 5 }).then((res) => expect(res.status()).toBe(200)),
 		]);
 
-		const { page } = await createAuxContext(browser, Users.user1);
+		const [{ page }, { page: page2 }] = await Promise.all([createAuxContext(browser, Users.user1), createAuxContext(browser, Users.user2)]);
 		agent1 = { page, poHomeChannel: new HomeChannel(page) };
-
-		const { page: page2 } = await createAuxContext(browser, Users.user2);
 		agent2 = { page: page2, poHomeChannel: new HomeChannel(page2) };
 	});
 
 	test.afterAll(async ({ api }) => {
-		await agent1.page.close();
-		await agent2.page.close();
+		await Promise.all([agent1.page.close(), agent2.page.close()]);
 
 		await Promise.all([
 			api.delete('/livechat/users/agent/user1').then((res) => expect(res.status()).toBe(200)),
@@ -44,9 +41,10 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 	});
 
 	test.beforeEach(async ({ page, api }) => {
-		// make "user-1" online
-		await agent1.poHomeChannel.navbar.switchOmnichannelStatus('online');
-		await agent2.poHomeChannel.navbar.switchOmnichannelStatus('offline');
+		await Promise.all([
+			agent1.poHomeChannel.navbar.switchOmnichannelStatus('online'),
+			agent2.poHomeChannel.navbar.switchOmnichannelStatus('offline'),
+		]);
 
 		// start a new chat for each test
 		newVisitor = createFakeVisitor();
@@ -59,13 +57,14 @@ test.describe('omnichannel-auto-transfer-unanswered-chat', () => {
 	});
 
 	test('expect chat to be auto transferred to next agent within 5 seconds of no reply from first agent', async () => {
-		await agent1.poHomeChannel.navbar.openChat(newVisitor.name);
+		await agent1.poHomeChannel.sidebar.getSidebarItemLinkByName(newVisitor.name).click();
+		await agent1.poHomeChannel.content.waitForChannel();
 
 		await agent2.poHomeChannel.navbar.switchOmnichannelStatus('online');
 
-		// wait for the chat to be closed automatically for 5 seconds
-		await agent1.page.waitForTimeout(7000);
-
-		await agent2.poHomeChannel.navbar.openChat(newVisitor.name);
+		const transferredChat = agent2.poHomeChannel.sidebar.getSidebarItemLinkByName(newVisitor.name);
+		await expect(transferredChat).toBeVisible({ timeout: 7000 });
+		await transferredChat.click();
+		await agent2.poHomeChannel.content.waitForChannel();
 	});
 });

@@ -1,7 +1,7 @@
 import type { Meta, StoryFn } from '@storybook/preact';
 
-import GDPRAgreement, { type GDPRAgreementProps } from './index';
 import { screenDecorator } from '../../../.storybook/helpers';
+import GDPRAgreement, { type GDPRAgreementProps } from './index';
 
 export default {
 	title: 'Routes/GDPRAgreement',

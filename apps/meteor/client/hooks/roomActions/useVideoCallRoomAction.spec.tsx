@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
-import { useVideoCallRoomAction } from './useVideoCallRoomAction';
 import { createFakeRoom } from '../../../tests/mocks/data';
+import { useVideoCallRoomAction } from './useVideoCallRoomAction';
 
 const startCall = jest.fn();
 const dispatchOutgoing = jest.fn();

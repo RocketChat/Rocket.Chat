@@ -9,13 +9,9 @@ import {
 	MessageComposerToolbarSubmit,
 	MessageComposerButton,
 } from '@rocket.chat/ui-composer';
-import { useTranslation } from '@rocket.chat/ui-contexts';
 import type { MouseEvent, ReactNode, RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
-import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
-import MessageBoxHint from './MessageBoxHint';
-import MessageBoxReplies from './MessageBoxReplies';
 import type { ComposerAPI } from '../../../../lib/chats/ChatAPI';
 import type { FormattingButton } from '../../../../lib/messageBoxFormatting';
 import AudioMessageRecorder from '../../../composer/AudioMessageRecorder';
@@ -24,6 +20,10 @@ import ComposerBoxPopup from '../ComposerBoxPopup';
 import ComposerBoxPopupPreview from '../ComposerBoxPopupPreview';
 import ComposerUserActionIndicator from '../ComposerUserActionIndicator';
 import type { useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
+import MessageBoxActionsToolbar from './MessageBoxActionsToolbar';
+import MessageBoxFormattingToolbar from './MessageBoxFormattingToolbar';
+import MessageBoxHint from './MessageBoxHint';
+import MessageBoxReplies from './MessageBoxReplies';
 
 type MessageBoxBaseProps = {
 	rid: IRoom['_id'];
@@ -86,7 +86,7 @@ const MessageBoxBase = ({
 	onJoin,
 	closeEditing,
 }: MessageBoxBaseProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const variant = inlineSize < 480 ? 'small' : 'large';
 

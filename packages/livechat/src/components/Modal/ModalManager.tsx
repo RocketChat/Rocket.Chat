@@ -1,8 +1,8 @@
 import { type ComponentProps } from 'preact';
 
+import store from '../../store';
 import AlertModal from './AlertModal';
 import ConfirmationModal from './ConfirmationModal';
-import store from '../../store';
 
 export const ModalManager = {
 	confirm(props: Omit<ComponentProps<typeof ConfirmationModal>, 'onConfirm' | 'onCancel'>) {

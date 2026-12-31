@@ -1,21 +1,27 @@
+import { MarkupList, MarkupListItem } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
+import { useContext } from 'react';
 
-import NestedListsBlock from './NestedListsBlock';
 import InlineElements from '../elements/InlineElements';
+import NestedListsBlock, { NestedListContext } from './NestedListsBlock';
 
 export type OrderedListBlockProps = {
 	items: MessageParser.ListItem[];
 };
 
-const OrderedListBlock = ({ items }: OrderedListBlockProps) => (
-	<ol>
-		{items.map(({ value, number, nested }, index) => (
-			<li key={index} value={number}>
-				<InlineElements>{value}</InlineElements>
-				{nested && <NestedListsBlock lists={nested} />}
-			</li>
-		))}
-	</ol>
-);
+const OrderedListBlock = ({ items }: OrderedListBlockProps) => {
+	const nested = useContext(NestedListContext);
+
+	return (
+		<MarkupList kind='ordered' nested={nested}>
+			{items.map(({ value, number, nested: nestedLists }, index) => (
+				<MarkupListItem key={index} value={number}>
+					<InlineElements>{value}</InlineElements>
+					{nestedLists && <NestedListsBlock lists={nestedLists} />}
+				</MarkupListItem>
+			))}
+		</MarkupList>
+	);
+};
 
 export default OrderedListBlock;

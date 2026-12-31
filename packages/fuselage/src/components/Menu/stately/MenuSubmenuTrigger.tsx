@@ -1,4 +1,4 @@
-import type { ItemProps } from '@react-types/shared';
+import type { CollectionBase, ItemProps, MultipleSelection } from '@react-types/shared';
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
@@ -14,7 +14,8 @@ export type MenuSubmenuTriggerProps<T> = Omit<ItemProps<T>, 'title' | 'children'
 	 */
 	children: ReactNode;
 	variant?: 'danger' | 'success' | 'warning' | 'primary';
-};
+} & Pick<MultipleSelection, 'selectionMode' | 'selectedKeys' | 'onSelectionChange' | 'disallowEmptySelection'> &
+	Pick<CollectionBase<T>, 'disabledKeys'>;
 
 function MenuSubmenuTrigger<T>(_props: MenuSubmenuTriggerProps<T>) {
 	return null;

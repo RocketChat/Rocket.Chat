@@ -1,5 +1,5 @@
 import type { ILivechatInquiryRecord } from '@rocket.chat/core-typings';
-import moment from 'moment';
+import { addMinutes } from 'date-fns';
 
 import { afterInquiryQueued } from '../../../../server/lib/omnichannel/hooks';
 import { settings } from '../../../../server/settings';
@@ -12,11 +12,11 @@ export const afterInquiryQueuedFunc = async (inquiry: ILivechatInquiryRecord) =>
 	}
 
 	// schedule individual jobs instead of property for close inactivty
-	const newQueueTime = moment(inquiry._updatedAt).add(timer, 'minutes');
-	await OmnichannelQueueInactivityMonitor.scheduleInquiry(inquiry._id, new Date(newQueueTime.format()));
+	const newQueueTime = addMinutes(inquiry._updatedAt, timer);
+	await OmnichannelQueueInactivityMonitor.scheduleInquiry(inquiry._id, newQueueTime);
 };
 
-afterInquiryQueued.patch(async (originalFn: any, inquiry: ILivechatInquiryRecord) => {
-	await originalFn();
+afterInquiryQueued.patch(async (originalFn, inquiry) => {
+	await originalFn(inquiry);
 	return afterInquiryQueuedFunc(inquiry);
 });

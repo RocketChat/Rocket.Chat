@@ -3,16 +3,13 @@ import { LivechatUnit, LivechatDepartmentAgents } from '@rocket.chat/models';
 import mem from 'mem';
 
 import { defaultLogger } from '../utils/logger';
-
-async function getUnitsFromUserRoles(user: string): Promise<string[]> {
-	return LivechatUnit.findByMonitorId(user);
-}
+import { getMonitoredUnitIds } from './getMonitoredUnitIds';
 
 async function getDepartmentsFromUserRoles(user: string): Promise<string[]> {
 	return (await LivechatDepartmentAgents.findByAgentId(user).toArray()).map((department) => department.departmentId);
 }
 
-const memoizedGetUnitFromUserRoles = mem(getUnitsFromUserRoles, { maxAge: process.env.TEST_MODE ? 1 : 10000 });
+const memoizedGetUnitFromUserRoles = mem(getMonitoredUnitIds, { maxAge: process.env.TEST_MODE ? 1 : 10000 });
 const memoizedGetDepartmentsFromUserRoles = mem(getDepartmentsFromUserRoles, { maxAge: process.env.TEST_MODE ? 1 : 10000 });
 
 async function hasUnits(): Promise<boolean> {
