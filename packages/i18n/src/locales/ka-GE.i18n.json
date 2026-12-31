@@ -466,9 +466,6 @@
   "Body": "ტანი",
   "bold": "მსხვილი",
   "bot_request": "ბოტის მოთხოვნა",
-  "BotHelpers_userFields": "მომხმარებლის ველები",
-  "BotHelpers_userFields_Description": "მომხმარებლის ველების CSV რომელზეც წვდომა აქვს ბოტის დამხმარე მეთოდებს",
-  "Bots": "ბოტები",
   "Branch": "ფილიალი",
   "Broadcast_channel": "მაუწყებლობა",
   "Broadcast_channel_Description": "მხოლოდ ავტორიზებულ მომხმარებლებს შეუძლიათ ახალი შეტყობინების დაწერა, მაგრამ სხვა მომხმარებლებს შეეძლებათ პასუხის გაცემა",
@@ -3541,5 +3538,6 @@
   "Your_question": "თქვენი შეკითხვა",
   "Your_server_link": "თქვენი სერვერის მისამართი",
   "Your_temporary_password_is_password": "თქვენი დროებითი პაროლია არის <strong>[password]</strong>",
-  "Your_workspace_is_ready": "თქვენი სამუშაო გარემო მზად არის სამუშაოდ 🎉"
+  "Your_workspace_is_ready": "თქვენი სამუშაო გარემო მზად არის სამუშაოდ 🎉",
+  "Bots": "Bots"
 }

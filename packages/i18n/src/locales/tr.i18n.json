@@ -413,9 +413,6 @@
   "Body": "vücut",
   "bold": "kalın",
   "bot_request": "Bot İsteği",
-  "BotHelpers_userFields": "Kullanıcı Alanları",
-  "BotHelpers_userFields_Description": "Botlar tarafından erişilebilir, kullanıcı alanlarını içeren bir CSV dosyası.",
-  "Bots": "Botlar",
   "Branch": "Branş",
   "Broadcast_channel": "Yayın Kanalı",
   "Broadcast_channel_Description": "Yalnızca yetkili kullanıcılar yeni ileti yazabilir, ancak diğer kullanıcılar yanıtlayabilir.",
@@ -3125,5 +3122,6 @@
   "Your_push_was_sent_to_s_devices": "Anlık bildiriminiz %s aygıta gönderildi",
   "Your_question": "Sorunuz",
   "Your_server_link": "Sunucu bağlantınız",
-  "Your_workspace_is_ready": "Çalışma alanınız kullanılmaya hazır 🎉"
+  "Your_workspace_is_ready": "Çalışma alanınız kullanılmaya hazır 🎉",
+  "Bots": "Bots"
 }

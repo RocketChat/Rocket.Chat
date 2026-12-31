@@ -341,9 +341,6 @@
   "Body": "Pamatteksts",
   "bold": "treknraksts",
   "bot_request": "Bota pieprasījums",
-  "BotHelpers_userFields": "Lietotāja lauki",
-  "BotHelpers_userFields_Description": "Lietotāja lauku CSV, kuriem var piekļūt ar bota palīdzbas metodēm.",
-  "Bots": "Boti",
   "Branch": "Filiāle",
   "Broadcast_channel": "Pārraides kanāls",
   "Broadcast_channel_Description": "Tikai pilnvaroti lietotāji var rakstīt jaunus ziņojumus, bet citi lietotāji varēs atbildēt",
@@ -2632,5 +2629,6 @@
   "Your_password_is_wrong": "Jūsu parole ir nepareiza!",
   "Your_push_was_sent_to_s_devices": "Jūsu push tika nosūtīts uz %s ierīcēm",
   "Your_server_link": "Jūsu servera saite",
-  "Your_workspace_is_ready": "Jūsu darbastacija ir gatava lietošanai 🎉"
+  "Your_workspace_is_ready": "Jūsu darbastacija ir gatava lietošanai 🎉",
+  "Bots": "Bots"
 }

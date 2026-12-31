@@ -435,9 +435,6 @@
   "Body": "តួ",
   "bold": "ក្រាស់",
   "bot_request": "សំណើរ Bot",
-  "BotHelpers_userFields": "វាលអ្នកប្រើ",
-  "BotHelpers_userFields_Description": "CSV នៃវាលអ្នកប្រើដែលអាចត្រូវបានចូលដំណើរការដោយវិធីជំនួយអ្នកជំនួយការ។",
-  "Bots": "Bots",
   "Branch": "សាខា",
   "Broadcast_channel": "ឆានែលផ្សាយ",
   "Broadcast_channel_Description": "មានតែអ្នកប្រើដែលបានអនុញ្ញាតអាចសរសេរសារថ្មីប៉ុន្តែអ្នកប្រើផ្សេងទៀតនឹងអាចឆ្លើយតបបាន",
@@ -2976,5 +2973,6 @@
   "Your_password_is_wrong": "ពាក្យសម្ងាត់របស់អ្នកគឺខុស!",
   "Your_push_was_sent_to_s_devices": "ការជំរុញរបស់អ្នកត្រូវបានបញ្ជូនទៅកាន់ឧបករណ៍ %s បាន",
   "Your_server_link": "តំណភ្ជាប់ម៉ាស៊ីនមេរបស់អ្នក",
-  "Your_workspace_is_ready": "កន្លែងធ្វើការរបស់អ្នករួចរាល់ដើម្បីប្រើ🎉"
+  "Your_workspace_is_ready": "កន្លែងធ្វើការរបស់អ្នករួចរាល់ដើម្បីប្រើ🎉",
+  "Bots": "Bots"
 }

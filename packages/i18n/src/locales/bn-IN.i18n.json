@@ -41,5 +41,6 @@
   "add-user": "ব্যবহারকারী যুক্ত করুন",
   "Closed_automatically": "সিস্টেম দ্বারা স্বয়ংক্রিয়ভাবে বন্ধ",
   "Customize": "কাস্টমাইজ করুন",
-  "This_room_encryption_has_been_disabled_by__username_": "এই ঘরের এনক্রিপশনটি {{username}} দ্বারা বন্ধ করা হয়েছে"
+  "This_room_encryption_has_been_disabled_by__username_": "এই ঘরের এনক্রিপশনটি {{username}} দ্বারা বন্ধ করা হয়েছে",
+  "Bots": "Bots"
 }

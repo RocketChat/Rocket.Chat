@@ -335,9 +335,6 @@
   "Body": "Bədən",
   "bold": "qalın",
   "bot_request": "Bot tələbi",
-  "BotHelpers_userFields": "İstifadəçi sahələri",
-  "BotHelpers_userFields_Description": "Bots köməkçi üsulları ilə əldə edilə bilən istifadəçi sahələrinin CSV.",
-  "Bots": "Bots",
   "Branch": "Şöbə",
   "Broadcast_channel": "Broadcast channel",
   "Broadcast_channel_Description": "Yalnız səlahiyyətli istifadəçilər yeni mesaj yaza bilər, lakin digər istifadəçilər cavab verə biləcəklər",
@@ -2638,5 +2635,6 @@
   "Your_password_is_wrong": "Şifrəniz səhvdir!",
   "Your_push_was_sent_to_s_devices": "Sizin itəniz%s cihazlarına göndərildi",
   "Your_server_link": "Sizin server bağlantınız",
-  "Your_workspace_is_ready": "İş yeriniz 🎉 istifadə etməyə hazırdır"
+  "Your_workspace_is_ready": "İş yeriniz 🎉 istifadə etməyə hazırdır",
+  "Bots": "Bots"
 }

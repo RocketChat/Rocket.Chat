@@ -333,9 +333,6 @@
   "Body": "Telo",
   "bold": "krepko",
   "bot_request": "Zahtevek bota",
-  "BotHelpers_userFields": "Uporabniška polja",
-  "BotHelpers_userFields_Description": "CSV uporabniških polj, do katere lahko dostopate s pomočjo metod bots helper.",
-  "Bots": "Bots",
   "Branch": "Veja",
   "Broadcast_channel": "Kanal za oddajanje",
   "Broadcast_channel_Description": "Samo pooblaščeni uporabniki lahko napišejo nova sporočila, drugi uporabniki pa bodo lahko odgovorili",
@@ -2626,5 +2623,6 @@
   "Your_password_is_wrong": "Napačno geslo!",
   "Your_push_was_sent_to_s_devices": "Vaš potisk je bil poslan v naprave %s",
   "Your_server_link": "Povezava strežnika",
-  "Your_workspace_is_ready": "Vaš delovni prostor je pripravljen za uporabo 🎉"
+  "Your_workspace_is_ready": "Vaš delovni prostor je pripravljen za uporabo 🎉",
+  "Bots": "Bots"
 }

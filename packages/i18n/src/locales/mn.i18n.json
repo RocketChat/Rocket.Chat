@@ -333,9 +333,6 @@
   "Body": "Бие",
   "bold": "зоригтой",
   "bot_request": "Bot хүсэлт",
-  "BotHelpers_userFields": "Хэрэглэгчийн талбарууд",
-  "BotHelpers_userFields_Description": "Хэрэглэгчийн талбарын CSV-д туслах хэрэгслүүдийн аргад хандаж болно.",
-  "Bots": "Ботууд",
   "Branch": "Салбар",
   "Broadcast_channel": "Өргөн нэвтрүүлгийн суваг",
   "Broadcast_channel_Description": "Зөвхөн эрх бүхий хэрэглэгч шинэ мессеж бичиж чаддаг боловч бусад хэрэглэгч хариулах боломжтой болно",
@@ -2625,5 +2622,6 @@
   "Your_password_is_wrong": "Таны нууц үг буруу байна!",
   "Your_push_was_sent_to_s_devices": "Таны түлхэлт %s төхөөрөмж рүү илгээгдсэн",
   "Your_server_link": "Таны серверийн холбоос",
-  "Your_workspace_is_ready": "Таны ажлын талбарыг ашиглахад бэлэн байна"
+  "Your_workspace_is_ready": "Таны ажлын талбарыг ашиглахад бэлэн байна",
+  "Bots": "Bots"
 }

@@ -608,9 +608,6 @@
   "Body": "本文",
   "bold": "粗體",
   "bot_request": "Bot 請求",
-  "BotHelpers_userFields": "使用者欄位",
-  "BotHelpers_userFields_Description": "可以通過機器人輔助方法存取的使用者欄位的 CSV。",
-  "Bots": "機器人",
   "Branch": "分支",
   "Broadcast": "廣播",
   "Broadcast_channel": "廣播頻道",
@@ -4385,5 +4382,6 @@
   "Your_server_link": "您的伺服器連接",
   "Your_temporary_password_is_password": "您的暫時密碼是 <strong>[password]</strong>。",
   "Your_workspace_is_ready": "您的工作區已準備好使用🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

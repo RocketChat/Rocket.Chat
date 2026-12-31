@@ -338,9 +338,6 @@
   "Body": "Telo",
   "bold": "tučný",
   "bot_request": "Žiadosť bota",
-  "BotHelpers_userFields": "Používateľské polia",
-  "BotHelpers_userFields_Description": "CSV používateľských polí, ku ktorým je možné pristupovať pomocou pomocných metód botov.",
-  "Bots": "Boti",
   "Branch": "Vetva",
   "Broadcast_channel": "Vysielaný kanál",
   "Broadcast_channel_Description": "Iba autorizovaní používatelia môžu písať nové správy, ale ostatní používatelia budú môcť odpovedať",
@@ -2639,5 +2636,6 @@
   "Your_password_is_wrong": "Vaše heslo je nesprávne!",
   "Your_push_was_sent_to_s_devices": "Posun bol odoslaný na zariadenia%s",
   "Your_server_link": "Váš odkaz na server",
-  "Your_workspace_is_ready": "Váš pracovný priestor je pripravený na použitie 🎉"
+  "Your_workspace_is_ready": "Váš pracovný priestor je pripravený na použitie 🎉",
+  "Bots": "Bots"
 }

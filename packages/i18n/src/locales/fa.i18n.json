@@ -449,9 +449,6 @@
   "Body": "محتوا",
   "bold": "برجسته",
   "bot_request": "درخواست ربات",
-  "BotHelpers_userFields": "زمینه کاربر",
-  "BotHelpers_userFields_Description": "CSV از زمینه های کاربر است که می تواند توسط متخصصان ربات ها دسترسی پیدا کند.",
-  "Bots": "رباتها",
   "Branch": "شاخه",
   "Broadcast_channel": "پخش کانال",
   "Broadcast_channel_Description": "فقط کاربران مجاز میتوانند پیام های جدیدی بنویسند، اما کاربران دیگر قادر خواهند بود پاسخ دهند",
@@ -2982,5 +2979,6 @@
   "Your_password_is_wrong": "رمز عبور خود را اشتباه است!",
   "Your_push_was_sent_to_s_devices": "فشار خود را به دستگاه %s را ارسال شد",
   "Your_server_link": "لینک سرور شما",
-  "Your_workspace_is_ready": "فضای کاری شما آماده استفاده است"
+  "Your_workspace_is_ready": "فضای کاری شما آماده استفاده است",
+  "Bots": "Bots"
 }

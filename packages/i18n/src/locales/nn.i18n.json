@@ -825,10 +825,9 @@
   "Bold": "Fet",
   "bold": "fet",
   "Bot": "Bot",
+  "Bots": "Bots",
+
   "bot_request": "Bot forespørsel",
-  "BotHelpers_userFields": "Brukerfelt",
-  "BotHelpers_userFields_Description": "CSV av brukerfelt som kan nås ved hjelp av botshjelpemetoder.",
-  "Bots": "bots",
   "Bots_Description": "Angi feltene som kan refereres til og brukes når du utvikler roboter.",
   "Branch": "Branch",
   "Broadcast": "Kringkaste",

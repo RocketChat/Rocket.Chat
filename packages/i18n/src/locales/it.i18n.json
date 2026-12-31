@@ -451,9 +451,6 @@
   "Bold": "Grassetto",
   "bold": "grassetto",
   "bot_request": "Richiesta bot",
-  "BotHelpers_userFields": "Campi utente",
-  "BotHelpers_userFields_Description": "File CSV con i campi utente a cui il bot può accedere tramite i metodi helper.",
-  "Bots": "Motori di ricerca",
   "Branch": "Ramo",
   "Broadcast_channel": "Canale di trasmissione",
   "Broadcast_channel_Description": "Solo gli utenti autorizzati possono scrivere nuovi messaggi, ma gli altri utenti saranno in grado di rispondere",
@@ -3292,5 +3289,6 @@
   "Your_push_was_sent_to_s_devices": "La tua richiesta è stata inviata ai %s dispositivi.",
   "Your_server_link": "Il tuo collegamento al server",
   "Your_workspace_is_ready": "Il tuo spazio di lavoro è pronto per l'uso 🎉",
-  "Zapier_integration_has_been_deprecated": "L'integrazione Zapier è stata deprecata, potrebbe non funzionare come previsto e non riceverà aggiornamenti"
+  "Zapier_integration_has_been_deprecated": "L'integrazione Zapier è stata deprecata, potrebbe non funzionare come previsto e non riceverà aggiornamenti",
+  "Bots": "Bots"
 }

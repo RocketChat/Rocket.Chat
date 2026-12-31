@@ -335,9 +335,6 @@
   "Body": "உடல்",
   "bold": "தைரியமான",
   "bot_request": "Bot கோரிக்கை",
-  "BotHelpers_userFields": "பயனர் புலங்கள்",
-  "BotHelpers_userFields_Description": "பாட்ஸ் உதவி முறைகளால் அணுகக்கூடிய பயனர் புலங்களின் CSV.",
-  "Bots": "போட்களை",
   "Branch": "கிளை",
   "Broadcast_channel": "ஒளிபரப்பு சேனல்",
   "Broadcast_channel_Description": "அங்கீகரிக்கப்பட்ட பயனர்கள் மட்டுமே புதிய செய்திகளை எழுத முடியும், ஆனால் பிற பயனர்கள் பதிலளிப்பார்கள்",
@@ -2633,5 +2630,6 @@
   "Your_password_is_wrong": "உங்கள் கடவுச்சொல் தவறு!",
   "Your_push_was_sent_to_s_devices": "உங்கள் மிகுதி% கள் சாதனங்கள் அனுப்பப்பட்டது",
   "Your_server_link": "உங்கள் சர்வர் இணைப்பு",
-  "Your_workspace_is_ready": "உங்கள் பணியிடம் use பயன்படுத்த தயாராக உள்ளது"
+  "Your_workspace_is_ready": "உங்கள் பணியிடம் use பயன்படுத்த தயாராக உள்ளது",
+  "Bots": "Bots"
 }

@@ -387,9 +387,6 @@
   "Body": "kūnas",
   "bold": "drąsus",
   "bot_request": "Bot prašymas",
-  "BotHelpers_userFields": "Vartotojo laukai",
-  "BotHelpers_userFields_Description": "Vartotojo laukų CSV, į kuriuos galima pasiekti robotų pagalbininkų metodus.",
-  "Bots": "Batai",
   "Branch": "Filialas",
   "Broadcast_channel": "Transliacijos kanalas",
   "Broadcast_channel_Description": "Tik įgalioti vartotojai gali kurti naujus pranešimus, bet kiti vartotojai galės atsakyti",
@@ -2687,5 +2684,6 @@
   "Your_password_is_wrong": "Jūsų slaptažodis neteisingas!",
   "Your_push_was_sent_to_s_devices": "Jūsų paspaudimas buvo išsiųstas į%s įrenginius",
   "Your_server_link": "Jūsų serverio nuoroda",
-  "Your_workspace_is_ready": "Jūsų darbo vieta yra paruošta naudoti 🎉"
+  "Your_workspace_is_ready": "Jūsų darbo vieta yra paruošta naudoti 🎉",
+  "Bots": "Bots"
 }

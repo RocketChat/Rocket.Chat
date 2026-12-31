@@ -613,9 +613,6 @@
   "Body": "Corps",
   "bold": "gras",
   "bot_request": "Requête de bot",
-  "BotHelpers_userFields": "Champs utilisateur",
-  "BotHelpers_userFields_Description": "Liste CSV des champs utilisateurs accessibles par les méthodes helper des bots.",
-  "Bots": "Bots",
   "Branch": "Branche",
   "Broadcast": "Diffuser",
   "Broadcast_channel": "Canal de diffusion",
@@ -4694,5 +4691,6 @@
   "Your_temporary_password_is_password": "Votre mot de passe temporaire est : <strong>[password]</strong>",
   "Your_TOTP_has_been_reset": "Votre TOTP à deux facteurs a été réinitialisé.",
   "Your_workspace_is_ready": "Votre espace de travail est prêt à être utilisé 🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

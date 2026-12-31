@@ -507,9 +507,6 @@
   "Body": "Obsah",
   "bold": "tučný",
   "bot_request": "Request bota",
-  "BotHelpers_userFields": "Uživatelská pole",
-  "BotHelpers_userFields_Description": "CSV uživatelských polí, která budou přístupná botům",
-  "Bots": "Boti",
   "Branch": "Větev",
   "Broadcast_channel": "Vysílací Místnost",
   "Broadcast_channel_Description": "Pouze autorizovaní uživatelé mohou psát nové zprávy, ostatní uživatelé můžou odpovídat.",
@@ -3820,5 +3817,6 @@
   "Your_question": "Váš dotaz",
   "Your_server_link": "Odkaz na Váš server",
   "Your_temporary_password_is_password": "Vaše dočasné heslo je <strong>[password]</strong>.",
-  "Your_workspace_is_ready": "Váš prostředí je připraveno k použití 🎉"
+  "Your_workspace_is_ready": "Váš prostředí je připraveno k použití 🎉",
+  "Bots": "Bots"
 }

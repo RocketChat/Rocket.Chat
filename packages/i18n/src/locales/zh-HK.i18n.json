@@ -356,9 +356,6 @@
   "Body": "身体",
   "bold": "粗体",
   "bot_request": "Bot请求",
-  "BotHelpers_userFields": "用户字段",
-  "BotHelpers_userFields_Description": "可以通过机器人辅助方法访问的用户字段的CSV。",
-  "Bots": "机器人",
   "Branch": "科",
   "Broadcast_channel": "广播频道",
   "Broadcast_channel_Description": "只有授权用户才能写新消息，但其他用户将能够回复",
@@ -2648,5 +2645,6 @@
   "Your_password_is_wrong": "你的密码错了！",
   "Your_push_was_sent_to_s_devices": "您的推送已发送到％s设备",
   "Your_server_link": "您的服务器链接",
-  "Your_workspace_is_ready": "您的工作区已准备好使用🎉"
+  "Your_workspace_is_ready": "您的工作区已准备好使用🎉",
+  "Bots": "Bots"
 }

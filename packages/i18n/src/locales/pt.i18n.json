@@ -426,9 +426,6 @@
   "Body": "Corpo",
   "bold": "negrito",
   "bot_request": "Requisição de Bot",
-  "BotHelpers_userFields": "Campos de utilizador",
-  "BotHelpers_userFields_Description": "CSV de campos de utilizador que podem ser acedidos por métodos auxiliares de bots.",
-  "Bots": "Bots",
   "Branch": "Ramo",
   "Broadcast_channel": "Canal de Transmissão",
   "Broadcast_channel_Description": "Apenas utilizadores autorizados podem escrever novas mensagens, mas os outros utilizadores poderão responder",
@@ -3044,5 +3041,6 @@
   "Your_push_was_sent_to_s_devices": "A sua notificação foi enviada para %s dispositivos",
   "Your_question": "A sua pergunta",
   "Your_server_link": "O link do seu servidor",
-  "Your_workspace_is_ready": "O seu espaço de trabalho está pronto a usar 🎉"
+  "Your_workspace_is_ready": "O seu espaço de trabalho está pronto a usar 🎉",
+  "Bots": "Bots"
 }

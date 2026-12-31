@@ -470,9 +470,6 @@
   "Body": "Тіло",
   "bold": "напівжирний",
   "bot_request": "Запит бота",
-  "BotHelpers_userFields": "Поля користувача",
-  "BotHelpers_userFields_Description": "CSV полів користувачів, до яких можна отримати доступ допоміжними методами ботів.",
-  "Bots": "Боти",
   "Branch": "Гілка",
   "Broadcast_channel": "Канал трансляції",
   "Broadcast_channel_Description": "Тільки авторизовані користувачі можуть писати нові повідомлення, але інші користувачі зможуть відповісти",
@@ -3214,5 +3211,6 @@
   "Your_question": "Ваше питання",
   "Your_server_link": "Посилання на Ваш сервер",
   "Your_temporary_password_is_password": "Ваш тимчасовий пароль <strong>[password]</strong>.",
-  "Your_workspace_is_ready": "Ваш робочий простір готовий до використання 🎉"
+  "Your_workspace_is_ready": "Ваш робочий простір готовий до використання 🎉",
+  "Bots": "Bots"
 }

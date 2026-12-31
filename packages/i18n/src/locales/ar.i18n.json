@@ -613,9 +613,6 @@
   "Body": "النص",
   "bold": "بالخط العريض",
   "bot_request": "طلب الروبوت",
-  "BotHelpers_userFields": "حقول المستخدم",
-  "BotHelpers_userFields_Description": "ملف CSV لحقول المستخدم التي يمكن الوصول إليها عبر وسائل مساعد الروبوتات.",
-  "Bots": "الروبوتات",
   "Branch": "الفرع",
   "Broadcast": "البث",
   "Broadcast_channel": "Channel للبث",
@@ -4691,5 +4688,6 @@
   "Your_temporary_password_is_password": "كلمة المرور المؤقتة الخاصة بك هي <strong>[password]</strong>.",
   "Your_TOTP_has_been_reset": "تمت إعادة تعيين TOTP الثنائي.",
   "Your_workspace_is_ready": "مساحة العمل الخاصة بك جاهزة للاستخدام 🎉",
-  "Zapier": "Zapier"
+  "Zapier": "Zapier",
+  "Bots": "Bots"
 }

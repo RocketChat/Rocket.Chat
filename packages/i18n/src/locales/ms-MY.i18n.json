@@ -334,9 +334,6 @@
   "Body": "badan",
   "bold": "berani",
   "bot_request": "Permintaan bot",
-  "BotHelpers_userFields": "Bidang Pengguna",
-  "BotHelpers_userFields_Description": "CSV bagi medan pengguna yang boleh diakses oleh kaedah penolong bot.",
-  "Bots": "Bot",
   "Branch": "Cawangan",
   "Broadcast_channel": "Saluran Penyiaran",
   "Broadcast_channel_Description": "Hanya pengguna yang dibenarkan boleh menulis mesej baharu, tetapi pengguna lain akan dapat membalasnya",
@@ -2641,5 +2638,6 @@
   "Your_password_is_wrong": "Kata laluan anda adalah salah!",
   "Your_push_was_sent_to_s_devices": "push anda telah dihantar ke peranti %s",
   "Your_server_link": "Pautan pelayan anda",
-  "Your_workspace_is_ready": "Ruang kerja anda sedia untuk menggunakan 🎉"
+  "Your_workspace_is_ready": "Ruang kerja anda sedia untuk menggunakan 🎉",
+  "Bots": "Bots"
 }

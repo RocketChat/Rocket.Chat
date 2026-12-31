@@ -1264,11 +1264,9 @@
   "Bold": "Fetstil",
   "bold": "fetstil",
   "Bot": "Bot",
+  "Bots": "Bots",
+
   "bot_request": "Botförfrågningar",
-  "BotHelpers_userFields": "Användarfält",
-  "BotHelpers_userFields_Deprecation_Alert": "Denna inställning används inte längre och kommer att tas bort i nästa större version.",
-  "BotHelpers_userFields_Description": "CSV av användarfält som kan nås av botarnas hjälpmetoder.",
-  "Bots": "Botar",
   "Bots_Description": "Ange de fält som kan refereras och användas i utvecklingen av bottar.",
   "Branch": "Gren",
   "Broadcast": "Sändning",

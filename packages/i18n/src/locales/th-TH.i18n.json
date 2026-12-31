@@ -334,9 +334,6 @@
   "Body": "ร่างกาย",
   "bold": "กล้า",
   "bot_request": "คำขอ Bot",
-  "BotHelpers_userFields": "ฟิลด์ผู้ใช้",
-  "BotHelpers_userFields_Description": "CSV ของฟิลด์ผู้ใช้ที่สามารถเข้าถึงได้โดยใช้วิธีการช่วยเหลือแบบ bots",
-  "Bots": "บอท",
   "Branch": "สาขา",
   "Broadcast_channel": "ช่องทางออกอากาศ",
   "Broadcast_channel_Description": "เฉพาะผู้ใช้ที่ได้รับอนุญาตเท่านั้นที่สามารถเขียนข้อความใหม่ แต่ผู้ใช้คนอื่น ๆ จะสามารถตอบกลับได้",
@@ -2615,5 +2612,6 @@
   "Your_password_is_wrong": "รหัสผ่านของคุณไม่ถูกต้อง!",
   "Your_push_was_sent_to_s_devices": "การกดของคุณถูกส่งไปยังอุปกรณ์%s",
   "Your_server_link": "ลิงค์เซิร์ฟเวอร์ของคุณ",
-  "Your_workspace_is_ready": "พื้นที่ทำงานของคุณพร้อมใช้งานแล้ว🎉"
+  "Your_workspace_is_ready": "พื้นที่ทำงานของคุณพร้อมใช้งานแล้ว🎉",
+  "Bots": "Bots"
 }
