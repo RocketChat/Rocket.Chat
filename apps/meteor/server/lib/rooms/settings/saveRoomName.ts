@@ -1,14 +1,16 @@
 import { Message, Room, ClientSafeError } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
+import type { IUser, MessageTypesValues } from '@rocket.chat/core-typings';
 import { isRoomNativeFederated } from '@rocket.chat/core-typings';
 import { Integrations, Rooms, Subscriptions } from '@rocket.chat/models';
 import type { Document, UpdateResult } from 'mongodb';
 
 import { callbacks } from '../../callbacks';
+import { getHiddenSystemMessages } from '../../messaging/getHiddenSystemMessages';
 import { notifyOnIntegrationChangedByChannels, notifyOnSubscriptionChangedByRoomId } from '../../notifyListener';
 import { checkUsernameAvailability } from '../../users/checkUsernameAvailability';
 import { getValidRoomName } from '../../utils/lib/getValidRoomName';
 import { roomCoordinator } from '../roomCoordinator';
+import { settings } from '../../../settings';
 
 const updateFName = async (rid: string, displayName: string): Promise<(UpdateResult | Document)[]> => {
 	const responses = await Promise.all([Rooms.setFnameById(rid, displayName), Subscriptions.updateFnameByRoomId(rid, displayName)]);
@@ -20,7 +22,7 @@ const updateFName = async (rid: string, displayName: string): Promise<(UpdateRes
 	return responses;
 };
 
-const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string) => {
+const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string, shouldAlert: boolean) => {
 	// Check if the name is available
 	if (!(await checkUsernameAvailability(slugifiedRoomName, 'room'))) {
 		throw new ClientSafeError('error-duplicate-handle', `A room, team or user with name '${slugifiedRoomName}' already exists`, {
@@ -31,7 +33,7 @@ const updateRoomName = async (rid: string, displayName: string, slugifiedRoomNam
 
 	const responses = await Promise.all([
 		Rooms.setNameById(rid, slugifiedRoomName, displayName),
-		Subscriptions.updateNameAndAlertByRoomId(rid, slugifiedRoomName, displayName),
+		Subscriptions.updateNameAndAlertByRoomId(rid, slugifiedRoomName, displayName, shouldAlert),
 	]);
 
 	if (responses[1]?.modifiedCount) {
@@ -74,6 +76,9 @@ export async function saveRoomName(
 		return;
 	}
 
+	const shouldAlert =
+		sendMessage &&
+		!getHiddenSystemMessages(room, settings.get<MessageTypesValues[]>('Hide_System_Messages')).includes('r');
 	const isDiscussion = Boolean(room?.prid);
 
 	const slugifiedRoomName = isDiscussion || isRoomNativeFederated(room) ? displayName : await getValidRoomName(displayName, rid);
@@ -83,7 +88,7 @@ export async function saveRoomName(
 	if (isDiscussion || isRoomNativeFederated(room)) {
 		update = await updateFName(rid, displayName);
 	} else {
-		update = await updateRoomName(rid, displayName, slugifiedRoomName);
+		update = await updateRoomName(rid, displayName, slugifiedRoomName, shouldAlert);
 	}
 
 	if (!update) {
