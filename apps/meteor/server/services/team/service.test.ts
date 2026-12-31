@@ -24,13 +24,15 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
 const TeamMember = { insertMany: sinon.stub() };
 
 const checkUsernameAvailability = sinon.stub();
 
 const addUserToRoom = sinon.stub();
+
+const removeUserFromRoom = sinon.stub();
 
 const filterDefaultChannelsForUser = sinon.stub();
 
@@ -84,7 +86,7 @@ describe('Team service', () => {
 		});
 		mock.module('../../lib/rooms/removeUserFromRoom', {
 			exports: {
-				removeUserFromRoom: sinon.stub(),
+				removeUserFromRoom,
 			},
 		});
 		mock.module('../../lib/notifyListener', {
@@ -114,6 +116,9 @@ describe('Team service', () => {
 
 	beforeEach(() => {
 		addUserToRoom.reset();
+		removeUserFromRoom.reset();
+		Team.findOneById.reset();
+		Users.findOneById.reset();
 		Rooms.findDefaultRoomsForTeam.reset();
 		Rooms.findOneById.reset();
 		Rooms.unsetTeamId.reset();
@@ -216,6 +221,32 @@ describe('Team service', () => {
 		expect(filterDefaultChannelsForUser.calledOnce).to.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.refreshUserAttributes).to.not.be.true;
 		expect(filterDefaultChannelsForUser.firstCall.args[2]?.audit).to.equal(false);
+	});
+
+	describe('membership sync across teams', () => {
+		beforeEach(() => {
+			Team.findOneById.withArgs('teamA').resolves({ _id: 'teamA', roomId: 'roomA' });
+			Team.findOneById.withArgs('teamB').resolves({ _id: 'teamB', roomId: 'roomB' });
+			Users.findOneById.resolves({ _id: 'userId', username: 'john' });
+		});
+
+		it('should keep adding the user to the remaining teams when one team cannot be joined', async () => {
+			addUserToRoom.withArgs('roomA').rejects(new Error('error-invalid-room'));
+			addUserToRoom.withArgs('roomB').resolves(true);
+
+			await service.insertMemberOnTeams('userId', ['teamA', 'teamB']);
+
+			expect(addUserToRoom.calledWith('roomB')).to.be.true;
+		});
+
+		it('should keep removing the user from the remaining teams when one team cannot be left', async () => {
+			removeUserFromRoom.withArgs('roomA').rejects(new Error('error-app-prevented'));
+			removeUserFromRoom.withArgs('roomB').resolves(true);
+
+			await service.removeMemberFromTeams('userId', ['teamA', 'teamB']);
+
+			expect(removeUserFromRoom.calledWith('roomB')).to.be.true;
+		});
 	});
 
 	describe('unsetTeamIdOfRooms', () => {

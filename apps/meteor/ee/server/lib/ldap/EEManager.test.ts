@@ -119,6 +119,14 @@ describe('EEManager', () => {
 			expect(removeUserFromRoomStub.calledWith('ridC', user)).to.be.true;
 		});
 
+		it('should keep removing the user from the remaining channels when one removal fails', async () => {
+			removeUserFromRoomStub.withArgs('ridA', user).rejects(new Error('error-app-prevented'));
+
+			await syncUserChannels([]);
+
+			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
+		});
+
 		it('should keep adding and removing channels when an unresolved channel fails to be created on the add pass', async () => {
 			sinon.stub(LDAPEEManager as any, 'createRoomForSync').resolves(undefined);
 
@@ -130,6 +138,25 @@ describe('EEManager', () => {
 
 			expect(addUserToRoomStub.calledWith('ridA', user)).to.be.true;
 			expect(removeUserFromRoomStub.calledWith('ridB', user)).to.be.true;
+		});
+	});
+
+	describe('LDAPEEManager advancedSyncForUser', () => {
+		it('should still sync channels and teams when the roles sync fails', async () => {
+			const roles = sinon.stub(LDAPEEManager as any, 'syncUserRoles').rejects(new Error('ldap search failed'));
+			const channels = sinon.stub(LDAPEEManager as any, 'syncUserChannels').resolves();
+			const teams = sinon.stub(LDAPEEManager as any, 'syncUserTeams').resolves();
+
+			try {
+				await LDAPEEManager.advancedSyncForUser({} as any, user as any, false, 'dn');
+			} finally {
+				roles.restore();
+				channels.restore();
+				teams.restore();
+			}
+
+			expect(channels.calledOnce).to.be.true;
+			expect(teams.calledOnce).to.be.true;
 		});
 	});
 
