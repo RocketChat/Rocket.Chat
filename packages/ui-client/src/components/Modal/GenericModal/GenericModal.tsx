@@ -119,6 +119,20 @@ const GenericModal = ({
 		void onCancel?.();
 	});
 
+	const latestSubmitRef = useRef(0);
+
+	const handleSubmit = useStableCallback(() => {
+		const thisModal = modalStore.current;
+		const submit = ++latestSubmitRef.current;
+		dismissedRef.current = false;
+		// A submit that keeps this modal open, such as one that fails validation, still lets a later dismissal reach onDismiss.
+		void Promise.resolve(onSubmit?.()).finally(() => {
+			if (submit === latestSubmitRef.current && modalStore.current === thisModal) {
+				dismissedRef.current = true;
+			}
+		});
+	});
+
 	const handleCloseButtonClick = useStableCallback(() => {
 		dismissedRef.current = true;
 		void onClose?.();
@@ -134,13 +148,13 @@ const GenericModal = ({
 
 		return () => {
 			if (thisModal === modalStore.current) return;
-			if (!dismissedRef.current) return;
+			if (!dismissedRef.current && !modalStore.wasDismissedByUser(thisModal)) return;
 			handleDismiss();
 		};
 	}, [handleDismiss]);
 
 	return (
-		<Modal aria-labelledby={`${genericModalId}-title`} onSubmit={onSubmit} {...props}>
+		<Modal aria-labelledby={`${genericModalId}-title`} onSubmit={onSubmit && handleSubmit} {...props}>
 			<ModalHeader>
 				{renderIcon(icon, variant)}
 				<ModalHeaderText>

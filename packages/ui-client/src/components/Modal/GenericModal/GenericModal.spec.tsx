@@ -88,6 +88,131 @@ describe('callbacks', () => {
 		expect(handleClose).not.toHaveBeenCalled();
 	});
 
+	it('should NOT call onClose callback when submitted', async () => {
+		let setModalRef: ((modal: ReactNode) => void) | undefined;
+		const handleSubmit = jest.fn(async () => {
+			act(() => {
+				setModalRef?.(null);
+			});
+		});
+		const handleClose = jest.fn();
+
+		const { setModal } = renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onClose={handleClose} />);
+		setModalRef = setModal;
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(handleSubmit).toHaveBeenCalled();
+		expect(screen.queryByRole('heading', { name: 'Modal' })).not.toBeInTheDocument();
+
+		expect(handleClose).not.toHaveBeenCalled();
+	});
+
+	it('should call onDismiss when dismissed after a submit that left the modal open', async () => {
+		const handleSubmit = jest.fn(async () => undefined);
+		const onDismiss = jest.fn();
+
+		renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onDismiss={onDismiss} />);
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(handleSubmit).toHaveBeenCalled();
+		expect(screen.getByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.keyboard('{Escape}');
+
+		expect(screen.queryByRole('heading', { name: 'Modal' })).not.toBeInTheDocument();
+		expect(onDismiss).toHaveBeenCalled();
+	});
+
+	it('should NOT call onDismiss when a submit replaces the modal', async () => {
+		const onDismiss = jest.fn();
+		let setModalRef: ((modal: ReactNode) => void) | undefined;
+		const handleSubmit = jest.fn(async () => {
+			act(() => {
+				setModalRef?.(<GenericModal title='Next' />);
+			});
+		});
+
+		const { setModal } = renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onDismiss={onDismiss} />);
+		setModalRef = setModal;
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(await screen.findByRole('heading', { name: 'Next' })).toBeInTheDocument();
+		expect(onDismiss).not.toHaveBeenCalled();
+	});
+
+	it('should call onDismiss when dismissed while a submit is still pending', async () => {
+		const handleSubmit = jest.fn(() => new Promise<void>(() => undefined));
+		const onDismiss = jest.fn();
+
+		renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onDismiss={onDismiss} />);
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(handleSubmit).toHaveBeenCalled();
+
+		await userEvent.keyboard('{Escape}');
+
+		expect(screen.queryByRole('heading', { name: 'Modal' })).not.toBeInTheDocument();
+		expect(onDismiss).toHaveBeenCalled();
+	});
+
+	it('should NOT call onDismiss when an earlier submit settles before a later one replaces the modal', async () => {
+		const onDismiss = jest.fn();
+		let setModalRef: ((modal: ReactNode) => void) | undefined;
+		let settleFirst: (() => void) | undefined;
+		let settleSecond: (() => void) | undefined;
+		const handleSubmit = jest
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						settleFirst = resolve;
+					}),
+			)
+			.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						settleSecond = () => {
+							act(() => {
+								setModalRef?.(<GenericModal title='Next' />);
+							});
+							resolve();
+						};
+					}),
+			);
+
+		const { setModal } = renderModal(<GenericModal title='Modal' onSubmit={handleSubmit} onDismiss={onDismiss} />);
+		setModalRef = setModal;
+
+		expect(await screen.findByRole('heading', { name: 'Modal' })).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Ok' }));
+
+		expect(handleSubmit).toHaveBeenCalledTimes(2);
+
+		await act(async () => {
+			settleFirst?.();
+		});
+		await act(async () => {
+			settleSecond?.();
+		});
+
+		expect(await screen.findByRole('heading', { name: 'Next' })).toBeInTheDocument();
+		expect(onDismiss).not.toHaveBeenCalled();
+	});
+
 	it('should NOT call onClose callback when cancelled', async () => {
 		const handleCancel = jest.fn();
 		const handleClose = jest.fn();
