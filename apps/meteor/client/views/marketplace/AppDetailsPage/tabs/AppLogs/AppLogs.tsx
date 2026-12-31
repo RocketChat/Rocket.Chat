@@ -13,6 +13,7 @@ import { useLogs } from '../../../hooks/useLogs';
 import AppDetailsTabContent from '../../layout/AppDetailsTabContent';
 import AppLogsItem from './AppLogsItem';
 import { AppLogsFilter } from './Filters/AppLogsFilter';
+import { getAppLogsDateRange } from './getAppLogsDateRange';
 import { CollapsiblePanel } from './layout/CollapsiblePanel';
 import { useAppLogsFilterFormContext } from './useAppLogsFilterForm';
 
@@ -53,7 +54,10 @@ const AppLogs = ({ id }: AppLogsProps) => {
 
 	const { control, setValue } = useAppLogsFilterFormContext();
 
-	const { startTime, endTime, startDate, endDate, event, severity, instance } = useWatch({ control });
+	const [startTime, endTime, startDate, endDate, presetDateRange, event, severity, instance] = useWatch({
+		control,
+		name: ['startTime', 'endTime', 'startDate', 'endDate', 'presetDateRange', 'event', 'severity', 'instance'],
+	});
 
 	useEffect(() => {
 		if (instanceLogsFilter) {
@@ -65,8 +69,7 @@ const AppLogs = ({ id }: AppLogsProps) => {
 		...(instance !== 'all' && { instanceId: instance }),
 		...(severity !== 'all' && { logLevel: severity }),
 		...(event !== 'all' && { method: event }),
-		...(startTime && startDate && { startDate: new Date(`${startDate}T${startTime}`).toISOString() }),
-		...(endTime && endDate && { endDate: new Date(`${endDate}T${endTime}`).toISOString() }),
+		...getAppLogsDateRange({ startTime, endTime, startDate, endDate, presetDateRange }),
 	};
 
 	const {

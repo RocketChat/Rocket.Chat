@@ -101,6 +101,7 @@ export const TimeFilterSelect = ({ compactView = false, ...props }: TimeFilterSe
 		}
 
 		const range = { startDate, startTime: startTime || '00:00', endDate, endTime: endTime || '00:00' };
+		setValue('presetDateRange', null);
 		setValue('lastCustomRange', range);
 		setValue('timeFilter', 'custom');
 		setValue('startDate', range.startDate);
@@ -130,6 +131,7 @@ export const TimeFilterSelect = ({ compactView = false, ...props }: TimeFilterSe
 
 		setValue('timeFilter', action);
 		if (action === 'all') {
+			setValue('presetDateRange', null);
 			setValue('startTime', undefined);
 			setValue('startDate', undefined);
 			setValue('endTime', undefined);
@@ -138,14 +140,13 @@ export const TimeFilterSelect = ({ compactView = false, ...props }: TimeFilterSe
 		}
 
 		const newRange = dateRangeReducer(action);
-		if (newRange?.start) {
-			setValue('startTime', format(newRange?.start, 'HH:mm'));
-			setValue('startDate', format(newRange?.start, 'yyyy-MM-dd'));
-		}
-
-		if (newRange?.end) {
-			setValue('endTime', format(newRange?.end, 'HH:mm'));
-			setValue('endDate', format(newRange?.end, 'yyyy-MM-dd'));
+		if (newRange) {
+			const { start, end } = newRange;
+			setValue('presetDateRange', { startDate: start.toISOString(), endDate: end.toISOString() });
+			setValue('startTime', format(start, 'HH:mm'));
+			setValue('startDate', format(start, 'yyyy-MM-dd'));
+			setValue('endTime', format(end, 'HH:mm'));
+			setValue('endDate', format(end, 'yyyy-MM-dd'));
 		}
 	};
 

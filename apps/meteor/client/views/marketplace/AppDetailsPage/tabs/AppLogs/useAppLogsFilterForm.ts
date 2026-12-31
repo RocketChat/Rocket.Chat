@@ -5,6 +5,7 @@ export type AppLogsFilterFormData = {
 	endDate?: string;
 	startTime?: string;
 	endTime?: string;
+	presetDateRange?: { startDate: string; endDate: string } | null;
 	instance?: string;
 	severity?: 'all' | '0' | '1' | '2';
 	event?: string;
@@ -28,6 +29,7 @@ export const useAppLogsFilterForm = () =>
 			endDate: '',
 			startTime: '',
 			endTime: '',
+			presetDateRange: null,
 		},
 	});
 

@@ -19,6 +19,7 @@ import { useRouteParameter } from '@rocket.chat/ui-contexts';
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { getAppLogsDateRange } from '../getAppLogsDateRange';
 import type { AppLogsFilterFormData } from '../useAppLogsFilterForm';
 
 export type ExportLogsModalProps = {
@@ -54,13 +55,11 @@ export const ExportLogsModal = ({ onClose, filterValues, onConfirm }: ExportLogs
 		severity,
 		event,
 		instance,
-		startDate,
-		endDate,
 		count,
 		type,
-		startTime,
-		endTime,
+		...dateFilters
 	}: AppLogsFilterFormData & { type: 'json' | 'csv'; count: number }): string => {
+		const { startDate, endDate } = getAppLogsDateRange(dateFilters);
 		let baseUrl = `/api/apps/${appId}/export-logs?`;
 		if (severity && severity !== 'all') {
 			baseUrl += `logLevel=${severity}&`;
@@ -72,10 +71,10 @@ export const ExportLogsModal = ({ onClose, filterValues, onConfirm }: ExportLogs
 			baseUrl += `instanceId=${instance}&`;
 		}
 		if (startDate) {
-			baseUrl += `startDate=${new Date(`${startDate}T${startTime}`).toISOString()}&`;
+			baseUrl += `startDate=${startDate}&`;
 		}
 		if (endDate) {
-			baseUrl += `endDate=${new Date(`${endDate}T${endTime}`).toISOString()}&`;
+			baseUrl += `endDate=${endDate}&`;
 		}
 		if (count) {
 			baseUrl += `count=${count}&`;
