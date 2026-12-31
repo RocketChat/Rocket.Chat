@@ -6,9 +6,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const mockUsers = {
-	findOneById: sinon.stub(),
-	setLivechatStatus: sinon.stub(),
-	setLivechatStatusIf: sinon.stub(),
+	findOneAndUpdate: sinon.stub(),
 };
 
 const mockCallbacks = {
@@ -28,6 +26,22 @@ const mockRoutingManager = {
 let setUserStatusLivechat: typeof import('./utils').setUserStatusLivechat;
 let setUserStatusLivechatIf: typeof import('./utils').setUserStatusLivechatIf;
 
+const matchedResult = {
+	acknowledged: true,
+	matchedCount: 1,
+	modifiedCount: 1,
+	upsertedCount: 0,
+	upsertedId: null,
+};
+
+const unmatchedResult = {
+	acknowledged: true,
+	matchedCount: 0,
+	modifiedCount: 0,
+	upsertedCount: 0,
+	upsertedId: null,
+};
+
 describe('omnichannel utils', () => {
 	before(async () => {
 		mock.module('../callbacks', { exports: { callbacks: mockCallbacks } });
@@ -44,9 +58,7 @@ describe('omnichannel utils', () => {
 	});
 
 	beforeEach(() => {
-		mockUsers.findOneById.reset();
-		mockUsers.setLivechatStatus.reset();
-		mockUsers.setLivechatStatusIf.reset();
+		mockUsers.findOneAndUpdate.reset();
 		mockCallbacks.runAsync.reset();
 		mockNotifyOnUserChange.reset();
 		mockBusinessHourManager.allowAgentChangeServiceStatus.reset();
@@ -54,16 +66,19 @@ describe('omnichannel utils', () => {
 	});
 
 	describe('setUserStatusLivechat', () => {
-		it('should trigger callback and notify user change when status changes and modifiedCount > 0', async () => {
-			const updateResult = { modifiedCount: 1 };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE });
-			mockUsers.setLivechatStatus.resolves(updateResult);
+		it('should trigger callback and notify user change when status changes atomically', async () => {
+			mockUsers.findOneAndUpdate.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE });
 
 			const result = await setUserStatusLivechat('user-1', ILivechatAgentStatus.AVAILABLE);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.findOneById.calledOnceWithExactly('user-1', { projection: { statusLivechat: 1 } })).to.equal(true);
-			expect(mockUsers.setLivechatStatus.calledOnceWithExactly('user-1', ILivechatAgentStatus.AVAILABLE)).to.equal(true);
+			expect(result).to.deep.equal(matchedResult);
+			expect(
+				mockUsers.findOneAndUpdate.calledOnceWithExactly(
+					{ _id: 'user-1' },
+					{ $set: { statusLivechat: ILivechatAgentStatus.AVAILABLE, livechatStatusSystemModified: false } },
+					{ returnDocument: 'before', projection: { statusLivechat: 1 } },
+				),
+			).to.equal(true);
 			expect(
 				mockCallbacks.runAsync.calledOnceWithExactly('livechat.setUserStatusLivechat', {
 					userId: 'user-1',
@@ -82,48 +97,50 @@ describe('omnichannel utils', () => {
 			).to.equal(true);
 		});
 
-		it('should not trigger callback or notify user change on repeated status even when modifiedCount > 0', async () => {
-			const updateResult = { modifiedCount: 1 };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
-			mockUsers.setLivechatStatus.resolves(updateResult);
+		it('should preserve DB write and skip callback and notify on repeated status', async () => {
+			mockUsers.findOneAndUpdate.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
 
 			const result = await setUserStatusLivechat('user-1', ILivechatAgentStatus.AVAILABLE);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.setLivechatStatus.calledOnceWithExactly('user-1', ILivechatAgentStatus.AVAILABLE)).to.equal(true);
+			expect(result).to.deep.equal(matchedResult);
+			expect(
+				mockUsers.findOneAndUpdate.calledOnceWithExactly(
+					{ _id: 'user-1' },
+					{ $set: { statusLivechat: ILivechatAgentStatus.AVAILABLE, livechatStatusSystemModified: false } },
+					{ returnDocument: 'before', projection: { statusLivechat: 1 } },
+				),
+			).to.equal(true);
 			expect(mockCallbacks.runAsync.called).to.equal(false);
 			expect(mockNotifyOnUserChange.called).to.equal(false);
 		});
 
-		it('should not trigger callback or notify user change when modifiedCount is 0', async () => {
-			const updateResult = { modifiedCount: 0 };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
-			mockUsers.setLivechatStatus.resolves(updateResult);
+		it('should not trigger callback or notify user change when no user matches', async () => {
+			mockUsers.findOneAndUpdate.resolves(null);
 
 			const result = await setUserStatusLivechat('user-1', ILivechatAgentStatus.NOT_AVAILABLE);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.setLivechatStatus.calledOnceWithExactly('user-1', ILivechatAgentStatus.NOT_AVAILABLE)).to.equal(true);
+			expect(result).to.deep.equal(unmatchedResult);
 			expect(mockCallbacks.runAsync.called).to.equal(false);
 			expect(mockNotifyOnUserChange.called).to.equal(false);
 		});
 	});
 
 	describe('setUserStatusLivechatIf', () => {
-		it('should trigger callback and notify user change when status changes and modifiedCount > 0', async () => {
-			const updateResult = { modifiedCount: 1 };
+		it('should trigger callback and notify user change when status changes atomically', async () => {
 			const condition = { statusLivechat: ILivechatAgentStatus.AVAILABLE };
 			const fields = { livechatStatusSystemModified: true };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
-			mockUsers.setLivechatStatusIf.resolves(updateResult);
+			mockUsers.findOneAndUpdate.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
 
 			const result = await setUserStatusLivechatIf('user-1', ILivechatAgentStatus.NOT_AVAILABLE, condition, fields);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.findOneById.calledOnceWithExactly('user-1', { projection: { statusLivechat: 1 } })).to.equal(true);
-			expect(mockUsers.setLivechatStatusIf.calledOnceWithExactly('user-1', ILivechatAgentStatus.NOT_AVAILABLE, condition, fields)).to.equal(
-				true,
-			);
+			expect(result).to.deep.equal(matchedResult);
+			expect(
+				mockUsers.findOneAndUpdate.calledOnceWithExactly(
+					{ _id: 'user-1', ...condition },
+					{ $set: { statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE, ...fields } },
+					{ returnDocument: 'before', projection: { statusLivechat: 1 } },
+				),
+			).to.equal(true);
 			expect(
 				mockCallbacks.runAsync.calledOnceWithExactly('livechat.setUserStatusLivechat', {
 					userId: 'user-1',
@@ -142,46 +159,47 @@ describe('omnichannel utils', () => {
 			).to.equal(true);
 		});
 
-		it('should preserve DB write but skip callback and notify on repeated not-available status', async () => {
-			const updateResult = { modifiedCount: 1 };
+		it('should preserve extra-field write and skip callback and notify on repeated not-available status', async () => {
 			const fields = { livechatStatusSystemModified: true };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE });
-			mockUsers.setLivechatStatusIf.resolves(updateResult);
+			mockUsers.findOneAndUpdate.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE });
 
 			const result = await setUserStatusLivechatIf('user-1', ILivechatAgentStatus.NOT_AVAILABLE, {}, fields);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.setLivechatStatusIf.calledOnceWithExactly('user-1', ILivechatAgentStatus.NOT_AVAILABLE, {}, fields)).to.equal(true);
+			expect(result).to.deep.equal(matchedResult);
+			expect(
+				mockUsers.findOneAndUpdate.calledOnceWithExactly(
+					{ _id: 'user-1' },
+					{ $set: { statusLivechat: ILivechatAgentStatus.NOT_AVAILABLE, ...fields } },
+					{ returnDocument: 'before', projection: { statusLivechat: 1 } },
+				),
+			).to.equal(true);
 			expect(mockCallbacks.runAsync.called).to.equal(false);
 			expect(mockNotifyOnUserChange.called).to.equal(false);
 		});
 
-		it('should preserve DB write but skip callback and notify on repeated available status', async () => {
-			const updateResult = { modifiedCount: 1 };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
-			mockUsers.setLivechatStatusIf.resolves(updateResult);
+		it('should preserve DB write and skip callback and notify on repeated available status', async () => {
+			mockUsers.findOneAndUpdate.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
 
 			const result = await setUserStatusLivechatIf('user-1', ILivechatAgentStatus.AVAILABLE);
 
-			expect(result).to.equal(updateResult);
-			expect(mockUsers.setLivechatStatusIf.calledOnceWithExactly('user-1', ILivechatAgentStatus.AVAILABLE, undefined, undefined)).to.equal(
-				true,
-			);
+			expect(result).to.deep.equal(matchedResult);
+			expect(
+				mockUsers.findOneAndUpdate.calledOnceWithExactly(
+					{ _id: 'user-1' },
+					{ $set: { statusLivechat: ILivechatAgentStatus.AVAILABLE } },
+					{ returnDocument: 'before', projection: { statusLivechat: 1 } },
+				),
+			).to.equal(true);
 			expect(mockCallbacks.runAsync.called).to.equal(false);
 			expect(mockNotifyOnUserChange.called).to.equal(false);
 		});
 
-		it('should not trigger callback or notify user change when modifiedCount is 0', async () => {
-			const updateResult = { modifiedCount: 0 };
-			mockUsers.findOneById.resolves({ _id: 'user-1', statusLivechat: ILivechatAgentStatus.AVAILABLE });
-			mockUsers.setLivechatStatusIf.resolves(updateResult);
+		it('should not trigger callback or notify user change when condition does not match', async () => {
+			mockUsers.findOneAndUpdate.resolves(null);
 
 			const result = await setUserStatusLivechatIf('user-1', ILivechatAgentStatus.NOT_AVAILABLE);
 
-			expect(result).to.equal(updateResult);
-			expect(
-				mockUsers.setLivechatStatusIf.calledOnceWithExactly('user-1', ILivechatAgentStatus.NOT_AVAILABLE, undefined, undefined),
-			).to.equal(true);
+			expect(result).to.deep.equal(unmatchedResult);
 			expect(mockCallbacks.runAsync.called).to.equal(false);
 			expect(mockNotifyOnUserChange.called).to.equal(false);
 		});
