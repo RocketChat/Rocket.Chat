@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -14,24 +15,29 @@ export const useComposerBoxPopupQueries = <T extends { _id: string; sort?: numbe
 
 	const shouldPopupPreview = useEnablePopupPreview(filter, popup);
 
+	const debouncedFilter = useDebouncedValue(filter, 300);
+	const queryFilter = popup?.preview ? debouncedFilter : filter;
+	const popupKey = popup && { ...popup, title: undefined };
+
 	const enableQuery =
 		!popup ||
 		(popup.preview &&
-			Boolean(slashCommands.commands[(filter as any)?.cmd]) &&
-			slashCommands.commands[(filter as any)?.cmd].providesPreview) ||
+			Boolean(slashCommands.commands[(queryFilter as any)?.cmd]) &&
+			slashCommands.commands[(queryFilter as any)?.cmd].providesPreview) ||
 		shouldPopupPreview;
 
 	const queries = useQueries({
 		queries: [
 			{
 				placeholderData: keepPreviousData,
-				queryKey: ['message-popup', 'local', filter, popup],
-				queryFn: () => popup?.getItemsFromLocal?.(filter) || [],
+				queryKey: ['message-popup', 'local', queryFilter, popupKey],
+				queryFn: () => popup?.getItemsFromLocal?.(queryFilter) || [],
 				enabled: enableQuery,
+				staleTime: popup?.preview ? 30_000 : 0,
 			},
 			{
 				placeholderData: keepPreviousData,
-				queryKey: ['message-popup', 'server', filter, popup],
+				queryKey: ['message-popup', 'server', filter, popupKey],
 				queryFn: () => popup?.getItemsFromServer?.(filter) || [],
 				enabled: counter > 0,
 			},
