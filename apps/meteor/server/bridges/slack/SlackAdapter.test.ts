@@ -5,11 +5,14 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const models = {
-	Messages: { findOneById: sinon.stub() },
+	Messages: { findOneById: sinon.stub(), findOneBySlackBotIdAndSlackTs: sinon.stub() },
+	Users: { findOneById: sinon.stub() },
 };
 const settingsGet = sinon.stub();
 const fileStore = { insert: sinon.stub() };
 const parseFileIntoMessageAttachments = sinon.stub();
+const deleteMessage = sinon.stub();
+const updateMessage = sinon.stub();
 const slackLogger = { debug: sinon.stub(), error: sinon.stub(), info: sinon.stub() };
 
 let SlackAdapter: typeof import('./SlackAdapter').default;
@@ -45,14 +48,15 @@ describe('SlackAdapter', () => {
 
 		before(async () => {
 			mockModel('Messages', models.Messages);
+			mockModel('Users', models.Users);
 			mock.module('@slack/bolt', { exports: { App: class {} } });
 			mock.module('@slack/rtm-api', { exports: { RTMClient: class {} } });
 			mock.module('./SlackAPI', { exports: { SlackAPI: class {} } });
 			mock.module('./logger', { exports: { slackLogger } });
 			mock.module('../../lib/media/file-upload', { exports: { FileUpload: { getStore: () => fileStore } } });
-			mock.module('../../lib/messages/deleteMessage', { exports: { deleteMessage: sinon.stub() } });
+			mock.module('../../lib/messages/deleteMessage', { exports: { deleteMessage } });
 			mock.module('../../lib/messages/sendMessage', { exports: { sendMessage: sinon.stub() } });
-			mock.module('../../lib/messages/updateMessage', { exports: { updateMessage: sinon.stub() } });
+			mock.module('../../lib/messages/updateMessage', { exports: { updateMessage } });
 			mock.module('../../lib/messaging/reactions/setReaction', { exports: { executeSetReaction: sinon.stub() } });
 			mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom: sinon.stub() } });
 			mock.module('../../lib/rooms/archiveRoom', { exports: { archiveRoom: sinon.stub() } });
@@ -68,12 +72,24 @@ describe('SlackAdapter', () => {
 		after(() => mock.restoreAll());
 
 		beforeEach(() => {
-			for (const stub of [models.Messages.findOneById, settingsGet, fileStore.insert, parseFileIntoMessageAttachments, slackLogger.error]) {
+			for (const stub of [
+				models.Messages.findOneById,
+				models.Messages.findOneBySlackBotIdAndSlackTs,
+				models.Users.findOneById,
+				settingsGet,
+				fileStore.insert,
+				parseFileIntoMessageAttachments,
+				deleteMessage,
+				updateMessage,
+				slackLogger.error,
+			]) {
 				stub.reset();
 			}
 			settingsGet.withArgs('SlackBridge_FileUpload_Enabled').returns(true);
 			settingsGet.withArgs('FileUpload_MaxFileSize').returns(100);
 			models.Messages.findOneById.resolves(null);
+			models.Messages.findOneBySlackBotIdAndSlackTs.resolves(null);
+			models.Users.findOneById.resolves({ _id: 'rocket.cat', username: 'rocket.cat' });
 			fileStore.insert.callsFake(async ({ name }) => ({ _id: `upload-${name}`, name }));
 			parseFileIntoMessageAttachments.callsFake(async (upload) => ({
 				files: [{ _id: upload._id, name: upload.name }],
@@ -85,6 +101,8 @@ describe('SlackAdapter', () => {
 				getUser: sinon.stub().resolves(rocketUser),
 				createRocketID: sinon.stub().callsFake((channel: string, ts: string) => `slack-${channel}-${ts.replace(/\./g, '-')}`),
 				createAndSaveMessage: sinon.stub().resolves(),
+				findUser: sinon.stub().resolves(rocketUser),
+				convertSlackMsgTxtToRocketTxtFormat: sinon.stub().returnsArg(0),
 			};
 			downloadFile = sinon.stub().resolves({ content: Buffer.from('png-bytes'), contentType: 'image/png' });
 
@@ -109,6 +127,7 @@ describe('SlackAdapter', () => {
 				name: 'F1.png',
 				size: 9,
 				type: 'image/png',
+				typeGroup: 'image',
 				rid: 'room1',
 				userId: 'user1',
 			});
@@ -187,9 +206,99 @@ describe('SlackAdapter', () => {
 		it('should store an HTML file shared on Slack', async () => {
 			downloadFile.resolves({ content: Buffer.from('<html></html>'), contentType: 'text/html' });
 
-			await adapter.processFileShare(createSlackMessage([createSlackFile('F1', { name: 'page.html', mimetype: 'text/html' })]));
+			await adapter.processFileShare(createSlackMessage([createSlackFile('F1', { name: 'page.html', mimetype: 'text/html', size: 13 })]));
 
 			expect(fileStore.insert.calledOnce).to.be.true;
+		});
+
+		it('should not store a web page returned in place of an HTML file', async () => {
+			downloadFile.resolves({ content: Buffer.from('<html>sign in</html>'), contentType: 'text/html' });
+
+			await adapter.processFileShare(createSlackMessage([createSlackFile('F1', { mimetype: 'text/html', size: 13 })]));
+
+			expect(fileStore.insert.called).to.be.false;
+			expect(savedMessage().slackMessage.text).to.equal('https://team.slack.com/files/U1/F1/F1.png');
+		});
+
+		it('should not save a blank message for a file Slack gives no details of', async () => {
+			await adapter.processFileShare(createSlackMessage([{ id: 'F1', mode: 'tombstone' }]));
+
+			expect(rocket.createAndSaveMessage.called).to.be.false;
+		});
+
+		it('should import the files once when two apps receive the same message', async () => {
+			const otherAdapter: any = new SlackAdapter({});
+			otherAdapter.setRocket(rocket);
+			otherAdapter.slackAPI = { downloadFile };
+
+			await Promise.all([
+				adapter.processFileShare(createSlackMessage([createSlackFile('F1')])),
+				otherAdapter.processFileShare(createSlackMessage([createSlackFile('F1')])),
+			]);
+
+			expect(fileStore.insert.calledOnce).to.be.true;
+			expect(rocket.createAndSaveMessage.calledOnce).to.be.true;
+		});
+
+		describe('when the message changes on Slack', () => {
+			const permalink = 'https://team.slack.com/files/U1/F1/F1.png';
+			const previous_message = { user: 'U1', ts: '1700000000.000100' };
+
+			// Holds the download until `finishDownload` is called, and lets the message be found once it is saved
+			const startImport = async () => {
+				let finishDownload!: () => void;
+				downloadFile.returns(
+					new Promise((resolve) => {
+						finishDownload = () => resolve({ content: Buffer.from('png-bytes'), contentType: 'image/png' });
+					}),
+				);
+				rocket.createAndSaveMessage.callsFake(async () => {
+					models.Messages.findOneById.resolves({ _id: 'slack-C1-1700000000-000100', msg: 'caption' });
+				});
+				const importing = adapter.processFileShare(createSlackMessage([createSlackFile('F1')], 'caption'));
+				await new Promise((resolve) => setImmediate(resolve));
+
+				return { importing, finishDownload };
+			};
+
+			it('should delete a message that was deleted while its files were downloading', async () => {
+				const { importing, finishDownload } = await startImport();
+				const deleting = adapter.processMessageDeleted({ channel: 'C1', previous_message });
+				await new Promise((resolve) => setImmediate(resolve));
+
+				finishDownload();
+				await Promise.all([importing, deleting]);
+
+				expect(deleteMessage.calledOnce).to.be.true;
+				expect(deleteMessage.firstCall.args[0]).to.deep.include({ _id: 'slack-C1-1700000000-000100' });
+			});
+
+			it('should apply an edit made while the files were downloading', async () => {
+				const { importing, finishDownload } = await startImport();
+				const editing = adapter.processMessageChanged({
+					channel: 'C1',
+					previous_message,
+					message: { ts: '1700000000.000100', text: 'new caption', files: [createSlackFile('F1')] },
+				});
+				await new Promise((resolve) => setImmediate(resolve));
+
+				finishDownload();
+				await Promise.all([importing, editing]);
+
+				expect(updateMessage.calledOnce).to.be.true;
+				expect(updateMessage.firstCall.args[0]).to.deep.include({ msg: 'new caption' });
+			});
+
+			it('should keep the link of a file that could not be imported', async () => {
+				models.Messages.findOneById.resolves({ _id: 'slack-C1-1700000000-000100', msg: `caption\n${permalink}` });
+				const message = { ts: '1700000000.000100', files: [createSlackFile('F1'), createSlackFile('F2')] };
+
+				await adapter.processMessageChanged({ channel: 'C1', previous_message, message: { ...message, text: 'caption' } });
+				expect(updateMessage.called).to.be.false;
+
+				await adapter.processMessageChanged({ channel: 'C1', previous_message, message: { ...message, text: 'new caption' } });
+				expect(updateMessage.firstCall.args[0]).to.deep.include({ msg: `new caption\n${permalink}` });
+			});
 		});
 
 		it('should not save the message when file uploads from Slack are disabled', async () => {

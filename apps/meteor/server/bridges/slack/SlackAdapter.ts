@@ -30,6 +30,9 @@ import { settings } from '../../settings';
 import { slackLogger } from './logger';
 import { SlackAPI } from './SlackAPI';
 
+// File messages still being downloaded, by Rocket.Chat message id, for every connected workspace app
+const pendingFileMessages = new Map();
+
 export default class SlackAdapter {
 	constructor(slackBridge) {
 		slackLogger.debug({ msg: 'constructor' });
@@ -939,6 +942,26 @@ export default class SlackAdapter {
 		}
 
 		const _id = this.rocket.createRocketID(slackMessage.channel, slackMessage.ts);
+		if (pendingFileMessages.has(_id)) {
+			return;
+		}
+
+		const fileMessage = this.saveFileMessage(_id, slackMessage, rocketChannel, rocketUser);
+		pendingFileMessages.set(_id, fileMessage);
+		try {
+			await fileMessage;
+		} finally {
+			pendingFileMessages.delete(_id);
+		}
+	}
+
+	/** Waits for a file message to be saved, so that a change made meanwhile on Slack finds it. */
+	async waitForFileMessage(_id) {
+		// A failed import is reported by the event that started it
+		await pendingFileMessages.get(_id)?.catch(() => undefined);
+	}
+
+	async saveFileMessage(_id, slackMessage, rocketChannel, rocketUser) {
 		if (await Messages.findOneById(_id, { projection: { _id: 1 } })) {
 			return;
 		}
@@ -966,6 +989,11 @@ export default class SlackAdapter {
 		const caption = slackMessage.text || '';
 		slackMessage.text = [caption, ...unimportedLinks.filter((link) => !caption.includes(link))].filter(Boolean).join('\n');
 
+		// Slack may send nothing but the id of a file it doesn't share
+		if (!slackMessage.text && files.length === 0) {
+			return;
+		}
+
 		const msgDataDefaults = {
 			_id,
 			ts: new Date(parseInt(slackMessage.ts.split('.')[0]) * 1000),
@@ -990,7 +1018,7 @@ export default class SlackAdapter {
 		const { content, contentType } = await this.slackAPI.downloadFile(file.url_private_download, maxFileSize);
 
 		// Without the files:read scope Slack answers with its sign-in page instead of an error
-		if (contentType?.startsWith('text/html') && file.mimetype !== 'text/html') {
+		if (contentType?.startsWith('text/html') && (file.mimetype !== 'text/html' || (file.size && file.size !== content.length))) {
 			throw new Error('error-slack-file-download-denied');
 		}
 
@@ -999,6 +1027,7 @@ export default class SlackAdapter {
 				name: file.name,
 				size: content.length,
 				type: file.mimetype,
+				typeGroup: file.mimetype?.split('/')[0],
 				rid: rocketChannel._id,
 				userId: rocketUser._id,
 			},
@@ -1024,6 +1053,7 @@ export default class SlackAdapter {
 				if (!rocketMsgObj) {
 					// Must have been a Slack originated msg
 					const _id = this.rocket.createRocketID(slackMessage.channel, slackMessage.previous_message.ts);
+					await this.waitForFileMessage(_id);
 					rocketMsgObj = await Messages.findOneById(_id);
 				}
 
@@ -1040,10 +1070,19 @@ export default class SlackAdapter {
 	 */
 	async processMessageChanged(slackMessage) {
 		if (slackMessage.previous_message) {
-			const currentMsg = await Messages.findOneById(this.rocket.createRocketID(slackMessage.channel, slackMessage.message.ts));
+			const currentMsgId = this.rocket.createRocketID(slackMessage.channel, slackMessage.message.ts);
+			await this.waitForFileMessage(currentMsgId);
+			const currentMsg = await Messages.findOneById(currentMsgId);
+
+			// Slack's text never has the links added for the files that could not be imported
+			const text = slackMessage.message.text || '';
+			const fileLinks = (slackMessage.message.files || [])
+				.map(({ permalink }) => permalink)
+				.filter((link) => link && currentMsg?.msg.includes(link) && !text.includes(link));
+			const updatedText = [text, ...fileLinks].filter(Boolean).join('\n');
 
 			// Only process this change, if its an actual update (not just Slack repeating back our Rocket original change)
-			if (currentMsg && slackMessage.message.text !== currentMsg.msg) {
+			if (currentMsg && updatedText !== currentMsg.msg) {
 				const rocketChannel = await this.rocket.getChannel(slackMessage);
 				const rocketUser = slackMessage.previous_message.user
 					? (await this.rocket.findUser(slackMessage.previous_message.user)) ||
@@ -1054,7 +1093,7 @@ export default class SlackAdapter {
 					// @TODO _id
 					_id: this.rocket.createRocketID(slackMessage.channel, slackMessage.previous_message.ts),
 					rid: rocketChannel._id,
-					msg: await this.rocket.convertSlackMsgTxtToRocketTxtFormat(slackMessage.message.text),
+					msg: await this.rocket.convertSlackMsgTxtToRocketTxtFormat(updatedText),
 					updatedBySlack: true, // We don't want to notify slack about this change since Slack initiated it
 				};
 
