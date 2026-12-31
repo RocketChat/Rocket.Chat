@@ -5,48 +5,39 @@ import { useEffect } from 'react';
 import { LegacyRoomManager } from '../../../../lib/LegacyRoomManager';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 
-const routeNameToRoomTypeMap: Record<string, string> = {
-	channel: 'c',
-	group: 'p',
-	direct: 'd',
-	live: 'l',
-};
-
 export const useRedirectOnSettingsChanged = (subscription?: ISubscription | null) => {
 	const router = useRouter();
 
-	const subExists = !!subscription;
+	const { rid, t, name } = subscription ?? {};
 
 	useEffect(() => {
-		if (!subExists) {
+		if (!rid || !t || !name) {
 			return;
 		}
-		const redirect = async () => {
-			const routeConfig = roomCoordinator.getRoomDirectives(subscription.t).config.route;
 
-			const channelName = router.getRouteParameters().name;
-			const routeName = router.getRouteName() as string;
+		const routeConfig = roomCoordinator.getRoomDirectives(t).config.route;
+		const params = router.getRouteParameters();
+		const routeName = router.getRouteName();
+		if (!routeConfig?.path || !routeName || !params.name) {
+			return;
+		}
 
-			if (!routeConfig?.path || !routeName || !channelName) {
-				return;
+		if (routeConfig.name === routeName && params.name === name) {
+			return;
+		}
+
+		const routeRoomType = roomCoordinator.getRouteNameIdentifier(routeName);
+		if (routeRoomType) {
+			const oldKey = routeRoomType + params.name;
+			if (LegacyRoomManager.openedRooms[oldKey]?.rid === rid) {
+				LegacyRoomManager.close(oldKey);
 			}
+		}
 
-			if (routeConfig.name === routeName && channelName === subscription.name) {
-				return;
-			}
-
-			const routeRoomType = routeNameToRoomTypeMap[routeName];
-
-			if (routeRoomType) {
-				LegacyRoomManager.close(routeRoomType + routeName);
-			}
-
-			router.navigate({
-				pattern: routeConfig.path,
-				params: { ...router.getRouteParameters(), name: subscription.name },
-				search: router.getSearchParameters(),
-			});
-		};
-		redirect();
-	}, [subscription?.t, subscription?.name, router, subExists]);
+		router.navigate({
+			pattern: routeConfig.path,
+			params: { ...params, name },
+			search: router.getSearchParameters(),
+		});
+	}, [rid, t, name, router]);
 };

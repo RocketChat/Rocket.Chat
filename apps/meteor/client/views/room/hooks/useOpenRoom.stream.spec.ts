@@ -124,4 +124,32 @@ describe.each([
 		LegacyRoomManager.closeByRid(rid);
 		expect(listeners.size).toBe(0);
 	});
+
+	it('leaves other rooms named after the route or the ID alias open', () => {
+		for (const otherName of [route, rid]) {
+			const other = createFakeRoom({ _id: `other-${otherName}`, t: type, name: otherName });
+			Rooms.state.store(other);
+			LegacyRoomManager.open({ typeName: type + otherName, rid: other._id });
+		}
+		const subscription = createFakeSubscription({ rid, t: type, name, fname, open: true });
+		renderHook(() => useRedirectOnSettingsChanged(subscription), {
+			wrapper: mockAppRoot()
+				.withRouter({ getRouteName: () => route, getRouteParameters: () => ({ name: rid }) })
+				.build(),
+		});
+		expect(listeners.size).toBe(2);
+	});
+
+	it('retires the old stream on rename', () => {
+		Rooms.state.store(createFakeRoom({ _id: rid, t: type, name: 'old-name' }));
+		LegacyRoomManager.open({ typeName: `${type}old-name`, rid });
+		const subscription = createFakeSubscription({ rid, t: type, name, fname, open: true });
+		renderHook(() => useRedirectOnSettingsChanged(subscription), {
+			wrapper: mockAppRoot()
+				.withRouter({ getRouteName: () => route, getRouteParameters: () => ({ name: 'old-name' }) })
+				.build(),
+		});
+		expect(listeners.size).toBe(0);
+		expect(LegacyRoomManager.getOpenedRoomByRid(rid)).toBeUndefined();
+	});
 });
