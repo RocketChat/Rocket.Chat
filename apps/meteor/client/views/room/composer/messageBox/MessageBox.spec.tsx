@@ -328,11 +328,23 @@ describe('MessageBox composer popup Escape', () => {
 		renderItem: ({ item }: { item: { _id: string } }) => <span>{item._id}</span>,
 	});
 
+	const createSuspendedEmojiPopupOption = () => ({
+		title: 'Emoji',
+		trigger: ':',
+		triggerAnywhere: true,
+		triggerLength: 2,
+		closeOnEsc: true,
+		prefix: '',
+		getValue: (item: { _id: string }) => item._id,
+		getItemsFromLocal: jest.fn(async () => [{ _id: ':smile:', sort: 0 }]),
+		renderItem: ({ item }: { item: { _id: string } }) => <span>{item._id}</span>,
+	});
+
 	const renderEditingMessageBox = ({
-		mid = 'mid-1',
+		editing = true,
 		resetResult = true,
 		onEscape = jest.fn(),
-	}: { mid?: string | undefined; resetResult?: boolean; onEscape?: jest.Mock } = {}) => {
+	}: { editing?: boolean; resetResult?: boolean; onEscape?: jest.Mock } = {}) => {
 		const reset = jest.fn(async () => resetResult);
 		const cancel = jest.fn(async () => undefined);
 		const stop = jest.fn(async () => undefined);
@@ -343,7 +355,7 @@ describe('MessageBox composer popup Escape', () => {
 				chat.composer = composer;
 			},
 			currentEditingMessage: {
-				getMID: jest.fn(() => mid),
+				getMID: jest.fn(() => (editing ? 'mid-1' : undefined)),
 				reset,
 				cancel,
 				stop,
@@ -440,7 +452,8 @@ describe('MessageBox composer popup Escape', () => {
 	it('should close the popup, stop Escape propagation, and not call onEscape when not editing', async () => {
 		const user = userEvent.setup();
 		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
-		const { onEscape } = renderEditingMessageBox({ mid: undefined });
+		const { chat, onEscape } = renderEditingMessageBox({ editing: false });
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
 
 		const composer = screen.getByRole('textbox', { name: 'Message #general' });
 		await user.type(composer, '@');
@@ -464,7 +477,8 @@ describe('MessageBox composer popup Escape', () => {
 	it('should preserve ArrowDown, ArrowUp, Enter, and Tab popup keyboard navigation', async () => {
 		const user = userEvent.setup();
 		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
-		renderEditingMessageBox({ mid: undefined });
+		const { chat } = renderEditingMessageBox({ editing: false });
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
 
 		const composer = screen.getByRole('textbox', { name: 'Message #general' });
 		await user.type(composer, '@');
@@ -504,6 +518,23 @@ describe('MessageBox composer popup Escape', () => {
 		act(() => chat.composer?.setEditingMode(true));
 
 		await user.type(composer, '/unknown arg');
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+		expect(composer).not.toHaveAttribute('aria-controls');
+
+		pressEscape(composer);
+
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+	});
+
+	it('should not consume Escape when a non-preview emoji popup is suspended', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createSuspendedEmojiPopupOption()]);
+		const { chat, reset } = renderEditingMessageBox({ resetResult: true });
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.type(composer, 'Hello :)');
 		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 		expect(composer).not.toHaveAttribute('aria-controls');
 

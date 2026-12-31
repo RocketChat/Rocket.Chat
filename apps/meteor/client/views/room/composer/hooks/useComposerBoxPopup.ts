@@ -182,7 +182,7 @@ export const useComposerBoxPopup = <T extends { _id: string; sort?: number }>(
 		}
 
 		if (event.which === keys.ESC) {
-			if (option.closeOnEsc === true && !(option.preview && suspended)) {
+			if (option.closeOnEsc === true && !suspended) {
 				setOptionIndex(-1);
 				setFocused(undefined);
 				event.preventDefault();
