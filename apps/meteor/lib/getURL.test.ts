@@ -187,3 +187,25 @@ describe('getURL as a workspace URL builder (full: true, cdn: false)', () => {
 		});
 	}
 });
+
+describe('getURL as a cloud invite URL builder', () => {
+	for (const [siteUrl, host, path] of [
+		['https://example.test/chat/', 'example.test/chat', 'invite/abc'],
+		['https://example.test/', 'example.test', 'chat/invite/abc'],
+		['https://chat/', 'chat', 'chat/invite/abc'],
+	]) {
+		it(`should include the workspace prefix once for ${siteUrl}`, () => {
+			const url = new URL(
+				_getURL(
+					'invite/abc',
+					{ cloud: true, cloud_route: 'invite', _site_url: siteUrl, _root_url_path_prefix: '/chat' },
+					'https://go.rocket.chat',
+				),
+			);
+
+			expect(url.pathname).to.equal('/invite');
+			expect(url.searchParams.get('host')).to.equal(host);
+			expect(url.searchParams.get('path')).to.equal(path);
+		});
+	}
+});
