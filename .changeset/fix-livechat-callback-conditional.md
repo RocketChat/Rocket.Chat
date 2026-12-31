@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Ensures the `livechat.setUserStatusLivechat` callback runs only when `setUserStatusLivechat` or `setUserStatusLivechatIf` actually modifies the user document in the database (`modifiedCount > 0`).
+Ensures the `livechat.setUserStatusLivechat` callback and `notifyOnUserChange` inside `setUserStatusLivechat` and `setUserStatusLivechatIf` run only when `statusLivechat` actually changes instead of firing on repeated status updates where only `_updatedAt` changes.

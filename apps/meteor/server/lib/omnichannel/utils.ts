@@ -14,9 +14,12 @@ export function showConnecting() {
 }
 
 export async function setUserStatusLivechat(userId: string, status: ILivechatAgentStatus) {
+	const previousUser = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat'>>(userId, {
+		projection: { statusLivechat: 1 },
+	});
 	const user = await Users.setLivechatStatus(userId, status);
 
-	if (user.modifiedCount > 0) {
+	if (user.modifiedCount > 0 && previousUser?.statusLivechat !== status) {
 		callbacks.runAsync('livechat.setUserStatusLivechat', { userId, status });
 		void notifyOnUserChange({
 			id: userId,
@@ -37,9 +40,12 @@ export async function setUserStatusLivechatIf(
 	condition?: Filter<IUser>,
 	fields?: AKeyOf<ILivechatAgent>,
 ) {
+	const previousUser = await Users.findOneById<Pick<ILivechatAgent, '_id' | 'statusLivechat'>>(userId, {
+		projection: { statusLivechat: 1 },
+	});
 	const result = await Users.setLivechatStatusIf(userId, status, condition, fields);
 
-	if (result.modifiedCount > 0) {
+	if (result.modifiedCount > 0 && previousUser?.statusLivechat !== status) {
 		callbacks.runAsync('livechat.setUserStatusLivechat', { userId, status });
 		void notifyOnUserChange({
 			id: userId,
