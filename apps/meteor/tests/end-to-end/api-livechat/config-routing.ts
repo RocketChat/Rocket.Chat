@@ -6,6 +6,7 @@ import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import { password } from '../../data/user';
 import { createUser, deleteUser, login } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
@@ -132,6 +133,22 @@ describe('LIVECHAT - config/routing', () => {
 
 			expect(res.body).to.have.property('success', true);
 			expect(res.body.config).to.deep.equal(autoAssignConfig);
+		});
+	});
+
+	describe('Unavailable routing method', () => {
+		it('should reset the routing method to Auto_Selection when it is not available', async () => {
+			await updateSetting('Livechat_Routing_Method', 'Nonexistent_Method');
+
+			await retry(
+				'Wait for automatic routing to be restored',
+				async () => {
+					expect(await getSettingValueById('Livechat_Routing_Method')).to.equal('Auto_Selection');
+					const res = await getRoutingConfig().expect(200);
+					expect(res.body.config).to.deep.equal({ ...autoAssignConfig, showQueueLink: true });
+				},
+				{ retries: 20, delayMs: 100 },
+			);
 		});
 	});
 });

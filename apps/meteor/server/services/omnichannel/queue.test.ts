@@ -6,6 +6,8 @@ import Sinon from 'sinon';
 
 const dispatchAgentDelegated = Sinon.stub();
 const getConfig = Sinon.stub();
+const notifyOnSettingChangedById = Sinon.stub();
+const updateValueById = Sinon.stub();
 const delegateInquiry = Sinon.stub();
 const libSettings = { getInquirySortMechanismSetting: Sinon.stub().returns('timestamp') };
 const settings = {
@@ -55,13 +57,17 @@ describe('Omnichannel Queue processor', () => {
 		mock.module('../../lib/omnichannel/RoutingManager', {
 			exports: {
 				RoutingManager: {
+					methods: { Auto_Selection: {}, Manual_Selection: {} },
 					getConfig,
 					delegateInquiry,
 				},
 			},
 		});
 		mock.module('../../lib/omnichannel/settings', { exports: { default: libSettings } });
-		mock.module('../../lib/notifyListener', { exports: { notifyOnLivechatInquiryChangedByRoom: Sinon.stub() } });
+		mock.module('../../lib/notifyListener', {
+			exports: { notifyOnLivechatInquiryChangedByRoom: Sinon.stub(), notifyOnSettingChangedById },
+		});
+		mock.module('../../settings/cached', { exports: { settings: { getSetting: Sinon.stub() } } });
 		mock.module('../../settings', { exports: { settings } });
 		mock.module('./logger', { exports: { queueLogger } });
 		mock.module('@rocket.chat/license', { exports: { License: license } });
@@ -84,6 +90,8 @@ describe('Omnichannel Queue processor', () => {
 	before(() => {
 		mockModel('LivechatInquiry', models.LivechatInquiry);
 		mockModel('LivechatRooms', models.LivechatRooms);
+		mockModel('Settings', { updateValueById });
+		mockModel('ServerEvents', { createAuditServerEvent: Sinon.stub() });
 	});
 
 	describe('isRunning', () => {
@@ -213,8 +221,12 @@ describe('Omnichannel Queue processor', () => {
 	});
 	describe('shouldStart', () => {
 		beforeEach(() => {
-			settings.get.resetHistory();
-			getConfig.resetHistory();
+			settings.get.reset();
+			settings.get.withArgs('Livechat_enabled').returns(true);
+			getConfig.reset();
+			queueLogger.error.resetHistory();
+			updateValueById.resetHistory();
+			notifyOnSettingChangedById.resetHistory();
 		});
 		after(() => {
 			settings.get.reset();
@@ -222,7 +234,7 @@ describe('Omnichannel Queue processor', () => {
 		});
 
 		it('should call stop if Livechat is not enabled', async () => {
-			settings.get.returns(false);
+			settings.get.withArgs('Livechat_enabled').returns(false);
 
 			const queue = new OmnichannelQueue();
 			queue.stop = Sinon.stub();
@@ -230,8 +242,32 @@ describe('Omnichannel Queue processor', () => {
 
 			expect(queue.stop.calledOnce).to.be.true;
 		});
+		it('should restore automatic routing and notify listeners when the configured method is unavailable', async () => {
+			settings.get.withArgs('Livechat_Routing_Method').returns('Nonexistent_Method');
+			getConfig.throws(new Error('error-routing-method-not-available'));
+
+			await new OmnichannelQueue().shouldStart();
+
+			Sinon.assert.calledOnceWithExactly(updateValueById, 'Livechat_Routing_Method', 'Auto_Selection');
+			Sinon.assert.calledOnceWithExactly(notifyOnSettingChangedById, 'Livechat_Routing_Method');
+		});
+		it('should handle start and stop failures without resetting a registered method', async () => {
+			settings.get.withArgs('Livechat_Routing_Method').returns('Auto_Selection');
+			getConfig.returns({ autoAssignAgent: true });
+			const queue = new OmnichannelQueue();
+			for (const action of ['start', 'stop']) {
+				settings.get.withArgs('Livechat_enabled').returns(action === 'start');
+				const err = new Error(`Failed to ${action}`);
+				queue[action] = Sinon.stub().rejects(err);
+
+				await queue.shouldStart();
+
+				Sinon.assert.calledWithMatch(queueLogger.error, { err });
+			}
+			Sinon.assert.notCalled(updateValueById);
+		});
 		it('should call start if routing algorithm supports auto assignment', async () => {
-			settings.get.returns(true);
+			settings.get.withArgs('Livechat_Routing_Method').returns('Auto_Selection');
 			getConfig.returns({ autoAssignAgent: true });
 
 			const queue = new OmnichannelQueue();
@@ -242,7 +278,7 @@ describe('Omnichannel Queue processor', () => {
 			expect(queue.start.calledAfter(getConfig)).to.be.true;
 		});
 		it('should call stop if routing algorithm does not support auto assignment', async () => {
-			settings.get.returns(true);
+			settings.get.withArgs('Livechat_Routing_Method').returns('Manual_Selection');
 			getConfig.returns({ autoAssignAgent: false });
 
 			const queue = new OmnichannelQueue();
