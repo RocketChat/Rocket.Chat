@@ -80,3 +80,79 @@ describe('TranslationProviderRegistry', () => {
 		expect(result).to.be.null;
 	});
 });
+
+describe('AutoTranslate.tokenizeMentions', () => {
+	let AutoTranslate: any;
+	let provider: any;
+
+	beforeEach(() => {
+		mock.module('../../settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
+		mock.module('../callbacks', { exports: { callbacks: { add: sinon.stub(), remove: sinon.stub(), priority: { MEDIUM: 2 } } } });
+		mock.module('../messaging/markdown', { exports: { Markdown: {} } });
+		mock.module('../notifyListener', { exports: { notifyOnMessageChange: sinon.stub() } });
+		delete require.cache[require.resolve('./autotranslate')];
+		// oxlint-disable-next-line @typescript-eslint/no-require-imports
+		({ AutoTranslate } = require('./autotranslate'));
+		mock.restoreAll();
+
+		class TestAutoTranslate extends AutoTranslate {
+			_getProviderMetadata() {
+				return { name: 'test', displayName: 'Test' };
+			}
+
+			async _translateMessage() {
+				return {};
+			}
+
+			async _translateAttachmentDescriptions() {
+				return {};
+			}
+		}
+
+		provider = new TestAutoTranslate();
+	});
+
+	afterEach(() => mock.restoreAll());
+
+	it('should not treat dots in usernames or channel names as regex wildcards', () => {
+		const msg = {
+			_id: 'msg1',
+			rid: 'room1',
+			msg: 'Hello @john.doe and @johnXdoe in #dev.ops and #devXops',
+			mentions: [{ _id: 'u1', username: 'john.doe' }],
+			channels: [{ _id: 'c1', name: 'dev.ops' }],
+			tokens: [],
+		} as unknown as IMessage;
+
+		const tokenized = provider.tokenizeMentions(msg);
+
+		expect(tokenized.msg).to.equal('Hello <i class=notranslate>{0}</i> and @johnXdoe in <i class=notranslate>{1}</i> and #devXops');
+		expect(tokenized.tokens).to.deep.equal([
+			{ token: '<i class=notranslate>{0}</i>', text: '@john.doe' },
+			{ token: '<i class=notranslate>{1}</i>', text: '#dev.ops' },
+		]);
+	});
+
+	it('should safely tokenize usernames and channel names containing regex metacharacters', () => {
+		const msg = {
+			_id: 'msg2',
+			rid: 'room1',
+			msg: 'Ping @john+doe and @user[1] in #room(1)',
+			mentions: [
+				{ _id: 'u1', username: 'john+doe' },
+				{ _id: 'u2', username: 'user[1]' },
+			],
+			channels: [{ _id: 'c1', name: 'room(1)' }],
+			tokens: [],
+		} as unknown as IMessage;
+
+		const tokenized = provider.tokenizeMentions(msg);
+
+		expect(tokenized.msg).to.equal('Ping <i class=notranslate>{0}</i> and <i class=notranslate>{1}</i> in <i class=notranslate>{2}</i>');
+		expect(tokenized.tokens).to.deep.equal([
+			{ token: '<i class=notranslate>{0}</i>', text: '@john+doe' },
+			{ token: '<i class=notranslate>{1}</i>', text: '@user[1]' },
+			{ token: '<i class=notranslate>{2}</i>', text: '#room(1)' },
+		]);
+	});
+});
