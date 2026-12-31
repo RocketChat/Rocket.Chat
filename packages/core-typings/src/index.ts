@@ -119,6 +119,7 @@ export * from './IContact';
 export type * from './IExchangeCalendarSyncState';
 export type * from './IExchangeContactSyncState';
 export type * from './IExchangeSyncLease';
+export type * from './IScheduledMessage';
 
 export type * from './search';
 export * from './omnichannel';
