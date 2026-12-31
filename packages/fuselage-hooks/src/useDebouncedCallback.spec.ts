@@ -83,3 +83,46 @@ it('returns another callback if delay change', () => {
 
 	expect(result.current.debouncedCallback).not.toBe(initialCallback);
 });
+
+it('flushes a pending call once and ignores subsequent flushes', () => {
+	const delay = 100;
+	const fn = jest.fn();
+
+	const { result } = renderHook(() => useDebouncedCallback(fn, delay));
+
+	result.current('a');
+	result.current.flush();
+	result.current.flush();
+	jest.advanceTimersByTime(delay);
+
+	expect(fn).toHaveBeenCalledTimes(1);
+	expect(fn).toHaveBeenCalledWith('a');
+});
+
+it('does not invoke a cancelled call even if flush is called afterwards', () => {
+	const delay = 100;
+	const fn = jest.fn();
+
+	const { result } = renderHook(() => useDebouncedCallback(fn, delay));
+
+	result.current('a');
+	result.current.cancel();
+	result.current.flush();
+	jest.advanceTimersByTime(delay);
+
+	expect(fn).not.toHaveBeenCalled();
+});
+
+it('does not invoke the callback again when flush is called after the timer already fired', () => {
+	const delay = 100;
+	const fn = jest.fn();
+
+	const { result } = renderHook(() => useDebouncedCallback(fn, delay));
+
+	result.current('a');
+	jest.advanceTimersByTime(delay);
+	result.current.flush();
+
+	expect(fn).toHaveBeenCalledTimes(1);
+	expect(fn).toHaveBeenCalledWith('a');
+});
