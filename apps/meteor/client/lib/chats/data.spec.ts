@@ -1,8 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { createDataAPI } from './data';
 import { Messages } from '../../stores';
 import { getUserId } from '../user';
+import { createDataAPI } from './data';
 
 jest.mock('../SDKClient', () => ({ sdk: { rest: { get: jest.fn() } } }));
 jest.mock('../authorization', () => ({ hasAtLeastOnePermission: jest.fn(() => true), hasPermission: jest.fn(() => true) }));
