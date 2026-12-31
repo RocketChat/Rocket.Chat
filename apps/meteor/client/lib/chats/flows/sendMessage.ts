@@ -72,18 +72,42 @@ const prepareBeforeSend = async (message: IMessage, isEditing: boolean): Promise
 	return prepared;
 };
 
-const syncCancelledEditQuotes = async (
-	chat: ChatAPI,
-	current: IMessage,
-	resolveCancelledEditQuotes?: () => Promise<IMessage | undefined>,
-): Promise<IMessage> => {
-	const quoted = await resolveCancelledEditQuotes?.();
-	if (!quoted) {
-		return current;
+type ResolvedCancelledEdit = {
+	message: IMessage;
+	quoteIds: string[];
+};
+
+const dismissQuotes = (chat: ChatAPI, quoteIds: string[]): void => {
+	if (quoteIds.length === 0) {
+		return;
+	}
+
+	if (chat.composer?.dismissQuotedMessage) {
+		quoteIds.forEach((quoteId) => {
+			chat.composer?.dismissQuotedMessage(quoteId);
+		});
+		return;
 	}
 
 	chat.composer?.dismissAllQuotedMessages();
-	return quoted;
+};
+
+const syncCancelledEditQuotes = async (
+	chat: ChatAPI,
+	current: IMessage,
+	resolveCancelledEdit?: () => Promise<ResolvedCancelledEdit | undefined>,
+): Promise<{ message: IMessage; aborted: boolean }> => {
+	const resolved = await resolveCancelledEdit?.();
+	if (!resolved) {
+		return { message: current, aborted: false };
+	}
+
+	if (resolved.quoteIds.length > 0 && (await processTooLongMessage(chat, resolved.message))) {
+		return { message: resolved.message, aborted: true };
+	}
+
+	dismissQuotes(chat, resolved.quoteIds);
+	return { message: resolved.message, aborted: false };
 };
 
 const process = async (
@@ -91,7 +115,7 @@ const process = async (
 	message: IMessage,
 	previewUrls?: string[],
 	isSlashCommandAllowed?: boolean,
-	resolveCancelledEditQuotes?: () => Promise<IMessage | undefined>,
+	resolveCancelledEdit?: () => Promise<ResolvedCancelledEdit | undefined>,
 ): Promise<IMessage> => {
 	if (await processSetReaction(chat, message)) {
 		return message;
@@ -101,28 +125,41 @@ const process = async (
 		return message;
 	}
 
-	if (isSlashCommandAllowed && (await processSlashCommand(chat, message))) {
+	const preUploadSync = await syncCancelledEditQuotes(chat, message, resolveCancelledEdit);
+	message = preUploadSync.message;
+	if (preUploadSync.aborted) {
 		return message;
 	}
 
-	message = await syncCancelledEditQuotes(chat, message, resolveCancelledEditQuotes);
+	if (isSlashCommandAllowed && !chat.currentEditingMessage.getMID() && (await processSlashCommand(chat, message))) {
+		return message;
+	}
 
 	if (await processMessageUploads(chat, message)) {
 		chat.composer?.clear();
 		return message;
 	}
 
-	message = await syncCancelledEditQuotes(chat, message, resolveCancelledEditQuotes);
+	const preSendSync = await syncCancelledEditQuotes(chat, message, resolveCancelledEdit);
+	message = preSendSync.message;
+	if (preSendSync.aborted) {
+		return message;
+	}
+
 	message = await prepareBeforeSend(message, Boolean(chat.currentEditingMessage.getMID()));
 
 	if (await processMessageEditing(chat, message, previewUrls)) {
 		return message;
 	}
 
-	const quotedFallback = await resolveCancelledEditQuotes?.();
-	if (quotedFallback) {
-		message = await prepareBeforeSend(quotedFallback, false);
-		chat.composer?.dismissAllQuotedMessages();
+	const fallback = await resolveCancelledEdit?.();
+	if (fallback) {
+		if (fallback.quoteIds.length > 0 && (await processTooLongMessage(chat, fallback.message))) {
+			return fallback.message;
+		}
+
+		message = await prepareBeforeSend(fallback.message, false);
+		dismissQuotes(chat, fallback.quoteIds);
 	}
 
 	chat.composer?.clear();
@@ -182,7 +219,7 @@ export const sendMessage = async (
 	}
 
 	if (text || hasFiles) {
-		let quotesAttached = !mid;
+		let editResolvedAsNewMessage = !mid;
 		let message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
 			quotedMessages: mid ? [] : (chat.composer?.quotedMessages.get() ?? []),
@@ -205,28 +242,27 @@ export const sendMessage = async (
 			}
 		}
 
-		const composePendingQuotes = async (): Promise<IMessage | undefined> => {
-			if (quotesAttached || chat.currentEditingMessage.getMID()) {
+		const resolveCancelledEdit = async (): Promise<ResolvedCancelledEdit | undefined> => {
+			if (editResolvedAsNewMessage || chat.currentEditingMessage.getMID()) {
 				return undefined;
 			}
-			quotesAttached = true;
+			editResolvedAsNewMessage = true;
 
 			const pendingQuotes = chat.composer?.quotedMessages.get() ?? [];
-			if (pendingQuotes.length === 0) {
-				return undefined;
-			}
-
-			return chat.data.composeMessage(text, {
+			const recomposed = await chat.data.composeMessage(text, {
 				sendToChannel: tshow,
 				quotedMessages: pendingQuotes,
 				originalMessage: null,
 			});
+
+			return {
+				message: recomposed,
+				quoteIds: pendingQuotes.map(({ _id }) => _id),
+			};
 		};
 
 		try {
-			if (!quotesAttached && !chat.currentEditingMessage.getMID()) {
-				message = await syncCancelledEditQuotes(chat, message, composePendingQuotes);
-			} else if (quotesAttached) {
+			if (editResolvedAsNewMessage) {
 				// Dismiss quoted messages optimistically — they are already baked into
 				// `message` by composeMessage above, so the composer preview must unmount
 				// regardless of whether the send request resolves. Keeping it coupled to a
@@ -234,7 +270,7 @@ export const sendMessage = async (
 				// rejects even though the message was already broadcast over the stream.
 				chat.composer?.dismissAllQuotedMessages();
 			}
-			message = await process(chat, message, previewUrls, isSlashCommandAllowed, composePendingQuotes);
+			message = await process(chat, message, previewUrls, isSlashCommandAllowed, resolveCancelledEdit);
 			await afterSendMessageCallback(message, message.rid);
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
