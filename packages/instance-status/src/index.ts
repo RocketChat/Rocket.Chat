@@ -30,14 +30,13 @@ function stop() {
 }
 
 let createIndexes = async () => {
-	await InstanceStatusModel.col
-		.indexes()
+	await InstanceStatusModel.indexes()
 		.catch(() => [])
 		.then((result) =>
 			result.some((index) => {
 				if (index.key?._updatedAt === 1) {
 					if (index.expireAfterSeconds !== indexExpire && index.name) {
-						void InstanceStatusModel.col.dropIndex(index.name);
+						void InstanceStatusModel.dropIndex(index.name);
 						return false;
 					}
 					return true;
@@ -47,7 +46,7 @@ let createIndexes = async () => {
 		)
 		.then((created) => {
 			if (!created) {
-				void InstanceStatusModel.col.createIndex({ _updatedAt: 1 }, { expireAfterSeconds: indexExpire });
+				void InstanceStatusModel.createIndex({ _updatedAt: 1 }, { expireAfterSeconds: indexExpire });
 			}
 		});
 

@@ -1,26 +1,15 @@
 import { Box } from '@rocket.chat/fuselage';
 import { isTruthy } from '@rocket.chat/tools';
 import { CustomVirtuaScrollbars, useEmbeddedLayout, useMergedRefsV2 } from '@rocket.chat/ui-client';
-import { useRole, useTranslation, useUser, useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import { useRole, useUser, useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import type { MouseEvent } from 'react';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { BubbleDate } from '../BubbleDate';
 import { BubbleDateScope } from '../BubbleDate/BubbleDateScope';
-import { MessageList } from '../MessageList';
-import DropTargetOverlay from './DropTargetOverlay';
-import JumpToRecentMessageButton from './JumpToRecentMessageButton';
-import UnreadMessagesIndicator from './UnreadMessagesIndicator';
-import MessageListErrorBoundary from '../MessageList/MessageListErrorBoundary';
-import RoomAnnouncement from '../RoomAnnouncement';
-import UploadProgressIndicator from './UploadProgress';
 import ComposerContainer from '../composer/ComposerContainer';
-import { useFileUpload } from './hooks/useFileUpload';
-import { useGoToHomeOnRemoved } from './hooks/useGoToHomeOnRemoved';
-import { useIsAtBottomRef } from './hooks/useIsAtBottomRef';
-import { useQuoteMessageByUrl } from './hooks/useQuoteMessageByUrl';
-import { useReadMessageWindowEvents } from './hooks/useReadMessageWindowEvents';
 import RoomComposer from '../composer/RoomComposer/RoomComposer';
 import { useChat } from '../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../contexts/RoomContext';
@@ -29,14 +18,26 @@ import { useDateScroll } from '../hooks/useDateScroll';
 import { useMessageListNavigation } from '../hooks/useMessageListNavigation';
 import { useRetentionPolicy } from '../hooks/useRetentionPolicy';
 import { useRoomMessages } from '../hooks/useRoomMessages';
+import { MessageList } from '../MessageList';
+import { useKeepAtBottom } from '../MessageList/hooks/useKeepAtBottom';
+import useTryToJumpToThreadMessage from '../MessageList/hooks/useTryToJumpToThreadMessage';
+import MessageListErrorBoundary from '../MessageList/MessageListErrorBoundary';
+import RoomAnnouncement from '../RoomAnnouncement';
+import DropTargetOverlay from './DropTargetOverlay';
+import { useFileUpload } from './hooks/useFileUpload';
 import { useFileUploadDropTarget } from './hooks/useFileUploadDropTarget';
 import { useGetMore } from './hooks/useGetMore';
+import { useGoToHomeOnRemoved } from './hooks/useGoToHomeOnRemoved';
 import { useHasNewMessages } from './hooks/useHasNewMessages';
+import { useIsAtBottomRef } from './hooks/useIsAtBottomRef';
+import { useQuoteMessageByUrl } from './hooks/useQuoteMessageByUrl';
+import { useReadMessageWindowEvents } from './hooks/useReadMessageWindowEvents';
 import { useSelectAllAndScrollToTop } from './hooks/useSelectAllAndScrollToTop';
 import { useHandleUnread } from './hooks/useUnreadMessages';
 import { useUserScrollIntent } from './hooks/useUserScrollIntent';
-import { useKeepAtBottom } from '../MessageList/hooks/useKeepAtBottom';
-import useTryToJumpToThreadMessage from '../MessageList/hooks/useTryToJumpToThreadMessage';
+import JumpToRecentMessageButton from './JumpToRecentMessageButton';
+import UnreadMessagesIndicator from './UnreadMessagesIndicator';
+import UploadProgressIndicator from './UploadProgress';
 
 const RoomBody = () => {
 	const chat = useChat();
@@ -44,7 +45,7 @@ const RoomBody = () => {
 		throw new Error('No ChatContext provided');
 	}
 
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const isLayoutEmbedded = useEmbeddedLayout();
 	const room = useRoom();
 	const user = useUser();
@@ -120,7 +121,9 @@ const RoomBody = () => {
 		);
 	}, [chat.readStateManager, hasUserScrolled, isAtBottom, hasMoreNextMessages, room._id]);
 
-	const innerRef = useMergedRefsV2(getMoreInnerRef, selectAndScrollRef, messageListRef, keepAtBottomRef);
+	const scrollerRef = useRef<HTMLDivElement | null>(null);
+
+	const innerRef = useMergedRefsV2(getMoreInnerRef, selectAndScrollRef, messageListRef, keepAtBottomRef, scrollerRef);
 
 	const handleNavigateToPreviousMessage = useCallback((): void => {
 		chat.messageEditing.toPreviousMessage();
@@ -219,6 +222,7 @@ const RoomBody = () => {
 												shouldJumpToBottom={shouldJumpToBottom}
 												setShouldJumpToBottom={setShouldJumpToBottom}
 												isAtBottom={isAtBottom}
+												scrollerRef={scrollerRef}
 												isJumpingToMessage={isJumpingToMessage}
 												setIsJumpingToMessage={setIsJumpingToMessage}
 												canPreview={canPreview}

@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'preact/compat';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type MenuProps = {
 	hidden?: boolean;

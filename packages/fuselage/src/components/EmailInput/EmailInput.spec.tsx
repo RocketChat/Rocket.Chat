@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import EmailInput from './EmailInput';
 import * as stories from './EmailInput.stories';
-import { render } from '../../testing';
 
 const { Default } = composeStories(stories);
 

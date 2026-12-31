@@ -30,9 +30,3 @@ export function getSigAlgKeyByURI(algURI: string): SigAlgKey | null {
 
 	return null;
 }
-
-export function getSigAlgURIByKey(key: SigAlgKey): SigAlgURI;
-export function getSigAlgURIByKey(key: string): SigAlgURI | null;
-export function getSigAlgURIByKey(key: string): SigAlgURI | null {
-	return signatureAlgorithms[key as SigAlgKey] ?? null;
-}

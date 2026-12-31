@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useCustomScript } from './useCustomScript';
 import { fireGlobalEvent } from '../../../lib/utils/fireGlobalEvent';
+import { useCustomScript } from './useCustomScript';
 
 jest.mock('../../../lib/utils/fireGlobalEvent', () => ({
 	fireGlobalEvent: jest.fn(),

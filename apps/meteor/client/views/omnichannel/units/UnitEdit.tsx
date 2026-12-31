@@ -6,20 +6,21 @@ import type {
 	OmnichannelBusinessUnitPayload,
 } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { FieldError, Field, TextInput, Button, Select, ButtonGroup, FieldGroup, Box, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
+import { FieldError, Field, TextInput, Button, Select, ButtonGroup, FieldGroup, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
 import {
 	ContextualbarScrollableContent,
 	ContextualbarFooter,
 	ContextualbarTitle,
 	ContextualbarHeader,
 	ContextualbarClose,
+	useFormSubmitWithDirtyCheck,
 } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
-import { useFormSubmitWithDirtyCheck } from '../../../hooks/useFormSubmitWithDirtyCheck';
 import AutoCompleteDepartmentMultiple from '../components/AutoCompleteDepartmentMultiple';
 import AutoCompleteMonitors from '../components/AutoCompleteMonitors';
 
@@ -40,13 +41,13 @@ export type UnitEditProps = {
 	unitData?: Serialized<IOmnichannelBusinessUnit>;
 	unitMonitors?: Serialized<ILivechatUnitMonitor>[];
 	unitDepartments?: Serialized<ILivechatDepartment>[];
-	onUpdate?: (params: OmnichannelBusinessUnitPayload) => void;
+	onUpdate?: (params: OmnichannelBusinessUnitPayload) => void | Promise<unknown>;
 	onDelete?: () => void;
 	onClose: () => void;
 };
 
 const UnitEdit = ({ unitData, unitMonitors, unitDepartments, onUpdate, onDelete, onClose }: UnitEditProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const saveUnit = useEndpoint('POST', '/v1/livechat/units');
 	const dispatchToastMessage = useToastMessageDispatch();
 	const queryClient = useQueryClient();
@@ -76,12 +77,7 @@ const UnitEdit = ({ unitData, unitMonitors, unitDepartments, onUpdate, onDelete,
 		[unitMonitors],
 	);
 
-	const {
-		control,
-		formState: { errors, isDirty },
-		handleSubmit,
-		watch,
-	} = useForm<UnitEditFormData>({
+	const { control, handleSubmit } = useForm<UnitEditFormData>({
 		values: {
 			name: unitData?.name || '',
 			visibility: unitData?.visibility || '',
@@ -89,8 +85,10 @@ const UnitEdit = ({ unitData, unitMonitors, unitDepartments, onUpdate, onDelete,
 			monitors: currUnitMonitors,
 		},
 	});
+	const { errors, isDirty } = useFormState({ control });
 
-	const { departments, monitors } = watch();
+	const departments = useWatch({ control, name: 'departments' });
+	const monitors = useWatch({ control, name: 'monitors' });
 
 	const handleSave = useFormSubmitWithDirtyCheck(
 		async ({ name, visibility }: UnitEditFormData) => {
@@ -138,146 +136,144 @@ const UnitEdit = ({ unitData, unitMonitors, unitDepartments, onUpdate, onDelete,
 				<ContextualbarTitle>{_id ? t('Edit_Unit') : t('New_Unit')}</ContextualbarTitle>
 				<ContextualbarClose onClick={onClose}></ContextualbarClose>
 			</ContextualbarHeader>
-			<ContextualbarScrollableContent>
-				<Box id={formId} is='form' autoComplete='off' onSubmit={handleSubmit(handleSave)}>
-					<FieldGroup>
-						<Field>
-							<FieldLabel htmlFor={nameField} required>
-								{t('Name')}
-							</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='name'
-									control={control}
-									rules={{ required: t('Required_field', { field: t('Name') }) }}
-									render={({ field }) => (
-										<TextInput
-											id={nameField}
-											{...field}
-											error={errors?.name?.message}
-											aria-describedby={`${nameField}-error`}
-											aria-required={true}
-											aria-invalid={Boolean(errors?.name)}
-										/>
-									)}
-								/>
-							</FieldRow>
-							{errors?.name && (
-								<FieldError role='alert' id={`${nameField}-error`}>
-									{errors?.name.message}
-								</FieldError>
-							)}
-						</Field>
-						<Field>
-							<FieldLabel htmlFor={visibilityField} required>
-								{t('Visibility')}
-							</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='visibility'
-									control={control}
-									rules={{ required: t('Required_field', { field: t('Visibility') }) }}
-									render={({ field }) => (
-										<Select
-											id={visibilityField}
-											{...field}
-											options={visibilityOpts}
-											error={errors?.visibility?.message}
-											placeholder={t('Select_an_option')}
-											aria-describedby={`${visibilityField}-error`}
-											aria-required={true}
-											aria-invalid={Boolean(errors?.visibility)}
-										/>
-									)}
-								/>
-							</FieldRow>
-							{errors?.visibility && (
-								<FieldError role='alert' id={`${visibilityField}-error`}>
-									{errors?.visibility.message}
-								</FieldError>
-							)}
-						</Field>
-						<Field>
-							<FieldLabel id={departmentsField} required>
-								{t('Departments')}
-							</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='departments'
-									control={control}
-									rules={{ required: t('Required_field', { field: t('Departments') }) }}
-									render={({ field: { name, value, onChange, onBlur } }) => (
-										<AutoCompleteDepartmentMultiple
-											withCheckbox
-											name={name}
-											value={value}
-											unitId={unitData?._id}
-											error={Boolean(errors?.departments)}
-											aria-describedby={`${departmentsField}-error`}
-											aria-required={true}
-											aria-labelledby={departmentsField}
-											aria-invalid={Boolean(errors?.departments)}
-											onChange={onChange}
-											onBlur={onBlur}
-										/>
-									)}
-								/>
-							</FieldRow>
-							{errors?.departments && (
-								<FieldError role='alert' id={`${departmentsField}-error`}>
-									{errors?.departments.message}
-								</FieldError>
-							)}
-						</Field>
-						<Field>
-							<FieldLabel id={monitorsField} required>
-								{t('Monitors')}
-							</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='monitors'
-									control={control}
-									rules={{ required: t('Required_field', { field: t('Monitors') }) }}
-									render={({ field: { name, value, onChange, onBlur } }) => (
-										<AutoCompleteMonitors
-											name={name}
-											value={value}
-											error={Boolean(errors?.monitors)}
-											aria-describedby={`${monitorsField}-error`}
-											aria-required={true}
-											aria-invalid={Boolean(errors?.monitors)}
-											aria-labelledby={monitorsField}
-											onChange={onChange}
-											onBlur={onBlur}
-										/>
-									)}
-								/>
-							</FieldRow>
-							{errors?.monitors && (
-								<FieldError role='alert' id={`${monitorsField}-error`}>
-									{errors?.monitors.message}
-								</FieldError>
-							)}
-						</Field>
-					</FieldGroup>
-				</Box>
+			<ContextualbarScrollableContent id={formId} is='form' autoComplete='off' onSubmit={handleSubmit(handleSave)}>
+				<FieldGroup>
+					<Field>
+						<FieldLabel htmlFor={nameField} required>
+							{t('Name')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='name'
+								control={control}
+								rules={{ required: t('Required_field', { field: t('Name') }) }}
+								render={({ field }) => (
+									<TextInput
+										id={nameField}
+										{...field}
+										error={errors?.name?.message}
+										aria-describedby={`${nameField}-error`}
+										aria-required={true}
+										aria-invalid={Boolean(errors?.name)}
+									/>
+								)}
+							/>
+						</FieldRow>
+						{errors?.name && (
+							<FieldError role='alert' id={`${nameField}-error`}>
+								{errors?.name.message}
+							</FieldError>
+						)}
+					</Field>
+					<Field>
+						<FieldLabel htmlFor={visibilityField} required>
+							{t('Visibility')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='visibility'
+								control={control}
+								rules={{ required: t('Required_field', { field: t('Visibility') }) }}
+								render={({ field }) => (
+									<Select
+										id={visibilityField}
+										{...field}
+										options={visibilityOpts}
+										error={errors?.visibility?.message}
+										placeholder={t('Select_an_option')}
+										aria-describedby={`${visibilityField}-error`}
+										aria-required={true}
+										aria-invalid={Boolean(errors?.visibility)}
+									/>
+								)}
+							/>
+						</FieldRow>
+						{errors?.visibility && (
+							<FieldError role='alert' id={`${visibilityField}-error`}>
+								{errors?.visibility.message}
+							</FieldError>
+						)}
+					</Field>
+					<Field>
+						<FieldLabel id={departmentsField} required>
+							{t('Departments')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='departments'
+								control={control}
+								rules={{ required: t('Required_field', { field: t('Departments') }) }}
+								render={({ field: { name, value, onChange, onBlur } }) => (
+									<AutoCompleteDepartmentMultiple
+										withCheckbox
+										name={name}
+										value={value}
+										unitId={unitData?._id}
+										error={Boolean(errors?.departments)}
+										aria-describedby={`${departmentsField}-error`}
+										aria-required={true}
+										aria-labelledby={departmentsField}
+										aria-invalid={Boolean(errors?.departments)}
+										onChange={onChange}
+										onBlur={onBlur}
+									/>
+								)}
+							/>
+						</FieldRow>
+						{errors?.departments && (
+							<FieldError role='alert' id={`${departmentsField}-error`}>
+								{errors?.departments.message}
+							</FieldError>
+						)}
+					</Field>
+					<Field>
+						<FieldLabel id={monitorsField} required>
+							{t('Monitors')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='monitors'
+								control={control}
+								rules={{ required: t('Required_field', { field: t('Monitors') }) }}
+								render={({ field: { name, value, onChange, onBlur } }) => (
+									<AutoCompleteMonitors
+										name={name}
+										value={value}
+										error={Boolean(errors?.monitors)}
+										aria-describedby={`${monitorsField}-error`}
+										aria-required={true}
+										aria-invalid={Boolean(errors?.monitors)}
+										aria-labelledby={monitorsField}
+										onChange={onChange}
+										onBlur={onBlur}
+									/>
+								)}
+							/>
+						</FieldRow>
+						{errors?.monitors && (
+							<FieldError role='alert' id={`${monitorsField}-error`}>
+								{errors?.monitors.message}
+							</FieldError>
+						)}
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button form={formId} type='submit' variant='primary'>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{_id && (
-					<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} type='submit' variant='primary'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{_id && (
 						<ButtonGroup stretch>
 							<Button icon='trash' variant='danger' onClick={() => onDelete?.()}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

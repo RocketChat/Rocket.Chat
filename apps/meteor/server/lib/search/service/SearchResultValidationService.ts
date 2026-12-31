@@ -2,9 +2,9 @@ import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Users, Rooms } from '@rocket.chat/models';
 import { isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
-import { Meteor } from 'meteor/meteor';
 
 import { canAccessRoomAsync } from '../../authorization';
+import { keepPublicAuthorFields } from '../../messages/keepPublicAuthorFields';
 import { SearchLogger } from '../logger/logger';
 import type { IRawSearchResult, ISearchResult } from '../model/ISearchResult';
 
@@ -34,9 +34,7 @@ export class SearchResultValidationService {
 		return Users.findOneById(uid, { projection: { username: 1 } });
 	});
 
-	async validateSearchResult(result: IRawSearchResult): Promise<ISearchResult> {
-		const uid = Meteor.userId() ?? undefined;
-
+	async validateSearchResult(result: IRawSearchResult, uid: string): Promise<ISearchResult> {
 		const validatedResult: ISearchResult = {};
 
 		// get subscription for message
@@ -55,7 +53,7 @@ export class SearchResultValidationService {
 									roomId: msg.rid,
 								});
 								return {
-									...msg,
+									...keepPublicAuthorFields(msg),
 									user: msg.u._id,
 									r: { name: subscription.name, t: subscription.t },
 									username: user?.username,

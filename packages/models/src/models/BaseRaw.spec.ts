@@ -1,6 +1,7 @@
 import type { Collection, Db, FindOptions } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
+import { TrashRaw } from './Trash';
 
 // `BaseRaw` imports `..`, whose barrel pulls in every model and cycles back here.
 jest.mock('..', () => ({
@@ -20,6 +21,10 @@ const projectionSentToDriver = (projection: Record<string, unknown>): unknown =>
 	new TestModel().find({}, { projection } as FindOptions<{ _id: string; name: string; password: string }>);
 	return find.mock.calls.at(-1)?.[1]?.projection;
 };
+
+it('keeps the MongoDB collection private on a traced model', () => {
+	expect(new TestModel()).not.toHaveProperty('col');
+});
 
 describe('doNotMixInclusionAndExclusionFields', () => {
 	beforeEach(() => find.mockReset().mockReturnValue({} as unknown as Collection<any>));
@@ -52,13 +57,17 @@ describe('doNotMixInclusionAndExclusionFields', () => {
 });
 
 describe('deleteMany with a trash collection', () => {
-	let docs: { _id: string; name: string; password: string }[] = [];
-	const trash = { updateOne: jest.fn(), bulkWrite: jest.fn() };
+	let docs: { _id: string; name: string; password: string; _updatedAt?: Date }[] = [];
+	const trash = { updateOne: jest.fn(), bulkWrite: jest.fn(), createIndexes: jest.fn().mockResolvedValue([]) };
 	const deleteMany = jest.fn();
 
 	class TrashedModel extends BaseRaw<{ _id: string; name: string; password: string }> {
 		constructor() {
-			super({ collection: () => ({ find: () => docs, deleteMany }) } as unknown as Db, 'test', trash as unknown as Collection<any>);
+			super(
+				{ collection: () => ({ find: () => docs, deleteMany }) } as unknown as Db,
+				'test',
+				new TrashRaw({ collection: () => trash } as unknown as Db),
+			);
 		}
 	}
 
@@ -71,8 +80,9 @@ describe('deleteMany with a trash collection', () => {
 	});
 
 	it('copies each document to the trash with its own upsert by default', async () => {
+		const originalTimestamp = new Date('2020-01-01');
 		docs = [
-			{ _id: 'a', name: 'A', password: 'x' },
+			{ _id: 'a', name: 'A', password: 'x', _updatedAt: originalTimestamp },
 			{ _id: 'b', name: 'B', password: 'y' },
 		];
 
@@ -82,7 +92,7 @@ describe('deleteMany with a trash collection', () => {
 		expect(trash.updateOne).toHaveBeenNthCalledWith(
 			1,
 			{ _id: 'a' },
-			{ $set: expect.objectContaining({ name: 'A', __collection__: 'test' }) },
+			{ $set: expect.objectContaining({ name: 'A', __collection__: 'test', _updatedAt: originalTimestamp }) },
 			{ upsert: true, session: undefined },
 		);
 		expect(trash.bulkWrite).not.toHaveBeenCalled();

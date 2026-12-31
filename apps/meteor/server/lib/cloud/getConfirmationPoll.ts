@@ -1,9 +1,9 @@
 import type { CloudConfirmationPollData } from '@rocket.chat/core-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { assertNotOfflineLicense } from './offlineLicense';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { assertNotOfflineLicense } from './offlineLicense';
 
 export async function getConfirmationPoll(deviceCode: string): Promise<CloudConfirmationPollData> {
 	assertNotOfflineLicense();
@@ -21,9 +21,10 @@ export async function getConfirmationPoll(deviceCode: string): Promise<CloudConf
 				throw new Error((await response.json()).error);
 			}
 
-			return await response.json();
+			const poll: CloudConfirmationPollData = await response.json();
+			return poll;
 		} catch (err) {
-			throw new Error(`Failed to retrieve registration confirmation poll data: ${response.statusText}`);
+			throw new Error(`Failed to retrieve registration confirmation poll data: ${response.statusText}`, { cause: err });
 		}
 	} catch (err: any) {
 		SystemLogger.error({

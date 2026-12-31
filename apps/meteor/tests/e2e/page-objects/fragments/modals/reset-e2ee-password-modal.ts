@@ -1,7 +1,7 @@
 import type { Page } from 'playwright-core';
 
-import { Modal } from './modal';
 import { LoginPage } from '../../login';
+import { Modal } from './modal';
 
 export class ResetE2EEPasswordModal extends Modal {
 	private readonly login: LoginPage;

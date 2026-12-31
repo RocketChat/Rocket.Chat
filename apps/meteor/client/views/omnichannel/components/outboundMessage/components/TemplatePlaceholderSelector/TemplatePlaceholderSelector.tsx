@@ -2,10 +2,10 @@ import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 
-import PlaceholderButton from './TemplatePlaceholderButton';
 import { useAgentSection } from './hooks/useAgentSection';
 import { useContactSection } from './hooks/useContactSection';
 import { useCustomFieldsSection } from './hooks/useCustomFieldsSection';
+import PlaceholderButton from './TemplatePlaceholderButton';
 
 type PlaceholderSelectorProps = Pick<ComponentProps<typeof PlaceholderButton>, 'disabled'> & {
 	contact?: Serialized<ILivechatContact>;
@@ -24,7 +24,7 @@ const TemplatePlaceholderSelector = ({ contact, disabled, onSelect, onOpenChange
 			onOpenChange={onOpenChange}
 			title=''
 			disabled={disabled}
-			maxWidth='100%'
+			maxWidth='full'
 			sections={[...contactSection, ...customFieldsSection, ...agentSection]}
 			placement='bottom-end'
 		/>

@@ -1,41 +1,47 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRole } from './IRole';
-import type { IUser } from './IUser';
+import * as z from 'zod';
 
-export interface ISessionDevice {
-	type: string;
-	name: string;
-	longVersion: string;
-	os: {
-		name: string;
+import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IUserSchema } from './IUser';
+import { TimestampSchema } from './utils';
+
+export const ISessionDeviceSchema = z.object({
+	type: z.string(),
+	name: z.string(),
+	longVersion: z.string(),
+	os: z.object({
+		name: z.string(),
 		// Empty values are stripped at capture time (SAUMonitor.removeEmptyProps), so version may be absent at runtime.
-		version?: string;
-	};
-	version: string;
-}
+		version: z.string().optional(),
+	}),
+	version: z.string(),
+});
 
-export interface ISession extends IRocketChatRecord {
-	type: 'session' | 'computed-session' | 'user_daily';
-	mostImportantRole: IRole['_id'];
-	userId: string;
-	lastActivityAt?: Date;
-	device?: ISessionDevice;
-	roles: string[];
-	year: number;
-	month: number;
-	day: number;
-	instanceId: string;
-	sessionId: string;
-	createdAt: Date;
-	host: string;
-	ip: string;
-	loginAt: Date;
-	logoutAt?: Date;
-	closedAt?: Date;
-	logoutBy?: IUser['_id'];
-	loginToken?: string;
-	searchTerm: string;
-}
+export type ISessionDevice = z.infer<typeof ISessionDeviceSchema>;
+
+export const ISessionSchema = IRocketChatRecordSchema.extend({
+	type: z.enum(['session', 'computed-session', 'user_daily']),
+	mostImportantRole: z.string(),
+	userId: z.string(),
+	lastActivityAt: TimestampSchema.optional(),
+	device: ISessionDeviceSchema.optional(),
+	roles: z.array(z.string()),
+	year: z.number(),
+	month: z.number(),
+	day: z.number(),
+	instanceId: z.string(),
+	sessionId: z.string(),
+	createdAt: TimestampSchema,
+	host: z.string(),
+	ip: z.string(),
+	loginAt: TimestampSchema,
+	logoutAt: TimestampSchema.optional(),
+	closedAt: TimestampSchema.optional(),
+	logoutBy: z.string().optional(),
+	loginToken: z.string().optional(),
+	searchTerm: z.string(),
+});
+
+export type ISession = z.infer<typeof ISessionSchema>;
 
 type SessionAggregationResult = {
 	year: number;
@@ -76,11 +82,24 @@ export type OSSessionAggregation = Pick<ISession, '_id'> & {
 	time: number;
 };
 
-export type DeviceManagementSession = Pick<ISession, '_id' | 'sessionId' | 'device' | 'host' | 'ip' | 'logoutAt' | 'userId' | 'loginAt'> & {
-	current?: boolean;
-};
+export const DeviceManagementSessionSchema = ISessionSchema.pick({
+	_id: true,
+	sessionId: true,
+	device: true,
+	host: true,
+	ip: true,
+	logoutAt: true,
+	userId: true,
+	loginAt: true,
+}).extend({
+	current: z.boolean().optional(),
+});
 
-export type DeviceManagementPopulatedSession = DeviceManagementSession & {
+export type DeviceManagementSession = z.infer<typeof DeviceManagementSessionSchema>;
+
+export const DeviceManagementPopulatedSessionSchema = DeviceManagementSessionSchema.extend({
 	// The users $lookup uses preserveNullAndEmptyArrays, so an unmatched session has no _user.
-	_user?: Pick<IUser, 'name' | 'username' | 'avatarETag' | 'avatarOrigin'>;
-};
+	_user: IUserSchema.pick({ name: true, username: true, avatarETag: true, avatarOrigin: true }).optional(),
+});
+
+export type DeviceManagementPopulatedSession = z.infer<typeof DeviceManagementPopulatedSessionSchema>;

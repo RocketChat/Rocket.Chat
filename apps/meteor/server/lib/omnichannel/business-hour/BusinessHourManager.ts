@@ -2,14 +2,14 @@ import type { ILivechatBusinessHour, IBusinessHourTimezone } from '@rocket.chat/
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
 import type { AgendaCronJobs } from '@rocket.chat/cron';
 import { LivechatBusinessHours, LivechatDepartment, Users } from '@rocket.chat/models';
-import moment from 'moment-timezone';
 
-import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
-import { closeBusinessHour } from './closeBusinessHour';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
+import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
+import { closeBusinessHour } from './closeBusinessHour';
+import { getUtcOffset, getWeekDayIndex } from './weekDayTime';
 
 const CRON_EVERY_MIDNIGHT_EXPRESSION = '0 0 * * *';
 const CRON_DAYLIGHT_JOB_NAME = 'livechat-business-hour-daylight-saving-time-verifier';
@@ -60,7 +60,7 @@ export class BusinessHourManager {
 			return;
 		}
 
-		for await (const { _id: businessHourId, validDepartments, invalidDepartments } of bhWithDepartments) {
+		for (const { _id: businessHourId, validDepartments, invalidDepartments } of bhWithDepartments) {
 			if (!invalidDepartments.length) {
 				continue;
 			}
@@ -104,7 +104,7 @@ export class BusinessHourManager {
 	}
 
 	async saveBusinessHour(businessHourData: ILivechatBusinessHour): Promise<void> {
-		const type = this.getBusinessHourType((businessHourData.type as string) || LivechatBusinessHourTypes.DEFAULT) as IBusinessHourType;
+		const type = this.getBusinessHourType(businessHourData.type || LivechatBusinessHourTypes.DEFAULT) as IBusinessHourType;
 		const saved = await type.saveBusinessHour(businessHourData);
 		if (!settings.get('Livechat_enable_business_hours')) {
 			return;
@@ -213,9 +213,9 @@ export class BusinessHourManager {
 	): Promise<void> {
 		await Promise.all(
 			items.map((hour) => {
-				const time = moment(hour, 'HH:mm').day(day);
-				const jobName = `${time.format('dddd')}/${time.format('HH:mm')}/${type}`;
-				const scheduleAt = `${time.minutes()} ${time.hours()} * * ${time.day()}`;
+				const [hours, minutes] = hour.split(':').map(Number);
+				const jobName = `${day}/${hour}/${type}`;
+				const scheduleAt = `${minutes} ${hours} * * ${getWeekDayIndex(day)}`;
 				this.addToCache(jobName);
 				return this.cronJobs.add(jobName, scheduleAt, () => job(day, hour));
 			}),
@@ -257,12 +257,7 @@ export class BusinessHourManager {
 	}
 
 	hasDaylightSavingTimeChanged(timezone: IBusinessHourTimezone): boolean {
-		const now = moment().utc().tz(timezone.name);
-		const currentUTC = now.format('Z');
-		const existingTimezoneUTC = moment(timezone.utc, 'Z').utc().tz(timezone.name);
-		const DSTHasChanged = !moment(currentUTC, 'Z').utc().tz(timezone.name).isSame(existingTimezoneUTC);
-
-		return currentUTC !== timezone.utc && DSTHasChanged;
+		return getUtcOffset(timezone.name) !== timezone.utc;
 	}
 
 	async registerDaylightSavingTimeCronJob(): Promise<void> {
@@ -278,20 +273,22 @@ export class BusinessHourManager {
 			return;
 		}
 		const result = await Promise.allSettled(
-			timezonesNeedingAdjustment.map((businessHour) => {
+			timezonesNeedingAdjustment.flatMap((businessHour) => {
 				const businessHourType = this.getBusinessHourType(businessHour.type);
 				if (!businessHourType) {
-					return;
+					return [];
 				}
 
-				return businessHourType.saveBusinessHour({
-					...businessHour,
-					timezoneName: businessHour.timezone.name,
-					workHours: businessHour.workHours.map((hour) => ({ ...hour, start: hour.start.time, finish: hour.finish.time })) as Record<
-						string,
-						any
-					>[],
-				} as ILivechatBusinessHour & { timezoneName: string });
+				return [
+					businessHourType.saveBusinessHour({
+						...businessHour,
+						timezoneName: businessHour.timezone.name,
+						workHours: businessHour.workHours.map((hour) => ({ ...hour, start: hour.start.time, finish: hour.finish.time })) as Record<
+							string,
+							any
+						>[],
+					} as ILivechatBusinessHour & { timezoneName: string }),
+				];
 			}),
 		);
 		const failed = result.filter((r) => r.status === 'rejected');

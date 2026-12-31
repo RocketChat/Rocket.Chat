@@ -3,9 +3,9 @@ import { composeStories } from '@storybook/react';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { expectListKeyboard, listWrapper } from '../../../../../../tests/mocks/utils/listContract';
 import CannedResponseList from './CannedResponseList';
 import * as stories from './CannedResponseList.stories';
-import { expectListKeyboard, listWrapper } from '../../../../../../tests/mocks/utils/listContract';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

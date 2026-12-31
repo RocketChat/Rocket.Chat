@@ -2,10 +2,10 @@ import { License } from '@rocket.chat/license';
 import { Users } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
-import { userLoggedOut } from './userLoggedOut';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { retrieveRegistrationStatus } from './retrieveRegistrationStatus';
+import { userLoggedOut } from './userLoggedOut';
 
 export async function userLogout(userId: string): Promise<string | boolean> {
 	const { workspaceRegistered } = await retrieveRegistrationStatus();

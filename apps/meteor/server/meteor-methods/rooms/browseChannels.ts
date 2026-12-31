@@ -3,7 +3,6 @@ import type { IUser, AtLeast } from '@rocket.chat/core-typings';
 import { Rooms, Users, Subscriptions } from '@rocket.chat/models';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
-import { DDPRateLimiter } from 'meteor/ddp-rate-limiter';
 import type { FindOptions, SortDirection } from 'mongodb';
 
 import { trim } from '../../../lib/utils/stringUtils';
@@ -334,15 +333,3 @@ export const browseChannelsMethod = async (
 		default:
 	}
 };
-
-DDPRateLimiter.addRule(
-	{
-		type: 'method',
-		name: 'browseChannels',
-		userId(/* userId*/) {
-			return true;
-		},
-	},
-	100,
-	100000,
-);

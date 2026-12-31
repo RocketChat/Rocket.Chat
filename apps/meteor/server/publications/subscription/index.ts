@@ -1,9 +1,9 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Subscriptions } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { subscriptionFields } from '../../../lib/publishFields';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -42,9 +42,9 @@ export const getSubscriptions = async (
 	return records;
 };
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async 'subscriptions/get'(updatedAt) {
-		const uid = Meteor.userId();
+		const uid = this.userId;
 		if (!uid) {
 			return [];
 		}

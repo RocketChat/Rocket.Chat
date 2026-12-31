@@ -2,9 +2,9 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { render } from '../../testing';
 import TextInput from './TextInput';
 import * as stories from './TextInput.stories';
-import { render } from '../../testing';
 
 const { Default } = composeStories(stories);
 

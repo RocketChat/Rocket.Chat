@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useContext } from 'react';
 
-import ImageGalleryProvider from './ImageGalleryProvider';
 import { ImageGalleryContext } from '../contexts/ImageGalleryContext';
+import ImageGalleryProvider from './ImageGalleryProvider';
 
 jest.mock('../views/room/ImageGallery/ImageGalleryData', () => ({
 	__esModule: true,

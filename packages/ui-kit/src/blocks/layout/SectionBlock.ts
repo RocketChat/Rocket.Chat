@@ -1,39 +1,51 @@
-import type { LayoutBlockish } from '../LayoutBlockish';
-import type { TextObject } from '../TextObject';
-import type { ButtonElement } from '../elements/ButtonElement';
-import type { ChannelsSelectElement } from '../elements/ChannelsSelectElement';
-import type { CheckboxElement } from '../elements/CheckboxElement';
-import type { ConversationsSelectElement } from '../elements/ConversationsSelectElement';
-import type { DatePickerElement } from '../elements/DatePickerElement';
-import type { ImageElement } from '../elements/ImageElement';
-import type { MultiChannelsSelectElement } from '../elements/MultiChannelsSelectElement';
-import type { MultiConversationsSelectElement } from '../elements/MultiConversationsSelectElement';
-import type { MultiStaticSelectElement } from '../elements/MultiStaticSelectElement';
-import type { MultiUsersSelectElement } from '../elements/MultiUsersSelectElement';
-import type { OverflowElement } from '../elements/OverflowElement';
-import type { RadioButtonElement } from '../elements/RadioButtonElement';
-import type { StaticSelectElement } from '../elements/StaticSelectElement';
-import type { TimePickerElement } from '../elements/TimePickerElement';
-import type { UsersSelectElement } from '../elements/UsersSelectElement';
+import * as z from 'zod';
 
-export type SectionBlock = LayoutBlockish<{
-	type: 'section';
-	text?: TextObject;
-	fields?: readonly TextObject[];
-	accessory?:
-		| ButtonElement
-		| ChannelsSelectElement
-		| CheckboxElement
-		| ConversationsSelectElement
-		| DatePickerElement
-		| ImageElement
-		| MultiChannelsSelectElement
-		| MultiConversationsSelectElement
-		| MultiStaticSelectElement
-		| MultiUsersSelectElement
-		| OverflowElement
-		| RadioButtonElement
-		| StaticSelectElement
-		| TimePickerElement
-		| UsersSelectElement;
-}>;
+import { ButtonElementSchema } from '../elements/ButtonElement.js';
+import { ChannelsSelectElementSchema } from '../elements/ChannelsSelectElement.js';
+import { CheckboxElementSchema } from '../elements/CheckboxElement.js';
+import { ConversationsSelectElementSchema } from '../elements/ConversationsSelectElement.js';
+import { DatePickerElementSchema } from '../elements/DatePickerElement.js';
+import { ExternalSelectElementSchema } from '../elements/ExternalSelectElement.js';
+import { ImageElementSchema } from '../elements/ImageElement.js';
+import { MultiChannelsSelectElementSchema } from '../elements/MultiChannelsSelectElement.js';
+import { MultiConversationsSelectElementSchema } from '../elements/MultiConversationsSelectElement.js';
+import { MultiExternalSelectElementSchema } from '../elements/MultiExternalSelectElement.js';
+import { MultiStaticSelectElementSchema } from '../elements/MultiStaticSelectElement.js';
+import { MultiUsersSelectElementSchema } from '../elements/MultiUsersSelectElement.js';
+import { OverflowElementSchema } from '../elements/OverflowElement.js';
+import { RadioButtonElementSchema } from '../elements/RadioButtonElement.js';
+import { StaticSelectElementSchema } from '../elements/StaticSelectElement.js';
+import { TimePickerElementSchema } from '../elements/TimePickerElement.js';
+import { UsersSelectElementSchema } from '../elements/UsersSelectElement.js';
+import { layoutBlockishShape } from '../LayoutBlockish.js';
+import { TextObjectSchema } from '../TextObject.js';
+
+export const SectionBlockSchema = z.object({
+	type: z.literal('section'),
+	text: TextObjectSchema.optional(),
+	fields: z.array(TextObjectSchema).readonly().optional(),
+	accessory: z
+		.discriminatedUnion('type', [
+			ButtonElementSchema,
+			ChannelsSelectElementSchema,
+			CheckboxElementSchema,
+			ConversationsSelectElementSchema,
+			DatePickerElementSchema,
+			ExternalSelectElementSchema,
+			ImageElementSchema,
+			MultiChannelsSelectElementSchema,
+			MultiConversationsSelectElementSchema,
+			MultiExternalSelectElementSchema,
+			MultiStaticSelectElementSchema,
+			MultiUsersSelectElementSchema,
+			OverflowElementSchema,
+			RadioButtonElementSchema,
+			StaticSelectElementSchema,
+			TimePickerElementSchema,
+			UsersSelectElementSchema,
+		])
+		.optional(),
+	...layoutBlockishShape,
+});
+
+export type SectionBlock = z.infer<typeof SectionBlockSchema>;

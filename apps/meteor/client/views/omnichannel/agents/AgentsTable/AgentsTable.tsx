@@ -16,11 +16,11 @@ import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AddAgent from './AddAgent';
-import AgentsTableRow from './AgentsTableRow';
 import FilterByText from '../../../../components/FilterByText';
 import { useAgentsQuery } from '../hooks/useAgentsQuery';
 import { useQuery } from '../hooks/useQuery';
+import AddAgent from './AddAgent';
+import AgentsTableRow from './AgentsTableRow';
 
 const AgentsTable = () => {
 	const { t } = useTranslation();

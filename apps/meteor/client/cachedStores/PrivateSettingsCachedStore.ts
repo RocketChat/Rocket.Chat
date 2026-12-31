@@ -1,7 +1,7 @@
 import type { ISetting } from '@rocket.chat/core-typings';
 
-import { sdk } from '../lib/SDKClient';
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
+import { sdk } from '../lib/SDKClient';
 import { PrivateSettings } from '../stores';
 
 class PrivateSettingsCachedStore extends PrivateCachedStore<ISetting> {
@@ -9,7 +9,7 @@ class PrivateSettingsCachedStore extends PrivateCachedStore<ISetting> {
 		super({
 			name: 'private-settings',
 			eventType: 'notify-logged',
-			store: PrivateSettings.use,
+			store: PrivateSettings.useStore,
 		});
 	}
 

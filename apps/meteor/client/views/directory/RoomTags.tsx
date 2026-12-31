@@ -1,6 +1,7 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, Tag } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
+
+import TagList from '../../components/TagList';
 
 export type RoomTagsProps = {
 	room: Serialized<IRoom>;
@@ -9,12 +10,15 @@ export type RoomTagsProps = {
 const RoomTags = ({ room }: RoomTagsProps) => {
 	const { t } = useTranslation();
 
-	return (
-		<Box marginInline='x4' alignItems='center' display='flex' gap='x4' withTruncatedText>
-			{room.default && <Tag variant='secondary'>{t('default')}</Tag>}
-			{room.featured && <Tag variant='secondary'>{t('featured')}</Tag>}
-		</Box>
+	const tags = [room.archived && t('Archived'), room.default && t('default'), room.featured && t('featured')].filter((tag): tag is string =>
+		Boolean(tag),
 	);
+
+	if (!tags.length) {
+		return null;
+	}
+
+	return <TagList tags={tags} variant='secondary' />;
 };
 
 export default RoomTags;

@@ -6,7 +6,7 @@ import type { ChatAPI } from '../ChatAPI';
 
 export const processMessageEditing = async (
 	chat: ChatAPI,
-	message: Pick<IMessage, '_id' | 't'> & Partial<Omit<IMessage, '_id' | 't'>>,
+	message: Pick<IMessage, '_id' | 'rid' | 't'> & Partial<Omit<IMessage, '_id' | 'rid' | 't'>>,
 	previewUrls?: string[],
 ): Promise<boolean> => {
 	const mid = chat.currentEditingMessage.getMID();
@@ -21,6 +21,8 @@ export const processMessageEditing = async (
 	if (!message.msg && !message.attachments?.length && !message.content) {
 		return false;
 	}
+
+	chat.delivery.assertCanSend(message.rid);
 
 	try {
 		chat.composer?.clear();

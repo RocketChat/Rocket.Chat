@@ -1,4 +1,4 @@
-import { Avatar, Box } from '@rocket.chat/fuselage';
+import { Avatar } from '@rocket.chat/fuselage';
 import {
 	ContextualbarTitle,
 	ContextualbarHeader,
@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import type { IGame } from './GameCenter';
+import GameFrame from './layout/GameFrame';
 
 interface IGameCenterContainerProps {
 	handleClose: () => void;
@@ -30,9 +31,7 @@ const GameCenterContainer = ({ handleClose, handleBack, game }: IGameCenterConta
 				{handleClose && <ContextualbarClose onClick={handleClose} />}
 			</ContextualbarHeader>
 			<ContextualbarContent>
-				<Box paddingBlock={16}>
-					<iframe title={t('Apps_Game_Center')} style={{ position: 'absolute', width: '95%', height: '80%' }} src={game.url} />
-				</Box>
+				<GameFrame title={t('Apps_Game_Center')} src={game.url} />
 			</ContextualbarContent>
 		</ContextualbarDialog>
 	);

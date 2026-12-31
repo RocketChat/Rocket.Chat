@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
@@ -22,7 +21,7 @@ const CustomField = ({ id, value }: CustomFieldProps) => {
 	}
 
 	if (isError || !data?.customField) {
-		return <Box marginBlockStart={16}>{t('Custom_Field_Not_Found')}</Box>;
+		return <InfoPanelText>{t('Custom_Field_Not_Found')}</InfoPanelText>;
 	}
 
 	const { label } = data.customField;

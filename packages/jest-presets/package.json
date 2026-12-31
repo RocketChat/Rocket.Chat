@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/jest-presets",
-	"version": "0.0.4-rc.0",
+	"version": "0.0.4",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -24,8 +24,9 @@
 	"scripts": {
 		"build": "tsc",
 		"clean": "rm -rf ./dist",
-		"lint": "yarn run -T oxlint",
-		"typecheck": "tsc --noEmit"
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint"
 	},
 	"dependencies": {
 		"@swc/core": "1.15.47",
@@ -44,7 +45,7 @@
 		"@types/identity-obj-proxy": "^3.0.2",
 		"@types/uuid": "^10.0.0",
 		"jest": "~30.5.2",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

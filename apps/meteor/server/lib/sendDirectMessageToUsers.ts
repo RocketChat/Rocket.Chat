@@ -1,9 +1,9 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { SystemLogger } from './logger/system';
 import { createDirectMessage } from '../meteor-methods/messages/createDirectMessage';
 import { executeSendMessage } from '../meteor-methods/messages/sendMessage';
+import { SystemLogger } from './logger/system';
 
 export async function sendDirectMessageToUsers(
 	fromId = 'rocket.cat',

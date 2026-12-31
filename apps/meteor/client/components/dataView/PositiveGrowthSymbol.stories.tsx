@@ -1,8 +1,8 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { Meta } from '@storybook/react';
 
-import PositiveGrowthSymbol from './PositiveGrowthSymbol';
 import { useAutoSequence } from '../../stories/hooks/useAutoSequence';
+import PositiveGrowthSymbol from './PositiveGrowthSymbol';
 
 export default {
 	component: PositiveGrowthSymbol,

@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '../utils/test';
 import { Admin, AdminSectionsHref } from './admin';
 import { MenuMoreActions, UserInfoFlexTab, EditUserFlexTab } from './fragments';
-import { expect } from '../utils/test';
 
 type UserActions = 'Make admin' | 'Remove admin' | 'Activate' | 'Deactivate' | 'Manage user status';
 

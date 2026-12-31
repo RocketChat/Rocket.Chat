@@ -3,8 +3,8 @@ import type { ILivechatDepartment, ILivechatVisitor, IOmnichannelRoom, TransferD
 import { Users, LivechatRooms, LivechatVisitors, LivechatDepartment } from '@rocket.chat/models';
 
 import { normalizeTransferredByData } from './Helper';
-import { RoutingManager } from './RoutingManager';
 import { livechatLogger } from './logger';
+import { RoutingManager } from './RoutingManager';
 
 export async function saveTransferHistory(room: IOmnichannelRoom, transferData: TransferData) {
 	const { departmentId: previousDepartment } = room;

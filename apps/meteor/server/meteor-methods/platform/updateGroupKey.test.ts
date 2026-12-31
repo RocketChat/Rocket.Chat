@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const models = {
@@ -15,17 +15,27 @@ const models = {
 	},
 };
 
-const { updateGroupKey } = proxyquire.noCallThru().load('./updateGroupKey.ts', {
-	'../../lib/notifyListener': {
-		notifyOnSubscriptionChanged: sinon.stub(),
-		notifyOnRoomChangedById: sinon.stub(),
-		notifyOnSubscriptionChangedById: sinon.stub(),
-	},
-	'@rocket.chat/models': models,
-	'meteor/meteor': { Meteor: { methods: sinon.stub() } },
-});
+let updateGroupKey: any;
 
 describe('updateGroupKey', () => {
+	before(async () => {
+		mock.module('../../lib/notifyListener', {
+			exports: {
+				notifyOnSubscriptionChanged: sinon.stub(),
+				notifyOnRoomChangedById: sinon.stub(),
+				notifyOnSubscriptionChangedById: sinon.stub(),
+			},
+		});
+		({ updateGroupKey } = await import('./updateGroupKey'));
+	});
+
+	after(() => mock.restoreAll());
+
+	before(() => {
+		mockModel('Subscriptions', models.Subscriptions);
+		mockModel('Rooms', models.Rooms);
+	});
+
 	beforeEach(() => {
 		models.Subscriptions.findOneByRoomIdAndUserId.reset();
 		models.Subscriptions.setGroupE2EKey.reset();

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { useDarkMode } from '../../DarkModeProvider';
-import * as FormPageLayout from '../../components/FormPageLayout/FormPageLayout.styles';
+import * as FormPageLayout from '../../components/FormPageLayout/FormPageLayout.styles.js';
+import { useDarkMode } from '../../DarkModeProvider.js';
 
 export const HorizontalWizardTextHighlight = (props: { children: ReactNode }) => {
 	const isDark = useDarkMode();
