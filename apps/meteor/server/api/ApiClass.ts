@@ -231,7 +231,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 
 	readonly version?: string;
 
-	private _routes: { path: string; options: Options; endpoints: Record<string, string> }[] = [];
+	private _routes: { path: string; options: Options; method: MinimalRoute['method'] }[] = [];
 
 	public authMethods: ((routeContext: APIActionContext) => Promise<IUser | undefined>)[];
 
@@ -557,7 +557,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 					this.addRateLimiterRuleForRoutes({
 						routes: [route.path],
 						rateLimiterOptions: route.options.rateLimiterOptions || defaultRateLimiterOptions,
-						endpoints: Object.keys(route.endpoints).filter((endpoint) => endpoint !== 'options'),
+						endpoints: [route.method.toLowerCase()],
 					}),
 				).catch((error) => {
 					console.error(error.message);
@@ -821,7 +821,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		this._routes.push({
 			path: route,
 			options: _options,
-			endpoints: operation,
+			method,
 		});
 	}
 
