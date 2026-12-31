@@ -1,4 +1,3 @@
-/* oxlint-disable complexity */
 import {
 	FieldGroup,
 	TextInput,
@@ -6,25 +5,25 @@ import {
 	FieldLabel,
 	FieldRow,
 	FieldError,
-	PasswordInput,
 	ButtonGroup,
 	Button,
 	TextAreaInput,
 	Callout,
 } from '@rocket.chat/fuselage';
 import { Form, FormContainer, FormFooter, FormHeader, FormTitle, ActionLink } from '@rocket.chat/layout';
-import { CustomFieldsForm, PasswordVerifier, useValidatePassword } from '@rocket.chat/ui-client';
+import { CustomFieldsForm } from '@rocket.chat/ui-client';
 import { useAccountsCustomFields, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
 import EmailConfirmationForm from './EmailConfirmationForm.js';
+import RegisterPasswordFields from './RegisterPasswordFields.js';
 import type { DispatchLoginRouter } from './hooks/useLoginRouter.js';
 import { useRegisterMethod } from './hooks/useRegisterMethod.js';
 import { EMAIL_PATTERN } from './lib/emailPattern.js';
 
-type LoginRegisterPayload = {
+export type LoginRegisterPayload = {
 	name: string;
 	passwordConfirmation: string;
 	username: string;
@@ -47,12 +46,9 @@ export const RegisterForm = ({ setLoginRoute }: RegisterFormProps) => {
 	const passwordConfirmationPlaceholder = useSetting('Accounts_ConfirmPasswordPlaceholder', '');
 
 	const formLabelId = useId();
-	const passwordVerifierId = useId();
 	const nameId = useId();
 	const emailId = useId();
 	const usernameId = useId();
-	const passwordId = useId();
-	const passwordConfirmationId = useId();
 	const reasonId = useId();
 
 	const registerUser = useRegisterMethod();
@@ -66,15 +62,11 @@ export const RegisterForm = ({ setLoginRoute }: RegisterFormProps) => {
 		register,
 		handleSubmit,
 		setError,
-		watch,
 		getValues,
 		clearErrors,
 		control,
 		formState: { errors },
 	} = useForm<LoginRegisterPayload>();
-
-	const { password } = watch();
-	const passwordIsValid = useValidatePassword(password);
 
 	const registerFormRef = useRef<HTMLElement>(null);
 
@@ -218,59 +210,15 @@ export const RegisterForm = ({ setLoginRoute }: RegisterFormProps) => {
 							</FieldError>
 						)}
 					</Field>
-					<Field>
-						<FieldLabel required htmlFor={passwordId}>
-							{t('registration.component.form.password')}
-						</FieldLabel>
-						<FieldRow>
-							<PasswordInput
-								{...register('password', {
-									required: t('Required_field', { field: t('registration.component.form.password') }),
-									validate: () => (!passwordIsValid ? t('Password_must_meet_the_complexity_requirements') : true),
-								})}
-								error={errors.password?.message}
-								aria-required='true'
-								aria-invalid={errors.password ? 'true' : undefined}
-								id={passwordId}
-								placeholder={passwordPlaceholder || t('Create_a_password')}
-								aria-describedby={`${passwordVerifierId} ${passwordId}-error`}
-							/>
-						</FieldRow>
-						{errors?.password && (
-							<FieldError role='alert' id={`${passwordId}-error`}>
-								{errors.password.message}
-							</FieldError>
-						)}
-						<PasswordVerifier password={password} id={passwordVerifierId} />
-					</Field>
-					{requiresPasswordConfirmation && (
-						<Field>
-							<FieldLabel required htmlFor={passwordConfirmationId}>
-								{t('registration.component.form.confirmPassword')}
-							</FieldLabel>
-							<FieldRow>
-								<PasswordInput
-									{...register('passwordConfirmation', {
-										required: t('Required_field', { field: t('registration.component.form.confirmPassword') }),
-										deps: ['password'],
-										validate: (val: string) => (watch('password') === val ? true : t('registration.component.form.invalidConfirmPass')),
-									})}
-									error={errors.passwordConfirmation?.message}
-									aria-required='true'
-									aria-invalid={errors.passwordConfirmation ? 'true' : 'false'}
-									id={passwordConfirmationId}
-									aria-describedby={`${passwordConfirmationId}-error`}
-									placeholder={passwordConfirmationPlaceholder || t('Confirm_password')}
-									disabled={!passwordIsValid}
-								/>
-							</FieldRow>
-							{errors.passwordConfirmation && (
-								<FieldError role='alert' id={`${passwordConfirmationId}-error`}>
-									{errors.passwordConfirmation.message}
-								</FieldError>
-							)}
-						</Field>
-					)}
+					<RegisterPasswordFields
+						control={control}
+						register={register}
+						getValues={getValues}
+						errors={errors}
+						requiresPasswordConfirmation={requiresPasswordConfirmation}
+						passwordPlaceholder={passwordPlaceholder}
+						passwordConfirmationPlaceholder={passwordConfirmationPlaceholder}
+					/>
 					{manuallyApproveNewUsersRequired && (
 						<Field>
 							<FieldLabel required htmlFor={reasonId}>

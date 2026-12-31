@@ -69,26 +69,11 @@ export const LoginForm = ({ setLoginRoute }: LoginFormProps) => {
 		register,
 		handleSubmit,
 		setError,
-		watch,
 		clearErrors,
 		getValues,
+		getFieldState,
 		formState: { errors },
 	} = useForm<{ usernameOrEmail: string; password: string }>();
-
-	const watchUsernameOrEmail = watch('usernameOrEmail');
-	const watchPassword = watch('password');
-
-	useEffect(() => {
-		if (watchUsernameOrEmail) {
-			clearErrors('password');
-		}
-	}, [watchUsernameOrEmail, clearErrors]);
-
-	useEffect(() => {
-		if (watchPassword) {
-			clearErrors('usernameOrEmail');
-		}
-	}, [watchPassword, clearErrors]);
 
 	const { t } = useTranslation();
 	const formLabelId = useId();
@@ -202,6 +187,11 @@ export const LoginForm = ({ setLoginRoute }: LoginFormProps) => {
 									<TextInput
 										{...register('usernameOrEmail', {
 											required: t('Required_field', { field: t('registration.component.form.emailOrUsername') }),
+											onChange: (event) => {
+												if (event.target.value && getFieldState('password').error) {
+													clearErrors('password');
+												}
+											},
 										})}
 										autoCapitalize='none'
 										autoCorrect='off'
@@ -226,6 +216,11 @@ export const LoginForm = ({ setLoginRoute }: LoginFormProps) => {
 									<PasswordInput
 										{...register('password', {
 											required: t('Required_field', { field: t('registration.component.form.password') }),
+											onChange: (event) => {
+												if (event.target.value && getFieldState('usernameOrEmail').error) {
+													clearErrors('usernameOrEmail');
+												}
+											},
 										})}
 										placeholder={passwordPlaceholder}
 										error={errors.password?.message}
