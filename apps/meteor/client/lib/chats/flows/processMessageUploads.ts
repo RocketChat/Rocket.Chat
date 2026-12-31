@@ -102,7 +102,13 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 			confirmFilesQueue.push({
 				_id: upload.id,
 				name: upload.file.name,
-				composedMessage: { tmid, msg: currentMsg, fileName: upload.file.name, description: upload.altText || undefined },
+				composedMessage: {
+					tmid,
+					...(message.tshow && { tshow: true }),
+					msg: currentMsg,
+					fileName: upload.file.name,
+					description: upload.altText || undefined,
+				},
 			});
 			continue;
 		}
@@ -115,6 +121,7 @@ async function continueSendingMessage(delivery: MessageDelivery, store: UploadsA
 
 		const composedMessage = {
 			tmid,
+			...(message.tshow && { tshow: true }),
 			content,
 			t: 'e2e',
 			msg: '',

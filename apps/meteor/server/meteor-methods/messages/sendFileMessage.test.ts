@@ -122,7 +122,29 @@ describe('sendFileMessage', () => {
 			expect(executeSendMessage.calledOnce).to.equal(true);
 		});
 
-		[{ u: { _id: 'other' } }, { msg: {} }, { groupable: 'yes' }, { content: { algorithm: 'a' } }, { content: null }].forEach((msgData) => {
+		it('should pass tshow to the message of a thread reply', async () => {
+			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { msg: 'hi', tmid: 'thread123', tshow: true } });
+
+			expect(executeSendMessage.calledOnce).to.equal(true);
+			expect(executeSendMessage.firstCall.args[1]).to.include({ tmid: 'thread123', tshow: true });
+		});
+
+		it('should leave tshow out of the message when msgData has none', async () => {
+			await sendFileMessage('user123', { roomId: 'room123', file, msgData: { msg: 'hi', tmid: 'thread123' } });
+
+			expect(executeSendMessage.calledOnce).to.equal(true);
+			expect(executeSendMessage.firstCall.args[1]).to.include({ tmid: 'thread123' });
+			expect(executeSendMessage.firstCall.args[1]).to.not.have.property('tshow');
+		});
+
+		[
+			{ u: { _id: 'other' } },
+			{ msg: {} },
+			{ groupable: 'yes' },
+			{ content: { algorithm: 'a' } },
+			{ content: null },
+			{ tmid: 'thread123', tshow: 'yes' },
+		].forEach((msgData) => {
 			it(`should reject msgData ${JSON.stringify(msgData)}`, async () => {
 				await expect(sendFileMessage('user123', { roomId: 'room123', file, msgData })).to.be.rejectedWith('Invalid arguments');
 				expect(executeSendMessage.called).to.equal(false);
