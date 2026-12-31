@@ -64,4 +64,8 @@ export class PermissionsRaw extends BaseRaw<IPermission> implements IPermissions
 	findByLevel(level: 'settings', settingId?: string): FindCursor<IPermission> {
 		return this.find({ level, ...(settingId && { settingId }) });
 	}
+
+	countInIds(ids: IPermission['_id'][]): Promise<number> {
+		return this.countDocuments({ _id: { $in: ids } });
+	}
 }

@@ -15,6 +15,7 @@ export interface IRolesModel extends IBaseModel<IRole> {
 	): Promise<DocumentWithProjection<P, O> | null>;
 	findOneByName<P = IRole>(name: IRole['name'], options?: any): Promise<IRole | P | null>;
 	findInIds<P>(ids: IRole['_id'][], options?: FindOptions<IRole>): P extends Pick<IRole, '_id'> ? FindCursor<P> : FindCursor<IRole>;
+	countInIds(ids: IRole['_id'][]): Promise<number>;
 	findInIdsOrNames<P>(
 		_idsOrNames: IRole['_id'][],
 		options?: FindOptions<IRole>,
