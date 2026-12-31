@@ -63,4 +63,6 @@ export const sendInvitationEmail = async (userId: string, emails: string[]) => {
 			});
 		}
 	}
+
+	return true;
 };
