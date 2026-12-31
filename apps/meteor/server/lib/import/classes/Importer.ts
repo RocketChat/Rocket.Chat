@@ -105,6 +105,7 @@ export class Importer {
 		await this.updateProgress(ProgressStep.IMPORTING_STARTED);
 		this.reloadCount();
 		const started = Date.now();
+		const selectedChannelIds = new Set<string>();
 
 		const beforeImportFn = async ({ data, dataType: type }: IImportRecord) => {
 			if (this.importRecord.valid === false) {
@@ -113,6 +114,14 @@ export class Importer {
 			}
 
 			switch (type) {
+				case 'message':
+					if (importSelection.channels?.all || ('rid' in data && selectedChannelIds.has(data.rid))) {
+						return true;
+					}
+
+					// The progress total includes messages from unchecked channels.
+					await this.addCountCompleted(1);
+					return false;
 				case 'channel': {
 					if (importSelection.channels?.all) {
 						return true;
@@ -124,7 +133,15 @@ export class Importer {
 					const channelData = data as IImportChannel;
 
 					const id = channelData.t === 'd' ? '__directMessages__' : channelData.importIds[0];
-					return importSelection.channels.list?.includes(id);
+					if (!importSelection.channels.list.includes(id)) {
+						return false;
+					}
+
+					// Selected messages still need room lookup and error reporting if channel conversion fails.
+					for (const importId of channelData.importIds) {
+						selectedChannelIds.add(importId);
+					}
+					return true;
 				}
 				case 'user': {
 					if (importSelection.users?.all) {
@@ -153,8 +170,6 @@ export class Importer {
 					return importSelection.contacts.list.includes(id);
 				}
 			}
-
-			return false;
 		};
 
 		const afterImportFn = async () => {
@@ -210,7 +225,7 @@ export class Importer {
 				await this.converter.convertChannels(startedByUserId, { beforeImportFn, afterImportFn, onErrorFn });
 
 				await this.updateProgress(ProgressStep.IMPORTING_MESSAGES);
-				await this.converter.convertMessages({ afterImportFn, onErrorFn, afterImportAllMessagesFn });
+				await this.converter.convertMessages({ beforeImportFn, afterImportFn, onErrorFn, afterImportAllMessagesFn });
 
 				await this.updateProgress(ProgressStep.FINISHING);
 
