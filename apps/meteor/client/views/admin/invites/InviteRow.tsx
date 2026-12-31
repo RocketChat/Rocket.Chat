@@ -77,7 +77,14 @@ const InviteRow = ({ _id, createdAt, expires, uses, maxUses, onRemove }: InviteR
 				</>
 			)}
 			<GenericTableCell>
-				<IconButton icon='cross' variant='danger' size='small' onClick={handleRemoveButtonClick} />
+				<IconButton
+					icon='cross'
+					variant='danger'
+					size='small'
+					title={t('Remove')}
+					aria-label={t('Remove')}
+					onClick={handleRemoveButtonClick}
+				/>
 			</GenericTableCell>
 		</GenericTableRow>
 	);
