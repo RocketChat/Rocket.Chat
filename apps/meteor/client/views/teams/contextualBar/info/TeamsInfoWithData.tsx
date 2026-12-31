@@ -2,9 +2,9 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { usePermission, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useCallback, useState } from 'react';
 
-import TeamsInfo from './TeamsInfo';
 import { useRoom } from '../../../room/contexts/RoomContext';
 import EditChannelWithData from '../../../room/contextualBar/Info/EditRoomInfo';
+import TeamsInfo from './TeamsInfo';
 
 const TeamsInfoWithData = () => {
 	const room = useRoom();

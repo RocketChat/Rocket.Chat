@@ -2,8 +2,8 @@ import type { IOmnichannelBusinessUnit, Serialized } from '@rocket.chat/core-typ
 import { MockedAppRootBuilder } from '@rocket.chat/mock-providers/dist/MockedAppRootBuilder';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { useUnitsList } from './useUnitsList';
 import { createFakeBusinessUnit } from '../../../../tests/mocks/data';
+import { useUnitsList } from './useUnitsList';
 
 const formatUnitItem = (u: Serialized<IOmnichannelBusinessUnit>) => ({
 	_id: u._id,

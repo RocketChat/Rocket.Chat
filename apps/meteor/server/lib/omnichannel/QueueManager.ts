@@ -14,23 +14,30 @@ import type {
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { LivechatContacts, LivechatDepartment, LivechatInquiry, LivechatRooms, Users } from '@rocket.chat/models';
+import {
+	getMongoClient,
+	LivechatContacts,
+	LivechatDepartment,
+	LivechatInquiry,
+	LivechatRooms,
+	shouldRetryTransaction,
+	Users,
+} from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { createLivechatRoom, createLivechatInquiry, allowAgentSkipQueue, prepareLivechatRoom } from './Helper';
-import { RoutingManager } from './RoutingManager';
-import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
-import { checkOnlineForDepartment } from './departmentsLib';
-import { afterInquiryQueued, afterRoomQueued, beforeDelegateAgent, beforeRouteChat, onNewRoom } from './hooks';
-import { checkOnlineAgents, getOnlineAgents } from './service-status';
-import { getInquirySortMechanismSetting } from './settings';
 import { dispatchInquiryPosition } from '../../../ee/server/lib/omnichannel/Helper';
 import { i18n } from '../../../lib/i18n';
 import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
-import { client, shouldRetryTransaction } from '../../database/utils';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
 import { notifyOnLivechatInquiryChangedById, notifyOnLivechatInquiryChanged } from '../notifyListener';
+import { isVerifiedChannelInSource } from './contacts/isVerifiedChannelInSource';
+import { checkOnlineForDepartment } from './departmentsLib';
+import { createLivechatRoom, createLivechatInquiry, allowAgentSkipQueue, prepareLivechatRoom } from './Helper';
+import { afterInquiryQueued, afterRoomQueued, beforeDelegateAgent, beforeRouteChat, onNewRoom } from './hooks';
+import { RoutingManager } from './RoutingManager';
+import { checkOnlineAgents, getOnlineAgents } from './service-status';
+import { getInquirySortMechanismSetting } from './settings';
 
 const logger = new Logger('QueueManager');
 
@@ -110,7 +117,7 @@ export class QueueManager {
 			throw new Error('inquiry-not-found');
 		}
 
-		if (dbInquiry.status === 'ready') {
+		if (dbInquiry.status === LivechatInquiryStatus.READY) {
 			logger.debug({
 				msg: 'Inquiry is ready. Delegating to agent',
 				inquiryId: inquiry._id,
@@ -254,7 +261,7 @@ export class QueueManager {
 		extraData?: IOmnichannelRoomExtraData,
 		attempts = 3,
 	): Promise<{ room: IOmnichannelRoom; inquiry: ILivechatInquiryRecord }> {
-		const session = client.startSession();
+		const session = getMongoClient().startSession();
 		try {
 			session.startTransaction();
 			const room = await createLivechatRoom(insertionRoom, session);

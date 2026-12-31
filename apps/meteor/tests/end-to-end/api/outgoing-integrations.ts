@@ -10,7 +10,7 @@ import { updatePermission } from '../../data/permissions.helper';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
-import { createUser, deleteUser, login } from '../../data/users.helper';
+import { createUser, deleteUser, deleteUserIfExists, login } from '../../data/users.helper';
 
 describe('[Outgoing Integrations]', () => {
 	let integrationCreatedByAnUser: IIntegration;
@@ -243,6 +243,78 @@ describe('[Outgoing Integrations]', () => {
 					integrationId = res.body.integration._id;
 				})
 				.end(() => removeIntegration(integrationId, 'outgoing').then(done));
+		});
+
+		describe('direct message channels', () => {
+			let otherUser: TestUser<IUser>;
+			const createdIntegrationIds: IIntegration['_id'][] = [];
+
+			const createDirectMessageIntegration = (channel: string) =>
+				request
+					.post(api('integrations.create'))
+					.set(userCredentials)
+					.send({
+						type: 'webhook-outgoing',
+						name: 'Direct messages',
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel,
+						event: 'sendMessage',
+					});
+
+			before(async () => {
+				otherUser = await createUser();
+			});
+
+			after(async () => {
+				await updatePermission('manage-outgoing-integrations', ['admin']);
+				await Promise.all([
+					...createdIntegrationIds.map((integrationId) => removeIntegration(integrationId, 'outgoing')),
+					deleteUser(otherUser),
+				]);
+				await Promise.all([
+					updatePermission('manage-outgoing-integrations', []),
+					updatePermission('manage-own-outgoing-integrations', ['admin']),
+				]);
+			});
+
+			it('should allow a user with only "manage-own-outgoing-integrations" to listen on their own direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', []);
+				await updatePermission('manage-own-outgoing-integrations', ['user']);
+
+				const res = await createDirectMessageIntegration(`@${user.username}`);
+
+				expect(res.status).to.equal(200);
+				expect(res.body).to.have.property('success', true);
+				expect(res.body)
+					.to.have.nested.property('integration.channel')
+					.that.deep.equals([`@${user.username}`]);
+				createdIntegrationIds.push(res.body.integration._id);
+			});
+
+			it('should not allow a user with only "manage-own-outgoing-integrations" to listen on another user\'s direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', []);
+				await updatePermission('manage-own-outgoing-integrations', ['user']);
+
+				const res = await createDirectMessageIntegration(`@${otherUser.username}`);
+
+				expect(res.status).to.equal(400);
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('errorType', 'error-invalid-channel');
+			});
+
+			it('should allow a user with "manage-outgoing-integrations" to listen on another user\'s direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', ['user']);
+				await updatePermission('manage-own-outgoing-integrations', []);
+
+				const res = await createDirectMessageIntegration(`@${otherUser.username}`);
+
+				expect(res.status).to.equal(200);
+				expect(res.body).to.have.property('success', true);
+				createdIntegrationIds.push(res.body.integration._id);
+			});
 		});
 	});
 
@@ -805,6 +877,112 @@ describe('[Outgoing Integrations]', () => {
 						expect(res.body).to.have.property('errorType', 'error-invalid-integration');
 					});
 			});
+		});
+	});
+
+	describe('username changes', () => {
+		let renamedUser: TestUser<IUser>;
+		let integrationId: IIntegration['_id'];
+
+		before(async () => {
+			await Promise.all([
+				updatePermission('manage-outgoing-integrations', ['admin']),
+				updatePermission('manage-own-outgoing-integrations', ['admin']),
+			]);
+			renamedUser = await createUser();
+			integrationId = (
+				await createIntegration(
+					{
+						type: 'webhook-outgoing',
+						name: 'Renamed user direct messages',
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel: `@${renamedUser.username},#general,@${renamedUser.username}`,
+						event: 'sendMessage',
+					},
+					credentials,
+				)
+			)._id;
+		});
+
+		after(async () => {
+			await removeIntegration(integrationId, 'outgoing');
+			await deleteUser(renamedUser);
+		});
+
+		it('should follow the user to their new username in every entry of the channel list', async () => {
+			const newUsername = `renamed-${Date.now()}`;
+
+			await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set(await login(renamedUser.username, password))
+				.send({ data: { username: newUsername } })
+				.expect(200);
+
+			const res = await request.get(api('integrations.get')).set(credentials).query({ integrationId }).expect(200);
+
+			expect(res.body)
+				.to.have.nested.property('integration.channel')
+				.that.deep.equals([`@${newUsername}`, '#general', `@${newUsername}`]);
+		});
+	});
+
+	describe('user deletion', () => {
+		let deletedUser: TestUser<IUser>;
+		let integrationId: IIntegration['_id'];
+		let multiChannelIntegrationId: IIntegration['_id'];
+
+		const createDeletedUserIntegration = async (name: string, channel: string) =>
+			(
+				await createIntegration(
+					{
+						type: 'webhook-outgoing',
+						name,
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel,
+						event: 'sendMessage',
+					},
+					credentials,
+				)
+			)._id;
+
+		before(async () => {
+			await Promise.all([
+				updatePermission('manage-outgoing-integrations', ['admin']),
+				updatePermission('manage-own-outgoing-integrations', ['admin']),
+			]);
+			deletedUser = await createUser();
+			integrationId = await createDeletedUserIntegration('Deleted user direct messages', `@${deletedUser.username}`);
+			multiChannelIntegrationId = await createDeletedUserIntegration('Deleted user and general', `#general,@${deletedUser.username}`);
+			await deleteUser(deletedUser);
+		});
+
+		after(async () => {
+			await Promise.all([removeIntegration(integrationId, 'outgoing'), removeIntegration(multiChannelIntegrationId, 'outgoing')]);
+			await deleteUserIfExists(deletedUser);
+		});
+
+		it('should disable the integrations listening only on the deleted username', async () => {
+			const res = await request.get(api('integrations.get')).set(credentials).query({ integrationId }).expect(200);
+
+			expect(res.body).to.have.nested.property('integration.enabled', false);
+			expect(res.body).to.have.nested.property('integration.channel').that.deep.equals([]);
+		});
+
+		it('should keep the integrations listening on other channels enabled, without the deleted username', async () => {
+			const res = await request
+				.get(api('integrations.get'))
+				.set(credentials)
+				.query({ integrationId: multiChannelIntegrationId })
+				.expect(200);
+
+			expect(res.body).to.have.nested.property('integration.enabled', true);
+			expect(res.body).to.have.nested.property('integration.channel').that.deep.equals(['#general']);
 		});
 	});
 });

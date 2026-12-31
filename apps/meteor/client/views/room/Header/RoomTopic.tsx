@@ -15,9 +15,10 @@ const RoomTopic = ({ room }: RoomTopicProps) => {
 	const { t } = useTranslation();
 	const canEdit = useCanEditRoom(room);
 	const router = useRouter();
-
-	const currentRoute = router.getLocationPathname();
-	const href = isTeamRoom(room) ? `${currentRoute}/team-info` : `${currentRoute}/channel-settings`;
+	const href = router.buildRoutePath({
+		name: isPrivateRoom(room) ? 'group' : 'channel',
+		params: { name: room.name ?? '', tab: isTeamRoom(room) ? 'team-info' : 'channel-settings' },
+	});
 
 	const { topic } = room;
 	const canEditTopic = canEdit && (isPublicRoom(room) || isPrivateRoom(room));

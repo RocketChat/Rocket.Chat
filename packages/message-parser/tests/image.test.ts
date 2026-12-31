@@ -1,5 +1,5 @@
-import { image, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { image, paragraph, plain } from './helpers.js';
 
 test.each([
 	[

@@ -553,7 +553,7 @@ import { generateRandomSLAData } from '../../e2e/utils/omnichannel/sla';
 				.expect(400);
 			expect(response.body).to.have.property('success', false);
 			expect(response.body).to.have.property('error');
-			expect(response.body?.error).to.contain('invalid-params');
+			expect(response.body).to.have.property('errorType', 'error-invalid-params');
 		});
 		it('should fail to edit a priority with a PUT if using an object as name', async () => {
 			const newName = faker.lorem.word();
@@ -567,7 +567,7 @@ import { generateRandomSLAData } from '../../e2e/utils/omnichannel/sla';
 				.expect(400);
 			expect(response.body).to.have.property('success', false);
 			expect(response.body).to.have.property('error');
-			expect(response.body?.error).to.contain('invalid-params');
+			expect(response.body).to.have.property('errorType', 'error-invalid-params');
 		});
 		it('should not fail to edit a priority with a PUT if using a boolean as name (it becomes a string)', async () => {
 			const response = await request

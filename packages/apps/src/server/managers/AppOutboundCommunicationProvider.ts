@@ -5,8 +5,8 @@ import type {
 	ProviderMetadata,
 } from '@rocket.chat/apps-engine/definition/outboundCommunication';
 
-import type { ProxiedApp } from '../ProxiedApp';
 import { AppOutboundProcessError } from '../errors/AppOutboundProcessError';
+import type { ProxiedApp } from '../ProxiedApp';
 import type { AppLogStorage } from '../storage';
 
 export class OutboundMessageProvider {

@@ -1,8 +1,8 @@
 import type { ContactSyncProvider, IContact, IContactPublic, IUser } from '@rocket.chat/core-typings';
 import type { DeleteResult, Document, FindCursor, UpdateResult } from 'mongodb';
 
-import type { FindPaginated, IBaseModel, InsertionModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { FindPaginated, IBaseModel, InsertionModel } from './IBaseModel';
 
 export type ImportedContact = Omit<
 	InsertionModel<IContact>,
@@ -41,6 +41,8 @@ export interface IContactsModel extends IBaseModel<IContact> {
 	updateLocal(uid: IUser['_id'], contactId: IContact['_id'], contact: LocalContactUpdate): Promise<IContactPublic | null>;
 	deleteLocal(uid: IUser['_id'], contactId: IContact['_id']): Promise<DeleteResult>;
 	setFavorite(uid: IUser['_id'], contactId: IContact['_id'], favorite: boolean): Promise<UpdateResult>;
+	setAvatarETag(contactId: IContact['_id'], avatarETag: string): Promise<UpdateResult>;
+	unsetAvatarETags(contactIds: IContact['_id'][]): Promise<Document | UpdateResult>;
 	bulkUpsertImported(contacts: ImportedContact[], lastSyncAt: Date): Promise<ContactBulkUpsertResult>;
 	findImportedByFolder<P extends Document = IContact, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		uid: IUser['_id'],

@@ -7,9 +7,9 @@ import { CredentialTokens } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import _ from 'underscore';
 
-import { logger } from './logger';
 import { settings } from '../../settings';
 import { getWorkspaceURL } from '../utils/getURL';
+import { logger } from './logger';
 
 const RELAY_SCRIPT_NAME = 'relay.js';
 
@@ -67,7 +67,7 @@ const casTicket = function (req: IncomingMessageWithUrl, serviceToken: string, c
 				logger.error({ msg: 'error when trying to validate', err });
 			} else if (status) {
 				logger.info({ msg: 'Validated user', username });
-				const userInfo: Partial<ICredentialToken['userInfo']> = { username: username as string };
+				const userInfo: Partial<ICredentialToken['userInfo']> = { username };
 
 				// CAS 2.0 attributes handling
 				if (details?.attributes) {

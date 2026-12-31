@@ -1,6 +1,4 @@
-import { css } from '@rocket.chat/css-in-js';
 import { Box, MessageBody, MessageContainer } from '@rocket.chat/fuselage';
-import colors from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import type { Options } from '@rocket.chat/message-parser';
 import { parse } from '@rocket.chat/message-parser';
 import type { Meta, StoryObj } from '@storybook/react';
@@ -18,42 +16,7 @@ export default {
 				<MarkupInteractionContext.Provider value={{}}>
 					<MessageContainer>
 						<MessageBody>
-							<Box
-								className={css`
-									> blockquote {
-										padding-inline: 8px;
-										border-radius: 2px;
-										border-width: 2px;
-										border-style: solid;
-										background-color: var(--rcx-color-neutral-100, ${colors.n100});
-										border-color: var(--rcx-color-neutral-200, ${colors.n200});
-										border-inline-start-color: var(--rcx-color-neutral-600, ${colors.n600});
-
-										&:hover,
-										&:focus {
-											background-color: var(--rcx-color-neutral-200, ${colors.n200});
-											border-color: var(--rcx-color-neutral-300, ${colors.n300});
-											border-inline-start-color: var(--rcx-color-neutral-600, ${colors.n600});
-										}
-									}
-
-									> ul.task-list {
-										> li::before {
-											display: none;
-										}
-
-										> li > .rcx-check-box > .rcx-check-box__input:focus + .rcx-check-box__fake {
-											z-index: 1;
-										}
-
-										list-style: none;
-										margin-inline-start: 0;
-										padding-inline-start: 0;
-									}
-								`}
-							>
-								<Story />
-							</Box>
+							<Story />
 						</MessageBody>
 					</MessageContainer>
 				</MarkupInteractionContext.Provider>

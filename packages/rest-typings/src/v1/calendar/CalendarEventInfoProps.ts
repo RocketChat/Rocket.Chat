@@ -10,6 +10,7 @@ const calendarEventInfoPropsSchema: JSONSchemaType<CalendarEventInfoProps> = {
 		id: {
 			type: 'string',
 			nullable: false,
+			description: 'Enter the event ID.',
 		},
 	},
 	required: ['id'],

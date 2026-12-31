@@ -3,9 +3,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 
-import RoomMemberStatus from './RoomMemberStatus';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
+import RoomMemberStatus from './RoomMemberStatus';
 
 const user = createFakeUser({
 	active: true,

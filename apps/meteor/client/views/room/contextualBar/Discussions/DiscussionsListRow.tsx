@@ -4,8 +4,8 @@ import type { MouseEvent } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import DiscussionsListItem from './components/DiscussionsListItem';
 import { normalizeThreadMessage } from '../../../../lib/normalizeThreadMessage';
+import DiscussionsListItem from './components/DiscussionsListItem';
 
 export type DiscussionListRowProps = {
 	discussion: IDiscussionMessage;

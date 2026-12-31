@@ -1,8 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 // Create stubs for dependencies
@@ -18,29 +17,53 @@ const stubs = {
 	setRealName: sinon.stub(),
 	validateName: sinon.stub(),
 	FileUpload: sinon.stub(),
+	updateIntegrationsUsername: sinon.stub(),
+	notifyOnIntegrationChangedByChannels: sinon.stub(),
 };
 
-const { saveUserIdentity } = proxyquire.noCallThru().load('./saveUserIdentity', {
-	'../../database/utils': { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() },
-	'../media/file-upload': {
-		FileUpload: stubs.FileUpload,
-	},
-	'./setUsername': {
-		_setUsername: stubs.setUsername,
-		_setUsernameWithSession: () => stubs.setUsername,
-	},
-	'./setRealName': {
-		setRealName: stubs.setRealName,
-	},
-	'../rooms/updateGroupDMsName': {
-		updateGroupDMsName: sinon.stub(),
-	},
-	'../shared/validateName': {
-		validateName: stubs.validateName,
-	},
-});
+let saveUserIdentity: any;
 
 describe('Users - saveUserIdentity', () => {
+	before(async () => {
+		mock.module('../media/file-upload', {
+			exports: {
+				FileUpload: stubs.FileUpload,
+			},
+		});
+		mock.module('./setUsername', {
+			exports: {
+				_setUsername: stubs.setUsername,
+				_setUsernameWithSession: () => stubs.setUsername,
+			},
+		});
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnIntegrationChangedByChannels: stubs.notifyOnIntegrationChangedByChannels,
+				notifyOnRoomChangedByUsernamesOrUids: sinon.stub(),
+				notifyOnSubscriptionChangedByUserId: sinon.stub(),
+				notifyOnSubscriptionChangedByNameAndRoomType: sinon.stub(),
+			},
+		});
+		mock.module('./setRealName', {
+			exports: {
+				setRealName: stubs.setRealName,
+			},
+		});
+		mock.module('../rooms/updateGroupDMsName', {
+			exports: {
+				updateGroupDMsName: sinon.stub(),
+			},
+		});
+		mock.module('../shared/validateName', {
+			exports: {
+				validateName: stubs.validateName,
+			},
+		});
+		({ saveUserIdentity } = await import('./saveUserIdentity'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findOneById: stubs.findOneUserById });
 		mockModel('Messages', {
@@ -53,6 +76,7 @@ describe('Users - saveUserIdentity', () => {
 		});
 		mockModel('VideoConference', { updateUserReferences: stubs.updateUserReferences });
 		mockModel('CallHistory', { updateUserReferences: stubs.updateHistoryReferences });
+		mockModel('Integrations', { updateUsername: stubs.updateIntegrationsUsername });
 	});
 
 	beforeEach(() => {
@@ -123,5 +147,38 @@ describe('Users - saveUserIdentity', () => {
 		expect(stubs.updateUserReferences.called).to.be.true;
 		expect(stubs.updateHistoryReferences.called).to.be.true;
 		expect(result).to.be.true;
+	});
+
+	it('rewrites outgoing webhooks on the old @username within the rename, before the background reference updates', async () => {
+		const session = { inTransaction: () => true, onceSuccesfulCommit: (cb: () => void) => cb() };
+		stubs.findOneUserById.returns({ _id: 'valid_id', username: 'oldUsername' });
+		stubs.validateName.returns(true);
+		stubs.setUsername.returns(true);
+		stubs.updateIntegrationsUsername.resolves({ matchedCount: 1, modifiedCount: 1 });
+		const setImmediateStub = sinon.stub(global, 'setImmediate');
+
+		try {
+			const result = await saveUserIdentity({ _id: 'valid_id', username: 'newUsername', updateUsernameInBackground: true, session });
+
+			expect(result).to.be.true;
+			expect(stubs.updateIntegrationsUsername.calledOnceWith('oldUsername', 'newUsername', { session })).to.be.true;
+			expect(stubs.notifyOnIntegrationChangedByChannels.calledOnceWith(['@newUsername'])).to.be.true;
+			expect(setImmediateStub.calledOnce).to.be.true;
+		} finally {
+			setImmediateStub.restore();
+		}
+	});
+
+	it('refreshes outgoing webhooks on the new @username even when the real name is rejected after the rename', async () => {
+		stubs.findOneUserById.returns({ _id: 'valid_id', username: 'oldUsername', name: 'Old Name' });
+		stubs.validateName.returns(true);
+		stubs.setUsername.returns(true);
+		stubs.setRealName.resolves(undefined);
+		stubs.updateIntegrationsUsername.resolves({ matchedCount: 1, modifiedCount: 1 });
+
+		const result = await saveUserIdentity({ _id: 'valid_id', username: 'newUsername', name: '' });
+
+		expect(result).to.be.false;
+		expect(stubs.notifyOnIntegrationChangedByChannels.calledOnceWith(['@newUsername'])).to.be.true;
 	});
 });

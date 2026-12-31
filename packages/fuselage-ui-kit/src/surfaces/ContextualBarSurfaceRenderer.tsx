@@ -1,9 +1,9 @@
 import * as UiKit from '@rocket.chat/ui-kit';
 import type { ReactNode } from 'react';
 
-import { FuselageSurfaceRenderer, renderTextObject } from './FuselageSurfaceRenderer';
 import TabNavigationBlock from '../blocks/TabNavigationBlock';
 import { AppIdProvider } from '../contexts/AppIdContext';
+import { FuselageSurfaceRenderer, renderTextObject } from './FuselageSurfaceRenderer';
 
 export class ContextualBarSurfaceRenderer extends FuselageSurfaceRenderer {
 	public constructor() {

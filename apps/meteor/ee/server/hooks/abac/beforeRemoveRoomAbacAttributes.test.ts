@@ -1,8 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 type Room = Pick<IRoom, '_id' | 'abacAttributes'>;
@@ -16,28 +15,37 @@ const getRoomAbacLockContextMock = sinon.stub();
 
 let guard: Guard;
 
-p.noCallThru().load('./beforeRemoveRoomAbacAttributes.ts', {
-	'@rocket.chat/license': { License: licenseMock },
-	'../../../../server/hooks/rooms/beforeRemoveRoomAbacAttributes': {
-		beforeRemoveRoomAbacAttributes: {
-			patch: (fn: Guard) => {
-				guard = fn;
-			},
-		},
-	},
-	'../../../../server/lib/authorization/getRoomAbacLockContext': { getRoomAbacLockContext: getRoomAbacLockContextMock },
-	'../../../../server/lib/authorization/hasPermission': {
-		hasAllPermissionAsync: hasAllPermissionAsyncMock,
-		hasPermissionAsync: hasPermissionAsyncMock,
-	},
-});
-
 const room: Room = { _id: 'rid', abacAttributes: [{ key: 'clearance', values: ['TS'] }] };
 const actor: Actor = { _id: 'uid', username: 'owner', name: 'Owner' };
 
 const run = () => guard(async () => undefined, room, actor);
 
 describe('beforeRemoveRoomAbacAttributes (ABAC)', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
+		mock.module('../../../../server/hooks/rooms/beforeRemoveRoomAbacAttributes', {
+			exports: {
+				beforeRemoveRoomAbacAttributes: {
+					patch: (fn: Guard) => {
+						guard = fn;
+					},
+				},
+			},
+		});
+		mock.module('../../../../server/lib/authorization/getRoomAbacLockContext', {
+			exports: { getRoomAbacLockContext: getRoomAbacLockContextMock },
+		});
+		mock.module('../../../../server/lib/authorization/hasPermission', {
+			exports: {
+				hasAllPermissionAsync: hasAllPermissionAsyncMock,
+				hasPermissionAsync: hasPermissionAsyncMock,
+			},
+		});
+		await import('./beforeRemoveRoomAbacAttributes');
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		licenseMock.hasModule.reset();
 		hasAllPermissionAsyncMock.reset();

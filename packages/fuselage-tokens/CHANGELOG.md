@@ -1,5 +1,21 @@
 # Change Log
 
+## 0.38.0-rc.0
+
+### Minor Changes
+
+- ([#44184](https://github.com/RocketChat/Rocket.Chat/pull/44184)) Adds the `button-background-secondary-translucent` color, the secondary button background at 70% opacity, in the light, dark and high-contrast themes. Fuselage writes it as the theme key `rcx-button-background-secondary-translucent`.
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Adds the button colors of the `warning`, `secondary-warning` and `secondary-success` kinds (`backgroundWarningDefault`, `fontOnSecondarySuccess`…) and the `extra-light-error` shadow. In light they are the colors Fuselage already gave them. In dark, the `secondary-warning` and `secondary-success` backgrounds are those of `secondary`, their text is `y200` and `g200` (`y1000` and `g1000` when disabled), a disabled `warning` is `y1000` with `#757575` text, and the `extra-light-error` shadow is the `extraLightError` stroke, `#f49aa6`. In high contrast, the `secondary-warning` and `secondary-success` text is `y1000` and `g1000`
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Adds the `zIndex` tokens of the planes a drag draws on, above the other layer tokens: `dropTarget` (9996), `dragShield` (9997), `dragPreview` (9999) and `dropIndicator` (10000)
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Adds the surface colors of a scrollbar thumb, `scrollbarThumb` and `scrollbarThumbHover`: a dark veil in light and high contrast, and in dark the light one Fuselage already gave it
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Adds the `size` token group, the scale for widths and heights: `x1`, `x2`, the multiples of 4 from `x4` to `x64`, and the icon steps `x15`, `x18` and `x22`, in JSON, SCSS (`rem`) and TypeScript declaration formats
+
+- ([#44152](https://github.com/RocketChat/Rocket.Chat/pull/44152)) Adds the `status-font-on-primary` color, the text color of the primary status, with the values of `status-font-on-info` in the light, dark and high-contrast themes. Fuselage writes it as the theme key `rcx-status-font-on-primary`, and `Icon` takes it as a `color`.
+
 ## 0.37.0
 
 ### Minor Changes

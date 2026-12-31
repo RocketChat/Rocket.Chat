@@ -45,11 +45,11 @@ add an `options: UpdateOptions` parameter and forward it, as its own refactor co
 - Reuse an existing method only when it does exactly the same write. A method with a similar
   name may also touch other fields or skip `_updatedAt`.
 - Build it on the methods inherited from `BaseRaw` (`findOne`, `updateOne`, `findOneAndUpdate`,
-  …), not on the raw driver collection `this.col`. The insert and update methods set `_updatedAt`
+  …), which keep the driver collection private. The insert and update methods set `_updatedAt`
   by default; models can opt out with `preventSetUpdatedAt`. On upserts, `updateOne` and
   `findOneAndUpdate` generate a string `_id` when the filter, the top-level update, and its `$set`
-  have no `_id`. `updateMany` does not generate a string `_id` on upserts. `this.col` bypasses
-  these safeguards.
+  have no `_id`. `updateMany` does not generate a string `_id` on upserts. `bulkWrite` does not
+  set `_updatedAt` or generate string IDs; supply them only when the operation requires them.
 
 ## Models hold no business logic
 
@@ -84,8 +84,9 @@ async create(banner: IBanner) {
 ## Existing code
 
 Many inline queries, models that import other models from `../index`, and models that
-validate their input predate these rules. Don't add new ones. When you touch one, move the
-logic to where it belongs as its own refactor commit, below the change that needed it
+validate their input predate these rules. Don't add new ones. When your change modifies one,
+move the logic to where it belongs as its own refactor commit, below the change that needed
+it. That commit stays in the same pull request unless the distribution plan extracts it
 ([change organization](change-organization.md)).
 
 ## Migrations

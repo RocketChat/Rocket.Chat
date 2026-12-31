@@ -6,18 +6,18 @@ import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } f
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
-import { callbacks } from '../callbacks';
-import { roomCoordinator } from './roomCoordinator';
 import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/rooms/beforeAddUserToRoom';
 import { settings } from '../../settings';
+import { callbacks } from '../callbacks';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
+import { roomCoordinator } from './roomCoordinator';
 
 const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
 	try {
 		const inviterUser = inviter && ((await Users.findOneById(inviter._id)) || undefined);
 		// Not "duplicated": we're moving away from callbacks so this is a patch function. We should migrate the next one to be a patch or use this same patch, instead of calling both
-		await beforeAddUserToRoomPatch([userToBeAdded.username!], room, inviterUser);
+		await beforeAddUserToRoomPatch([userToBeAdded.username], room, inviterUser);
 		await beforeAddUserToRoom.run({ user: userToBeAdded, inviter: inviterUser }, room);
 	} catch (error) {
 		if (error instanceof AbacContractError || isClientSafeError(error)) {
@@ -105,14 +105,14 @@ export const addUserToRoom = async (
 			return true;
 		}
 
-		const deletedSub = await Subscriptions.removeByRoomIdAndUserId(rid, userToBeAdded._id);
+		const deletedSub = await Room.removeSubscription(rid, userToBeAdded._id);
 		if (!deletedSub) {
 			return true;
 		}
 		void notifyOnSubscriptionChanged(deletedSub, 'removed');
 
 		if (!skipSystemMessage && inviter) {
-			await Message.saveSystemMessage('user-unbanned', rid, userToBeAdded.username!, inviter, { ts: now });
+			await Message.saveSystemMessage('user-unbanned', rid, userToBeAdded.username ?? '', inviter, { ts: now });
 		}
 	}
 

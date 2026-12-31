@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { useRoomRejectInvitationModal } from './useRoomRejectInvitationModal';
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
+import { useRoomRejectInvitationModal } from './useRoomRejectInvitationModal';
 
 const roomName = faker.lorem.word();
 const inviterUsername = `testusername`;

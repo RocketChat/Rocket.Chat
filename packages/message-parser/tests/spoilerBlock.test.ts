@@ -1,5 +1,5 @@
-import { lineBreak, paragraph, plain, spoilerBlock } from './helpers.js';
 import { parse } from '../src/index.js';
+import { lineBreak, paragraph, plain, spoilerBlock } from './helpers.js';
 
 describe('block spoiler parsing', () => {
 	test.each([

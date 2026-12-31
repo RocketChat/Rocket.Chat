@@ -3,8 +3,8 @@ import { Box, Palette, borderRadius } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { CALL_TOP_BAR_MIN_HEIGHT } from './CallTopBar';
-import { CONFERENCE_THEMED_CLASS } from '../lib/panelStyles';
+import { CONFERENCE_THEMED_CLASS } from '../lib/panelStyles.js';
+import { CALL_TOP_BAR_MIN_HEIGHT } from './CallTopBar.js';
 
 type CallPanelProps = {
 	visible: boolean;

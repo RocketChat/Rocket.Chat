@@ -1,26 +1,31 @@
-import { before, describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const messageMock = { saveSystemMessage: sinon.stub().resolves() };
 
-const { performUserRemoval } = p.noCallThru().load('./removeUserFromRoom.ts', {
-	'@rocket.chat/apps': { Apps: {}, AppEvents: {} },
-	'@rocket.chat/core-services': { Message: messageMock, Team: {}, Room: {}, ClientSafeError: Error },
-	'../../settings': { settings: { get: sinon.stub() } },
-	'../callbacks/afterLeaveRoomCallback': { afterLeaveRoomCallback: { run: sinon.stub() } },
-	'../callbacks/beforeLeaveRoomCallback': { beforeLeaveRoomCallback: { run: sinon.stub() } },
-	'../notifyListener': { notifyOnRoomChangedById: sinon.stub(), notifyOnSubscriptionChanged: sinon.stub() },
-});
+let performUserRemoval: any;
 
 describe('performUserRemoval', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: {}, AppEvents: {} } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { Message: messageMock, Team: {}, Room: { removeSubscription: sinon.stub().resolves(null) }, ClientSafeError: Error },
+		});
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
+		mock.module('../callbacks/afterLeaveRoomCallback', { exports: { afterLeaveRoomCallback: { run: sinon.stub() } } });
+		mock.module('../callbacks/beforeLeaveRoomCallback', { exports: { beforeLeaveRoomCallback: { run: sinon.stub() } } });
+		mock.module('../notifyListener', { exports: { notifyOnRoomChangedById: sinon.stub(), notifyOnSubscriptionChanged: sinon.stub() } });
+		({ performUserRemoval } = await import('./removeUserFromRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Subscriptions', {
 			findOneByRoomIdAndUserId: sinon.stub().resolves({ _id: 'sub1' }),
-			removeByRoomIdAndUserId: sinon.stub().resolves(null),
 		});
 		mockModel('Rooms', {});
 	});

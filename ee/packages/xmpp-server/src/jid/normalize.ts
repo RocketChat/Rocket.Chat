@@ -18,7 +18,7 @@ export function normalizeDomain(domain: string): string {
 	return ascii.toLowerCase();
 }
 
-/** A user's bare JID (`local@domain`) with its domain normalized; throws for anything that names no user. */
+/** A user's bare JID (`local@domain`) in the one spelling every reference to that user maps to; throws for anything that names no user. */
 export function normalizeUserBareJid(jid: string): string {
 	const [bare] = jid.split('/');
 	const at = bare.lastIndexOf('@');
@@ -27,7 +27,13 @@ export function normalizeUserBareJid(jid: string): string {
 		throw new InvalidJidError(jid);
 	}
 
-	return `${local}@${normalizeDomain(bare.slice(at + 1))}`;
+	return `${local.toLowerCase()}@${normalizeDomain(bare.slice(at + 1))}`;
+}
+
+/** A user's full JID in the one spelling every reference to that session maps to: the bare part normalized, the resource kept as it is; throws for anything that names no user. */
+export function normalizeUserFullJid(jid: string): string {
+	const slash = jid.indexOf('/');
+	return normalizeUserBareJid(jid) + (slash === -1 ? '' : jid.slice(slash));
 }
 
 /** `jid` with its domainpart replaced by `domain`, localpart and resource kept as they are. */
@@ -41,9 +47,7 @@ export function withDomain(jid: string, domain: string): string {
 
 /** A room's bare JID in the one spelling every reference to that room maps to; throws for anything that names no room. */
 export function normalizeRoomJid(jid: string): string {
-	const bare = normalizeUserBareJid(jid);
-	const at = bare.indexOf('@');
-	return `${bare.slice(0, at).toLowerCase()}${bare.slice(at)}`;
+	return normalizeUserBareJid(jid);
 }
 
 export function isDomainAllowed(domain: string, allowedDomains?: string[], deniedDomains?: string[]): boolean {

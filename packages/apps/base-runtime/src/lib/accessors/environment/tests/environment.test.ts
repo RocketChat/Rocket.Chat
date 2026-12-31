@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 import { createRecordingSender } from '../../tests/helpers/parityHarness';
 import { EnvironmentalVariableRead } from '../EnvironmentalVariableRead';
 import { ServerSettingRead } from '../ServerSettingRead';
-import { ServerSettingUpdater } from '../ServerSettingUpdater';
 import { ServerSettingsModify } from '../ServerSettingsModify';
+import { ServerSettingUpdater } from '../ServerSettingUpdater';
 
 const setup = (responses = {}) => {
 	const rec = createRecordingSender(responses);

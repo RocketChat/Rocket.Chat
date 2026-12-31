@@ -1,5 +1,5 @@
 import type { ISetting, ISettingColor } from '@rocket.chat/core-typings';
-import { Accordion, Box, Button, ButtonGroup, Text } from '@rocket.chat/fuselage';
+import { Accordion, Button, ButtonGroup, Text } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
@@ -8,6 +8,7 @@ import type { ReactNode, MouseEvent, SubmitEvent } from 'react';
 import { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../../components/ContentColumn';
 import type { EditableSetting } from '../../EditableSettingsContext';
 import { useEditableSettingsDispatch, useEditableSettings } from '../../EditableSettingsContext';
 
@@ -147,7 +148,7 @@ const SettingsGroupPage = ({
 				children
 			) : (
 				<PageScrollableContentWithShadow>
-					<Box marginBlock='none' marginInline='auto' width='full' maxWidth='x580'>
+					<ContentColumn>
 						{i18nDescription && i18n.exists(i18nDescription) && (
 							<Text is='p' color='hint' fontScale='p2'>
 								{t(i18nDescription)}
@@ -155,7 +156,7 @@ const SettingsGroupPage = ({
 						)}
 
 						<Accordion>{children}</Accordion>
-					</Box>
+					</ContentColumn>
 				</PageScrollableContentWithShadow>
 			)}
 			<PageFooter isDirty={!(changedEditableSettings.length === 0)}>

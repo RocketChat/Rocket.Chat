@@ -5,16 +5,7 @@ import { Users, Roles, Subscriptions as SubscriptionsRaw, Rooms } from '@rocket.
 import type ldapjs from 'ldapjs';
 import type { FindCursor } from 'mongodb';
 
-import { LDAPConnection } from './Connection';
-import { logger, searchLogger, mapLogger } from './Logger';
-import { LDAPManager } from './Manager';
-import { LDAPUserConverter } from './UserConverter';
-import { copyCustomFieldsLDAP } from './copyCustomFieldsLDAP';
 import { ensureArray } from '../../../../lib/utils/arrayUtils';
-import type {
-	ImporterAfterImportCallback,
-	ImporterBeforeImportCallback,
-} from '../../../../server/lib/import/definitions/IConversionCallbacks';
 import { addUserToRoom } from '../../../../server/lib/rooms/addUserToRoom';
 import { createRoom } from '../../../../server/lib/rooms/createRoom';
 import { removeUserFromRoom } from '../../../../server/lib/rooms/removeUserFromRoom';
@@ -22,6 +13,11 @@ import { setUserActiveStatus } from '../../../../server/lib/users/setUserActiveS
 import { getValidRoomName } from '../../../../server/lib/utils/lib/getValidRoomName';
 import { settings } from '../../../../server/settings';
 import { syncUserRoles } from '../syncUserRoles';
+import { LDAPConnection } from './Connection';
+import { copyCustomFieldsLDAP } from './copyCustomFieldsLDAP';
+import { logger, searchLogger, mapLogger } from './Logger';
+import { LDAPManager } from './Manager';
+import { LDAPUserConverter } from './UserConverter';
 
 export class LDAPEEManager extends LDAPManager {
 	public static async sync(): Promise<void> {
@@ -56,7 +52,7 @@ export class LDAPEEManager extends LDAPManager {
 			const membersOfGroupFilter = await ldap.searchMembersOfGroupFilter();
 
 			await converter.convertData({
-				beforeImportFn: (async ({ options }: IImportRecord): Promise<boolean> => {
+				beforeImportFn: async ({ options }: IImportRecord): Promise<boolean> => {
 					if (!ldap.options.groupFilterEnabled || !ldap.options.groupFilterGroupMemberFormat) {
 						return true;
 					}
@@ -66,13 +62,13 @@ export class LDAPEEManager extends LDAPManager {
 						.replace(/#{userdn}/g, options?.dn || '#{userdn}');
 
 					return membersOfGroupFilter.includes(memberFormat);
-				}) as ImporterBeforeImportCallback,
-				afterImportFn: (async ({ data }, isNewRecord: boolean): Promise<void> => {
+				},
+				afterImportFn: async ({ data }, isNewRecord: boolean): Promise<void> => {
 					if (data._id) {
 						touchedUsers.add(data._id);
 					}
 					await this.advancedSync(ldap, data as IImportUser, converter, isNewRecord);
-				}) as ImporterAfterImportCallback,
+				},
 			});
 
 			if (disableMissingUsers) {
@@ -319,7 +315,8 @@ export class LDAPEEManager extends LDAPManager {
 
 	private static parseJson(json: string): Record<string, any> | undefined {
 		try {
-			return JSON.parse(json);
+			const parsed: Record<string, unknown> = JSON.parse(json);
+			return parsed;
 		} catch (err) {
 			logger.error({ msg: 'Unexpected error', err });
 		}

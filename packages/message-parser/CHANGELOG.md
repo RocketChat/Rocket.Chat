@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.33.2-rc.0
+
+### Patch Changes
+
+- ([#44171](https://github.com/RocketChat/Rocket.Chat/pull/44171)) Types the `align` of a `TableCell` as optional and nullable, matching what a table column without alignment stores.
+
 ## 0.33.1
 
 ### Patch Changes

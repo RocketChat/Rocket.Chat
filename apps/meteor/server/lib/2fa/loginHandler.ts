@@ -1,8 +1,8 @@
 import { Accounts } from 'meteor/accounts-base';
 
-import { checkCodeForUser } from './code';
 import { getLoginOptions } from '../auth/ILoginAttempt';
 import { callbacks } from '../callbacks';
+import { checkCodeForUser } from './code';
 
 Accounts.registerLoginHandler('totp', function (options) {
 	if (!options.totp?.code) {
@@ -27,7 +27,8 @@ callbacks.add(
 			return login;
 		}
 
-		const { totp } = getLoginOptions(login) ?? {};
+		const options = getLoginOptions(login);
+		const totp = options && 'totp' in options ? options.totp : undefined;
 
 		await checkCodeForUser({
 			user: login.user,

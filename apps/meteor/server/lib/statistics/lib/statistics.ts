@@ -28,23 +28,22 @@ import {
 	Users,
 	LivechatRooms,
 	AbacAttributes,
+	readSecondaryPreferred,
 } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { getAppsStatistics } from './getAppsStatistics';
-import { getContactVerificationStatistics } from './getContactVerificationStatistics';
-import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
-import { getImporterStatistics } from './getImporterStatistics';
-import { getServicesStatistics } from './getServicesStatistics';
 import { Info } from '../../../../rocketchat.info';
-import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
-import { db } from '../../../database/utils';
 import { getMatrixFederationStatistics } from '../../../services/federation/infrastructure/rocket-chat/adapters/Statistics';
 import { settings } from '../../../settings';
 import { isRunningMs } from '../../isRunningMs';
 import { getControl } from '../../migrations';
 import { getMongoInfo } from '../../utils/functions/getMongoInfo';
 import { getSettingsStatistics } from '../getSettingsStatistics';
+import { getAppsStatistics } from './getAppsStatistics';
+import { getContactVerificationStatistics } from './getContactVerificationStatistics';
+import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
+import { getImporterStatistics } from './getImporterStatistics';
+import { getServicesStatistics } from './getServicesStatistics';
 
 const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: number }> => {
 	const result = await Users.getUserLanguages();
@@ -66,7 +65,7 @@ const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: nu
 
 export const statistics = {
 	get: async (): Promise<IStats> => {
-		const readPreference = readSecondaryPreferred(db);
+		const readPreference = readSecondaryPreferred();
 
 		const statistics = {} as IStats;
 		const statsPms = [];
@@ -353,20 +352,9 @@ export const statistics = {
 			}),
 		);
 		statsPms.push(
-			Uploads.col
-				.aggregate(
-					[
-						{
-							$group: { _id: 'total', total: { $sum: '$size' } },
-						},
-					],
-					{ readPreference },
-				)
-				.toArray()
-				.then((agg) => {
-					const [result] = agg;
-					statistics.uploadsTotalSize = result ? (result as any).total : 0;
-				}),
+			Uploads.getTotalSize(readPreference).then((total) => {
+				statistics.uploadsTotalSize = total;
+			}),
 		);
 
 		statistics.fileStoreType = settings.get('FileUpload_Storage_Type');

@@ -17,8 +17,8 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ModerationConsoleTableRow from './ModerationConsoleTableRow';
 import ModerationFilter from './helpers/ModerationFilter';
+import ModerationConsoleTableRow from './ModerationConsoleTableRow';
 
 // TODO: Missing error state
 const ModerationConsoleTable = () => {

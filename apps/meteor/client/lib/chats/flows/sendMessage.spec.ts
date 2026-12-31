@@ -1,19 +1,19 @@
 import type { IUser } from '@rocket.chat/core-typings';
 
+import { createFakeMessage } from '../../../../tests/mocks/data';
+import { Messages, Rooms } from '../../../stores';
+import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
+import { onClientMessageReceived } from '../../onClientMessageReceived';
+import { sdk } from '../../SDKClient';
+import { dispatchToastMessage } from '../../toast';
+import { getUser, getUserId } from '../../user';
+import type { ChatAPI } from '../ChatAPI';
 import { processMessageEditing } from './processMessageEditing';
 import { processMessageUploads } from './processMessageUploads';
 import { processSetReaction } from './processSetReaction';
 import { processSlashCommand } from './processSlashCommand';
 import { processTooLongMessage } from './processTooLongMessage';
 import { sendMessage } from './sendMessage';
-import { createFakeMessage } from '../../../../tests/mocks/data';
-import { Messages, Rooms } from '../../../stores';
-import { sdk } from '../../SDKClient';
-import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
-import { onClientMessageReceived } from '../../onClientMessageReceived';
-import { dispatchToastMessage } from '../../toast';
-import { getUser, getUserId } from '../../user';
-import type { ChatAPI } from '../ChatAPI';
 
 jest.mock('../../SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
 jest.mock('../../onClientBeforeSendMessage', () => ({ onClientBeforeSendMessage: jest.fn() }));
@@ -127,6 +127,27 @@ describe('sendMessage', () => {
 		expect(clear).not.toHaveBeenCalled();
 		expect(mockedPost).not.toHaveBeenCalled();
 		expect(mockedDispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+	});
+
+	it('should treat an edit emptied of its text as emptied, whatever uploads wait in the composer', async () => {
+		const original = createFakeMessage({ msg: 'hello' });
+		const processEditing = jest.fn().mockResolvedValue(true);
+		const chat = {
+			composer: { uploads: { get: () => [{ id: 'file-1' }] } },
+			currentEditingMessage: { getMID: () => original._id, stop: jest.fn() },
+			readStateManager: { clearUnreadMark: jest.fn() },
+			data: {
+				isSubscribedToRoom: jest.fn().mockResolvedValue(true),
+				composeMessage: jest.fn(),
+				findMessageByID: jest.fn().mockResolvedValue(original),
+			},
+			flows: { processMessageEditing: processEditing },
+		} as unknown as ChatAPI;
+
+		await sendMessage(chat, { text: '' });
+
+		expect(chat.data.composeMessage).not.toHaveBeenCalled();
+		expect(processEditing).toHaveBeenCalledWith({ ...original, msg: '' }, undefined);
 	});
 
 	it('should leave the composer to the sub-flow that owns it', async () => {

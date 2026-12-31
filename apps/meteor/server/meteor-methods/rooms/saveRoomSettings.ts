@@ -259,16 +259,12 @@ type RoomSettingsSavers = {
 
 const settingSavers: RoomSettingsSavers = {
 	async roomName({ value, rid, user, room }) {
-		if (!(await saveRoomName(rid, value, user))) {
+		if (!(await saveRoomName(rid, value, user)) || !value) {
 			return;
 		}
 
 		if (room.teamId && room.teamMain) {
-			void Team.update(user._id, room.teamId, {
-				type: room.t === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE,
-				name: value,
-				updateRoom: false,
-			});
+			await Team.update(user._id, room.teamId, { name: value, updateRoom: false });
 		}
 	},
 	async roomTopic({ value, room, rid, user }) {
@@ -311,7 +307,7 @@ const settingSavers: RoomSettingsSavers = {
 
 		if (room.teamId && room.teamMain) {
 			const type = value === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE;
-			void Team.update(user._id, room.teamId, { type, updateRoom: false });
+			await Team.update(user._id, room.teamId, { type, updateRoom: false });
 		}
 	},
 	async readOnly({ value, room, rid, user }) {

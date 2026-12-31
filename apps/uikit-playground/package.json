@@ -1,12 +1,14 @@
 {
 	"name": "@rocket.chat/uikit-playground",
-	"version": "0.7.19",
+	"version": "0.7.20-rc.0",
 	"private": true,
 	"type": "module",
 	"scripts": {
 		".:build-preview-move": "mkdir -p ../../.preview/ && cp -r ./dist ../../.preview/uikit-playground",
 		"build-preview": "tsc && vite build",
 		"dev": "vite",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"preview": "vite preview",
 		"typecheck": "tsc --noEmit"
@@ -30,24 +32,24 @@
 		"@rocket.chat/ui-contexts": "workspace:~",
 		"@tanstack/react-query": "~5.65.1",
 		"codemirror": "^6.0.2",
-		"prettier": "~3.9.9",
+		"prettier": "~3.9.10",
 		"rc-scrollbars": "^1.1.6",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"react-router-dom": "^6.30.6",
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"react-router-dom": "^7.18.7",
 		"react-split-pane": "^3.2.0",
-		"react-virtuoso": "~4.18.16",
+		"react-virtuoso": "~4.18.26",
 		"reactflow": "^11.11.4"
 	},
 	"devDependencies": {
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
-		"@types/lodash": "~4.17.25",
+		"@types/lodash": "~4.17.28",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"@vitejs/plugin-react": "~6.0.5",
 		"typescript": "~7.0.2",
-		"vite": "~8.2.2"
+		"vite": "~8.2.6"
 	},
 	"volta": {
 		"extends": "../../package.json"

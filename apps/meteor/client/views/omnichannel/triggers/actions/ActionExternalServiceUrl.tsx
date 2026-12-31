@@ -1,4 +1,4 @@
-import { Box, Button, Field, FieldError, FieldHint, FieldLabel, FieldRow, Icon, TextInput } from '@rocket.chat/fuselage';
+import { Button, Field, FieldError, FieldHint, FieldLabel, FieldRow, TextInput, Icon, Text } from '@rocket.chat/fuselage';
 import { useSafely } from '@rocket.chat/fuselage-hooks';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
@@ -86,9 +86,9 @@ export const ActionExternalServiceUrl = ({ control, trigger, index, disabled, ..
 
 			<Button loading={webhookTest.isPending} disabled={disabled || isSuccessMessageVisible} onClick={() => trigger(serviceUrlFieldName)}>
 				{isSuccessMessageVisible ? (
-					<Box is='span' color='status-font-on-success' display='inline-flex' alignItems='center' gap={4}>
+					<Text is='span' color='status-font-on-success'>
 						<Icon name='success-circle' size='x20' /> {t('Success')}!
-					</Box>
+					</Text>
 				) : (
 					t('Send_Test')
 				)}

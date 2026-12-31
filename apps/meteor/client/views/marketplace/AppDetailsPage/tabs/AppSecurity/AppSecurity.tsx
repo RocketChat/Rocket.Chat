@@ -3,12 +3,12 @@ import { Stack, Text } from '@rocket.chat/fuselage';
 import { ExternalLink } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import AppSecurityLabel from './AppSecurityLabel';
 import ContentColumn from '../../../../../components/ContentColumn';
 import RichContent from '../../../../../components/RichContent';
 import AppPermissionsList from '../../../components/AppPermissionsList';
 import AppDetailsTabContent from '../../layout/AppDetailsTabContent';
 import AppInfoSection from '../../layout/AppInfoSection';
+import AppSecurityLabel from './AppSecurityLabel';
 
 export type AppSecurityProps = {
 	privacyPolicySummary?: string;

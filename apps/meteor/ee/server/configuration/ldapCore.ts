@@ -2,6 +2,7 @@ import { LDAP } from '@rocket.chat/core-services';
 import { License } from '@rocket.chat/license';
 import { Accounts } from 'meteor/accounts-base';
 
+import type { ILoginAttempt } from '../../../server/lib/auth/ILoginAttempt';
 import { callbacks } from '../../../server/lib/callbacks';
 import { settings } from '../../../server/settings';
 
@@ -34,7 +35,7 @@ settings.watch('LDAP_Enable', (value) => {
 
 	callbacks.add(
 		'beforeValidateLogin',
-		(login: Record<string, any>) => {
+		(login: ILoginAttempt) => {
 			if (!login.allowed) {
 				return login;
 			}
@@ -45,8 +46,8 @@ settings.watch('LDAP_Enable', (value) => {
 			}
 
 			// LDAP users can still login locally when login fallback is enabled
-			if (login.user.services?.ldap?.id) {
-				login.allowed = settings.get<boolean>('LDAP_Login_Fallback') ?? false;
+			if (login.user.services?.ldap?.id && !(settings.get<boolean>('LDAP_Login_Fallback') ?? false)) {
+				return { ...login, allowed: false as const };
 			}
 
 			return login;

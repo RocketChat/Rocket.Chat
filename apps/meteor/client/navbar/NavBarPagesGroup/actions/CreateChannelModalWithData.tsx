@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
+import { CreateRoomModalSkeleton, useAbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation';
 import type { CreateChannelModalProps } from './CreateChannelModal';
 import CreateChannelModal from './CreateChannelModal';
-import { CreateRoomModalSkeleton, useAbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation';
 
 const CreateChannelModalWithData = (props: Omit<CreateChannelModalProps, 'abac'>) => {
 	const { t } = useTranslation();

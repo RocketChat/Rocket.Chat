@@ -122,6 +122,10 @@ export class HomeChannel extends RoutedPage {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
 	}
 
+	async gotoDirect(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}`, () => this.content.waitForChannel());
+	}
+
 	/** Opens a DM by username in the embedded layout, which hides the room header. */
 	async gotoDirectEmbedded(username: string): Promise<void> {
 		await this.navigateTo(`/direct/${username}?layout=embedded`, this.content.mainMessageList);
@@ -153,18 +157,6 @@ export class HomeChannel extends RoutedPage {
 
 	get btnContextualbarClose(): Locator {
 		return this.page.locator('[data-qa="ContextualbarActionClose"]');
-	}
-
-	getRoomHeaderFavoriteBtn(isEnterprise: boolean): Locator {
-		return isEnterprise ? this.btnCategorySelector : this.roomHeaderFavoriteBtn;
-	}
-
-	private get roomHeaderFavoriteBtn(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Favorite' });
-	}
-
-	private get btnCategorySelector(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Move to', exact: true });
 	}
 
 	// TODO: this button should name open room info or something instead of the room name

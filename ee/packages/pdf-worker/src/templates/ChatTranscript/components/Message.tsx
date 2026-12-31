@@ -3,12 +3,12 @@ import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 
 import type { PDFMessage } from '../../../types/ChatTranscriptData';
 import { Markup } from '../markup';
+import { canRenderMarkup } from '../markup/canRenderMarkup';
 import { Divider } from './Divider';
 import { Files } from './Files';
 import { MessageHeader } from './MessageHeader';
 import Quotes from './Quotes';
 import { isSystemMessage, markupEntriesGreaterThan10, messageLongerThanPage, splitByTens } from './utils';
-import { canRenderMarkup } from '../markup/canRenderMarkup';
 
 const { fontScale } = typography;
 

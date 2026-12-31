@@ -1,9 +1,11 @@
-import { AutoComplete, Option, Box } from '@rocket.chat/fuselage';
+import { AutoComplete, Option } from '@rocket.chat/fuselage';
 import { ITEM_MEDIA_SIZE, RoomAvatar } from '@rocket.chat/ui-avatar';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { memo, useMemo, useState } from 'react';
+
+import RoomAvatarLabel from '../../../../components/RoomAvatarLabel';
 
 export type TeamAutocompleteProps = Omit<ComponentProps<typeof AutoComplete>, 'filter'>;
 
@@ -34,11 +36,7 @@ const TeamAutocomplete = ({ value, onChange, ...props }: TeamAutocompleteProps) 
 			onChange={onChange}
 			filter={filter}
 			setFilter={setFilter}
-			renderSelected={({ selected: { value, label: room } }) => (
-				<Box value={value}>
-					<RoomAvatar size='x20' room={room} /> {room.name}
-				</Box>
-			)}
+			renderSelected={({ selected: { label: room } }) => <RoomAvatarLabel room={room}>{room.name}</RoomAvatarLabel>}
 			renderItem={({ value, label: room, ...props }) => (
 				<Option key={value} {...props} label={room.name} avatar={<RoomAvatar size={ITEM_MEDIA_SIZE.condensed} room={room} />} />
 			)}

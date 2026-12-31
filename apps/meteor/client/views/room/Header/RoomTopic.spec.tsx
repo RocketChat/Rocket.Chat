@@ -1,11 +1,11 @@
 import { UserStatus } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
+import type { LocationPathname, SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 
-import RoomTopic from './RoomTopic';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
+import RoomTopic from './RoomTopic';
 
 const user = createFakeUser({
 	active: true,
@@ -48,6 +48,36 @@ describe('RoomTopic', () => {
 		);
 
 		expect(screen.getByText('Add_topic')).toBeInTheDocument();
+	});
+
+	it('should point Add Topic at the settings of the room it renders', () => {
+		const roomA = createFakeRoom({ name: 'qa-a', topic: '', t: 'c', u: { _id: user._id, username: user.username, name: user.name } });
+		const roomB = { ...roomA, _id: 'room-b', name: 'qa-b' };
+		const subscription = createFakeSubscription({ t: 'c', rid: roomA._id, u: roomA.u, roles: ['owner'] });
+
+		const renderTopic = (room: typeof roomA) => (
+			<FakeRoomProvider roomOverrides={room} subscriptionOverrides={subscription}>
+				<RoomTopic room={room} />
+			</FakeRoomProvider>
+		);
+
+		const { rerender } = render(renderTopic(roomA), {
+			wrapper: mockAppRoot()
+				.withSubscriptions([{ ...subscription, ...roomA }] as unknown as SubscriptionWithRoom[])
+				.withPermission('edit-room')
+				.withUser(user)
+				.withRouter({
+					buildRoutePath: (to) =>
+						(typeof to === 'object' && 'name' in to ? `/${to.name}/${to.params?.name}/${to.params?.tab}` : '/') as LocationPathname,
+				})
+				.build(),
+		});
+
+		expect(screen.getByText('Add_topic')).toHaveAttribute('href', '/channel/qa-a/channel-settings');
+
+		rerender(renderTopic(roomB));
+
+		expect(screen.getByText('Add_topic')).toHaveAttribute('href', '/channel/qa-b/channel-settings');
 	});
 
 	it('should not render Add Topic when no topic is present and user cannot edit room', () => {

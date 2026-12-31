@@ -2,8 +2,8 @@ import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import type { StoryObj, Meta } from '@storybook/react';
 import type { ComponentProps } from 'react';
 
-import UsagePieGraph from './UsagePieGraph';
 import { useAutoSequence } from '../../../../stories/hooks/useAutoSequence';
+import UsagePieGraph from './UsagePieGraph';
 
 export default {
 	component: UsagePieGraph,

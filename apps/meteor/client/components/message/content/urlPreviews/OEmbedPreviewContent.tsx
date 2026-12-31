@@ -7,8 +7,8 @@ import {
 } from '@rocket.chat/fuselage';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { OEmbedPreviewMetadata } from './OEmbedPreviewMetadata';
 import MarkdownText from '../../../MarkdownText';
+import type { OEmbedPreviewMetadata } from './OEmbedPreviewMetadata';
 
 export type OEmbedPreviewContentProps = { thumb?: ReactElement<any>; children?: ReactNode } & OEmbedPreviewMetadata;
 

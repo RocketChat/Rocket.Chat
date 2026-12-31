@@ -21,7 +21,6 @@ const CreateChannelsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) =>
 					{t('Create_channel')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { Badge } from '../Badge';
+import { Box } from '../Box';
 import { Button, IconButton } from '../Button';
 import type { CardProps } from '../Card';
 import { Card, CardBody, CardCol, CardControls, CardHeader, CardRow, CardTitle } from '../Card';
@@ -79,7 +80,10 @@ export const Default: Story = {
 	render: (args) => (
 		<CardGroup {...args}>
 			{Array.from(new Array(9)).map((_, index) => (
-				<CardItem key={index} width='x260' />
+				// The cell sizes the card, which fills it both ways
+				<Box key={index} display='grid' width='x260'>
+					<CardItem />
+				</Box>
 			))}
 		</CardGroup>
 	),
@@ -112,20 +116,22 @@ export const VerticalWithHorizontalCard: Story = {
 	render: (args) => (
 		<CardGroup vertical stretch {...args}>
 			{Array.from(new Array(9)).map((_, index) => (
-				<Card horizontal clickable key={index} width='full'>
-					<CardRow>
-						<Icon name='document-eye' size='x24' />
-						<CardCol>
-							<CardTitle variant='h3'>Heading 3</CardTitle>
-							<CardBody>Lorem ipsum dolor sit amet.</CardBody>
-						</CardCol>
-					</CardRow>
-					<CardControls>
-						<Badge small variant='primary' />
-						<Tag>Card tag</Tag>
-						<IconButton icon='menu' size='small' aria-label='menu' />
-					</CardControls>
-				</Card>
+				<Box key={index} display='grid' width='full'>
+					<Card horizontal clickable>
+						<CardRow>
+							<Icon name='document-eye' size='x24' />
+							<CardCol>
+								<CardTitle variant='h3'>Heading 3</CardTitle>
+								<CardBody>Lorem ipsum dolor sit amet.</CardBody>
+							</CardCol>
+						</CardRow>
+						<CardControls>
+							<Badge small variant='primary' />
+							<Tag>Card tag</Tag>
+							<IconButton icon='menu' size='small' aria-label='menu' />
+						</CardControls>
+					</Card>
+				</Box>
 			))}
 		</CardGroup>
 	),

@@ -3,9 +3,9 @@ import { Box, Bubble } from '@rocket.chat/fuselage';
 import type { Ref } from 'react';
 import { forwardRef } from 'react';
 
+import { useFormatDate } from '../../../hooks/useFormatDate';
 import type { BubbleDateStore } from './bubbleDateStore';
 import { useBubbleDate } from './bubbleDateStore';
-import { useFormatDate } from '../../../hooks/useFormatDate';
 
 const bubbleDateClassName = css`
 	opacity: 0;

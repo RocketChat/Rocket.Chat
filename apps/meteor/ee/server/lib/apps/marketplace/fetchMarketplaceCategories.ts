@@ -1,12 +1,12 @@
 import type { AppCategory } from '@rocket.chat/core-typings';
 import * as z from 'zod';
 
-import { getMarketplaceHeaders } from './getMarketplaceHeaders';
-import { MarketplaceAppsError, MarketplaceConnectionError, MarketplaceUnsupportedVersionError } from './marketplaceErrors';
 import { CloudOfflineLicenseError } from '../../../../../lib/errors/CloudOfflineLicenseError';
 import { getWorkspaceAccessToken } from '../../../../../server/lib/cloud';
 import { settings } from '../../../../../server/settings';
 import { Apps } from '../orchestrator';
+import { getMarketplaceHeaders } from './getMarketplaceHeaders';
+import { MarketplaceAppsError, MarketplaceConnectionError, MarketplaceUnsupportedVersionError } from './marketplaceErrors';
 
 const fetchMarketplaceCategoriesSchema = z.array(
 	z.object({
@@ -52,7 +52,7 @@ export async function fetchMarketplaceCategories(): Promise<AppCategory[]> {
 	}
 
 	if (request.status === 200) {
-		const response = await request.json();
+		const response: AppCategory[] = await request.json();
 		fetchMarketplaceCategoriesSchema.parse(response);
 		return response;
 	}

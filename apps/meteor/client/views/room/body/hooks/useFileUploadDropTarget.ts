@@ -4,11 +4,11 @@ import type { DragEvent, ReactNode } from 'react';
 import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useDropTarget } from './useDropTarget';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { useIsRoomOverMacLimit } from '../../../omnichannel/hooks/useIsRoomOverMacLimit';
 import { useChat } from '../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import { useDropTarget } from './useDropTarget';
 
 export const useFileUploadDropTarget = (): readonly [
 	fileUploadTriggerProps: {

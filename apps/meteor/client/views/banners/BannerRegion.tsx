@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-import LegacyBanner from './LegacyBanner';
-import UiKitBanner from './UiKitBanner';
-import { useUserBanners } from './hooks/useUserBanners';
 import { withErrorBoundary } from '../../components/withErrorBoundary';
 import * as banners from '../../lib/banners';
+import { useUserBanners } from './hooks/useUserBanners';
+import LegacyBanner from './LegacyBanner';
+import UiKitBanner from './UiKitBanner';
 
 const BannerRegion = () => {
 	const payload = useSyncExternalStore(...banners.firstSubscription);

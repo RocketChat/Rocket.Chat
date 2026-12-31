@@ -17,6 +17,12 @@ NODE_PIN="$(awk '/"volta"/{v=1} v && /"node"/{gsub(/[",]/,"",$2); print $2; exit
 NODE_RANGE="$(awk '/"engines"/{e=1} e && /"node"/{sub(/^[^:]*: *"/,""); sub(/",?$/,""); print; exit}' "$ROOT/package.json")"
 YARN_PIN="$(sed -n 's/.*"packageManager": *"yarn@\([^"]*\)".*/\1/p' "$ROOT/package.json")"
 METEOR_PIN="$(sed 's/METEOR@//' "$ROOT/apps/meteor/.meteor/release")"
+RUST_TOOLCHAIN_FILE="$ROOT/packages/message-parser-napi/rust-toolchain.toml"
+if [ -f "$RUST_TOOLCHAIN_FILE" ]; then
+	RUST_PIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$RUST_TOOLCHAIN_FILE")"
+else
+	RUST_PIN=""
+fi
 
 FAILED=0
 # Installs made by fnm, nvm or the Meteor installer only reach this script's shell; the caller must run these.
@@ -83,6 +89,34 @@ fi
 # The meteor tool downloads the project's release on first run inside apps/meteor.
 if has meteor; then ok "meteor found at $(command -v meteor)"
 else fail "meteor not found — run: curl https://install.meteor.com/?release=$METEOR_PIN | sh"; fi
+
+if [ -n "$RUST_PIN" ]; then
+	echo "Rust (pinned $RUST_PIN via rust-toolchain.toml, builds packages/message-parser-napi)"
+	CARGO_DIR="${CARGO_HOME:-$HOME/.cargo}"
+	if ! has cargo && [ $INSTALL -eq 1 ]; then
+		curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST_PIN"
+		if ! has cargo && [ -x "$CARGO_DIR/bin/cargo" ]; then
+			export PATH="$CARGO_DIR/bin:$PATH"
+			if [ -n "${CARGO_HOME:-}" ]; then CARGO_ENV='"$CARGO_HOME/env"'; else CARGO_ENV='"$HOME/.cargo/env"'; fi
+			NEXT="$NEXT  . $CARGO_ENV   # rustup also adds this to your shell profile\n"
+		fi
+	fi
+	if has cargo && ! cargo --version >/dev/null 2>&1 && [ $INSTALL -eq 1 ] && has rustup; then
+		rustup toolchain install "$RUST_PIN" --profile minimal
+		rustup override set "$RUST_PIN" --path "$ROOT/packages/message-parser-napi"
+	fi
+	CARGO_V="$(has cargo && cargo --version 2>/dev/null | awk '{print $2}')"
+	if [ -n "$CARGO_V" ]; then
+		if ! has rustup; then
+			warn "cargo $CARGO_V installed without rustup — rust-toolchain.toml pin ($RUST_PIN) will not be enforced"
+		elif [ "$CARGO_V" != "$RUST_PIN" ]; then
+			ok "cargo $CARGO_V (rustup switches to $RUST_PIN automatically inside the package)"
+		else
+			ok "cargo $CARGO_V"
+		fi
+	elif has cargo; then fail "cargo is installed but has no usable toolchain — run: rustup toolchain install $RUST_PIN"
+	else fail "cargo not found — run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"; fi
+fi
 
 echo "Git"
 if has git; then ok "$(git --version)"; else fail "git not found — install it from https://git-scm.com"; fi

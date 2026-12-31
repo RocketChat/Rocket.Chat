@@ -1,5 +1,387 @@
 # Change Log
 
+## 3.0.0-rc.0
+
+### Minor Changes
+
+- ([#43556](https://github.com/RocketChat/Rocket.Chat/pull/43556)) Improves the audio player: it always shows elapsed and total time, keeps the speed control at a fixed width, no longer gives the download button primary weight, matches the 368px width of image and video attachments, shows loading and error states with a retry action, and draws short clips such as voice messages as a waveform, in the message and in the sidebar now playing card.
+
+- ([#44184](https://github.com/RocketChat/Rocket.Chat/pull/44184)) Adds the `button-background-secondary-translucent` color, the secondary button background at 70% opacity, in the light, dark and high-contrast themes. Fuselage writes it as the theme key `rcx-button-background-secondary-translucent`.
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) Adds `iconVariation` to `ContextualbarEmptyContent`, so a panel can show its error in the empty state with a danger icon
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) Adds `ContextualbarSkeletonContent`, the body of `ContextualbarSkeleton` on its own, so a panel whose header is already shown can show the same placeholder while its content loads
+
+- ([#43668](https://github.com/RocketChat/Rocket.Chat/pull/43668)) `CheckBox` raises its focused fake above its siblings (`z-index: 1`) so the focus ring is never clipped; `Message` no longer styles `CheckBox` internals for task lists.
+
+- ([#43668](https://github.com/RocketChat/Rocket.Chat/pull/43668)) `Chip` spaces its thumb, label and dismiss symbol with its own padding and gap instead of `Margins`. Nothing changes visually.
+
+  ### Breaking for npm consumers
+  - `Chip` no longer goes through `withBoxStyling`, so Box styling props (`margin`, `padding`, `width`, ...) no longer reach it.
+
+- ([#44449](https://github.com/RocketChat/Rocket.Chat/pull/44449)) `SidebarCollapseGroup` accepts a new `actions` prop, rendered right after the group title and outside the button that collapses the group, with the menu at the end of the header. Activating an action neither collapses nor expands the group. If a focused action disappears, focus moves to the group title.
+
+- ([#43668](https://github.com/RocketChat/Rocket.Chat/pull/43668)) Message, thread and reaction emoji now size and align themselves (inline-flex, centered, `--emoji-size` sizing) instead of relying on the web client's `.emoji.emoji` override; the client rule is now a zero-specificity `:where(.emoji)`. In Storybook these emoji change from block/inline-block to inline-flex.
+
+- ([#43674](https://github.com/RocketChat/Rocket.Chat/pull/43674)) Renders `Icon` with Tamagui instead of `Box`. Its props are now a platform-neutral set (`name`, `size`, `color`, `role`, `aria-hidden`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testID`, `ref`) plus what only the web takes.
+
+  **Breaking for npm consumers**
+
+  - `size` is a step of a closed scale: `x12`, `x15`, `x16`, `x18`, `x20`, `x22`, `x24`, `x28`, `x32`, `x36`, `x40`, `x48`, `x60`, `x64`, or the same step as a number (`24`). Any other value, such as `'60px'`, `'2rem'` or `x8`, is a type error and leaves the icon at the size of the text around it. `Chevron` takes the same scale.
+  - A size is a `size` token of the Tamagui config, in `rem` on the web. A named step (`x16`) follows the root font size as it did; a number (`24`) used to be a fixed number of pixels and now follows it too.
+  - On the web `Icon` takes only `id`, `className`, `title`, `data-*`, `ref`, `onClick`, `onKeyDown` and `onMouseEnter` besides its contract. It no longer accepts `style` or any other HTML attribute or handler; `FramedIcon` and `MessageStatusIndicatorItem` take the same web attributes.
+  - `testID` is a new prop, rendered as `data-testid`.
+  - A `color` reads the theme key `--rcx-<token>` that `PaletteStyleTag` writes, with no built-in fallback: a page that renders no `PaletteStyleTag` gets the colour of the text around the icon.
+  - The `.rcx-icon` rule is gone from the stylesheet: the element keeps the classes `rcx-box rcx-box--full rcx-icon rcx-icon--name-<name>` and takes its look from generated classes.
+
+- ([#43560](https://github.com/RocketChat/Rocket.Chat/pull/43560)) Adds sub-items to `Item`:
+
+  - `ItemDisclosure` is the chevron button that leads a parent row and shows or hides its sub-list.
+  - An `ItemGroup` placed in a row's list item becomes that row's sub-list and indents one level per depth, up to 4. Rows without a disclosure in a group that has some keep its column, so their media stay aligned.
+  - `ItemGroup` accepts `density='compact' | 'extended'`, which sets the indent steps for rows led by a 20px or a 36px avatar, and `guide`, which draws a line from the parent's disclosure down its sub-items but does not track disclosures shifted by an `Item` `inset`. Nested groups inherit the density.
+
+- ([#43970](https://github.com/RocketChat/Rocket.Chat/pull/43970)) Adds `LinkButton`, a button that reads as a link inside a sentence, for inline actions that stay on the page
+
+- ([#44001](https://github.com/RocketChat/Rocket.Chat/pull/44001)) A `Menu` is now at least as wide as the button that opens it, so a menu opened from a text button no longer comes out narrower than the button
+
+- ([#44466](https://github.com/RocketChat/Rocket.Chat/pull/44466)) Adds message media components (draft, API may change before app adoption): an image mosaic with a toolbar on each tile, a file list, and the meta line shown under them
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Adds the extra-light error shadow to the palette `PaletteStyleTag` writes: `--rcx-color-shadow-extra-light-error`
+
+  In dark, the `secondary-warning` and `secondary-success` buttons, the disabled `warning` button and the focus ring of the danger buttons take colors of their own instead of the light ones; in high contrast, the text of the `secondary-warning` and `secondary-success` buttons is darker
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Adds the colors of a scrollbar thumb to the palette `PaletteStyleTag` writes: `--rcx-color-surface-scrollbar-thumb` and `--rcx-color-surface-scrollbar-thumb-hover`
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) The option lists, the selects and `Menu` size their popups without Box styling props, inline `style` or CSS custom properties. Their look is unchanged.
+
+  `Position` and `PositionAnimated` take `width='anchor'`, which gives the element they place the width of its anchor and keeps it as the anchor resizes. `Select`, `SelectLegacy`, `MultiSelect`, `AutoComplete`, `PaginatedSelect` and `PaginatedMultiSelect` use it instead of measuring their box and handing the width to their options.
+
+  ### Breaking for npm consumers
+  - `Options`: `maxHeight` is a closed set, `'x144'` (the default), `'x200'` or `'max-content'`. It took any Box size before.
+  - A component passed as `renderOptions` no longer receives `width`: the width of the popup arrives in the `style` the placement hands it, with its position.
+  - `Menu`: `maxWidth` is a closed set, `'x250'` (the default) or `'full'`. It took any Box size before.
+  - `Listbox` resets its margin and padding through its own `rcx-listbox` class.
+
+- ([#44310](https://github.com/RocketChat/Rocket.Chat/pull/44310)) Adds `noncollapsible` to `SidebarCollapseGroup`, which keeps the group open and its header in the tab order with the toggle disabled. A `noncollapsible` `SidebarAccordionItem` header now stays in the tab order too.
+
+- ([#44172](https://github.com/RocketChat/Rocket.Chat/pull/44172)) Adds `StepperCollapsed`: a `Stepper` folded into a single icon button that unfolds in its place in 130ms, with an optional control before it such as a button that resets the value. The caller keeps `expanded`: pressing the button asks to expand and moves the focus to its step-up button, and folding it back while the focus is inside returns the focus to the button. Expanding pushes whatever sits after it in the layout.
+
+- ([#44102](https://github.com/RocketChat/Rocket.Chat/pull/44102)) Adds `Stepper`, with `StepperButton` and `StepperValue`: the buttons that step a value back and forth fused with the value between them, such as zoom out, `125%` and zoom in, in the look of `SplitButton`: solid secondary buttons around the value on the translucent `SplitButton` fill, in a segment of fixed width. The value describes the buttons and announces each change, and a button that disables while focused hands the focus to the other button.
+
+- ([#44359](https://github.com/RocketChat/Rocket.Chat/pull/44359)) Registers Fuselage's Tamagui config for TypeScript and restricts the style values it accepts to its tokens: a color that is not a theme key, a radius or layer string that is not a token, or a spacing or size string that is neither a token nor a CSS length is now a type error. Tokens are written by their Tamagui 3 names, without the `$` prefix (`x20`, `rcx-font-default`).
+
+  ### Breaking for npm consumers
+
+  None. The restriction is a TypeScript check on Fuselage's own Tamagui frames: the config type is registered by the runtime entry, not by the published type declarations, so code that imports `@rocket.chat/fuselage` gets no new type errors, and nothing changes at runtime.
+
+  Inside Fuselage:
+
+  - Tokens are named without the `$` prefix: `'$x20'` and `'$space.x20'` become `'x20'`; the `$` forms are type errors.
+  - Colors take a theme key, `transparent` or `currentColor`; another string, such as `'#ff0000'`, is a type error.
+  - Radius and `zIndex` take a token of their scale or a number; another string, such as `'3px'`, is a type error.
+  - Sizes and spaces take a `size` or `space` token, a number or a CSS length; another string, such as `'huge'` or `'x5'`, is a type error.
+  - Frames that stated `alignItems: 'normal'` or `maxWidth: 'none'` now state `unset`, and the slider thumb and throbber dots write the `full` radius instead of `50%`/`100%`. Nothing changes visually.
+
+- ([#44449](https://github.com/RocketChat/Rocket.Chat/pull/44449)) `MenuSubmenuTrigger` takes react-stately's selection props (`selectionMode`, `selectedKeys`, `onSelectionChange`, `disallowEmptySelection`) and `disabledKeys` for the submenu it opens, so its items can be radio or checkbox items that announce which one is checked, and some of them can be disabled.
+
+- ([#44448](https://github.com/RocketChat/Rocket.Chat/pull/44448)) `Tag` takes `is='button'` to render a `<button type='button'>` that keeps the tag's look and is disabled for real when `disabled`, for a tag that acts, such as a filter toggled with `aria-pressed`. Without `is`, it still renders `a` with `href` and `span` otherwise.
+
+- ([#44448](https://github.com/RocketChat/Rocket.Chat/pull/44448)) A disabled `Tag` now keeps the secondary background and dims its text with the disabled secondary button's font colour, instead of its own neutral surface, and a pill keeps its shape while focused.
+
+- ([#43679](https://github.com/RocketChat/Rocket.Chat/pull/43679)) Renders `Accordion` and `AccordionItem` with Tamagui frames whose values name tokens and theme keys.
+
+  **Breaking for npm consumers**
+
+  - `Accordion` and `AccordionItem` no longer accept arbitrary HTML attributes or `style`. Besides their own props they take `id`, `className`, `ref`, `testID`, `data-*`, and the `aria-label`, `aria-labelledby`, `aria-describedby` and `aria-hidden` attributes; `Accordion` also takes `title`. Other `aria-*` attributes, such as `aria-controls` and `aria-live`, are no longer accepted.
+  - The `rcx-accordion*` classes are not a public contract.
+
+- ([#43679](https://github.com/RocketChat/Rocket.Chat/pull/43679)) Renders the `Contextualbar` family (`Contextualbar`, `ContextualbarHeader`, `ContextualbarTitle`, `ContextualbarContent`, `ContextualbarEmptyContent`, `ContextualbarSection`, `ContextualbarFooter`, `ContextualbarSkeleton`) with Tamagui frames whose values name tokens and theme keys.
+
+  **Breaking for npm consumers**
+
+  - The parts no longer accept arbitrary HTML attributes, Box styling props or `style`. Besides its own props each takes `id`, `title`, `className`, `ref`, `testID`, `data-*` and `aria-*`; `Contextualbar` also takes `role`, `tabIndex`, `onPress` and the keyboard, focus and pointer handlers.
+  - `onPress` is the press handler. `onClick` still works and is deprecated.
+  - The `rcx-vertical-bar*` classes are not a public contract.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Renders `Field`, its parts (`FieldLabel`, `FieldRow`, `FieldDescription`, `FieldHint`, `FieldError`, `FieldLink`) and `FieldGroup` with Tamagui frames compiled to static CSS. Their look is unchanged.
+
+  ### Breaking for npm consumers
+  - `FieldLabel` takes the props of `Label` (see its changeset). The other parts take a neutral contract (`children`, `role`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-live`, `testID`, `ref`, `onPress`) plus, on the web, `id`, `className`, `title`, `data-*` and the pointer, keyboard and focus handlers. `FieldLink` also takes `href`, `target`, `rel` and `download`; `FieldGroup` takes `disabled`, `form` and `name`; `FieldHint` takes `dangerouslySetInnerHTML`. Any other HTML attribute no longer type-checks and is not forwarded.
+  - `onPress` is the press; `onClick` still works and is deprecated.
+  - `style` and the Box styling props are no longer accepted.
+  - The text parts state `white-space: inherit`, so a class that sets `white-space` on a description, hint, error or link no longer applies: set it on an element around the part.
+  - `FieldGroup` spaces its children with `gap` instead of a margin between adjacent `rcx-field-group__item` elements, so that class no longer spaces elements outside a `FieldGroup`.
+  - The text parts state their type scale in their frames (`p2` for the description, `c1` for the hint, error and link), so a class that sets `font-size`, `line-height`, `font-weight` or `letter-spacing` on one of them no longer applies.
+
+- ([#44104](https://github.com/RocketChat/Rocket.Chat/pull/44104)) Renders `FramedIcon` and the `States` parts with Tamagui frames whose values name tokens and theme keys of the Tamagui config: `States`, `StatesIcon`, `StatesTitle`, `StatesSubtitle`, `StatesSuggestion`, `StatesSuggestionText`, `StatesSuggestionList`, the text of `StatesSuggestionListItem` and `StatesLink`. Every `States` part but `StatesIcon` accepts `onPress`.
+
+  **Breaking for npm consumers**
+
+  - The `States` parts other than `StatesIcon` take a declared set of props instead of every HTML attribute: `children`, `className`, `id`, `title`, `role`, `tabIndex`, `ref`, `testID`, the declared ARIA attributes, `data-*`, `onPress`, the deprecated `onClick` alias and the pointer, keyboard and focus handlers a trigger or a tooltip hands an element. `StatesLink` also takes `href`, `target`, `rel` and `download`. Any other attribute, `style` included, no longer reaches the element.
+  - These theme hooks no longer reach `StatesIcon`: `--rcx-states-icons-color-success`, `--rcx-states-icons-color-danger`, `--rcx-states-icons-color-warning` and `--rcx-states-icons-color-primary`. The `rcx-states__suggestion-text-nomargin` class has no rule anymore.
+  - `FramedIcon` puts a consumer `className` after all of its own classes.
+  - The parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes: a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+
+- ([#43658](https://github.com/RocketChat/Rocket.Chat/pull/43658)) Renders `Throbber`, `ProgressBar`, `Skeleton`, `StatusBullet`, `Divider`, `CodeSnippet`, `Callout`, `Banner`, `Avatar`, `AvatarContainer` and `AvatarStack` with Tamagui frames, each with a platform-neutral contract.
+
+  **Breaking for npm consumers**
+
+  - These components accept only the props they declare, plus `id`, `className`, `data-*`, the `aria-*` attributes of their role, `ref` and, where it is not a prop of its own, `title`. `style`, DOM event handlers and any other HTML attribute are no longer forwarded.
+  - `Throbber`: `size` is one of `x4`, `x8`, `x12`, `x16`, `x20`, `x24`, `x32` and `x40` instead of any Box size.
+  - `Skeleton`: `style` is no longer accepted; size it with `width`, `height` and `aspectRatio`.
+  - `Divider`: `variation` gains `medium`. `NavBarDivider` uses it.
+  - `CodeSnippet`, `Callout`, `Avatar`, `AvatarContainer` and `AvatarStack`: `onPress` is the press handler. `onClick` still works on the web and is deprecated.
+  - `Banner`: `onAction` stays the press of the banner. `tabIndex` and `onClick` are no longer forwarded, and `linkTarget` is one of `_self`, `_blank`, `_parent` and `_top`.
+  - `Avatar`, `AvatarContainer` and `AvatarStack`: `style` is no longer accepted. A part that takes a press shows a pointer cursor itself. `Avatar` takes `role` and the `aria-*` of an image, `title` and the interaction handlers of a trigger; `AvatarContainer` takes the same, except `onLoad` and `onError`. An avatar overlaps and rings itself in any `AvatarStack` above it, not only as a direct child.
+  - `Avatar`: `objectFit` is one of `contain`, `cover`, `fill`, `none` and `scale-down` instead of any CSS `object-fit` value.
+  - The `rcx-*` classes stay on these components but no longer carry their built-in styles, and these theme hooks are no longer read: `--rcx-progress-bar-border-radius`, `--rcx-progress-bar-color-shine`, `--rcx-progress-bar-color-background`, `--rcx-divider-size`, `--rcx-divider-color`, `--rcx-code-snippet-border-radius`, `--rcx-callout-*`, `--rcx-banner-colors-*`, `--rcx-avatar-background-color`, `--rcx-avatar-border-radius-*`, and the `--throbber-duration` and `--throbber-delay` properties. Custom CSS that sets these hooks, or relies on the built-in styles of the classes, must be updated.
+  - `CodeSnippet`: the gap between the code and the button follows the text direction.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Renders `Item` and its parts (`ItemGroup`, `ItemGroupHeader`, `ItemGroupTitle`, `ItemContent`, `ItemRow`, `ItemMedia`, `ItemIcon`, `ItemTitle`, `ItemDescription`, `ItemMeta`, `ItemLink`, `ItemActions`, `ItemDivider`, `ItemDragHandle`, `ItemDropSlot`) with Tamagui frames compiled to static CSS. The rows built on them (messages, sidebar and side panel rows, options, menu items, toasts) look the same, except that a row holding an `ItemLink` shows the pointer and the hover surface only when it is `interactive`: a toast holding a link shows the pointer over the link only.
+
+  ### Breaking for npm consumers
+  - `is` is a closed set of tags per part: `Item` `div`, `li`, `a`, `label`; `ItemGroup` `div`, `ul`, `ol`; `ItemGroupHeader`, `ItemDivider`, `ItemDropSlot` `div`, `li`; `ItemGroupTitle` `div`, `button`, `h2`, `h3`, `h4`; `ItemTitle` `div`, `span`, `label`; `ItemDescription`, `ItemMeta` `div`, `span`; `ItemLink` `a`, `button`. `ItemContent`, `ItemRow`, `ItemMedia`, `ItemIcon`, `ItemActions` and `ItemDragHandle` no longer take `is`.
+  - Each part takes a neutral contract (`children`, `role`, the ARIA states of a button or a link, `testID`, `ref`, `onPress`) plus, on the web, `id`, `className`, `title`, `tabIndex`, `data-*` and the pointer, keyboard and focus handlers. `Item` also takes `href`, `target`, `rel`, `download`, `value`, `onPointerMove`, `onClickCapture` and `onDragStartCapture`; `ItemLink` takes the attributes of its `a` or its `button`; `ItemTitle` takes `htmlFor`. Any other HTML attribute no longer type-checks and is not forwarded. The same holds for the message, sidebar, side panel, option and toast parts that render an `Item` part: they now take that part's props.
+  - `onPress` is the press; `onClick` still works and is deprecated.
+  - `style` is no longer accepted. The one exception is `ItemGroup`, which takes the offsets a virtualizer gives the list it renders (`boxSizing`, `marginTop`, `paddingTop`, `paddingBottom`, `visibility`) and drops any other key.
+  - A row that holds an `ItemLink`, a button or any other target no longer finds it by itself: pass `interactive` to get the hover surface. A row with `onPress`, a row rendered as `a`, an option and a menu item still react without it.
+  - A row counts the lines of the `ItemContent` among its children; content rendered by another component reports itself after the first render. Pass `multiline` to a row whose content is behind another component to skip that second render.
+  - `ItemActions reveal='hover'` stay shown while the focus is inside something they opened, such as a menu, instead of while a descendant has `aria-expanded='true'`.
+  - Two `ItemGroup` next to each other no longer get a margin between them: space them with the `gap` of the element that holds them.
+  - `.rcx-item-drag-preview` goes on an element around the copy of the dragged row, not on the copy.
+  - The `--rcx-item-*` custom properties are gone: the theme hooks (`--rcx-item-color-*`, `--rcx-item-group-*`, `--rcx-item-drag-preview-color-surface`) and the layout inputs (`--rcx-item-gap`, `--rcx-item-inset-inline`). A class that sets a property a part's frame sets no longer applies; use a variation.
+  - New variations: `Item editing`, `ItemRow fixedHeight`, `ItemMedia variant='slot'`, `ItemActions justify`, `ItemGroupHeader interactive`, `ItemGroup hidden`.
+
+- ([#43653](https://github.com/RocketChat/Rocket.Chat/pull/43653)) Renders `CheckBox`, `RadioButton`, `ToggleSwitch`, `Chip`, `Badge`, `ButtonGroup`, `Button`, `IconButton`, `SplitButton` and `Tag` with Tamagui frames compiled to static CSS. Their look is unchanged at the default font size and in the light and high-contrast themes; the differences are listed below. Each one now declares a platform-neutral contract (`<Component>.contract.ts`) and takes it plus a typed set of web attributes.
+
+  The Fuselage stylesheet declares the Tamagui token variables (`--t-space-*`, `--t-size-*`, `--t-radius-*`, `--t-zIndex-*`), so the frames resolve their tokens where Fuselage runs on the Tamagui runtime and not only in a zero-runtime build.
+
+  The published build registers the Tamagui configuration itself when it is loaded, so the components render without the consumer configuring Tamagui. Zero-runtime builds compile the sources and do not include the registration.
+
+  ### Breaking for npm consumers
+  - `style` is no longer accepted by these components and no longer reaches their elements. Their props narrow to the attributes they declare: an attribute outside that list no longer type-checks, and one passed anyway is not forwarded. This includes the native `input` of `CheckBox`, `RadioButton` and `ToggleSwitch`, which takes the attributes and handlers forms and field labels hand an input (`name`, `value`, `checked`, `defaultChecked`, `disabled`, `readOnly`, `required`, `autoFocus`, `tabIndex`, `inert`, `title`, `onChange`, `onBlur`, `onFocus`, `onClick`, `onKeyDown`), `id`, `aria-*` and `data-*`.
+  - `Button`, `IconButton`, `Chip` and `Tag`: `onPress` is the press handler. `onClick` still works on the web as a deprecated alias and still receives the event.
+  - `Button` and `IconButton` take, besides their variations: `id`, `className`, `title`, `role`, `tabIndex`, `aria-*`, `data-*`, `is` (`'button'` or `'a'`), `external`, `type`, `form`, `name`, `value`, `autoFocus`, `href`, `target`, `rel`, `download`, and the pointer, keyboard, focus and touch handlers a menu or tooltip trigger hands a button. `Button` also takes `onDragOver` and `onDrop`. Other DOM attributes, `label` among them, are no longer forwarded.
+  - `Button` and `IconButton` are no longer Boxes: `Margins` does not give them a margin, and they take no Box styling.
+  - `IconButton` renders its glyph inside a `span` (`button > span > i`). A link (`is='a'`) has no disabled look and no longer receives a `disabled` attribute.
+  - A class that overrides a property the component sets needs a higher specificity than one class, such as `&[class]`: the compiled rules come last in the page.
+  - `Chip` no longer goes through `withBoxStyling`, so Box styling props stop reaching it.
+  - `Badge`: the `is` prop is removed; it always renders a `span`, and it takes no DOM handlers.
+  - `ButtonGroup`: besides its variations it takes `id`, `title`, `role`, `aria-label`, `aria-labelledby`, `aria-orientation`, `data-*`, `onClick` and the capture handlers a toolbar uses (`onKeyDownCapture`, `onFocusCapture`, `onBlurCapture`).
+  - `SplitButton` no longer restyles its children with selectors: the `Button`, `IconButton` and `SplitButtonTrigger` inside it read their place and the tone of the group from it.
+  - `Tag` is no longer a Box: Box styling props stop reaching it and `Margins` does not give it a margin. It renders a `span`, or an `a` when it has an `href`, and takes the variations it declares plus `id`, `className`, `title`, `role`, `tabIndex`, `aria-*`, `data-*`, `href`, `target`, `rel` and `onPress`. Other DOM attributes and handlers are no longer forwarded. `Tag` drives `MessageRole`, `HeaderTag` and `SidePanelTag`, so they narrow the same way.
+  - A `testID` prop is accepted by all ten and is written as `data-testid`.
+  - The theme hooks that reached these components are gone, with no replacement: every `--rcx-button-*` hook (the colors of each kind and state, `--rcx-button-border-width`, `--rcx-button-border-radius`, `--rcx-button-ghost-*`), `--rcx-split-button-*-color`, `--rcx-input-colors-focus-shadow-color`, `--rcx-check-box-border-radius`, `--rcx-toggle-switch-border-radius`, `--rcx-chip-*`, `--rcx-badge-colors-*`, `--rcx-badge-border-radius`, `--rcx-tag-colors-*` and `--rcx-tag-border-radius`; `--rcx-link-*` no longer reaches `Tag`. Custom CSS that sets them no longer changes these components; the palette variables (`--rcx-color-*`) still do. The background of the `SplitButton` group still reads `--rcx-split-button-*background-color`.
+
+  ### Visible changes
+  - With a root font size other than 16px, the label of a `Button` sits a few pixels higher (its block padding no longer follows the font size) and the track of a `ToggleSwitch` is half a pixel shorter.
+  - Text a `Chip` renders outside its label, through `renderThumb` or `renderDismissSymbol`, no longer inherits the chip's type scale.
+
+  ### React Native
+
+  Nothing here is visible on the web: the web build renders the same elements, and `PressTarget` renders only its children there. The additions apply where the `react-native` export condition resolves and are not exported from the package index:
+
+  - `Box` and `Text` render through a host resolved per platform (`View`, `Text`, `TextInput`, `Image` on native); a `Box` with a press handler renders a `Pressable`.
+  - A native input maps `onChangeText` to the neutral `onChange`.
+  - `PressTarget` makes a frame pressable on native with a `Pressable` that carries the press handlers and the `role` and `aria-*` states; `Button`, `IconButton`, `Chip` and `Tag` take their press through it.
+  - `ToggleSwitch` has a native twin that draws its track and thumb as views.
+
+- ([#44222](https://github.com/RocketChat/Rocket.Chat/pull/44222)) Renders the input box and the components built on it through Tamagui frames: `InputBox`, `Input`, `InputBoxSkeleton`, the text inputs (`TextInput`, `TextAreaInput`, `PasswordInput`, `NumberInput`, `EmailInput`, `UrlInput`, `SearchInput`), `Options` and `OptionsPaginated`, the popup of `Menu`, `Select`, `SelectLegacy`, `SelectFiltered`, `AutoComplete`, `MultiSelect`, `MultiSelectFiltered`, `PaginatedSelectFiltered` and `PaginatedMultiSelectFiltered`. The stylesheets of these components are removed, except for the rules of the input box's placeholder and of the date and time pickers.
+
+  Adds:
+
+  - `Input` takes `undecorated`, which renders the field without the border, background and padding of an input box, for a field that sits inside a box of its own.
+  - `Item` takes `wrap`, which lets its slots wrap onto more lines, for a row whose last slot takes its full width, such as a menu item's description.
+  - `Chip` takes `capped`, which truncates the chip past 150px, for a row of chips whose labels can be long. The chips of the selected values of `PaginatedMultiSelectFiltered` use it.
+
+  ### Breaking for npm consumers
+  - These components no longer take `style`: `InputBox`, `Input`, `InputBoxSkeleton`, the text inputs, `AutoComplete`, `Select`, `SelectLegacy`, `SelectFiltered`, `MultiSelect`, `MultiSelectFiltered` and the paginated selects. `Options`, `OptionsPaginated` and `OptionContainer` take only the keys of the `style` that `Position` writes to place them (`position`, `top`, `right`, `bottom`, `left`, `zIndex`, `opacity`, `visibility`, `overflowY` and `width`). Set the layout through a `className` or a wrapper, as with other Tamagui components.
+  - `Listbox` no longer takes `style` or the `Box` styling props (`width`, `color`, `size` and the like).
+  - These theme hooks are no longer read: `--rcx-input-border-radius` and every `--rcx-input-colors-*` hook (the default, hover, focus, active, disabled, placeholder and invalid colors of borders, backgrounds, text, carets, icons and focus shadows).
+  - The `rcx-select__chip`, `rcx-select__field`, `rcx-select__values`, `rcx-autocomplete__*`, `rcx-options` and `rcx-listbox` classes keep their names but no longer carry rules: the parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes, so a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+  - The containers of the selects no longer render a `disabled` attribute on their `div`.
+
+- ([#44265](https://github.com/RocketChat/Rocket.Chat/pull/44265)) Renders the last components that still had stylesheets of their own through Tamagui frames: `Text`, `Stack`, `LinkButton`, `Chevron`, `AnimatedVisibility`, `Scrollable`, `Tile`, `PopoverSurface`, `Dropdown`, `Tooltip`, `SplitButton`, `Grid` and `GridItem`, `CardGrid`, `Card` and its parts, `CardGroup`, `Modal` and its parts, `ToastBar` and its parts, `Bubble`, `MessageGenericPreview` and its parts, the emoji of `MessageReactions`, `Slider`, `AudioPlayer` and `VideoPlayer`. The stylesheets of `AudioPlayer`, `Card`, `CardGrid`, `Dropdown`, `Grid`, `MessageReactions`, `Modal`, `SplitButton`, `Stack` and `Tile` are removed; the others keep only the rules a frame cannot write, such as keyframes, pseudo-elements and vendor scrollbars.
+
+  Adds:
+
+  - `Chevron` takes `align` (`center`, `start` or `middle`), which places the chevron in the line or the flex row around it, for a chevron that used `style` to do it.
+  - `Stack` takes the gaps `6` and `22`, off the spacing scale, which some screens set. Its gaps are typed as `StackGap`, which is exported.
+  - `AnimatedVisibility` gives its child a class per state, `rcx-animated-visibility--visible`, `--hiding` and `--unhiding`, in place of a generated class.
+
+  ### Breaking for npm consumers
+  - These components no longer take `style`: `Text`, `Stack`, `LinkButton`, `Chevron`, `SplitButton`, `Grid`, `GridItem`, `CardGrid`, `Card` and its parts, `CardGroup`, `Modal` and its parts, `Bubble`, `MessageGenericPreview` and its parts, `MessageReactionEmoji`, `ToastBarProgress`, `Slider` and `AudioPlayer`. `Tile`, `Tooltip`, `PopoverSurface` and `DropdownDesktop` take only the keys of the `style` that `Position` writes to place them. Set the layout through a `className` or a wrapper, as with other Tamagui components.
+  - `Stack` takes only the gaps of `StackGap` (`x4` to `x40` on the spacing scale, their numeric equivalents, `6` and `22`), not every `gap` of `Box`.
+  - `textClassName`, `stackHostProps` and `stackStylingProps` are no longer exported: a `Text` or a `Stack` renders Tamagui's classes, which a build step cannot compute ahead.
+  - These theme hooks are no longer read: `--rcx-card-background-color`, `--rcx-card-color`, the `--rcx-message-generic-preview-*` colors (border, content background, context, description, icon background and title), `--rcx-modal-border-radius`, `--rcx-modal-container-margin`, `--rcx-modal-margin`, `--rcx-tile-border-radius`, `--rcx-toastbar-*` (background, border radius, error, progress bar background and success colors), `--rcx-tooltip-border-radius` and the dark and light background and text colors of `--rcx-tooltip-*`.
+  - The `rcx-*` classes of these components keep their names but no longer carry rules: the parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes, so a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+
+- ([#44130](https://github.com/RocketChat/Rocket.Chat/pull/44130)) Renders the families built on `Item` that kept stylesheets of their own through Tamagui frames: `SidebarItem` and its parts, `SidebarLink`, `SidebarDivider`, `SidebarCollapseGroup` with `SidebarGroupTitle`, `ThreadMessage` and its parts, `MessageSystem` and its parts, `MessageReactions` and its parts, `MessageToolbar` with `MessageToolbarWrapper`, the message's side columns (`MessageLeftContainer`, `MessageContainerFixed`), `Option` and `OptionDescriptionBlock`, and the `Sidepanel` list and divider.
+
+  Adds:
+
+  - `Item` takes `variant='strong'` (the color of titles and labels) and `variant='primary'` (the new `status-font-on-primary` color).
+  - `ItemDescription` takes `fill`, which lets a description on a row line give up its width before the parts beside it.
+  - `ItemGroup` takes `insetBlock`, the space above its first row and below its last.
+  - `SidebarItemTimestamp` takes `highlighted`; set to `false`, the time keeps its resting color and weight in a highlighted row.
+
+  An `Option` with `variant='primary'` now reads in the `status-font-on-primary` color. Before, the rule named a color the theme did not have, and the option took the color of the text around it (black in every theme). A level-2 `SidebarItem` gets 12px of block padding on a coarse pointer, as other rows do; it kept 8px before.
+
+  ### Breaking for npm consumers
+  - `SidebarItemTitle`, `SidebarItemContent` and `SidebarItemTimestamp` no longer take `unread`, and `SidebarItemIcon` no longer takes `highlighted`: set `highlighted` on the `SidebarItem` row, which applies the same color and weight to its title, icon, description and meta.
+  - `SidebarItemAction` and `SidebarListItem` are removed. Use an `IconButton` for the action and a `div` with `role='listitem'` for the list item.
+  - `SidebarCollapseGroup`, the `ThreadMessage` parts (`ThreadMessageContainer`, `ThreadMessageBody`, `ThreadMessageOrigin`), `MessageSystemBody`, `MessageReactions`, `MessageReaction`, `MessageReactionAction`, `MessageToolbarWrapper` and `OptionDescriptionBlock` take a typed set of attributes (`id`, `className`, `ref`, `role`, `title`, `tabIndex`, the ARIA attributes their contract names, `data-*` and the pointer, focus and key handlers) instead of every HTML attribute.
+  - `MessageLeftContainer` and `MessageContainerFixed` no longer take `variant`.
+  - These theme hooks are no longer read: `--rcx-sidebar-color-surface-default`, `--rcx-sidebar-color-surface-hover`, `--rcx-sidebar-color-surface-selected`, `--rcx-sidebar-color-font-default`, `--rcx-sidebar-color-font-active`, `--rcx-sidebar-color-stroke-extra-light`, `--rcx-sidebar-accordion-border-color`, `--rcx-sidebar-item-color-highlighted`, `--rcx-sidebar-link-color`, `--rcx-message-reaction-border-radius`, `--rcx-message-reaction-hover-border-color`, `--rcx-message-reaction-hover-background-color`, `--rcx-message-reaction-color`, `--rcx-message-reaction-border-color`, `--rcx-message-reaction-background-color`, `--rcx-message-toolbar-border-radius`, `--rcx-message-background-color-editing`, `--rcx-message-color-editing`, `--rcx-option-color-variant-success`, `--rcx-option-color-variant-danger`, `--rcx-option-color-variant-warning` and `--rcx-option-color-variant-primary`. `SidebarLink` no longer reads the `--rcx-link-*` hooks, which other links still do.
+
+- ([#44184](https://github.com/RocketChat/Rocket.Chat/pull/44184)) Renders `Stepper`, `StepperButton` and `StepperValue` through Tamagui frames. The group's fill is the new `button-background-secondary-translucent` color, and the value is a single `output` that holds its text without an inner `span`. A button that disables while it has the focus still hands the focus to the nearest enabled button of the group.
+
+  ### Breaking for npm consumers
+  - `Stepper` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `testID`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-*`, `onClick` and the capture-phase key and focus handlers) instead of every HTML attribute.
+  - `StepperValue` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `testID`, `aria-live`, `data-*` and `onClick`) instead of every HTML attribute.
+  - `Stepper` no longer reads the `--rcx-stepper-background-color` or `--rcx-button-border-radius` theme hooks.
+
+- ([#43671](https://github.com/RocketChat/Rocket.Chat/pull/43671)) Renders `Label` and `LabelInfo` with Tamagui frames compiled to static CSS. Their look is unchanged.
+
+  ### Breaking for npm consumers
+  - `Label` takes the neutral `LabelContract` (`children`, `disabled`, `required`, `role`, `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-live`, `testID`, `ref`, `onPress`) plus, on the web, `id`, `className`, `title`, `htmlFor`, `data-*`, `is` and the pointer, keyboard and focus handlers. Any other HTML attribute no longer type-checks and is not forwarded.
+  - `onPress` is the press; `onClick` still works and is deprecated.
+  - `is` is a closed set, `label`, `span` or `legend`; `legend` renders the legend of a fieldset. It took any element type before.
+  - `style` and the Box styling props (`marginInline`, `color`, `fontScale` and the like) are no longer accepted.
+  - The required mark and `LabelInfo` carry their own 4px inline spacing; it no longer comes from Box classes.
+  - The label states its type scale (`p2m`) in its frame, so a class that sets `font-size`, `line-height`, `font-weight` or `letter-spacing` on a `Label` no longer applies.
+
+- ([#43706](https://github.com/RocketChat/Rocket.Chat/pull/43706)) Renders these message parts with Tamagui frames whose values name tokens and theme keys of the Tamagui config: `MessageDivider`, `MessageStatusIndicator`, `MessageStatusPrivateIndicator`, `MessageNameContainer`, `MessageName`, `MessageUsername`, `MessageBody`, `MessageBlock`, `MessageHighlight`, `MessageMetrics`, `MessageMetricsItem`, `MessageMetricsItemLabel` and `MessageMetricsItemAvatarRow`. `Message` accepts `onPress` and `onLongPress`; the web renderer detects no long press.
+
+  **Breaking for npm consumers**
+
+  - The parts above take a declared set of props instead of every HTML attribute: `children`, `className`, `id`, `title`, `role`, `tabIndex`, `ref`, `testID`, the declared ARIA attributes, `data-*`, `onPress`, the deprecated `onClick` alias and the pointer, keyboard and focus handlers a trigger or a tooltip hands an element. Any other attribute, `style` included, no longer reaches the element.
+  - `MessageBlock` no longer accepts the Box styling props.
+  - `MessageBody` cuts a clamped body with the frame's line clamp instead of the `rcx-message-body--clamp` rule. The class is still set.
+  - These theme hooks no longer reach the parts: `--rcx-message-divider-background-color`, `--rcx-message-divider-color`, `--rcx-message-divider-color-unread`, `--rcx-message-divider-background-color-unread`, `--rcx-message-divider-size`, `--rcx-message-divider-size-neg`, `--rcx-message-highlight-colors-critical-color`, `--rcx-message-highlight-colors-relevant-color`, `--rcx-message-highlight-colors-other-color`, `--rcx-message-highlight-colors-link-color` and `--rcx-message-block-width-fixed`.
+  - The parts carry Tamagui's classes before their `rcx-*` classes, and their own rules are atomic classes: a stylesheet that overrode a property of one of them through its `rcx-*` class may no longer win.
+  - The underline of a pressable name container or highlight under the pointer applies only on devices that hover.
+  - `MessageDivider` sets its font on the two labels it renders instead of on its root.
+
+- ([#43679](https://github.com/RocketChat/Rocket.Chat/pull/43679)) Renders `Pagination` with Tamagui frames whose values name tokens and theme keys.
+
+  **Breaking for npm consumers**
+
+  - `Pagination` no longer accepts arbitrary HTML attributes or `style`. Besides its own props it takes `id`, `title`, `className`, `ref`, `testID`, `data-*`, `aria-*` and `onPress`.
+  - `onPress` is the press handler. `onClick` still works and is deprecated.
+  - The `sm` and `md` breakpoints of its layout are `600px` and `768px` instead of `37.5em` and `48em`: the same widths unless the browser's default font size was changed.
+  - The `--rcx-pagination-border-radius` custom property no longer styles the pagination, and the `rcx-pagination*` classes are not a public contract.
+
+- ([#43693](https://github.com/RocketChat/Rocket.Chat/pull/43693)) Renders the shell components with Tamagui frames compiled to static CSS: the `NavBar` and `NavBarSection`, the `Sidebar` root with `SidebarSection`, `SidebarFooter`, `SidebarFooterContent`, `SidebarMedia`, `SidebarMediaTitle`, `SidebarMediaController`, `SidebarBanner`, `SidebarBannerLink` and `SidebarBannerButton`, `SidebarAccordion` and `SidebarAccordionItem`, and `Sidepanel`, `SidepanelHeader`, `SidepanelHeaderTitle` and `SidepanelSection`. Their colors are theme keys and their spacing is tokens of the Tamagui config, so a palette written by `PaletteStyleTag` on a region reaches them. `NavBar` gains `compact`, which narrows its inline padding.
+
+  Visible changes: the chevron of a `SidebarAccordionItem` appears on hover only where the device can hover, so a touch tap no longer reveals it (it still appears on keyboard focus).
+
+  ### Breaking for npm consumers
+  - `style` is no longer accepted by any of these parts and no longer reaches their elements.
+  - Their props are each part's contract plus a typed set of web attributes: `id`, `className`, `ref`, every `data-*` attribute, the `role` and the `aria-*` attributes the part's contract names (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-hidden`, `aria-live` and `aria-busy` on the containers), and, by element, `title`, `tabIndex`, `onClick` and the pointer, focus and keyboard handlers. Any other attribute no longer type-checks and is not forwarded. `SidebarAccordionItem` forwards `tabIndex` to its bar, as before, and takes no HTML `title`.
+  - `Sidebar` no longer takes `collapsed`, and the rules that hid the banner content, the media title and the footer of a collapsed sidebar until it was hovered are gone.
+  - `SidebarBanner`, `SidebarBannerLink` and `SidebarBannerButton` take `onPress`; `onClick` still works and is deprecated. `SidebarBannerLink` forwards `href`, `target`, `rel` and `download`, and `SidebarBannerButton` forwards `name`, `value` and `disabled`.
+  - The per-component theme hooks are no longer read: `--rcx-sidebar-color-surface-default` and `--rcx-sidebar-color-font-default` on the sidebar root and the accordion bar, `--rcx-sidebar-accordion-border-color`, `--rcx-sidebar-media-color`, `--rcx-sidebar-media-border-color`, the `--rcx-sidebar-banner-background-*` and `--rcx-sidebar-banner-color-*` families, and `--rcx-link-*` on `SidebarBannerButton`. Write the palette on the region with `PaletteStyleTag` instead.
+  - The `rcx-*` classes of these parts stay on their elements but are not an API: their declarations now come from the frames, so custom CSS that overrode them by specificity needs a review. The chevron class `rcx-sidebar-accordion-item__chevron` is now on a `span` around the chevron.
+
+- ([#43679](https://github.com/RocketChat/Rocket.Chat/pull/43679)) Renders the `Table` family (`Table`, `TableHead`, `TableBody`, `TableFoot`, `TableRow`, `TableCell`, `TableSelection`) with Tamagui frames whose values name tokens and theme keys.
+
+  **Breaking for npm consumers**
+
+  - The parts no longer accept arbitrary HTML attributes or `style`. Besides its own props each takes `id`, `title`, `role`, `tabIndex`, `className`, `ref`, `testID`, `data-*`, `aria-*` and `onPress`; `TableRow` and `TableCell` also take the keyboard, focus and pointer handlers, and `TableCell` takes `colSpan`, `rowSpan`, `headers` and `scope`.
+  - `onPress` is the press handler. `onClick` still works and is deprecated.
+  - A column width off the size scale is set as the `width` attribute of its `col` element: in pixels for numeric and `px` widths, as a percentage for `%` widths. The `--rcx-table-col-width` custom property is gone, and `--rcx-table-selected-border-radius` no longer styles the selection bar.
+  - The `rcx-table*` classes are not a public contract.
+
+- ([#43679](https://github.com/RocketChat/Rocket.Chat/pull/43679)) Renders `Tabs` and `TabsItem` with Tamagui frames whose values name tokens and theme keys.
+
+  **Breaking for npm consumers**
+
+  - `Tabs` and `TabsItem` no longer accept arbitrary HTML attributes or `style`. `Tabs` takes `id`, `title`, `className`, `ref`, `testID`, `data-*`, `aria-*` and `onPress`; `TabsItem` takes what a button takes: the same, plus `role`, `name`, `value`, `tabIndex` and the keyboard, focus and pointer handlers.
+  - `onPress` is the press handler. `onClick` still works and is deprecated.
+  - The `--rcx-tabs-*` custom properties no longer style the tabs, and the `rcx-tabs*` classes are not a public contract.
+
+- ([#43952](https://github.com/RocketChat/Rocket.Chat/pull/43952)) Adds `ThreadMessageFollow`, the counterpart of `ThreadMessageUnfollow` for a thread you follow: it shows a bell instead of a crossed-out bell.
+
+- ([#43998](https://github.com/RocketChat/Rocket.Chat/pull/43998)) Adds `ToastBarSurface`, `ToastBarIcon`, `ToastBarMessage`, `ToastBarClose` and `ToastBarProgress`, the parts `ToastBar` is now built from. They render on `Item`, so a toast can hold other content, such as an avatar and a link, and still look like a toast. `ToastBar` keeps its props and markup classes: `rcx-toastbar`, `rcx-toastbar--{variant}` and `rcx-toastbar_progressbar(--paused)` stay on the same elements.
+
+  Visual changes to `ToastBar`:
+
+  - The inline padding is 12px instead of 16px, and the gaps between the icon, the message and the close button are 4px instead of 16px.
+  - On touch screens (`pointer: coarse`) the block padding is 8px instead of 16px.
+  - The toast no longer turns on `tabular-nums` and font smoothing for its content.
+
+  ### Breaking for npm consumers
+  - The inner `rcx-toastbar_inner`, `rcx-toastbar_content`, `rcx-toastbar_icon--{variant}` and `rcx-toastbar-close` classes are gone.
+  - The `--rcx-toastbar-color` theme variable is no longer read; the text color comes from `--rcx-item-color-font-default`.
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) `Item` and `Message` take `divided`, a rule along the row's bottom edge that adds no height, for lists of separate entries such as a panel's threads or discussions
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) `ItemGroupHeader` takes `insetBlock`, space above and below the title as on `Item`, and a `sticky` header paints the surface it sits on: `Contextualbar` declares its surface, so a pinned header in a contextual bar matches it in light and dark themes
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) Adds `insetBlock` to `Item` and `Message`, which adds space above and below a row (`sm`, `md` or `lg`), for lists whose rows read as separate entries
+
+- ([#44522](https://github.com/RocketChat/Rocket.Chat/pull/44522)) Adds `MarkupList`, `MarkupListItem`, `MarkupQuote` and `MarkupHeading`, the lists, quotes and headings of rendered Markdown, which look the same wherever they render.
+
+  Breaking for npm consumers: the message body no longer styles raw `ul`, `ol`, `blockquote` and `h1` to `h4` children. Render these Markup components instead.
+
+- ([#44577](https://github.com/RocketChat/Rocket.Chat/pull/44577)) Adds `MarkupTable`, `MarkupTableRow` and `MarkupTableCell`, on the web and in React Native, and renders Markdown tables with them on both: bordered cells, a shaded header row, every other row tinted, columns as wide as their content up to 324px, sideways scrolling when wider than the message, and 16px between a table and the text touching it (20px in React Native, where blocks already keep 4px apart)
+
+- ([#43815](https://github.com/RocketChat/Rocket.Chat/pull/43815)) `MessageToolbarWrapper` no longer shows itself when its `Message` is hovered or focused: it is shown only while `visible` is set, so the application decides when a message shows its toolbar. `MessageToolbar` and `MessageToolbarWrapper` position themselves against the nearest positioned ancestor, inside a `Message` or not.
+
+  Breaking for npm consumers: a toolbar that relied on the hover of its `Message` to appear stays hidden. Pass `visible` to `MessageToolbarWrapper`, or reveal it from your own stylesheet. A `MessageToolbar` rendered without a `MessageToolbarWrapper` is always shown. It also no longer has the 20px inline margin it had before, because that inset now belongs to `MessageToolbarWrapper` (`inset-inline-end: lengths.margin(20)`), so a bare `MessageToolbar` rendered outside the wrapper sits 20px closer to the inline edge.
+
+- ([#43838](https://github.com/RocketChat/Rocket.Chat/pull/43838)) Adds an `onToggle` prop to `SidebarCollapseGroup`, called with the new expanded state when the user opens or closes the group by click or keyboard. A group with `expanded` set reports the toggle and leaves the change to its parent.
+
+  ### Breaking for npm consumers
+  - `onToggle` no longer takes the DOM `toggle` event handler; it receives the new expanded state instead.
+
+- ([#44152](https://github.com/RocketChat/Rocket.Chat/pull/44152)) Adds the `status-font-on-primary` color, the text color of the primary status, with the values of `status-font-on-info` in the light, dark and high-contrast themes. Fuselage writes it as the theme key `rcx-status-font-on-primary`, and `Icon` takes it as a `color`.
+
+- ([#43556](https://github.com/RocketChat/Rocket.Chat/pull/43556)) Adds a `VideoPlayer` component and uses it for video attachments in place of the browser's native controls: the same seek, time and speed controls as the audio player, plus mute, picture in picture and full screen, with buffering and error states. Portrait videos are capped at 368px high.
+
+### Patch Changes
+
+- ([#44308](https://github.com/RocketChat/Rocket.Chat/pull/44308)) `CardGroup` with `wrap` no longer insets its cards 8px from its sides, so they line up with the content around the group
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#44587](https://github.com/RocketChat/Rocket.Chat/pull/44587)) Names the close button of `Banner` with the new `closeLabel` prop, which defaults to "Close".
+
+- ([#44587](https://github.com/RocketChat/Rocket.Chat/pull/44587)) Renders `MenuItem` as a `div` instead of a `label`, as `role='menuitem'` is not allowed on a label.
+
+- ([#44587](https://github.com/RocketChat/Rocket.Chat/pull/44587)) Gives the listbox of `Options`, `Select`, `SelectFiltered`, `MultiSelect`, `PaginatedSelect`, `PaginatedMultiSelect` and `AutoComplete` the `aria-label` or `aria-labelledby` of the control, and moves the `aria-label` of the legacy selects from their wrapper to their button. `MultiSelect` now always links its combobox to the listbox it controls, and the legacy `Select` no longer renders a second, nested `listbox` role on the wrapper of `Options`.
+
+- ([#43653](https://github.com/RocketChat/Rocket.Chat/pull/43653)) Fixes `useStyle` and `PaletteStyleTag` throwing where there is no `document`, as in React Native. Both now do nothing there; with a `document` nothing changes.
+
+- ([#44587](https://github.com/RocketChat/Rocket.Chat/pull/44587)) Stops `Option` from setting `aria-selected` when it has no `role`, which is invalid on a plain list item. An `Option` rendered by `Options` keeps it, as it gets `role='option'`.
+
+- ([#44587](https://github.com/RocketChat/Rocket.Chat/pull/44587)) Renders the empty state of `OptionsPaginated` as a disabled `option` in a `div` instead of a bare `li`, so it sits inside the listbox validly, like the empty state of `Options`.
+
+- ([#43839](https://github.com/RocketChat/Rocket.Chat/pull/43839)) Declares React 19 as the required peer version of the Fuselage packages:
+
+  - `@rocket.chat/fuselage` calls `use()` and reads `ref` as a regular prop instead of through `forwardRef`, so it doesn't work with React 18.
+  - `@rocket.chat/fuselage-forms` reads `ref` as a regular prop and builds on `@rocket.chat/fuselage`.
+  - `@rocket.chat/fuselage-toastbar` and `@rocket.chat/fuselage-ui-kit` build on `@rocket.chat/fuselage`.
+  - `@rocket.chat/fuselage-hooks` uses no React 19-only API, but takes the same range as the other packages, since it is only tested against React 19.
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) The scrollbar thumb of a textarea or a select input follows the theme: a dark veil in light and high contrast, where it was nearly invisible, and the light one it had in dark
+
+- ([#43985](https://github.com/RocketChat/Rocket.Chat/pull/43985)) Fixes the background of a disabled secondary-danger `Button`, which took the danger kind's color (`#ffc1c9` in the light theme) instead of its own (`#ebecef`)
+
+- ([#43274](https://github.com/RocketChat/Rocket.Chat/pull/43274)) Fixes a `MessageMetricsItem` with only a label, such as "No messages yet", sitting 4px right of the metrics around it: the metrics are spaced by gaps instead of margins
+
+- ([#43486](https://github.com/RocketChat/Rocket.Chat/pull/43486)) Fixes `NavBarSection` remounting its groups when a group before them appears or disappears, which closed any menu open in a later group, such as the user menu.
+
+- ([#44097](https://github.com/RocketChat/Rocket.Chat/pull/44097)) Fixes a disabled `SplitButtonTrigger` that looked enabled. It now has the same color, background and border as the disabled action next to it, in every tone.
+
+- <details><summary>Updated dependencies [704b6bbb90ede761db95da99cb2fd56a918dc24d, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, 2ae248036502e86bba296913951b20db399952cb, 22423b65f814b0e006325f8ffea920c642c913c6, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 24f831aa75989d0a3c45ea6391bcf87b6f371f6d, a7265e759488a42290c2b8face50d40e599b8651, f8b6c3513b2bb86d6ad75b515b718e91726469f7, 7e088e1ee369bc2d755f330fe374013a08ce56d5]:</summary>
+  - @rocket.chat/fuselage-tokens@0.38.0-rc.0
+  - @rocket.chat/fuselage-hooks@0.45.0-rc.0
+  - @rocket.chat/icons@0.54.0-rc.0
+
+  </details>
+
 ## 2.0.0
 
 ### Major Changes

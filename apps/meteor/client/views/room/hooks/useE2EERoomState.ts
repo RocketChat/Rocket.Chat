@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { useE2EERoom } from './useE2EERoom';
 import type { E2ERoomState } from '../../../lib/e2ee/E2ERoomState';
+import { useE2EERoom } from './useE2EERoom';
 
 export const useE2EERoomState = (rid: string) => {
 	const e2eRoom = useE2EERoom(rid);

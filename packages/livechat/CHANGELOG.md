@@ -1,5 +1,22 @@
 # @rocket.chat/livechat Change Log
 
+## 5.0.0-rc.0
+
+### Patch Changes
+
+- ([#44493](https://github.com/RocketChat/Rocket.Chat/pull/44493)) Bumps patch-level dependency updates: `react`, `react-dom` and `react-is` to 19.2.9, `i18next` to 26.4.7, `react-i18next` to 17.0.21, `zod` to 4.6.7, `cookie` to 2.0.2, `ws` to 8.23.2, `hono` to 4.13.26 and `@hono/node-server` to 2.1.11, `sanitize-html` to 2.18.2, `sharp` to 0.35.6, `isolated-vm` to 7.0.3, `react-virtuoso` to 4.18.26, `@livekit/components-react` to 2.9.26 and `google-libphonenumber` to 3.2.49, plus build and test tooling (Storybook 10.6.10, Babel 7.29.19, Vite 8.2.6, turbo 2.11.14, and the `@types/*` packages). The local `zod` and `cookie` patches are carried over to the new versions. Also bumps `dompurify` to 3.5.1, which fixes the `SAFE_FOR_TEMPLATES` bypass GHSA-hrxw-jjj6-2g2j; Rocket.Chat does not use that option. No behavior changes are expected.
+
+- ([#44036](https://github.com/RocketChat/Rocket.Chat/pull/44036)) Fixes Livechat accepting commands from unrelated windows. The widget normalizes message arguments to JSON and only syncs visitor, iframe and custom field data to the popout.
+
+- <details><summary>Updated dependencies [704b6bbb90ede761db95da99cb2fd56a918dc24d, 5ce096236dc797e68367d426f381c7ed44a64d5d, 278d65254de81d83bc3ff80a928d81563c83dd71, c585f41e3bfabc3f99a22814e41567487e6e0ec7, 6501c358db3a075e7f373cab068b2ff9216b619e, c585f41e3bfabc3f99a22814e41567487e6e0ec7, c585f41e3bfabc3f99a22814e41567487e6e0ec7, a5bedf40a77ef9cd0afd7d0672ff7a46bdd6ed54, d147c01ba6eb5fa87c36b7bd87c523e91bc148b5, 780264b9259638c85988ad820dde4d0901f67521, 7e088e1ee369bc2d755f330fe374013a08ce56d5, 472e418956be74122052f18f5e6eac80131e8547, b29f22ee7706e1296f86cd064bcc31098893d44d, 21c641fc23169830ff923a19268b1d896208a46d]:</summary>
+  - @rocket.chat/fuselage-tokens@0.38.0-rc.0
+  - @rocket.chat/gazzodown@38.0.0-rc.0
+  - @rocket.chat/logo@0.34.0-rc.0
+  - @rocket.chat/message-parser@0.33.2-rc.0
+  - @rocket.chat/ui-kit@4.0.0-rc.0
+
+  </details>
+
 ## 4.0.1
 
 ### Patch Changes

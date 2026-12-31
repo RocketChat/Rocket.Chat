@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelContactCenter } from './omnichannel-contact-center';
 import { FlexTab } from '../../fragments/flextabs/flextab';
 import { Listbox } from '../../fragments/listbox';
 import { OmnichannelConfirmRemoveChat } from '../../fragments/modals';
 import { Table } from '../../fragments/table';
 import { OmnichannelSectionsHref } from '../omnichannel-admin';
+import { OmnichannelContactCenter } from './omnichannel-contact-center';
 
 class OmnichannelConversationFlexTab extends FlexTab {
 	constructor(page: Page) {

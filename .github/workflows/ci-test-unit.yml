@@ -9,6 +9,10 @@ on:
       enterprise-license:
         required: false
         type: string
+      cache-only:
+        description: Populate Turbo's unit-test cache after the merge queue has passed
+        type: boolean
+        default: false
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -49,13 +53,14 @@ jobs:
         run: yarn testunit --concurrency=1
 
       - name: Fuselage frame platform check
+        if: ${{ !inputs.cache-only }}
         run: yarn workspace @rocket.chat/fuselage test:verify
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+        if: ${{ !inputs.cache-only }}
         with:
           flags: unit
           verbose: true
           token: ${{ secrets.CODECOV_TOKEN }}
-          # tests don't re-run on the develop push, so the merge queue run (same SHA
-          # that lands on develop) provides the develop coverage baseline
+          # The merge queue provides the coverage baseline for the SHA that lands on develop.
           override_branch: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_ref == 'refs/heads/develop' && 'develop' || '' }}

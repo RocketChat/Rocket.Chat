@@ -1,45 +1,29 @@
 import type {
-	IOmnichannelCannedResponse,
 	ILivechatAgent,
 	ILivechatDepartment,
 	ILivechatDepartmentAgents,
-	ILivechatMonitor,
 	ILivechatTag,
 	ILivechatVisitor,
 	ILivechatVisitorDTO,
 	IMessage,
 	IOmnichannelRoom,
-	IOmnichannelRoomWithDepartment,
 	IRoom,
-	ISetting,
-	ILivechatAgentActivity,
 	ILivechatCustomField,
 	IOmnichannelSystemMessage,
 	Serialized,
-	ILivechatBusinessHour,
-	ILivechatTrigger,
-	ILivechatInquiryRecord,
-	IOmnichannelServiceLevelAgreements,
-	ILivechatPriority,
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
-	ReportResult,
-	ReportWithUnmatchingElements,
-	SMSProviderResponse,
-	ILivechatTriggerActionResponse,
 	ILivechatContact,
-	ILivechatContactChannel,
 	IUser,
 	OmichannelRoutingConfig,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
-import type { WithId } from 'mongodb';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 
-import { ajv, ajvQuery } from './Ajv';
-import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 
 type booleanString = 'true' | 'false';
 
@@ -52,6 +36,7 @@ const LivechatVisitorsInfoSchema = {
 	properties: {
 		visitorId: {
 			type: 'string',
+			description: 'The visitor ID.',
 		},
 	},
 	required: ['visitorId'],
@@ -104,21 +89,26 @@ const LivechatDepartmentIdSchema = {
 	properties: {
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
+			description: 'Set to `true` to only return the department if it is one the caller is an agent of.',
 		},
 		includeAgents: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
+			description:
+				'If agents should be included in the result. By default, the value is true and the list of agents is returned. The agents field will only be returned if the user has the `view-livechat-departments` permission.',
 		},
 	},
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentIdProps = ajv.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
+export const isLivechatDepartmentIdProps = ajvQuery.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
 
 type LivechatDepartmentAutocomplete = {
 	selector: string;
-	onlyMyDepartments: booleanString;
+	onlyMyDepartments?: booleanString;
 	showArchived?: booleanString;
 };
 
@@ -127,20 +117,27 @@ const LivechatDepartmentAutocompleteSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			minLength: 1,
+			description: 'A JSON string containing the search `term` and an optional array of department IDs to exclude in `exceptions`.',
 		},
 		onlyMyDepartments: {
 			type: 'string',
+			enum: ['true', 'false'],
+			nullable: true,
+			description: 'Only displays the departments that you are assigned to. The value can be boolean `true` or `false`',
 		},
 		showArchived: {
 			type: 'string',
+			enum: ['true', 'false'],
 			nullable: true,
+			description: 'The result includes archived departments. The value can be Boolean `true` or `false`.',
 		},
 	},
-	required: ['selector', 'onlyMyDepartments'],
+	required: ['selector'],
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentAutocompleteProps = ajv.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
+export const isLivechatDepartmentAutocompleteProps = ajvQuery.compile<LivechatDepartmentAutocomplete>(LivechatDepartmentAutocompleteSchema);
 
 type LivechatDepartmentDepartmentIdAgentsGET = PaginatedRequest;
 
@@ -150,6 +147,8 @@ const LivechatDepartmentDepartmentIdAgentsGETSchema = {
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: [],
@@ -293,6 +292,7 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
+			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],
@@ -351,6 +351,7 @@ const LiveChatRoomJoinSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID that you want to join.',
 		},
 	},
 	required: ['roomId'],
@@ -489,21 +490,24 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
 	properties: {
 		text: {
 			type: 'string',
+			nullable: true,
+			description: 'Filter the result with the text.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
@@ -675,30 +679,38 @@ const POSTLivechatTagsDeleteSuccessResponseSchema = {
 
 export const POSTLivechatTagsDeleteSuccessResponse = ajv.compile<void>(POSTLivechatTagsDeleteSuccessResponseSchema);
 
-type LivechatTagsListProps = PaginatedRequest<{ text: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
+type LivechatTagsListProps = PaginatedRequest<{ text?: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
 
 const LivechatTagsListSchema = {
 	type: 'object',
 	properties: {
 		text: {
 			type: 'string',
+			description: 'Filter the search result with the text.',
 		},
 		department: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID.',
 		},
 		viewAll: {
 			type: 'string',
 			nullable: true,
 			enum: ['true', 'false'],
+			description: 'Select whether you want to view all tags.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort tags in ascending (\`1\`) or descending (\`-1\`) order. The options are:
+ * \`name\`: Sort by tag name. \`sort={"name": 1}\` (default) or \`sort={"name": -1}\`
+ * \`description\`: Sort by tag description. \`sort={"description": 1}\` or \`sort={"description": -1}\`
+ * \`numDepartments\`: Sort by number of departments associated with the tag.
+ * \`_createdAt\`: Sort by date of tag creation.
+ * \`_updatedAt\`: Sort by the update timestamp.`,
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
@@ -718,28 +730,38 @@ const LivechatDepartmentSchema = {
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Text used to filter the departments.',
 		},
 		onlyMyDepartments: {
 			type: 'string',
 			enum: ['true', 'false'],
 			nullable: true,
+			description:
+				'Set to `true` to only list the departments that you are an agent of or whose unit you monitor. It has no effect for admins and Omnichannel managers, or when the workspace has no units.',
 		},
 		enabled: {
 			type: 'string',
 			nullable: true,
+			description:
+				'Not used by `livechat/departments/archived`. Filter the result to only show enabled departments. The value can be boolean true or false.',
 		},
 		excludeDepartmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID that you want to exclude from the result.',
 		},
 		showArchived: {
 			type: 'string',
 			nullable: true,
+			description:
+				'Not used by `livechat/departments/archived`. You can include the archived departments in the result. The value can be boolean true or false.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	additionalProperties: false,
@@ -972,23 +994,31 @@ const LivechatUsersManagerGETSchema = {
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the text you want to filter the search result with.',
 		},
 		onlyAvailable: {
 			type: 'boolean',
 			nullable: true,
+			description:
+				'When set to `true`, it only list agents whose [livechat status](https://docs.rocket.chat/docs/omnichannel-users#edit-agent) (`statusLivechat`) is `available`.',
 		},
 		excludeId: {
 			type: 'string',
 			nullable: true,
+			description: 'The ID of a specific agent to exclude from the list.',
 		},
 		showIdleAgents: {
 			type: 'boolean',
 			nullable: true,
+			description:
+				'When set to `false`, offline agents will be excluded from the response. This filter does not apply to bots. All bot agents will be returned in the response.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: [],
@@ -1067,14 +1097,17 @@ const CannedResponsesPropsSchema = {
 		scope: {
 			type: 'string',
 			nullable: true,
+			description: 'The scope of the canned response. It can either be `global`, `user`, or `department`.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID where the canned response belongs to. It is required if the `scope` is `department`.',
 		},
 		shortcut: {
 			type: 'string',
 			nullable: true,
+			description: 'The shortcut to trigger the message snippet.',
 		},
 		tags: {
 			type: 'array',
@@ -1082,19 +1115,24 @@ const CannedResponsesPropsSchema = {
 				type: 'string',
 			},
 			nullable: true,
+			description: 'The tags for your canned response.',
 		},
 		createdBy: {
 			type: 'string',
 			nullable: true,
+			description: 'The user ID who created the canned response.',
 		},
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'The message snippet.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	additionalProperties: false,
@@ -1110,11 +1148,14 @@ const LivechatCustomFieldsSchema = {
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the text to filter the search result.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	additionalProperties: false,
@@ -1217,10 +1258,13 @@ const LivechatRidMessagesSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		searchTerm: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter a term that you want to search in the messages.',
 		},
 	},
 	required: [],
@@ -1258,11 +1302,14 @@ const LivechatPrioritiesPropsSchema = {
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'The text with which you want to filter the result.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: [],
@@ -1554,6 +1601,7 @@ const GETOmnichannelContactsSchema = {
 			type: 'string',
 			nullable: false,
 			isNotEmpty: true,
+			description: "The contact's unique ID.",
 		},
 	},
 	required: ['contactId'],
@@ -1573,12 +1621,16 @@ const GETOmnichannelContactsSearchSchema = {
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		searchText: {
 			type: 'string',
+			description: 'Text to search for in contact details.',
 		},
 		unknown: {
 			type: 'boolean',
+			description: "Filter by contact's unknown status.",
 		},
 	},
 	required: [],
@@ -1602,6 +1654,7 @@ const GETOmnichannelContactsCheckExistenceSchema = {
 					type: 'string',
 					nullable: false,
 					isNotEmpty: true,
+					description: "The contact's unique ID.",
 				},
 			},
 			required: ['contactId'],
@@ -1615,6 +1668,7 @@ const GETOmnichannelContactsCheckExistenceSchema = {
 					format: 'basic_email',
 					nullable: false,
 					isNotEmpty: true,
+					description: "The omnichannel contact's email address.",
 				},
 			},
 			required: ['email'],
@@ -1627,6 +1681,7 @@ const GETOmnichannelContactsCheckExistenceSchema = {
 					type: 'string',
 					nullable: false,
 					isNotEmpty: true,
+					description: 'Phone number of the omnichannel contact.',
 				},
 			},
 			required: ['phone'],
@@ -1649,13 +1704,17 @@ const GETOmnichannelContactHistorySchema = {
 	properties: {
 		contactId: {
 			type: 'string',
+			description: "The contact's ID.",
 		},
 		source: {
 			type: 'string',
+			description: "The source of the contact's interaction with your organization.",
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	required: ['contactId'],
@@ -1673,6 +1732,7 @@ const GETOmnichannelContactsChannelsSchema = {
 	properties: {
 		contactId: {
 			type: 'string',
+			description: "The contact's ID.",
 		},
 	},
 	required: ['contactId'],
@@ -1690,6 +1750,7 @@ const GETOmnichannelContactSchema = {
 	properties: {
 		contactId: {
 			type: 'string',
+			description: 'The contact ID.',
 		},
 	},
 	required: ['contactId'],
@@ -1710,13 +1771,16 @@ const LivechatAnalyticsAgentsAverageServiceTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1732,12 +1796,15 @@ const GETOmnichannelContactSearchSchema = {
 	properties: {
 		email: {
 			type: 'string',
+			description: "The contact's email address.",
 		},
 		phone: {
 			type: 'string',
+			description: "The contact's phone number.",
 		},
 		custom: {
 			type: 'string',
+			description: 'The defined custom fields.',
 		},
 	},
 	additionalProperties: false,
@@ -1817,13 +1884,16 @@ const LivechatAnalyticsAgentsTotalServiceTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1845,17 +1915,22 @@ const LivechatAnalyticsAgentsAvailableForServiceHistorySchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		fullReport: {
 			type: 'string',
 			nullable: true,
+			description:
+				'If set to true, it shares the service history which will contain more granular data such as the time of the day the agent was available.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1877,21 +1952,26 @@ const LivechatAnalyticsDepartmentsAmountOfChatsSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		answered: {
 			type: 'string',
 			nullable: true,
+			description: 'Whether the chats are answered or not.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the number of chats.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1913,17 +1993,21 @@ const LivechatAnalyticsDepartmentsAverageServiceTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the average service time.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1945,17 +2029,21 @@ const LivechatAnalyticsDepartmentsAverageChatDurationTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the average chat duration.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -1976,17 +2064,21 @@ const LivechatAnalyticsDepartmentsTotalServiceTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the total service time.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -2008,17 +2100,21 @@ const LivechatAnalyticsDepartmentsAverageWaitingTimeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the average waiting time.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -2040,17 +2136,21 @@ const LivechatAnalyticsDepartmentsTotalTransferredChatsSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the total transferred chats.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -2071,17 +2171,21 @@ const LivechatAnalyticsDepartmentsTotalAbandonedChatsSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the total abandoned chats.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -2102,17 +2206,21 @@ const LivechatAnalyticsDepartmentsPercentageAbandonedChatsSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the department ID for which you want the percentage of abandoned chats.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 	},
 	required: ['start', 'end'],
@@ -2132,6 +2240,7 @@ const GETAgentNextTokenSchema = {
 		department: {
 			type: 'string',
 			nullable: true,
+			description: 'ID of the department to pick the next agent from; defaults to the required department when the workspace enforces one.',
 		},
 	},
 	additionalProperties: false,
@@ -2151,14 +2260,17 @@ const GETLivechatConfigParamsSchema = {
 		token: {
 			type: 'string',
 			nullable: true,
+			description: 'The visitor token.',
 		},
 		department: {
 			type: 'string',
 			nullable: true,
+			description: "The visitor's department.",
 		},
 		businessUnit: {
 			type: 'string',
 			nullable: true,
+			description: 'ID of the business unit whose Livechat settings are returned.',
 		},
 	},
 	additionalProperties: false,
@@ -2482,9 +2594,11 @@ const GETLivechatMessageIdParamsSchema = {
 	properties: {
 		token: {
 			type: 'string',
+			description: 'The visitor token.',
 		},
 		rid: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 	},
 	required: ['token', 'rid'],
@@ -2558,26 +2672,32 @@ const GETLivechatMessagesHistoryRidParamsSchema = {
 		searchText: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 		token: {
 			type: 'string',
+			description: 'The visitor token.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'Accepted for compatibility; not used by this endpoint.',
 		},
 		ls: {
 			type: 'string',
 			nullable: true,
+			description: 'The timestamp to start loading the messages.',
 		},
 		end: {
 			type: 'string',
 			nullable: true,
+			description: 'Returns only messages sent before this timestamp.',
 		},
 		limit: {
 			type: 'number',
 			nullable: true,
+			description: 'The number of messages to load.',
 		},
 	},
 	required: ['token'],
@@ -2645,22 +2765,27 @@ const GETLivechatRoomParamsSchema = {
 	properties: {
 		token: {
 			type: 'string',
+			description: 'The visitor token.',
 		},
 		rid: {
 			type: 'string',
 			nullable: true,
+			description: 'The room ID.',
 		},
 		agentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The agent ID.',
 		},
 		sla: {
 			type: 'string',
 			nullable: true,
+			description: 'ID of the SLA policy to set on the room when a new room is created.',
 		},
 		priority: {
 			type: 'string',
 			nullable: true,
+			description: 'ID of the priority to set on the room when a new room is created.',
 		},
 	},
 	required: ['token'],
@@ -2899,6 +3024,7 @@ const GETLivechatVisitorsPagesVisitedRoomIdParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'JSON object of fields to order by, with 1 for ascending and -1 for descending, for example `{"ts": -1}`.',
 		},
 	},
 	additionalProperties: false,
@@ -2917,6 +3043,8 @@ const GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	additionalProperties: false,
@@ -2941,22 +3069,28 @@ const GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'Sort the events in the ascending (`1`) or descending (`-1`) order. By default, the result is sorted in descending order. The most recent chats are returned first. Enter the value as: `sort[ts]=1` or `sort[ts]=-1`. Here `ts` refers to timestamp.',
 		},
 		searchText: {
 			type: 'string',
 			nullable: true,
+			description: 'Enter the text to search for within the chat.',
 		},
 		closedChatsOnly: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the results to display only closed chats. The value can be `"true"` or `"false"`.',
 		},
 		servedChatsOnly: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the results to display only chats that are joined by agents. The value can be `"true"` or `"false"`.',
 		},
 		source: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the results by the source of the chat. The value can be: `widget`, `sms`, `api`, `email`, `app`, `other`.',
 		},
 	},
 	additionalProperties: false,
@@ -2974,6 +3108,7 @@ const GETLivechatVisitorsAutocompleteParamsSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			description: 'A JSON string containing the search `term` and an optional array of visitor IDs to exclude in `exceptions`.',
 		},
 	},
 	required: ['selector'],
@@ -2993,9 +3128,15 @@ const GETLivechatVisitorsSearchSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the results by ascending (\`1\`) or descending (\`-1\`) order. The following options are available:
+ * \`ts\`: Sort by timestamp. For example, \`sort={"ts":1}\` or \`sort={"ts":-1}\`. By default, results are sorted in descending order of timestamp.
+ * \`lastChat.ts\`: Last chat timestamp. For example, \`sort={"lastChat.ts":1}\` or \`sort={"lastChat":-1}\`.
+ * \`name\`: Visitor name. For example, \`sort={"name":1}\` or \`sort={"name":-1}\`.
+ * \`username\`: Visitor username. For example, \`sort={"username":1}\` or \`sort={"username":-1}\`.`,
 		},
 		term: {
 			type: 'string',
+			description: "The visitor's name, username, email, or phone.",
 		},
 	},
 	required: ['term'],
@@ -3012,6 +3153,7 @@ const GETLivechatAgentsAgentIdDepartmentsParamsSchema = {
 		enabledDepartmentsOnly: {
 			type: 'string',
 			nullable: true,
+			description: 'Set to `true` to only return departments that are enabled.',
 		},
 	},
 	additionalProperties: false,
@@ -3029,10 +3171,12 @@ const GETBusinessHourParamsSchema = {
 		_id: {
 			type: 'string',
 			nullable: true,
+			description: 'ID of the business hour to return; only meaningful for the `custom` type.',
 		},
 		type: {
 			type: 'string',
 			nullable: true,
+			description: 'Type of business hour to return, `default` or `custom`; defaults to `default`.',
 		},
 	},
 	additionalProperties: false,
@@ -3049,6 +3193,8 @@ const GETLivechatTriggersParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 	},
 	additionalProperties: false,
@@ -3241,18 +3387,23 @@ const GETLivechatRoomsParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		createdAt: {
 			type: 'string',
 			nullable: true,
+			description: 'An object representing when the room was created (can also be filtered only with `start` or `end`).',
 		},
 		customFields: {
 			type: 'string',
 			nullable: true,
+			description: 'An object with custom fields to be filtered (previously created and populated at custom fields endpoints)',
 		},
 		closedAt: {
 			type: 'string',
 			nullable: true,
+			description: 'An object representing when the room was closed (can also be filtered only with `start` or `end`).',
 		},
 		agents: {
 			type: 'array',
@@ -3260,31 +3411,37 @@ const GETLivechatRoomsParamsSchema = {
 				type: 'string',
 			},
 			nullable: true,
+			description: 'A list of agent IDs.',
 		},
 		roomName: {
 			type: 'string',
 			nullable: true,
+			description: "The room's name.",
 		},
 		departmentId: {
 			anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+			description: 'The department ID. You can also enter multiple IDs as an array of string values.',
 		},
 		open: {
 			anyOf: [
 				{ type: 'string', nullable: true },
 				{ type: 'boolean', nullable: true },
 			],
+			description: 'If it should filter by open/closed rooms.',
 		},
 		onhold: {
 			anyOf: [
 				{ type: 'string', nullable: true },
 				{ type: 'boolean', nullable: true },
 			],
+			description: 'Whether you want to include rooms that are on hold or not.',
 		},
 		queued: {
 			anyOf: [
 				{ type: 'string', nullable: true },
 				{ type: 'boolean', nullable: true },
 			],
+			description: 'Whether you want to include queued rooms or not.',
 		},
 		tags: {
 			type: 'array',
@@ -3292,12 +3449,14 @@ const GETLivechatRoomsParamsSchema = {
 				type: 'string',
 			},
 			nullable: true,
+			description: 'A list of tags.',
 		},
 		units: {
 			type: 'array',
 			items: {
 				type: 'string',
 			},
+			description: 'Enter the unit IDs you want to include as an array of string values.',
 		},
 	},
 	additionalProperties: false,
@@ -3331,18 +3490,23 @@ const GETLivechatQueueParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		agentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The agent ID.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID.',
 		},
 		includeOfflineAgents: {
 			type: 'string',
 			nullable: true,
+			description: 'Whether you want to include offline agents or not.',
 		},
 	},
 	additionalProperties: false,
@@ -3359,10 +3523,13 @@ const GETLivechatPrioritiesParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Filter the search result with the text.',
 		},
 	},
 	required: [],
@@ -3417,10 +3584,18 @@ const GETLivechatInquiriesListParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: `Sort the inquiries in ascending (\`1\`) or descending (\`-1\`) order. The available options are:
+ * \`ts\`: Sort by timestamp. \`sort={"ts": 1}\` or \`sort={"ts": -1}\` (newest first, default)
+ * \`name\`: Sort by inquiry name. \`sort={"name": 1}\` or \`sort={"name": -1}\`
+ * \`priorityWeight\`: Sort by priority of the inquiry. \`sort={"priorityWeight": 1}\` or \`sort={"priorityWeight": -1}\`
+ * \`estimatedWaitingTimeQueue\`: Sort by the estimated waiting time in the queue. \`sort={"estimatedWaitingTimeQueue": 1}\` or \`sort={"estimatedWaitingTimeQueue": -1}\`
+ * \`status\`: Sort by inquiry status. \`sort={"status": 1}\` or \`sort={"status": 1}\`
+ * You can also use multiple options for the sort query. For example, \`sort={"estimatedWaitingTimeQueue": 1, "priorityWeight": -1}\`.`,
 		},
 		department: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID or name.',
 		},
 	},
 	additionalProperties: false,
@@ -3491,10 +3666,13 @@ const GETLivechatInquiriesQueuedForUserParamsSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'List of fields to order by, and in which direction. JSON object, with properties listed in desired order, with values of 1 for ascending, or -1 for descending. For example, sort = `{"value": -1, "_id": 1}`. Refer to the [official documentation](https://docs.rocket.chat/apidocs/query-parameters#pagination) to learn more.',
 		},
 		department: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID or name.',
 		},
 	},
 	additionalProperties: false,
@@ -3513,6 +3691,7 @@ const GETLivechatInquiriesGetOneParamsSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 	},
 	additionalProperties: false,
@@ -3576,13 +3755,16 @@ const GETLivechatAnalyticsDashboardsConversationTotalizersParamsSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date.',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID.',
 		},
 	},
 	additionalProperties: false,
@@ -3603,6 +3785,7 @@ const GETLivechatAnalyticsDashboardsAgentStatusParamsSchema = {
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID.',
 		},
 	},
 	// FE is sending start/end params, since they use the same container for doing all calls.
@@ -3626,15 +3809,19 @@ const GETLivechatAnalyticsDashboardsChartDataParamsSchema = {
 	properties: {
 		chartName: {
 			type: 'string',
+			description: 'Name of the analytics chart to return data for.',
 		},
 		start: {
 			type: 'string',
+			description: 'Start of the date range, as an ISO 8601 date and time.',
 		},
 		end: {
 			type: 'string',
+			description: 'End of the date range, as an ISO 8601 date and time.',
 		},
 		departmentId: {
 			type: 'string',
+			description: 'Only includes conversations of this department.',
 		},
 	},
 	additionalProperties: false,
@@ -3951,12 +4138,16 @@ const GETDashboardConversationsByTypeSchema = {
 	properties: {
 		start: {
 			type: 'string',
+			description: 'The start date, as `YYYY-MM-DD` or an ISO 8601 date-time.',
 		},
 		end: {
 			type: 'string',
+			description: 'The end date, as `YYYY-MM-DD` or an ISO 8601 date-time.',
 		},
 		sort: {
 			type: 'string',
+			description:
+				'Not used by the `conversations-by-source` and `conversations-by-status` dashboards. JSON object of fields to order the grouped results by, with 1 for ascending and -1 for descending.',
 		},
 	},
 	required: ['start', 'end'],
@@ -3977,16 +4168,27 @@ const LivechatAnalyticsAgentOverviewPropsSchema = {
 	properties: {
 		name: {
 			type: 'string',
+			description: `The data that you want to get. The available options are:
+* \`Total_conversations\`
+* \`Avg_chat_duration\`
+* \`Total_messages\`
+* \`Avg_first_response_time\`
+* \`Best_first_response_time\`
+* \`Avg_response_time\`
+* \`Avg_reaction_time\``,
 		},
 		from: {
 			type: 'string',
+			description: 'The start date',
 		},
 		to: {
 			type: 'string',
+			description: 'The end date',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID to return results for.',
 		},
 	},
 	required: ['name', 'from', 'to'],
@@ -4009,16 +4211,20 @@ const LivechatAnalyticsOverviewPropsSchema = {
 	properties: {
 		name: {
 			type: 'string',
+			description: 'The data that you want to get. The available options are: `Productivity`, `Conversations`',
 		},
 		from: {
 			type: 'string',
+			description: 'The start date',
 		},
 		to: {
 			type: 'string',
+			description: 'The end date',
 		},
 		departmentId: {
 			type: 'string',
 			nullable: true,
+			description: 'The department ID to return results for.',
 		},
 	},
 	required: ['name', 'from', 'to'],
@@ -4341,144 +4547,10 @@ export type ILivechatContactWithManagerData = Omit<ILivechatContact, 'contactMan
 };
 
 export type OmnichannelEndpoints = {
-	'/v1/livechat/appearance': {
-		GET: () => {
-			appearance: ISetting[];
-		};
-		POST: (params: POSTLivechatAppearanceParams) => void;
-	};
-	'/v1/livechat/visitors.info': {
-		GET: (params: LivechatVisitorsInfo) => {
-			visitor: ILivechatVisitor;
-		};
-	};
-	'/v1/livechat/room.onHold': {
-		POST: (params: LivechatRoomOnHold) => void;
-	};
-	'/v1/livechat/room.resumeOnHold': {
-		POST: (params: LivechatRoomResumeOnHold) => void;
-	};
-	'/v1/livechat/room.join': {
-		GET: (params: LiveChatRoomJoin) => void;
-	};
-	'/v1/livechat/room.forward': {
-		POST: (params: LiveChatRoomForward) => { success: boolean };
-	};
-	'/v1/livechat/room.saveInfo': {
-		POST: (params: LiveChatRoomSaveInfo) => void;
-	};
-	'/v1/livechat/monitors': {
-		GET: (params: LivechatMonitorsListProps) => PaginatedResult<{
-			monitors: ILivechatMonitor[];
-		}>;
-	};
-	'/v1/livechat/monitors/:username': {
-		GET: () => ILivechatMonitor;
-	};
-	'/v1/livechat/tags': {
-		GET: (params: LivechatTagsListProps) => PaginatedResult<{
-			tags: ILivechatTag[];
-		}>;
-	};
-	'/v1/livechat/tags/:tagId': {
-		GET: () => ILivechatTag;
-	};
-	'/v1/livechat/department': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-		POST: (params: {
-			department: LivechatDepartmentDTO;
-			agents: Pick<ILivechatDepartmentAgents, 'agentId' | 'count' | 'order'>[];
-			departmentUnit?: { _id?: string };
-		}) => {
-			department: ILivechatDepartment;
-			agents: ILivechatDepartmentAgents[];
-		};
-	};
-	'/v1/livechat/department/:_id': {
-		GET: (params: LivechatDepartmentId) => {
-			department: ILivechatDepartment;
-			agents?: ILivechatDepartmentAgents[];
-		};
-		PUT: (params: PUTLivechatDepartmentProps) => {
-			department: ILivechatDepartment | null;
-			agents: ILivechatDepartmentAgents[];
-		};
-		DELETE: () => void;
-	};
-	'/v1/livechat/departments/archived': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-	'/v1/livechat/department/:_id/archive': {
-		POST: () => void;
-	};
-	'/v1/livechat/department/:_id/unarchive': {
-		POST: () => void;
-	};
-
-	'/v1/livechat/department.autocomplete': {
-		GET: (params: LivechatDepartmentAutocomplete) => {
-			items: ILivechatDepartment[];
-		};
-	};
-	'/v1/livechat/department/:_id/agents': {
-		GET: (params: LivechatDepartmentDepartmentIdAgentsGET) => PaginatedResult<{ agents: ILivechatDepartmentAgents[] }>;
-		POST: (params: LivechatDepartmentDepartmentIdAgentsPOST) => void;
-	};
-	'/v1/livechat/units/:unitId/departments/available': {
-		GET: (params: LivechatDepartmentsAvailableByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
 	'/v1/livechat/departments.by-unit/': {
 		GET: (params: LivechatDepartmentsByUnitProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
 		}>;
-	};
-
-	'/v1/livechat/units/:unitId/departments': {
-		GET: (params: LivechatDepartmentsByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-
-	'/v1/livechat/department.listByIds': {
-		GET: (params: { ids: string[] }) => {
-			departments: ILivechatDepartment[];
-		};
-	};
-
-	'/v1/livechat/department/isDepartmentCreationAvailable': {
-		GET: () => { isDepartmentCreationAvailable: boolean };
-	};
-
-	'/v1/livechat/custom-fields': {
-		GET: (params?: LivechatCustomFieldsProps) => PaginatedResult<{
-			customFields: ILivechatCustomField[];
-		}>;
-	};
-	'/v1/livechat/custom-fields/:_id': {
-		GET: () => { customField: ILivechatCustomField };
-	};
-	'/v1/livechat/:rid/messages': {
-		GET: (params: LivechatRidMessagesProps) => PaginatedResult<{
-			messages: IMessage[];
-		}>;
-	};
-
-	'/v1/livechat/users/:type': {
-		GET: (params: LivechatUsersManagerGETProps) => PaginatedResult<{
-			users: (ILivechatAgent & { departments: string[] })[];
-		}>;
-		POST: (params: POSTLivechatUsersTypeProps) => { success: boolean };
-	};
-
-	'/v1/livechat/users/:type/:_id': {
-		GET: () => { user: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'> | null };
-		DELETE: () => void;
 	};
 
 	// For some reason, when using useEndpointData with POST, it's not able to detect the actual type of a path with path params
@@ -4536,10 +4608,6 @@ export type OmnichannelEndpoints = {
 		};
 	};
 
-	'/v1/livechat/visitor/:token/room': {
-		GET: (params: LivechatVisitorTokenRoom) => { rooms: IOmnichannelRoom[] };
-	};
-
 	'/v1/livechat/visitor.status': {
 		POST: (params: LivechatVisitorStatus) => {
 			token: string;
@@ -4551,86 +4619,6 @@ export type OmnichannelEndpoints = {
 		GET: (params: { enableDepartmentsOnly: 'true' | 'false' | '0' | '1' }) => { departments: ILivechatDepartmentAgents[] };
 	};
 
-	'/v1/livechat/agent.status': {
-		POST: (params: POSTLivechatAgentStatusProps) => { status: ILivechatAgent['statusLivechat'] };
-	};
-
-	'/v1/canned-responses': {
-		GET: (params: CannedResponsesProps) => PaginatedResult<{
-			cannedResponses: IOmnichannelCannedResponse[];
-		}>;
-		POST: (params: POSTCannedResponsesProps) => void;
-	};
-
-	'/v1/canned-responses/:_id': {
-		GET: () => { cannedResponse: IOmnichannelCannedResponse };
-	};
-
-	'/v1/canned-responses.get': {
-		GET: () => { responses: IOmnichannelCannedResponse[] };
-	};
-
-	'/v1/livechat/sla': {
-		GET: (params: LivechatPrioritiesProps) => PaginatedResult<{ sla: IOmnichannelServiceLevelAgreements[] }>;
-		POST: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-	};
-
-	'/v1/livechat/sla/:slaId': {
-		GET: () => IOmnichannelServiceLevelAgreements;
-		PUT: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-		DELETE: () => void;
-	};
-
-	'/v1/livechat/priorities': {
-		GET: (params: GETLivechatPrioritiesParams) => PaginatedResult<{ priorities: ILivechatPriority[] }>;
-	};
-
-	'/v1/livechat/priorities/:priorityId': {
-		GET: () => ILivechatPriority;
-		PUT: (params: PUTLivechatPriority) => void;
-	};
-
-	'/v1/livechat/priorities.reset': {
-		POST: () => void;
-		GET: () => { reset: boolean };
-	};
-
-	'/v1/livechat/visitors.search': {
-		GET: (params: GETLivechatVisitorsSearch) => PaginatedResult<{ visitors: (ILivechatVisitor & { fname?: string })[] }>;
-	};
-	'/v1/omnichannel/contact': {
-		POST: (params: POSTOmnichannelContactProps) => { contact: string };
-
-		GET: (params: GETOmnichannelContactProps) => { contact: Omit<ILivechatVisitor, 'token'> | null };
-	};
-
-	'/v1/omnichannel/contacts': {
-		POST: (params: POSTOmnichannelContactsProps) => { contactId: string };
-	};
-	'/v1/omnichannel/contacts.update': {
-		POST: (params: POSTUpdateOmnichannelContactsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.conflicts': {
-		POST: (params: POSTOmnichannelContactsConflictsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.get': {
-		GET: (params: GETOmnichannelContactsProps) => { contact: ILivechatContact | null };
-	};
-	'/v1/omnichannel/contacts.search': {
-		GET: (params: GETOmnichannelContactsSearchProps) => PaginatedResult<{ contacts: ILivechatContactWithManagerData[] }>;
-	};
-	'/v1/omnichannel/contacts.checkExistence': {
-		GET: (params: GETOmnichannelContactsCheckExistenceProps) => { exists: boolean };
-	};
-	'/v1/omnichannel/contacts.history': {
-		GET: (params: GETOmnichannelContactHistoryProps) => PaginatedResult<{ history: ContactSearchChatsResult[] }>;
-	};
-	'/v1/omnichannel/contacts.channels': {
-		GET: (params: GETOmnichannelContactsChannelsProps) => { channels: ILivechatContactChannel[] | null };
-	};
-	'/v1/omnichannel/contact.search': {
-		GET: (params: GETOmnichannelContactSearchProps) => { contact: Omit<ILivechatVisitor, 'token'> | null };
-	};
 	'/v1/livechat/agent.info/:rid/:token': {
 		GET: () => { agent: ILivechatAgent | { hiddenInfo: true } };
 	};
@@ -4648,15 +4636,8 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/custom.fields': {
 		POST: (params: POSTLivechatCustomFieldsParams) => { fields: { Key: string; value: string; overwrite: boolean }[] };
 	};
-	'/v1/livechat/transfer.history/:rid': {
-		GET: () => PaginatedResult<{ history: IOmnichannelSystemMessage['transferData'][] }>;
-	};
 	'/v1/livechat/transcript': {
 		POST: (params: POSTLivechatTranscriptParams) => { message: string };
-	};
-	'/v1/livechat/transcript/:rid': {
-		DELETE: () => void;
-		POST: (params: POSTLivechatTranscriptRequestParams) => void;
 	};
 	'/v1/livechat/offline.message': {
 		POST: (params: POSTLivechatOfflineMessageParams) => { message: string };
@@ -4675,17 +4656,11 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/messages.history/:rid': {
 		GET: (params: GETLivechatMessagesHistoryRidParams) => { messages: IMessage[] };
 	};
-	'/v1/livechat/messages': {
-		POST: (params: GETLivechatMessagesParams) => { messages: { username: string; msg: string; ts: Date }[] };
-	};
 	'/v1/livechat/room': {
 		GET: (params: GETLivechatRoomParams) => { room: IOmnichannelRoom; newRoom: boolean } | IOmnichannelRoom;
 	};
 	'/v1/livechat/room.close': {
 		POST: (params: POSTLivechatRoomCloseParams) => { rid: string; comment: string };
-	};
-	'/v1/livechat/room.closeByUser': {
-		POST: (params: POSTLivechatRoomCloseByUserParams) => void;
 	};
 	'/v1/livechat/visitor/department.transfer': {
 		POST: (params: POSTLivechatVisitorDepartmentTransferParams) => { success: boolean };
@@ -4693,262 +4668,15 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/room.survey': {
 		POST: (params: POSTLivechatRoomSurveyParams) => { rid: string; data: unknown };
 	};
-	'/v1/livechat/visitors.pagesVisited/:roomId': {
-		GET: (params: GETLivechatVisitorsPagesVisitedRoomIdParams) => PaginatedResult<{ pages: IMessage[] }>;
-	};
-	'/v1/livechat/visitors.chatHistory/room/:roomId/visitor/:visitorId': {
-		GET: (params: GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams) => PaginatedResult<{ history: IOmnichannelRoom[] }>;
-	};
-	'/v1/livechat/visitors.searchChats/room/:roomId/visitor/:visitorId': {
-		GET: (
-			params: GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams,
-		) => PaginatedResult<{ history: VisitorSearchChatsResult[] }>;
-	};
-	'/v1/livechat/visitors.autocomplete': {
-		GET: (params: GETLivechatVisitorsAutocompleteParams) => {
-			items: (ILivechatVisitor & {
-				custom_name: string;
-			})[];
-		};
-	};
-	'/v1/livechat/agents/:agentId/departments': {
-		GET: (params?: GETLivechatAgentsAgentIdDepartmentsParams) => {
-			departments: (ILivechatDepartmentAgents & { departmentName: string })[];
-		};
-	};
-	'/v1/livechat/business-hour': {
-		GET: (params: GETBusinessHourParams) => { businessHour: ILivechatBusinessHour };
-	};
-	'/v1/livechat/triggers': {
-		GET: (params: GETLivechatTriggersParams) => PaginatedResult<{ triggers: WithId<ILivechatTrigger>[] }>;
-		POST: (params: POSTLivechatTriggersParams) => void;
-	};
-	'/v1/livechat/triggers/:_id': {
-		GET: () => { trigger: ILivechatTrigger };
-		DELETE: () => void;
-	};
-	'/v1/livechat/rooms': {
-		GET: (params: GETLivechatRoomsParams) => PaginatedResult<{ rooms: IOmnichannelRoomWithDepartment[] }>;
-	};
-	'/v1/livechat/room/:rid/priority': {
-		POST: (params: POSTLivechatRoomPriorityParams) => void;
-		DELETE: () => void;
-	};
-	'/v1/livechat/queue': {
-		GET: (params: GETLivechatQueueParams) => PaginatedResult<{
-			queue: {
-				_id: string;
-				user: { _id: string; userId: string; username: string; status: string };
-				department: { _id: string; name: string };
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/integrations.settings': {
-		GET: () => { settings: ISetting[]; success: boolean };
-	};
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
 	};
-	'/v1/livechat/inquiries.list': {
-		GET: (params: GETLivechatInquiriesListParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.take': {
-		POST: (params: POSTLivechatInquiriesTakeParams) => { inquiry: ILivechatInquiryRecord };
-	};
-	'/v1/livechat/inquiries.queuedForUser': {
-		GET: (params: GETLivechatInquiriesQueuedForUserParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.getOne': {
-		GET: (params: GETLivechatInquiriesGetOneParams) => { inquiry: ILivechatInquiryRecord | null };
-	};
-	'/v1/livechat/analytics/dashboards/conversation-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/agents-productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/chats-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats': {
-		GET: (params: GETDashboardTotalizers) => {
-			open: number;
-			closed: number;
-			queued: number;
-			onhold: number;
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-agent': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number; onhold: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-department': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/timings': {
-		GET: (params: GETDashboardTotalizers) => {
-			response: { avg: number; longest: number };
-			reaction: { avg: number; longest: number };
-			chatDuration: { avg: number; longest: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/agents-status': {
-		GET: (params: GETDashboardsAgentStatusParams) => { offline: number; away: number; busy: number; available: number };
-	};
-	'/v1/livechat/rooms/filters': {
-		GET: () => { filters: IOmnichannelRoom['source'][] };
-	};
-	'/v1/livechat/analytics/agent-overview': {
-		GET: (params: LivechatAnalyticsAgentOverviewProps) => {
-			head: { name: string }[];
-			data: { name: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/overview': {
-		GET: (params: LivechatAnalyticsOverviewProps) => {
-			title: string;
-			value: string | number;
-		}[];
-	};
-	'/v1/livechat/sms-incoming/:service': {
-		POST: (params: unknown) => SMSProviderResponse;
-	};
-	'/v1/livechat/triggers/external-service/test': {
-		POST: (params: LivechatTriggerWebhookTestParams) => ILivechatTriggerActionResponse;
-	};
 	'/v1/livechat/triggers/:_id/external-service/call': {
-		POST: (params: LivechatTriggerWebhookCallParams) => ILivechatTriggerActionResponse;
+		POST: (params: LivechatTriggerWebhookCallParams) => {
+			triggerId: string;
+			response: { statusCode: number; contents: { msg: string; order: number }[] };
+		};
 	};
 } & {
 	// EE
-	'/v1/livechat/analytics/agents/average-service-time': {
-		GET: (params: LivechatAnalyticsAgentsAverageServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				name: string;
-				active: boolean;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/total-service-time': {
-		GET: (params: LivechatAnalyticsAgentsTotalServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				chats: number;
-				serviceTimeDuration: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/available-for-service-history': {
-		GET: (params: LivechatAnalyticsAgentsAvailableForServiceHistoryProps) => PaginatedResult<{
-			agents: ILivechatAgentActivity[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/amount-of-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsAmountOfChatsProps) => PaginatedResult<{
-			departments: IOmnichannelRoom[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-chat-duration-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageChatDurationTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageChatDurationTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				serviceTimeDuration: number;
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-waiting-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageWaitingTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageWaitingTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-transferred-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalTransferredChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				numberOfTransferredRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				abandonedRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/percentage-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				percentageOfAbandonedRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/omnichannel/:rid/request-transcript': {
-		POST: () => void;
-	};
-	'/v1/omnichannel/integrations': {
-		POST: (params: POSTomnichannelIntegrations) => void;
-	};
-	'/v1/livechat/inquiry.setSLA': {
-		PUT: (params: { roomId: string; sla: string }) => void;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-source': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-status': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-department': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-tags': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-agent': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/webhook.test': {
-		POST: () => void;
-	};
 };

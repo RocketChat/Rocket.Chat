@@ -1,9 +1,9 @@
 import type { IUpload } from '@rocket.chat/core-typings';
-import type { ObjectId } from 'mongodb';
+import { getDb } from '@rocket.chat/models';
+import { GridFSBucket, type ObjectId } from 'mongodb';
 
 import { UploadFS } from './ufs';
 import type { StoreOptions } from './ufs-store';
-import { db, GridFSBucket } from '../database/utils';
 
 type GridFSStoreOptions = StoreOptions & {
 	chunkSize: number;
@@ -38,14 +38,16 @@ export class GridFSStore extends UploadFS.Store {
 		this.chunkSize = options.chunkSize;
 		this.collectionName = options.collectionName;
 
-		const mongoStore = new GridFSBucket(db, {
+		const mongoStore = new GridFSBucket(getDb(), {
 			bucketName: options.collectionName,
 			chunkSizeBytes: this.chunkSize,
 		});
 
 		this.delete = async function (fileId) {
 			const collectionName = `${options.collectionName}.files`;
-			const file = await db.collection(collectionName).findOne({ _id: fileId as any });
+			const file = await getDb()
+				.collection(collectionName)
+				.findOne({ _id: fileId as any });
 
 			if (file) {
 				await mongoStore.delete(fileId as unknown as ObjectId);

@@ -1,5 +1,17 @@
 # @rocket.chat/network-broker
 
+## 0.2.43-rc.0
+
+### Patch Changes
+
+- ([#44067](https://github.com/RocketChat/Rocket.Chat/pull/44067)) refactor: replace ejson.js with optimized EJSON stringify/parse in DDP codec and Moleculer serializer
+
+- <details><summary>Updated dependencies [252b9da97dfcb86847cfc89979082fa1859cd4aa, 746fc6fe81a3e3654fac431b15871b41ce9b179c]:</summary>
+  - @rocket.chat/tools@0.6.1-rc.0
+  - @rocket.chat/core-services@1.2.0-rc.0
+
+  </details>
+
 ## 0.2.42
 
 ### Patch Changes

@@ -3,9 +3,9 @@ import { StatusVisibility } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { statusVisibilityGate, NOTHING_HIDDEN, isHiddenFor, scopeHidesAnyone } from '@rocket.chat/streamer';
 
+import { settings } from '../../settings';
 import { redactStatus } from './redactStatus';
 import { isAdminHidingAllowed } from './settings';
-import { settings } from '../../settings';
 
 export const getUsersHiddenFrom = async (viewerId: IUser['_id'] | null | undefined): Promise<PresenceScope> => {
 	if (settings.get<boolean>('Accounts_UserStatus_Enabled') && (!isAdminHidingAllowed() || !statusVisibilityGate.isActive())) {

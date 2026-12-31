@@ -10,6 +10,7 @@ code:
     src/muc/MucRoom.ts,
     src/muc/RemoteMucSession.ts,
     src/XMPPServer.ts,
+    src/xml/caps.ts,
     src/service/XMPPServerService.ts,
     src/service/helpers/messageId.ts,
     apps/meteor/ee/server/hooks/xmpp/index.ts,
@@ -21,6 +22,8 @@ tests:
     src/muc/RemoteMucSession.spec.ts,
     src/muc/stanzas.spec.ts,
     src/service/helpers/messageId.spec.ts,
+    src/XMPPServer.spec.ts,
+    tests/integration/chat-states.spec.ts,
     tests/end-to-end/direct-messages.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
     tests/end-to-end/remote-muc.spec.ts,
@@ -46,8 +49,11 @@ occupants unchanged.
 
 - **R1** An edit by the author of a message in an XMPP room is sent as a `<message/>` with a
   fresh id, the edited text as body, and `<replace xmlns='urn:xmpp:message-correct:0' id='<original message _id>'/>`:
-  type `chat` to the DM partner, `groupchat` to every remote occupant of a hosted room,
-  `groupchat` to the remote room from the member's own session.
+  type `chat` to the DM partner, carrying `<active/>` as a DM message does
+  ([direct-messages R5](direct-messages.md)), `groupchat` to every remote occupant of a
+  hosted room, `groupchat` to the remote room from the member's own session, both carrying
+  `<active/>` unless chat states are off, as a room message does ([hosted-muc
+  R14](hosted-muc.md), [remote-muc R8](remote-muc.md)).
 - **R2** An edit by anyone other than the author stays local. XMPP accepts a correction only
   from the original sender.
 - **R3** A `<replace/>` on an inbound chat message, on a `groupchat` sent to a hosted room or
@@ -56,12 +62,15 @@ occupants unchanged.
   and marks it edited by its author, instead of storing a new message. Every copy of the
   correction after the first changes nothing.
 - **R5** A hosted room MUST relay a correction from one occupant to the others with its
-  `<replace/>` intact. Not met, see D2.
+  `<replace/>` intact.
 - **R6** In a remote room, the reflection of our own correction is recognised by its replace
   id and not stored ([remote-muc R9](remote-muc.md)).
 - **R7** A correction is applied only to a message of the same author in the same room: the
   same bare JID in a DM or a hosted room; in a remote room the same nick and, when the room
   sends one, the same XEP-0421 occupant id. Any other correction is stored as a new message.
+- **R8** `urn:xmpp:message-correct:0` is advertised in the `disco#info` the server answers on
+  a local user's behalf ([chat-states R6](chat-states.md)), since their edits go out as
+  corrections (R1) and the corrections sent to them are applied (R3, R4) (XEP-0308 §2).
 
 ## Design
 
@@ -96,13 +105,7 @@ equal to its body and changes nothing.
 
 ## Known defects
 
-### D2 The room strips corrections it relays between XMPP users
-
-In a hosted room, a correction from one XMPP occupant reaches the other XMPP occupants
-without its `<replace/>` element, so their clients show it as a new message. The room
-rebuilds every relayed message from body and id alone. Where: `MucRoom.handleGroupchatMessage`.
-Test: `hosted-muc.spec.ts`, "relays an XMPP user's correction to the other XMPP occupants as
-a correction".
+None.
 
 ## Open questions
 

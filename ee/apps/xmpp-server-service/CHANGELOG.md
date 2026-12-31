@@ -1,5 +1,21 @@
 # @rocket.chat/xmpp-server-service
 
+## 0.2.2-rc.0
+
+### Patch Changes
+
+- ([#44317](https://github.com/RocketChat/Rocket.Chat/pull/44317)) Fixes microservices crashing when an event cannot be sent, for example when it exceeds the NATS payload limit. The service logs the failure and keeps running.
+
+  Device logout and E2E key reset now revoke the login tokens before disconnecting the live sessions, so a failed disconnect no longer leaves the session valid.
+
+- <details><summary>Updated dependencies [6c5a39f8653ab7103b67b890b119199697a84cb7, 5ce096236dc797e68367d426f381c7ed44a64d5d, 2827cd1eaffbb599345eb6c86221e23426aa9feb, 252b9da97dfcb86847cfc89979082fa1859cd4aa, 746fc6fe81a3e3654fac431b15871b41ce9b179c, 58815c925c28e14d63c570151e12472053ac8339, 65872262bb2e868a9bdfe522d01e6774b4cca308, 10f0d269e6706274a21650d21cddbaad822c44b6, 245ac5d154089859e2b1e890b10e2a07a3e007ff, 0d2f4e862843560b353490231c33fe800e1cd711, fbac094870e9b11e2806a7354b0496870a04260a, ba1d9c409e0cdbcf538b7cc58ccf973ea3b0bbf9, 4d7af265bca4f32696003fce30f361e85ddc84c0, ac246ae15f41f934d5dbb4835debf8b1a5ceb312, 8cbe3bf7ad79d46036ce192dccc5cce0d30addb6, ce612a38948a443af508bae235aebf70fc38344d, 3943c26b1687aaf262ece827d7d6bc2523c2145e, 9211f6ccd3654ec5e7886f19055aec05bde99585, f049c5878300643f1c7710f7b3450846ad4c9806, c8f669aa1bf63d0942c0d5f366c2944f58fdd08b]:</summary>
+  - @rocket.chat/models@3.2.0-rc.0
+  - @rocket.chat/xmpp-server@0.3.0-rc.0
+  - @rocket.chat/network-broker@0.2.43-rc.0
+  - @rocket.chat/core-services@1.2.0-rc.0
+
+  </details>
+
 ## 0.2.1
 
 ### Patch Changes

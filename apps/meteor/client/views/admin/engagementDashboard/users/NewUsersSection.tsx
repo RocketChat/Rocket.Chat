@@ -7,15 +7,15 @@ import { format } from 'date-fns/format';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNewUsers } from './useNewUsers';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodLabel } from '../../../../components/dashboards/usePeriodLabel';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
 import CounterSet from '../../../../components/dataView/CounterSet';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import { useNewUsers } from './useNewUsers';
 
 export type NewUsersSectionProps = {
 	timezone: 'utc' | 'local';
@@ -60,7 +60,7 @@ const NewUsersSection = ({ timezone }: NewUsersSectionProps) => {
 			<EngagementDashboardCardFilter>
 				<PeriodSelector {...periodSelectorProps} />
 				<DownloadDataButton
-					attachmentName={`NewUsersSection_start_${data?.start}_end_${data?.end}`}
+					attachmentName={data ? `NewUsersSection_start_${data.start.toISOString()}_end_${data.end.toISOString()}` : ''}
 					headers={['Date', 'New Users']}
 					dataAvailable={!!data}
 					dataExtractor={(): unknown[][] | undefined => values?.map(({ date, newUsers }) => [date, newUsers])}

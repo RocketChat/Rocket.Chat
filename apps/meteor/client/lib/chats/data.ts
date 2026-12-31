@@ -3,15 +3,15 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { Random } from '@rocket.chat/random';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
-import type { DataAPI } from './ChatAPI';
 import { Messages, Rooms, Subscriptions } from '../../stores';
-import { sdk } from '../SDKClient';
 import { hasAtLeastOnePermission, hasPermission } from '../authorization';
+import { sdk } from '../SDKClient';
 import { settings } from '../settings';
 import { getUserId } from '../user';
 import { mapMessageFromApi } from '../utils/mapMessageFromApi';
 import { prependReplies } from '../utils/prependReplies';
 import { upsertThreadMessageInCache } from '../utils/threadMessageUtils';
+import type { DataAPI } from './ChatAPI';
 
 export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage['_id'] | undefined }): DataAPI => {
 	const composeMessage = async (
@@ -290,10 +290,10 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 		return discussion;
 	};
 
-	const createStrictGetter = <TFind extends (...args: any[]) => Promise<any>>(
-		find: TFind,
+	const createStrictGetter = <TArgs extends unknown[], TResult>(
+		find: (...args: TArgs) => Promise<TResult | undefined>,
 		errorMessage: string,
-	): ((...args: Parameters<TFind>) => Promise<Exclude<Awaited<ReturnType<TFind>>, undefined>>) => {
+	): ((...args: TArgs) => Promise<TResult>) => {
 		return async (...args) => {
 			const result = await find(...args);
 

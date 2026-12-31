@@ -9,7 +9,13 @@ import type {
 	IMessageWithPendingFileImport,
 	DeepWritable,
 } from '@rocket.chat/core-typings';
-import type { FindPaginated, IMessagesModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import type {
+	FindPaginated,
+	IMessagesModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	MessagesPageCursor,
+} from '@rocket.chat/model-typings';
 import type { PaginatedRequest } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
@@ -30,11 +36,17 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
+import { BaseRaw, type TrashStore } from './BaseRaw';
+
+/** Selects the records past the cursor with one range on the time: an `$or` of the two cases reads the index of the room twice. */
+const pastCursor = (field: '_updatedAt' | '_deletedAt', { at, id, before }: MessagesPageCursor) => {
+	if (id === undefined) return { [field]: { [before ? '$lt' : '$gt']: at } };
+	return { [field]: { [before ? '$lte' : '$gte']: at }, $nor: [{ [field]: at, _id: { [before ? '$gte' : '$lte']: id } }] };
+};
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IMessage>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {
 		super(db, 'message', trash);
 	}
 
@@ -132,14 +144,13 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findPaginated<T, O>(query, options);
 	}
 
-	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
+	findDiscussionsByIdsAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		drids: IRoom['_id'][],
 		text: string,
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
 		const query: Filter<IMessage> = {
-			rid,
-			drid: { $exists: true },
+			drid: { $in: drids },
 			msg: new RegExp(escapeRegExp(text), 'i'),
 		};
 
@@ -235,7 +246,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		const params = [...firstParams, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate<{ total: number }>(params, { readPreference: readSecondaryPreferred() });
+			return this.aggregate<{ total: number }>(params, { readPreference: readSecondaryPreferred() });
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -243,7 +254,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<{ _id: string | null; numberOfTransferredRooms: number }>(params, {
+		return this.aggregate<{ _id: string | null; numberOfTransferredRooms: number }>(params, {
 			allowDiskUse: true,
 			readPreference: readSecondaryPreferred(),
 		});
@@ -324,7 +335,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	findLivechatClosedMessages<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -428,41 +439,37 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	async countRoomsWithStarredMessages(options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { 'starred._id': { $exists: true } } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { 'starred._id': { $exists: true } } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
 
 	async countRoomsWithMessageType(type: IMessage['t'], options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { t: type } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { t: type } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
@@ -472,21 +479,19 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	async countRoomsWithPinnedMessages(options: AggregateOptions): Promise<number> {
-		const queryResult = await this.col
-			.aggregate<{ _id: null; total: number }>(
-				[
-					{ $match: { pinned: true } },
-					{ $group: { _id: '$rid' } },
-					{
-						$group: {
-							_id: null,
-							total: { $sum: 1 },
-						},
+		const queryResult = await this.aggregate<{ _id: null; total: number }>(
+			[
+				{ $match: { pinned: true } },
+				{ $group: { _id: '$rid' } },
+				{
+					$group: {
+						_id: null,
+						total: { $sum: 1 },
 					},
-				],
-				options,
-			)
-			.next();
+				},
+			],
+			options,
+		).next();
 
 		return queryResult?.total || 0;
 	}
@@ -801,21 +806,20 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findDiscussionRoomIdsContainingTypes(types: MessageTypesValues[]): Promise<IRoom['_id'][]> {
-		return this.col
-			.aggregate<{ _id: IRoom['_id'] }>([
-				{ $match: { t: { $in: types } } },
-				{ $group: { _id: '$rid' } },
-				{
-					$lookup: {
-						from: 'rocketchat_room',
-						localField: '_id',
-						foreignField: '_id',
-						pipeline: [{ $match: { prid: { $exists: true } } }, { $project: { _id: 1 } }],
-						as: 'discussion',
-					},
+		return this.aggregate<{ _id: IRoom['_id'] }>([
+			{ $match: { t: { $in: types } } },
+			{ $group: { _id: '$rid' } },
+			{
+				$lookup: {
+					from: 'rocketchat_room',
+					localField: '_id',
+					foreignField: '_id',
+					pipeline: [{ $match: { prid: { $exists: true } } }, { $project: { _id: 1 } }],
+					as: 'discussion',
 				},
-				{ $match: { discussion: { $ne: [] } } },
-			])
+			},
+			{ $match: { discussion: { $ne: [] } } },
+		])
 			.map(({ _id }) => _id)
 			.toArray();
 	}
@@ -874,6 +878,22 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		};
 
 		return this.find<T, O>(query, options);
+	}
+
+	findForUpdatesFromCursor<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ rid: roomId, _hidden: { $ne: true }, ...pastCursor('_updatedAt', cursor) }, options);
+	}
+
+	trashFindDeletedFromCursor(
+		roomId: IMessage['rid'],
+		cursor: MessagesPageCursor,
+		options?: FindOptions<RocketChatRecordDeleted<IMessage>>,
+	): FindCursor<WithId<RocketChatRecordDeleted<IMessage>>> | undefined {
+		return this.trashFind({ rid: roomId, ...pastCursor('_deletedAt', cursor) }, options);
 	}
 
 	findVisibleByRoomIdBeforeTimestamp<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

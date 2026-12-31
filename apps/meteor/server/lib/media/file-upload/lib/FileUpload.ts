@@ -62,7 +62,7 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 				onCheck: FileUpload.validateFileUpload,
 			}),
 			getPath(file: IUpload) {
-				return `${settings.get('uniqueID')}/uploads/${file.rid}/${file.userId}/${file._id}`;
+				return `${settings.get<string>('uniqueID')}/uploads/${file.rid}/${file.userId}/${file._id}`;
 			},
 			onValidate: FileUpload.uploadsOnValidate,
 		};
@@ -76,7 +76,7 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 			}),
 			getPath(file: IUpload) {
 				const avatarFile = (file.rid && `room-${file.rid}`) || (file.contactId && `contact-${file._id}`) || file.userId;
-				return `${settings.get('uniqueID')}/avatars/${avatarFile}`;
+				return `${settings.get<string>('uniqueID')}/avatars/${avatarFile}`;
 			},
 			onValidate: FileUpload.avatarsOnValidate,
 			onFinishUpload: FileUpload.avatarsOnFinishUpload,
@@ -87,7 +87,7 @@ const defaults: Record<string, () => Partial<StoreOptions>> = {
 		return {
 			collection: UserDataFiles,
 			getPath(file: IUpload) {
-				return `${settings.get('uniqueID')}/uploads/userData/${file.userId}/${file._id}`;
+				return `${settings.get<string>('uniqueID')}/uploads/userData/${file.userId}/${file._id}`;
 			},
 			onValidate: FileUpload.uploadsOnValidate,
 		};
@@ -229,7 +229,7 @@ export const FileUpload = {
 		const tempFilePath = UploadFS.getTempFilePath(file._id);
 
 		const height = settings.get('Accounts_AvatarSize') as number;
-		const width = height as number;
+		const width = height;
 
 		const s = sharp(tempFilePath);
 		if (settings.get('FileUpload_RotateImages') === true) {
@@ -327,7 +327,7 @@ export const FileUpload = {
 			height: pageHeight ?? height,
 			thumbFileType: (mime.lookup(format) as string) || '',
 			thumbFileName: file?.name as string,
-			originalFileId: file?._id as string,
+			originalFileId: file?._id,
 		}));
 		image.pipe(transformer);
 
@@ -568,7 +568,7 @@ export const FileUpload = {
 	},
 
 	getStore(modelName: string) {
-		const storageType = settings.get('FileUpload_Storage_Type');
+		const storageType = settings.get<string>('FileUpload_Storage_Type');
 		const handlerName = `${storageType}:${modelName}`;
 
 		return this.getStoreByName(handlerName);
@@ -681,7 +681,12 @@ export const FileUpload = {
 		const { range, 'if-range': ifRange } = req.headers;
 		const headers: http.OutgoingHttpHeaders = { ...(range && { range }), ...(typeof ifRange === 'string' && { 'if-range': ifRange }) };
 
-		request.get(fileUrl, { headers }, (fileRes) => {
+		const storageRequest = request.get(fileUrl, { headers }, (fileRes) => {
+			if (res.destroyed) {
+				fileRes.destroy();
+				return;
+			}
+
 			const { statusCode = 500 } = fileRes;
 
 			if (statusCode === 416) {
@@ -717,11 +722,36 @@ export const FileUpload = {
 			];
 
 			headersToProxy.forEach((header) => {
-				fileRes.headers[header] && res.setHeader(header, String(fileRes.headers[header]));
+				if (fileRes.headers[header]) {
+					res.setHeader(header, String(fileRes.headers[header]));
+				}
 			});
 
 			res.statusCode = statusCode;
 			stream.pipeline(fileRes, res, () => undefined);
+		});
+
+		storageRequest.on('error', (err) => {
+			if (res.destroyed) {
+				return;
+			}
+
+			SystemLogger.error({ msg: 'Error proxying a file from the storage', err });
+
+			if (res.headersSent) {
+				res.destroy();
+				return;
+			}
+
+			res.setHeader('content-length', 0);
+			res.writeHead(500);
+			res.end();
+		});
+
+		res.once('close', () => {
+			if (!res.writableFinished) {
+				storageRequest.destroy();
+			}
 		});
 	},
 
@@ -750,21 +780,19 @@ export const FileUpload = {
 		const cursor = Messages.find(
 			{
 				rid,
-				'files._id': {
-					$exists: true,
-				},
+				$or: [{ 'file._id': { $exists: true } }, { 'files._id': { $exists: true } }],
 			},
 			{
 				projection: {
+					'file._id': 1,
 					'files._id': 1,
 				},
 			},
 		);
 
 		for await (const document of cursor) {
-			if (document.files) {
-				await Promise.all(document.files.map((file) => FileUpload.getStore('Uploads').deleteById(file._id)));
-			}
+			const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
+			await Promise.all([...fileIds].map((fileId) => FileUpload.getStore('Uploads').deleteById(fileId)));
 		}
 	},
 };

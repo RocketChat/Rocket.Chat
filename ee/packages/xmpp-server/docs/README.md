@@ -120,8 +120,8 @@ flowchart TD
 ### Fixing a known defect
 
 1. Find the `D` entry and its `it.skip` test (the test's comment links the anchor).
-2. Change `it.skip` to `it`. Run it, against ejabberd for an end-to-end test, and watch it
-   fail.
+2. Change `it.skip` to `it`. Run it, on the Openfire stack (`yarn test:e2e:stack`) for an
+   end-to-end test, and watch it fail.
 3. Fix the code until it passes.
 4. Delete the `D` entry and the `// Known defect:` comment in the same commit as the fix.
    The `D` number is not reused.
@@ -135,9 +135,10 @@ changes the data model or crosses into Meteor, gets a plan round like any other 
    is a missing requirement: add the `R` first.
 2. Add a `### D<n> <heading>` entry under Known defects. Say what happens, the cause if
    known, and the test that pins it.
-3. Write the test that shows the right behaviour: end-to-end against ejabberd, or in the
-   integration suite when ejabberd cannot produce the trigger (a dropped S2S connection,
-   for example). Mark it `it.skip` and put the link to the anchor in a comment above it.
+3. Write the test that shows the right behaviour: end-to-end on the Openfire stack, or in
+   the integration suite when the stack cannot produce the trigger (a dropped S2S
+   connection, for example). Mark it `it.skip` and put the link to the anchor in a comment
+   above it.
 4. Commit the entry and the test together, then fix as above, in the same PR or a later one.
 
 ### Changing the behaviour of an implemented capability
@@ -214,6 +215,16 @@ Requirements are the part of a spec everything else is held to. A good one:
 - **Cites the standard** with its section number when it implements one, so a reviewer can
   check the reading.
 
+The requirements as a set must also leave no case unsaid. Take each piece of state the spec
+creates, such as a typing indicator, a stop or a timer, and each event that can create,
+renew or end it. Events come from Rocket.Chat as well as from the standard, such as the
+server stopping, a setting changing, a lookup failing, or one remote entity reaching us
+through several sessions. Each request the spec answers needs its answer for when the data
+that answer depends on cannot be read. Each pair is settled by an `R`, an Out of scope entry
+or an open question. Checking requirements one by one cannot find one that is missing, and a
+plan that finds it later has to stop and send it back to the spec instead of deciding
+behaviour nobody reviewed.
+
 Everything a capability deliberately does not do goes under Out of scope, with the reason
 when it is not obvious. That list is what turns a status into `partial` instead of
 `implemented`, and it is what the compliance matrix's Notes column summarizes.
@@ -248,16 +259,16 @@ number and marks the old one `superseded by NNNN`.
 Requirements are numbered `R1`, `R2`, … inside their spec and never renumbered. A removed
 requirement keeps its number with the text struck through and a note. Defects are numbered
 `D1`, `D2`, … the same way and are removed when fixed. Tests, plans, commits and PRs cite
-them as `specs/hosted-muc.md R4` or `hosted-muc D1`.
+them as `specs/hosted-muc.md R4` or `hosted-muc D5`.
 
 Open questions, in intents and specs alike, are numbered `Q1`, `Q2`, … and never renumbered,
 so a tracker issue or a review comment can cite `federation-authorization Q2`. An answered
 question keeps its number with the text struck through and a pointer to where the answer
-went: a requirement, a constraint, or an ADR.
+went: a requirement, an Out of scope entry, a constraint, an ADR, or the plan.
 
 Every `D` heading is an anchor. The skipped test that pins the defect, end-to-end or
 integration, carries a comment with the relative path and the anchor, for example
-`// Known defect: ../../docs/specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed`.
+`// Known defect: ../../docs/specs/hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant`.
 
 Where each id shows up:
 
@@ -265,9 +276,9 @@ Where each id shows up:
 | --- | --- | --- |
 | Test name, same spec as the test file | `(R<n>)` at the end | `'mirrors the room in Rocket.Chat when a local user is invited (R1)'` |
 | Test name, another spec | `(<slug> R<n>)` | `'applies a correction from the XMPP user to the stored message (message-corrections R4)'` |
-| Skipped test | comment above it | `// Known defect: ../../docs/specs/presence.md#d2-rocketchat-status-changes-do-not-reach-xmpp-contacts` |
+| Skipped test | comment above it | `// Known defect: ../../docs/specs/hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant` |
 | Plan, Proof section | one table row per `R` | `R3` → the test file and test name that prove it |
-| Commit body | `<slug> R<n>` / `<slug> D<n>` | `hosted-muc D3: a topic changed in Rocket.Chat reaches only whoever joins next` |
+| Commit body | `<slug> R<n>` / `<slug> D<n>` | `hosted-muc D5: a Rocket.Chat member added to the room silently takes an XMPP occupant's nick` |
 
 ## What must move together
 
@@ -320,7 +331,9 @@ sequenceDiagram
 - Review the plan's Proof table before any code exists. A requirement with no test in that
   table will not be proven.
 - When Claude proposes behaviour the spec does not have, decide whether it belongs in the
-  spec. Either add the `R` or drop the code.
+  spec. Either add the `R` or drop the code. A plan never proposes it for someone to confirm
+  later: the answer goes into the spec before the plan is committed, since that commit is
+  the approval.
 - Claude edits specs too. Read every spec diff as carefully as a code diff: it changes what
   the code is held to.
 

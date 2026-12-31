@@ -99,7 +99,14 @@ export const useRemoveUserAction = (
 
 		if (room.teamMain && room.teamId) {
 			return setModal(
-				<RemoveUsersModal teamId={room?.teamId} userId={uid} onClose={closeModal} onCancel={closeModal} onConfirm={handleRemoveFromTeam} />,
+				<RemoveUsersModal
+					teamId={room?.teamId}
+					teamRoomId={room._id}
+					userId={uid}
+					onClose={closeModal}
+					onCancel={closeModal}
+					onConfirm={handleRemoveFromTeam}
+				/>,
 			);
 		}
 

@@ -1,21 +1,12 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import { isTruthy } from '@rocket.chat/tools';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
-import type { SAML as SAMLClass } from './SAML';
-import { SAMLUtils } from './Utils';
-import { AuthorizeRequest } from './generators/AuthorizeRequest';
-import { LogoutRequest } from './generators/LogoutRequest';
-import { LogoutResponse } from './generators/LogoutResponse';
-import { LogoutRequestParser } from './parsers/LogoutRequest';
-import { LogoutResponseParser } from './parsers/LogoutResponse';
-import { ResponseParser } from './parsers/Response';
 import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import {
 	serviceProviderOptions,
@@ -55,23 +46,30 @@ import {
 	makeLogoutResponseEnvelope,
 	makeSignedLoginResponse,
 } from '../../../../../tests/mocks/server/lib/saml/helpers';
+import { AuthorizeRequest } from './generators/AuthorizeRequest';
+import { LogoutRequest } from './generators/LogoutRequest';
+import { LogoutResponse } from './generators/LogoutResponse';
+import { LogoutRequestParser } from './parsers/LogoutRequest';
+import { LogoutResponseParser } from './parsers/LogoutResponse';
+import { ResponseParser } from './parsers/Response';
+import type { SAML as SAMLClass } from './SAML';
+import { SAMLUtils } from './Utils';
 
 const getURLStub = {
 	getWorkspaceURL: (path = '') => getURLWithoutSettings(path, { full: true, cdn: false }, '', 'http://localhost:3000', ''),
 };
 
-const getURLStubs = {
-	'../../../../../server/lib/utils/getURL': getURLStub,
-	'../../../../../../server/lib/utils/getURL': getURLStub,
-};
-
-const { ServiceProviderMetadata } = proxyquire.noCallThru().load('./generators/ServiceProviderMetadata', getURLStubs);
-
-const { SAMLServiceProvider } = proxyquire
-	.noCallThru()
-	.load('./ServiceProvider', { ...getURLStubs, './generators/ServiceProviderMetadata': { ServiceProviderMetadata } });
+let ServiceProviderMetadata: any;
+let SAMLServiceProvider: any;
 
 describe('SAML', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+		({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
+		({ SAMLServiceProvider } = await import('./ServiceProvider'));
+		mock.restoreAll();
+	});
+
 	describe('[AuthorizeRequest]', () => {
 		describe('AuthorizeRequest.generate', () => {
 			it('should use the custom templates to generate the request', () => {
@@ -296,7 +294,11 @@ describe('SAML', () => {
 		});
 
 		describe('logoutResponseToUrl', () => {
-			const serviceProvider = new SAMLServiceProvider(serviceProviderOptions);
+			let serviceProvider: any;
+
+			before(() => {
+				serviceProvider = new SAMLServiceProvider(serviceProviderOptions);
+			});
 
 			const generateUrl = (relayState: string | undefined): Promise<string> =>
 				new Promise((resolve, reject) => {
@@ -449,6 +451,62 @@ describe('SAML', () => {
 					expect(err).to.be.an('error').that.has.property('message').that.is.equal('NotBefore / NotOnOrAfter assertion failed');
 					expect(profile).to.be.null;
 					expect(loggedOut).to.be.false;
+				});
+			});
+
+			it('should accept a response that starts within the allowed clock drift', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() + 1);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 10);
+
+				const response = samlResponseWithConditions
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser({ ...serviceProviderOptions, allowedClockDrift: 2 * 60 * 1000 });
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.null;
+					expect(profile).to.be.an('object');
+				});
+			});
+
+			it('should refuse a response that expires within the allowed clock drift', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() - 3);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 1);
+
+				const response = samlResponseWithConditions
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser({ ...serviceProviderOptions, allowedClockDrift: 2 * 60 * 1000 });
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.an('error').that.has.property('message').that.is.equal('NotBefore / NotOnOrAfter assertion failed');
+					expect(profile).to.be.null;
+				});
+			});
+
+			it('should use an email NameID as the email when the response has no email attribute', () => {
+				const notBefore = new Date();
+				notBefore.setMinutes(notBefore.getMinutes() - 3);
+
+				const notOnOrAfter = new Date();
+				notOnOrAfter.setMinutes(notOnOrAfter.getMinutes() + 3);
+
+				const response = samlResponseWithConditions
+					.replace('nameid-format:transient', 'nameid-format:emailAddress')
+					.replace('[NAMEID]', 'alice@example.com')
+					.replace('[NOTBEFORE]', notBefore.toISOString())
+					.replace('[NOTONORAFTER]', notOnOrAfter.toISOString());
+
+				const parser = new ResponseParser(serviceProviderOptions);
+				parser.validate(makeLoginResponseEnvelope(response), (err, profile) => {
+					expect(err).to.be.null;
+					expect(profile).to.have.property('email').equal('alice@example.com');
 				});
 			});
 
@@ -1247,19 +1305,21 @@ describe('SAML', () => {
 		let SAML: typeof SAMLClass;
 		const validateResponse = sinon.stub();
 
-		before(() => {
-			({ SAML } = proxyquire.noCallThru().load('./SAML', {
-				'@rocket.chat/core-services': { ClientSafeError },
-				'@rocket.chat/random': { Random: { id: () => '__credentialToken__' } },
-				'@rocket.chat/tools': { escapeRegExp: (s: string) => s, escapeHTML: (s: string) => s },
-				'meteor/accounts-base': { Accounts: {} },
-				...getURLStubs,
-				'./ServiceProvider': {
+		before(async () => {
+			mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+			mock.module('@rocket.chat/random', { exports: { Random: { id: () => '__credentialToken__' } } });
+			mock.module('@rocket.chat/tools', { exports: { escapeRegExp: (s: string) => s, escapeHTML: (s: string) => s } });
+			mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
+			mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+			mock.module('./ServiceProvider', {
+				exports: {
 					SAMLServiceProvider: class {
 						validateResponse = validateResponse;
 					},
 				},
-				'./Utils': {
+			});
+			mock.module('./Utils', {
+				exports: {
 					SAMLUtils: {
 						relayState: null,
 						error: sinon.stub(),
@@ -1269,17 +1329,21 @@ describe('SAML', () => {
 						decodeAuthorizeRelayState: (provider: string) => ({ provider }),
 					},
 				},
-				'./getSAMLEnvelope': { getSAMLEnvelope: async () => ({ relayState: null }) },
-				'../../../../../lib/utils/arrayUtils': { ensureArray: (v: any) => v },
-				'../../../../../server/lib/logger/system': { SystemLogger: { error: sinon.stub(), warn: sinon.stub() } },
-				'../../../../../server/lib/rooms/addUserToRoom': { addUserToRoom: sinon.stub() },
-				'../../../../../server/lib/rooms/createRoom': { createRoom: sinon.stub() },
-				'../../../../../server/lib/users/getUsernameSuggestion': { generateUsernameSuggestion: sinon.stub() },
-				'../../../../../server/lib/users/saveUserIdentity': { saveUserIdentity: sinon.stub() },
-				'../../../../../server/settings': { settings: { get: sinon.stub() } },
-				'../../../../../lib/i18n': { i18n: { t: (s: string) => s, languages: [] } },
-			}));
+			});
+			mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope: async () => ({ relayState: null }) } });
+			mock.module('../../../../../lib/utils/arrayUtils', { exports: { ensureArray: (v: any) => v } });
+			mock.module('../../../../../server/lib/logger/system', { exports: { SystemLogger: { error: sinon.stub(), warn: sinon.stub() } } });
+			mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: { addUserToRoom: sinon.stub() } });
+			mock.module('../../../../../server/lib/rooms/createRoom', { exports: { createRoom: sinon.stub() } });
+			mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: { generateUsernameSuggestion: sinon.stub() } });
+			mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: { saveUserIdentity: sinon.stub() } });
+			mock.module('../../../../../server/settings', { exports: { settings: { get: sinon.stub() } } });
+			mock.module('../../../../../lib/i18n', { exports: { i18n: { t: (s: string) => s, languages: [] } } });
+			// Load the handler only after its service dependencies have been mocked.
+			({ SAML } = await import('./SAML'));
 		});
+
+		after(() => mock.restoreAll());
 
 		const samlObject = (actionName: string) => ({ actionName, serviceName: 'test-sp', credentialToken: '' });
 

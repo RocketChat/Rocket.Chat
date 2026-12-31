@@ -4,8 +4,8 @@ import { ITEM_MEDIA_SIZE } from '@rocket.chat/ui-avatar';
 import type { MouseEvent } from 'react';
 import { memo } from 'react';
 
-import RoomMembersItem from './RoomMembersItem';
 import type { RoomMember } from '../../../hooks/useMembersList';
+import RoomMembersItem from './RoomMembersItem';
 
 export type RoomMembersRowProps = {
 	user: Pick<RoomMember, 'federated' | 'username' | 'name' | '_id' | 'sipExtension' | 'subscription'>;

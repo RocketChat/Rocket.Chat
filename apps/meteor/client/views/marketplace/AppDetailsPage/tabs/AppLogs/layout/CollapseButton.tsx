@@ -9,17 +9,18 @@ export type CollapseButtonProps = {
 	onClick: () => void;
 };
 
+const clickable = css`
+	background: ${Palette.surface['surface-light']};
+
+	&:hover {
+		background: ${Palette.surface['surface-tint']};
+	}
+`;
+
 /**
  * The header of a collapsible panel entry: the button that expands or collapses the region it controls.
  */
 export const CollapseButton = ({ regionId, children, expanded, onClick }: CollapseButtonProps) => {
-	const clickable = css`
-		background: ${Palette.surface['surface-light']};
-
-		&:hover {
-			background: ${Palette.surface['surface-tint']};
-		}
-	`;
 	const style: CSSProperties = { whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' };
 	return (
 		<Box is='dt' style={style}>
@@ -36,7 +37,7 @@ export const CollapseButton = ({ regionId, children, expanded, onClick }: Collap
 				focusable
 				color={Palette.text['font-default']}
 			>
-				<Chevron size={32} down={!expanded} up={expanded} style={{ alignSelf: 'flex-start' }} />
+				<Chevron size={32} down={!expanded} up={expanded} align='start' />
 				<Box paddingBlock='x4' paddingInline='x4' fontWeight='700'>
 					{children}
 				</Box>

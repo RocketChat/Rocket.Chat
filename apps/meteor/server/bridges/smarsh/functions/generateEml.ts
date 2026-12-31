@@ -2,10 +2,10 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { Messages, SmarshHistory, Users, Rooms } from '@rocket.chat/models';
 import moment from 'moment-timezone';
 
-import { sendEmail } from './sendEmail';
 import { i18n } from '../../../lib/i18n';
 import { getWorkspaceURL } from '../../../lib/utils/getURL';
 import { settings } from '../../../settings';
+import { sendEmail } from './sendEmail';
 
 const start =
 	'<table style="width: 100%; border: 1px solid; border-collapse: collapse; table-layout: fixed; margin-top: 10px; font-size: 12px; word-break: break-word;"><tbody>';
@@ -27,7 +27,7 @@ function _getLink(attachment: { title_link: string }): string {
 
 export const generateEml = async (): Promise<void> => {
 	setImmediate(async () => {
-		const smarshMissingEmail = settings.get('Smarsh_MissingEmail_Email');
+		const smarshMissingEmail = settings.get<string>('Smarsh_MissingEmail_Email');
 		const timeZone = settings.get<string>('Smarsh_Timezone');
 
 		// TODO: revisit with more time => This appears to be a super expensive operation, going through all rooms

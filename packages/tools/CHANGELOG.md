@@ -1,5 +1,11 @@
 # @rocket.chat/tools
 
+## 0.6.1-rc.0
+
+### Patch Changes
+
+- ([#44067](https://github.com/RocketChat/Rocket.Chat/pull/44067)) refactor: replace ejson.js with optimized EJSON stringify/parse in DDP codec and Moleculer serializer
+
 ## 0.6.0
 
 ### Minor Changes

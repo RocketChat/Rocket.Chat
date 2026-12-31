@@ -1,14 +1,11 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const add = sinon.stub();
 
-const { addOAuthService } = proxyquire.noCallThru().load('./addOAuthService', {
-	'../../../../server/settings': { settingsRegistry: { add } },
-});
+let addOAuthService: any;
 
 const defaultValues = [
 	['Accounts_OAuth_Custom-Myprovider', false],
@@ -77,6 +74,13 @@ const providedValues = {
 };
 
 describe('addOAuthService', () => {
+	before(async () => {
+		mock.module('../../../../server/settings', { exports: { settingsRegistry: { add } } });
+		({ addOAuthService } = await import('./addOAuthService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		add.reset();
 		add.resolves();
@@ -125,10 +129,10 @@ describe('addOAuthService', () => {
 		]);
 	});
 
-	it('registers show_button as true even when showButton is false', async () => {
+	it('registers show_button as false when showButton is false', async () => {
 		await addOAuthService('MyProvider', { showButton: false });
 
-		expect(add.calledWith('Accounts_OAuth_Custom-Myprovider-show_button', true)).to.equal(true);
+		expect(add.calledWith('Accounts_OAuth_Custom-Myprovider-show_button', false)).to.equal(true);
 	});
 
 	it('strips invalid characters, lowercases and capitalizes the name in ids and section', async () => {

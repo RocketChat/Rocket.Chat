@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 
+import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IMarketplaceInfo } from '@rocket.chat/apps/dist/server/marketplace/IMarketplaceInfo';
 import { AppInstallationSource, type IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
-import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { Apps } from '@rocket.chat/core-services';
 import type { LicenseImp } from '@rocket.chat/license';
 import { expect } from 'chai';

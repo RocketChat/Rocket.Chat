@@ -1,6 +1,6 @@
+import { getEmojiConfig } from '../../../lib/emoji-native/getEmojiConfig';
 import { emojiParser } from './emojiParser';
 import { emoji } from './lib';
-import { getEmojiConfig } from '../../../lib/emoji-native/getEmojiConfig';
 
 beforeAll(() => {
 	emoji.packages.native = { render: getEmojiConfig(emoji).render } as (typeof emoji.packages)[string];
