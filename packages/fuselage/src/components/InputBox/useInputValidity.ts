@@ -1,5 +1,5 @@
 import type { RefCallback } from 'react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { observeFieldsets } from '../../helpers/fieldsetDisabled';
 
@@ -66,8 +66,11 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 			fieldRef.current = element;
 
 			const handleChange = () => update(element);
+			// A browser lets React render between this listener and React's own, which would put the old value back in a
+			// controlled field before its `onChange` reads the new one
+			const handleInput = () => startTransition(handleChange);
 			const events = ['input', 'change', 'invalid'] as const;
-			events.forEach((event) => element.addEventListener(event, handleChange));
+			events.forEach((event) => element.addEventListener(event, handleInput));
 
 			// A form resets its fields once the `reset` event is over, after the microtasks it queued
 			let resetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -81,7 +84,7 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 			const stopObserving = observeFieldsets(element, handleChange);
 
 			return () => {
-				events.forEach((event) => element.removeEventListener(event, handleChange));
+				events.forEach((event) => element.removeEventListener(event, handleInput));
 				form?.removeEventListener('reset', handleReset);
 				clearTimeout(resetTimer);
 				stopObserving();

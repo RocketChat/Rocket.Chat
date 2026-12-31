@@ -26,6 +26,16 @@ describe('getE2EEBlockReason', () => {
 			expect(getE2EEBlockReason(state, 'WAITING_KEYS')).toBe('waiting-keys');
 		},
 	);
+
+	it('asks to update the app when it does not know the type of the room key', () => {
+		expect(getE2EEBlockReason('READY', 'UNSUPPORTED_KEY')).toBe('update-app');
+		expect(canResetE2ERoomKey('READY', 'UNSUPPORTED_KEY')).toBe(false);
+	});
+
+	it('asks for the password, and does not reset the room key, when the user misses the key that opens it', () => {
+		expect(getE2EEBlockReason('READY', 'WAITING_USER_KEY')).toBe('enter-password');
+		expect(canResetE2ERoomKey('READY', 'WAITING_USER_KEY')).toBe(false);
+	});
 });
 
 it('waits for the key in every state before the room is ready, unless its encryption is off', () => {

@@ -9,8 +9,8 @@ import type { E2ESession } from './session';
 
 describe('createE2EE', () => {
 	const sessions: { stopClient(): Promise<void> }[] = [];
-	const start = (server: FakeServer, userId: string) => {
-		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId);
+	const start = (server: FakeServer, userId: string, options = {}) => {
+		const device = createDevice({ createE2EE, E2EMemoryRecords }, server, userId, options);
 		sessions.push(device.e2ee);
 		return device;
 	};
@@ -48,6 +48,42 @@ describe('createE2EE', () => {
 		const bobRoom = await roomReady(bob.e2ee);
 		await expect(bob.e2ee.decryptMessage(first)).resolves.toMatchObject({ msg: 'hello', e2e: 'done' });
 
+		const reply = asReceived(await bobRoom.encryptMessage(messageFrom('bob', 'hi')));
+		await expect(alice.e2ee.decryptMessage(reply)).resolves.toMatchObject({ msg: 'hi', e2e: 'done' });
+	});
+
+	it('moves a room to a post-quantum key, and a member who joins later reads the messages of before and after', async () => {
+		const server = new FakeServer();
+		server.addMember('alice');
+		const isPostQuantumEnabled = jest.fn(() => false);
+		const alice = start(server, 'alice', { isPostQuantumEnabled });
+		await alice.e2ee.startClient('alice');
+		const before = asReceived(await (await roomReady(alice.e2ee)).encryptMessage(messageFrom('alice', 'before')));
+		expect(alice.records.getSubscription('room')?.E2EKey).not.toContain('.mlkem1024.');
+
+		isPostQuantumEnabled.mockReturnValue(true);
+		alice.e2ee.closeClient();
+		await alice.e2ee.startClient('alice');
+		await alice.e2ee.unlock(String(await alice.e2ee.getPasswordToSave()));
+		const aliceRoom = (await roomReady(alice.e2ee)) as unknown as E2ERoom;
+		await aliceRoom.resetRoomKey();
+		const after = asReceived(await aliceRoom.encryptMessage(messageFrom('alice', 'after')));
+
+		server.addMember('bob');
+		const bob = start(server, 'bob', { isPostQuantumEnabled });
+		await bob.e2ee.startClient('bob');
+		server.push();
+		await until(() => {
+			jest.advanceTimersByTime(10_000);
+			return bob.records.getSubscription('room')?.E2EKey;
+		});
+		const bobRoom = await roomReady(bob.e2ee);
+
+		expect(bob.records.getSubscription('room')?.E2EKey).toContain('.mlkem1024.');
+		for (const { e2ee } of [alice, bob]) {
+			await expect(e2ee.decryptMessage(before)).resolves.toMatchObject({ msg: 'before', e2e: 'done' });
+			await expect(e2ee.decryptMessage(after)).resolves.toMatchObject({ msg: 'after', e2e: 'done' });
+		}
 		const reply = asReceived(await bobRoom.encryptMessage(messageFrom('bob', 'hi')));
 		await expect(alice.e2ee.decryptMessage(reply)).resolves.toMatchObject({ msg: 'hi', e2e: 'done' });
 	});

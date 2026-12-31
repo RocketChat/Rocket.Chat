@@ -38,6 +38,11 @@ const RoomE2EESetup = () => {
 			subTitle: t('__roomName__encryption_keys_need_to_be_updated', { roomName: room.name }),
 			icon: 'clock',
 		},
+		'update-app': {
+			title: t('__roomName__is_encrypted', { roomName: room.name }),
+			subTitle: t('Update_app_to_access_encrypted_room'),
+			icon: 'warning',
+		},
 	};
 
 	const { title, subTitle, icon, action, btnText } = screens[blockedBy];

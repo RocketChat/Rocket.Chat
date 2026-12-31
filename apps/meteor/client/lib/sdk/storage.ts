@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
 	E2EE_PUBLIC_KEY: 'public_key',
 	E2EE_PRIVATE_KEY: 'private_key',
 	E2EE_RANDOM_PASSWORD: 'e2e.randomPassword',
+	E2EE_KEYS: 'e2e.keys',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -120,6 +121,7 @@ const moveLoginKeys = (backend: StorageBackend): boolean => {
 		STORAGE_KEYS.E2EE_PUBLIC_KEY,
 		STORAGE_KEYS.E2EE_PRIVATE_KEY,
 		STORAGE_KEYS.E2EE_RANDOM_PASSWORD,
+		STORAGE_KEYS.E2EE_KEYS,
 	];
 
 	const sourceStorage = getStorageForBackend(backend === 'session' ? 'local' : 'session');

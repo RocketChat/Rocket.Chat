@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState, useTransition } from 'react';
+import { flushSync } from 'react-dom';
 
 import { useInputValidity } from './useInputValidity';
 
@@ -134,4 +136,60 @@ it('should keep a message set by someone else while the field was disabled', asy
 
 	await waitFor(() => expect(state()).toHaveAttribute('data-disabled', 'false'));
 	expect(screen.getByRole('textbox')).toBeInvalid();
+});
+
+it('should keep the character that makes a controlled field valid', async () => {
+	const ControlledEmail = () => {
+		const [value, setValue] = useState('');
+		const [validity, ref] = useInputValidity(undefined);
+		const attach = (input: HTMLInputElement | null) => {
+			const detach = ref(input as HTMLInputElement);
+			// A browser runs the updates React queued between the listeners of a keystroke, before React's own handler
+			const flushBetweenListeners = () => flushSync(() => undefined);
+			input?.addEventListener('input', flushBetweenListeners);
+			return () => {
+				input?.removeEventListener('input', flushBetweenListeners);
+				detach?.();
+			};
+		};
+		return (
+			<div data-testid='state' data-invalid={validity.invalid}>
+				<input aria-label='field' type='email' value={value} onChange={(event) => setValue(event.target.value)} ref={attach} />
+			</div>
+		);
+	};
+	render(<ControlledEmail />);
+
+	await userEvent.type(screen.getByRole('textbox'), 'a@gmail.com');
+
+	expect(screen.getByRole('textbox')).toHaveValue('a@gmail.com');
+	expect(state()).toHaveAttribute('data-invalid', 'false');
+});
+
+it('should follow its props while an async action runs', async () => {
+	let finish = () => undefined as void;
+	const saving = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	const SavingField = () => {
+		const [pending, startSaving] = useTransition();
+		const [validity, ref] = useInputValidity(undefined);
+
+		return (
+			<div data-testid='state' data-disabled={validity.disabled}>
+				<input aria-label='field' disabled={pending} ref={ref} />
+				<button onClick={() => startSaving(() => saving)}>Save</button>
+			</div>
+		);
+	};
+	render(<SavingField />);
+
+	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+	expect(screen.getByRole('textbox')).toBeDisabled();
+	// React holds every transition back until the action ends
+	expect(state()).toHaveAttribute('data-disabled', 'true');
+
+	finish();
+	await waitFor(() => expect(state()).toHaveAttribute('data-disabled', 'false'));
 });

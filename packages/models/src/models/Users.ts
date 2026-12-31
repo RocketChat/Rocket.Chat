@@ -10,6 +10,7 @@ import type {
 	IRole,
 	IRoom,
 	IUser,
+	IUserE2EKey,
 	PasswordTokenRecord,
 	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
@@ -2474,16 +2475,33 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne(query, options);
 	}
 
-	setE2EPublicAndPrivateKeysByUserId(userId: IUser['_id'], { public_key, private_key }: { public_key: string; private_key: string }) {
+	setE2EPublicAndPrivateKeysByUserId(userId: IUser['_id'], { public_key, private_key, keys }: Required<NonNullable<IUser['e2e']>>) {
 		return this.updateOne(
-			{ _id: userId },
+			{ '_id': userId, 'e2e.keys': { $not: { $elemMatch: { type: { $nin: keys.map(({ type }) => type) } } } } },
 			{
 				$set: {
 					'e2e.public_key': public_key,
 					'e2e.private_key': private_key,
+					'e2e.keys': keys,
 				},
 			},
 		);
+	}
+
+	addE2EKeyByUserId(userId: IUser['_id'], key: IUserE2EKey) {
+		return this.updateOne(
+			{ '_id': userId, 'e2e.public_key': { $exists: true }, 'e2e.keys.type': { $ne: key.type } },
+			{ $push: { 'e2e.keys': key } },
+		);
+	}
+
+	countActiveByIdsWithoutE2EKeyType(ids: IUser['_id'][], type: IUserE2EKey['type']) {
+		return this.countDocuments({
+			'_id': { $in: ids },
+			'active': true,
+			'e2e.public_key': { $exists: true },
+			'e2e.keys.type': { $ne: type },
+		});
 	}
 
 	async rocketMailUnsubscribe(_id: IUser['_id'], createdAt: string) {
@@ -2510,6 +2528,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return {
 			public_key: user.e2e.public_key,
 			private_key: user.e2e.private_key,
+			keys: user.e2e.keys,
 		};
 	}
 

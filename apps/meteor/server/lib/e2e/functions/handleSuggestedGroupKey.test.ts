@@ -13,6 +13,10 @@ const models = {
 	Rooms: {
 		addUserIdToE2EEQueueByRoomIds: sinon.stub(),
 		removeUsersFromE2EEQueueByRoomId: sinon.stub(),
+		findOneById: sinon.stub(),
+	},
+	Users: {
+		fetchKeysByUserId: sinon.stub(),
 	},
 };
 
@@ -26,12 +30,13 @@ describe('handleSuggestedGroupKey', () => {
 		({ handleSuggestedGroupKey } = await import('./handleSuggestedGroupKey'));
 		mockModel('Subscriptions', models.Subscriptions);
 		mockModel('Rooms', models.Rooms);
+		mockModel('Users', models.Users);
 	});
 
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		Object.values({ ...models.Subscriptions, ...models.Rooms }).forEach((stub) => stub.reset());
+		Object.values({ ...models.Subscriptions, ...models.Rooms, ...models.Users }).forEach((stub) => stub.reset());
 		models.Subscriptions.unsetGroupE2ESuggestedKeyAndOldRoomKeys.resolves({ modifiedCount: 1 });
 		models.Rooms.addUserIdToE2EEQueueByRoomIds.resolves({ modifiedCount: 1 });
 		models.Rooms.removeUsersFromE2EEQueueByRoomId.resolves({ modifiedCount: 1 });
@@ -68,4 +73,30 @@ describe('handleSuggestedGroupKey', () => {
 
 	testDiscard('accept');
 	testDiscard('reject');
+
+	const rejectSuggestion = async (suggestedKey: string, keys?: { type: string }[]) => {
+		models.Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub', rid: 'rid', E2ESuggestedKey: suggestedKey });
+		models.Rooms.findOneById.resolves({ e2eKeyId: 'mlkem1024.current' });
+		models.Users.fetchKeysByUserId.resolves({ keys });
+
+		await handleSuggestedGroupKey('reject', 'rid', 'uid', 'method');
+	};
+
+	it('keeps the suggestion that an older client refuses when another device of the member can open it', async () => {
+		await rejectSuggestion('mlkem1024.current.mlkem1024.AAAA.BBBB', [{ type: 'mlkem1024' }]);
+
+		expect(models.Rooms.addUserIdToE2EEQueueByRoomIds.called).to.be.false;
+		expect(models.Subscriptions.unsetGroupE2ESuggestedKeyAndOldRoomKeys.called).to.be.false;
+	});
+
+	const testRefusal = (title: string, suggestedKey: string, keys?: { type: string }[]) =>
+		it(`queues the member for another key when ${title}`, async () => {
+			await rejectSuggestion(suggestedKey, keys);
+
+			expect(models.Rooms.addUserIdToE2EEQueueByRoomIds.calledOnceWithExactly(['rid'], 'uid')).to.be.true;
+			expect(models.Subscriptions.unsetGroupE2ESuggestedKeyAndOldRoomKeys.calledOnceWithExactly('sub', suggestedKey)).to.be.true;
+		});
+
+	testRefusal('the suggestion is of before a reset of the room key', 'mlkem1024.old.mlkem1024.AAAA.BBBB', [{ type: 'mlkem1024' }]);
+	testRefusal('no device of the member has a key of that type', 'mlkem1024.current.mlkem1024.AAAA.BBBB');
 });

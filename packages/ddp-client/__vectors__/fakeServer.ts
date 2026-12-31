@@ -1,4 +1,4 @@
-import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
+import type { IE2EEMessage, IMessage, IRoom, IUserE2EKey } from '@rocket.chat/core-typings';
 
 type Entry = typeof import('../src/e2ee');
 type E2ESubscription = import('../src/e2ee').E2ESubscription;
@@ -30,7 +30,7 @@ export type SessionEntry = {
 };
 
 type Device = { userId: string; records: Records };
-type User = { public_key?: string; private_key?: string };
+type User = { public_key?: string; private_key?: string; keys?: IUserE2EKey[] };
 
 /** The E2EE endpoints for one encrypted room, with the same rules as the server, pushing each change to the devices. */
 export class FakeServer {
@@ -67,7 +67,7 @@ export class FakeServer {
 			.filter(
 				([id, { public_key }]) => id !== caller && public_key && !this.subscriptions[id].E2EKey && !this.subscriptions[id].E2ESuggestedKey,
 			)
-			.map(([_id, { public_key }]) => ({ _id, public_key }));
+			.map(([_id, { public_key, keys }]) => ({ _id, public_key, ...(keys && { keys }) }));
 	}
 
 	private readonly failing = new Set<string>();
@@ -87,6 +87,12 @@ export class FakeServer {
 				Object.assign(this.users[caller], { public_key: params.public_key, private_key: params.private_key });
 				if (!subscription.E2EKey) this.wait(caller);
 				return {};
+			case 'addUserKey': {
+				const user = this.users[caller];
+				user.keys ??= [{ type: 'rsa', public_key: user.public_key ?? '', private_key: user.private_key ?? '' }];
+				user.keys.push(params);
+				return { key: params };
+			}
 			case 'requestSubscriptionKeys':
 				return {};
 			case 'setRoomKeyID':
@@ -97,19 +103,35 @@ export class FakeServer {
 				this.subscriptions[params.uid].E2EKey = params.key;
 				this.stopWaiting(params.uid);
 				return {};
+			case 'resetRoomKey':
+				if (params.currentE2eKeyId !== this.room.e2eKeyId) throw new Error('error-room-key-already-reset');
+				for (const [id, sub] of Object.entries(this.subscriptions)) {
+					if (sub.E2EKey) {
+						sub.oldRoomKeys = [{ e2eKeyId: params.currentE2eKeyId, ts: new Date(), E2EKey: sub.E2EKey }, ...(sub.oldRoomKeys ?? [])];
+					}
+					delete sub.E2EKey;
+					delete sub.E2ESuggestedKey;
+					if (id !== caller) this.wait(id);
+				}
+				this.room.e2eKeyId = params.e2eKeyId;
+				subscription.E2EKey = params.e2eKey;
+				return {};
 			case 'getUsersOfRoomWithoutKey':
-				return { users: this.withoutKey(caller).map(({ _id, public_key }) => ({ _id, e2e: { public_key } })) };
+				return { users: this.withoutKey(caller).map(({ _id, public_key, keys }) => ({ _id, e2e: { public_key, ...(keys && { keys }) } })) };
 			case 'fetchUsersWaitingForGroupKey':
 				return { usersWaitingForE2EKeys: { room: this.withoutKey(caller) } };
 			case 'provideUsersSuggestedGroupKeys':
-				for (const { _id, key } of params.usersSuggestedGroupKeys.room) {
+				for (const { _id, key, oldKeys } of params.usersSuggestedGroupKeys.room) {
 					this.subscriptions[_id].E2ESuggestedKey = key;
+					if (oldKeys) this.subscriptions[_id].suggestedOldRoomKeys = oldKeys;
 				}
 				return {};
 			case 'acceptSuggestedGroupKey':
 				if (!subscription.E2ESuggestedKey) throw new Error('no suggested key');
 				subscription.E2EKey = subscription.E2ESuggestedKey;
 				delete subscription.E2ESuggestedKey;
+				if (subscription.suggestedOldRoomKeys) subscription.oldRoomKeys = subscription.suggestedOldRoomKeys;
+				delete subscription.suggestedOldRoomKeys;
 				this.stopWaiting(caller);
 				return {};
 			case 'rejectSuggestedGroupKey':
@@ -131,7 +153,7 @@ export class FakeServer {
 	}
 }
 
-export const createDevice = ({ createE2EE, E2EMemoryRecords }: SessionEntry, server: FakeServer, userId: string) => {
+export const createDevice = ({ createE2EE, E2EMemoryRecords }: SessionEntry, server: FakeServer, userId: string, options = {}) => {
 	const stored = new Map<E2EStorageKey, string>();
 	const records = new E2EMemoryRecords();
 	const uidListeners: ((uid?: string) => void)[] = [];
@@ -146,6 +168,7 @@ export const createDevice = ({ createE2EE, E2EMemoryRecords }: SessionEntry, ser
 				remove: async (key: E2EStorageKey) => void stored.delete(key),
 			},
 			describeFailure: (failure: string) => `failed: ${failure}`,
+			...options,
 		},
 	);
 	server.devices.add({ userId, records });

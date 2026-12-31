@@ -94,6 +94,24 @@ describe('E2ERoom.createGroupKey', () => {
 	});
 });
 
+describe('E2ERoom.resetRoomKey', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('should send the new key to the server, and fail when the server refuses it', async () => {
+		jest.replaceProperty(e2e, 'publicKey', '{"kty":"RSA"}');
+		const e2eRoom = makeRoom();
+		jest.spyOn(e2eRoom['cipher'], 'wrapKeyFor').mockResolvedValue('mykey');
+
+		await e2eRoom.resetRoomKey();
+		expect(sdk.rest.post).toHaveBeenLastCalledWith('/v1/e2e.resetRoomKey', { rid: 'room-1', e2eKeyId: e2eRoom.keyID, e2eKey: 'mykey' });
+
+		(sdk.rest.post as jest.Mock).mockRejectedValueOnce(new Error('error-e2e-key-reset-failed'));
+		await expect(e2eRoom.resetRoomKey()).rejects.toThrow('error-e2e-key-reset-failed');
+	});
+});
+
 describe('E2ERoom.decryptMessage and the search index', () => {
 	// The server stores a file under the SHA-256 hash of its real name.
 	const storedFileName = 'a'.repeat(64);
@@ -392,6 +410,18 @@ describe('E2ERoom key distribution', () => {
 		const keys = await room.encryptGroupKeyForParticipantsWaitingForTheKeys([
 			{ _id: 'u1', public_key: 'invalid' },
 			{ _id: 'u2', public_key: 'valid' },
+		]);
+
+		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);
+	});
+
+	it('uses only the public key of the type of the room key from the key list of a waiting user', async () => {
+		const room = makeRoomSharingWithAllBut('invalid');
+		const otherKey = { type: 'other', public_key: 'other' };
+
+		const keys = await room.encryptGroupKeyForParticipantsWaitingForTheKeys([
+			{ _id: 'u1', keys: [otherKey] },
+			{ _id: 'u2', keys: [otherKey, { type: 'rsa', public_key: 'valid' }] },
 		]);
 
 		expect(keys).toEqual([{ _id: 'u2', key: 'for-valid' }]);

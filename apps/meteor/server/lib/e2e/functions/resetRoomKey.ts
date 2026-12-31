@@ -3,8 +3,9 @@ import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import type { AnyBulkWriteOperation } from 'mongodb';
 
 import { notifyOnRoomChanged, notifyOnSubscriptionChanged } from '../../notifyListener';
+import { assertRoomKeyType } from './assertRoomKeyType';
 
-export async function resetRoomKey(roomId: string, userId: string, newRoomKey: string, newRoomKeyId: string) {
+export async function resetRoomKey(roomId: string, userId: string, newRoomKey: string, newRoomKeyId: string, currentRoomKeyId?: string) {
 	const user = await Users.findOneById<Pick<IUser, 'e2e'>>(userId, { projection: { e2e: 1 } });
 	if (!user) {
 		throw new Error('error-user-not-found');
@@ -22,6 +23,12 @@ export async function resetRoomKey(roomId: string, userId: string, newRoomKey: s
 	if (!room.e2eKeyId) {
 		throw new Error('error-room-not-encrypted');
 	}
+
+	if (currentRoomKeyId && currentRoomKeyId !== room.e2eKeyId) {
+		throw new Error('error-room-key-already-reset');
+	}
+
+	await assertRoomKeyType(roomId, newRoomKeyId, room.e2eKeyId);
 
 	// We will update the subs of everyone who has a key for the room. For the ones that don't have, we will do nothing
 	const notifySubs = [];

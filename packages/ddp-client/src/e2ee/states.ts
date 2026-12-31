@@ -8,13 +8,15 @@ export type E2ERoomState =
 	| 'ESTABLISHING'
 	| 'CREATING_KEYS'
 	| 'WAITING_KEYS'
+	| 'WAITING_USER_KEY'
+	| 'UNSUPPORTED_KEY'
 	| 'KEYS_RECEIVED'
 	| 'READY'
 	| 'ERROR';
 
 export type E2EEUserAction = 'save-password' | 'enter-password';
 
-export type E2EEBlockReason = E2EEUserAction | 'waiting-keys';
+export type E2EEBlockReason = E2EEUserAction | 'waiting-keys' | 'update-app';
 
 /** `undefined` when the room can be shown, even if its key failed to load. */
 export const getE2EEBlockReason = (state: E2EEState, roomState: E2ERoomState | undefined): E2EEBlockReason | undefined => {
@@ -22,8 +24,12 @@ export const getE2EEBlockReason = (state: E2EEState, roomState: E2ERoomState | u
 		return 'save-password';
 	}
 
-	if (state === 'ENTER_PASSWORD') {
+	if (state === 'ENTER_PASSWORD' || roomState === 'WAITING_USER_KEY') {
 		return 'enter-password';
+	}
+
+	if (roomState === 'UNSUPPORTED_KEY') {
+		return 'update-app';
 	}
 
 	return roomState === 'WAITING_KEYS' ? 'waiting-keys' : undefined;
