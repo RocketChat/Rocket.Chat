@@ -58,6 +58,25 @@ describe('AI Search client helpers', () => {
 			expect(createAppliedFilter('after', '2026-1-1')).toBeUndefined();
 			expect(createAppliedFilter('before', 'yesterday')).toBeUndefined();
 		});
+
+		it('rejects overflow calendar dates while accepting valid leap-day and pre-0100 dates', () => {
+			expect(createAppliedFilter('after', '2026-02-31')).toBeUndefined();
+			expect(createAppliedFilter('before', '2026-04-31')).toBeUndefined();
+			expect(createAppliedFilter('after', '2026-02-29')).toBeUndefined();
+			expect(createAppliedFilter('after', '0050-02-29')).toBeUndefined();
+			expect(createAppliedFilter('after', '2026-00-10')).toBeUndefined();
+			expect(createAppliedFilter('before', '2026-13-01')).toBeUndefined();
+			expect(createAppliedFilter('after', '2024-02-29')).toEqual({
+				id: 'after:2024-02-29',
+				key: 'after',
+				value: '2024-02-29',
+			});
+			expect(createAppliedFilter('after', '0050-01-01')).toEqual({
+				id: 'after:0050-01-01',
+				key: 'after',
+				value: '0050-01-01',
+			});
+		});
 	});
 
 	describe('parseSearchInput', () => {
@@ -95,6 +114,14 @@ describe('AI Search client helpers', () => {
 
 		it('leaves tokens with invalid values in the free text', () => {
 			expect(parseSearchInput('notes after:2026-13 in:')).toEqual({ text: 'notes after:2026-13 in:', filters: [] });
+			expect(parseSearchInput('notes after:2026-02-31 before:2026-04-31')).toEqual({
+				text: 'notes after:2026-02-31 before:2026-04-31',
+				filters: [],
+			});
+			expect(parseSearchInput('notes after:0050-01-01')).toEqual({
+				text: 'notes',
+				filters: [appliedFilter('after', '0050-01-01')],
+			});
 		});
 
 		it('deduplicates repeated rooms and keeps the latest value of a single-value filter', () => {
