@@ -27,11 +27,11 @@ runs:
     - name: Cache build
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       id: cache-build
+      # A production build carries the commit it was built from, so another commit cannot reuse it.
+      if: inputs.type == 'coverage'
       with:
-        path: |
-          /tmp/Rocket.Chat.tar.gz
-          /tmp/release/Rocket.Chat.tar.gz
-        key: ${{ runner.arch }}-${{ runner.os }}-${{ inputs.type }}-rc-build-${{ inputs.source-hash }}
+        path: /tmp/Rocket.Chat.tar.gz
+        key: ${{ runner.arch }}-${{ runner.os }}-${{ inputs.type }}-rc-build-${{ inputs.source-hash }}-${{ hashFiles('.github/actions/build-rocketchat/**', '.github/actions/setup-node/**') }}
 
     - name: Cache packages build
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
@@ -39,7 +39,7 @@ runs:
       if: inputs.packages-source-hash
       with:
         path: /tmp/RocketChat-packages-build.tar.gz
-        key: ${{ runner.arch }}-${{ runner.os }}-packages-build-typechecked-${{ inputs.packages-source-hash }}
+        key: ${{ runner.arch }}-${{ runner.os }}-packages-build-typechecked-${{ inputs.packages-source-hash }}-${{ hashFiles('.github/actions/build-rocketchat/**', '.github/actions/setup-node/**') }}
 
     # A cache is only saved by a job that passed, so a hit means these sources were already typechecked.
     - name: Select what to build
