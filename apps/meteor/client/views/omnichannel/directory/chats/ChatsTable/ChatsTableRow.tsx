@@ -65,7 +65,7 @@ const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
 	return (
 		<GenericTableRow className={customAlignTopClassName} key={_id} tabIndex={0} onClick={() => onRowClick(_id)} action>
 			<GenericTableCell truncate>
-				<IdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} disabled />}</IdentityCell>
+				<IdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} />}</IdentityCell>
 			</GenericTableCell>
 			{isPriorityEnabled && (
 				<GenericTableCell>
