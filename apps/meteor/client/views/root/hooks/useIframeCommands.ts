@@ -50,9 +50,10 @@ export const useIframeCommands = () => {
 				);
 
 				const newPath = newUrl.pathname.replace(new RegExp(`^${escapeRegExp(getRootUrlPathPrefix())}`), '') as LocationPathname;
+				const { msg: _msg, jumpContext: _jumpContext, ...currentParams } = router.getSearchParameters();
 				router.navigate({
 					pathname: newPath,
-					search: { ...router.getSearchParameters(), ...newParams },
+					search: { ...currentParams, ...newParams },
 				});
 			},
 
