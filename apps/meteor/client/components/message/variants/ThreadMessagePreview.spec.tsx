@@ -75,3 +75,50 @@ it.each(['{Enter}', ' '])('should open the thread at the reply when %s is presse
 	expect(goToThread).toHaveBeenCalledTimes(1);
 	expect(goToThread).toHaveBeenCalledWith({ rid: 'roomId', tmid: 'threadId', msg: 'replyId' });
 });
+
+it('should hide the reply body when ignoredUser is true', () => {
+	render(<ThreadMessagePreview message={message} sequential={false} showUserAvatar ignoredUser />, { wrapper: mockAppRoot().build() });
+
+	expect(screen.getByText('Message_Ignored')).toBeInTheDocument();
+	expect(screen.queryByText('reply body')).not.toBeInTheDocument();
+	expect(screen.getByText('parent body')).toBeInTheDocument();
+});
+
+it('should hide a sequential reply body when ignoredUser is true', () => {
+	render(<ThreadMessagePreview message={message} sequential showUserAvatar ignoredUser />, { wrapper: mockAppRoot().build() });
+
+	expect(screen.getByText('Message_Ignored')).toBeInTheDocument();
+	expect(screen.queryByText('reply body')).not.toBeInTheDocument();
+});
+
+it('should hide only the parent preview when only the parent author is in ignoredUsers', () => {
+	const wrapper = mockAppRoot().build();
+	const reply = { ...message, u: { ...message.u, _id: 'otherUserId' } };
+
+	render(<ThreadMessagePreview message={reply} sequential={false} showUserAvatar ignoredUsers={['userId']} />, { wrapper });
+
+	expect(screen.getByText('Message_Ignored')).toBeInTheDocument();
+	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
+	expect(screen.getByText('reply body')).toBeInTheDocument();
+});
+
+it('should hide only the reply body when only the reply author is in ignoredUsers', () => {
+	const wrapper = mockAppRoot().build();
+	const reply = { ...message, u: { ...message.u, _id: 'ignoredUserId' } };
+
+	render(<ThreadMessagePreview message={reply} sequential={false} showUserAvatar ignoredUsers={['ignoredUserId']} />, { wrapper });
+
+	expect(screen.getByText('Message_Ignored')).toBeInTheDocument();
+	expect(screen.queryByText('reply body')).not.toBeInTheDocument();
+	expect(screen.getByText('parent body')).toBeInTheDocument();
+});
+
+it('should hide both parent and reply previews when both authors are in ignoredUsers', () => {
+	const wrapper = mockAppRoot().build();
+
+	render(<ThreadMessagePreview message={message} sequential={false} showUserAvatar ignoredUsers={['userId']} />, { wrapper });
+
+	expect(screen.getAllByText('Message_Ignored')).toHaveLength(2);
+	expect(screen.queryByText('parent body')).not.toBeInTheDocument();
+	expect(screen.queryByText('reply body')).not.toBeInTheDocument();
+});
