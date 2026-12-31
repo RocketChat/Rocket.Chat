@@ -1356,6 +1356,8 @@
   "Call_ringer_volume_hint": "For all incoming voice and video call notifications",
   "Call_started": "Call started",
   "Call_terminated": "Call terminated",
+  "Call_transfer_failed": "The call could not be transferred. Please try again.",
+  "Call_transfer_failed_target_not_found": "User not found. Please check the username or extension and try again.",
   "Call_transfered_to__name__": "Call transfered to {{name}}",
   "Call_transferred_bold": "*Voice call transferred*",
   "Call_unavailable_for_federation": "Call is unavailable for federated rooms",

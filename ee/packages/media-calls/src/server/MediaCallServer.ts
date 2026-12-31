@@ -105,6 +105,10 @@ export class MediaCallServer implements IMediaCallServer {
 
 			const originalId = params.requestedCallId || params.parentCallId;
 
+			if (params.parentCallId) {
+				await mediaCallDirector.cancelTransferById(params.parentCallId).catch(() => null);
+			}
+
 			if (originalId && params.requestedBy?.type === 'user') {
 				logger.info({ msg: 'Call Request Rejected', uid: params.requestedBy.id, rejectionReason });
 

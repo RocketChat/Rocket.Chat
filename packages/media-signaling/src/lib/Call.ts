@@ -249,6 +249,8 @@ export class ClientMediaCall implements IClientMediaCall {
 
 	private hangupReason: CallHangupReason | null;
 
+	private transferRequested: boolean;
+
 	private _flags: CallFlag[];
 
 	public get flags(): CallFlag[] {
@@ -339,6 +341,7 @@ export class ClientMediaCall implements IClientMediaCall {
 		this.receivedRemoteSdp = false;
 		this.enabledFeatures = null;
 		this.hangupReason = null;
+		this.transferRequested = false;
 
 		this.earlySignals = new Set();
 		this.stateTimeoutHandlers = new Set();
@@ -665,6 +668,14 @@ export class ClientMediaCall implements IClientMediaCall {
 		}
 
 		if (signalType === 'rejected-call-request') {
+			if (this.busy) {
+				if (this.transferRequested) {
+					this.transferRequested = false;
+					this.emitter.emit('transferFailed', signal.reason);
+				}
+				return;
+			}
+
 			const clientReason = ['busy', 'unavailable'].includes(signal.reason) ? 'unavailable' : undefined;
 			return this.flagAsEnded('remote', clientReason);
 		}
@@ -741,6 +752,7 @@ export class ClientMediaCall implements IClientMediaCall {
 
 		this.config.logger?.debug('ClientMediaCall.transfer', callee);
 
+		this.transferRequested = true;
 		this.config.transporter.sendToServer(this.callId, 'transfer', {
 			to: callee,
 		});
