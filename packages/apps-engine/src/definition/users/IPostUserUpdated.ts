@@ -11,7 +11,7 @@ import type { IUserContext } from './IUserContext';
  * user has been saved to the database.
  */
 export interface IPostUserUpdated {
-	[AppMethod.EXECUTE_POST_USER_CREATED](
+	[AppMethod.EXECUTE_POST_USER_UPDATED](
 		context: IUserContext,
 		read: IRead,
 		http: IHttp,
