@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { default as TimespanSettingInput, getHighestTimeUnit } from './TimespanSettingInput';
 import { TIMEUNIT } from '../../../../../lib/convertTimeUnit';
+import { default as TimespanSettingInput, getHighestTimeUnit } from './TimespanSettingInput';
 
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
 	observe: jest.fn(),

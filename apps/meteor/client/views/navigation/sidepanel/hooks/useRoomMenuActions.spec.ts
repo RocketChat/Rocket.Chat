@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useRoomMenuActions } from './useRoomMenuActions';
 import { createFakeSubscription } from '../../../../../tests/mocks/data';
+import { useRoomMenuActions } from './useRoomMenuActions';
 
 const mockSubscription = createFakeSubscription({ name: 'room1', fname: 'Room 1', t: 'c', disableNotifications: false, rid: 'room1' });
 

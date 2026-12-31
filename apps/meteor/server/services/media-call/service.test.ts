@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMediaCall } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -39,38 +39,6 @@ class ServiceClassInternalMock {
 
 let MediaCallService: typeof import('./service').MediaCallService;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			ServiceClassInternal: ServiceClassInternalMock,
-			api: { broadcast: sandbox.stub() },
-			Presence: {},
-			Authorization: {},
-		},
-	});
-	mock.module('@rocket.chat/media-calls', { exports: { callServer: callServerMock, getSignalsForExistingCall: sandbox.stub() } });
-	mock.module('@rocket.chat/media-signaling', { exports: { isClientMediaSignal: sandbox.stub() } });
-	mock.module('@rocket.chat/ui-voip/dist/ui-kit/getHistoryMessagePayload', {
-		exports: { callStateToTranslationKey, getHistoryMessagePayload },
-	});
-	mock.module('./appEvents', {
-		exports: {
-			notifyAppsOfMediaCallEnded: sandbox.stub(),
-			notifyAppsOfMediaCallParticipantJoined: sandbox.stub(),
-			notifyAppsOfMediaCallStarted: sandbox.stub(),
-			runPreMediaCallCreatedAppHook: sandbox.stub(),
-		},
-	});
-	mock.module('./logger', { exports: { logger: loggerMock } });
-	mock.module('./push/sendVoipPushNotification', { exports: { sendVoipPushNotification: sandbox.stub() } });
-	mock.module('../../../ee/server/lib/contacts/resolveCallerContact', { exports: { resolveCallerContact } });
-	mock.module('../../lib/i18n', { exports: { i18n: { t: sandbox.stub().returns('text') } } });
-	mock.module('../../lib/messages/sendMessage', { exports: { sendMessage } });
-	mock.module('../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage: sandbox.stub() } });
-	mock.module('../../settings', { exports: { settings: { get: sandbox.stub().returns(undefined) } } });
-	({ MediaCallService } = await import('./service'));
-});
-
 const preventedBy = { appId: 'call-policy', appName: 'Call Policy', text: 'the callee is on a DND list' };
 
 function makeCall(overrides: Partial<IMediaCall> = {}): IMediaCall {
@@ -93,6 +61,40 @@ function makeCall(overrides: Partial<IMediaCall> = {}): IMediaCall {
 }
 
 describe('media call history pipeline', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				ServiceClassInternal: ServiceClassInternalMock,
+				api: { broadcast: sandbox.stub() },
+				Presence: {},
+				Authorization: {},
+			},
+		});
+		mock.module('@rocket.chat/media-calls', { exports: { callServer: callServerMock, getSignalsForExistingCall: sandbox.stub() } });
+		mock.module('@rocket.chat/media-signaling', { exports: { isClientMediaSignal: sandbox.stub() } });
+		mock.module('@rocket.chat/ui-voip/dist/ui-kit/getHistoryMessagePayload', {
+			exports: { callStateToTranslationKey, getHistoryMessagePayload },
+		});
+		mock.module('./appEvents', {
+			exports: {
+				notifyAppsOfMediaCallEnded: sandbox.stub(),
+				notifyAppsOfMediaCallParticipantJoined: sandbox.stub(),
+				notifyAppsOfMediaCallStarted: sandbox.stub(),
+				runPreMediaCallCreatedAppHook: sandbox.stub(),
+			},
+		});
+		mock.module('./logger', { exports: { logger: loggerMock } });
+		mock.module('./push/sendVoipPushNotification', { exports: { sendVoipPushNotification: sandbox.stub() } });
+		mock.module('../../../ee/server/lib/contacts/resolveCallerContact', { exports: { resolveCallerContact } });
+		mock.module('../../lib/i18n', { exports: { i18n: { t: sandbox.stub().returns('text') } } });
+		mock.module('../../lib/messages/sendMessage', { exports: { sendMessage } });
+		mock.module('../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage: sandbox.stub() } });
+		mock.module('../../settings', { exports: { settings: { get: sandbox.stub().returns(undefined) } } });
+		({ MediaCallService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let service: any;
 
 	before(() => {

@@ -2,8 +2,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
 import type { HTMLAttributes, ReactNode } from 'react';
 
-import RoomList from './RoomList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import RoomList from './RoomList';
 
 const mockCollapsedGroups: string[] = [];
 const mockHandleClick = jest.fn();

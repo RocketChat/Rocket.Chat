@@ -2,6 +2,17 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
+import {
+	ariaSnapshot,
+	classContract,
+	computed,
+	expectComputed,
+	expectForwards,
+	forcePseudo,
+	isJsdom,
+	skipA11yRules,
+} from '../../../testing/g0';
+import MessageLeftContainer from '../MessageLeftContainer';
 import ThreadMessage from './ThreadMessage';
 import ThreadMessageBody from './ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessageContainer';
@@ -10,8 +21,6 @@ import ThreadMessageIconThread from './ThreadMessageIconThread';
 import ThreadMessageOrigin from './ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessageRow';
 import ThreadMessageUnfollow from './ThreadMessageUnfollow';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
-import MessageLeftContainer from '../MessageLeftContainer';
 
 // G0 characterization of the thread message preview on its develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md. The specs pass only the props that survive the migration:
@@ -38,6 +47,8 @@ const rowHandlers = { onClick: fn(), onFocus: fn(), onBlur: fn(), onMouseEnter: 
 const partHandlers = { onClick: fn(), onMouseEnter: fn() };
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<ThreadMessage ref={rowRef} {...forwarded('root')} title='root title' tabIndex={0} {...rowHandlers}>
 			<ThreadMessageRow {...forwarded('row')}>
@@ -186,7 +197,9 @@ export const PreviewType: Story = {
 		const rect = (id: string) => el(canvasElement, id).getBoundingClientRect();
 
 		// The preview is small text, in the info color, and every line is a single truncated one
-		await expect(computed(el(canvasElement, 'root'), 'font-size')).toBe('12px');
+		await expect(computed(el(canvasElement, 'root').querySelector('.rcx-message-thread__content') as HTMLElement, 'font-size')).toBe(
+			'12px',
+		);
 		await expect(computed(el(canvasElement, 'origin'), 'font-size')).toBe('12px');
 		await expect(computed(el(canvasElement, 'body'), 'color')).not.toBe(computed(el(canvasElement, 'origin'), 'color'));
 		for (const id of ['origin', 'body']) {

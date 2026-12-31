@@ -1,6 +1,7 @@
 import type {
 	AvailableAgentsAggregation,
 	IUser,
+	ISubscription,
 	IRole,
 	ILivechatAgent,
 	UserStatus,
@@ -17,6 +18,7 @@ import type {
 	Document,
 	UpdateResult,
 	FindCursor,
+	AggregationCursor,
 	FindOptions,
 	Filter,
 	InsertOneResult,
@@ -27,10 +29,34 @@ import type {
 	BulkWriteResult,
 } from 'mongodb';
 
-import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
+import type { FindPaginated, IBaseModel } from './IBaseModel';
+
+export type RoomMembersByRoleOptions = {
+	rid: string;
+	matchUserFilter: Document;
+	visibleStatus: string | Document;
+	sortCriteria: Document;
+	skip: number;
+	limit: number;
+	subscriptionsCollection: string;
+};
+
+export type UserWithRoleAndSubscriptionData = IUser & {
+	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
+};
 
 export interface IUsersModel extends IBaseModel<IUser> {
+	findRoomMembersSortedByRole(options: RoomMembersByRoleOptions): AggregationCursor<UserWithRoleAndSubscriptionData>;
+
+	findPaginatedWithCaseInsensitiveName(
+		query: Document,
+		projection: Document,
+		sort: Document,
+		offset: number,
+		count: number,
+	): Promise<{ sortedResults: IUser[]; totalCount: { total: number }[] }>;
+
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][]): Promise<UpdateResult>;
 	findUsersInRoles<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roles: IRole['_id'][] | IRole['_id'],
@@ -49,6 +75,13 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null>;
+	setLocalIrcProfile(_id: IUser['_id'], nick: string): Promise<IUser | null>;
+	loginIrcUser(profile: { username: string; nick: string; host: string }): Promise<Pick<IUser, '_id'> | null>;
+	setIrcNick(_id: IUser['_id'], nick: string): Promise<UpdateResult>;
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		_id: IUser['_id'],
 		options?: O,
@@ -124,6 +157,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	findOneByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: IUser['username'],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findOneLocalByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 
@@ -313,6 +351,20 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	resetTOTPById(userId: any): any;
 
+	findOneByHashedResumeToken(hashedToken: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	findOneByHashedOrPlainResumeToken(hashedToken: string, token: string): Promise<Pick<IUser, '_id' | 'services'> | null>;
+
+	addHashedResumeToken(
+		userId: IUser['_id'],
+		token: string,
+		loginToken: { hashedToken: string; when: Date | number },
+	): Promise<UpdateResult>;
+
+	removePlainResumeToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
+	setBcryptPasswordHash(userId: IUser['_id'], hash: string): Promise<UpdateResult>;
+
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken): Promise<UpdateResult>;
 
 	findWithLoginTokensOlderThan<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -322,9 +374,17 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	removeLoginTokensOlderThan(date: Date): Promise<UpdateResult>;
 
+	unsetPasswordResetTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	unsetPasswordEnrollTokensOlderThan(date: Date): Promise<UpdateResult>;
+
+	removeEmailVerificationTokensOlderThan(date: Date): Promise<UpdateResult>;
+
 	unsetLoginTokens(userId: any): any;
 
 	unsetOneLoginToken(userId: IUser['_id'], token: string): Promise<UpdateResult>;
+
+	unsetOneLoginTokenHashedOrPlain(userId: IUser['_id'], token: string): Promise<UpdateResult>;
 
 	removeNonPATLoginTokensExcept(userId: any, authToken: any): any;
 
@@ -490,6 +550,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		exceptUserId: IUser['_id'],
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findOneByServiceId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		serviceName: string,
+		serviceId: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 	findOneWithoutLDAPByEmailAddress<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		emailAddress: string,
 		options?: O,
@@ -542,10 +607,6 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		updatedFrom: Date,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		roomId: string,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -586,6 +647,9 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	updateLastLoginById(userId: string): Promise<UpdateResult>;
 	addPasswordToHistory(userId: string, password: string, passwordHistoryAmount: number): Promise<UpdateResult>;
 	setServiceId(userId: string, serviceName: string, serviceId: string): Promise<UpdateResult>;
+	setServiceDataById(userId: IUser['_id'], serviceName: string, serviceData: Record<string, unknown>): Promise<UpdateResult>;
+	createServiceIdIndex(serviceName: string): Promise<string>;
+	dropServiceIdIndex(serviceName: string): Promise<Document>;
 	setUsername(userId: string, username: string, options?: UpdateOptions): Promise<UpdateResult>;
 	setEmail(userId: string, email: string, verified?: boolean, options?: UpdateOptions): Promise<UpdateResult>;
 	setEmailVerified(userId: string, email: string): Promise<UpdateResult>;
@@ -607,6 +671,30 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	setPasswordResetToken(_id: IUser['_id'], tokenRecord: PasswordTokenRecord): Promise<UpdateResult>;
 
 	setPasswordEnrollToken(_id: IUser['_id'], tokenRecord: PasswordTokenRecord): Promise<UpdateResult>;
+
+	findOneByPasswordResetToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findOneByPasswordEnrollToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	completePasswordReset(
+		_id: IUser['_id'],
+		tokenRecord: Pick<PasswordTokenRecord, 'token' | 'email'>,
+		passwordHash: string,
+	): Promise<UpdateResult>;
+
+	completePasswordEnroll(
+		_id: IUser['_id'],
+		tokenRecord: Pick<PasswordTokenRecord, 'token' | 'email'>,
+		passwordHash: string,
+	): Promise<UpdateResult>;
+
+	changePasswordKeepingToken(_id: IUser['_id'], passwordHash: string, hashedToken: string | undefined): Promise<UpdateResult>;
 
 	resetPasswordAndSetRequirePasswordChange(
 		userId: string,
@@ -668,9 +756,14 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 	countActiveUsersInNonDMRoom(rid: string): Promise<number>;
-	countActiveUsersInDMRoom(rid: string): Promise<number>;
+	countActiveUsersByIds(ids: IUser['_id'][]): Promise<number>;
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord): Promise<UpdateResult>;
 	verifyEmailByAddress(_id: IUser['_id'], emailAddress: string): Promise<UpdateResult>;
+	verifyEmailByToken(
+		_id: IUser['_id'],
+		tokenRecord: Pick<EmailVerificationTokenRecord, 'token' | 'address'>,
+		emailIndex: number,
+	): Promise<UpdateResult>;
 	findOneByEmailVerificationToken<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		token: string,
 		options?: O,

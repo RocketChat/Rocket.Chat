@@ -3,10 +3,10 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 
-import { useNormalizedMessage } from './useNormalizedMessage';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { createMessageNormalizer } from '../../../lib/createMessageNormalizer';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
+import { useNormalizedMessage } from './useNormalizedMessage';
 
 const encryption = { key: { kty: 'oct' }, iv: 'initialization-vector' };
 

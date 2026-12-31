@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { FlexTab } from '../fragments/flextabs/flextab';
 import { Listbox } from '../fragments/listbox';
 import { Table } from '../fragments/table';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 export class OmnichannelUnitFlexTab extends FlexTab {
 	readonly listbox: Listbox;

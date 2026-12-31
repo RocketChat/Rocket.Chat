@@ -1,8 +1,8 @@
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
 
-import VideoConfList from './VideoConfList';
-import { useVideoConfList } from './useVideoConfList';
 import { useRoom } from '../../../contexts/RoomContext';
+import { useVideoConfList } from './useVideoConfList';
+import VideoConfList from './VideoConfList';
 
 const VideoConfListWithData = () => {
 	const room = useRoom();

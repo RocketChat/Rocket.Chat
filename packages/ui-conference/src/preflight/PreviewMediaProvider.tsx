@@ -1,13 +1,13 @@
 import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
+import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 
-import { PreviewMediaContextProvider } from './PreviewMediaContext.js';
-import { useCallDevicePreview } from './useCallDevicePreview.js';
 import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels.js';
 import type { PreflightMedia } from '../context/definitions.js';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
 import { NoiseSuppressionProvider, supportsRnnoise } from '../devices/NoiseSuppressionContext.js';
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
@@ -17,6 +17,8 @@ import {
 	useNoiseSuppressionPreference,
 	useVideoQualityPreference,
 } from '../hooks/useCallDevicesInitialState.js';
+import { PreviewMediaContextProvider } from './PreviewMediaContext.js';
+import { useCallDevicePreview } from './useCallDevicePreview.js';
 
 const QUALITIES = choicesOf(VIDEO_QUALITY_LABELS);
 
@@ -73,12 +75,15 @@ const PreviewMediaProvider = ({ capabilities, media, children }: PreviewMediaPro
 			<DeviceSelectionProvider value={deviceSelection}>
 				<VideoQualityProvider value={videoQualitySelection}>
 					<NoiseSuppressionProvider value={noiseSuppression}>
-						{/* The preflight is shown without a camera while a lazy provider loads, rather than held back for it. */}
-						<Suspense fallback={children}>
-							<media.PreviewVideoProvider enabled={preferences.cam} deviceId={devices.camId} quality={videoQuality}>
-								{children}
-							</media.PreviewVideoProvider>
-						</Suspense>
+						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+							{/* The preflight is shown without a camera while a lazy provider loads, rather than held back for it. */}
+							<Suspense fallback={children}>
+								<media.PreviewVideoProvider enabled={preferences.cam} deviceId={devices.camId} quality={videoQuality}>
+									{/* Below the media providers, so a modal opened from the preflight reads the preview and its effect. */}
+									<ModalProviderWithRegion>{children}</ModalProviderWithRegion>
+								</media.PreviewVideoProvider>
+							</Suspense>
+						</BackgroundEffectProvider>
 					</NoiseSuppressionProvider>
 				</VideoQualityProvider>
 			</DeviceSelectionProvider>

@@ -6,8 +6,8 @@ import { Logger } from '@rocket.chat/logger';
 import { LoginCodes } from '@rocket.chat/models';
 import type { NextFunction, Request, Response } from 'express';
 
-import { doesUserRequire2FA } from './twoFactorAuth';
 import { issueLoginToken } from '../auth/issueLoginToken';
+import { doesUserRequire2FA } from './twoFactorAuth';
 
 const logger = new Logger('OAuth');
 

@@ -2,9 +2,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import prettier from 'prettier';
-
 import { fontReferenceProblems, moduleProblems, transformProblems } from './check.mts';
+import { formatSource } from './format.mts';
 import { END, START } from './markers.mts';
 import type { Target } from './target.mts';
 import { unresolvedReferences } from './tokens.mts';
@@ -23,7 +22,7 @@ export const loadModules = async (directory: string) => {
 
 /**
  * Writes the generated section of each target and returns what is wrong with them. With `check` nothing is written, and
- * a stale section is one of the problems. A section that names a token or theme key the Tamagui config lacks, or a
+ * a stale section is one of the problems. A section that names a token, theme key or condition the Tamagui config lacks, or a
  * token in a font property, is never written.
  */
 export const generateFrameValues = async (targets: Target[], check: boolean) => {
@@ -39,7 +38,7 @@ export const generateFrameValues = async (targets: Target[], check: boolean) => 
 			continue;
 		}
 
-		const body = await prettier.format(generate(), { ...((await prettier.resolveConfig(file)) ?? {}), parser: 'typescript' });
+		const body = await formatSource(file, generate());
 		const fontProblems = fontReferenceProblems(file, body);
 		if (fontProblems.length) {
 			problems.push(...fontProblems);
@@ -47,7 +46,7 @@ export const generateFrameValues = async (targets: Target[], check: boolean) => 
 		}
 		const unresolved = unresolvedReferences(body);
 		if (unresolved.length) {
-			problems.push(`${file}: the Tamagui config has no token or theme key for ${unresolved.join(', ')}`);
+			problems.push(`${file}: the Tamagui config has no token, theme key or condition for ${unresolved.join(', ')}`);
 			continue;
 		}
 		problems.push(...transformProblems(file, body));

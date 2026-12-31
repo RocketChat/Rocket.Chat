@@ -1,5 +1,5 @@
+import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import {
-	Box,
 	Button,
 	ButtonGroup,
 	Field,
@@ -8,20 +8,20 @@ import {
 	FieldHint,
 	FieldLabel,
 	FieldRow,
+	LinkButton,
 	PasswordInput,
 	Stack,
 	Text,
 } from '@rocket.chat/fuselage';
 import { PasswordVerifierList } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, usePasswordPolicy } from '@rocket.chat/ui-contexts';
+import { useE2EE, useToastMessageDispatch, usePasswordPolicy } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import SecuritySection from './layout/SecuritySection';
-import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 import { useE2EEState } from '../../room/hooks/useE2EEState';
+import SecuritySection from './layout/SecuritySection';
 
 const PASSPHRASE_POLICY = Object.freeze({
 	enabled: true,
@@ -33,10 +33,7 @@ const PASSPHRASE_POLICY = Object.freeze({
 	forbidRepeatingCharacters: false,
 });
 
-const useKeysExist = () => {
-	const state = useE2EEState();
-	return state === 'READY' || state === 'SAVE_PASSWORD';
-};
+const useKeysExist = () => isE2EEReady(useE2EEState());
 
 const useValidatePassphrase = (passphrase: string) => {
 	const validate = usePasswordPolicy(PASSPHRASE_POLICY);
@@ -44,11 +41,8 @@ const useValidatePassphrase = (passphrase: string) => {
 };
 
 const useChangeE2EPasswordMutation = () => {
-	return useMutation({
-		mutationFn: async (newPassword: string) => {
-			await e2e.changePassword(newPassword);
-		},
-	});
+	const { changePassword } = useE2EE();
+	return useMutation({ mutationFn: changePassword });
 };
 
 const defaultValues = {
@@ -59,6 +53,7 @@ const defaultValues = {
 export const ChangePassphrase = () => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
+	const { resolve } = useE2EE();
 
 	const uniqueId = useId();
 	const passphraseId = `passphrase-${uniqueId}`;
@@ -69,20 +64,15 @@ export const ChangePassphrase = () => {
 	const passphraseVerifierId = `verifier-${uniqueId}`;
 	const e2ePasswordExplanationId = `explanation-${uniqueId}`;
 
-	const {
-		watch,
-		formState: { errors, isValid },
-		handleSubmit,
-		reset,
-		resetField,
-		control,
-		trigger,
-	} = useForm({
+	const { handleSubmit, reset, resetField, control, trigger } = useForm({
 		defaultValues,
 		mode: 'all',
 	});
+	const { errors, isValid } = useFormState({ control });
 
-	const { passphrase, confirmationPassphrase } = watch();
+	const watched = useWatch({ control });
+	const passphrase = watched.passphrase ?? '';
+	const confirmationPassphrase = watched.confirmationPassphrase ?? '';
 	const { validations, valid } = useValidatePassphrase(passphrase);
 	useEffect(() => {
 		if (!valid) {
@@ -156,16 +146,7 @@ export const ChangePassphrase = () => {
 							<FieldHint id={passphraseHintId}>
 								<Trans i18nKey='Enter_current_E2EE_password_to_set_new'>
 									To set a new password, first
-									<Box
-										is='a'
-										href='#'
-										onClick={async (e) => {
-											e.preventDefault();
-											await e2e.decodePrivateKeyFlow();
-										}}
-									>
-										enter your current E2EE password.
-									</Box>
+									<LinkButton onClick={() => resolve('enter-password')}>enter your current E2EE password.</LinkButton>
 								</Trans>
 							</FieldHint>
 						)}

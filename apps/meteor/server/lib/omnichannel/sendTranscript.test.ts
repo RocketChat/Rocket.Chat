@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -59,26 +59,28 @@ const tStub = sinon.stub();
 
 let sendTranscript: any;
 
-before(async () => {
-	// mocked so the spec doesn't depend on whichever broker a previously-run spec installed
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			Message: { saveSystemMessage: sinon.stub().resolves() },
-			Omnichannel: { isWithinMACLimit: sinon.stub().resolves(true) },
-			ClientSafeError,
-		},
-	});
-	mock.module('@rocket.chat/logger', { exports: { Logger: mockLogger } });
-	mock.module('../callbacks', { exports: { callbacks: { run: sinon.stub() } } });
-	mock.module('../i18n', { exports: { i18n: { t: tStub } } });
-	mock.module('../notifications/email/api', { exports: { send: mailerMock } });
-	mock.module('../../settings', { exports: { settings: { get: settingsMock } } });
-	mock.module('../utils/lib/getTimezone', { exports: { getTimezone: getTimezoneMock } });
-	mock.module('../media/file-upload', { exports: { FileUpload: { getBuffer: getBufferMock } } });
-	({ sendTranscript } = await import('./sendTranscript'));
-});
-
 describe('Send transcript', () => {
+	before(async () => {
+		// mocked so the spec doesn't depend on whichever broker a previously-run spec installed
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				Message: { saveSystemMessage: sinon.stub().resolves() },
+				Omnichannel: { isWithinMACLimit: sinon.stub().resolves(true) },
+				ClientSafeError,
+			},
+		});
+		mock.module('@rocket.chat/logger', { exports: { Logger: mockLogger } });
+		mock.module('../callbacks', { exports: { callbacks: { run: sinon.stub() } } });
+		mock.module('../i18n', { exports: { i18n: { t: tStub } } });
+		mock.module('../notifications/email/api', { exports: { send: mailerMock } });
+		mock.module('../../settings', { exports: { settings: { get: settingsMock } } });
+		mock.module('../utils/lib/getTimezone', { exports: { getTimezone: getTimezoneMock } });
+		mock.module('../media/file-upload', { exports: { FileUpload: { getBuffer: getBufferMock } } });
+		({ sendTranscript } = await import('./sendTranscript'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatRooms', modelsMock.LivechatRooms);
 		mockModel('Messages', modelsMock.Messages);
@@ -153,6 +155,20 @@ describe('Send transcript', () => {
 				expect(mailerMock.firstCall.args[0].html).to.include('This_attachment_is_not_supported');
 				expect(mailerMock.firstCall.args[0].html).not.to.include('base64,');
 			});
+		});
+
+		it('should escape HTML in the attachment description', async () => {
+			modelsMock.Messages.findVisibleByRoomIdNotContainingTypesBeforeTs.returns([
+				{
+					...createMessage('file-id'),
+					attachments: [{ ...createMessage('file-id').attachments[0], description: '<a href="https://evil.example">click</a>' }],
+				},
+			]);
+
+			await sendTranscript(params);
+
+			expect(mailerMock.firstCall.args[0].html).to.include('&lt;a href=&quot;https:&#x2F;&#x2F;evil.example&quot;&gt;click&lt;&#x2F;a&gt;');
+			expect(mailerMock.firstCall.args[0].html).not.to.include('<a href="https://evil.example">');
 		});
 
 		it('should include visitor and agent images from the room before and after an agent transfer', async () => {

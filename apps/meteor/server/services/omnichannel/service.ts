@@ -2,12 +2,11 @@ import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IOmnichannelService } from '@rocket.chat/core-services';
 import type { AtLeast, IOmnichannelQueue, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
-import moment from 'moment';
 
-import { OmnichannelQueue } from './queue';
-import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { notifyAgentStatusChanged } from '../../lib/omnichannel/omni-users';
+import { RoutingManager } from '../../lib/omnichannel/RoutingManager';
 import { settings } from '../../settings';
+import { OmnichannelQueue } from './queue';
 
 export class OmnichannelService extends ServiceClassInternal implements IOmnichannelService {
 	protected name = 'omnichannel';
@@ -59,7 +58,7 @@ export class OmnichannelService extends ServiceClassInternal implements IOmnicha
 	}
 
 	async isWithinMACLimit(room: AtLeast<IOmnichannelRoom, 'v'>): Promise<boolean> {
-		const currentMonth = moment.utc().format('YYYY-MM');
+		const currentMonth = new Date().toISOString().slice(0, 7);
 		return room.v?.activity?.includes(currentMonth) || !(await License.shouldPreventAction('monthlyActiveContacts'));
 	}
 }

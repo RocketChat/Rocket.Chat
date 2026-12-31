@@ -71,8 +71,12 @@ const withoutFuselageGlobalStylesheet = (): Plugin => ({
 
 // Why a zero stylesheet cannot ship: a token the Tamagui config lacks, or a theme key no theme class declares. The check
 // lives with Fuselage's verify scripts, reached by path as the Tamagui config is.
-const zeroStylesheetErrors = async (css: string): Promise<string[]> =>
-	(await import(pathToFileURL(join(fuselageRoot, 'scripts/verify/zero-stylesheet.mjs')).href)).zeroStylesheetErrors(css);
+const zeroStylesheetErrors = async (css: string): Promise<string[]> => {
+	const verify: { zeroStylesheetErrors: (css: string) => Promise<string[]> } = await import(
+		pathToFileURL(join(fuselageRoot, 'scripts/verify/zero-stylesheet.mjs')).href
+	);
+	return verify.zeroStylesheetErrors(css);
+};
 
 // Moves Tamagui's zero-runtime stylesheet next to the widget's other files under a content hash, linked from
 // `index.html` the way its scripts are.
@@ -142,7 +146,7 @@ export default defineConfig(({ command }) => ({
 		alias: [
 			// Fuselage is compiled from its source, by the Tamagui compiler above.
 			{ find: /^@rocket\.chat\/fuselage$/, replacement: join(fuselageRoot, 'src/index.ts') },
-			{ find: /^react$/, replacement: join(here, 'reactCompat.mjs') },
+			{ find: /^react$/, replacement: join(here, 'reactCompat.mts') },
 			{ find: 'react', replacement: 'preact/compat' },
 			{ find: 'react-dom', replacement: 'preact/compat' },
 			// date-fns' `exports` map hides the locale files from the dynamic import that picks one.

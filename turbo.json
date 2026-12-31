@@ -1,6 +1,6 @@
 {
 	"$schema": "https://turborepo.org/schema.json",
-	"globalPassThroughEnv": ["MONGOMS_DOWNLOAD_DIR", "MONGOMS_PREFER_GLOBAL_PATH"],
+	"globalPassThroughEnv": ["MONGOMS_DOWNLOAD_DIR", "MONGOMS_PREFER_GLOBAL_PATH", "BACKGROUND_EFFECTS_CACHE_DIR"],
 	"agentGuidance": false,
 	"tasks": {
 		"build-preview": {
@@ -26,6 +26,7 @@
 			"outputs": []
 		},
 		"typecheck": {
+			"dependsOn": ["^build"],
 			"outputs": []
 		},
 		"dev": {
@@ -45,7 +46,9 @@
 			"cache": false
 		},
 		"@rocket.chat/meteor#build:ci": {
+			"dependsOn": ["^build"],
 			"env": ["BABEL_ENV"],
+			"passThroughEnv": ["*"],
 			"cache": false
 		}
 	}

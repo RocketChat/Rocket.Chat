@@ -3,14 +3,13 @@ import type { LicenseLimitKind } from '@rocket.chat/core-typings';
 import { applyLicense, applyLicenseOrRemove, applyNewestLicense, License } from '@rocket.chat/license';
 import { Subscriptions, Users, Settings, LivechatContacts } from '@rocket.chat/models';
 import { wrapExceptions } from '@rocket.chat/tools';
-import moment from 'moment';
 
-import { getAppCount } from './lib/getAppCount';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { syncWorkspace } from '../../../../server/lib/cloud/syncWorkspace';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { notifyOnSettingChangedById } from '../../../../server/lib/notifyListener';
 import { settings } from '../../../../server/settings';
+import { getAppCount } from './lib/getAppCount';
 
 const applyStartupLicense = async (): Promise<void> => {
 	// Licenses can't be validated before the workspace URL is known; set it explicitly
@@ -45,7 +44,7 @@ export const startLicense = async () => {
 
 	License.onRemoveLicense(async () => {
 		if ((await Settings.updateValueById('Enterprise_License', '')).modifiedCount) {
-			void notifyOnSettingChangedById('Enterprise_License_Status');
+			void notifyOnSettingChangedById('Enterprise_License');
 		}
 
 		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {
@@ -80,7 +79,8 @@ export const startLicense = async () => {
 			return;
 		}
 
-		const existingData = wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data'))).catch(() => ({})) ?? {};
+		const existingData =
+			wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data')) as Record<string, unknown>).catch(() => ({})) ?? {};
 
 		const date = new Date();
 
@@ -130,7 +130,9 @@ export const startLicense = async () => {
 	);
 	License.setLicenseLimitCounter('privateApps', () => getAppCount('private'));
 	License.setLicenseLimitCounter('marketplaceApps', () => getAppCount('marketplace'));
-	License.setLicenseLimitCounter('monthlyActiveContacts', () => LivechatContacts.countContactsOnPeriod(moment.utc().format('YYYY-MM')));
+	License.setLicenseLimitCounter('monthlyActiveContacts', () =>
+		LivechatContacts.countContactsOnPeriod(new Date().toISOString().slice(0, 7)),
+	);
 
 	return new Promise<void>((resolve) => {
 		// When settings are loaded, apply the current license if there is one.

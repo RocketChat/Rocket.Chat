@@ -1,6 +1,5 @@
 import {
 	Modal,
-	Box,
 	Button,
 	ModalHeader,
 	ModalTitle,
@@ -20,31 +19,32 @@ import {
 	FieldDescription,
 } from '@rocket.chat/fuselage-forms';
 import { memo, useCallback, useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import FilePreview from './FilePreview';
 import { getMimeTypeFromFileName } from '../../../../../lib/mimeTypes';
+import ModalBody from '../../../../components/ModalBody';
 import { fileUploadIsValidContentType } from '../../../../lib/utils/restrictions';
+import FilePreview from './FilePreview';
+import FilePreviewFrame from './layout/FilePreviewFrame';
 
 export type FileUploadModalProps = {
 	onClose: () => void;
 	onSubmit: (name: string, altText?: string) => void;
 	file: File;
+	/** Where to load the preview from when `file` holds no bytes. */
+	previewUrl?: string;
 	fileName: string;
 	fileAltText?: string;
 };
 
-const FileUploadModal = ({ onClose, file, fileName, fileAltText = '', onSubmit }: FileUploadModalProps) => {
+const FileUploadModal = ({ onClose, file, previewUrl, fileName, fileAltText = '', onSubmit }: FileUploadModalProps) => {
 	const { t } = useTranslation();
 	const fileUploadFormId = useId();
 	const isImage = file.type.startsWith('image/');
 
-	const {
-		control,
-		handleSubmit,
-		formState: { errors, isDirty, isSubmitting },
-	} = useForm({ mode: 'onBlur', defaultValues: { name: fileName, altText: fileAltText } });
+	const { control, handleSubmit } = useForm({ mode: 'onBlur', defaultValues: { name: fileName, altText: fileAltText } });
+	const { errors, isDirty, isSubmitting } = useFormState({ control });
 
 	const validateFileName = useCallback(
 		(fieldValue: string) => {
@@ -64,15 +64,15 @@ const FileUploadModal = ({ onClose, file, fileName, fileAltText = '', onSubmit }
 			onSubmit={handleSubmit(({ name, altText }) => onSubmit(name, altText?.trim()))}
 			formId={fileUploadFormId}
 		>
-			<Box display='flex' flexDirection='column' height='100%'>
-				<ModalHeader>
-					<ModalTitle id={`${fileUploadFormId}-title`}>{t('FileUpload')}</ModalTitle>
-					<ModalClose tabIndex={-1} onClick={onClose} />
-				</ModalHeader>
-				<ModalContent>
-					<Box display='flex' maxHeight='x360' width='full' justifyContent='center' alignContent='center' marginBlockEnd={16}>
-						<FilePreview file={file} altText={fileAltText} />
-					</Box>
+			<ModalHeader>
+				<ModalTitle id={`${fileUploadFormId}-title`}>{t('FileUpload')}</ModalTitle>
+				<ModalClose tabIndex={-1} onClick={onClose} />
+			</ModalHeader>
+			<ModalContent>
+				<ModalBody>
+					<FilePreviewFrame>
+						<FilePreview file={file} url={previewUrl} altText={fileAltText} />
+					</FilePreviewFrame>
 					<FieldGroup>
 						<Field>
 							<FieldLabel>{t('Upload_file_name')}</FieldLabel>
@@ -99,18 +99,18 @@ const FileUploadModal = ({ onClose, file, fileName, fileAltText = '', onSubmit }
 							</Field>
 						)}
 					</FieldGroup>
-				</ModalContent>
-				<ModalFooter>
-					<ModalFooterControllers>
-						<Button variant='secondary' onClick={onClose}>
-							{t('Cancel')}
-						</Button>
-						<Button variant='primary' type='submit' disabled={!isDirty} loading={isSubmitting}>
-							{t('Update')}
-						</Button>
-					</ModalFooterControllers>
-				</ModalFooter>
-			</Box>
+				</ModalBody>
+			</ModalContent>
+			<ModalFooter>
+				<ModalFooterControllers>
+					<Button variant='secondary' onClick={onClose}>
+						{t('Cancel')}
+					</Button>
+					<Button variant='primary' type='submit' disabled={!isDirty} loading={isSubmitting}>
+						{t('Update')}
+					</Button>
+				</ModalFooterControllers>
+			</ModalFooter>
 		</Modal>
 	);
 };

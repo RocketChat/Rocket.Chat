@@ -5,9 +5,9 @@ import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
 
-import AuthenticationCheck from './AuthenticationCheck';
 import { STORAGE_KEYS, removeStoredItem } from '../../../lib/sdk/storage';
 import HomeSkeleton from '../../home/HomeSkeleton';
+import AuthenticationCheck from './AuthenticationCheck';
 
 // The chain below this gate reaches for a great deal of app; what this spec is about is which of the three
 // outcomes the gate picks, so stand the rest of it down.

@@ -1,5 +1,5 @@
-import { bold, listItem, orderedList, paragraph, plain, task, tasks, unorderedList } from './helpers.js';
 import { parse } from '../src/index.js';
+import { bold, listItem, orderedList, paragraph, plain, task, tasks, unorderedList } from './helpers.js';
 
 test.each([
 	[

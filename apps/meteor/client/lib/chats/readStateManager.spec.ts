@@ -1,8 +1,8 @@
 import type { ISubscription } from '@rocket.chat/core-typings';
 
-import { ReadStateManager } from './readStateManager';
 import { RoomHistoryManager } from '../RoomHistoryManager';
 import { sdk } from '../SDKClient';
+import { ReadStateManager } from './readStateManager';
 
 jest.mock('../SDKClient', () => ({
 	sdk: { rest: { post: jest.fn(() => Promise.resolve()) } },

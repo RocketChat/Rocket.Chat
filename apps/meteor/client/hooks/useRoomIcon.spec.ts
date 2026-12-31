@@ -1,5 +1,5 @@
-import { useRoomIcon } from './useRoomIcon';
 import { createFakeRoom } from '../../tests/mocks/data';
+import { useRoomIcon } from './useRoomIcon';
 
 const mockRooms = {
 	public: createFakeRoom({

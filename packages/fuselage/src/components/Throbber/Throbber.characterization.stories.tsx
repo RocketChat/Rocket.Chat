@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
+import { ariaSnapshot, classContract, expectForwards, skipA11yRules } from '../../testing/g0';
 import Throbber from './Throbber';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
 
 // G0 characterization of Throbber on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -19,6 +19,8 @@ type Story = StoryObj<typeof Throbber>;
 const ref = createRef<HTMLDivElement>();
 
 export const Forwarding: Story = {
+	// the story forwards an arbitrary aria-label to a part that has no role
+	parameters: skipA11yRules('aria-prohibited-attr'),
 	render: () => (
 		<Throbber
 			ref={ref}

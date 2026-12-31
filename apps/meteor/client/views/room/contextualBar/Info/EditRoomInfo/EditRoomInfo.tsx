@@ -41,21 +41,22 @@ import { useSetting, useToastMessageDispatch, useEndpoint, useSetModal } from '@
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
 import { useId, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import type { EditRoomInfoFormData } from './useEditRoomInitialValues';
-import { useEditRoomInitialValues } from './useEditRoomInitialValues';
-import { useEditRoomPermissions } from './useEditRoomPermissions';
 import { MessageTypesValues } from '../../../../../../lib/MessageTypes';
 import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
-import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 import RoomAvatarEditor from '../../../../../components/avatar/RoomAvatarEditor';
+import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 import { msToTimeUnit, TIMEUNIT } from '../../../../../lib/convertTimeUnit';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
+import { getRoomTypeHint } from '../../../../../lib/rooms/getRoomTypeHint';
 import { useIsABACManagedRoom } from '../../../../admin/ABAC/hooks/useIsABACManagedRoom';
 import { useArchiveRoom } from '../../../../hooks/roomActions/useArchiveRoom';
 import { useRetentionPolicy } from '../../../hooks/useRetentionPolicy';
+import type { EditRoomInfoFormData } from './useEditRoomInitialValues';
+import { useEditRoomInitialValues } from './useEditRoomInitialValues';
+import { useEditRoomPermissions } from './useEditRoomPermissions';
 
 export type EditRoomInfoProps = {
 	room: IRoomWithRetentionPolicy;
@@ -88,7 +89,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 	const retentionPolicy = useRetentionPolicy(room);
 	const retentionMaxAgeDefault = msToTimeUnit(TIMEUNIT.days, useSetting(getRetentionSetting(room.t), 2592000000)) ?? 30;
 	const defaultValues = useEditRoomInitialValues(room);
-	const namesValidation = useSetting('UTF8_Channel_Names_Validation');
+	const namesValidation = useSetting('UTF8_Channel_Names_Validation', '[0-9a-zA-Z-_.]+');
 	const allowSpecialNames = useSetting('UI_Allow_room_names_with_special_chars');
 	const checkTeamNameExists = useEndpoint('GET', '/v1/rooms.nameExists');
 
@@ -100,29 +101,22 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 		return new RegExp(`^${namesValidation}$`);
 	}, [allowSpecialNames, namesValidation]);
 
-	const {
-		watch,
-		reset,
-		control,
-		handleSubmit,
-		getFieldState,
-		formState: { isDirty, dirtyFields, errors, isSubmitting },
-	} = useForm<EditRoomInfoFormData>({ defaultValues });
+	const { reset, control, handleSubmit, getFieldState } = useForm<EditRoomInfoFormData>({ defaultValues });
+	const { isDirty, dirtyFields, errors, isSubmitting } = useFormState({ control });
 
 	const sysMesOptions: SelectOption[] = useMemo(() => MessageTypesValues.map(({ key, i18nLabel }) => [key, t(i18nLabel)]), [t]);
 
 	const { isDirty: isRoomNameDirty } = getFieldState('roomName');
 
-	const {
-		readOnly,
-		archived,
-		joinCodeRequired,
-		hideSysMes,
-		retentionEnabled,
-		retentionOverrideGlobal,
-		roomType: roomTypeP,
-		reactWhenReadOnly,
-	} = watch();
+	const watched = useWatch({ control });
+	const readOnly = watched.readOnly ?? false;
+	const archived = watched.archived ?? false;
+	const joinCodeRequired = watched.joinCodeRequired ?? false;
+	const hideSysMes = watched.hideSysMes ?? false;
+	const retentionEnabled = watched.retentionEnabled ?? false;
+	const retentionOverrideGlobal = watched.retentionOverrideGlobal ?? false;
+	const reactWhenReadOnly = watched.reactWhenReadOnly ?? false;
+	const roomTypeP = useWatch({ control, name: 'roomType' });
 
 	const {
 		canChangeType,
@@ -386,7 +380,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 							<FieldRow>
 								<FieldHint id={`${roomTypeField}-hint`}>
 									{isAbacManaged && t('ABAC_Managed_Room_Stays_Private_Hint')}
-									{!isAbacManaged && (isPrivateRoom({ t: roomTypeP }) ? t('Only_invited_people') : t('Anyone_can_access'))}
+									{!isAbacManaged && t(getRoomTypeHint(room, roomTypeP))}
 								</FieldHint>
 							</FieldRow>
 						</Field>

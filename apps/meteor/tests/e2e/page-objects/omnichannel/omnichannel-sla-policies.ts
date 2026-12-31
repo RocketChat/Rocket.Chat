@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { FlexTab } from '../fragments/flextabs/flextab';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 class OmnichannelManageSlaPolicyFlexTab extends FlexTab {
 	constructor(page: Page) {

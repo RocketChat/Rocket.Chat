@@ -1,6 +1,5 @@
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
-import { useApps } from './useApps';
 import { filterAppsByCategories } from '../helpers/filterAppsByCategories';
 import { filterAppsByDisabled } from '../helpers/filterAppsByDisabled';
 import { filterAppsByEnabled } from '../helpers/filterAppsByEnabled';
@@ -11,6 +10,7 @@ import { filterAppsByText } from '../helpers/filterAppsByText';
 import { sortAppsByAlphabeticalOrInverseOrder } from '../helpers/sortAppsByAlphabeticalOrInverseOrder';
 import { sortAppsByClosestOrFarthestModificationDate } from '../helpers/sortAppsByClosestOrFarthestModificationDate';
 import type { App } from '../types';
+import { useApps } from './useApps';
 
 export const useFilteredApps = ({
 	text,

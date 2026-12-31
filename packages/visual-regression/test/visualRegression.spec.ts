@@ -10,8 +10,10 @@ const storybookStaticDir = path.join(packageDir, 'storybook-static') ?? path.joi
 const storybook = JSON.parse(fs.readFileSync(path.join(storybookStaticDir, 'index.json'), 'utf-8'));
 
 // Only run tests on stories, not other documentation pages; g0 characterization specs assert behavior and benchmark stories measure time, not pixels.
+// A story opts out with the `no-visual-regression` tag.
 const stories = Object.values(storybook.entries).filter(
-	(e: any) => e.type === 'story' && !e.tags?.includes('g0') && !e.title.startsWith('Benchmarks/'),
+	(e: any) =>
+		e.type === 'story' && !e.tags?.includes('g0') && !e.tags?.includes('no-visual-regression') && !e.title.startsWith('Benchmarks/'),
 );
 
 for (const story of stories as any[]) {

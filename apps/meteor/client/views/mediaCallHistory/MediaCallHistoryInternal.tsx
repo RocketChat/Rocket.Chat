@@ -1,5 +1,5 @@
 import type { CallHistoryItem, IInternalMediaCallHistoryItem, IMediaCall, Serialized } from '@rocket.chat/core-typings';
-import { CallHistoryContextualBar, type CallHistoryInternalContact } from '@rocket.chat/ui-voip';
+import { CallHistoryContextualBar, type CallHistoryInternalContact } from '@rocket.chat/ui-voip/views';
 import { useMemo } from 'react';
 
 import { useMediaCallInternalHistoryActions } from './useMediaCallInternalHistoryActions';

@@ -3,8 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { VirtuosoMockContext } from 'react-virtuoso';
 
-import AutoCompleteDepartmentMultiple from './AutoCompleteDepartmentMultiple';
 import { createFakeDepartment } from '../../../../tests/mocks/data';
+import AutoCompleteDepartmentMultiple from './AutoCompleteDepartmentMultiple';
 
 const mockGetDepartments = jest.fn();
 const appRoot = new MockedAppRootBuilder()

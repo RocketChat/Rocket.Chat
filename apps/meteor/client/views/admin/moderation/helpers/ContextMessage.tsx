@@ -19,16 +19,16 @@ import { useFormatTime, useUserDisplayName, useFormatDateAndTime } from '@rocket
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import ReportReasonCollapsible from './ReportReasonCollapsible';
-import MessageContentBody from '../../../../components/message/MessageContentBody';
 import Attachments from '../../../../components/message/content/Attachments';
+import MessageContentBody from '../../../../components/message/MessageContentBody';
 import MessageToolbarReveal, { messageToolbarScope } from '../../../../components/message/toolbar/MessageToolbarReveal';
 import UiKitMessageBlock from '../../../../components/message/uikit/UiKitMessageBlock';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
-import MessageReportInfo from '../MessageReportInfo';
 import useDeleteMessage from '../hooks/useDeleteMessage';
 import { useDismissMessageAction } from '../hooks/useDismissMessageAction';
+import MessageReportInfo from '../MessageReportInfo';
+import ReportReasonCollapsible from './ReportReasonCollapsible';
 
 const ContextMessage = ({
 	message,
@@ -60,8 +60,10 @@ const ContextMessage = ({
 
 	const displayName = useUserDisplayName({ name, username });
 
+	// oxlint-disable-next-line typescript/no-unsafe-call -- reported messages arrive serialized from the REST API, while the message components below take IMessage
 	const quotes = message?.attachments?.filter(isQuoteAttachment) || [];
 
+	// oxlint-disable-next-line typescript/no-unsafe-call -- reported messages arrive serialized from the REST API, while the message components below take IMessage
 	const attachments = message?.attachments?.filter((attachment: MessageAttachment) => !isQuoteAttachment(attachment)) || [];
 
 	return (

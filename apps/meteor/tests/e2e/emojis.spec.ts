@@ -30,8 +30,9 @@ test.describe.serial('emoji', () => {
 		await test.step('should focus the active emoji tab category', async () => {
 			const activityEmojiTab = poHomeChannel.getEmojiPickerTabByName('Activity');
 			await activityEmojiTab.click();
-			//Picker search input can steal focus and cause failures here
 			await expect(activityEmojiTab).toHaveAttribute('aria-selected', 'true');
+			// Wait for the virtual list to reach Activity before jumping to the last category.
+			await expect(poHomeChannel.getEmojiByName('trophy')).toBeInViewport();
 		});
 
 		await test.step('should select the custom emoji tab', async () => {

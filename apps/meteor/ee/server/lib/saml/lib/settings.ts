@@ -2,7 +2,14 @@ import type { SAMLConfiguration } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { LoginServiceConfiguration } from '@rocket.chat/models';
 
-import { SAMLUtils } from './Utils';
+import { SystemLogger } from '../../../../../server/lib/logger/system';
+import {
+	notifyOnLoginServiceConfigurationChanged,
+	notifyOnLoginServiceConfigurationChangedByService,
+} from '../../../../../server/lib/notifyListener';
+import { getWorkspaceURL } from '../../../../../server/lib/utils/getURL';
+import { settings, settingsRegistry } from '../../../../../server/settings';
+import type { IServiceProviderOptions } from '../definition/IServiceProviderOptions';
 import {
 	defaultAuthnContextTemplate,
 	defaultAuthRequestTemplate,
@@ -14,14 +21,7 @@ import {
 	defaultMetadataTemplate,
 	defaultMetadataCertificateTemplate,
 } from './constants';
-import { SystemLogger } from '../../../../../server/lib/logger/system';
-import {
-	notifyOnLoginServiceConfigurationChanged,
-	notifyOnLoginServiceConfigurationChangedByService,
-} from '../../../../../server/lib/notifyListener';
-import { getWorkspaceURL } from '../../../../../server/lib/utils/getURL';
-import { settings, settingsRegistry } from '../../../../../server/settings';
-import type { IServiceProviderOptions } from '../definition/IServiceProviderOptions';
+import { SAMLUtils } from './Utils';
 
 const getSamlConfigs = function (service: string): SAMLConfiguration {
 	const configs: SAMLConfiguration = {

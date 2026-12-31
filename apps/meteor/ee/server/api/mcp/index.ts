@@ -1,4 +1,4 @@
-import { hashLoginToken } from '@rocket.chat/account-utils';
+import { hashLoginToken } from '@rocket.chat/accounts';
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
 import type { IUser } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
@@ -7,10 +7,6 @@ import { Users } from '@rocket.chat/models';
 import type { MiddlewareHandler } from 'hono';
 import type { StatusCode } from 'hono/utils/http-status';
 
-import { createMcpResponseBudget } from './dispatch';
-import { getProtectedResourceMetadataUrl } from './metadata';
-import { handleRpcMessage, isJsonRpcRequest, type JsonRpcResponse, type McpAuth } from './server';
-import { isMcpOriginAllowed, isMcpProtocolVersionSupported, supportsMcpBatching } from './transport';
 import { API } from '../../../../server/api';
 import type { TypedOptions } from '../../../../server/api/definition';
 import type { HonoContext } from '../../../../server/api/router';
@@ -18,6 +14,10 @@ import { authenticationMiddlewareForHono } from '../../../../server/api/v1/middl
 import { permissionsMiddleware } from '../../../../server/api/v1/middlewares/permissions';
 import { settings } from '../../../../server/settings/cached';
 import { license } from '../v1/middlewares/license';
+import { createMcpResponseBudget } from './dispatch';
+import { getProtectedResourceMetadataUrl } from './metadata';
+import { handleRpcMessage, isJsonRpcRequest, type JsonRpcResponse, type McpAuth } from './server';
+import { isMcpOriginAllowed, isMcpProtocolVersionSupported, supportsMcpBatching } from './transport';
 
 const logger = new Logger('MCP');
 

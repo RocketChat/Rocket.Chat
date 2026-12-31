@@ -445,6 +445,33 @@ describe('Apps - Video Conferences', () => {
 			});
 		});
 
+		describe('[/video-conference.start] in a direct message', () => {
+			let callee: TestUser<IUser>;
+			let directRoomId: string;
+
+			before(async () => {
+				await updateSetting('VideoConf_Default_Provider', 'test');
+				callee = await createUser();
+				directRoomId = (await createRoom({ type: 'd', username: callee.username })).body.room._id;
+			});
+
+			after(() => Promise.all([deleteRoom({ type: 'd', roomId: directRoomId }), deleteUser(callee)]));
+
+			it('should start a ringing call to the other member as a direct call that is still calling', async () => {
+				const res = await request
+					.post(api('video-conference.start'))
+					.set(credentials)
+					.send({ roomId: directRoomId, allowRinging: true })
+					.expect(200);
+
+				expect(res.body.data).to.include({ type: 'direct', calleeId: callee._id });
+
+				const info = await request.get(api('video-conference.info')).set(credentials).query({ callId: res.body.data.callId }).expect(200);
+
+				expect(info.body).to.include({ type: 'direct', status: VideoConferenceStatus.CALLING, rid: directRoomId });
+			});
+		});
+
 		describe('[/video-conference.info]', () => {
 			let callId: string | undefined;
 

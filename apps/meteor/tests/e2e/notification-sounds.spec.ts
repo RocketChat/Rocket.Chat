@@ -3,6 +3,7 @@ import type { Page } from 'playwright-core';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannelAndReturnFullRoom, deleteRoom, setUserPreferences } from './utils';
+import { sendMessageFromUser } from './utils/sendMessage';
 import { test, expect } from './utils/test';
 
 declare global {
@@ -17,8 +18,6 @@ test.describe.serial('Notification Sounds', () => {
 	let targetChannel: string;
 	let targetChannelId: string;
 	let poHomeChannel: HomeChannel;
-	let user1PoHomeChannel: HomeChannel;
-	let user1Page: Page;
 
 	test.beforeAll(async ({ api }) => {
 		const { channel } = await createTargetChannelAndReturnFullRoom(api, {
@@ -32,13 +31,9 @@ test.describe.serial('Notification Sounds', () => {
 		await deleteRoom(api, targetChannel);
 	});
 
-	test.beforeEach(async ({ page, browser }) => {
+	test.beforeEach(async ({ page }) => {
 		poHomeChannel = new HomeChannel(page);
 		await poHomeChannel.gotoChannel(targetChannel);
-
-		user1Page = await browser.newPage({ storageState: Users.user1.state });
-		user1PoHomeChannel = new HomeChannel(user1Page);
-		await user1PoHomeChannel.gotoChannel(targetChannel);
 
 		await page.evaluate(() => {
 			Audio.prototype.play = ((fn) =>
@@ -51,18 +46,19 @@ test.describe.serial('Notification Sounds', () => {
 		});
 	});
 
-	test.afterEach(async () => {
-		await user1Page.close();
-	});
+	const sendMention = async (page: Page) => {
+		await poHomeChannel.navbar.btnHome.click();
+		await poHomeChannel.waitForHome();
+		const result = await sendMessageFromUser(page.request, Users.user1, targetChannelId, `Hello @${Users.admin.data.username} from User 1`);
+		expect(result.success).toBe(true);
+		const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel);
+		await expect(item.getByRole('status', { name: /mention/i })).toBeVisible();
+	};
 
 	test('should play default notification sounds', async ({ page }) => {
-		await poHomeChannel.content.waitForChannel();
-		await user1PoHomeChannel.content.waitForChannel();
+		await sendMention(page);
 
-		await poHomeChannel.navbar.btnHome.click();
-		await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
-
-		await page.waitForTimeout(100); // wait for the sound to play
+		await page.waitForFunction(() => window.__audioCalls?.played);
 
 		const audioCalls = await page.evaluate(() => window.__audioCalls);
 		expect(audioCalls).toHaveProperty('src');
@@ -84,13 +80,9 @@ test.describe.serial('Notification Sounds', () => {
 		});
 
 		test('should play notification sound based on user preferences', async ({ page }) => {
-			await poHomeChannel.content.waitForChannel();
-			await user1PoHomeChannel.content.waitForChannel();
+			await sendMention(page);
 
-			await poHomeChannel.navbar.btnHome.click();
-			await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
-
-			await page.waitForTimeout(100); // wait for the sound to play
+			await page.waitForFunction(() => window.__audioCalls?.played);
 
 			const audioCalls = await page.evaluate(() => window.__audioCalls);
 			expect(audioCalls).toHaveProperty('src');
@@ -110,13 +102,9 @@ test.describe.serial('Notification Sounds', () => {
 		});
 
 		test('should play custom room notification sound', async ({ page }) => {
-			await poHomeChannel.content.waitForChannel();
-			await user1PoHomeChannel.content.waitForChannel();
+			await sendMention(page);
 
-			await poHomeChannel.navbar.btnHome.click();
-			await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
-
-			await page.waitForTimeout(100); // wait for the sound to play
+			await page.waitForFunction(() => window.__audioCalls?.played);
 
 			const audioCalls = await page.evaluate(() => window.__audioCalls);
 			expect(audioCalls).toHaveProperty('src');
@@ -136,11 +124,7 @@ test.describe.serial('Notification Sounds', () => {
 		});
 
 		test('should not play any notification sound', async ({ page }) => {
-			await poHomeChannel.content.waitForChannel();
-			await user1PoHomeChannel.content.waitForChannel();
-
-			await poHomeChannel.navbar.btnHome.click();
-			await user1PoHomeChannel.content.sendMessage(`Hello @${Users.admin.data.username} from User 1`);
+			await sendMention(page);
 
 			await page.waitForTimeout(100); // wait for the sound to play
 

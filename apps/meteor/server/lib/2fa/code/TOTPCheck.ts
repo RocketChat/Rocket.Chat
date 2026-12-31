@@ -1,6 +1,6 @@
-import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 import { settings } from '../../../settings';
 import { TOTP } from '../lib/totp';
+import type { ICodeCheck, IProcessInvalidCodeResult, TwoFactorUser } from './ICodeCheck';
 
 export class TOTPCheck implements ICodeCheck {
 	public readonly name: string = 'totp';

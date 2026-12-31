@@ -4,16 +4,16 @@ import { useId } from 'react';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AppsLogsFilterOptions from './AppLogsFilterOptions';
-import CompactFilterOptions from './CompactFilterOptions';
-import { EventFilterSelect } from './EventFilterSelect';
-import { InstanceFilterSelect } from './InstanceFilterSelect';
-import { SeverityFilterSelect } from './SeverityFilterSelect';
-import { TimeFilterSelect } from './TimeFilterSelect';
 import { useExternalLink } from '../../../../../../hooks/useExternalLink';
 import { useCompactMode } from '../../../useCompactMode';
 import { useAppLogsFilterFormContext } from '../useAppLogsFilterForm';
+import AppsLogsFilterOptions from './AppLogsFilterOptions';
+import CompactFilterOptions from './CompactFilterOptions';
+import { EventFilterSelect } from './EventFilterSelect';
 import { ExportLogsModal } from './ExportLogsModal';
+import { InstanceFilterSelect } from './InstanceFilterSelect';
+import { SeverityFilterSelect } from './SeverityFilterSelect';
+import { TimeFilterSelect } from './TimeFilterSelect';
 
 type AppsLogsFilterProps = {
 	appId: string;

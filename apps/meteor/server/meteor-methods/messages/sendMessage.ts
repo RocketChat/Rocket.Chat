@@ -3,7 +3,6 @@ import type { AtLeast, IMessage, IUser } from '@rocket.chat/core-typings';
 import type { RocketchatI18nKeys } from '@rocket.chat/i18n';
 import { Messages, Users } from '@rocket.chat/models';
 import type { TOptions } from 'i18next';
-import moment from 'moment';
 
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { i18n } from '../../lib/i18n';
@@ -20,7 +19,7 @@ function applyMessageTimestamp(message: AtLeast<IMessage, 'rid'>, extraInfo?: { 
 		return;
 	}
 
-	const tsDiff = Math.abs(moment(message.ts).diff(Date.now()));
+	const tsDiff = Math.abs(new Date(message.ts).getTime() - Date.now());
 	if (tsDiff > 60000) {
 		throw new ClientSafeError('error-message-ts-out-of-sync', 'Message timestamp is out of sync', {
 			method: 'sendMessage',
@@ -106,6 +105,7 @@ export async function executeSendMessage(
 		metrics.messagesSent.inc();
 		metrics.messagesSentTotal.inc();
 
+		// oxlint-disable-next-line typescript/no-unsafe-return -- lib sendMessage is untyped (any parameters, any result)
 		return result;
 	} catch (err: any) {
 		SystemLogger.error({ msg: 'Error sending message:', err });

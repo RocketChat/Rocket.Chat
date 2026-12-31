@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
-import { EmailInput, NumberInput, PasswordInput, SearchInput, TextAreaInput, TextInput, UrlInput } from './WrappedInputComponents.js';
 import { Field, FieldLabel } from '../Field/index.js';
+import { EmailInput, NumberInput, PasswordInput, SearchInput, TextAreaInput, TextInput, UrlInput } from './WrappedInputComponents.js';
 
 // What a consumer passes a wrapped input, next to the id the field hands it, has to reach the DOM element
 describe('[withLabelId] spread completeness', () => {
@@ -19,7 +19,7 @@ describe('[withLabelId] spread completeness', () => {
 		const onBlur = jest.fn();
 		const ref = createRef<HTMLInputElement>();
 
-		const { container } = render(
+		render(
 			<Field>
 				<FieldLabel>Name</FieldLabel>
 				<Input
@@ -35,7 +35,7 @@ describe('[withLabelId] spread completeness', () => {
 			</Field>,
 		);
 
-		const input = container.querySelector('input') as HTMLInputElement;
+		const input = screen.getByPlaceholderText('Type');
 		expect(ref.current).toBe(input);
 		expect(input.id).not.toBe('');
 		expect(screen.getByText('Name', { selector: 'label' })).toHaveAttribute('for', input.id);

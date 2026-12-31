@@ -21,9 +21,9 @@ const loadEmail = (settingsValue: boolean) => {
 	mock.module('../../../settings', { exports: { settings: { get: () => settingsValue, watch: () => {} } } });
 	mock.module('../../metrics', { exports: { metrics: {} } });
 	mock.module('../../utils/getURL', { exports: { getURL: () => {} } });
-	delete require.cache[require.resolve('./email.js')];
+	delete require.cache[require.resolve('./email')];
 	// oxlint-disable-next-line @typescript-eslint/no-require-imports
-	const email = require('./email.js');
+	const email = require('./email');
 	mock.restoreAll();
 	return email;
 };

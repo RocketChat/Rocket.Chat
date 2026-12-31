@@ -11,6 +11,7 @@ jest.mock('@rocket.chat/ui-client', () => ({ imperativeModal: { push: jest.fn() 
 jest.mock('./SDKClient', () => ({ sdk: { rest: { post: jest.fn() } } }));
 jest.mock('./banners', () => ({ open: jest.fn(), closeById: jest.fn() }));
 jest.mock('../../lib/i18n', () => ({ t: (key: string) => key }));
+jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('./toast', () => ({ dispatchToastMessage: jest.fn() }));
 
 const appId = 'app-id';
@@ -147,10 +148,15 @@ describe('emitInteraction', () => {
 	};
 
 	beforeEach(() => {
+		jest.mocked(dispatchToastMessage).mockClear();
 		jest
 			.mocked(sdk.rest.post)
 			.mockReset()
 			.mockResolvedValue({ type: 'errors' } as never);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
 	});
 
 	it('posts the interaction to the app it names', async () => {
@@ -161,17 +167,26 @@ describe('emitInteraction', () => {
 		expect(sdk.rest.post).toHaveBeenCalledWith(`/apps/ui.interaction/${appId}`, expect.objectContaining({ actionId: 'a' }));
 	});
 
-	it.each([
-		['the message the server sends', { error: 'The view update was not delivered' }, 'The view update was not delivered'],
-		['a fallback when the body has no text error', { error: { code: 1 } }, 'Something_went_wrong'],
-	])('keeps the submitted view open and toasts %s', async (_name, body, message) => {
+	it('keeps the submitted view open and tells the user nothing technical about a failure', async () => {
 		const { actionManager, close } = openModal();
-		jest.mocked(sdk.rest.post).mockRejectedValue(body);
+		jest.mocked(sdk.rest.post).mockRejectedValue(new TypeError('Unexpected end of JSON input'));
 
 		await actionManager.emitInteraction(appId, { type: 'viewSubmit', viewId: view.id, payload: { view, state: {} } } as never);
 
 		expect(close).not.toHaveBeenCalled();
-		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message });
+		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: 'Something_went_wrong' });
+	});
+
+	it('shows no error when the server answers an interaction it cannot handle', async () => {
+		const { actionManager } = openModal();
+		const triggerId = actionManager.generateTriggerId(appId);
+		const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.mocked(sdk.rest.post).mockResolvedValue({ type: 'something.unknown', triggerId, appId } as never);
+
+		await actionManager.emitInteraction(appId, { type: 'viewSubmit', viewId: view.id, payload: { view, state: {} } } as never);
+
+		expect(dispatchToastMessage).not.toHaveBeenCalled();
+		expect(logged).toHaveBeenCalled();
 	});
 
 	it.each(['../../v1/users.removeOtherTokens', '..', 'a/b', '%2e%2e', ''])('sends nothing for the app ID %p', async (invalidAppId) => {

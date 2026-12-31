@@ -1,14 +1,15 @@
 import type { INotificationDesktop } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { useUser } from '@rocket.chat/ui-contexts';
+import { useE2EE, useUser } from '@rocket.chat/ui-contexts';
 
 import { useNotification } from '../../../../hooks/notification/useNotification';
 import { RoomManager } from '../../../../lib/RoomManager';
-import { e2e } from '../../../../lib/e2ee';
 import { getAvatarAsPng } from '../../../../lib/utils/getAvatarAsPng';
 
 export const useDesktopNotification = () => {
 	const user = useUser();
+	const { getRoom } = useE2EE();
 	const notify = useNotification();
 
 	const notifyDesktop = useStableCallback(async (notification: INotificationDesktop) => {
@@ -18,16 +19,16 @@ export const useDesktopNotification = () => {
 		) {
 			return;
 		}
-		if (user?.status === 'busy') {
+		if (user?.status === UserStatus.BUSY) {
 			return;
 		}
 
 		const { message } = notification.payload;
 
 		if (message.t === 'e2e' && message.content) {
-			const e2eRoom = await e2e.getInstanceByRoomId(notification.payload.rid);
+			const e2eRoom = await getRoom(notification.payload.rid);
 			if (e2eRoom) {
-				const decrypted = await e2eRoom.decrypt(message.content);
+				const decrypted = await e2eRoom.decryptContent(message.content);
 				// TODO(@cardoso): review backward compatibility
 				notification.text = decrypted.msg ?? '';
 			}

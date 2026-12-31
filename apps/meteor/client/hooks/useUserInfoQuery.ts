@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 type UserInfoQueryOptions = {
 	enabled?: boolean;
 	placeholderData?: <T>(previousData: T | undefined) => T | undefined;
+	staleTime?: number;
 };
 
 // a hook using tanstack useQuery and useEndpoint that fetches user information from the `users.info` endpoint

@@ -2,8 +2,8 @@ import { composeStories } from '@storybook/react';
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import * as stories from './AudioPlayerControls.stories';
 import { render } from '../../testing';
+import * as stories from './AudioPlayerControls.stories';
 
 const { Idle, Playing, LongDuration, Loading, LoadError, WithDownload, Waveform } = composeStories(stories);
 
@@ -76,6 +76,7 @@ describe('[AudioPlayerControls Component]', () => {
 		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
 		expect(range).toHaveValue('9');
 		expect(range).toHaveAttribute('aria-valuetext', '0:09');
+		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
 		fireEvent.change(range, { target: { value: '18' } });
 		expect(onSeek).toHaveBeenCalledWith(18);
 	});

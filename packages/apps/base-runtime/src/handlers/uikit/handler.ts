@@ -1,5 +1,15 @@
 import type { App } from '@rocket.chat/apps-engine/definition/App';
 import type {
+	IUIKitLivechatBlockIncomingInteraction,
+	IUIKitLivechatViewSubmitIncomingInteraction,
+	IUIKitLivechatViewCloseIncomingInteraction,
+} from '@rocket.chat/apps-engine/definition/uikit/livechat/UIKitLivechatIncomingInteractionType';
+import {
+	UIKitLivechatBlockInteractionContext,
+	UIKitLivechatViewSubmitInteractionContext,
+	UIKitLivechatViewCloseInteractionContext,
+} from '@rocket.chat/apps-engine/definition/uikit/livechat/UIKitLivechatInteractionContext';
+import type {
 	IUIKitBlockIncomingInteraction,
 	IUIKitBlockSuggestionIncomingInteraction,
 	IUIKitViewSubmitIncomingInteraction,
@@ -13,16 +23,6 @@ import {
 	UIKitViewCloseInteractionContext,
 	UIKitActionButtonInteractionContext,
 } from '@rocket.chat/apps-engine/definition/uikit/UIKitInteractionContext';
-import type {
-	IUIKitLivechatBlockIncomingInteraction,
-	IUIKitLivechatViewSubmitIncomingInteraction,
-	IUIKitLivechatViewCloseIncomingInteraction,
-} from '@rocket.chat/apps-engine/definition/uikit/livechat/UIKitLivechatIncomingInteractionType';
-import {
-	UIKitLivechatBlockInteractionContext,
-	UIKitLivechatViewSubmitInteractionContext,
-	UIKitLivechatViewCloseInteractionContext,
-} from '@rocket.chat/apps-engine/definition/uikit/livechat/UIKitLivechatInteractionContext';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { AppAccessorsInstance } from '../../lib/accessors/mod';

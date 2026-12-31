@@ -1,9 +1,9 @@
 import type { IUser, IRoom, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms, Subscriptions } from '@rocket.chat/models';
 
+import { hasPermissionAsync } from '../authorization/hasPermission';
 import { closeRoom } from './closeRoom';
 import type { CloseRoomParams } from './localTypes';
-import { hasPermissionAsync } from '../authorization/hasPermission';
 
 export const closeLivechatRoom = async (
 	user: IUser,

@@ -58,6 +58,8 @@ describe('sendUserEmail', () => {
 		sendPasswordEmail = mod.sendPasswordEmail as SendHelperFn;
 	});
 
+	afterEach(() => mock.restoreAll());
+
 	afterEach(() => {
 		Sinon.restore();
 	});

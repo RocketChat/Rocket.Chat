@@ -1,15 +1,15 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IImport, IImportChannel, IImportRecord, IImportUser, IImporterShortSelection } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
+import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
+import { RecordConverter } from './converters/RecordConverter';
 import { ImporterSelection } from './ImporterSelection';
 import { SelectionChannel } from './ImporterSelectionChannel';
 import { SelectionUser } from './ImporterSelectionUser';
-import { RecordConverter } from './converters/RecordConverter';
-import { ProgressStep } from '../../../../lib/importer/ImporterProgressStep';
 
 let imported: string[];
 let onRecordImported: (id: string) => void;
@@ -33,19 +33,6 @@ const fakeConverter = (dataType: IImportRecord['dataType']) =>
 	};
 
 let Importer: any;
-
-before(async () => {
-	mock.module('./converters/UserConverter', { exports: { UserConverter: fakeConverter('user') } });
-	mock.module('./converters/ContactConverter', { exports: { ContactConverter: fakeConverter('contact') } });
-	mock.module('./converters/RoomConverter', { exports: { RoomConverter: fakeConverter('channel') } });
-	mock.module('./converters/MessageConverter', { exports: { MessageConverter: fakeConverter('message') } });
-	mock.module('./ImporterWebsocket', { exports: { ImporterWebsocket: { progressUpdated: () => undefined } } });
-	mock.module('../../notifyListener', {
-		exports: { notifyOnSettingChanged: () => undefined, notifyOnSettingChangedById: () => undefined },
-	});
-	mock.module('../index', { exports: { Selection: ImporterSelection, SelectionChannel, SelectionUser } });
-	({ Importer } = await import('./Importer'));
-});
 
 let importRecord: IImport;
 let settings: Map<string, unknown>;
@@ -75,6 +62,21 @@ const runImport = async (importer: InstanceType<typeof Importer>, selection: IIm
 };
 
 describe('Importer', () => {
+	before(async () => {
+		mock.module('./converters/UserConverter', { exports: { UserConverter: fakeConverter('user') } });
+		mock.module('./converters/ContactConverter', { exports: { ContactConverter: fakeConverter('contact') } });
+		mock.module('./converters/RoomConverter', { exports: { RoomConverter: fakeConverter('channel') } });
+		mock.module('./converters/MessageConverter', { exports: { MessageConverter: fakeConverter('message') } });
+		mock.module('./ImporterWebsocket', { exports: { ImporterWebsocket: { progressUpdated: () => undefined } } });
+		mock.module('../../notifyListener', {
+			exports: { notifyOnSettingChanged: () => undefined, notifyOnSettingChangedById: () => undefined },
+		});
+		mock.module('../index', { exports: { Selection: ImporterSelection, SelectionChannel, SelectionUser } });
+		({ Importer } = await import('./Importer'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Settings', {
 			findOneById: async (_id: string) => (settings.has(_id) ? { _id, value: settings.get(_id) } : null),

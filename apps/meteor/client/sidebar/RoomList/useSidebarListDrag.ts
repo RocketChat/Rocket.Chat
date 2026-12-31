@@ -1,8 +1,6 @@
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { getRoomDropTarget } from './getRoomDropTarget';
 import { useItemListDrag } from '../../hooks/useItemListDrag';
 import type { ItemListDragSource, ItemListDropHover, ItemListDropTarget } from '../../hooks/useItemListDrag';
 import { useMoveRoomCategory } from '../categories/hooks/useMoveRoomCategory';
@@ -10,6 +8,7 @@ import { useSaveCategoryOrder } from '../categories/hooks/useSaveCategoryOrder';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
 import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
+import { getRoomDropTarget } from './getRoomDropTarget';
 
 const isDynamicGroup = (key: string) => SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key);
 
@@ -27,7 +26,6 @@ export const useSidebarListDrag = (
 	{ groupKeys, canReorder = true }: { groupKeys: string[]; canReorder?: boolean },
 ) => {
 	const { t } = useTranslation();
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 	const { customCategories } = useUserSidebarCategories();
 	const isFavoritesEnabled = useSetting('Favorite_Rooms', true);
 	const saveCategoryOrder = useSaveCategoryOrder();
@@ -106,7 +104,6 @@ export const useSidebarListDrag = (
 	};
 
 	return useItemListDrag({
-		disabled: !isEnterprise,
 		canDrag: (source) => (source.kind === 'item' ? findRoom(source.key)?.t !== 'l' : canReorder && !isDynamicGroup(source.key)),
 		resolveTarget,
 		onDrop,

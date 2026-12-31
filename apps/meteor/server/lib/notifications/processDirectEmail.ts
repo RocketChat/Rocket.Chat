@@ -1,7 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Messages, Subscriptions, Users, Rooms } from '@rocket.chat/models';
 import type { ParsedMail } from 'mailparser';
-import moment from 'moment';
 
 import { beforeSendMessageToRoom } from '../../hooks/rooms/beforeSendMessageToRoom';
 import { settings } from '../../settings';
@@ -27,7 +26,7 @@ export const processDirectEmail = async function (email: ParsedMail): Promise<vo
 
 	const ts = new Date(email.date);
 
-	const tsDiff = Math.abs(moment(ts).diff(new Date()));
+	const tsDiff = Math.abs(ts.getTime() - Date.now());
 
 	let msg = email.text.split('\n\n').join('\n');
 
@@ -122,5 +121,6 @@ export const processDirectEmail = async function (email: ParsedMail): Promise<vo
 	metrics.messagesSent.inc();
 	metrics.messagesSentTotal.inc();
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- passes through the any-typed result of the legacy sendMessage from a Promise<void> function
 	return result;
 };

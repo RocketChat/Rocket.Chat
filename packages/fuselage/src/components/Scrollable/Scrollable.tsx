@@ -1,10 +1,8 @@
-import { css } from '@rocket.chat/css-in-js';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { PropsWithChildren, RefObject, UIEvent } from 'react';
 import { useRef, useCallback } from 'react';
 
 import { appendClassName } from '../../helpers/appendClassName';
-import { useStyle } from '../../hooks/useStyle';
 import { BoxTransforms, useComposedBoxTransform } from '../Box/BoxTransforms';
 import type { BoxTransformProps } from '../Box/BoxTransforms';
 
@@ -65,55 +63,17 @@ const Scrollable = ({ children, horizontal, vertical, smooth, onScrollContent }:
 		}, 200);
 	});
 
-	const className = useStyle(
-		css`
-			position: relative;
-
-			&::-webkit-scrollbar {
-				width: ${4 / 16}rem;
-				height: ${4 / 16}rem;
-			}
-
-			&::-webkit-scrollbar-track {
-				background-color: transparent;
-			}
-
-			&::-webkit-scrollbar-thumb {
-				background-color: rgba(0, 0, 0, 0.05);
-				background-color: var(--rcx-theme-scrollbar-thumb-color, rgba(0, 0, 0, 0.05));
-			}
-
-			&:hover::-webkit-scrollbar-thumb {
-				background-color: rgba(0, 0, 0, 0.15);
-				background-color: var(--rcx-theme-scrollbar-thumb-hover-color, rgba(0, 0, 0, 0.15));
-			}
-
-			${
-				(horizontal &&
-					css`
-						overflow-x: auto !important;
-					`) ||
-				(vertical &&
-					css`
-						overflow-y: auto !important;
-					`) ||
-				css`
-					overflow: auto !important;
-				`
-			}
-			${
-				smooth &&
-				css`
-					scroll-behavior: smooth !important;
-				`
-			}
-		`,
-		null,
-	);
+	const className = [
+		'rcx-scrollable',
+		(horizontal && 'rcx-scrollable--horizontal') || (vertical && 'rcx-scrollable--vertical') || 'rcx-scrollable--both',
+		smooth && 'rcx-scrollable--smooth',
+	]
+		.filter(Boolean)
+		.join(' ');
 
 	const transformFn = useCallback(
 		(boxProps: BoxTransformProps) => {
-			boxProps.className = className && appendClassName(boxProps.className, className);
+			boxProps.className = appendClassName(boxProps.className, className);
 
 			if (onScrollContent !== undefined && boxProps.onScroll === undefined) {
 				boxProps.onScroll = handleScroll;

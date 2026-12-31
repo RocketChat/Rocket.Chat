@@ -3,9 +3,9 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { MutableRefObject, RefCallback } from 'react';
 import { useEffect, useCallback, useId, useState, useRef } from 'react';
 
-import { useComposerBoxPopupQueries } from './useComposerBoxPopupQueries';
 import { useChat } from '../../contexts/ChatContext';
 import type { ComposerPopupOption } from '../../contexts/ComposerPopupContext';
+import { useComposerBoxPopupQueries } from './useComposerBoxPopupQueries';
 
 type ComposerBoxPopupImperativeCommands<T> = MutableRefObject<
 	| {

@@ -1,8 +1,8 @@
-import { MAX_EVENT_PAGES, syncCalendarWindow } from './syncCalendarWindow';
 import type { IExchangeProvider } from '../../definition/IExchangeProvider';
 import type { DateRange, EventPage, ExchangeEvent, ExchangeEventUpsert } from '../../definition/types';
 import { ExchangeError } from '../../errors';
 import type { ExchangeErrorCode } from '../../errors';
+import { MAX_EVENT_PAGES, syncCalendarWindow } from './syncCalendarWindow';
 
 const importMany = jest.fn();
 const deleteImported = jest.fn();
@@ -124,6 +124,22 @@ describe('syncCalendarWindow', () => {
 			await syncCalendarWindow(provider, UID, MAILBOX, timeWindow);
 
 			expect(pruneImportedSeries).not.toHaveBeenCalled();
+		});
+
+		it('spares a series a later page left occurrences out of, and still prunes the others', async () => {
+			const provider = providerReturning(
+				'graph',
+				page([occurrence('first'), upsert('weekly', { seriesMasterId: 'other' })], {
+					resyncedSeries: ['master', 'other'],
+					hasMore: true,
+					cursor: 'next',
+				}),
+				page([], { coverage: 'partial', unresolvedSeries: ['master'] }),
+			);
+
+			await syncCalendarWindow(provider, UID, MAILBOX, timeWindow);
+
+			expect(pruneImportedSeries).toHaveBeenCalledWith(UID, timeWindow, ['other'], ['first', 'weekly'], { deferSideEffects: true });
 		});
 
 		it('asks for a deletion by the master id alone, which is all Graph sends for a deleted series', async () => {
@@ -327,6 +343,7 @@ describe('syncCalendarWindow', () => {
 			['host-not-allowed', true],
 			['authentication-failed', true],
 			['rate-limited', true],
+			['mailbox-rate-limited', false],
 			['mailbox-not-found', false],
 			['unexpected-response', false],
 		])('marks %s as fatal=%s, which is what stops the whole run', async (code, fatal) => {

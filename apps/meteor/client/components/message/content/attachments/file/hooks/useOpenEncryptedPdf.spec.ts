@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
-import { useOpenEncryptedPdf } from './useOpenEncryptedPdf';
 import { forAttachmentDownload, registerDownloadForUid } from '../../../../../../hooks/useDownloadFromServiceWorker';
+import { useOpenEncryptedPdf } from './useOpenEncryptedPdf';
 
 jest.mock('../../../../../../hooks/useDownloadFromServiceWorker', () => ({
 	forAttachmentDownload: jest.fn(),

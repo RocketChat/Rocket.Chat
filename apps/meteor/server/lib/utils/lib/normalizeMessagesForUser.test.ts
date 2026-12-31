@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -9,12 +9,14 @@ const findUsersByUsernames = sinon.stub();
 
 let normalizeMessagesForUser: any;
 
-before(async () => {
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	({ normalizeMessagesForUser } = await import('./normalizeMessagesForUser'));
-});
-
 describe('normalizeMessagesForUser', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		({ normalizeMessagesForUser } = await import('./normalizeMessagesForUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', { findUsersByUsernames });
 	});

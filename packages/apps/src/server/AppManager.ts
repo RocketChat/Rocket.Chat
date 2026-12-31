@@ -7,8 +7,6 @@ import type { IPermission } from '@rocket.chat/apps-engine/definition/permission
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import { UserType } from '@rocket.chat/apps-engine/definition/users';
 
-import type { IGetAppsFilter } from './IGetAppsFilter';
-import { ProxiedApp } from './ProxiedApp';
 import { AppBridges } from './bridges';
 import type { PersistenceBridge, UserBridge } from './bridges';
 import { AppResourceBridge } from './bridges/AppResourceBridge';
@@ -17,6 +15,7 @@ import type { IInternalUserBridge } from './bridges/IInternalUserBridge';
 import { AppCompiler, AppFabricationFulfillment, AppPackageParser } from './compiler';
 import { InvalidLicenseError } from './errors';
 import { InvalidInstallationError } from './errors/InvalidInstallationError';
+import type { IGetAppsFilter } from './IGetAppsFilter';
 import {
 	AppApiManager,
 	AppExternalComponentManager,
@@ -32,7 +31,8 @@ import { AppRuntimeManager } from './managers/AppRuntimeManager';
 import { AppSignatureManager } from './managers/AppSignatureManager';
 import { UIActionButtonManager } from './managers/UIActionButtonManager';
 import type { IMarketplaceInfo } from './marketplace';
-import { defaultPermissions } from './permissions/AppPermissions';
+import { getGrantedPermissions } from './permissions/getGrantedPermissions';
+import { ProxiedApp } from './ProxiedApp';
 import { EmptyRuntime } from './runtime/EmptyRuntime';
 import type { IAppStorageItem } from './storage';
 import { AppLogStorage, AppMetadataStorage } from './storage';
@@ -455,9 +455,7 @@ export class AppManager {
 		if (!app) {
 			return [];
 		}
-		const { permissionsGranted } = app.getStorageItem();
-
-		return permissionsGranted || defaultPermissions;
+		return getGrantedPermissions(app.getStorageItem());
 	}
 
 	public async enable(id: string): Promise<boolean> {
@@ -721,7 +719,7 @@ export class AppManager {
 
 	public async update(
 		appPackage: Buffer,
-		permissionsGranted: Array<IPermission>,
+		permissionsGranted: Array<IPermission> | undefined,
 		updateOptions: { loadApp?: boolean; user?: IUser } = { loadApp: true },
 	): Promise<AppFabricationFulfillment> {
 		const aff = new AppFabricationFulfillment();

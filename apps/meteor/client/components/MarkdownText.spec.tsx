@@ -2,10 +2,11 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, within } from '@testing-library/react';
 import dompurify from 'dompurify';
 
-import MarkdownText, { supportedURISchemes } from './MarkdownText';
-import '@testing-library/jest-dom';
 import { emoji } from '../lib/emoji/lib';
+import '@testing-library/jest-dom';
+
 import { getMarkdownParserLimit } from '../lib/getMarkdownParserLimit';
+import MarkdownText, { supportedURISchemes } from './MarkdownText';
 
 jest.mock('../lib/getMarkdownParserLimit');
 

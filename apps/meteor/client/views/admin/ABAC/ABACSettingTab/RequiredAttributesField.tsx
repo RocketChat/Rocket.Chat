@@ -2,11 +2,11 @@ import type { SettingValue } from '@rocket.chat/core-typings';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import RequiredAttributesRemovalModal from './RequiredAttributesRemovalModal';
-import SettingField from './SettingField';
 import { useEditableSetting } from '../../EditableSettingsContext';
 import type { SettingLookupEndpoint } from '../../settings/hooks/useSettingLookupOptions';
 import { useSettingLookupQuery } from '../../settings/hooks/useSettingLookupOptions';
+import RequiredAttributesRemovalModal from './RequiredAttributesRemovalModal';
+import SettingField from './SettingField';
 
 const toKeys = (value: SettingValue): string[] => value as string[];
 
