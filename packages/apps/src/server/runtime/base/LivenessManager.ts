@@ -202,8 +202,13 @@ export class LivenessManager {
 
 	private handleExit(exitCode: number, signal: string) {
 		const processState = this.controller.getProcessState();
-		// If the we're restarting the process, or want to stop the process, or it exited cleanly, nothing else for us to do
-		if (processState === 'restarting' || processState === 'stopped' || (exitCode === 0 && !signal)) {
+		if (processState === 'restarting') {
+			return;
+		}
+
+		// Stop the watchdog when the process was intentionally stopped or exited cleanly
+		if (processState === 'stopped' || (exitCode === 0 && !signal)) {
+			this.stop();
 			return;
 		}
 
@@ -223,6 +228,10 @@ export class LivenessManager {
 
 	private async restartProcess(reason: string, source = 'liveness-manager') {
 		this.stop();
+
+		if (this.controller.getProcessState() === 'stopped') {
+			return;
+		}
 
 		if (this.restartCount >= this.options.maxRestarts) {
 			this.debug('Limit of restarts reached (%d). Aborting restart...', this.options.maxRestarts);
