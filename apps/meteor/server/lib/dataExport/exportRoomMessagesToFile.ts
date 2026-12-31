@@ -5,7 +5,7 @@ import { Messages, readSecondaryPreferred } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
 import { settings } from '../../settings';
-import { joinPath } from '../fileUtils';
+import { fileName, joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
 
 const hideUserName = (username: string, userData: Pick<IUser, 'username'> | undefined, usersMap: Record<string, string>) => {
@@ -190,7 +190,7 @@ export const exportMessageObject = (type: 'json' | 'html', messageObject: Messag
 
 			const description = attachment?.title || i18n.t('Message_Attachments');
 
-			const assetUrl = `./assets/${messageFile._id}-${messageFile.name}`;
+			const assetUrl = `./assets/${encodeURIComponent(fileName(`${messageFile._id}-${messageFile.name}`).toWellFormed())}`;
 			const link = `<br/><a href="${escapeHTML(assetUrl)}">${escapeHTML(description)}</a>`;
 			file.push(link);
 		}

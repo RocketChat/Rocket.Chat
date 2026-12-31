@@ -1,11 +1,14 @@
 import { after, before, describe, it, mock } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { faker } from '@faker-js/faker';
 import { mockModel } from '@rocket.chat/models/testing';
+import { unescapeHTML } from '@rocket.chat/tools';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { exportMessagesMock } from '../../../tests/mocks/server/modules/apps/messages.data';
+import { joinPath } from '../fileUtils';
 import type { MessageData } from './exportRoomMessagesToFile';
 
 // Create stubs for dependencies
@@ -181,6 +184,24 @@ describe('exportRoomMessagesToFile', () => {
 			expect(result).to.not.contain('<img src=x');
 			// the crafted filename must not break out of the href="" attribute
 			expect(result).to.not.contain('"><img');
+		});
+
+		[
+			'Invoice #12.pdf',
+			'report?.pdf',
+			'100%25 done.txt',
+			"it's & more.txt",
+			`${'long name '.repeat(12)}.pdf`,
+			`${'a'.repeat(94)}\u{1F600}.png`,
+		].forEach((name) => {
+			it(`should link to the file saved in the assets folder when it is named ${name}`, () => {
+				const html = exportMessageObject('html', { msg: 'file', username: 'user', ts }, [{ _id: 'file', name } as any]);
+				const href = unescapeHTML(html.match(/href="([^"]*)"/)?.[1] ?? '');
+
+				expect(fileURLToPath(new URL(href, 'file:///export/room.html'))).to.equal(
+					joinPath('/export/assets', `file-${name}`).toWellFormed(),
+				);
+			});
 		});
 
 		it('should not escape plain JSON exports (escaping is html-only)', async () => {
