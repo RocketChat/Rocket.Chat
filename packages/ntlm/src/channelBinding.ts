@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { createHash, X509Certificate } from 'crypto';
 
 /**
  * Channel binding for Extended Protection, the `tls-server-end-point` variant of RFC 5929.
@@ -30,68 +30,9 @@ const SIGNATURE_OID_TO_HASH: Record<string, string> = {
 
 const DEFAULT_HASH = 'sha256';
 
-/*
- * TODO: replace everything down to `certificateHashAlgorithm` with `new X509Certificate(der).signatureAlgorithmOid`
- * once 9.0.0 drops Node 22, since that getter only exists from Node 24.9.
- */
-const readDerLength = (der: Buffer, offset: number): { length: number; contentStart: number } => {
-	const first = der[offset];
-
-	if (first < 0x80) {
-		return { length: first, contentStart: offset + 1 };
-	}
-
-	const byteCount = first & 0x7f;
-	let length = 0;
-	for (let i = 0; i < byteCount; i++) {
-		length = length * 256 + der[offset + 1 + i];
-	}
-
-	return { length, contentStart: offset + 1 + byteCount };
-};
-
-const decodeOid = (bytes: Buffer): string => {
-	const parts = [Math.floor(bytes[0] / 40), bytes[0] % 40];
-
-	let value = 0;
-	for (let i = 1; i < bytes.length; i++) {
-		value = value * 128 + (bytes[i] & 0x7f);
-		if ((bytes[i] & 0x80) === 0) {
-			parts.push(value);
-			value = 0;
-		}
-	}
-
-	return parts.join('.');
-};
-
 const certificateHashAlgorithm = (der: Buffer): string => {
 	try {
-		if (der[0] !== 0x30) {
-			return DEFAULT_HASH;
-		}
-
-		const outer = readDerLength(der, 1);
-
-		const tbsStart = outer.contentStart;
-		if (der[tbsStart] !== 0x30) {
-			return DEFAULT_HASH;
-		}
-		const tbs = readDerLength(der, tbsStart + 1);
-
-		const algStart = tbs.contentStart + tbs.length;
-		if (der[algStart] !== 0x30) {
-			return DEFAULT_HASH;
-		}
-		const alg = readDerLength(der, algStart + 1);
-
-		if (der[alg.contentStart] !== 0x06) {
-			return DEFAULT_HASH;
-		}
-		const oid = readDerLength(der, alg.contentStart + 1);
-		const oidBytes = der.subarray(oid.contentStart, oid.contentStart + oid.length);
-
-		return SIGNATURE_OID_TO_HASH[decodeOid(oidBytes)] ?? DEFAULT_HASH;
+		return SIGNATURE_OID_TO_HASH[new X509Certificate(der).signatureAlgorithmOid] ?? DEFAULT_HASH;
 	} catch {
 		return DEFAULT_HASH;
 	}
