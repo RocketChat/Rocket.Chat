@@ -84,14 +84,20 @@ const updateMemberInCache = (
 
 			const allMembers = oldData.pages.flatMap((page) => {
 				const members = page.members.map((member) => {
-					if (member._id === memberId) {
-						member.roles = member.roles ?? [];
-						if (type === 'added' && !member.roles.includes(role._id)) {
-							member.roles.push(role._id);
-						} else if (type === 'removed') {
-							member.roles = member.roles.filter((roleId) => roleId !== role._id);
-						}
+					if (member._id !== memberId) {
+						return member;
 					}
+
+					const roles = member.roles ?? [];
+
+					if (type === 'added' && !roles.includes(role._id)) {
+						return { ...member, roles: [...roles, role._id] };
+					}
+
+					if (type === 'removed') {
+						return { ...member, roles: roles.filter((roleId) => roleId !== role._id) };
+					}
+
 					return member;
 				});
 				return members;
@@ -125,7 +131,7 @@ export const useMembersList = (options: MembersListOptions) => {
 	const subscribeToNotifyLoggedIn = useStream('notify-logged');
 	useEffect(() => {
 		const unsubscribe = subscribeToNotifyLoggedIn('roles-change', ({ type, ...role }) => {
-			if (!role.scope) {
+			if (!role.scope || role.scope !== options.rid) {
 				return;
 			}
 

@@ -249,6 +249,49 @@ describe('useMembersList', () => {
 
 		await waitFor(() => expect(user2?.roles).toContain('owner'));
 		await waitFor(() => expect(user2?.roles).toContain('leader'));
+		expect(fakeMembersPage1.members[1].roles).toEqual(['leader']);
+	});
+
+	it('ignores roles-change events from other rooms', async () => {
+		let rolesChangeCallback: ((payload: any) => void) | undefined;
+
+		mockUseStream.mockReturnValue((eventName, cb) => {
+			if (eventName === 'roles-change') {
+				rolesChangeCallback = cb as any;
+			}
+			return () => undefined;
+		});
+
+		const { result } = renderHook(
+			() =>
+				useMembersList({
+					rid: 'room123',
+					type: 'all',
+					limit: 3,
+					debouncedText: '',
+					roomType: 'c',
+				}),
+			{ wrapper: wrapper.build() },
+		);
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		const initialMemberIds = result.current.data?.pages[0].members.map((member) => member._id);
+		const user3 = result.current.data?.pages[0].members.find((member) => member._id === 'user3') as RoomMember;
+		expect(user3.roles).toEqual(['moderator']);
+
+		await act(async () => {
+			rolesChangeCallback?.({
+				type: 'added',
+				scope: 'anotherRoom',
+				u: { _id: 'user3' },
+				_id: 'owner',
+			});
+		});
+
+		const updatedUser3 = result.current.data?.pages[0].members.find((member) => member._id === 'user3');
+		expect(updatedUser3?.roles).toEqual(['moderator']);
+		expect(result.current.data?.pages[0].members.map((member) => member._id)).toEqual(initialMemberIds);
 	});
 
 	it('sorts members list cache by "roles > status > username/name" logic on roles-change', async () => {
