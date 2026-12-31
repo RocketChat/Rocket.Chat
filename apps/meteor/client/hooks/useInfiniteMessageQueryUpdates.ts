@@ -73,7 +73,16 @@ export const useInfiniteMessageQueryUpdates = <T extends IMessage, TQueryKey ext
 		}
 
 		const unsubscribeFromRoomMessages = subscribeToRoomMessages(roomId, (message) => {
-			if (!doFilter(message)) return;
+			if (!doFilter(message)) {
+				const pages = queryClient.getQueryData<InfiniteData<{ items: T[] }, number>>(getQueryKey())?.pages;
+
+				// A listed message that no longer matches has to leave the list
+				if (pages?.some(({ items }) => items.some(({ _id }) => _id === message._id))) {
+					queryClient.invalidateQueries({ queryKey: getQueryKey() });
+				}
+
+				return;
+			}
 
 			mutateQueryData((items) => {
 				const index = items.findIndex((i) => i._id === message._id);
