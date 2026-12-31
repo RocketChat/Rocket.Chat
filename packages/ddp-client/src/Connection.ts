@@ -26,8 +26,13 @@ type RetryOptions = {
 const MAX_RETRY_DELAY = 30_000;
 
 // Exponential, with jitter so the clients a server restart dropped don't all come back on the same tick.
-export const getRetryDelay = (retryTime: number, attempt: number): number =>
-	Math.min(retryTime * 2 ** (attempt - 1), MAX_RETRY_DELAY) * (0.5 + Math.random() / 2);
+export const getRetryDelay = (retryTime: number, attempt: number): number => {
+	if (!Number.isFinite(retryTime) || retryTime <= 0) {
+		return 0;
+	}
+	const safeAttempt = Number.isFinite(attempt) ? Math.max(1, attempt) : 1;
+	return Math.min(retryTime * 2 ** (safeAttempt - 1), MAX_RETRY_DELAY) * (0.5 + Math.random() / 2);
+};
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'failed' | 'closed' | 'disconnected' | 'reconnecting';
 

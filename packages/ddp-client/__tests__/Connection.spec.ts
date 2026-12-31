@@ -27,6 +27,7 @@ it.each([
 	[2, 100, 200],
 	[4, 400, 800],
 	[20, 15_000, 30_000],
+	[2000, 15_000, 30_000],
 ])('should wait between half and all of the backoff before attempt %i', (attempt, min, max) => {
 	const random = jest.spyOn(Math, 'random');
 	try {
@@ -34,6 +35,27 @@ it.each([
 		expect(getRetryDelay(100, attempt)).toBe(min);
 		random.mockReturnValue(0.999999);
 		expect(getRetryDelay(100, attempt)).toBeCloseTo(max, 0);
+	} finally {
+		random.mockRestore();
+	}
+});
+
+it('should clamp non-positive or non-finite retryTime and attempt in getRetryDelay', () => {
+	const random = jest.spyOn(Math, 'random');
+	try {
+		random.mockReturnValue(0);
+		expect(getRetryDelay(0, 1)).toBe(0);
+		expect(getRetryDelay(-100, 3)).toBe(0);
+		expect(getRetryDelay(Number.NaN, 1)).toBe(0);
+		expect(getRetryDelay(Number.POSITIVE_INFINITY, 1)).toBe(0);
+
+		expect(getRetryDelay(100, 0)).toBe(50);
+		expect(getRetryDelay(100, -5)).toBe(50);
+		expect(getRetryDelay(100, Number.NaN)).toBe(50);
+
+		expect(getRetryDelay(100_000, 1)).toBe(15_000);
+		random.mockReturnValue(0.999999);
+		expect(getRetryDelay(100_000, 1)).toBeCloseTo(30_000, 0);
 	} finally {
 		random.mockRestore();
 	}
