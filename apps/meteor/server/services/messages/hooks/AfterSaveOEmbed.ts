@@ -11,7 +11,7 @@ import { Logger } from '@rocket.chat/logger';
 import { OEmbedCache, Messages } from '@rocket.chat/models';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import { isAbsoluteURL } from '@rocket.chat/tools';
-import { camelCase } from 'change-case';
+import { camelCase, camelCaseTransformMerge } from 'change-case';
 import he from 'he';
 import iconv from 'iconv-lite';
 import ipRangeCheck from 'ip-range-check';
@@ -215,6 +215,9 @@ const parseUrl = async function (url: string): Promise<{ urlPreview: MessageUrl;
 	};
 };
 
+/** Turns a meta tag or header name into an object key, keeping letters of any alphabet. */
+const toMetaKey = (name: string): string => camelCase(name, { stripRegexp: /[^\p{L}\p{M}\p{N}]+/gu, transform: camelCaseTransformMerge });
+
 const getUrlMeta = async function (
 	url: string,
 	withFragment?: boolean,
@@ -250,16 +253,16 @@ const getUrlMeta = async function (
 			return escapeMeta('pageTitle', title);
 		});
 		content.body.replace(/<meta[^>]*(?:name|property)=[']([^']*)['][^>]*\scontent=[']([^']*)['][^>]*>/gim, (_meta, name, value) => {
-			return escapeMeta(camelCase(name), value);
+			return escapeMeta(toMetaKey(name), value);
 		});
 		content.body.replace(/<meta[^>]*(?:name|property)=["]([^"]*)["][^>]*\scontent=["]([^"]*)["][^>]*>/gim, (_meta, name, value) => {
-			return escapeMeta(camelCase(name), value);
+			return escapeMeta(toMetaKey(name), value);
 		});
 		content.body.replace(/<meta[^>]*\scontent=[']([^']*)['][^>]*(?:name|property)=[']([^']*)['][^>]*>/gim, (_meta, value, name) => {
-			return escapeMeta(camelCase(name), value);
+			return escapeMeta(toMetaKey(name), value);
 		});
 		content.body.replace(/<meta[^>]*\scontent=["]([^"]*)["][^>]*(?:name|property)=["]([^"]*)["][^>]*>/gim, (_meta, value, name) => {
-			return escapeMeta(camelCase(name), value);
+			return escapeMeta(toMetaKey(name), value);
 		});
 		if (metas.fragment === '!' && withFragment == null) {
 			return getUrlMeta(url, true);
@@ -271,7 +274,7 @@ const getUrlMeta = async function (
 	if (content?.headers) {
 		const headerObj = content.headers;
 		Object.keys(headerObj).forEach((header) => {
-			headers[camelCase(header)] = headerObj[header];
+			headers[toMetaKey(header)] = headerObj[header];
 		});
 	}
 	if (content && content.statusCode !== 200) {
