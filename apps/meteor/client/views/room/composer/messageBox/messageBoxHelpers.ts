@@ -34,13 +34,20 @@ export const handleFormattingShortcut = (
 	composer: ComposerAPI,
 	preventDefault = false,
 ) => {
-	if (!isCmdOrCtrlPressed(event)) {
+	if (!isCmdOrCtrlPressed(event) || event.altKey || event.isComposing) {
 		return false;
 	}
 
 	const key = event.key.toLowerCase();
 
-	const formatter = formattingButtons.find((formatter) => 'command' in formatter && formatter.command === key);
+	let formatter = formattingButtons.find((formatter) => 'command' in formatter && formatter.command === key);
+
+	const isNonLatinLetter = /^\p{Letter}+$/u.test(key) && !/\p{Script=Latin}/u.test(key);
+	if (!formatter && isNonLatinLetter) {
+		formatter = formattingButtons.find(
+			(formatter) => 'command' in formatter && formatter.command && event.code === `Key${formatter.command.toUpperCase()}`,
+		);
+	}
 
 	if (!formatter || !('pattern' in formatter)) {
 		return false;
