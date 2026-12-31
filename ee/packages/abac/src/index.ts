@@ -24,8 +24,8 @@ import type {
 	AbacUserIdentifiers,
 	MinimalApp,
 } from '@rocket.chat/core-typings';
-import { Rooms, AbacAttributes, Users, Subscriptions } from '@rocket.chat/models';
-import { escapeRegExp, isDuplicateKeyMongoError, isTruthy } from '@rocket.chat/tools';
+import { Rooms, AbacAttributes, Users, Subscriptions, isDuplicateKeyMongoError } from '@rocket.chat/models';
+import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
 import pLimit from 'p-limit';
 

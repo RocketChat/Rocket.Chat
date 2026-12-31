@@ -10527,7 +10527,6 @@ __metadata:
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/network-broker": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
-    "@rocket.chat/tools": "workspace:^"
     "@types/lodash.debounce": "npm:^4.0.9"
     "@types/node": "npm:~26.6.12"
     "@types/sanitize-html": "npm:~2.16.2"

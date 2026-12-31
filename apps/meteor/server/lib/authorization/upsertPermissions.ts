@@ -1,6 +1,5 @@
 import type { IPermission, ISetting } from '@rocket.chat/core-typings';
-import { Permissions, Settings } from '@rocket.chat/models';
-import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
+import { Permissions, Settings, isDuplicateKeyMongoError } from '@rocket.chat/models';
 
 import { getSettingPermissionId, CONSTANTS } from '../../../lib/authorization';
 import { settings } from '../../settings';

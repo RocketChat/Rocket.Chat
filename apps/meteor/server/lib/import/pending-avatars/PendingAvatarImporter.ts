@@ -1,6 +1,5 @@
 import type { IImporterShortSelection } from '@rocket.chat/core-typings';
-import { Users } from '@rocket.chat/models';
-import { isCursorNotFoundMongoError } from '@rocket.chat/tools';
+import { Users, isCursorNotFoundMongoError } from '@rocket.chat/models';
 
 import { Importer, ProgressStep } from '..';
 import { setAvatarFromServiceWithValidation } from '../../users/setUserAvatar';

@@ -45,6 +45,7 @@ export { type Updater, UpdaterImpl } from './updater';
 export { getConnection, openConnection } from './database/connection';
 export { getDb, getMongoClient, readSecondaryPreferred } from './database/database';
 export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
+export { isCursorNotFoundMongoError, isDuplicateKeyMongoError } from './database/errors';
 
 export function registerServiceModels(): void {
 	const db = getDb();

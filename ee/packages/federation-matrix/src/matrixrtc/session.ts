@@ -12,8 +12,7 @@ import type {
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
-import { MatrixRTCMemberships } from '@rocket.chat/models';
-import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
+import { MatrixRTCMemberships, isDuplicateKeyMongoError } from '@rocket.chat/models';
 
 import { isMatrixRTCEnabled } from './config';
 import { liveKitRoomAliasFor } from './derive';

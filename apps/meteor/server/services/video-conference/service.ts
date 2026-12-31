@@ -46,6 +46,7 @@ import { MATRIXRTC_ROOM_CALL_SLOT_ID } from '@rocket.chat/federation-matrix';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import {
+	isDuplicateKeyMongoError,
 	MatrixRTCMemberships,
 	Messages,
 	readSecondaryPreferred,
@@ -56,7 +57,7 @@ import {
 } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
-import { isDuplicateKeyMongoError, wrapExceptions } from '@rocket.chat/tools';
+import { wrapExceptions } from '@rocket.chat/tools';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';

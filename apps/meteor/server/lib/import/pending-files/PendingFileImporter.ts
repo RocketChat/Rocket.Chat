@@ -3,9 +3,8 @@ import https from 'node:https';
 
 import { api } from '@rocket.chat/core-services';
 import type { IImport, MessageAttachment, IUpload, IImporterShortSelection } from '@rocket.chat/core-typings';
-import { Messages, Users } from '@rocket.chat/models';
+import { Messages, Users, isCursorNotFoundMongoError } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { isCursorNotFoundMongoError } from '@rocket.chat/tools';
 
 import { Importer, ProgressStep } from '..';
 import { parseFileIntoMessageAttachments } from '../../../meteor-methods/messages/sendFileMessage';

@@ -2,9 +2,9 @@ import crypto from 'crypto';
 
 import type { ISamlUsedAssertions, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { ISamlUsedAssertionsModel } from '@rocket.chat/model-typings';
-import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
 import type { Collection, Db, IndexDescription } from 'mongodb';
 
+import { isDuplicateKeyMongoError } from '../database/errors';
 import { BaseRaw } from './BaseRaw';
 
 export class SamlUsedAssertionsRaw extends BaseRaw<ISamlUsedAssertions> implements ISamlUsedAssertionsModel {

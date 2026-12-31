@@ -1,7 +1,6 @@
 import { cronJobs } from '@rocket.chat/cron';
 import { Logger } from '@rocket.chat/logger';
-import { ReadReceipts, ReadReceiptsArchive, Messages } from '@rocket.chat/models';
-import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
+import { ReadReceipts, ReadReceiptsArchive, Messages, isDuplicateKeyMongoError } from '@rocket.chat/models';
 
 import { sleep } from '../../../lib/utils/sleep';
 import { settings } from '../../../server/settings';
@@ -52,8 +51,7 @@ export async function archiveOldReadReceipts(): Promise<void> {
 					throw error;
 				}
 
-				const { result } = error as { result?: { insertedCount?: number } };
-				const insertedCount = result?.insertedCount || 0;
+				const insertedCount = error.result?.insertedCount || 0;
 				logger.info({ msg: 'Archived read receipts (some were already archived)', insertedCount, batchNumber });
 			}
 
