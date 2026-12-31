@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import AudioPlayer from './AudioPlayer';
 import { render } from '../../testing';
+import AudioPlayer from './AudioPlayer';
 
 describe('[AudioPlayer root props]', () => {
 	it('merges className and forwards HTML props to the root', () => {

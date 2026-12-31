@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -21,24 +21,6 @@ const usersFindOneById = sinon.stub();
 
 let sendNotification: any;
 
-before(async () => {
-	mock.module('./notifyUsersOnMessage', { exports: { getMentions: sinon.stub() } });
-	mock.module('../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode } });
-	mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
-	mock.module('../../lib/callbacks', { exports: { callbacks: {} } });
-	mock.module('../../lib/notifications/message', {
-		exports: { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames: sinon.stub() },
-	});
-	mock.module('../../lib/notifications/message/desktop', { exports: { notifyDesktopUser, shouldNotifyDesktop } });
-	mock.module('../../lib/notifications/message/email', { exports: { getEmailData, shouldNotifyEmail } });
-	mock.module('../../lib/notifications/message/messageContainsHighlight', { exports: { messageContainsHighlight } });
-	mock.module('../../lib/notifications/message/mobile', { exports: { getPushData, shouldNotifyMobile } });
-	mock.module('../../lib/notifications/queue/NotificationQueue', { exports: { Notification: { scheduleItem } } });
-	mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator: {} } });
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key], watch: sinon.stub() } } });
-	({ sendNotification } = await import('./sendNotificationsOnMessage'));
-});
-
 const sender = { _id: 'sender-id', name: 'Sender', username: 'sender' };
 const room = { _id: 'room-id', t: 'c', uids: ['sender-id', 'receiver-id'] };
 const receiver = {
@@ -54,6 +36,26 @@ const receiver = {
 };
 
 describe('sendNotification', () => {
+	before(async () => {
+		mock.module('./notifyUsersOnMessage', { exports: { getMentions: sinon.stub() } });
+		mock.module('../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode } });
+		mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
+		mock.module('../../lib/callbacks', { exports: { callbacks: {} } });
+		mock.module('../../lib/notifications/message', {
+			exports: { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames: sinon.stub() },
+		});
+		mock.module('../../lib/notifications/message/desktop', { exports: { notifyDesktopUser, shouldNotifyDesktop } });
+		mock.module('../../lib/notifications/message/email', { exports: { getEmailData, shouldNotifyEmail } });
+		mock.module('../../lib/notifications/message/messageContainsHighlight', { exports: { messageContainsHighlight } });
+		mock.module('../../lib/notifications/message/mobile', { exports: { getPushData, shouldNotifyMobile } });
+		mock.module('../../lib/notifications/queue/NotificationQueue', { exports: { Notification: { scheduleItem } } });
+		mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator: {} } });
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingsValues[key], watch: sinon.stub() } } });
+		({ sendNotification } = await import('./sendNotificationsOnMessage'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let subscription: any;
 	let message: any;
 	let params: any;

@@ -4,12 +4,12 @@ import { useSetModal, usePermission, useAtLeastOnePermission, useRoomToolbox } f
 import type { ChangeEvent } from 'react';
 import { useCallback, useState } from 'react';
 
-import AddExistingModal from './AddExistingModal';
-import TeamsChannels from './TeamsChannels';
-import { useTeamsChannelList } from './hooks/useTeamsChannelList';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import CreateChannelModal from '../../../../navbar/NavBarPagesGroup/actions/CreateChannelModalWithData';
 import { useRoom } from '../../../room/contexts/RoomContext';
+import AddExistingModal from './AddExistingModal';
+import { useTeamsChannelList } from './hooks/useTeamsChannelList';
+import TeamsChannels from './TeamsChannels';
 
 const TeamsChannelsWithData = () => {
 	const room = useRoom();

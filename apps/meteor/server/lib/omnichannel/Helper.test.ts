@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -68,44 +68,46 @@ const routingManager = {
 
 let forwardRoomToDepartment: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', { exports: { Apps: { self: undefined }, AppEvents: {} } });
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			api: { broadcast },
-			Message: { saveSystemMessage },
-			Omnichannel: { isWithinMACLimit },
-			Authorization: { hasAnyRole: sinon.stub() },
-			ClientSafeError,
-		},
-	});
-	mock.module('@rocket.chat/logger', { exports: { Logger: MockLogger } });
-	mock.module('./QueueManager', { exports: { queueInquiry, saveQueueInquiry: sinon.stub() } });
-	mock.module('./RoutingManager', { exports: { RoutingManager: routingManager } });
-	mock.module('./contacts/isVerifiedChannelInSource', { exports: { isVerifiedChannelInSource: sinon.stub() } });
-	mock.module('./contacts/migrateVisitorIfMissingContact', { exports: { migrateVisitorIfMissingContact: sinon.stub() } });
-	mock.module('./hooks', { exports: { afterRoomQueued: sinon.stub(), beforeNewRoom: sinon.stub() } });
-	mock.module('./service-status', { exports: { checkOnlineAgents, getOnlineAgents: sinon.stub() } });
-	mock.module('./transfer', { exports: { saveTransferHistory } });
-	mock.module('../../hooks/messages/sendNotificationsOnMessage', { exports: { sendNotification: sinon.stub() } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../i18n', { exports: { i18n: { t: sinon.stub() } } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnLivechatDepartmentAgentChanged: sinon.stub(),
-			notifyOnLivechatDepartmentAgentChangedByAgentsAndDepartmentId: sinon.stub(),
-			notifyOnSubscriptionChangedById: sinon.stub(),
-			notifyOnSubscriptionChangedByRoomId,
-			notifyOnSubscriptionChanged: sinon.stub(),
-			notifyOnRoomChangedById,
-			notifyOnLivechatInquiryChangedByRoom,
-		},
-	});
-	({ forwardRoomToDepartment } = await import('./Helper'));
-});
-
 describe('forwardRoomToDepartment', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { Apps: { self: undefined }, AppEvents: {} } });
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				api: { broadcast },
+				Message: { saveSystemMessage },
+				Omnichannel: { isWithinMACLimit },
+				Authorization: { hasAnyRole: sinon.stub() },
+				ClientSafeError,
+			},
+		});
+		mock.module('@rocket.chat/logger', { exports: { Logger: MockLogger } });
+		mock.module('./QueueManager', { exports: { queueInquiry, saveQueueInquiry: sinon.stub() } });
+		mock.module('./RoutingManager', { exports: { RoutingManager: routingManager } });
+		mock.module('./contacts/isVerifiedChannelInSource', { exports: { isVerifiedChannelInSource: sinon.stub() } });
+		mock.module('./contacts/migrateVisitorIfMissingContact', { exports: { migrateVisitorIfMissingContact: sinon.stub() } });
+		mock.module('./hooks', { exports: { afterRoomQueued: sinon.stub(), beforeNewRoom: sinon.stub() } });
+		mock.module('./service-status', { exports: { checkOnlineAgents, getOnlineAgents: sinon.stub() } });
+		mock.module('./transfer', { exports: { saveTransferHistory } });
+		mock.module('../../hooks/messages/sendNotificationsOnMessage', { exports: { sendNotification: sinon.stub() } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../i18n', { exports: { i18n: { t: sinon.stub() } } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnLivechatDepartmentAgentChanged: sinon.stub(),
+				notifyOnLivechatDepartmentAgentChangedByAgentsAndDepartmentId: sinon.stub(),
+				notifyOnSubscriptionChangedById: sinon.stub(),
+				notifyOnSubscriptionChangedByRoomId,
+				notifyOnSubscriptionChanged: sinon.stub(),
+				notifyOnRoomChangedById,
+				notifyOnLivechatInquiryChangedByRoom,
+			},
+		});
+		({ forwardRoomToDepartment } = await import('./Helper'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const guest = { _id: 'visitor-id', token: 'visitor-token' };
 	let room: any;
 	let inquiry: any;

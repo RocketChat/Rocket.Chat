@@ -142,12 +142,14 @@ runs:
         REGISTRY: ${{ inputs.registry }}
         ORG: ${{ inputs.repository }}
         TAG: ${{ inputs.baseline-tag }}
+        CURRENT_TAG: ${{ inputs.tag }}
         PLATFORM: ${{ inputs.platform }}
       run: |
         echo "Measuring baseline: $REGISTRY/$ORG/*:$TAG (platform: $PLATFORM)"
 
         declare -A sizes
         declare -a services_list
+        declare -a private_services
         total=0
 
         # Read services list from current measurement
@@ -155,14 +157,25 @@ runs:
           services_list+=("$service")
 
           # Map service name to image name (handle rocketchat -> rocket.chat)
-          if [[ "$service" == "rocketchat" ]] || [[ "$service" == "rocketchat-cov" ]]; then
-            image_name="rocket.chat"
-            [[ "$service" == "rocketchat-cov" ]] && image_name="rocket.chat-cov"
-          else
-            image_name="$service"
+          base_service="${service%-fips}"
+          base_service="${base_service%-cov}"
+          tag_suffix="${service#"$base_service"}"
+
+          image_name="$base_service"
+          [[ "$base_service" == "rocketchat" ]] && image_name="rocket.chat"
+
+          baseline_suffix="$tag_suffix"
+          # Pull requests build rocketchat with coverage instrumentation; develop publishes that build as -cov
+          [[ "$service" == "rocketchat" && "$CURRENT_TAG" != "$TAG" ]] && baseline_suffix="-cov"
+
+          image="$REGISTRY/$ORG/$image_name:$TAG$baseline_suffix"
+
+          # The current image was just published, so failing to read it anonymously means the package is private
+          if ! docker manifest inspect "$REGISTRY/$ORG/$image_name:$CURRENT_TAG$tag_suffix" > /dev/null 2>&1; then
+            echo "  → $service is private"
+            private_services+=("$service")
           fi
 
-          image="$REGISTRY/$ORG/$image_name:$TAG"
           echo "  → Inspecting $image"
 
           size=0
@@ -214,7 +227,8 @@ runs:
           echo "    \"$service\": ${sizes[$service]}" >> baseline-sizes.json
         done
 
-        echo "  }" >> baseline-sizes.json
+        echo "  }," >> baseline-sizes.json
+        echo "  \"private\": $(jq -cn '$ARGS.positional' --args "${private_services[@]}")" >> baseline-sizes.json
         echo "}" >> baseline-sizes.json
 
     - name: Setup history storage
@@ -265,6 +279,25 @@ runs:
         count=$(jq 'length' history-data.json)
         echo "Loaded $count historical measurements (one per day)"
 
+    - name: Use the previous develop measurement as baseline
+      # On develop the :develop images are this build, so the baseline is the last measurement saved to history
+      if: github.ref == 'refs/heads/develop'
+      shell: bash
+      run: |
+        if [[ $(jq 'length' history-data.json) -eq 0 ]]; then
+          echo "No previous measurement in history"
+          rm -f baseline-sizes.json
+          exit 0
+        fi
+
+        [[ -f baseline-sizes.json ]] || echo '{}' > baseline-sizes.json
+        jq -s '.[1].services as $current | .[2][-1] as $previous
+          | ($previous.services | with_entries(select(.key as $s | $current | has($s)))) as $services
+          | .[0] + {tag: ("develop@" + (($previous.commit // "previous")[0:7])), services: $services, total: ([$services[]] | add // 0)}
+        ' baseline-sizes.json current-sizes.json history-data.json > baseline-previous.json
+        mv baseline-previous.json baseline-sizes.json
+        echo "Baseline: $(jq -r '.tag' baseline-sizes.json)"
+
     - name: Save current measurement to history
       if: github.ref == 'refs/heads/develop'
       shell: bash
@@ -304,8 +337,9 @@ runs:
           echo "size-diff=0" >> $GITHUB_OUTPUT
           echo "size-diff-percent=0" >> $GITHUB_OUTPUT
           echo "comment-triggered=false" >> $GITHUB_OUTPUT
+          echo "failed=false" >> $GITHUB_OUTPUT
 
-          cat > report.md << 'EOF'
+          cat > report.md << EOF
         # 📦 Docker Image Size Report
 
         **Status:** First measurement - no baseline for comparison
@@ -316,7 +350,8 @@ runs:
         fi
 
         baseline_total=$(jq -r '.total' baseline-sizes.json)
-        diff=$((current_total - baseline_total))
+        compared_total=$(jq -s '.[0].services as $baseline | .[1].services | to_entries | map(select(($baseline[.key] // 0) > 0) | .value) | add // 0' baseline-sizes.json current-sizes.json)
+        diff=$((compared_total - baseline_total))
 
         if [[ $baseline_total -gt 0 ]]; then
           percent=$(awk "BEGIN {printf \"%.2f\", ($diff / $baseline_total) * 100}")
@@ -367,13 +402,26 @@ runs:
 
         | Service | Current | Baseline | Change | Percent |
         |---------|---------|----------|--------|---------|
-        | **sum of all images** | **$(numfmt --to=iec-i --suffix=B $current_total)** | **$(numfmt --to=iec-i --suffix=B $baseline_total)** | **${sign}$(numfmt --to=iec-i --suffix=B ${diff#-})** | $badge |
+        | **sum of images with a baseline** | **$(numfmt --to=iec-i --suffix=B $compared_total)** | **$(numfmt --to=iec-i --suffix=B $baseline_total)** | **${sign}$(numfmt --to=iec-i --suffix=B ${diff#-})** | $badge |
         EOF
+
+        new_rows=""
+        new_total=0
 
         # Get services dynamically from current-sizes.json, sorted by size (largest first)
         for service in $(jq -r '.services | to_entries | sort_by(-.value) | .[].key' current-sizes.json); do
           current=$(jq -r ".services.\"$service\"" current-sizes.json)
           baseline=$(jq -r ".services.\"$service\" // 0" baseline-sizes.json)
+
+          label="$service"
+          jq -e --arg s "$service" '.private // [] | index($s)' baseline-sizes.json > /dev/null && label="$service 🔒 private"
+
+          if [[ $baseline -eq 0 ]]; then
+            new_rows+="| $label | $(numfmt --to=iec-i --suffix=B $current) |"$'\n'
+            new_total=$((new_total + current))
+            continue
+          fi
+
           service_diff=$((current - baseline))
 
           if [[ $baseline -gt 0 ]]; then
@@ -432,8 +480,20 @@ runs:
             sign=""
           fi
 
-          echo "| $service | $(numfmt --to=iec-i --suffix=B $current) | $(numfmt --to=iec-i --suffix=B $baseline) | ${sign}$(numfmt --to=iec-i --suffix=B ${service_diff#-}) | $badge |" >> report.md
+          echo "| $label | $(numfmt --to=iec-i --suffix=B $current) | $(numfmt --to=iec-i --suffix=B $baseline) | ${sign}$(numfmt --to=iec-i --suffix=B ${service_diff#-}) | $badge |" >> report.md
         done
+
+        if [[ -n "$new_rows" ]]; then
+          {
+            echo ""
+            echo "## 🆕 Images without a baseline"
+            echo ""
+            echo "| Service | Current |"
+            echo "|---------|---------|"
+            echo "| **sum of images without a baseline** | **$(numfmt --to=iec-i --suffix=B $new_total)** |"
+            printf '%s' "$new_rows"
+          } >> report.md
+        fi
 
         # Generate historical trend chart
         echo "" >> report.md

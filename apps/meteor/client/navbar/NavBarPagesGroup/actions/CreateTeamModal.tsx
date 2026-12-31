@@ -14,7 +14,6 @@ import type { ComponentProps } from 'react';
 import { useId, memo, useEffect, useMemo } from 'react';
 import { Controller, FormProvider, useForm, useWatch, useFormState } from 'react-hook-form';
 
-import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 import type { AbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation';
 import {
 	AbacManagedField,
@@ -26,6 +25,7 @@ import {
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
 import { useCreateChannelTypePermission } from '../../../hooks/useCreateChannelTypePermission';
 import { useGoToRoom } from '../../../views/room/hooks/useGoToRoom';
+import { useEncryptedRoomDescription } from './useEncryptedRoomDescription';
 
 type CreateTeamModalInputs = {
 	name: string;

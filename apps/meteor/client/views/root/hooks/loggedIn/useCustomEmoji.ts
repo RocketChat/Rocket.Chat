@@ -47,9 +47,10 @@ export const useCustomEmoji = () => {
 						};
 					}
 				}
-				emoji.dispatchUpdate();
 			};
 			addCustomEmojis();
 		}
+
+		emoji.dispatchUpdate();
 	}, [result.data, result.error, result.isError, result.isSuccess]);
 };

@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
-import MessageForm from './MessageForm';
 import { createFakeContactWithManagerData } from '../../../../../../../../../tests/mocks/data';
 import { createFakeOutboundTemplate } from '../../../../../../../../../tests/mocks/data/outbound-message';
+import MessageForm from './MessageForm';
 
 const component = {
 	header: { type: 'header', text: 'New {{1}} appointment' },

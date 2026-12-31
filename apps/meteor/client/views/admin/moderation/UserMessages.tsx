@@ -5,9 +5,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import MessageContextFooter from './MessageContextFooter';
 import ContextMessage from './helpers/ContextMessage';
 import ReportedMessages from './layout/ReportedMessages';
+import MessageContextFooter from './MessageContextFooter';
 
 const UserMessages = ({ userId, onRedirect }: { userId: string; onRedirect: (mid: string) => void }) => {
 	const { t } = useTranslation();

@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useContext } from 'react';
 
+import { render } from '../../testing';
+import { SegmentContext } from '../Button/SegmentContext';
 import Stepper from './Stepper';
 import * as stories from './Stepper.stories';
 import StepperButton from './StepperButton';
 import StepperValue from './StepperValue';
-import { render } from '../../testing';
-import { SegmentContext } from '../Button/SegmentContext';
 
 const { Default, Sizes, AtTheLimits, Pagination } = composeStories(stories);
 

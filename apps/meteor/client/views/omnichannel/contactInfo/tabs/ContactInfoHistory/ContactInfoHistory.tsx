@@ -17,12 +17,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import ContactInfoHistoryItem from './ContactInfoHistoryItem';
 import ContextualbarListSummary from '../../../../../components/ContextualbarListSummary';
 import ListViewport from '../../../../../components/ListViewport';
 import { useItemListNavigation } from '../../../../../hooks/useItemListNavigation';
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import AdvancedContactModal from '../../AdvancedContactModal';
+import ContactInfoHistoryItem from './ContactInfoHistoryItem';
 
 export type ContactInfoHistoryProps = {
 	contact: Serialized<ILivechatContact>;

@@ -4,11 +4,16 @@ import type {
 	DOMAttributes,
 	HTMLAttributes,
 	InputHTMLAttributes,
+	KeyboardEvent,
+	MouseEvent,
 	MouseEventHandler,
 	Ref,
 } from 'react';
 
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
+
+// What the web adds to a component's contract. Every type here is named `Web…`: one that turns a contract into the props
+// its web renderer takes is `Web<Part>Props<TContract>`, and the others name a piece of those props.
 
 /** The `data-*` attributes tests and the app select elements by. */
 export type WebDataAttributes = {
@@ -22,6 +27,9 @@ export type WebAttributes<TElement extends Element> = WebDataAttributes & {
 	className?: string;
 	ref?: Ref<TElement>;
 };
+
+/** What a part that takes no `ref` has on the web: its `id`, its `className` and the `data-*` attributes. */
+export type WebPartAttributes = Omit<WebAttributes<Element>, 'ref'>;
 
 /** The address of a part rendered as a link. */
 export type WebLinkAttributes = Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'rel'>;
@@ -70,6 +78,9 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebInteractionHandlers<HTMLButtonElement> &
 	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex'>;
 
+/** Whether a button submits, the form it belongs to, and whether it takes the focus when it mounts. */
+export type WebButtonBehavior = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'form' | 'autoFocus'>;
+
 /**
  * A contract as a web renderer that is a `button` or, through `is`, an `a` takes it: the deprecated press alias, the
  * handlers a trigger hands it and the attributes of each tag, which reach only the element they belong to.
@@ -104,9 +115,29 @@ export type WebSpanOrLinkProps<TContract> = WebProps<TContract, HTMLSpanElement 
 		tabIndex?: number;
 	};
 
+/**
+ * A contract as a web renderer that is a `span`, an `a` with an `href` or, through `is`, a `button` takes it: what the
+ * span-or-link renderer takes, with a `ref` that may point at the button.
+ */
+export type WebSpanLinkOrButtonProps<TContract> = WebProps<TContract, HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebPressAlias<HTMLSpanElement | HTMLAnchorElement | HTMLButtonElement> &
+	WebLinkAttributes &
+	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target'> & {
+		title?: string;
+		tabIndex?: number;
+	};
+
 /** A contract as a web renderer that is always a `span` and only shows something takes it. */
 export type WebSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> & {
 	title?: string;
+};
+
+/** A contract as a web renderer that is always an `i` glyph takes it: its title, and what a trigger or a tooltip hands it. */
+export type WebGlyphProps<TContract> = WebProps<TContract, HTMLElement> & {
+	title?: string;
+	onClick?: (event: MouseEvent<HTMLElement>) => void;
+	onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+	onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
 };
 
 /**

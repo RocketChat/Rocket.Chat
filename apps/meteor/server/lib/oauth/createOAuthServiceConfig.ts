@@ -1,8 +1,8 @@
 import { capitalize, isTruthy } from '@rocket.chat/tools';
 import type { Strategy } from 'passport';
 
-import { OAuthConfigs } from './oauthConfigs';
 import { type ICachedSettings } from '../../settings/CachedSettings';
+import { OAuthConfigs } from './oauthConfigs';
 
 export type OAuthServiceConfig = {
 	provider: string;

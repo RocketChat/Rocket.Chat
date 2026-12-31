@@ -9,28 +9,10 @@ dev doesn't get stuck the same way.
 
 ---
 
-## Build fails, file watching misses changes, or Ctrl+C doesn't stop everything
-
-Usually **Watchman**: outside macOS, Meteor's file watcher picks it when it is
-installed, and it breaks Meteor's watching and makes stuck processes worse.
-`scripts/check-deps.sh` warns when this applies. Causes and fixes:
-[Meteor's modern build stack](../meteor-modern-stack.md#issues-with-file-watching).
-
----
-
-## First compilation very slow
-
-Expected. Meteor compiles everything the first time (several minutes).
-Subsequent compilations use the cache and are fast. Don't cancel midway — a
-partial cache causes strange errors later.
-
----
-
 ## Wrong Node/Yarn version
 
 Obscure build errors are usually a version mismatch. The pins live in
-`package.json` (`volta`, `engines`, `packageManager`) and
-`apps/meteor/.meteor/release`; the script compares your tools against them:
+`package.json` (`volta`, `engines`, `packageManager`); the script compares your tools against them:
 
 ```bash
 ./scripts/check-deps.sh            # what is wrong
@@ -44,8 +26,7 @@ Volta aligns Node automatically if installed.
 ## Mongo: real-time doesn't work / replica-set errors
 
 Rocket.Chat needs Mongo running as a **replica set** — for change streams, not
-the Meteor oplog (oplog tailing is disabled; real-time goes through the
-streamer). The bundled dev Mongo already runs as a single-node replica set; if
+the oplog (real-time goes through the streamer). The Mongo `yarn dev` starts already runs as a single-node replica set; if
 you use an external Mongo, initiate a replica set and export `MONGO_URL` — see
 section 5 of [getting-started](../getting-started.md).
 

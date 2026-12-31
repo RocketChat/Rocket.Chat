@@ -1,4 +1,4 @@
-import { Box, Button, Card, CardBody, CardControls, CardHeader, CardTitle, FramedIcon, Skeleton, Text } from '@rocket.chat/fuselage';
+import { Button, Callout, Card, CardBody, CardHeader, CardTitle, FramedIcon, Skeleton, Stack, Text } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import type { ReactElement } from 'react';
 import { useId } from 'react';
@@ -52,26 +52,27 @@ const SearchAnswerPanel = ({
 	let content: ReactElement;
 	if (isLoading) {
 		content = (
-			<Box display='flex' flexDirection='column' gap='x4' aria-busy='true' aria-label={t('Loading')}>
+			<Stack gap='x4' aria-busy='true' aria-label={t('Loading')}>
 				<Skeleton width='60%' />
 				<Skeleton width='100%' />
 				<Skeleton width='95%' />
 				<Skeleton width='88%' />
 				<Skeleton width='72%' />
-			</Box>
+			</Stack>
 		);
 	} else if (error && !isLoading && !disabled) {
 		content = (
-			<Box display='flex' flexDirection='column' alignItems='flex-start' gap={12}>
-				<Text color='danger' fontScale='p2'>
-					{t(getAnswerErrorMessage(error, canManageAISettings))}
-				</Text>
-				<CardControls>
+			<Callout
+				type='danger'
+				role='alert'
+				actions={
 					<Button size='small' onClick={onRetry}>
 						{t('Try_again')}
 					</Button>
-				</CardControls>
-			</Box>
+				}
+			>
+				{t(getAnswerErrorMessage(error, canManageAISettings))}
+			</Callout>
 		);
 	} else if (answer) {
 		content = <MarkdownText content={answer} parseEmoji fontScale='p2' />;
@@ -84,17 +85,15 @@ const SearchAnswerPanel = ({
 	}
 
 	return (
-		<Box marginBlockEnd={40}>
-			<Card role='region' aria-labelledby={titleId}>
-				<CardHeader>
-					<FramedIcon icon='stars' />
-					<CardTitle id={titleId} info={info}>
-						{t('Search_AI_answer')}
-					</CardTitle>
-				</CardHeader>
-				<CardBody flexDirection='column'>{content}</CardBody>
-			</Card>
-		</Box>
+		<Card role='region' aria-labelledby={titleId}>
+			<CardHeader>
+				<FramedIcon icon='stars' />
+				<CardTitle id={titleId} info={info}>
+					{t('Search_AI_answer')}
+				</CardTitle>
+			</CardHeader>
+			<CardBody flexDirection='column'>{content}</CardBody>
+		</Card>
 	);
 };
 

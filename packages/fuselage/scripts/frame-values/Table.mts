@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 
+import { tokens } from '../../src/tamagui.tokens.ts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
 import { fontScale, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
-import { tokens } from '../../src/tamagui.tokens.ts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/Table', file);
 
@@ -16,7 +16,7 @@ const part = (render: string, display: string, extra: Record<string, Value> = {}
 	render,
 	display,
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { use } from 'react';
 
@@ -23,17 +23,17 @@ const selectAddonFrame = {
 	flexWrap: 'nowrap',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	marginInline: '$space.x4',
+	marginInline: 'x4',
 	padding: 0,
 	cursor: 'pointer',
 	outlineWidth: 0,
 } as const;
 const selectAddonTones = {
 	'field': {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	'field-disabled': {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 		pointerEvents: 'none',
 	},
 } as const;
@@ -57,7 +57,7 @@ function SelectAddon({ children }: SelectAddonProps) {
 	const { field } = use(SelectWrapperContext);
 
 	return (
-		<SelectAddonFrame className='rcx-box rcx-box--full rcx-select__addon' tone={toneOf(field)} render={<div />}>
+		<SelectAddonFrame className='rcx-box rcx-box--full rcx-select__addon' tone={toneOf(field)}>
 			{children}
 		</SelectAddonFrame>
 	);

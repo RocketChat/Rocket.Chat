@@ -6,9 +6,9 @@ import type { ChangeEvent } from 'react';
 import { useEffect, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AutoTranslate from './AutoTranslate';
 import { miscQueryKeys } from '../../../../lib/queryKeys';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+import AutoTranslate from './AutoTranslate';
 
 const AutoTranslateWithData = () => {
 	const room = useRoom();

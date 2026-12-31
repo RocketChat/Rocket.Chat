@@ -5,22 +5,23 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TeamsListWrapper from './TeamsListWrapper';
-import TeamsPanelCollapser from './TeamsPanelCollapser';
-import TeamsPanelEmpty from './TeamsPanelEmpty';
-import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
-import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
-import { useTeamsPanelStore } from './teamsPanelStore';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import CreateTeamModal from '../../navbar/NavBarPagesGroup/actions/CreateTeamModalWithData';
 import { useCreateRoomModal } from '../../navbar/NavBarPagesGroup/hooks/useCreateRoomModal';
-import RoomListRow from '../RoomList/RoomListRow';
-import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
 import { isSmallSearch } from '../lib/isSmallSearch';
+import RoomListRow from '../RoomList/RoomListRow';
+import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
+import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
+import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
+import { useTeamsListDrag } from './hooks/useTeamsListDrag';
+import TeamsListWrapper from './TeamsListWrapper';
+import TeamsPanelCollapser from './TeamsPanelCollapser';
+import TeamsPanelEmpty from './TeamsPanelEmpty';
+import { useTeamsPanelStore } from './teamsPanelStore';
 
 const TeamsPanel = () => {
 	const { t } = useTranslation();
@@ -70,7 +71,10 @@ const TeamsPanel = () => {
 
 	const preventDefaultRef = usePreventDefault();
 	const shortcutOpenMenuRef = useShortcutOpenMenu();
-	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef);
+	const { ref: dragRef, source: dragSource } = useTeamsListDrag(allTeams, { teamKeys, canReorder: !filtering });
+	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef, dragRef);
+
+	const isTeamDragged = (teamKey: string) => dragSource?.key === teamKey;
 
 	return (
 		<>
@@ -122,18 +126,23 @@ const TeamsPanel = () => {
 						getItemKey={(item) => item._id}
 						renderGroup={(team) => (
 							<TeamsPanelCollapser
+								data-drag-key={team.key}
+								data-drag-kind='group'
+								data-drag-group={team.key}
+								dragging={isTeamDragged(team.key)}
 								team={team}
 								canMoveUp={!filtering && teamKeys.indexOf(team.key) > 0}
 								canMoveDown={!filtering && teamKeys.indexOf(team.key) < teamKeys.length - 1}
 								onMoveUp={() => moveTeam(teamKeys, team.key, 'up')}
 								onMoveDown={() => moveTeam(teamKeys, team.key, 'down')}
 								onSetUnreads={(option, value) => setTeamUnreads(teamKeys, team.key, option, value)}
-								onToggle={() => !filtering && toggleTeam(team.key)}
+								noncollapsible={filtering}
+								onToggle={() => toggleTeam(team.key)}
 							/>
 						)}
-						renderItem={(item, _itemIndex, _team, _teamIndex, rowIndex) => (
-							<RoomListRowWrapper data-index={rowIndex}>
-								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} />
+						renderItem={(item, _itemIndex, team, _teamIndex, rowIndex) => (
+							<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={team.key}>
+								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} dragging={isTeamDragged(team.key)} />
 							</RoomListRowWrapper>
 						)}
 					/>

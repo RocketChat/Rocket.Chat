@@ -3,10 +3,10 @@ import { Page, PageHeader, PageScrollableContentWithShadow, useHasLicenseModule 
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 import PageDescription from './layout/PageDescription';
 import ReportsGrid from './layout/ReportsGrid';
 import { AgentsSection, ChannelsSection, DepartmentsSection, StatusSection, TagsSection } from './sections';
-import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 
 const BREAKPOINTS = { xs: 4, sm: 8, md: 8, lg: 12, xl: 6 } as const;
 

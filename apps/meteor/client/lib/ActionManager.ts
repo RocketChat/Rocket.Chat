@@ -9,11 +9,11 @@ import { t } from 'i18next';
 import type { ContextType } from 'react';
 import { lazy } from 'react';
 
-import { sdk } from './SDKClient';
+import { exhaustiveCheck } from '../../lib/utils/exhaustiveCheck';
 import * as banners from './banners';
 import { UiKitTriggerTimeoutError } from './errors/UiKitTriggerTimeoutError';
+import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
-import { exhaustiveCheck } from '../../lib/utils/exhaustiveCheck';
 
 const UiKitModal = lazy(() => import('../views/modal/uikit/UiKitModal'));
 

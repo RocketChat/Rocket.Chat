@@ -1,7 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import { resetOwnE2EKey } from './resetOwnE2EKey';
-import { setupE2EEPassword } from './setupE2EEPassword';
 import { ADMIN_CREDENTIALS, BASE_URL } from '../config/constants';
 import { Users } from '../fixtures/userStates';
 import { EncryptedRoomPage } from '../page-objects/encrypted-room';
@@ -13,6 +11,8 @@ import { createTargetGroupAndReturnFullRoom, deletePrivateRoomsByName, deleteRoo
 import { preserveSettings } from '../utils/preserveSettings';
 import { sendMessageFromUser } from '../utils/sendMessage';
 import { test, expect } from '../utils/test';
+import { resetOwnE2EKey } from './resetOwnE2EKey';
+import { setupE2EEPassword } from './setupE2EEPassword';
 
 const settingsList = ['E2E_Enable', 'E2E_Allow_Unencrypted_Messages'];
 

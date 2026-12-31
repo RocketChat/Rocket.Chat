@@ -57,16 +57,17 @@
 		"@rocket.chat/storybook-config": "workspace:~",
 		"@rocket.chat/styled": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:~",
+		"@storybook/react-webpack5": "~10.6.10",
 		"@testing-library/dom": "~10.4.2",
 		"@testing-library/react": "~16.3.3",
-		"@testing-library/user-event": "~14.6.7",
+		"@testing-library/user-event": "~14.6.15",
 		"@types/react": "~19.2.18",
 		"@types/react-dom": "~19.2.7",
 		"jest": "~30.5.2",
-		"react": "~19.2.8",
-		"react-dom": "~19.2.8",
-		"storybook": "~10.6.5",
-		"typescript": "~7.0.2"
+		"react": "~19.2.9",
+		"react-dom": "~19.2.9",
+		"storybook": "~10.6.10",
+		"typescript": "~7.1.2"
 	},
 	"peerDependencies": {
 		"@rocket.chat/fuselage": "2.0.0",

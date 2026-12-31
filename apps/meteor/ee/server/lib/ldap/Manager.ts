@@ -1,26 +1,25 @@
-import { hashPassword } from '@rocket.chat/account-utils';
+import { hashPassword, runLoginHandlers } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILDAPEntry, LDAPLoginResult, ILDAPUniqueIdentifierField, IUser, LoginUsername, IImportUser } from '@rocket.chat/core-typings';
 import { Users as UsersRaw } from '@rocket.chat/models';
 import { SHA256 } from '@rocket.chat/sha256';
 import ldapEscape from 'ldap-escape';
 import limax from 'limax';
-// #ToDo: #TODO: Remove Meteor dependencies
-import { Accounts } from 'meteor/accounts-base';
 import _ from 'underscore';
 
-import { LDAPConnection } from './Connection';
-import { logger, authLogger, connLogger } from './Logger';
-import { LDAPUserConverter } from './UserConverter';
-import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
-import { getLdapDynamicValue } from './getLdapDynamicValue';
-import { getLdapString } from './getLdapString';
-import { ldapKeyExists } from './ldapKeyExists';
 import { omit } from '../../../../lib/utils/omit';
+import { getLoginContext } from '../../../../server/lib/auth/login/loginContext';
 import { callbacks } from '../../../../server/lib/callbacks';
 import type { UserConverterOptions } from '../../../../server/lib/import/classes/converters/UserConverter';
 import { setUserAvatar } from '../../../../server/lib/users/setUserAvatar';
 import { settings } from '../../../../server/settings';
+import { LDAPConnection } from './Connection';
+import { getLDAPConditionalSetting } from './getLDAPConditionalSetting';
+import { getLdapDynamicValue } from './getLdapDynamicValue';
+import { getLdapString } from './getLdapString';
+import { ldapKeyExists } from './ldapKeyExists';
+import { logger, authLogger, connLogger } from './Logger';
+import { LDAPUserConverter } from './UserConverter';
 
 export class LDAPManager {
 	public static async login(username: string, password: string): Promise<LDAPLoginResult> {
@@ -553,7 +552,7 @@ export class LDAPManager {
 			},
 		};
 
-		return Accounts._runLoginHandlers(this, loginRequest);
+		return runLoginHandlers(this, loginRequest, getLoginContext());
 	}
 
 	private static getAvatarFromUser(ldapUser: ILDAPEntry): any | undefined {

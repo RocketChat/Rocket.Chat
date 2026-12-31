@@ -3,13 +3,13 @@ import type { IRoom, MessageAttachment } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Subscriptions, ReadReceipts, ReadReceiptsArchive } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 
-import { deleteRoom } from './deleteRoom';
 import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
 import { i18n } from '../i18n';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import { updateAndNotifyParentRoomWithParentMessage } from '../messaging/discussions/updateAndNotifyParentRoomWithParentMessage';
 import { notifyOnMessageChange, notifyOnRoomChangedById, notifyOnSubscriptionChangedById } from '../notifyListener';
+import { deleteRoom } from './deleteRoom';
 
 const FILE_CLEANUP_BATCH_SIZE = 1000;
 const DISCUSSION_QUOTE_BATCH_SIZE = 500;
@@ -213,7 +213,7 @@ export async function cleanRoomHistory({
 		ignoreThreads,
 		discussionOriginIds,
 		{
-			projection: { pinned: 1, files: 1 },
+			projection: { pinned: 1, file: 1, files: 1 },
 			limit,
 		},
 	);
@@ -244,9 +244,8 @@ export async function cleanRoomHistory({
 	for await (const document of cursor) {
 		const uploadsStore = FileUpload.getStore('Uploads');
 
-		if (document.files) {
-			await Promise.all(document.files.map((file) => uploadsStore.deleteById(file._id)));
-		}
+		const fileIds = new Set([document.file, ...(document.files ?? [])].flatMap((file) => file?._id ?? []));
+		await Promise.all([...fileIds].map((fileId) => uploadsStore.deleteById(fileId)));
 
 		fileCount++;
 		if (originIds.has(document._id)) {

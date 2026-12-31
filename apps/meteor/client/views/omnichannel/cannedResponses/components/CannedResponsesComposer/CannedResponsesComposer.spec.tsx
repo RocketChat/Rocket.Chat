@@ -3,8 +3,8 @@ import { useEmojiPicker } from '@rocket.chat/ui-emoji-picker';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import CannedResponsesComposer from './CannedResponsesComposer';
 import { emoji } from '../../../../../lib/emoji';
+import CannedResponsesComposer from './CannedResponsesComposer';
 
 jest.mock('@rocket.chat/ui-contexts', () => ({
 	...jest.requireActual('@rocket.chat/ui-contexts'),

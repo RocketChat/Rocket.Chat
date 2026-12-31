@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 export type AutoCompleteGroupProps = {
@@ -17,7 +17,7 @@ const autoCompleteGroupFrame = {
 	render: 'div',
 	flexGrow: 1,
 	flexWrap: 'wrap',
-	gap: '$space.x4',
+	gap: 'x4',
 } as const;
 
 // end of generated

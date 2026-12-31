@@ -9,7 +9,21 @@ import { generateFrameValues } from './generate.mts';
 import { literal } from './literal.mts';
 import { END, START } from './markers.mts';
 import { textFrameDefaults } from './textFrameDefaults.mts';
-import { ch, fontScale, fraction, offScale, percent, radius, rem, size, space, themed, unresolvedReferences, zIndex } from './tokens.mts';
+import {
+	borderWidth,
+	ch,
+	fontScale,
+	fraction,
+	offScale,
+	percent,
+	radius,
+	rem,
+	size,
+	space,
+	themed,
+	unresolvedReferences,
+	zIndex,
+} from './tokens.mts';
 
 test('literal quotes keys, nests and skips undefined', () => {
 	assert.equal(literal({ 'a-b': 1, 'c': { d: 'x', e: undefined } }), '{\n\t"a-b": 1,\n\t"c": {\n\t\t"d": "x",\n\t},\n}');
@@ -75,11 +89,11 @@ test('a rem length is rem on the web, in every state, and the number on native',
 });
 
 test('a color is a theme key, a length or a layer a token of its category', () => {
-	assert.equal(themed('font-default'), '$rcx-font-default');
-	assert.equal(space('x8'), '$space.x8');
-	assert.equal(size('x20'), '$size.x20');
-	assert.equal(radius('zero'), '$radius.zero');
-	assert.equal(zIndex('overlay'), '$zIndex.overlay');
+	assert.equal(themed('font-default'), 'rcx-font-default');
+	assert.equal(space('x8'), 'x8');
+	assert.equal(size('x20'), 'x20');
+	assert.equal(radius('zero'), 'zero');
+	assert.equal(zIndex('overlay'), 'overlay');
 });
 
 test('every reference the helpers write for a name the config has resolves', () => {
@@ -88,10 +102,10 @@ test('every reference the helpers write for a name the config has resolves', () 
 	assert.deepEqual(unresolvedReferences(body), []);
 });
 
-test('a reference the config lacks is unresolved, whoever wrote it', () => {
-	const body = `{ color: '${themed('typo')}', gap: '${space('x5')}', radius: '$radius.none', margin: '$x8', top: '$space.x8', width: '$size.x7', fontSize: '$p2', lineHeight: '$font.p2' }`;
+test('a $ reference is unresolved, since Tamagui 3 tokens take no prefix', () => {
+	const body = `{ color: '$rcx-font-default', radius: '$radius.none', margin: '$x8', top: '$space.x8', fontSize: '$p2' }`;
 
-	assert.deepEqual(unresolvedReferences(body), ['$rcx-typo', '$space.x5', '$radius.none', '$x8', '$size.x7', '$p2', '$font.p2']);
+	assert.deepEqual(unresolvedReferences(body), ['$rcx-font-default', '$radius.none', '$x8', '$space.x8', '$p2']);
 });
 
 test('a condition the config lacks is unresolved, even as the only key of a value', () => {
@@ -125,6 +139,9 @@ test('a token in a font property is a problem, in any state and variant, and the
 		literal({ fontWeight: '$p2b' }),
 		literal({ letterSpacing: space('x4') }),
 		literal({ fontFamily: '$body' }),
+		literal({ fontSize: radius('medium') }),
+		literal({ fontSize: zIndex('raised') }),
+		literal({ letterSpacing: borderWidth('default') }),
 		literal({ fontSize: { default: 14, hover: size('x24') } }),
 		literal({ sizing: { large: { lineHeight: size('x24') } } }),
 	];
@@ -134,9 +151,23 @@ test('a token in a font property is a problem, in any state and variant, and the
 	}
 	assert.match(
 		fontReferenceProblems('f.tsx', literal({ fontSize: size('x24') }))[0],
-		/^f\.tsx:2: .*\$size\.x24.*fontScale\(\).*rem\(24\) for size\('x24'\)/,
+		/^f\.tsx:2: .*`fontSize: x24`.*fontScale\(\).*rem\(24\) for size\('x24'\)/,
 	);
 	assert.equal(fontReferenceProblems('f.tsx', literal({ fontSize: size('x24'), lineHeight: '$p2' })).length, 2);
+});
+
+test('a helper refuses a name its scale or the theme lacks, as a cast would let through', () => {
+	assert.throws(() => space(/** @type {any} */ ('x3')), /spacing scale has no x3/);
+	assert.throws(() => size(/** @type {any} */ ('huge')), /size scale has no huge/);
+	assert.throws(() => radius(/** @type {any} */ ('mediun')), /radius scale has no mediun/);
+	assert.throws(() => zIndex(/** @type {any} */ ('top')), /layer scale has no top/);
+	assert.throws(() => borderWidth(/** @type {any} */ ('huge')), /border scale has no huge/);
+	assert.throws(() => themed(/** @type {any} */ ('font-nope')), /theme has no rcx-font-nope/);
+});
+
+test('a condition or variant key in a font property is not a token, even when a scale has a step by that name', () => {
+	assert.deepEqual(fontReferenceProblems('f.tsx', literal({ fontSize: { 'default': 14, 'focus-visible': 16 } })), []);
+	assert.deepEqual(fontReferenceProblems('f.tsx', literal({ lineHeight: { default: 14, medium: 16 } })), []);
 });
 
 test('offScale refuses a length the spacing scale has, and accepts one it has not', () => {

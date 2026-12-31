@@ -1,8 +1,7 @@
 import type { IMessage, IRoom, IUser, RoomType } from '@rocket.chat/core-typings';
 import { isEditedMessage } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Subscriptions, Rooms } from '@rocket.chat/models';
-import moment from 'moment';
+import { Messages, Subscriptions, Rooms } from '@rocket.chat/models';
 
 import { callbacks } from '../../lib/callbacks';
 import { messageContainsHighlight } from '../../lib/notifications/message/messageContainsHighlight';
@@ -84,8 +83,25 @@ const getUnreadSettingCount = (roomType: RoomType): UnreadCountType => {
 	return settings.get(unreadSetting);
 };
 
-async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise<void> {
-	if (!room || message.tmid) {
+type ThreadParentMessage = Pick<IMessage, 'u' | 'tcount' | 'replies'>;
+
+const getThreadUnreadUserIds = (
+	{ u, tcount, replies = [] }: ThreadParentMessage,
+	room: IRoom,
+	userIds: IUser['_id'][],
+	senderId: IUser['_id'],
+) =>
+	[
+		...new Set([
+			...replies,
+			...(!tcount || !replies.length ? [u._id] : []),
+			...(!tcount && room.t === 'd' ? (room.uids ?? []) : []),
+			...userIds,
+		]),
+	].filter((userId) => userId !== senderId);
+
+async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadParentMessage?: ThreadParentMessage | null): Promise<void> {
+	if (!room || (message.tmid && !message.tshow)) {
 		return;
 	}
 
@@ -93,6 +109,8 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 
 	const { toAll, toHere, mentionIds } = mentions;
 	const userIds = [...new Set([...mentionIds, ...highlightIds])];
+	const unreadInThreadUserIds = threadParentMessage ? getThreadUnreadUserIds(threadParentMessage, room, userIds, message.u._id) : [];
+	const roomMentionIds = threadParentMessage ? [] : userIds;
 	const unreadCount = getUnreadSettingCount(room.t);
 	const unreadAllMessages = unreadCount === 'all_messages';
 
@@ -104,19 +122,31 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds({
 		roomId: room._id,
 		uidsExclude: [message.u._id],
-		uidsInclude: userIds,
+		uidsInclude: roomMentionIds,
 		onlyRead: !toAll && !toHere && !unreadAllMessages,
 	}).toArray();
 
-	// Give priority to user mentions over group mentions
-	if (userIds.length) {
-		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, userIds, 1, userMentionInc, message.u._id);
-	} else if (toAll || toHere) {
-		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserId(room._id, message.u._id, 1, groupMentionInc);
+	if (roomMentionIds.length) {
+		const mentionedUnreadInc = toAll || toHere ? Math.max(userMentionInc, groupMentionInc) : userMentionInc;
+		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, roomMentionIds, 1, mentionedUnreadInc, message.u._id);
+	}
+	if (toAll || toHere) {
+		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
+			room._id,
+			[message.u._id, ...roomMentionIds, ...unreadInThreadUserIds],
+			message.u._id,
+			1,
+			groupMentionInc,
+		);
 	}
 
 	if (!toAll && !toHere && unreadAllMessages) {
-		await Subscriptions.incUnreadForRoomIdExcludingUserIds(room._id, [...userIds, message.u._id], 1, message.u._id);
+		await Subscriptions.incUnreadForRoomIdExcludingUserIds(
+			room._id,
+			[...userIds, message.u._id, ...unreadInThreadUserIds],
+			1,
+			message.u._id,
+		);
 	}
 
 	// update subscriptions of other members of the room
@@ -133,8 +163,9 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 			return;
 		}
 
-		const hasUserMention = userIds.includes(sub.u._id);
-		const shouldIncUnread = hasUserMention || toAll || toHere || unreadAllMessages;
+		const getsRoomCounters = !unreadInThreadUserIds.includes(sub.u._id);
+		const hasUserMention = roomMentionIds.includes(sub.u._id);
+		const shouldIncUnread = getsRoomCounters && (hasUserMention || toAll || toHere || unreadAllMessages);
 		void notifyOnSubscriptionChanged(
 			{
 				...sub,
@@ -142,7 +173,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 				open: true,
 				...(shouldIncUnread && { unread: sub.unread + 1 }),
 				...(hasUserMention && { userMentions: sub.userMentions + 1 }),
-				...((toAll || toHere) && { groupMentions: sub.groupMentions + 1 }),
+				...(getsRoomCounters && !hasUserMention && (toAll || toHere) && { groupMentions: sub.groupMentions + 1 }),
 			},
 			'updated',
 		);
@@ -173,7 +204,7 @@ export async function updateThreadUsersSubscriptions(message: IMessage, replies:
 export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomUpdater: Updater<IRoom>): Promise<IMessage> {
 	// Skips this callback if the message was edited and increments it if the edit was way in the past (aka imported)
 	if (isEditedMessage(message)) {
-		if (Math.abs(moment(message.editedAt).diff(Date.now())) > 60000) {
+		if (Math.abs(new Date(message.editedAt).getTime() - Date.now()) > 60000) {
 			// TODO: Review as I am not sure how else to get around this as the incrementing of the msgs count shouldn't be in this callback
 			Rooms.getIncMsgCountUpdateQuery(1, roomUpdater);
 			return message;
@@ -191,7 +222,7 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 		return message;
 	}
 
-	if (message.ts && Math.abs(moment(message.ts).diff(Date.now())) > 60000) {
+	if (message.ts && Math.abs(new Date(message.ts).getTime() - Date.now()) > 60000) {
 		Rooms.getIncMsgCountUpdateQuery(1, roomUpdater);
 		return message;
 	}
@@ -204,7 +235,10 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 
 	// Update all the room activity tracker fields
 	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, message, !!settings.get('Store_Last_Message'), roomUpdater);
-	await updateUsersSubscriptions(message, room);
+	const threadParentMessage = message.tmid
+		? await Messages.findOneById<ThreadParentMessage>(message.tmid, { projection: { u: 1, tcount: 1, replies: 1 } })
+		: null;
+	await updateUsersSubscriptions(message, room, threadParentMessage);
 
 	return message;
 }

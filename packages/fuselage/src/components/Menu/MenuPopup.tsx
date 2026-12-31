@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';
@@ -15,7 +15,7 @@ export type MenuPopupProps = {
 const menuPopupFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

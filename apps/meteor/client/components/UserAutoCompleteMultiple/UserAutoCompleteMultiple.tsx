@@ -6,9 +6,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { AllHTMLAttributes } from 'react';
 import { memo, useState, useCallback, useMemo, forwardRef } from 'react';
 
+import { usersQueryKeys } from '../../lib/queryKeys';
 import AutocompleteOptions, { OptionsContext } from './UserAutoCompleteMultipleOptions';
 import UserAvatarChip from './UserAvatarChip';
-import { usersQueryKeys } from '../../lib/queryKeys';
 
 export type UserAutoCompleteMultipleProps = {
 	onChange: (value: Array<string>) => void;

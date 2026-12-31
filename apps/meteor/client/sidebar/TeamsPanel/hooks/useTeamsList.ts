@@ -2,12 +2,12 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
-import type { TeamUnreadOptions } from './useSidebarTeams';
-import { useSidebarTeams } from './useSidebarTeams';
 import { useSortQueryOptions } from '../../../hooks/useSortQueryOptions';
 import { useOpenedRoom } from '../../../lib/RoomManager';
 import type { GroupUnreadInfo } from '../../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../../lib/unreadRooms';
+import type { TeamUnreadOptions } from './useSidebarTeams';
+import { useSidebarTeams } from './useSidebarTeams';
 
 const query = {};
 

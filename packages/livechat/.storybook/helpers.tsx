@@ -2,12 +2,12 @@ import type { Decorator } from '@storybook/preact';
 import { loremIpsum as originalLoremIpsum } from 'lorem-ipsum';
 import { action } from 'storybook/actions';
 
-import gazzoAvatar from './assets/gazzo.jpg';
-import martinAvatar from './assets/martin.jpg';
-import tassoAvatar from './assets/tasso.jpg';
 import type { ScreenContextValue } from '../src/components/Screen/ScreenProvider';
 import { ScreenContext } from '../src/components/Screen/ScreenProvider';
 import store, { StoreContext, type StoreState } from '../src/store';
+import gazzoAvatar from './assets/gazzo.jpg';
+import martinAvatar from './assets/martin.jpg';
+import tassoAvatar from './assets/tasso.jpg';
 
 export const screenDecorator: Decorator = (storyFn) => (
 	<div style={{ display: 'flex', width: 365, height: 500 }}>

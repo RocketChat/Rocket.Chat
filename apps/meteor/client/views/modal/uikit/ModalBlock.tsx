@@ -3,7 +3,6 @@ import {
 	Modal,
 	AnimatedVisibility,
 	Button,
-	Box,
 	ModalHeader,
 	ModalThumb,
 	ModalTitle,
@@ -17,8 +16,8 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import type { FormEvent, FormEventHandler } from 'react';
 import { useContext, useId, useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { getButtonStyle } from './getButtonStyle';
 import { getURL } from '../../../lib/getURL';
+import { getButtonStyle } from './getButtonStyle';
 
 const focusableElementsString = `
 	a[href]:not([tabindex="-1"]),
@@ -184,9 +183,9 @@ const ModalBlock = ({ view, errors, onSubmit, onClose, onCancel }: ModalBlockPar
 						<ModalClose tabIndex={-1} onClick={onClose} />
 					</ModalHeader>
 					<ModalContent>
-						<Box ref={formRef} is='form' method='post' action='#' onSubmit={onSubmit}>
+						<form ref={formRef} method='post' action='#' onSubmit={onSubmit}>
 							<UiKitComponent render={UiKitModal} blocks={view.blocks} />
-						</Box>
+						</form>
 					</ModalContent>
 					<ModalFooter>
 						<ModalFooterControllers>

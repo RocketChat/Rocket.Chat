@@ -11,30 +11,30 @@ import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
-import { ThreadMessageItem } from './ThreadMessageItem';
 import InfiniteListAnchor from '../../../../../components/InfiniteListAnchor';
-import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
+import { useJumpToMessage } from '../../../../../hooks/useJumpToMessage';
+import LoadingMessagesIndicator from '../../../body/LoadingMessagesIndicator';
 import { BubbleDate } from '../../../BubbleDate';
 import { BubbleDateScope } from '../../../BubbleDate/BubbleDateScope';
-import { SelectedMessageContext } from '../../../MessageList/contexts/SelectedMessagesContext';
-import { useKeepAtBottom } from '../../../MessageList/hooks/useKeepAtBottom';
-import { useKeepMountedMessages } from '../../../MessageList/hooks/useKeepMountedMessages';
-import { getDistanceFromBottom } from '../../../MessageList/lib/getDistanceFromBottom';
-import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
-import MessageListProvider from '../../../MessageList/providers/MessageListProvider';
-import {
-	clearHighlightMessage,
-	getSnapshot as getHighlightedMessageId,
-	setHighlightMessage,
-} from '../../../MessageList/providers/messageHighlightSubscription';
-import LoadingMessagesIndicator from '../../../body/LoadingMessagesIndicator';
 import { useRoom } from '../../../contexts/RoomContext';
 import { useDateScroll } from '../../../hooks/useDateScroll';
 import { useFirstUnreadMessageId } from '../../../hooks/useFirstUnreadMessageId';
 import { useMessageListNavigation } from '../../../hooks/useMessageListNavigation';
 import MessageListLoadMore from '../../../layout/MessageListLoadMore';
+import { SelectedMessageContext } from '../../../MessageList/contexts/SelectedMessagesContext';
+import { useKeepAtBottom } from '../../../MessageList/hooks/useKeepAtBottom';
+import { useKeepMountedMessages } from '../../../MessageList/hooks/useKeepMountedMessages';
+import { getDistanceFromBottom } from '../../../MessageList/lib/getDistanceFromBottom';
+import { isMessageNewDay } from '../../../MessageList/lib/isMessageNewDay';
+import {
+	clearHighlightMessage,
+	getSnapshot as getHighlightedMessageId,
+	setHighlightMessage,
+} from '../../../MessageList/providers/messageHighlightSubscription';
+import MessageListProvider from '../../../MessageList/providers/MessageListProvider';
 import { SelectedMessageStore } from '../../../providers/SelectedMessageStore';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
+import { ThreadMessageItem } from './ThreadMessageItem';
 import './threads.css';
 
 const AT_BOTTOM_THRESHOLD_PX = 20;
@@ -71,6 +71,7 @@ export type ThreadMessageListProps = {
 const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBottom }: ThreadMessageListProps) => {
 	const { t } = useTranslation();
 	const msgJumpParam = useSearchParameter('msg');
+	const jumpToMessage = useJumpToMessage();
 	const { bubbleRef, handleDateScroll, bubbleDateStore } = useDateScroll();
 
 	const {
@@ -366,13 +367,13 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 		}
 		const clearMsgJumpParam = () => {
 			if (messages.find((m) => m._id === msgJumpParam) && mainMessage._id !== msgJumpParam) {
-				setMessageJumpQueryStringParameter(null);
+				jumpToMessage(null);
 			}
 		};
 		setTimeout(() => {
 			clearMsgJumpParam();
 		}, 500);
-	}, [msgJumpParam, messages, mainMessage._id]);
+	}, [msgJumpParam, messages, mainMessage._id, jumpToMessage]);
 
 	useEffect(() => {
 		const handlerId = `thread-scroll-${mainMessage._id}`;

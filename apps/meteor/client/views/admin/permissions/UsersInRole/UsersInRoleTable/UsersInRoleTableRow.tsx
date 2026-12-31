@@ -7,7 +7,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getUserEmailAddress } from '../../../../../../lib/getUserEmailAddress';
-import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
+import IdentityCell from '../../../../../components/IdentityCell';
 
 export type UsersInRoleTableRowProps = {
 	user: Serialized<IUserInRole>;
@@ -26,7 +26,7 @@ const UsersInRoleTableRow = ({ user, onRemove }: UsersInRoleTableRowProps) => {
 	return (
 		<GenericTableRow key={_id} tabIndex={0} role='link'>
 			<GenericTableCell truncate>
-				<TableIdentityCell
+				<IdentityCell
 					media={<UserAvatar size='x40' username={username ?? ''} etag={avatarETag} />}
 					title={name || username}
 					subtitle={name && `@${username}`}

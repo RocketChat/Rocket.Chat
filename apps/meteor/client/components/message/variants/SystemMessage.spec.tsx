@@ -5,9 +5,9 @@ import { Random } from '@rocket.chat/random';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import SystemMessage from './SystemMessage';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
 import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
+import SystemMessage from './SystemMessage';
 
 const wrapper = mockAppRoot().withTranslations('en', 'core', {
 	changed_room_description_to__room_description_: 'changed room description to: {{room_description}}',

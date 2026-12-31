@@ -3,9 +3,9 @@ import { useIsVisible } from '@rocket.chat/ui-client';
 import { useQuery } from '@tanstack/react-query';
 import { Suspense, lazy, memo, useState } from 'react';
 
-import MessageToolbarReveal from './toolbar/MessageToolbarReveal';
 import type { MessageActionContext } from '../../lib/MessageAction';
 import { useChat } from '../../views/room/contexts/ChatContext';
+import MessageToolbarReveal from './toolbar/MessageToolbarReveal';
 
 export type MessageToolbarHolderProps = {
 	message: IMessage;

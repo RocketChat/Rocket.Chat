@@ -947,7 +947,7 @@ describe('LIVECHAT - visitors', () => {
 				.expect(400)
 				.expect((res: Response) => {
 					expect(res.body).to.have.property('success', false);
-					expect(res.body.error).to.be.equal("must have required property 'selector' [error-invalid-params]");
+					expect(res.body.error).to.be.equal("must have required property 'selector'");
 				});
 		});
 
@@ -987,6 +987,20 @@ describe('LIVECHAT - visitors', () => {
 					expect(visitor).to.have.property('name');
 					expect(visitor._id).to.be.equal(createdVisitor._id);
 				});
+		});
+
+		it('should ignore query operators sent as selector.conditions', async () => {
+			await updatePermission('view-l-room', ['admin', 'livechat-agent']);
+			const createdVisitor = await createVisitor();
+
+			const response = await request
+				.get(api('livechat/visitors.autocomplete'))
+				.query({ selector: JSON.stringify({ term: createdVisitor.name, conditions: { _id: { $ne: createdVisitor._id } } }) })
+				.set(credentials)
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(response.body.items.map(({ _id }: ILivechatVisitor) => _id)).to.include(createdVisitor._id);
 		});
 	});
 

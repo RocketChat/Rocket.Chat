@@ -1,27 +1,12 @@
-import { handleLogin, type LoginCallback } from '../../lib/2fa/overrideLoginMethod';
+import { handleLogin } from '../../lib/2fa/overrideLoginMethod';
 import { callLoginMethod, registerLoginWithMethod } from '../accounts';
-
-declare module 'meteor/meteor' {
-	// oxlint-disable-next-line @typescript-eslint/no-namespace
-	namespace Meteor {
-		function loginWithLDAP(
-			username: string | { username: string } | { email: string } | { id: string },
-			ldapPass: string,
-			callback?: LoginCallback,
-		): void;
-	}
-}
 
 const loginWithLDAP = (username: string | { username: string } | { email: string } | { id: string }, ldapPass: string) =>
 	callLoginMethod({
-		methodArguments: [
-			{
-				ldap: true,
-				username,
-				ldapPass,
-				ldapOptions: {},
-			},
-		],
+		ldap: true,
+		username,
+		ldapPass,
+		ldapOptions: {},
 	});
 
 const loginWithLDAPAndTOTP = (
@@ -37,14 +22,10 @@ const loginWithLDAPAndTOTP = (
 	};
 
 	return callLoginMethod({
-		methodArguments: [
-			{
-				totp: {
-					login: loginRequest,
-					code,
-				},
-			},
-		],
+		totp: {
+			login: loginRequest,
+			code,
+		},
 	});
 };
 

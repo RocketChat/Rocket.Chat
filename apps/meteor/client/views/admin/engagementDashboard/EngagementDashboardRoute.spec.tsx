@@ -3,8 +3,8 @@ import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import type { RouterContextValue } from '@rocket.chat/ui-contexts';
 import { render } from '@testing-library/react';
 
-import EngagementDashboardRoute from './EngagementDashboardRoute';
 import { useUpsellActions } from '../../../components/GenericUpsellModal/hooks';
+import EngagementDashboardRoute from './EngagementDashboardRoute';
 
 jest.mock('@rocket.chat/ui-client', () => ({
 	...jest.requireActual('@rocket.chat/ui-client'),

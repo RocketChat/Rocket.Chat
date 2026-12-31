@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 
+import { framedIconKinds } from '../../src/components/FramedIcon/FramedIcon.contract.ts';
 import { iconFrames } from './lib/iconFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { radius, space, themed } from './lib/tokens.mts';
-import { framedIconKinds } from '../../src/components/FramedIcon/FramedIcon.contract.ts';
 
 const generate = () => {
 	const frame = {
@@ -25,4 +25,4 @@ const generate = () => {
 	].join('\n\n');
 };
 
-export default [{ file: join(import.meta.dirname, '../../src/components/FramedIcon/FramedIcon.web.tsx'), generate }] satisfies Target[];
+export default [{ file: join(import.meta.dirname, '../../src/components/FramedIcon/FramedIcon.tsx'), generate }] satisfies Target[];

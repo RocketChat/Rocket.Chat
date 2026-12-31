@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { WebSpanRef } from '../../types/WebElementAttributes';
 
@@ -11,7 +11,7 @@ export type MenuPortalMountProps = {
 const menuPortalMountFrame = {
 	display: 'contents',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

@@ -10,12 +10,12 @@ import { useEffect, useId, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AgentField from './components/AgentField';
-import DepartmentField from './components/DepartmentField';
-import { useAllowedAgents } from './hooks/useAllowedAgents';
 import { omnichannelQueryKeys } from '../../../../../../../../lib/queryKeys';
 import OutboundMessageStep from '../../../../layout/OutboundMessageStep';
 import { FormFetchError } from '../../utils/errors';
+import AgentField from './components/AgentField';
+import DepartmentField from './components/DepartmentField';
+import { useAllowedAgents } from './hooks/useAllowedAgents';
 
 export type RepliesFormData = {
 	departmentId: string;
@@ -73,6 +73,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 	} = useQuery({
 		queryKey: omnichannelQueryKeys.department(departmentId),
 		queryFn: () => getDepartment({ onlyMyDepartments: !canAssignAllDepartments ? 'true' : 'false' }),
+		select: ({ department, agents }) => ({ department: department ?? undefined, agents }),
 		enabled: !!departmentId,
 	});
 

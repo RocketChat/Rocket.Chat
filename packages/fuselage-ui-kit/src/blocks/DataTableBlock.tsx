@@ -4,7 +4,6 @@ import { memo, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RichTextBlock from './RichTextBlock';
 import type { BlockProps } from '../utils/BlockProps';
 import {
 	cellText,
@@ -17,6 +16,7 @@ import {
 	sortRows,
 	toList,
 } from '../utils/dataTable';
+import RichTextBlock from './RichTextBlock';
 
 export type DataTableBlockProps = BlockProps<UiKit.DataTableBlock>;
 

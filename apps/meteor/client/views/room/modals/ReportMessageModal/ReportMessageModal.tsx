@@ -1,6 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { TextAreaInput, FieldGroup, Field, FieldRow, FieldError, FieldLabel, FieldDescription, Box } from '@rocket.chat/fuselage';
+import { TextAreaInput, FieldGroup, Field, FieldRow, FieldError, FieldLabel, FieldDescription, Text } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
@@ -9,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import MarkdownText from '../../../../components/MarkdownText';
 import MessageContentBody from '../../../../components/message/MessageContentBody';
+import ModalBody from '../../../../components/ModalBody';
 import { getMarkdownParserLimit } from '../../../../lib/getMarkdownParserLimit';
 import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
 
@@ -20,10 +20,6 @@ export type ReportMessageModalProps = {
 	onClose: () => void;
 	message: IMessage;
 };
-
-const wordBreak = css`
-	word-break: break-word;
-`;
 
 const ReportMessageModal = ({ message, onClose }: ReportMessageModalProps) => {
 	const { t } = useTranslation();
@@ -60,37 +56,37 @@ const ReportMessageModal = ({ message, onClose }: ReportMessageModalProps) => {
 			onCancel={onClose}
 			confirmText={t('Report')}
 		>
-			<Box marginBlockEnd={24} className={wordBreak}>
-				{md ? <MessageContentBody md={md} /> : <MarkdownText variant='inline' parseEmoji content={message.msg} />}
-			</Box>
-			<FieldGroup>
-				<Field>
-					<FieldLabel htmlFor={reasonForReportId}>{t('Report_reason')}</FieldLabel>
-					<FieldDescription id={`${reasonForReportId}-description`}>{t('Let_moderators_know_what_the_issue_is')}</FieldDescription>
-					<FieldRow>
-						<Controller
-							rules={{ required: t('Required_field', { field: t('Report_reason') }) }}
-							name='description'
-							control={control}
-							render={({ field }) => (
-								<TextAreaInput
-									{...field}
-									id={reasonForReportId}
-									rows={3}
-									aria-required='true'
-									aria-invalid={!!errors.description}
-									aria-describedby={`${reasonForReportId}-description ${reasonForReportId}-error`}
-								/>
-							)}
-						/>
-					</FieldRow>
-					{errors.description && (
-						<FieldError role='alert' id={`${reasonForReportId}-error`}>
-							{errors.description.message}
-						</FieldError>
-					)}
-				</Field>
-			</FieldGroup>
+			<ModalBody>
+				<Text breakWords>{md ? <MessageContentBody md={md} /> : <MarkdownText variant='inline' parseEmoji content={message.msg} />}</Text>
+				<FieldGroup>
+					<Field>
+						<FieldLabel htmlFor={reasonForReportId}>{t('Report_reason')}</FieldLabel>
+						<FieldDescription id={`${reasonForReportId}-description`}>{t('Let_moderators_know_what_the_issue_is')}</FieldDescription>
+						<FieldRow>
+							<Controller
+								rules={{ required: t('Required_field', { field: t('Report_reason') }) }}
+								name='description'
+								control={control}
+								render={({ field }) => (
+									<TextAreaInput
+										{...field}
+										id={reasonForReportId}
+										rows={3}
+										aria-required='true'
+										aria-invalid={!!errors.description}
+										aria-describedby={`${reasonForReportId}-description ${reasonForReportId}-error`}
+									/>
+								)}
+							/>
+						</FieldRow>
+						{errors.description && (
+							<FieldError role='alert' id={`${reasonForReportId}-error`}>
+								{errors.description.message}
+							</FieldError>
+						)}
+					</Field>
+				</FieldGroup>
+			</ModalBody>
 		</GenericModal>
 	);
 };

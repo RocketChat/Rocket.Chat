@@ -1,10 +1,8 @@
-import { css, keyframes } from '@rocket.chat/css-in-js';
 import type { AnimationEvent, AnimationEventHandler, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { appendClassName } from '../../helpers/appendClassName';
 import { patchChildren } from '../../helpers/patchChildren';
-import { useStyle } from '../../hooks/useStyle';
 import type { BoxProps } from '../Box';
 
 export type VisibilityType = 'hidden' | 'visible' | 'hiding' | 'unhiding' | undefined;
@@ -39,47 +37,8 @@ const AnimatedVisibility = (props: AnimatedVisibilityProps) => {
 		});
 	}, [propVisibility]);
 
-	const className = useStyle(
-		css`
-			animation-duration: 230ms;
-			animation-fill-mode: both;
-
-			${
-				visibility === AnimatedVisibility.HIDING &&
-				css`
-					animation-name: ${keyframes`
-        from {
-          transform: translate3d(0, 0, 0);
-          opacity: 1;
-        }
-
-        to {
-          transform: translate3d(0, 1rem, 0);
-          opacity: 0;
-        }
-      `};
-				`
-			}
-
-			${
-				visibility === AnimatedVisibility.UNHIDING &&
-				css`
-					animation-name: ${keyframes`
-        from {
-          transform: translate3d(0, 1rem, 0);
-          opacity: 0;
-        }
-
-        to {
-          transform: translate3d(0, 0, 0);
-          opacity: 1;
-        }
-      `};
-				`
-			}
-		`,
-		null,
-	);
+	// One class per state, so the child takes a single class of the component's own
+	const className = visibility ? `rcx-animated-visibility--${visibility}` : undefined;
 
 	const handleAnimationEnd = useCallback(
 		() =>

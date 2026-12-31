@@ -1,8 +1,8 @@
 import { ajv } from '@rocket.chat/rest-typings';
 
+import schema from '../../../../../../lib/roomToolboxLayout/room-toolbox-layout.schema.json';
 import { resolveLayoutForRoomType } from './parseLayoutSetting';
 import type { RoomToolboxLayoutSetting } from './parseLayoutSetting';
-import schema from '../../../../../../lib/roomToolboxLayout/room-toolbox-layout.schema.json';
 
 const validate = ajv.compile(schema);
 

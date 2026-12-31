@@ -5,7 +5,7 @@ import { Box } from '../Box';
 import { Button, IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
 import { Menu, MenuItem } from '../Menu';
-import SplitButton from './SplitButton';
+import SplitButton, { type SplitButtonProps } from './SplitButton';
 import SplitButtonTrigger from './SplitButtonTrigger';
 
 export default {
@@ -32,7 +32,7 @@ export default {
 type Story = StoryObj<typeof SplitButton>;
 
 // Surface behind the stories so ghost translucency reads in both themes.
-const withLightSurface: Decorator = (Story) => (
+const withLightSurface: Decorator<SplitButtonProps> = (Story) => (
 	<Box backgroundColor='light' padding='x16'>
 		<Story />
 	</Box>

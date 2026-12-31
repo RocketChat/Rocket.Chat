@@ -1,8 +1,8 @@
 import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 
+import ContactHistoryMessagesList from '../contactHistory/MessageList/ContactHistoryMessagesList';
 import ChatsFiltersContextualBar from './chats/ChatsFiltersContextualBar';
 import { useOmnichannelDirectoryRouter } from './hooks/useOmnichannelDirectoryRouter';
-import ContactHistoryMessagesList from '../contactHistory/MessageList/ContactHistoryMessagesList';
 
 const ChatsContextualBar = () => {
 	const router = useRouter();

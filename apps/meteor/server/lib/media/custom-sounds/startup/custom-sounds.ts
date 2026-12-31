@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import { CustomSounds } from '@rocket.chat/models';
-import { WebApp } from 'meteor/webapp';
 
 import { settings } from '../../../../settings';
+import { setStaticFilesHeaders } from '../../../cors/cors';
+import { httpApp } from '../../../http/httpServer';
 import { SystemLogger } from '../../../logger/system';
+import { getRootUrlPathPrefix } from '../../../rootUrl';
 import { RocketChatFile } from '../../file';
 
 type RocketChatFileStore = InstanceType<(typeof RocketChatFile)['GridFS' | 'FileSystem']>;
@@ -41,7 +44,9 @@ const initializeCustomSoundsStorage = () => {
 	});
 };
 
-WebApp.connectHandlers.use('/custom-sounds/', async (req: IncomingMessage, res: ServerResponse /* , next*/) => {
+const serveCustomSound = async (req: IncomingMessage, res: ServerResponse) => {
+	setStaticFilesHeaders(req, res);
+
 	const fileId = decodeURIComponent((req.url ?? '').replace(/^\//, '').replace(/\?.*$/, ''));
 
 	if (!fileId) {
@@ -98,6 +103,8 @@ WebApp.connectHandlers.use('/custom-sounds/', async (req: IncomingMessage, res: 
 	res.setHeader('Content-Length', file.length);
 
 	file.readStream.pipe(res);
-});
+};
+
+mountNodeHandler(httpApp, serveCustomSound, { prefix: getRootUrlPathPrefix(), path: '/custom-sounds' });
 
 settings.watchMultiple(['CustomSounds_Storage_Type', 'CustomSounds_FileSystemPath'], initializeCustomSoundsStorage);

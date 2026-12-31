@@ -1,7 +1,7 @@
 import { useEndpointMutation } from '@rocket.chat/ui-client';
 
-import { useRoomRejectInvitationModal } from './useRoomRejectInvitationModal';
 import type { IRoomWithFederationOriginalName } from '../contexts/RoomContext';
+import { useRoomRejectInvitationModal } from './useRoomRejectInvitationModal';
 
 export const useRoomInvitation = (room: IRoomWithFederationOriginalName) => {
 	const { open: openConfirmationModal } = useRoomRejectInvitationModal(room);

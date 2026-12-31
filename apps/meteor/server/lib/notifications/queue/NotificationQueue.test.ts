@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -15,17 +15,19 @@ const pushNotificationStub = { send: sinon.stub() };
 
 let Notification: any;
 
-before(async () => {
-	mock.module('@rocket.chat/tracing', { exports: { tracerSpan: (_name: string, _options: unknown, fn: () => unknown) => fn() } });
-	mock.module('../../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	mock.module('../message/email', { exports: { sendEmailFromData: sinon.stub() } });
-	mock.module('../push-config', { exports: { PushNotification: pushNotificationStub } });
-	({ Notification } = await import('./NotificationQueue'));
-});
-
 const queueItem = (id: string) => ({ _id: id, uid: 'user1', rid: 'room1', mid: 'msg1', items: [{ type: 'push', data: {} }] });
 
 describe('NotificationQueue worker', () => {
+	before(async () => {
+		mock.module('@rocket.chat/tracing', { exports: { tracerSpan: (_name: string, _options: unknown, fn: () => unknown) => fn() } });
+		mock.module('../../logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('../message/email', { exports: { sendEmailFromData: sinon.stub() } });
+		mock.module('../push-config', { exports: { PushNotification: pushNotificationStub } });
+		({ Notification } = await import('./NotificationQueue'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('NotificationQueue', notificationQueueModelStub);
 	});

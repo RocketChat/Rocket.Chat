@@ -2,8 +2,8 @@ import { BroadcastChannel } from 'node:worker_threads';
 
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useOAuthPopupCommands } from './useOAuthPopupCommands';
 import { router } from '../../../providers/RouterProvider';
+import { useOAuthPopupCommands } from './useOAuthPopupCommands';
 
 jest.mock('../../../providers/RouterProvider', () => ({
 	router: {

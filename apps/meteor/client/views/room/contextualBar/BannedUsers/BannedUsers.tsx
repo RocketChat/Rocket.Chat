@@ -13,9 +13,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import BannedUsersItem from './BannedUsersItem';
 import ListViewport from '../../../../components/ListViewport';
 import type { BannedUser } from '../../../hooks/useRoomBannedUsers';
+import BannedUsersItem from './BannedUsersItem';
 
 export type BannedUsersProps = {
 	loading: boolean;

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { cx } from '../../../helpers/composeClassNames';
 import Item from '../../Item/Item';
@@ -13,17 +13,17 @@ export type ThreadMessageProps = MessageProps;
 const threadContentFrame = {
 	display: 'flex',
 	flexDirection: 'column',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
 	render: 'div',
 	flexGrow: 1,
-	gap: '$space.x8',
+	gap: 'x8',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
-	color: '$rcx-font-info',
+	color: 'rcx-font-info',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

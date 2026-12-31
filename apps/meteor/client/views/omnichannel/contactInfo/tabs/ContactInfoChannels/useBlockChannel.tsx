@@ -5,8 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import BlockChannelModal from './BlockChannelModal';
 import AdvancedContactModal from '../../AdvancedContactModal';
+import BlockChannelModal from './BlockChannelModal';
 
 export const useBlockChannel = ({ blocked, association }: { blocked: boolean; association: ILivechatContactVisitorAssociation }) => {
 	const { t } = useTranslation();

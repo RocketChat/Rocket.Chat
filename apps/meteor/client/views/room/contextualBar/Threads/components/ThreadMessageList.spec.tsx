@@ -6,11 +6,11 @@ import { axe } from 'jest-axe';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { forwardRef } from 'react';
 
-import ThreadMessageList from './ThreadMessageList';
 import { createFakeMessage, createFakeRoom } from '../../../../../../tests/mocks/data';
 import { createBubbleDateStore } from '../../../BubbleDate/bubbleDateStore';
 import { selectedMessageStore } from '../../../providers/SelectedMessageStore';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
+import ThreadMessageList from './ThreadMessageList';
 
 const room = createFakeRoom({ _id: 'room-id', t: 'c' });
 const mockVirtualizerHandle = {
@@ -112,10 +112,6 @@ jest.mock('../../../hooks/useMessageListNavigation', () => ({
 }));
 
 jest.mock('../../../MessageList/providers/MessageListProvider', () => ({ children }: { children: ReactNode }) => <>{children}</>);
-
-jest.mock('../../../../../lib/utils/setMessageJumpQueryStringParameter', () => ({
-	setMessageJumpQueryStringParameter: jest.fn(),
-}));
 
 // Each row registers itself as selectable, as a system message does.
 jest.mock('./ThreadMessageItem', () => {
@@ -358,4 +354,40 @@ it("keeps the thread's messages out of the room's selection", () => {
 	});
 
 	expect(selectedMessageStore.availableMessagesCount()).toBe(0);
+});
+
+it('clears the message jump once the jumped message is in the thread', () => {
+	jest.useFakeTimers();
+	const navigate = jest.fn();
+	(useThreadMessagesQuery as jest.Mock).mockReturnValue({
+		data: { messages: [createThreadMessage(1)] },
+		isLoading: false,
+		fetchNextPage: jest.fn(),
+		hasNextPage: false,
+		isFetchingNextPage: false,
+		fetchPreviousPage: jest.fn(),
+		hasPreviousPage: false,
+		isFetchingPreviousPage: false,
+		loadMessageAround: jest.fn(),
+	});
+	const mainMessage = createFakeMessage<IThreadMainMessage>({ _id: 'thread-id', rid: room._id, msg: 'main message', tcount: 1 });
+
+	render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
+		wrapper: mockAppRoot()
+			.withJohnDoe()
+			.withSetting('Message_GroupingPeriod', 300)
+			.withRouter({
+				navigate,
+				getLocationPathname: () => '/group/secret',
+				getSearchParameters: () => ({ tab: 'thread', msg: 'reply-1' }),
+			})
+			.build(),
+	});
+	try {
+		jest.advanceTimersByTime(500);
+
+		expect(navigate).toHaveBeenCalledWith({ pathname: '/group/secret', search: { tab: 'thread' } }, { replace: true });
+	} finally {
+		jest.useRealTimers();
+	}
 });

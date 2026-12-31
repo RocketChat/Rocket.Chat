@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../helpers/composeClassNames';
@@ -15,7 +15,7 @@ const messageSystemNameFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
 	flexShrink: 0,
-	color: '$rcx-font-titles-labels',
+	color: 'rcx-font-titles-labels',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '700',

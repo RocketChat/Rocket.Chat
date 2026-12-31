@@ -1,9 +1,5 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { NegotiationManager } from './NegotiationManager.js';
-import type { MediaSignalTransportWrapper } from './TransportWrapper.js';
-import { isPendingState } from './services/states.js';
-import { serializeError } from './utils/serializeError.js';
 import type { AnyMediaCallData } from '../definition/call/callStates/index.js';
 import type {
 	IClientMediaCall,
@@ -32,6 +28,10 @@ import type {
 	ServerMediaSignalRemoteSDP,
 	ServerMediaSignalRequestOffer,
 } from '../definition/signals/server/index.js';
+import { NegotiationManager } from './NegotiationManager.js';
+import { isPendingState } from './services/states.js';
+import type { MediaSignalTransportWrapper } from './TransportWrapper.js';
+import { serializeError } from './utils/serializeError.js';
 
 export interface IClientMediaCallConfig {
 	userId: string;

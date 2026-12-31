@@ -11,10 +11,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
-import ContactInfoChannelsItem from './ContactInfoChannelsItem';
 import ContextualbarListSummary from '../../../../../components/ContextualbarListSummary';
 import ListViewport from '../../../../../components/ListViewport';
 import useOutboundProvidersList from '../../../components/outboundMessage/hooks/useOutboundProvidersList';
+import ContactInfoChannelsItem from './ContactInfoChannelsItem';
 
 export type ContactInfoChannelsProps = {
 	contact: Pick<ILivechatContact, '_id' | 'unknown'>;

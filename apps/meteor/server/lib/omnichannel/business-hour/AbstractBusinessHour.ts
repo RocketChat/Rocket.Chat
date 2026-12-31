@@ -3,9 +3,10 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import type { ILivechatBusinessHoursModel, IUsersModel } from '@rocket.chat/model-typings';
 import { LivechatBusinessHours, Users } from '@rocket.chat/models';
 import type { IWorkHoursCronJobsWrapper } from '@rocket.chat/models';
-import moment from 'moment-timezone';
+import { addMinutes, isBefore, isEqual } from 'date-fns';
 
 import { notifyOnUserChange } from '../../notifyListener';
+import { formatInUtc, getUtcOffset, getWeekDayTime } from './weekDayTime';
 
 export interface IBusinessHourBehavior {
 	findHoursToCreateJobs(): Promise<IWorkHoursCronJobsWrapper[]>;
@@ -94,36 +95,36 @@ export abstract class AbstractBusinessHourType {
 
 	private convertWorkHours(businessHourData: ILivechatBusinessHour): ILivechatBusinessHour {
 		businessHourData.workHours.forEach((hour: any) => {
-			const startUtc = moment.tz(`${hour.day}:${hour.start}`, 'dddd:HH:mm', businessHourData.timezone.name).utc();
-			const finishUtc = moment.tz(`${hour.day}:${hour.finish}`, 'dddd:HH:mm', businessHourData.timezone.name).utc();
+			const startUtc = getWeekDayTime(hour.day, hour.start, businessHourData.timezone.name);
+			const finishUtc = getWeekDayTime(hour.day, hour.finish, businessHourData.timezone.name);
 
-			if (hour.open && finishUtc.isBefore(startUtc)) {
+			if (hour.open && isBefore(finishUtc, startUtc)) {
 				throw new Error('error-business-hour-finish-time-before-start-time');
 			}
 
-			if (hour.open && startUtc.isSame(finishUtc)) {
+			if (hour.open && isEqual(startUtc, finishUtc)) {
 				throw new Error('error-business-hour-finish-time-equals-start-time');
 			}
 
 			hour.start = {
 				time: hour.start,
 				utc: {
-					dayOfWeek: startUtc.clone().format('dddd'),
-					time: startUtc.clone().format('HH:mm'),
+					dayOfWeek: formatInUtc(startUtc, 'EEEE'),
+					time: formatInUtc(startUtc, 'HH:mm'),
 				},
 				cron: {
-					dayOfWeek: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(startUtc, 'dddd'),
+					dayOfWeek: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(startUtc, 'EEEE'),
 					time: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(startUtc, 'HH:mm'),
 				},
 			};
 			hour.finish = {
 				time: hour.finish,
 				utc: {
-					dayOfWeek: finishUtc.clone().format('dddd'),
-					time: finishUtc.clone().format('HH:mm'),
+					dayOfWeek: formatInUtc(finishUtc, 'EEEE'),
+					time: formatInUtc(finishUtc, 'HH:mm'),
 				},
 				cron: {
-					dayOfWeek: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(finishUtc, 'dddd'),
+					dayOfWeek: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(finishUtc, 'EEEE'),
 					time: this.formatDayOfTheWeekFromServerTimezoneAndUtcHour(finishUtc, 'HH:mm'),
 				},
 			};
@@ -133,14 +134,12 @@ export abstract class AbstractBusinessHourType {
 
 	protected getUTCFromTimezone(timezone?: string): string {
 		if (!timezone) {
-			return String(moment().utcOffset() / 60);
+			return String(-new Date().getTimezoneOffset() / 60);
 		}
-		return moment.tz(timezone).format('Z');
+		return getUtcOffset(timezone);
 	}
 
-	private formatDayOfTheWeekFromServerTimezoneAndUtcHour(utc: moment.Moment, format: string): string {
-		return moment(utc.format('dddd:HH:mm'), 'dddd:HH:mm')
-			.add(moment().utcOffset() / 60, 'hours')
-			.format(format);
+	private formatDayOfTheWeekFromServerTimezoneAndUtcHour(utc: Date, dateFormat: string): string {
+		return formatInUtc(addMinutes(utc, -new Date().getTimezoneOffset()), dateFormat);
 	}
 }

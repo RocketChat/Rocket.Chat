@@ -1,8 +1,9 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Meteor } from 'meteor/meteor';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { methodDeprecationLogger } from '../../lib/deprecationWarningLogger';
+import { registerMethods } from '../../lib/methods/invokeMethod';
 
 declare module '@rocket.chat/ddp-client' {
 	interface ServerMethods {
@@ -13,9 +14,10 @@ declare module '@rocket.chat/ddp-client' {
 	}
 }
 
-Meteor.methods<ServerMethods>({
+registerMethods<ServerMethods>({
 	async restart_server() {
-		const uid = Meteor.userId();
+		methodDeprecationLogger.method('restart_server', '10.0.0', '/v1/server.restart');
+		const uid = this.userId;
 
 		if (!uid) {
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'restart_server' });

@@ -66,7 +66,7 @@ test.describe('OC - Livechat - Read Receipts', () => {
 			const markedAsRead = agentPage.waitForResponse(
 				(res) => /api\/v1\/subscriptions\.read(?:\/|\?|$)/.test(res.url()) && res.request().method() === 'POST',
 			);
-			await poHomeOmnichannel.navbar.openChat(visitor.name);
+			await poHomeOmnichannel.openAssignedChat(visitor.name);
 			await expect(poHomeOmnichannel.content.lastUserMessage).toBeVisible();
 			await expect(poHomeOmnichannel.content.lastUserMessage).toContainText(testMessage);
 			await markedAsRead;

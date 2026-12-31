@@ -1,17 +1,19 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
 let removeAttachmentMarkdown: typeof import('./removeAttachmentMarkdown').removeAttachmentMarkdown;
 
-before(async () => {
-	mock.module('@rocket.chat/tools', {
-		exports: { isRecord: (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value) },
-	});
-	({ removeAttachmentMarkdown } = await import('./removeAttachmentMarkdown'));
-});
-
 describe('removeAttachmentMarkdown', () => {
+	before(async () => {
+		mock.module('@rocket.chat/tools', {
+			exports: { isRecord: (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value) },
+		});
+		({ removeAttachmentMarkdown } = await import('./removeAttachmentMarkdown'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should drop md and descriptionMd and keep every other field', () => {
 		const result = removeAttachmentMarkdown([
 			{ text: 'quote', md: [], title: 'title', image_url: '/file/a.png', description: 'text', descriptionMd: [] },

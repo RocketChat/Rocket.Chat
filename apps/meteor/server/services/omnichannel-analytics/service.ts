@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type {
 	AgentOverviewDataOptions,
@@ -6,16 +7,16 @@ import type {
 	IOmnichannelAnalyticsService,
 } from '@rocket.chat/core-services';
 import { LivechatRooms } from '@rocket.chat/models';
-import moment from 'moment-timezone';
+import { addHours, format, isValid } from 'date-fns';
 
-import { AgentOverviewData } from './AgentData';
-import { ChartData } from './ChartData';
-import { OverviewData } from './OverviewData';
-import { serviceLogger } from './logger';
-import { dayIterator } from './utils';
 import { callbacks } from '../../lib/callbacks';
 import { i18n } from '../../lib/i18n';
 import { getTimezone } from '../../lib/utils/lib/getTimezone';
+import { AgentOverviewData } from './AgentData';
+import { ChartData } from './ChartData';
+import { serviceLogger } from './logger';
+import { OverviewData } from './OverviewData';
+import { DAY_IN_MS, dayIterator, parseDayRange } from './utils';
 
 const HOURS_IN_DAY = 24;
 
@@ -39,16 +40,9 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 	async getAgentOverviewData(options: AgentOverviewDataOptions) {
 		const { departmentId, utcOffset, daterange: { from: fDate, to: tDate } = {}, chartOptions: { name } = {}, executedBy } = options;
 		const timezone = getTimezone({ utcOffset });
-		const from = moment
-			.tz(fDate || '', 'YYYY-MM-DD', timezone)
-			.startOf('day')
-			.utc();
-		const to = moment
-			.tz(tDate || '', 'YYYY-MM-DD', timezone)
-			.endOf('day')
-			.utc();
+		const { from, to } = parseDayRange(fDate, tDate, timezone);
 
-		if (!moment(from).isValid() || !moment(to).isValid()) {
+		if (!isValid(from) || !isValid(to)) {
 			serviceLogger.error('AgentOverview -> Invalid dates');
 			return;
 		}
@@ -78,17 +72,10 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 		}
 
 		const timezone = getTimezone({ utcOffset });
-		const from = moment
-			.tz(fDate || '', 'YYYY-MM-DD', timezone)
-			.startOf('day')
-			.utc();
-		const to = moment
-			.tz(tDate || '', 'YYYY-MM-DD', timezone)
-			.endOf('day')
-			.utc();
-		const isSameDay = from.diff(to, 'days') === 0;
+		const { from, to } = parseDayRange(fDate, tDate, timezone);
+		const isSameDay = Math.abs(to.getTime() - from.getTime()) < DAY_IN_MS;
 
-		if (!moment(from).isValid() || !moment(to).isValid()) {
+		if (!isValid(from) || !isValid(to)) {
 			serviceLogger.error('ChartData -> Invalid dates');
 			return;
 		}
@@ -106,29 +93,26 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 		const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: executedBy });
 		if (isSameDay) {
 			// data for single day
-			const m = moment(from);
-			for (const currentHour of Array.from({ length: HOURS_IN_DAY }, (_, i) => i)) {
-				const hour = parseInt(m.add(currentHour ? 1 : 0, 'hour').format('H'));
-				const label = {
-					from: moment.utc().set({ hour }).tz(timezone).format('hA'),
-					to: moment.utc().set({ hour }).endOf('hour').tz(timezone).format('hA'),
-				};
-				data.dataLabels.push(`${label.from}-${label.to}`);
+			const formatHour = (date: Date) => format(new TZDate(date, timezone), 'ha');
+			for (let index = 0; index < HOURS_IN_DAY; index++) {
+				const gte = addHours(from, index);
+				const lte = new Date(new Date(gte).setUTCMinutes(59, 59, 999));
 
-				const date = {
-					gte: m.toDate(),
-					lte: moment(m).endOf('hour').toDate(),
-				};
+				const labelDate = new Date();
+				labelDate.setUTCHours(gte.getUTCHours());
+				data.dataLabels.push(`${formatHour(labelDate)}-${formatHour(new Date(new Date(labelDate).setUTCMinutes(59, 59, 999)))}`);
+
+				const date = { gte, lte };
 
 				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
 			}
 		} else {
-			for await (const m of dayIterator(from, to)) {
-				data.dataLabels.push(m.format('M/D'));
+			for (const day of dayIterator(from, to)) {
+				data.dataLabels.push(`${day.getUTCMonth() + 1}/${day.getUTCDate()}`);
 
 				const date = {
-					gte: m.toDate(),
-					lte: moment(m).endOf('day').toDate(),
+					gte: day,
+					lte: new Date(day.getTime() + DAY_IN_MS - 1),
 				};
 
 				data.dataPoints.push(await this.chart.callAction(chartLabel, date, departmentId, extraQuery));
@@ -148,16 +132,9 @@ export class OmnichannelAnalyticsService extends ServiceClassInternal implements
 			executedBy,
 		} = options;
 		const timezone = getTimezone({ utcOffset });
-		const from = moment
-			.tz(fDate || '', 'YYYY-MM-DD', timezone)
-			.startOf('day')
-			.utc();
-		const to = moment
-			.tz(tDate || '', 'YYYY-MM-DD', timezone)
-			.endOf('day')
-			.utc();
+		const { from, to } = parseDayRange(fDate, tDate, timezone);
 
-		if (!moment(from).isValid() || !moment(to).isValid()) {
+		if (!isValid(from) || !isValid(to)) {
 			serviceLogger.error('OverviewData -> Invalid dates');
 			return;
 		}

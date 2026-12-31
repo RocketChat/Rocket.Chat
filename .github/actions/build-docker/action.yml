@@ -54,14 +54,14 @@ runs:
         username: ${{ inputs.DOCKER_USER }}
         password: ${{ inputs.DOCKER_PASS }}
 
-    - name: Restore meteor build
+    - name: Restore Rocket.Chat build context
       if: inputs.service == 'rocketchat'
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
         name: build-${{ inputs.type == 'fips' && ((github.event_name != 'release' && github.ref != 'refs/heads/develop') && 'coverage' || 'production') || inputs.type }}
         path: /tmp/build
 
-    - name: Unpack meteor build
+    - name: Unpack Rocket.Chat build context
       if: inputs.service == 'rocketchat'
       shell: bash
       run: |
@@ -83,7 +83,7 @@ runs:
 
     # Microservice images build from a pruned, self-contained context (out/<service>)
     # produced by `turbo prune`, instead of a hand-maintained list of COPY lines.
-    # The rocketchat (Meteor) image is a prebuilt bundle and is staged separately above.
+    # The rocketchat image builds from the context the build job staged the same way, restored above.
     - name: Stage service build context
       if: inputs.service != 'rocketchat'
       shell: bash
@@ -125,22 +125,6 @@ runs:
         compose_fips_override=''
         if [[ "$INPUT_TYPE" == 'fips' ]]; then
           compose_fips_override='-f docker-compose-ci.fips.yml'
-        fi
-
-        # Removes unnecessary swc cores and sharp binaries to reduce image size
-        swc_arch='x64'
-        if [[ "$INPUT_SERVICE" == 'rocketchat' ]]; then
-          if [[ "$INPUT_ARCH" == 'arm64' ]]; then
-            swc_arch='arm64'
-          fi
-
-          find /tmp/build/bundle/programs/server/npm/node_modules/@img -type d -name 'sharp-*' -not -name "*-linuxmusl-${swc_arch}" -exec rm -rf {} +
-
-          find /tmp/build/bundle/programs/server/npm/node_modules/@napi-rs -type d -name 'pinyin-linux-*' -not -name "*-linux-${swc_arch}-*" -exec rm -rf {} +
-
-          find /tmp/build/bundle/programs/server/npm/node_modules/@esbuild -type d -name 'linux-*' -not -name "*-${swc_arch}" -exec rm -rf {} +
-
-          find /tmp/build/bundle/programs/server/npm/node_modules/@rocket.chat/apps/node_modules/@esbuild -type d -name 'linux-*' -not -name "*-${swc_arch}" -exec rm -rf {} +
         fi
 
         if [[ "$INPUT_PUBLISH_IMAGE" == 'true' ]]; then

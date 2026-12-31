@@ -6,14 +6,14 @@ import type { TFunction } from 'i18next';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getMomentChartLabelsAndData } from './getMomentChartLabelsAndData';
-import { getMomentCurrentLabel } from './getMomentCurrentLabel';
-import { useChartContext } from './useChartContext';
-import { useUpdateChartData } from './useUpdateChartData';
 import { secondsToHHMMSS } from '../../../../../lib/utils/secondsToHHMMSS';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import { drawLineChart } from '../../chartHandler';
 import Chart from '../layout/Chart';
+import { getMomentChartLabelsAndData } from './getMomentChartLabelsAndData';
+import { getMomentCurrentLabel } from './getMomentCurrentLabel';
+import { useChartContext } from './useChartContext';
+import { useUpdateChartData } from './useUpdateChartData';
 
 const [labels, initialData] = getMomentChartLabelsAndData();
 const tooltipCallbacks = {

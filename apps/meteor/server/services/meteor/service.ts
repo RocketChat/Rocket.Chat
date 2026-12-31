@@ -1,23 +1,22 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
+import { processLoginTokenChange } from '@rocket.chat/accounts';
 import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { AutoUpdateRecord, IMeteor } from '@rocket.chat/core-services';
 import type { ILivechatAgent, LoginServiceConfiguration } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import { LoginServiceConfiguration as LoginServiceConfigurationModel, Users } from '@rocket.chat/models';
 import { ListenersModule, invalidatePublicationUserCache } from '@rocket.chat/streamer';
-import { DDP } from 'meteor/ddp';
-import { DDPCommon } from 'meteor/ddp-common';
-import { Meteor } from 'meteor/meteor';
 
-import { processOnChange } from './userReactivity';
 import { configureEmailInboxes } from '../../features/EmailInbox/EmailInbox';
 import { isOutgoingIntegration } from '../../lib/integrations/lib/definition';
 import { triggerHandler } from '../../lib/integrations/lib/triggerHandler';
+import { invokeMethod } from '../../lib/methods/invokeMethod';
 import { metrics } from '../../lib/metrics';
 import notifications from '../../lib/notifications/core/lib/Notifications';
 import { notifyGuestStatusChanged } from '../../lib/omnichannel/guests';
 import { onlineAgents, monitorAgents } from '../../lib/omnichannel/stream/agentStatus';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { getClientVersion } from '../../lib/ui-master/clientVersion';
 import { getURL } from '../../lib/utils/getURL';
 import { settings } from '../../settings';
 import { use } from '../../settings/Middleware';
@@ -41,19 +40,6 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 
 		new ListenersModule(this, notifications, settings);
 
-		this.onEvent('user.forceLogout', (uid: string, sessionId?: string) => {
-			if (sessionId) {
-				const sessions = Meteor.server.sessions.get(sessionId);
-				sessions?.connectionHandle.close();
-				return;
-			}
-			Meteor.server.sessions.forEach((session) => {
-				if (session.userId === uid) {
-					session.connectionHandle.close();
-				}
-			});
-		});
-
 		this.onEvent('watch.settings', async ({ clientAction, setting }): Promise<void> => {
 			if (clientAction !== 'removed') {
 				settings.set(setting);
@@ -68,7 +54,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 			invalidatePublicationUserCache(data.id);
 
 			if (data.clientAction === 'updated' && data.diff) {
-				processOnChange(data.diff, data.id);
+				processLoginTokenChange(data.diff, data.id);
 			}
 
 			if (!monitorAgents) {
@@ -138,27 +124,14 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		}
 	}
 
+	// Pages still running the previous build learn of this one at a random point 2 to 9 minutes after start, so they don't all reload at once.
 	override async started(): Promise<void> {
-		// Even after server startup, client versions might not be updated yet, the only way
-		// to make sure we can send the most up to date versions is using the publication below.
-		// Since it receives each document one at a time, we have to store them to be able to send
-		// them all when needed (i.e.: on ddp-streamer startup).
-		Meteor.server.publish_handlers.meteor_autoupdate_clientVersions.call({
-			added(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			changed(_collection: string, _id: string, version: AutoUpdateRecord) {
-				clientVersionsStore.set(_id, version);
-				void api.broadcast('meteor.clientVersionUpdated', version);
-			},
-			onStop() {
-				//
-			},
-			ready() {
-				//
-			},
-		});
+		const version = getClientVersion();
+		const delay = process.env.NODE_ENV === 'production' ? (Math.floor(Math.random() * 8) + 2) * 60_000 : 0;
+		setTimeout(() => {
+			clientVersionsStore.set(version._id, version);
+			void api.broadcast('meteor.clientVersionUpdated', version);
+		}, delay).unref();
 	}
 
 	async getAutoUpdateClientVersions(): Promise<Record<string, AutoUpdateRecord>> {
@@ -180,15 +153,8 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		const user = await Users.findOneByIdAndLoginHashedToken(userId, token, {
 			projection: { _id: 1 },
 		});
-		if (!user) {
-			return {
-				result: await Meteor.callAsync(method, ...args),
-			};
-		}
-
-		const invocation = new DDPCommon.MethodInvocation({ connection: null, isSimulation: false, userId });
 		return {
-			result: await DDP._CurrentInvocation.withValue(invocation as any, () => Meteor.callAsync(method, ...args)),
+			result: await invokeMethod({ userId: user ? userId : undefined, connection: null }, method, args),
 		};
 	}
 

@@ -8,12 +8,6 @@ import { callbacks } from '../../lib/callbacks';
 import { notifyOnRoomChangedById } from '../../lib/notifyListener';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		muteUserInRoom(data: { rid: IRoom['_id']; username: string }): boolean;
-	}
-}
-
 export const muteUserInRoom = async (fromId: string, data: { rid: IRoom['_id']; username: string }): Promise<boolean> => {
 	if (!fromId || !(await hasPermissionAsync(fromId, 'mute-user', data.rid))) {
 		throw new ClientSafeError('error-not-allowed', 'Not allowed', {

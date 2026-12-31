@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';
@@ -19,7 +19,7 @@ export type OptionsRootProps = WebAnyElementAttributes & {
 const optionsRootFrame = {
 	display: 'block',
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',

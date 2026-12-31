@@ -11,16 +11,17 @@
 	"trailingComma": "all",
 	"useTabs": true,
 	"sortPackageJson": false,
+	"sortImports": {
+		"groups": ["builtin", ["external", "internal", "subpath"], ["parent", "sibling", "index"], "unknown"]
+	},
 	"ignorePatterns": [
 		"**/dist",
 		"**/coverage",
 		"**/storybook-static",
 		"/.yarn/",
 		"apps/meteor/**/public",
-		"apps/meteor/**/private/moment-locales",
+		"apps/meteor/_public",
 		"apps/meteor/**/imports",
-		"apps/meteor/**/packages",
-		"apps/meteor/.meteor/",
 		"packages/apps/client",
 		"packages/apps/definition",
 		"packages/apps/docs",

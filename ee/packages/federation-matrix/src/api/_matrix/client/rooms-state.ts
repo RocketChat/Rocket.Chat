@@ -2,6 +2,7 @@ import type { PersistentEventBase, RoomID, UserID } from '@rocket.chat/federatio
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { ajv } from '@rocket.chat/rest-typings';
 
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 import type { ClientRouter } from './_shared';
 import {
 	MATRIX_ROOM_ID_PATTERN,
@@ -15,7 +16,6 @@ import {
 	license,
 	tags,
 } from './_shared';
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 
 const JoinedMembersResponseSchema = {
 	type: 'object',

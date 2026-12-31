@@ -1,12 +1,6 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { useTranslation } from 'react-i18next';
 
-import ChatContent from './ChatContent';
-import ChatFooter from './ChatFooter';
-import styles from './styles.module.scss';
-import { useChatEffects } from './useChatEffects';
-import { useChatSubscriptions } from './useChatSubscriptions';
-import { useStableCallback } from './useStableCallback';
 import { Livechat } from '../../api';
 import { FilesDropTarget } from '../../components/FilesDropTarget';
 import { Screen } from '../../components/Screen';
@@ -17,6 +11,12 @@ import { parentCall, runCallbackEventEmitter } from '../../lib/parentCall';
 import { createToken } from '../../lib/random';
 import { defaultRoomParams, getGreetingMessages, initRoom } from '../../lib/room';
 import { useStore } from '../../store';
+import ChatContent from './ChatContent';
+import ChatFooter from './ChatFooter';
+import styles from './styles.module.scss';
+import { useChatEffects } from './useChatEffects';
+import { useChatSubscriptions } from './useChatSubscriptions';
+import { useStableCallback } from './useStableCallback';
 
 const useChatTitle = () => {
 	const {

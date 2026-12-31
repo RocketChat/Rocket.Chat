@@ -1,10 +1,10 @@
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
-import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
-import { useUserSidebarCategories } from './useUserSidebarCategories';
 import { withDynamicFirst } from '../../hooks/useCategoryList';
 import { useSidebarSectionsOrder } from '../../hooks/useSidebarSectionsOrder';
+import { usePersistCategoriesMutation } from './usePersistCategoriesMutation';
+import { useUserSidebarCategories } from './useUserSidebarCategories';
 
 /**
  * Saves the sidebar groups in the given order, keeping the dynamic groups first. A failed save is shown to the user and still rejects,

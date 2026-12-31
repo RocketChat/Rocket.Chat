@@ -4,13 +4,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { xml } from '@xmpp/client';
 
+import { retry } from '../../../../../apps/meteor/tests/data/retry';
 import { config, federationPolling, uniqueSuffix } from './helper/config';
 import { createLocalUser, findDirectMessageWith, getSetting, setSetting, teardown } from './helper/rocketchat';
 import type { LocalUser, RocketChat } from './helper/rocketchat';
 import { NS } from './helper/stanza';
 import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
 
 const SETTING_PROPAGATION_MS = 2000;
 const DELIVERY_WINDOW_MS = 4000;
@@ -56,8 +56,7 @@ describe('XMPP federation: connectivity', () => {
 		});
 	});
 
-	// Known defect: ../../docs/specs/configuration-and-lifecycle.md#d1-allow-list-changes-need-a-service-restart
-	it.skip('drops messages from a domain outside the allow list (configuration-and-lifecycle D1)', async () => {
+	it('drops messages from a domain outside the allow list (configuration-and-lifecycle R6)', async () => {
 		const original = await getSetting<string>(rc, 'XMPP_Server_Domain_Allow_List');
 		try {
 			await setSetting(rc, 'XMPP_Server_Domain_Allow_List', 'only-this.invalid');

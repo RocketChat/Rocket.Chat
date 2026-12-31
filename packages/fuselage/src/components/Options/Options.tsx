@@ -6,10 +6,10 @@ import { ItemDivider } from '../Item';
 import { Option, OptionHeader } from '../Option';
 import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
-import type { OptionType } from './OptionType';
 import OptionsEmpty from './OptionsEmpty';
 import OptionsList from './OptionsList';
 import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
+import type { OptionType } from './OptionType';
 
 export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<OptionsRootProps, 'onSelect'> & {
 	/** How tall the list grows before it scrolls: 144px unless stated, 200px, or as tall as its options. */
@@ -40,13 +40,15 @@ export type OptionsProps<TValue extends string | number = string | number, TLabe
 function Options<TValue extends string | number = string | number, TLabel = ReactNode>({
 	maxHeight,
 	multiple,
-	renderEmpty: EmptyComponent = OptionsEmpty,
+	'renderEmpty': EmptyComponent = OptionsEmpty,
 	options,
 	cursor,
-	renderItem: OptionComponent = Option,
+	'renderItem': OptionComponent = Option,
 	onSelect,
 	customEmpty,
 	id,
+	'aria-label': ariaLabel,
+	'aria-labelledby': ariaLabelledBy,
 	...props
 }: OptionsProps<TValue, TLabel>) {
 	const liRef = useRef<HTMLElement>(null);
@@ -116,6 +118,8 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 						aria-multiselectable={!!multiple}
 						role='listbox'
 						id={id}
+						aria-label={ariaLabel}
+						aria-labelledby={ariaLabelledBy}
 						aria-activedescendant={activeDescendant}
 					>
 						{!options.length && <EmptyComponent customEmpty={customEmpty} />}

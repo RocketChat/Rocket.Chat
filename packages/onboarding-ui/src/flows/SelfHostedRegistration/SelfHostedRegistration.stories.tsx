@@ -2,15 +2,6 @@ import { Box, Callout } from '@rocket.chat/fuselage';
 import type { Meta, StoryFn } from '@storybook/react-webpack5';
 import { useState } from 'react';
 
-import {
-	countryOptions,
-	logSubmit,
-	organizationIndustryOptions,
-	organizationSizeOptions,
-	validateEmail,
-	validatePassword,
-	validateUsername,
-} from './mocks.js';
 import type { AdminInfoPayload } from '../../forms/AdminInfoForm/AdminInfoForm.js';
 import type { OrganizationInfoPayload } from '../../forms/OrganizationInfoForm/OrganizationInfoForm.js';
 import type { RegisterOfflinePayload } from '../../forms/RegisterOfflineForm/RegisterOfflineForm.js';
@@ -22,6 +13,15 @@ import EmailConfirmedPage from '../../pages/EmailConfirmedPage/index.js';
 import OrganizationInfoPage from '../../pages/OrganizationInfoPage/index.js';
 import RegisterOfflinePage from '../../pages/RegisterOfflinePage/index.js';
 import RegisteredServerPage from '../../pages/RegisterServerPage/index.js';
+import {
+	countryOptions,
+	logSubmit,
+	organizationIndustryOptions,
+	organizationSizeOptions,
+	validateEmail,
+	validatePassword,
+	validateUsername,
+} from './mocks.js';
 
 export default {
 	title: 'flows/Self-Hosted Registration',

@@ -7,7 +7,6 @@ import { format } from 'date-fns/format';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNewUsers } from './useNewUsers';
 import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
@@ -16,6 +15,7 @@ import { usePeriodSelectorState } from '../../../../components/dashboards/usePer
 import CounterSet from '../../../../components/dataView/CounterSet';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import { useNewUsers } from './useNewUsers';
 
 export type NewUsersSectionProps = {
 	timezone: 'utc' | 'local';

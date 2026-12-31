@@ -16,6 +16,8 @@ const SubscriptionsGetSchema = {
 		updatedSince: {
 			type: 'string',
 			nullable: true,
+			description:
+				'Date and time from which to fetch changes. Format: ISO 8601 datetime. Optional seconds, optional milliseconds, optional timezone, always with colon time separators.',
 		},
 	},
 	required: [],
@@ -29,6 +31,7 @@ const SubscriptionsGetOneSchema = {
 	properties: {
 		roomId: {
 			type: 'string',
+			description: 'The room ID.',
 		},
 	},
 	required: ['roomId'],

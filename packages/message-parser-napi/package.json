@@ -18,6 +18,7 @@
 		"test": "node tests/compare.cjs"
 	},
 	"devDependencies": {
-		"@napi-rs/cli": "^2.18.0"
+		"@napi-rs/cli": "^2.18.4",
+		"peggy": "5.1.1"
 	}
 }

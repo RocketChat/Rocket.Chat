@@ -1,20 +1,23 @@
 /* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
-import type { ItemContract } from './Item.contract';
-import ItemContent from './ItemContent';
-import { ItemContext } from './ItemContext';
-import { countLines, forEachSlot } from './lines';
-import type { ItemAttributes } from './types';
-import { useIdRegistry } from './useIdRegistry';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
 import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
 import { PressTarget } from '../PressTarget';
+import type { ItemContract } from './Item.contract';
+import ItemContent from './ItemContent';
+import { ItemContext } from './ItemContext';
+import ItemDisclosure from './ItemDisclosure';
+import { useItemGroupContext } from './ItemGroupContext';
+import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
+import { countLines, forEachSlot } from './lines';
+import type { ItemAttributes } from './types';
+import { useIdRegistry } from './useIdRegistry';
 
 export type { ItemAttributes } from './types';
 
@@ -87,6 +90,14 @@ const rowClasses = (states: RowClassStates, className?: string) => {
 
 const skipRegistration = () => () => undefined;
 
+const leadsWithDisclosure = (children: ReactNode) => {
+	let leads = false;
+	forEachSlot(children, (child) => {
+		leads ||= isValidElement(child) && child.type === ItemDisclosure;
+	});
+	return leads;
+};
+
 /**
  * Whether the content among the slots of a row holds more than one line. A component that renders an `ItemContent` for
  * its row passes itself as `content`, and the answer as `multiline`, so the row needs no second render to find out.
@@ -114,197 +125,310 @@ const itemFrame = {
 	listStyle: 'none',
 	textAlign: 'start',
 	textDecorationLine: 'none',
-	color: '$rcx-font-default',
-	borderRadius: '$radius.small',
+	color: 'rcx-font-default',
+	borderRadius: 'small',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '400',
 	letterSpacing: 0,
 } as const;
 
+const itemSurfaces = {
+	none: {},
+	toast: {
+		minWidth: '14.5rem',
+		maxWidth: '26rem',
+	},
+} as const;
+
 const itemInsets = {
 	'none-none': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'none-sm': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'none-md': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'none-lg': {
-		paddingInline: '$space.x4',
+		paddingInline: 'x4',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'sm-none': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'sm-sm': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'sm-md': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'sm-lg': {
-		paddingInline: '$space.x8',
+		paddingInline: 'x8',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'md-none': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'md-sm': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'md-md': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'md-lg': {
-		paddingInline: '$space.x12',
+		paddingInline: 'x12',
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 	'lg-none': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x4',
-			pointerCoarse: '$space.x8',
+			default: 'x4',
+			pointerCoarse: 'x8',
 		},
 	},
 	'lg-sm': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x8',
-			pointerCoarse: '$space.x12',
+			default: 'x8',
+			pointerCoarse: 'x12',
 		},
 	},
 	'lg-md': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x12',
-			pointerCoarse: '$space.x16',
+			default: 'x12',
+			pointerCoarse: 'x16',
 		},
 	},
 	'lg-lg': {
 		paddingInline: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
+			'default': 'x24',
+			'@narrow/rcx-item-group': 'x16',
 		},
 		paddingBlock: {
-			default: '$space.x16',
-			pointerCoarse: '$space.x20',
+			default: 'x16',
+			pointerCoarse: 'x20',
 		},
 	},
 } as const;
 
+const itemIndentFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	height: 'x20',
+} as const;
+
+const itemIndents = {
+	'compact-1-narrow': {
+		width: 'x20',
+		marginInlineEnd: -4,
+	},
+	'compact-1-wide': {
+		width: 'x20',
+		marginInlineEnd: -8,
+	},
+	'compact-2-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'compact-2-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'compact-3-narrow': {
+		width: 'x44',
+		marginInlineEnd: -4,
+	},
+	'compact-3-wide': {
+		width: 'x44',
+		marginInlineEnd: -8,
+	},
+	'compact-4-narrow': {
+		width: 'x56',
+		marginInlineEnd: -4,
+	},
+	'compact-4-wide': {
+		width: 'x56',
+		marginInlineEnd: -8,
+	},
+	'extended-1-narrow': {
+		width: 'x32',
+		marginInlineEnd: -4,
+	},
+	'extended-1-wide': {
+		width: 'x32',
+		marginInlineEnd: -8,
+	},
+	'extended-2-narrow': {
+		width: 'x48',
+		marginInlineEnd: -4,
+	},
+	'extended-2-wide': {
+		width: 'x48',
+		marginInlineEnd: -8,
+	},
+	'extended-3-narrow': {
+		width: 'x64',
+		marginInlineEnd: -4,
+	},
+	'extended-3-wide': {
+		width: 'x64',
+		marginInlineEnd: -8,
+	},
+	'extended-4-narrow': {
+		width: '5rem',
+		marginInlineEnd: -4,
+	},
+	'extended-4-wide': {
+		width: '5rem',
+		marginInlineEnd: -8,
+	},
+} as const;
+
+const itemDisclosureSpacerFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	width: 'x16',
+	height: 'x20',
+} as const;
+
 const itemGutters = {
 	narrow: {
-		gap: '$space.x4',
+		gap: 'x4',
 	},
 	wide: {
-		gap: '$space.x8',
+		gap: 'x8',
 	},
 } as const;
 
 const itemTones = {
 	default: {},
 	danger: {
-		color: '$rcx-status-font-on-danger',
+		color: 'rcx-status-font-on-danger',
 	},
 	success: {
-		color: '$rcx-status-font-on-success',
+		color: 'rcx-status-font-on-success',
 	},
 	warning: {
-		color: '$rcx-status-font-on-warning',
+		color: 'rcx-status-font-on-warning',
 	},
 	strong: {
-		color: '$rcx-font-titles-labels',
+		color: 'rcx-font-titles-labels',
 	},
 	primary: {
-		color: '$rcx-status-font-on-primary',
+		color: 'rcx-status-font-on-primary',
 	},
 	disabled: {
-		color: '$rcx-font-disabled',
+		color: 'rcx-font-disabled',
 	},
 	editing: {
-		color: '$rcx-status-font-on-warning-2',
+		color: 'rcx-status-font-on-warning-2',
 	},
 } as const;
 
 const itemPaints = {
-	editing: {
-		backgroundColor: '$rcx-status-background-warning-2',
+	'editing': {
+		backgroundColor: 'rcx-status-background-warning-2',
 	},
-	disabled: {
+	'disabled': {
 		backgroundColor: 'transparent',
 	},
-	selected: {
-		backgroundColor: '$rcx-surface-selected',
+	'selected': {
+		backgroundColor: 'rcx-surface-selected',
 	},
-	focused: {
-		backgroundColor: '$rcx-surface-hover',
+	'focused': {
+		backgroundColor: 'rcx-surface-hover',
 	},
-	dropActive: {
-		backgroundColor: '$rcx-status-background-info',
+	'dropActive': {
+		backgroundColor: 'rcx-status-background-info',
 	},
-	dropDisabled: {
+	'dropDisabled': {
 		backgroundColor: 'transparent',
 	},
-	hover: {
+	'hover': {
 		backgroundColor: {
-			hover: '$rcx-surface-hover',
+			hover: 'rcx-surface-hover',
+		},
+	},
+	'toast': {
+		backgroundColor: 'rcx-surface-tint',
+	},
+	'toast-hover': {
+		backgroundColor: {
+			default: 'rcx-surface-tint',
+			hover: 'rcx-surface-hover',
 		},
 	},
 } as const;
@@ -336,7 +460,7 @@ const itemRings = {
 			'focus-visible': -2,
 		},
 		boxShadow: {
-			'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
 		},
 	},
 	'managed': {
@@ -358,27 +482,75 @@ const itemRings = {
 		},
 		outlineColor: 'transparent',
 		outlineOffset: -2,
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 	'dropActive': {
-		borderRadius: '$radius.medium',
-		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		borderRadius: 'medium',
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 	'dropAvailable': {
-		borderRadius: '$radius.medium',
+		borderRadius: 'medium',
 		outlineWidth: 1,
 		outlineStyle: 'dashed',
-		outlineColor: '$rcx-stroke-highlight',
+		outlineColor: 'rcx-stroke-highlight',
 		outlineOffset: -1,
+	},
+	'toast-native': {
+		outlineWidth: {
+			'focus-visible': 2,
+		},
+		outlineStyle: {
+			'focus-visible': 'solid',
+		},
+		outlineColor: {
+			'focus-visible': 'transparent',
+		},
+		outlineOffset: {
+			'focus-visible': -2,
+		},
+		boxShadow: {
+			'default': '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
+			'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
+		},
+		borderRadius: 'medium',
+	},
+	'toast-managed': {
+		outlineStyle: {
+			focus: 'none',
+		},
+		outlineWidth: {
+			focus: 0,
+		},
+		borderRadius: 'medium',
+		boxShadow: '0px 0px 2px 0px rcx-shadow-elevation-2x, 0px 0px 12px 0px rcx-shadow-elevation-2y',
+	},
+	'toast-managed-visible': {
+		outlineWidth: {
+			default: 2,
+			focus: 0,
+		},
+		outlineStyle: {
+			default: 'solid',
+			focus: 'none',
+		},
+		outlineColor: 'transparent',
+		outlineOffset: -2,
+		boxShadow: 'inset 0 0 0 2px rcx-stroke-highlight',
+		borderRadius: 'medium',
 	},
 } as const;
 
 // end of generated
 
+const ItemIndentFrame = styled(View, { ...itemIndentFrame, variants: { indent: itemIndents } });
+
+const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
+
 const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',
 	variants: {
+		surface: itemSurfaces,
 		inset: itemInsets,
 		gutter: itemGutters,
 		align: { center: {}, start: { alignItems: 'flex-start' } },
@@ -393,9 +565,10 @@ const ItemFrame = styled(View, {
 
 type PaintStates = Pick<ItemProps, 'editing' | 'disabled' | 'selected' | 'focused' | 'dropDisabled' | 'dropTarget'> & {
 	reactsToPointer: boolean;
+	surface: ItemSurface;
 };
 
-const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer }: PaintStates) => {
+const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer, surface }: PaintStates) => {
 	if (editing) {
 		return 'editing';
 	}
@@ -413,6 +586,9 @@ const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarge
 	}
 	if (dropTarget === 'active') {
 		return 'dropActive';
+	}
+	if (surface === 'toast') {
+		return reactsToPointer ? 'toast-hover' : 'toast';
 	}
 	return reactsToPointer ? 'hover' : undefined;
 };
@@ -439,7 +615,13 @@ const cursorOf = ({
 	return interactive ? 'pointer' : undefined;
 };
 
-const ringOf = ({ dropTarget, focusVisible }: Pick<ItemProps, 'dropTarget' | 'focusVisible'>) => {
+const ringOf = ({ dropTarget, focusVisible, surface }: Pick<ItemProps, 'dropTarget' | 'focusVisible'> & { surface: ItemSurface }) => {
+	if (surface === 'toast' && dropTarget === undefined) {
+		if (focusVisible) {
+			return 'toast-managed-visible';
+		}
+		return focusVisible === undefined ? 'toast-native' : 'toast-managed';
+	}
 	if (focusVisible) {
 		return 'managed-visible';
 	}
@@ -480,8 +662,11 @@ const Item = (props: ItemProps) => {
 		dropped,
 		children,
 	} = props;
+	const surface = useItemSurface();
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
+	const group = useItemGroupContext();
+	const keepsDisclosureColumn = group.disclosures && !leadsWithDisclosure(children);
 
 	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
 	const isMenuItem = !!props.role?.startsWith('menuitem');
@@ -493,6 +678,7 @@ const Item = (props: ItemProps) => {
 	// reports itself after the first render, which the row then repeats
 	const heldLines = multiline ?? holdsLines(children);
 	const wide = heldLines || wideReports > 0;
+	const indent = `${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}` as keyof typeof itemIndents;
 
 	const reportLines = useCallback((lines: boolean) => {
 		if (!lines) {
@@ -568,15 +754,25 @@ const Item = (props: ItemProps) => {
 	);
 
 	const tone = toneOf({ editing, disabled, variant });
-	const paint = paintOf({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer: !!hoverable || interactive });
+	const paint = paintOf({
+		editing,
+		disabled,
+		selected,
+		focused,
+		dropDisabled,
+		dropTarget,
+		reactsToPointer: !!hoverable || interactive,
+		surface,
+	});
 	const cursor = cursorOf({ disabled, dropDisabled, grabbable, interactive });
-	const ring = ringOf({ dropTarget, focusVisible });
+	const ring = ringOf({ dropTarget, focusVisible, surface });
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	const renderRow = () => {
 		if (is === 'li') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -604,6 +800,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -612,6 +810,7 @@ const Item = (props: ItemProps) => {
 		if (is === 'a') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -642,6 +841,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -650,6 +851,7 @@ const Item = (props: ItemProps) => {
 		if (is === 'label') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -676,6 +878,8 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
 			);
@@ -683,6 +887,7 @@ const Item = (props: ItemProps) => {
 
 		return (
 			<ItemFrame
+				surface={surface}
 				inset={`${inset}-${insetBlock}`}
 				gutter={wide ? 'wide' : 'narrow'}
 				align={align}
@@ -709,6 +914,8 @@ const Item = (props: ItemProps) => {
 					/>
 				}
 			>
+				{group.depth > 0 && <ItemIndentFrame aria-hidden indent={indent} className='rcx-item__indent' />}
+				{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 				{children}
 			</ItemFrame>
 		);

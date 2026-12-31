@@ -4,12 +4,12 @@ import { cronJobs } from '@rocket.chat/cron';
 import type { MainLogger } from '@rocket.chat/logger';
 import { LivechatVisitors, LivechatRooms, LivechatDepartment, Users } from '@rocket.chat/models';
 
-import { schedulerLogger } from './logger';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { i18n } from '../../../../server/lib/i18n';
 import { notifyOnRoomChangedById } from '../../../../server/lib/notifyListener';
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
 import { settings } from '../../../../server/settings';
+import { schedulerLogger } from './logger';
 
 const isPromiseRejectedResult = (result: any): result is PromiseRejectedResult => result?.status === 'rejected';
 

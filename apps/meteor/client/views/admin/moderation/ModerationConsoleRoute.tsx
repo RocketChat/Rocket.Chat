@@ -1,8 +1,8 @@
 import { usePermission, useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import ModerationConsolePage from './ModerationConsolePage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import ModerationConsolePage from './ModerationConsolePage';
 
 const MODERATION_VALID_TABS = ['users', 'messages'] as const;
 
