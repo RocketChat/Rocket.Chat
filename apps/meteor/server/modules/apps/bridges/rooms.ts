@@ -88,6 +88,8 @@ const rawRoomProjection: FindOptions<ICoreRoom>['projection'] = {
 };
 
 export class AppRoomBridge extends RoomBridge {
+	private readonly pendingRenames = new Map<string, ICoreRoom>();
+
 	constructor(private readonly orch: IAppServerOrchestrator) {
 		super();
 	}
@@ -306,13 +308,15 @@ export class AppRoomBridge extends RoomBridge {
 			}
 		} else if (updatedName) {
 			await Subscriptions.updateNameAndAlertByRoomId(previousRoom._id, updatedName, updatedDisplayName ?? updatedName);
+		} else if (updatedDisplayName) {
+			await Subscriptions.updateDisplayNameByRoomId(previousRoom._id, updatedDisplayName);
 		}
 
 		void notifyOnSubscriptionChangedByRoomId(previousRoom._id);
 
 		if (previousRoom.name && !previousRoom.prid && !isRoomNativeFederated(previousRoom) && hasNameChanged && updatedFields.name) {
 			await Integrations.updateRoomName(previousRoom.name, updatedFields.name);
-			void notifyOnIntegrationChangedByChannels([updatedFields.name]);
+			void notifyOnIntegrationChangedByChannels([`#${updatedFields.name}`]);
 		}
 
 		const actorId = previousRoom.u?._id ?? updatedFields.u?._id;
@@ -341,6 +345,9 @@ export class AppRoomBridge extends RoomBridge {
 		const isRename =
 			previousRoom.t !== 'd' &&
 			Boolean((rm.name && rm.name !== previousRoom.name) || (rm.fname && rm.fname !== previousRoom.fname));
+		const pendingPreviousRoom = this.pendingRenames.get(room.id);
+		const hasNameFields = previousRoom.t !== 'd' && Boolean(rm.name || rm.fname);
+		const shouldReconcileRename = isRename || Boolean(pendingPreviousRoom && hasNameFields);
 
 		if (isRename) {
 			await Room.beforeNameChange(previousRoom);
@@ -352,8 +359,18 @@ export class AppRoomBridge extends RoomBridge {
 			throw new Error('Room id not found');
 		}
 
-		if (isRename) {
-			await this.handleRoomRename(previousRoom, rm);
+		let hasRenameError = false;
+		let renameError: unknown;
+		if (shouldReconcileRename) {
+			const effectivePreviousRoom = pendingPreviousRoom ?? previousRoom;
+			try {
+				await this.handleRoomRename(effectivePreviousRoom, rm);
+				this.pendingRenames.delete(room.id);
+			} catch (error) {
+				this.pendingRenames.set(room.id, effectivePreviousRoom);
+				hasRenameError = true;
+				renameError = error;
+			}
 		}
 
 		void notifyOnRoomChangedById(room.id);
@@ -367,10 +384,15 @@ export class AppRoomBridge extends RoomBridge {
 
 			await addUserToRoom(room.id, member);
 		}
+
+		if (hasRenameError) {
+			throw renameError;
+		}
 	}
 
 	protected async delete(roomId: string, appId: string): Promise<void> {
 		this.orch.debugLog(`The App ${appId} is deleting a room.`);
+		this.pendingRenames.delete(roomId);
 		await deleteRoom(roomId);
 	}
 
