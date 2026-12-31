@@ -53,7 +53,7 @@ export const updateHistory = async ({
 		...(integration ? { integration } : {}),
 		// Usually is only added on initial insert
 		...(event ? { event } : {}),
-		...(fullData
+		...(data
 			? {
 					data: {
 						...fullData,

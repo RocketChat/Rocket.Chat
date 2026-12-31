@@ -95,12 +95,12 @@ describe('updateHistory', () => {
 		});
 	});
 
-	it('should replace the data sent to the trigger with an empty object when a later step records no data', async () => {
+	it('should keep the data sent to the trigger when a later step records no data', async () => {
 		const historyId = await updateHistory({ historyId: '', step: 'start-execute-trigger-integration', integration });
 		await updateHistory({ historyId, step: 'mapped-args-to-data', data: { message_id: 'message-id' } });
 
 		await updateHistory({ historyId, step: 'after-maybe-ran-prepare', ranPrepareScript: true });
 
-		expect(stored.get(historyId)?.data).to.deep.equal({});
+		expect(stored.get(historyId)?.data).to.deep.equal({ message_id: 'message-id' });
 	});
 });
