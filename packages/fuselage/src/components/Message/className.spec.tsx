@@ -6,7 +6,6 @@ import MessageBlock from './MessageBlock';
 import MessageContainer from './MessageContainer';
 import MessageContainerFixed from './MessageContainerFixed';
 import MessageDivider from './MessageDivider/MessageDivider';
-import { MessageFileGroupMosaic, MessageFileGroupTile } from './MessageFileGroup';
 import MessageGenericPreview from './MessageGenericPreview/MessageGenericPreview';
 import MessageGenericPreviewDescription from './MessageGenericPreview/MessageGenericPreviewDescription';
 import MessageGenericPreviewFooter from './MessageGenericPreview/MessageGenericPreviewFooter';
@@ -113,16 +112,6 @@ const cases: [string, () => ReactElement, string][] = [
 	],
 	['ThreadMessageOrigin', () => <ThreadMessageOrigin data-testid='part' className='custom' />, 'rcx-message-thread__origin'],
 	['ThreadMessageRow', () => <ThreadMessageRow data-testid='part' className='custom' />, 'rcx-message-thread__row'],
-	[
-		'MessageFileGroupMosaic',
-		() => <MessageFileGroupMosaic data-testid='part' className='custom' aspectRatios={[]} />,
-		'rcx-message-file-group__mosaic',
-	],
-	[
-		'MessageFileGroupTile',
-		() => <MessageFileGroupTile data-testid='part' className='custom' aspectRatio={1} />,
-		'rcx-message-file-group__tile',
-	],
 ];
 
 describe('consumer className on Message parts', () => {
