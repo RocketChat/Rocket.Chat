@@ -639,6 +639,7 @@ ItalicContentItem = ItalicContentPreferentialItem / ItalicPlainRun / AnyItalic /
 
 ItalicContentPreferentialItem = Whitespace
   / InlineCode
+  / EscapedTimestampRules
   / TimestampRules
   / MaybeReferences
   / UserMention
@@ -657,7 +658,7 @@ Bold = [\x2A] [\x2A] @BoldContent [\x2A] [\x2A] / [\x2A] @BoldContent [\x2A]
 
 BoldContent = text:BoldContentItem+ { return bold(reducePlainTexts(text)); }
 
-BoldContentPreferentialItem = Whitespace / InlineCode / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
+BoldContentPreferentialItem = Whitespace / InlineCode / EscapedTimestampRules / TimestampRules / MaybeReferences / UserMention / ChannelMention / MaybeItalic / MaybeStrikethrough / BoldEmoji / BoldEmoticon
 
 BoldContentItem = BoldContentPreferentialItem / BoldPlainRun / AnyBold / Line
 
