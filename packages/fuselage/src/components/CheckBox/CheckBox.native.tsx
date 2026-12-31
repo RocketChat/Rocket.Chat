@@ -1,12 +1,18 @@
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 
-import { Icon, styled, Text, View } from '../../primitives';
+import { Icon, Pressable, styled, Text, View } from '../../primitives';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { CheckBoxContract } from './CheckBox.contract';
 import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames';
 
 export type CheckBoxProps = CheckBoxContract & ChangeEvents<boolean>;
+
+// The margin centers it in a pressable that is taller, without making the pressable any taller
+const CheckBoxRow = styled(View, {
+	flexDirection: 'row',
+	alignItems: 'center',
+	marginVertical: 'auto',
+});
 
 const IndeterminateBar = styled(View, {
 	width: 10,
@@ -35,31 +41,31 @@ function CheckBox({
 	return (
 		<Pressable
 			ref={ref}
-			role='checkbox'
-			accessibilityState={{
-				checked: indeterminate ? 'mixed' : isChecked,
+			press={{
+				'role': 'checkbox',
+				'aria-checked': indeterminate ? 'mixed' : isChecked,
+				'aria-label': ariaLabel,
+				'aria-labelledby': ariaLabelledBy,
+				'aria-describedby': ariaDescribedBy,
+				'aria-hidden': ariaHidden,
 				disabled,
-			}}
-			aria-label={ariaLabel}
-			aria-labelledby={ariaLabelledBy}
-			aria-describedby={ariaDescribedBy}
-			aria-hidden={ariaHidden}
-			disabled={disabled}
-			testID={testID}
-			style={{ flexDirection: 'row', alignItems: 'center' }}
-			onPress={() => {
-				const next = !isChecked;
-				if (checked === undefined) {
-					setUncontrolledChecked(next);
-				}
-				onChange?.(next);
+				testID,
+				'onPress': () => {
+					const next = !isChecked;
+					if (checked === undefined) {
+						setUncontrolledChecked(next);
+					}
+					onChange?.(next);
+				},
 			}}
 		>
-			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
-			<CheckBoxFakeFrame borderColor={colors.border} backgroundColor={colors.background}>
-				{indeterminate && <IndeterminateBar backgroundColor={colors.mark} />}
-				{!indeterminate && isChecked && <Icon name='check' size='x12' color={colors.mark} />}
-			</CheckBoxFakeFrame>
+			<CheckBoxRow>
+				{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
+				<CheckBoxFakeFrame borderColor={colors.border} backgroundColor={colors.background}>
+					{indeterminate && <IndeterminateBar backgroundColor={colors.mark} />}
+					{!indeterminate && isChecked && <Icon name='check' size='x12' color={colors.mark} />}
+				</CheckBoxFakeFrame>
+			</CheckBoxRow>
 		</Pressable>
 	);
 }

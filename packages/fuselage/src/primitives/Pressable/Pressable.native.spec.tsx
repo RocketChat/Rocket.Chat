@@ -1,10 +1,19 @@
+import { createRef } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Handle } from '../../types/Attributes.contract';
+import { styled } from '../styled';
+import { View } from '../View';
 import { Pressable as renderPressable } from './Pressable.native';
 
 jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
 
 const child = <span>Tag</span>;
+
+const Plain = styled(View, { padding: 'x4', render: <span /> });
+const Highlighted = styled(View, { backgroundColor: { default: 'transparent', press: 'rcx-stroke-light' } });
+const Varied = styled(View, { variants: { look: { idle: { borderColor: { default: 'transparent', hover: 'rcx-stroke-light' } } } } });
+const Derived = styled(Highlighted, { padding: 'x4' });
 
 const press = (props: Parameters<typeof renderPressable>[0]['press']) =>
 	renderPressable({ press: props, children: child }) as ReactElement<Record<string, unknown>>;
@@ -34,6 +43,36 @@ describe('Pressable on React Native', () => {
 		expect(handler).toHaveBeenCalledWith();
 	});
 
+	it.each([
+		['its own style', <Highlighted key='own'>Tag</Highlighted>],
+		['a variant', <Varied key='variant'>Tag</Varied>],
+		['the frame it is made from', <Derived key='base'>Tag</Derived>],
+	])('hands the press too to a frame with a look for an interaction state in %s, because it takes the touch first', (_place, children) => {
+		const onPress = jest.fn();
+		const element = renderPressable({ press: { onPress, role: 'button', testID: 'tag' }, children }) as ReactElement<{
+			children: ReactElement<Record<string, unknown>>;
+			onPress: () => void;
+		}>;
+		const frame = element.props.children;
+
+		expect(frame.type).toBe(children.type);
+		expect(frame.props).toEqual({ children: 'Tag', onPress: expect.any(Function) });
+		(frame.props.onPress as () => void)();
+		expect(onPress).toHaveBeenCalledTimes(1);
+		element.props.onPress();
+		expect(onPress).toHaveBeenCalledTimes(2);
+	});
+
+	it('leaves the press of any other frame, and of a disabled one, to the pressable around it', () => {
+		const childOf = (children: ReactElement, disabled?: boolean) =>
+			(renderPressable({ press: { onPress: jest.fn(), disabled }, children }) as ReactElement<{ children: ReactElement }>).props.children;
+		const plain = <Plain />;
+		const highlighted = <Highlighted />;
+
+		expect(childOf(plain)).toBe(plain);
+		expect(childOf(highlighted, true)).toBe(highlighted);
+	});
+
 	it('fires the deprecated onClick before onPress', () => {
 		const calls: string[] = [];
 		const element = press({ onClick: () => calls.push('onClick'), onPress: () => calls.push('onPress') });
@@ -58,6 +97,17 @@ describe('Pressable on React Native', () => {
 
 	it('passes the test ID through', () => {
 		expect(press({ onPress: jest.fn(), testID: 'tag' }).props).toHaveProperty('testID', 'tag');
+	});
+
+	it('hands out the pressable, or the text that takes its press', () => {
+		const ref = createRef<Handle>();
+		const element = (text: boolean) =>
+			renderPressable({ press: { onPress: jest.fn() }, children: child, text, ref }) as ReactElement<Record<string, unknown>>;
+
+		expect(element(false).type).toBe('RNPressable');
+		expect(element(false).props.ref).toBe(ref);
+		expect(element(true).type).toBe('span');
+		expect(element(true).props.ref).toBe(ref);
 	});
 
 	it('adds a key only for a handler that exists', () => {
@@ -86,6 +136,12 @@ describe('Pressable on React Native', () => {
 		});
 
 		expect(element.props.accessibilityState).toEqual({ disabled: true, checked: 'mixed', selected: false, expanded: true });
+	});
+
+	it('passes aria-hidden as a boolean, the only value React Native reads', () => {
+		expect(press({ 'onPress': jest.fn(), 'aria-hidden': 'true' }).props).toHaveProperty('aria-hidden', true);
+		expect(press({ 'onPress': jest.fn(), 'aria-hidden': 'false' }).props).toHaveProperty('aria-hidden', false);
+		expect(press({ onPress: jest.fn() }).props).not.toHaveProperty('aria-hidden');
 	});
 
 	it('maps aria-pressed to the checked state of a toggle', () => {
@@ -122,9 +178,27 @@ describe('Pressable on React Native', () => {
 		expect(onPress).toHaveBeenCalledTimes(1);
 	});
 
-	it('leaves a text frame nobody listens to untouched', () => {
+	it('draws a frame as the pressable instead of wrapping it', () => {
+		const ref = createRef<Handle>();
+		const frame = <span data-frame>Row</span>;
+		const element = renderPressable({
+			press: { onPress: jest.fn(), role: 'button', disabled: true },
+			children: frame,
+			frame: true,
+			ref,
+		}) as ReactElement<Record<string, unknown>>;
+		const render = element.props.render as ReactElement<Record<string, unknown>>;
+
+		expect(element.type).toBe('span');
+		expect(element.props).toMatchObject({ 'data-frame': true, 'children': 'Row' });
+		expect(element.props).not.toHaveProperty('onPress');
+		expect(render.type).toBe('RNPressable');
+		expect(render.props).toMatchObject({ role: 'button', disabled: true, onPress: expect.any(Function), ref });
+	});
+
+	it.each(['text', 'frame'] as const)('leaves a frame that takes the press as %s untouched when nobody listens', (mode) => {
 		const frame = <span>Name</span>;
 
-		expect(renderPressable({ press: {}, children: frame, text: true })).toEqual(<>{frame}</>);
+		expect(renderPressable({ press: {}, children: frame, [mode]: true })).toEqual(<>{frame}</>);
 	});
 });

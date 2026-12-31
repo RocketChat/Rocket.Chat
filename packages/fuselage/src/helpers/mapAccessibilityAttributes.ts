@@ -28,7 +28,9 @@ const accessibilityKeys = [
 
 const accessibilityRoles: ReadonlySet<string> = new Set(['button', 'link', 'switch', 'checkbox', 'radio', 'tab', 'menuitem']);
 
-const toBoolean = (value: boolean | 'true' | 'false' | undefined) => (value === undefined ? undefined : value === true || value === 'true');
+/** An ARIA state as React Native reads it: the web also writes one as text. */
+export const toBoolean = (value: boolean | 'true' | 'false' | undefined) =>
+	value === undefined ? undefined : value === true || value === 'true';
 
 const toChecked = (value: boolean | 'true' | 'false' | 'mixed' | undefined) => (value === 'mixed' ? 'mixed' : toBoolean(value));
 
@@ -40,6 +42,9 @@ export const mapAccessibilityAttributes = (props: WebStyleAccessibilityProps): R
 		if (props[key] !== undefined) {
 			mapped[key] = props[key];
 		}
+	}
+	if (props['aria-hidden'] !== undefined) {
+		mapped['aria-hidden'] = toBoolean(props['aria-hidden']);
 	}
 	if (props.role && accessibilityRoles.has(props.role)) {
 		mapped.accessibilityRole = props.role;

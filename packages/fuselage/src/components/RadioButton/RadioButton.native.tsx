@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 
-import { styled, Text, View } from '../../primitives';
+import { Pressable, styled, Text, View } from '../../primitives';
 import type { ChangeEvents } from '../../types/Attributes.contract';
 import type { RadioButtonContract } from './RadioButton.contract';
 
 export type RadioButtonProps = RadioButtonContract & ChangeEvents<boolean>;
+
+// The margin centers it in a pressable that is taller, without making the pressable any taller
+const RadioButtonRow = styled(View, {
+	flexDirection: 'row',
+	alignItems: 'center',
+	marginVertical: 'auto',
+});
 
 const RadioCircle = styled(View, {
 	width: 20,
@@ -52,27 +58,30 @@ function RadioButton({
 	return (
 		<Pressable
 			ref={ref}
-			role='radio'
-			accessibilityState={{ checked: isChecked, disabled }}
-			aria-label={ariaLabel}
-			aria-labelledby={ariaLabelledBy}
-			aria-describedby={ariaDescribedBy}
-			aria-hidden={ariaHidden}
-			disabled={disabled}
-			testID={testID}
-			style={{ flexDirection: 'row', alignItems: 'center' }}
-			onPress={() => {
-				const next = !isChecked;
-				if (checked === undefined) {
-					setUncontrolledChecked(next);
-				}
-				onChange?.(next);
+			press={{
+				'role': 'radio',
+				'aria-checked': isChecked,
+				'aria-label': ariaLabel,
+				'aria-labelledby': ariaLabelledBy,
+				'aria-describedby': ariaDescribedBy,
+				'aria-hidden': ariaHidden,
+				disabled,
+				testID,
+				'onPress': () => {
+					const next = !isChecked;
+					if (checked === undefined) {
+						setUncontrolledChecked(next);
+					}
+					onChange?.(next);
+				},
 			}}
 		>
-			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
-			<RadioCircle borderColor={colors.border} backgroundColor={colors.background}>
-				{isChecked && <RadioDot backgroundColor={colors.dot} />}
-			</RadioCircle>
+			<RadioButtonRow>
+				{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
+				<RadioCircle borderColor={colors.border} backgroundColor={colors.background}>
+					{isChecked && <RadioDot backgroundColor={colors.dot} />}
+				</RadioCircle>
+			</RadioButtonRow>
 		</Pressable>
 	);
 }

@@ -1,27 +1,27 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { Children, createContext, useCallback, useMemo, useState } from 'react';
-import { View, useColorScheme } from 'react-native';
 
-import { ScrollArea } from '../../primitives';
+import { ScrollArea, styled, View } from '../../primitives';
 import type { MarkupTableContract } from './Markup.contract';
 
 export type MarkupTableProps = MarkupTableContract & { id?: string; className?: string };
 
-const colorsOf = (scheme: string | null | undefined) => {
-	const key = scheme === 'dark' ? 'dark' : 'light';
-	return { font: fontTokens[key], stroke: strokeTokens[key], surface: surfaceTokens[key] };
-};
+const MarkupTableFrame = styled(View, {
+	alignSelf: 'flex-start',
+	borderWidth: 1,
+	borderColor: 'rcx-stroke-light',
+	borderRadius: 6,
+	overflow: 'hidden',
+	variants: {
+		before: { true: { marginTop: 16 } },
+		after: { true: { marginBottom: 16 } },
+	},
+});
 
-export type MarkupTableColors = ReturnType<typeof colorsOf>;
-
-/** What the cells of a native table share: the colors, and the width of each column, which is its widest cell's. */
+/** What the cells of a native table share: the width of each column, which is its widest cell's. */
 export const MarkupTableNativeContext = createContext<{
-	colors: MarkupTableColors;
 	widths: readonly number[];
 	report: (cell: string, column: number, width: number | undefined) => void;
-}>({ colors: colorsOf('light'), widths: [], report: () => undefined });
+}>({ widths: [], report: () => undefined });
 
 /** Tells the cells of a native table whether they are in its header row, and whether in its last row. */
 export const MarkupTableRowPlaceContext = createContext({ header: false, last: false });
@@ -31,9 +31,6 @@ export const MarkupTableColumnContext = createContext({ index: 0, last: false })
 
 /** A table of rendered Markdown, which scrolls sideways when wider than its container. */
 const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: MarkupTableProps) => {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const colors = useMemo(() => colorsOf(scheme), [scheme]);
 	const [cells, setCells] = useState<ReadonlyMap<string, { column: number; width: number }>>(() => new Map());
 
 	// A column takes the width of its widest cell; React Native has no table layout to line the cells up
@@ -54,22 +51,12 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 		return next;
 	}, [cells]);
 
-	const shared = useMemo(() => ({ colors, widths, report }), [colors, widths, report]);
+	const shared = useMemo(() => ({ widths, report }), [widths, report]);
 	const rows = Children.toArray(children);
 
 	return (
 		<ScrollArea direction='horizontal' testID={testID}>
-			<View
-				style={{
-					alignSelf: 'flex-start',
-					marginTop: spacedBefore ? 16 : 0,
-					marginBottom: spacedAfter ? 16 : 0,
-					borderWidth: 1,
-					borderColor: colors.stroke.light,
-					borderRadius: 6,
-					overflow: 'hidden',
-				}}
-			>
+			<MarkupTableFrame before={spacedBefore} after={spacedAfter}>
 				<MarkupTableNativeContext.Provider value={shared}>
 					<MarkupTableRowPlaceContext.Provider value={{ header: true, last: rows.length === 0 }}>
 						{head}
@@ -80,7 +67,7 @@ const MarkupTable = ({ head, children, spacedBefore, spacedAfter, testID }: Mark
 						</MarkupTableRowPlaceContext.Provider>
 					))}
 				</MarkupTableNativeContext.Provider>
-			</View>
+			</MarkupTableFrame>
 		</ScrollArea>
 	);
 };

@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { ViewStyle } from 'react-native';
-import { Pressable, View } from 'react-native';
 
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import { Pressable, styled, View } from '../../primitives';
 import { holdsLines } from './holdsLines';
 import type { ItemProps as WebItemProps } from './Item';
 import { ItemContext } from './ItemContext';
@@ -17,8 +16,26 @@ export type ItemProps = Omit<WebItemProps, 'onClick' | 'onPointerDown' | 'onPoin
 	testID?: string;
 };
 
-const inlineInsets = { none: 4, sm: 8, md: 12, lg: 24 } as const;
-const blockInsets = { none: 8, sm: 12, md: 16, lg: 20 } as const;
+const ItemRowFrame = styled(View, {
+	flexDirection: 'row',
+	variants: {
+		align: { start: { alignItems: 'flex-start' }, center: { alignItems: 'center' } },
+		wrap: { true: { flexWrap: 'wrap' } },
+		wide: { true: { gap: 8 }, false: { gap: 4 } },
+		inset: {
+			none: { paddingHorizontal: 4 },
+			sm: { paddingHorizontal: 8 },
+			md: { paddingHorizontal: 12 },
+			lg: { paddingHorizontal: 24 },
+		},
+		insetBlock: {
+			none: { paddingVertical: 8 },
+			sm: { paddingVertical: 12 },
+			md: { paddingVertical: 16 },
+			lg: { paddingVertical: 20 },
+		},
+	},
+});
 
 const skipRegistration = () => () => undefined;
 
@@ -74,34 +91,32 @@ const Item = (props: ItemProps) => {
 		opacity = 0.4;
 	}
 
-	const frameStyle: ViewStyle = {
-		flexDirection: 'row',
-		flexWrap: wrap ? 'wrap' : 'nowrap',
-		alignItems: align === 'start' ? 'flex-start' : 'center',
-		gap: wide ? 8 : 4,
-		paddingHorizontal: inlineInsets[inset],
-		paddingVertical: blockInsets[insetBlock],
-	};
-
-	const row = <View style={frameStyle}>{children}</View>;
+	const row = (
+		<ItemRowFrame align={align === 'start' ? 'start' : 'center'} wrap={!!wrap} wide={wide} inset={inset} insetBlock={insetBlock}>
+			{children}
+		</ItemRowFrame>
+	);
 
 	return (
 		<ItemContext.Provider value={contextValue}>
 			{pressable ? (
 				<Pressable
-					{...handlers}
-					onPressIn={() => setPressed(true)}
-					onPressOut={() => setPressed(false)}
-					accessibilityRole='button'
-					accessibilityLabel={props['aria-label']}
-					accessibilityState={{ selected: !!selected }}
-					testID={props.testID}
-					style={{ opacity: pressed ? 0.7 : opacity }}
+					press={{
+						'role': 'button',
+						'aria-label': props['aria-label'],
+						'aria-selected': !!selected,
+						'testID': props.testID,
+						'onPress': handlers.onPress,
+						'onLongPress': handlers.onLongPress,
+						'onPointerDown': () => setPressed(true),
+						'onPointerUp': () => setPressed(false),
+					}}
+					frame
 				>
-					{row}
+					<View opacity={pressed ? 0.7 : opacity}>{row}</View>
 				</Pressable>
 			) : (
-				<View pointerEvents='box-none' accessibilityLabel={props['aria-label']} testID={props.testID} style={{ opacity }}>
+				<View pointerEvents='box-none' aria-label={props['aria-label']} testID={props.testID} opacity={opacity}>
 					{row}
 				</View>
 			)}

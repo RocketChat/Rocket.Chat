@@ -1,99 +1,15 @@
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
-import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import { Children } from 'react';
-import type { ElementType, ReactNode } from 'react';
-import {
-	Image,
-	Linking,
-	Pressable,
-	TextInput,
-	View,
-	Text,
-	useColorScheme,
-	type ViewStyle,
-	type TextStyle,
-	type StyleProp,
-} from 'react-native';
+import type { ComponentProps, ElementType, ReactNode } from 'react';
+import { Linking } from 'react-native';
 
-const { fontScale: scales } = typographyTokens;
-const { radius } = borderTokens;
+import { Image, Pressable, Text, TextField, View } from '../../primitives';
 
-const textElements: ReadonlySet<string> = new Set(['span', 'em', 'strong', 'label', 'b', 'i', 'a', 'code']);
-
-const headerElements: ReadonlySet<string> = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
-
-function buildThemeMaps(themeKey: 'light' | 'dark') {
-	const font = fontTokens[themeKey];
-	const surface = surfaceTokens[themeKey];
-	const status = statusTokens[themeKey];
-	const stroke = strokeTokens[themeKey];
-
-	const colorMap: Record<string, string> = {
-		'default': font.default,
-		'hint': font.hint,
-		'disabled': font.disabled,
-		'annotation': font.annotation,
-		'titles-labels': font.titlesLabels,
-		'secondary-info': font.secondaryInfo,
-		'info': font.info,
-		'danger': font.danger,
-		'white': font.white,
-	};
-
-	const backgroundColorMap: Record<string, string> = {
-		'surface-light': surface.light,
-		'surface-tint': surface.tint,
-		'surface-room': surface.room,
-		'surface-neutral': surface.neutral,
-		'surface-disabled': surface.disabled,
-		'surface-hover': surface.hover,
-		'surface-selected': surface.selected,
-		'surface-dark': surface.dark,
-		'surface-featured': surface.featured,
-		'surface-sidebar': surface.sidebar,
-		'status-background-info': status.info,
-		'status-background-success': status.success,
-		'status-background-danger': status.danger,
-		'status-background-warning': status.warning,
-		'status-background-warning-2': status['warning-2'],
-	};
-
-	const strokeColorMap: Record<string, string> = {
-		'extra-light': stroke.extraLight,
-		'light': stroke.light,
-		'medium': stroke.medium,
-		'dark': stroke.dark,
-		'extra-dark': stroke.extraDark,
-		'extra-light-highlight': stroke.extraLightHighlight,
-		'highlight': stroke.highlight,
-		'extra-light-error': stroke.extraLightError,
-		'error': stroke.error,
-	};
-
-	return { font, colorMap, backgroundColorMap, strokeColorMap };
-}
-
-type ThemeMaps = ReturnType<typeof buildThemeMaps>;
-
-const themeMaps = {
-	light: buildThemeMaps('light'),
-	dark: buildThemeMaps('dark'),
-};
-
-function parseSpacing(value: string | number | undefined): number | string | undefined {
-	if (value === undefined || value === null) return undefined;
-	if (typeof value === 'number') return value;
-	const match = value.match(/^x(\d+)$/);
-	if (match) return parseInt(match[1], 10);
-	if (value === 'none') return 0;
-	if (value.endsWith('%')) return value;
-	const num = Number(value);
-	return isNaN(num) ? undefined : num;
-}
+type ViewProps = ComponentProps<typeof View>;
+type TextProps = ComponentProps<typeof Text>;
+type ImageProps = ComponentProps<typeof Image>;
+type TextFieldProps = ComponentProps<typeof TextField>;
 
 export type BoxProps = {
 	is?: ElementType;
@@ -102,11 +18,11 @@ export type BoxProps = {
 	fontScale?: string;
 	color?: string;
 	display?: string;
-	flexDirection?: ViewStyle['flexDirection'];
-	flexWrap?: ViewStyle['flexWrap'];
+	flexDirection?: ViewProps['flexDirection'];
+	flexWrap?: ViewProps['flexWrap'];
 	flexGrow?: number;
 	flexShrink?: number;
-	flexBasis?: ViewStyle['flexBasis'];
+	flexBasis?: ViewProps['flexBasis'];
 	alignItems?: string;
 	justifyContent?: string;
 	gap?: string | number;
@@ -116,7 +32,7 @@ export type BoxProps = {
 	maxWidth?: number | string;
 	width?: number | string;
 	height?: number | string;
-	overflow?: ViewStyle['overflow'];
+	overflow?: ViewProps['overflow'];
 	padding?: string | number;
 	paddingBlock?: string | number;
 	paddingInline?: string | number;
@@ -129,7 +45,7 @@ export type BoxProps = {
 	marginInline?: string | number;
 	marginInlineStart?: string | number;
 	marginInlineEnd?: string | number;
-	position?: ViewStyle['position'];
+	position?: ViewProps['position'];
 	insetBlockStart?: string | number;
 	insetBlockEnd?: string | number;
 	insetInlineStart?: string | number;
@@ -145,141 +61,189 @@ export type BoxProps = {
 	withTruncatedText?: boolean;
 	onClick?: (() => void) | undefined;
 	onPress?: (() => void) | undefined;
+	/** The web-style change callback of an input, for callers shared with the web that read `target.value`. */
+	onChange?: (event: { target: { value: string } }) => void;
+	onChangeText?: (text: string) => void;
 	disabled?: boolean;
-	style?: StyleProp<ViewStyle | TextStyle>;
+	style?: TextProps['style'];
 	[key: string]: unknown;
 };
 
-function resolveColor(maps: ThemeMaps, value: string | undefined): string | undefined {
-	if (!value) return undefined;
-	return maps.colorMap[value] ?? value;
-}
+const textElements: ReadonlySet<string> = new Set(['span', 'em', 'strong', 'label', 'b', 'i', 'a', 'code']);
 
-function resolveRadius(value: string | number | undefined): number | undefined {
-	if (value === undefined) return undefined;
+const headerElements: ReadonlySet<string> = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+
+const fontScales: Partial<Record<string, { fontSize: number; lineHeight: number; fontWeight: number; letterSpacing: number }>> =
+	typographyTokens.fontScale;
+
+const radii: Partial<Record<string, number>> = borderTokens.radius;
+
+/** Reads a color name of `Box` as the theme key it stands for, and any other color as it is. */
+const themeColor =
+	(prefix: string, ...names: string[]) =>
+	(value?: string) => {
+		if (!value) return undefined;
+		return names.includes(value) ? `${prefix}${value}` : value;
+	};
+
+const parseFontColor = themeColor(
+	'rcx-font-',
+	'default',
+	'hint',
+	'disabled',
+	'annotation',
+	'titles-labels',
+	'secondary-info',
+	'info',
+	'danger',
+	'white',
+);
+
+const parseBackgroundColor = themeColor(
+	'rcx-',
+	'surface-light',
+	'surface-tint',
+	'surface-room',
+	'surface-neutral',
+	'surface-disabled',
+	'surface-hover',
+	'surface-selected',
+	'surface-dark',
+	'surface-featured',
+	'surface-sidebar',
+	'status-background-info',
+	'status-background-success',
+	'status-background-danger',
+	'status-background-warning',
+	'status-background-warning-2',
+);
+
+const parseStrokeColor = themeColor(
+	'rcx-stroke-',
+	'extra-light',
+	'light',
+	'medium',
+	'dark',
+	'extra-dark',
+	'extra-light-highlight',
+	'highlight',
+	'extra-light-error',
+	'error',
+);
+
+function parseSpacing(value: string | number | undefined): number | string | undefined {
+	if (value === undefined || value === null) return undefined;
 	if (typeof value === 'number') return value;
-	return (radius as Record<string, number>)[value];
+	const match = value.match(/^x(\d+)$/);
+	if (match) return parseInt(match[1], 10);
+	if (value === 'none') return 0;
+	if (value.endsWith('%')) return value;
+	const num = Number(value);
+	return isNaN(num) ? undefined : num;
 }
 
-function buildViewStyle(props: BoxProps, maps: ThemeMaps): ViewStyle {
-	const s: ViewStyle = {};
-	if (props.flexDirection) s.flexDirection = props.flexDirection;
-	if (props.flexWrap) s.flexWrap = props.flexWrap;
-	if (props.flexGrow !== undefined) s.flexGrow = props.flexGrow;
-	if (props.flexShrink !== undefined) s.flexShrink = props.flexShrink;
-	if (props.flexBasis !== undefined) s.flexBasis = props.flexBasis;
-	if (props.alignItems) s.alignItems = props.alignItems as ViewStyle['alignItems'];
-	if (props.justifyContent) s.justifyContent = props.justifyContent as ViewStyle['justifyContent'];
+const parseWidth = (value: string | number | undefined) => (value === 'full' ? '100%' : parseSpacing(value));
 
-	const pad = parseSpacing(props.padding);
-	if (pad !== undefined) s.padding = pad;
-	const padBlock = parseSpacing(props.paddingBlock);
-	if (padBlock !== undefined) s.paddingVertical = padBlock;
-	const padInline = parseSpacing(props.paddingInline);
-	if (padInline !== undefined) s.paddingHorizontal = padInline;
-	const padStart = parseSpacing(props.paddingInlineStart);
-	if (padStart !== undefined) s.paddingStart = padStart;
-	const padEnd = parseSpacing(props.paddingInlineEnd);
-	if (padEnd !== undefined) s.paddingEnd = padEnd;
+const parseBorderWidth = (value: string | number | undefined) => {
+	const width = parseSpacing(value);
+	return typeof width === 'number' ? width : undefined;
+};
 
-	const g = parseSpacing(props.gap);
-	if (g !== undefined) s.gap = g;
-	const rg = parseSpacing(props.rowGap);
-	if (rg !== undefined) s.rowGap = rg;
-	const cg = parseSpacing(props.columnGap);
-	if (cg !== undefined) s.columnGap = cg;
+const parseRadius = (value: string | number | undefined) => (typeof value === 'string' ? radii[value] : value);
 
-	if (props.alignSelf) s.alignSelf = props.alignSelf as ViewStyle['alignSelf'];
+const asIs = (value: unknown) => value;
 
-	if (props.minWidth !== undefined) s.minWidth = parseSpacing(props.minWidth) as ViewStyle['minWidth'];
-	if (props.maxWidth !== undefined) s.maxWidth = parseSpacing(props.maxWidth) as ViewStyle['maxWidth'];
-	if (props.width !== undefined) {
-		const w = props.width === 'full' ? '100%' : parseSpacing(props.width);
-		if (w !== undefined) s.width = w as ViewStyle['width'];
+/** The style each styling prop sets and how its value is read. The specific ones come after the general ones, which they override. */
+const viewStyles = {
+	flexDirection: ['flexDirection', asIs],
+	flexWrap: ['flexWrap', asIs],
+	flexGrow: ['flexGrow', asIs],
+	flexShrink: ['flexShrink', asIs],
+	flexBasis: ['flexBasis', asIs],
+	alignItems: ['alignItems', asIs],
+	alignSelf: ['alignSelf', asIs],
+	justifyContent: ['justifyContent', asIs],
+	gap: ['gap', parseSpacing],
+	rowGap: ['rowGap', parseSpacing],
+	columnGap: ['columnGap', parseSpacing],
+	padding: ['padding', parseSpacing],
+	paddingBlock: ['paddingVertical', parseSpacing],
+	paddingInline: ['paddingHorizontal', parseSpacing],
+	paddingInlineStart: ['paddingStart', parseSpacing],
+	paddingInlineEnd: ['paddingEnd', parseSpacing],
+	margin: ['margin', parseSpacing],
+	marginBlock: ['marginVertical', parseSpacing],
+	marginBlockStart: ['marginTop', parseSpacing],
+	marginBlockEnd: ['marginBottom', parseSpacing],
+	marginInline: ['marginHorizontal', parseSpacing],
+	marginInlineStart: ['marginStart', parseSpacing],
+	marginInlineEnd: ['marginEnd', parseSpacing],
+	width: ['width', parseWidth],
+	minWidth: ['minWidth', parseSpacing],
+	maxWidth: ['maxWidth', parseSpacing],
+	height: ['height', parseSpacing],
+	minHeight: ['minHeight', parseSpacing],
+	maxHeight: ['maxHeight', parseSpacing],
+	overflow: ['overflow', asIs],
+	position: ['position', asIs],
+	insetBlockStart: ['top', parseSpacing],
+	insetBlockEnd: ['bottom', parseSpacing],
+	insetInlineStart: ['start', parseSpacing],
+	insetInlineEnd: ['end', parseSpacing],
+	zIndex: ['zIndex', asIs],
+	backgroundColor: ['backgroundColor', parseBackgroundColor],
+	borderWidth: ['borderWidth', parseBorderWidth],
+	borderColor: ['borderColor', parseStrokeColor],
+	borderRadius: ['borderRadius', parseRadius],
+} as const;
+
+/** Splits the props into the styles a view takes and everything else. */
+const splitViewStyle = (props: Record<string, unknown>) => {
+	const attributes = { ...props };
+	const style: Record<string, unknown> = {};
+
+	for (const [prop, [name, parse]] of Object.entries(viewStyles)) {
+		const value = (parse as (value: unknown) => unknown)(attributes[prop]);
+		delete attributes[prop];
+		if (value !== undefined && value !== null) style[name] = value;
 	}
-	if (props.minHeight !== undefined) s.minHeight = parseSpacing(props.minHeight) as ViewStyle['minHeight'];
-	if (props.maxHeight !== undefined) s.maxHeight = parseSpacing(props.maxHeight) as ViewStyle['maxHeight'];
-	if (props.height !== undefined) s.height = parseSpacing(props.height) as ViewStyle['height'];
-	if (props.overflow) s.overflow = props.overflow;
 
-	if (props.position) s.position = props.position;
-	const ibs = parseSpacing(props.insetBlockStart);
-	if (ibs !== undefined) s.top = ibs;
-	const ibe = parseSpacing(props.insetBlockEnd);
-	if (ibe !== undefined) s.bottom = ibe;
-	const iis = parseSpacing(props.insetInlineStart);
-	if (iis !== undefined) s.start = iis as ViewStyle['start'];
-	const iie = parseSpacing(props.insetInlineEnd);
-	if (iie !== undefined) s.end = iie as ViewStyle['end'];
-	if (props.zIndex !== undefined) s.zIndex = props.zIndex;
+	return { style: style as ViewProps, attributes };
+};
 
-	const m = parseSpacing(props.margin);
-	if (m !== undefined) s.margin = m;
-	const mb = parseSpacing(props.marginBlock);
-	if (mb !== undefined) s.marginVertical = mb;
-	const mbs = parseSpacing(props.marginBlockStart);
-	if (mbs !== undefined) s.marginTop = mbs;
-	const mbe = parseSpacing(props.marginBlockEnd);
-	if (mbe !== undefined) s.marginBottom = mbe;
-	const mi = parseSpacing(props.marginInline);
-	if (mi !== undefined) s.marginHorizontal = mi;
-	const mis = parseSpacing(props.marginInlineStart);
-	if (mis !== undefined) s.marginStart = mis as ViewStyle['marginStart'];
-	const mie = parseSpacing(props.marginInlineEnd);
-	if (mie !== undefined) s.marginEnd = mie as ViewStyle['marginEnd'];
+/** A line height without a unit multiplies the font size, as in CSS. */
+const px = (value: number) => `${value}px` as const;
 
-	if (props.backgroundColor) {
-		s.backgroundColor = maps.backgroundColorMap[props.backgroundColor] ?? props.backgroundColor;
-	}
-	if (props.borderWidth !== undefined) {
-		const bw = props.borderWidth === 'none' ? 0 : parseSpacing(props.borderWidth);
-		if (typeof bw === 'number') s.borderWidth = bw;
-	}
-	if (props.borderColor) {
-		s.borderColor = maps.strokeColorMap[props.borderColor] ?? props.borderColor;
-	}
-	const r = resolveRadius(props.borderRadius);
-	if (r !== undefined) s.borderRadius = r;
+const buildTextStyle = (fontScale: string | undefined, color: string | undefined) => {
+	const scale = fontScale ? fontScales[fontScale] : undefined;
 
-	return s;
-}
+	return {
+		...(scale && { ...scale, lineHeight: px(scale.lineHeight), fontWeight: String(scale.fontWeight) }),
+		color: parseFontColor(color),
+	} as TextProps;
+};
 
-function buildTextStyle(maps: ThemeMaps, fontScale: string | undefined, color: string | undefined): TextStyle {
-	const s: TextStyle = {};
-	if (fontScale) {
-		const scale = (
-			scales as Record<
-				string,
-				{
-					fontSize: number;
-					lineHeight: number;
-					fontWeight: number;
-					letterSpacing: number;
-				}
-			>
-		)[fontScale];
-		if (scale) {
-			s.fontSize = scale.fontSize;
-			s.lineHeight = scale.lineHeight;
-			s.fontWeight = scale.fontWeight.toString() as TextStyle['fontWeight'];
-			s.letterSpacing = scale.letterSpacing;
-		}
-	}
-	const c = resolveColor(maps, color);
-	if (c) s.color = c;
-	return s;
-}
-
-function Box({ is, children, fontScale, color, display, withTruncatedText, onClick, onPress, disabled, style, ...rest }: BoxProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const maps = themeMaps[scheme === 'dark' ? 'dark' : 'light'];
-	const hidden = display === 'none';
-	const hiddenStyle = hidden ? ({ display: 'none' } as const) : undefined;
-
+function Box({
+	is,
+	children,
+	fontScale,
+	color,
+	display,
+	withTruncatedText,
+	onClick,
+	onPress,
+	onChange,
+	onChangeText,
+	disabled,
+	style,
+	...rest
+}: BoxProps) {
 	const tag = typeof is === 'string' ? is : undefined;
 	const isInline = tag !== undefined && textElements.has(tag);
 	const isHeader = tag !== undefined && headerElements.has(tag);
+	const hidden = display === 'none' ? 'none' : undefined;
+	const textStyle = buildTextStyle(fontScale, color);
+	const numberOfLines = withTruncatedText ? 1 : undefined;
 	let handler = onPress ?? onClick;
 
 	if (tag === 'a' && !handler) {
@@ -294,87 +258,82 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 
 	if (tag === 'img') {
 		const src = rest.src as string | undefined;
-		if (src) {
-			const imgWidth = parseSpacing(rest.width);
-			const imgHeight = parseSpacing(rest.height);
-			return (
-				<Image
-					source={{ uri: src }}
-					style={[{ width: imgWidth ?? undefined, height: imgHeight ?? undefined }, hiddenStyle, style as any]}
-					resizeMode='contain'
-					accessibilityLabel={rest.alt as string | undefined}
-				/>
-			);
+		if (!src) {
+			return null;
 		}
-		return null;
+		const { objectFit = 'contain' } = Object.assign({}, ...[style].flat()) as Pick<ImageProps, 'objectFit'>;
+		return (
+			<Image
+				src={src}
+				width={parseSpacing(rest.width)}
+				height={parseSpacing(rest.height) as ImageProps['height']}
+				display={hidden}
+				objectFit={objectFit}
+				aria-label={rest.alt as string | undefined}
+				style={style}
+			/>
+		);
 	}
 
 	if (isInline || isHeader) {
-		const textStyle = buildTextStyle(maps, fontScale, color);
-		const restFontSize = rest.fontSize;
-		if (restFontSize !== undefined) {
-			const parsed = parseSpacing(restFontSize as string | number);
-			if (typeof parsed === 'number') {
-				textStyle.fontSize = parsed;
-				textStyle.lineHeight = parsed;
-			}
+		const fontSize = parseSpacing(rest.fontSize as string | number | undefined);
+		if (typeof fontSize === 'number') {
+			textStyle.fontSize = fontSize;
+			textStyle.lineHeight = px(fontSize);
 		}
 		if (tag === 'code') {
 			textStyle.fontFamily = 'monospace';
 		}
 		if (tag === 'a' && !color) {
-			textStyle.color = maps.font.info;
+			textStyle.color = 'rcx-font-info';
 		}
-		const textElement = (
-			<Text
-				style={[textStyle, hiddenStyle, style as TextStyle]}
-				numberOfLines={withTruncatedText ? 1 : undefined}
-				accessibilityRole={isHeader ? 'header' : undefined}
-			>
-				{children}
-			</Text>
+		return (
+			<Pressable press={{ onPress: handler, disabled }}>
+				<Text {...textStyle} display={hidden} role={isHeader ? 'heading' : undefined} numberOfLines={numberOfLines} style={style}>
+					{children}
+				</Text>
+			</Pressable>
 		);
-		if (handler) {
-			return (
-				<Pressable onPress={handler} disabled={disabled}>
-					{textElement}
-				</Pressable>
-			);
-		}
-		return textElement;
 	}
 
 	if (tag === 'input' || tag === 'textarea') {
-		const inputViewStyle = buildViewStyle(rest, maps);
-		const inputTextStyle = buildTextStyle(maps, fontScale, color);
-		const inputDefaults: TextStyle = { fontSize: 14 };
-		if (!inputViewStyle.borderWidth && rest.borderWidth !== 'none') {
-			inputDefaults.borderWidth = 1;
-			inputDefaults.borderColor = '#cbced1';
-			inputDefaults.borderRadius = 4;
-		}
-		if (!inputViewStyle.paddingHorizontal) inputDefaults.paddingHorizontal = 12;
-		if (!inputViewStyle.paddingVertical) inputDefaults.paddingVertical = 8;
+		const { style: viewStyle, attributes } = splitViewStyle({
+			...rest,
+			paddingBlock: rest.paddingBlock ?? 'x8',
+			paddingInline: rest.paddingInline ?? 'x12',
+		});
+		const border: ViewProps =
+			viewStyle.borderWidth || rest.borderWidth === 'none'
+				? {}
+				: { borderWidth: 1, borderColor: 'rcx-stroke-light', borderRadius: 'medium' };
+		const fieldStyle = { fontSize: 14, ...border, ...viewStyle, ...textStyle } as TextFieldProps;
 		return (
-			<TextInput
+			<TextField
 				multiline={tag === 'textarea'}
-				editable={!disabled}
-				placeholderTextColor={maps.colorMap.hint}
-				style={[inputDefaults, inputViewStyle as TextStyle, inputTextStyle, hiddenStyle, style as TextStyle]}
-				{...(rest as Record<string, unknown>)}
+				disabled={disabled}
+				placeholderTextColor='rcx-font-hint'
+				{...attributes}
+				{...fieldStyle}
+				display={hidden}
+				onChange={(text) => {
+					onChangeText?.(text);
+					onChange?.({ target: { value: text } });
+				}}
+				style={style}
 			/>
 		);
 	}
 
-	const viewStyle = buildViewStyle(rest, maps);
-	// display is destructured above and not in rest; apply the CSS flex→row default here.
-	if (display === 'flex' && !rest.flexDirection) {
+	const { style: viewStyle } = splitViewStyle(rest);
+
+	// CSS lays a flex container out in a row unless told otherwise
+	if (display === 'flex' && !viewStyle.flexDirection) {
 		viewStyle.flexDirection = 'row';
 	}
 
 	const isText = (child: ReactNode) => typeof child === 'string' || typeof child === 'number';
 	const toText = (text: ReactNode) => (
-		<Text style={buildTextStyle(maps, fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>
+		<Text {...textStyle} numberOfLines={numberOfLines}>
 			{text}
 		</Text>
 	);
@@ -387,15 +346,13 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		content = Children.map(children, (child) => (isText(child) ? toText(child) : child));
 	}
 
-	if (handler) {
-		return (
-			<Pressable onPress={handler} disabled={disabled} style={[viewStyle, hiddenStyle, style as ViewStyle]}>
+	return (
+		<Pressable press={{ onPress: handler, disabled }} frame>
+			<View {...viewStyle} display={hidden} style={style}>
 				{content}
-			</Pressable>
-		);
-	}
-
-	return <View style={[viewStyle, hiddenStyle, style as ViewStyle]}>{content}</View>;
+			</View>
+		</Pressable>
+	);
 }
 
 export default Box;
