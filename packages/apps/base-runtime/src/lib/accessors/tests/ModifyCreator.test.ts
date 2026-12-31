@@ -1,7 +1,9 @@
 import * as assert from 'node:assert';
 import { after, beforeEach, describe, it, mock } from 'node:test';
 
+import type { IVisitor } from '@rocket.chat/apps-engine/definition/livechat';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
+import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUploadDescriptor } from '@rocket.chat/apps-engine/definition/uploads/IUploadDescriptor';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
@@ -287,6 +289,111 @@ describe('ModifyCreator', () => {
 
 		await assert.rejects(() => contactCreator.addContactEmail('test-contact-id', 'test@example.com'), {
 			message: 'An unknown error occurred',
+		});
+	});
+
+	describe('finishing a creation the host did not perform', () => {
+		// A host method that returns nothing yields a response with no `result`, which the type of the test sender cannot express.
+		const respondWith = (result: unknown) => (req: any) =>
+			senderFn(req.method.endsWith('doGetAppUser') ? { id: 'app-user' } : (result as any));
+
+		const buildMessage = (modifyCreator: ModifyCreator) =>
+			modifyCreator
+				.startMessage()
+				.setRoom({ id: '123' } as IRoom)
+				.setSender({ id: '456' } as IUser)
+				.setText('Hello World');
+
+		it('returns the id the host answers with for a message', async () => {
+			const modifyCreator = new ModifyCreator(respondWith('created-id'));
+
+			assert.strictEqual(await modifyCreator.finish(buildMessage(modifyCreator)), 'created-id');
+		});
+
+		for (const [label, result] of [
+			['null', null],
+			['no result', undefined],
+			['an empty string', ''],
+		] as const) {
+			it(`throws instead of returning a made-up id when the host answers a message with ${label}`, async () => {
+				const modifyCreator = new ModifyCreator(respondWith(result));
+
+				await assert.rejects(() => modifyCreator.finish(buildMessage(modifyCreator)), {
+					message: 'Failed to create the message: the host returned no id',
+				});
+			});
+		}
+
+		it('throws when the host answers a livechat message sent by an agent with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startLivechatMessage()
+				.setRoom({ id: '123' } as IRoom)
+				.setSender({ id: '456' } as IUser)
+				.setText('Hello World');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the message: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a livechat message sent by a visitor with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startLivechatMessage()
+				.setRoom({ id: '123', type: RoomType.LIVE_CHAT } as IRoom)
+				.setVisitor({ token: 'visitor-token' } as IVisitor)
+				.setText('Hello World');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the livechat message: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a room with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startRoom()
+				.setType(RoomType.CHANNEL)
+				.setCreator({ id: '456' } as IUser)
+				.setSlugifiedName('general')
+				.setDisplayName('General');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the room: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a discussion with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator
+				.startDiscussion()
+				.setParentRoom({ id: '123' } as IRoom)
+				.setCreator({ id: '456' } as IUser)
+				.setSlugifiedName('discussion')
+				.setDisplayName('Discussion');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the discussion: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a video conference with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator.startVideoConference().setRoomId('123').setCreatedBy('456').setProviderName('provider');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the video conference: the host returned no id',
+			});
+		});
+
+		it('throws when the host answers a user with no id', async () => {
+			const modifyCreator = new ModifyCreator(respondWith(null));
+			const builder = modifyCreator.startBotUser().setUsername('bot').setDisplayName('Bot');
+
+			await assert.rejects(() => modifyCreator.finish(builder), {
+				message: 'Failed to create the user: the host returned no id',
+			});
 		});
 	});
 });
