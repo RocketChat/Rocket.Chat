@@ -60,6 +60,10 @@ describe('message encoders', () => {
 		['pong with id', encodePong('p1'), { msg: 'pong', id: 'p1' }],
 		['result with value', encodeResult('m1', { date: new Date(0) }), { msg: 'result', id: 'm1', result: { date: new Date(0) } }],
 		['result without value', encodeResult('m1'), { msg: 'result', id: 'm1' }],
+		['result with false', encodeResult('m1', false), { msg: 'result', id: 'm1', result: false }],
+		['result with zero', encodeResult('m1', 0), { msg: 'result', id: 'm1', result: 0 }],
+		['result with empty string', encodeResult('m1', ''), { msg: 'result', id: 'm1', result: '' }],
+		['result with null', encodeResult('m1', null), { msg: 'result', id: 'm1', result: null }],
 		['result with Meteor error', encodeResult('m1', undefined, meteorError), { msg: 'result', id: 'm1', error: meteorError.toJSON() }],
 		['result with plain error', encodeResult('m1', undefined, plainError), { msg: 'result', id: 'm1', error: { code: 'transport-error' } }],
 		['updated', encodeUpdated('m1'), { msg: 'updated', methods: ['m1'] }],
@@ -80,6 +84,14 @@ describe('message encoders', () => {
 		['removed', encodeRemoved('messages', 'message1'), { msg: 'removed', collection: 'messages', id: 'message1' }],
 	])('encodes %s as EJSON with DDP field names', (_name, encoded, expected) => {
 		expect(ejson.parse(encoded)).toEqual(expected);
+	});
+
+	it('omits the result when encoding an error response', () => {
+		expect(ejson.parse(encodeResult('m1', false, meteorError))).toEqual({
+			msg: 'result',
+			id: 'm1',
+			error: meteorError.toJSON(),
+		});
 	});
 
 	it('serializes the Meteor error in the session-safe shape', () => {

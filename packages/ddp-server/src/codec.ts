@@ -34,7 +34,7 @@ export const encodeResult = (id: string, result?: any, error?: Error | ClientSaf
 	serialize({
 		[DDP_EVENTS.MSG]: DDP_EVENTS.RESULT,
 		id,
-		...(result && { result }),
+		...(result !== undefined && !error && { result }),
 		...(error && { error: serializeError(error) }),
 	});
 
