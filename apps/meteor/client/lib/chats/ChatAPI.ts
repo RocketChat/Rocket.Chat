@@ -159,6 +159,7 @@ export type ChatAPI = {
 		getMID(): string | undefined;
 		reset(): Promise<boolean>;
 		stop(): Promise<void>;
+		finish(mid: IMessage['_id']): Promise<void>;
 		cancel(): Promise<void>;
 	};
 

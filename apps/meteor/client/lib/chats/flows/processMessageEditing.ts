@@ -27,11 +27,14 @@ export const processMessageEditing = async (
 	try {
 		chat.composer?.clear();
 		await chat.data.updateMessage({ ...message, _id: mid }, previewUrls);
+		await chat.currentEditingMessage.finish(mid);
 	} catch (error) {
 		dispatchToastMessage({ type: 'error', message: error });
+		// Another edit started meanwhile stays open.
+		if (chat.currentEditingMessage.getMID() === mid) {
+			await chat.currentEditingMessage.stop();
+		}
 	}
-
-	chat.currentEditingMessage.stop();
 
 	return true;
 };
