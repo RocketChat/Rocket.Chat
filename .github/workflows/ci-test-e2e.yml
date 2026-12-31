@@ -282,12 +282,13 @@ jobs:
 
           yarn test:e2e --shard="$E2E_SHARD/$E2E_TOTAL_SHARD"
 
+      # The report-coverage job turns it into an Istanbul report, with the source maps of the build
       - name: Merge ui coverage files
         if: inputs.type == 'ui' && inputs.coverage == matrix.mongodb-version
         working-directory: ./apps/meteor
         run: |
-          npx nyc merge .nyc_output "${COVERAGE_DIR}/${COVERAGE_FILE_NAME}"
-          ls -la "$COVERAGE_DIR" || true
+          node vite/clientCoverage.mjs merge .v8_coverage "/tmp/coverage/ui-v8/${COVERAGE_FILE_NAME}"
+          ls -la /tmp/coverage/ui-v8
 
       - name: Store playwright test trace
         if: inputs.type == 'ui' && always()

@@ -60,33 +60,9 @@ const rocketchatInfo = (): Plugin => {
 // a proxy to the server (the default, used by the dev server and ui-preview).
 const servedByServer = process.env.RC_CLIENT_TARGET === 'server';
 
-type Instrumenter = {
-	instrumentSync(code: string, filename: string, inputSourceMap?: unknown): string;
-	lastSourceMap(): unknown;
-};
-
-// Coverage builds (`BABEL_ENV=coverage`, as CI sets it) count which app code the e2e tests run, which they read from
-// `window.__coverage__`. Files are named by their absolute path, the form the coverage reports expect.
-const coverage = (): Plugin => {
-	const { createInstrumenter } = require('istanbul-lib-instrument') as {
-		createInstrumenter: (options: Record<string, unknown>) => Instrumenter;
-	};
-	const instrumenter = createInstrumenter({ esModules: true, compact: false, produceSourceMap: true });
-
-	return {
-		name: 'rocketchat-coverage',
-		apply: 'build',
-		enforce: 'post',
-		transform(code, id) {
-			const file = id.split('?')[0];
-			if (!file.startsWith(appRoot) || file.includes('/node_modules/') || !/\.[cm]?[jt]sx?$/.test(file)) {
-				return null;
-			}
-
-			return { code: instrumenter.instrumentSync(code, file, this.getCombinedSourcemap()), map: instrumenter.lastSourceMap() as never };
-		},
-	};
-};
+// Coverage builds (`BABEL_ENV=coverage`, as CI sets it) are not minified: the minifier merges statements, and the e2e
+// coverage could not tell their source lines apart.
+const forCoverage = servedByServer && process.env.BABEL_ENV === 'coverage';
 
 // A production install has the peer and dev dependencies of workspace packages only in the app, so an import a
 // package compiled from source cannot resolve from its own folder is resolved from the app.
@@ -450,7 +426,6 @@ export default defineConfig({
 		singlePackageFormat(),
 		rocketchatInfo(),
 		...(servedByServer ? [] : [nativeModules()]),
-		...(servedByServer && process.env.BABEL_ENV === 'coverage' ? [coverage()] : []),
 		devPage(),
 		// Fuselage's `styled()` frames compile to static classes and CSS, so no Tamagui code ships to the browser.
 		// `components` stays empty: warming up Fuselage evaluates its stylesheets outside this config and fails.
@@ -529,6 +504,7 @@ export default defineConfig({
 		// `/assets` is a server route (logos, favicons), proxied in dev and preview.
 		assetsDir: 'bundle',
 		emptyOutDir: true,
+		minify: !forCoverage,
 		// Minify stylesheets without rewriting their values, so they render as written.
 		cssMinify: 'esbuild',
 		// The server's images ship without the maps, so its chunks must not point browsers at them; the build tarball

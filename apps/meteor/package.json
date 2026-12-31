@@ -338,6 +338,7 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.10.2",
+		"@bcoe/v8-coverage": "^1.0.2",
 		"@faker-js/faker": "~10.5.0",
 		"@flakiness/playwright": "^2.0.3",
 		"@jest/globals": "^30.5.2",
@@ -423,6 +424,7 @@
 		"@types/ws": "^8.18.2",
 		"@types/xml-encryption": "~1.2.4",
 		"@vitejs/plugin-react": "~6.0.5",
+		"ast-v8-to-istanbul": "^1.1.1",
 		"autoprefixer": "^10.5.4",
 		"chai": "^4.5.0",
 		"chai-as-promised": "^7.1.2",
@@ -433,6 +435,7 @@
 		"docker-compose": "^0.24.8",
 		"fast-glob": "^3.3.3",
 		"i18next": "~26.4.7",
+		"istanbul-lib-coverage": "^3.2.0",
 		"istanbul-lib-instrument": "^6.0.3",
 		"jest": "~30.5.2",
 		"jest-axe": "~11.0.0",
