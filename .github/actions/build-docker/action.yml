@@ -157,8 +157,9 @@ runs:
               --set "$service.tags+=${image}-gha-run-${GITHUB_RUN_ID}"
               --set "$service.cache-from=type=gha,scope=${service}-${ARCH}"
             )
-            # The FIPS build adds no builder layers of its own.
-            if [[ "$variant" != 'fips' ]]; then
+            # Every run reads the cache of develop. Writing it takes longer than the install it saves, so only develop does,
+            # and not for the FIPS build, which adds no builder layers of its own.
+            if [[ "$GITHUB_REF" == 'refs/heads/develop' && "$variant" != 'fips' ]]; then
               args+=(--set "$service.cache-to=type=gha,scope=${service}-${ARCH},mode=max,ignore-error=true")
             fi
           done
