@@ -10,8 +10,8 @@ import fetch, { FetchError, Headers as NodeFetchHeaders, Response } from 'node-f
 import { getProxyForUrl } from 'proxy-from-env';
 
 import { checkForSsrfWithIp, parseSsrfAllowlist } from './checkForSsrf';
-import { MAX_REDIRECTS, redirectStatus } from './constants';
-import { buildPinnedUrl, checkDirectIp, extractHostname } from './helpers';
+import { MAX_REDIRECTS, credentialHeaders, redirectStatus } from './constants';
+import { buildPinnedUrl, canForwardCredentials, checkDirectIp, extractHostname } from './helpers';
 import { parseRequestOptions } from './parsers';
 import type { ExtendedFetchOptions } from './types';
 
@@ -111,6 +111,7 @@ function followRedirect(response: fetch.Response, redirectCount = 0) {
 
 export async function serverFetch(input: string, options?: ExtendedFetchOptions, allowSelfSignedCerts?: boolean): Promise<Response> {
 	let currentUrl = input;
+	let forwardCredentials = true;
 	let controller = new AbortController();
 	const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? 20000);
 
@@ -152,6 +153,12 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 				}
 			}
 
+			if (!forwardCredentials) {
+				Object.keys(headers)
+					.filter((name) => credentialHeaders.has(name.toLowerCase()))
+					.forEach((name) => delete headers[name]);
+			}
+
 			if (originalHostname && resolvedIp) {
 				if (!checkDirectIp(originalHostname)) {
 					try {
@@ -180,7 +187,9 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			controller.abort();
 			controller = new AbortController();
 
-			currentUrl = new URL(followRedirect(response, redirectCount), currentUrl).toString();
+			const redirectUrl = new URL(followRedirect(response, redirectCount), currentUrl).toString();
+			forwardCredentials &&= canForwardCredentials(currentUrl, redirectUrl);
+			currentUrl = redirectUrl;
 		}
 	} finally {
 		clearTimeout(timeoutId);

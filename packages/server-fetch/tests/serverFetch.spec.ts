@@ -65,6 +65,40 @@ describe('serverFetch', () => {
 		await expect(connectionClosed).resolves.toBeUndefined();
 	});
 
+	it('does not send credentials to another host it is redirected to', async () => {
+		const received: http.IncomingHttpHeaders[] = [];
+		const target = await listen((req, res) => {
+			received.push(req.headers);
+			res.end('ok');
+		});
+		const url = await listen((_req, res) => res.writeHead(302, { location: target.replace('127.0.0.1', 'localhost') }).end());
+
+		await serverFetch(url, {
+			ignoreSsrfValidation: true,
+			headers: { 'Authorization': 'Bearer token', 'cookie': 'a=b', 'X-Custom': 'kept' },
+		});
+
+		expect(received).toEqual([expect.objectContaining({ 'x-custom': 'kept' })]);
+		expect(received[0]).not.toHaveProperty('authorization');
+		expect(received[0]).not.toHaveProperty('cookie');
+	});
+
+	it('keeps credentials when redirected on the same host', async () => {
+		const received: http.IncomingHttpHeaders[] = [];
+		const url = await listen((req, res) => {
+			if (req.url === '/') {
+				res.writeHead(302, { location: '/moved' }).end();
+				return;
+			}
+			received.push(req.headers);
+			res.end('ok');
+		});
+
+		await serverFetch(url, { ignoreSsrfValidation: true, headers: { Authorization: 'Bearer token' } });
+
+		expect(received).toEqual([expect.objectContaining({ authorization: 'Bearer token' })]);
+	});
+
 	it('does not send an IP address as the TLS server name', async () => {
 		const agentSpy = jest.spyOn(https, 'Agent');
 		const port = (await listen((_req, res) => res.end('ok'))).split(':').pop();

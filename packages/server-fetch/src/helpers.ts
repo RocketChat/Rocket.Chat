@@ -133,6 +133,18 @@ export function extractHostname(urlString: string): string | null {
 	}
 }
 
+/** Whether a redirect stays on the same host or one of its subdomains, without falling back from HTTPS to HTTP. */
+export function canForwardCredentials(from: string, to: string): boolean {
+	const source = new URL(from);
+	const target = new URL(to);
+
+	if (source.protocol === 'https:' && target.protocol !== 'https:') {
+		return false;
+	}
+
+	return target.hostname === source.hostname || target.hostname.endsWith(`.${source.hostname}`);
+}
+
 export function buildPinnedUrl(originalUrl: string, resolvedIp: string): string {
 	try {
 		const url = new URL(originalUrl);
