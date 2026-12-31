@@ -592,7 +592,12 @@ export default class SlackAdapter {
 				// Stash this away to key off it later so we don't send it back to Slack
 				this.slackBridge.reactionsMap.set(`set${rocketMsg._id}${rocketReaction}`, rocketUser);
 				slackLogger.debug('Adding reaction from Slack');
-				await executeSetReaction(rocketUser._id, rocketReaction, rocketMsg._id);
+				try {
+					await executeSetReaction(rocketUser._id, rocketReaction, rocketMsg._id);
+				} catch (err) {
+					this.slackBridge.reactionsMap.delete(`set${rocketMsg._id}${rocketReaction}`);
+					throw err;
+				}
 			}
 		}
 	}
