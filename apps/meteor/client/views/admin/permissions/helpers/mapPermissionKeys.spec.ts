@@ -71,6 +71,11 @@ describe('filterPermissionKeys', () => {
 		const result = filterPermissionKeys(permissionKeys, 'mailer');
 		expect(result).toEqual([]);
 	});
+
+	it('should match text with special characters', () => {
+		const result = filterPermissionKeys(permissionKeys, 'delete-team');
+		expect(result).toEqual(['delete-team']);
+	});
 });
 
 const permissionKeys = [
