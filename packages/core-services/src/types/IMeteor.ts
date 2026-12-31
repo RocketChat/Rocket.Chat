@@ -7,7 +7,7 @@ export type AutoUpdateRecord = {
 	version: string;
 	versionRefreshable?: string;
 	versionNonRefreshable?: string;
-	versionHmr: number;
+	versionHmr?: number;
 	assets?: [
 		{
 			url: string;

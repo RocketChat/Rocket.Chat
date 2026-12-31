@@ -1,11 +1,11 @@
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms } from '@rocket.chat/models';
 
-import { canAccessRoomAsync } from './canAccessRoom';
-import { hasPermissionAsync } from './hasPermission';
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { beforeSendMessageToRoom } from '../../hooks/rooms/beforeSendMessageToRoom';
 import { roomCoordinator } from '../rooms/roomCoordinator';
+import { canAccessRoomAsync } from './canAccessRoom';
+import { hasPermissionAsync } from './hasPermission';
 
 const subscriptionOptions = {
 	projection: {

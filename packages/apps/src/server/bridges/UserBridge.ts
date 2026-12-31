@@ -1,9 +1,9 @@
 import type { IUser, IUserCreationOptions, UserType } from '@rocket.chat/apps-engine/definition/users';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export abstract class UserBridge extends BaseBridge {
 	public async doGetById(id: string, appId: string): Promise<IUser> {

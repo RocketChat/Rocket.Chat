@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { Modal } from './modal';
 import { expect } from '../../../utils/test';
 import { ToastMessages } from '../toast-messages';
+import { Modal } from './modal';
 
 export class ReportMessageModal extends Modal {
 	readonly toastMessage: ToastMessages;

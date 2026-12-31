@@ -1,5 +1,5 @@
 import type { IRole } from '@rocket.chat/core-typings';
-import { Box, ButtonGroup, Button } from '@rocket.chat/fuselage';
+import { ButtonGroup, Button, FieldGroup } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal, ContextualbarFooter, ContextualbarScrollableContent } from '@rocket.chat/ui-client';
 import { useSetModal, useToastMessageDispatch, useRoute, useEndpoint } from '@rocket.chat/ui-contexts';
@@ -100,11 +100,11 @@ const EditRolePage = ({ role, isEnterprise }: EditRolePageProps) => {
 	return (
 		<>
 			<ContextualbarScrollableContent>
-				<Box width='full' alignSelf='center' display='flex' flexDirection='column' gap='x8'>
+				<FieldGroup>
 					<FormProvider {...methods}>
 						<RoleForm editing={Boolean(role?._id)} isProtected={role?.protected} isDisabled={!isEnterprise} />
 					</FormProvider>
-				</Box>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup vertical stretch>

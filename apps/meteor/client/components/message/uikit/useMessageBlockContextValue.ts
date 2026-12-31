@@ -14,9 +14,9 @@ import {
 } from '@rocket.chat/ui-video-conf';
 import type { ContextType } from 'react';
 
-import { useForwardToMentionedUsers } from './useForwardToMentionedUsers';
 import { useUiKitActionManager } from '../../../hooks/uikit/useUiKitActionManager';
 import { useVideoConfWarning } from '../../../views/room/contextualBar/VideoConference/hooks/useVideoConfWarning';
+import { useForwardToMentionedUsers } from './useForwardToMentionedUsers';
 
 export const useMessageBlockContextValue = (rid: IRoom['_id'], mid: IMessage['_id']): ContextType<typeof UiKitContext> => {
 	const joinCall = useVideoConfJoinCall();
@@ -96,6 +96,20 @@ export const useMessageBlockContextValue = (rid: IRoom['_id'], mid: IMessage['_i
 				mid,
 			});
 		},
+		suggest: ({ appId, actionId, blockId, value }) =>
+			actionManager.suggestOptions(appId, {
+				type: 'blockSuggestion',
+				actionId,
+				blockId,
+				appId,
+				value,
+				container: {
+					type: 'message',
+					id: mid,
+				},
+				rid,
+				mid,
+			}),
 		rid,
 		values: {}, // TODO: this is a hack to make the context work, but it should be removed
 	};

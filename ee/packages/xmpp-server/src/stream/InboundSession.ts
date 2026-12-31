@@ -6,13 +6,13 @@ import type { ResolvedXMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import { isDomainAllowed, normalizeDomain, withDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
-import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateStreamId } from '../s2s/dialback';
 import { verifyPeerCertForDomain } from '../s2s/saslExternal';
 import { xml } from '../xml/build';
 import { NS_DIALBACK, NS_DIALBACK_FEATURE, NS_SASL, NS_TLS } from '../xml/namespaces';
 import { resolveElement } from '../xml/resolve';
+import { XmppStream } from './XmppStream';
 
 export type InboundSessionDeps = {
 	config: ResolvedXMPPServerConfig;

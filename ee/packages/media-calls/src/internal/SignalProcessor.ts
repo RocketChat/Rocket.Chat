@@ -14,11 +14,11 @@ import { DEFAULT_CALL_FEATURES } from '../constants';
 import type { InternalCallParams, SignalProcessingOptions } from '../definition/common';
 import { logger } from '../logger';
 import { mediaCallDirector } from '../server/CallDirector';
-import { UserActorAgent } from './agents/UserActorAgent';
 import { getCallRoleForUser } from '../server/getCallRoleForUser';
 import { getNewCallSignal } from '../server/signals/getNewCallSignal';
 import { getSignalsForExistingCall } from '../server/signals/getSignalsForExistingCall';
 import { stripSensitiveDataFromSignal } from '../server/stripSensitiveData';
+import { UserActorAgent } from './agents/UserActorAgent';
 
 export type SignalProcessorEvents = {
 	signalRequest: { toUid: IUser['_id']; signal: ServerMediaSignal };

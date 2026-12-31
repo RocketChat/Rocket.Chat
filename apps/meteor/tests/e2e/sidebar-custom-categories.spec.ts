@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import { IS_EE } from './config/constants';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { deleteChannel, setUserPreferences } from './utils';
@@ -12,8 +11,6 @@ test.describe.serial('sidebar custom categories', () => {
 	let poHomeChannel: HomeChannel;
 	let targetChannel: string;
 	let targetChannelId: string;
-
-	test.skip(!IS_EE, 'Enterprise Only');
 
 	const uniqueName = (prefix: string) => `${prefix}-${faker.string.uuid().slice(0, 8)}`;
 
@@ -46,7 +43,7 @@ test.describe.serial('sidebar custom categories', () => {
 		await setUserPreferences(api, { sidebarCategories: [] });
 		await api.post('/rooms.favorite', { roomId: targetChannelId, favorite: false });
 		poHomeChannel = new HomeChannel(page);
-		await poHomeChannel.goto();
+		await poHomeChannel.gotoChannel(targetChannel);
 	});
 
 	test.describe('create (+) menu', () => {
@@ -128,7 +125,7 @@ test.describe.serial('sidebar custom categories', () => {
 			await createCategory(api, category);
 			// Favorites is listed right after the custom categories, so the room and the header are both on screen.
 			await api.post('/rooms.favorite', { roomId: targetChannelId, favorite: true });
-			await poHomeChannel.gotoChannel(targetChannel);
+			expect(await roomBelongsToGroup('Favorites')).toBe(true);
 			await expect(poHomeChannel.sidebar.getSidebarItemByName(targetChannel)).toBeVisible();
 
 			await poHomeChannel.sidebar.dragRoomToCategory(targetChannel, category);
@@ -159,7 +156,6 @@ test.describe.serial('sidebar custom categories', () => {
 
 		test.beforeEach(async ({ api }) => {
 			await createCategory(api, category);
-			await poHomeChannel.gotoChannel(targetChannel);
 		});
 
 		test('should move a room into a category', async () => {

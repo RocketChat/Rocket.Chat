@@ -13,10 +13,10 @@ import type { StreamerCallbackArgs, StreamKeys, StreamNames } from '@rocket.chat
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
-import { emit, StreamPresence } from './StreamPresence';
 import { getCachedUserForPublication } from './publication-user-cache';
 import { Streamer as StreamerModule } from './streamer.module';
-import type { IStreamer, IStreamerConstructor, StreamerOptions, StreamRelay } from './types';
+import { emit, StreamPresence } from './StreamPresence';
+import type { IStreamer, IStreamerConstructor, Rule, StreamerOptions, StreamRelay } from './types';
 
 const logger = new Logger('NotificationsModule');
 
@@ -511,7 +511,7 @@ export class NotificationsModule {
 		// the REST endpoints apply, shared so the stream and the endpoints cannot drift into different answers
 		// for the same person: membership alone would refuse a room member who opens the conference before their
 		// join lands, and a refused subscription is never retried.
-		this.streamVideoConference.allowRead(async function (eventName) {
+		const canFollowConference: Rule = async function (eventName) {
 			const user = await getCachedUserForPublication(this);
 			if (!user) {
 				return false;
@@ -524,7 +524,10 @@ export class NotificationsModule {
 			}
 
 			return Authorization.canAccessConference(call, user._id);
-		});
+		};
+		this.streamVideoConference.allowRead(canFollowConference);
+		// Asked again for each event: someone who lost access to the call's room after subscribing hears no more of it.
+		this.streamVideoConference.allowEmit(canFollowConference);
 
 		this.streamPresence.allowRead('logged');
 		this.streamPresence.allowWrite('none');
@@ -592,6 +595,10 @@ export class NotificationsModule {
 
 	notifyVideoConferenceUpdatedInThisInstance(callId: string): void {
 		this.streamVideoConference.emitWithoutBroadcast(`${callId}/updated`);
+	}
+
+	notifyVideoConferenceReactionInThisInstance(callId: string, reaction: { uid: string; emoji: string; reactionId: string }): void {
+		this.streamVideoConference.emitWithoutBroadcast(`${callId}/reaction`, reaction);
 	}
 }
 

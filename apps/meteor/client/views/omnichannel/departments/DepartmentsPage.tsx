@@ -4,10 +4,10 @@ import { Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useRoute, useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import DepartmentsTable from './DepartmentsTable';
 import EditDepartmentWithData from './EditDepartmentWithData';
 import NewDepartment from './NewDepartment';
-import { PageTabs } from '../../../components/PageTabs';
 
 const DepartmentsPage = () => {
 	const { t } = useTranslation();

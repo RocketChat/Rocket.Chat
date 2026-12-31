@@ -17,7 +17,6 @@ import type { FindPaginated, ILivechatRoomsModel, DocumentWithProjection, FindOp
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
 	Db,
-	Collection,
 	IndexDescription,
 	Document,
 	Filter,
@@ -30,12 +29,12 @@ import type {
 	UpdateOptions,
 } from 'mongodb';
 
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
-import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILivechatRoomsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IOmnichannelRoom>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IOmnichannelRoom>>) {
 		super(db, 'room', trash);
 	}
 
@@ -54,6 +53,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 			{ key: { 'v._id': 1 }, sparse: true },
 			{ key: { 'servedBy._id': 1, 'departmentId': 1, 't': 1, 'open': 1, 'ts': -1 } },
 			{ key: { t: 1, departmentId: 1, closedAt: 1 }, partialFilterExpression: { closedAt: { $exists: true } } },
+			{ key: { t: 1, open: 1, onHold: 1, closedAt: 1 } },
 			{ key: { source: 1 }, sparse: true },
 			{ key: { departmentAncestors: 1 }, sparse: true },
 			{
@@ -230,7 +230,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 
 		const params = [...firstParams, usersGroup, project, facet];
 
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred(), allowDiskUse: true }).toArray();
+		return this.aggregate(params, { readPreference: readSecondaryPreferred(), allowDiskUse: true }).toArray();
 	}
 
 	async findAllNumberOfAbandonedRooms({
@@ -280,7 +280,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -288,7 +288,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	async findPercentageOfAbandonedRooms({
@@ -354,7 +354,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -362,7 +362,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllAverageOfChatDurationTime({
@@ -410,7 +410,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -418,7 +418,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllAverageWaitingTime({
@@ -468,7 +468,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -476,7 +476,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllRooms({
@@ -525,7 +525,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -533,7 +533,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllServiceTime({
@@ -581,7 +581,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -589,7 +589,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllNumberOfTransferredRooms({
@@ -718,7 +718,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	countAllOpenChatsBetweenDate({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -807,7 +807,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate<{ _id: string | null; chats: number }>([match, group], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	countAllOnHoldChatsByAgentBetweenDate({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -832,7 +832,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate<{ _id: string | null; chats: number }>([match, group], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	countAllClosedChatsByAgentBetweenDate({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -854,7 +854,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate<{ _id: string | null; chats: number }>([match, group], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	countAllOpenChatsByDepartmentBetweenDate({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -900,7 +900,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 			match.$match.departmentId = departmentId;
 		}
 		const params = [match, lookup, unwind, group, project];
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate<{ _id?: string; name?: string; chats: number }>(params, { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	countAllClosedChatsByDepartmentBetweenDate({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -946,7 +946,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 			match.$match.departmentId = departmentId;
 		}
 		const params = [match, lookup, unwind, group, project];
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate<{ _id?: string; name?: string; chats: number }>(params, { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	calculateResponseTimingsBetweenDates({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -989,7 +989,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	calculateReactionTimingsBetweenDates({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -1032,7 +1032,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	calculateDurationTimingsBetweenDates({ start, end, departmentId }: { start: Date; end: Date; departmentId?: string }) {
@@ -1076,7 +1076,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (departmentId && departmentId !== 'undefined') {
 			match.$match.departmentId = departmentId;
 		}
-		return this.col.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
+		return this.aggregate([match, group, project], { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	findAllAverageOfServiceTime({
@@ -1127,7 +1127,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -1135,7 +1135,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findByVisitorId(visitorId: string, options: FindOptions<IOmnichannelRoom>, extraQuery: Filter<IOmnichannelRoom> = {}) {
@@ -1233,7 +1233,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 
 		if (onlyCount) {
 			params.push({ $count: 'count' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 
 		if (options.skip) {
@@ -1244,7 +1244,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 			params.push({ $limit: options.limit });
 		}
 
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findClosedRoomsByContactPaginated({
@@ -1427,7 +1427,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -1435,7 +1435,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	findAllAverageServiceTimeByAgents({
@@ -1484,7 +1484,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		const params: Document[] = [match, group, project, sort];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate(params);
+			return this.aggregate(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -1492,7 +1492,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	setDepartmentByRoomId(roomId: string, departmentId: string) {
@@ -1543,7 +1543,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 	}
 
 	findAvailableSources() {
-		return this.col.aggregate([
+		return this.aggregate([
 			{
 				$group: {
 					_id: 0,
@@ -2132,7 +2132,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 		extraQuery: Document = {},
 		extraMatchers: Document = {},
 	) {
-		return this.col.aggregate<Pick<IOmnichannelRoom, '_id' | 'ts' | 'departmentId' | 'open' | 'servedBy' | 'metrics' | 'msgs'>>(
+		return this.aggregate<Pick<IOmnichannelRoom, '_id' | 'ts' | 'departmentId' | 'open' | 'servedBy' | 'metrics' | 'msgs'>>(
 			[
 				{
 					$match: {
@@ -2210,7 +2210,7 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 	}
 
 	getAnalyticsBetweenDate(date: { gte: Date; lte: Date }, { departmentId }: { departmentId?: string } = {}) {
-		return this.col.aggregate<Pick<IOmnichannelRoom, 'ts' | 'departmentId' | 'open' | 'servedBy' | 'metrics' | 'msgs' | 'onHold'>>(
+		return this.aggregate<Pick<IOmnichannelRoom, 'ts' | 'departmentId' | 'open' | 'servedBy' | 'metrics' | 'msgs' | 'onHold'>>(
 			[
 				{
 					$match: {
@@ -2456,123 +2456,119 @@ export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILive
 	}
 
 	async getMACStatisticsForPeriod(period: string): Promise<MACStats[]> {
-		return this.col
-			.aggregate<MACStats>([
-				{
-					$match: {
-						't': 'l',
-						'v.activity': period,
-					},
+		return this.aggregate<MACStats>([
+			{
+				$match: {
+					't': 'l',
+					'v.activity': period,
 				},
-				{
-					$group: {
-						_id: {
-							source: {
-								$ifNull: ['$source.alias', '$source.type'],
-							},
-						},
-						contactsCount: {
-							$addToSet: '$v._id',
-						},
-						conversationsCount: {
-							$sum: 1,
+			},
+			{
+				$group: {
+					_id: {
+						source: {
+							$ifNull: ['$source.alias', '$source.type'],
 						},
 					},
+					contactsCount: {
+						$addToSet: '$v._id',
+					},
+					conversationsCount: {
+						$sum: 1,
+					},
 				},
-				{
-					$group: {
-						_id: null,
-						sources: {
-							$push: {
-								source: '$_id.source',
-								contactsCount: {
-									$size: '$contactsCount',
-								},
-								conversationsCount: '$conversationsCount',
-							},
-						},
-						totalContactsCount: {
-							$sum: {
+			},
+			{
+				$group: {
+					_id: null,
+					sources: {
+						$push: {
+							source: '$_id.source',
+							contactsCount: {
 								$size: '$contactsCount',
 							},
-						},
-						totalConversationsCount: {
-							$sum: '$conversationsCount',
+							conversationsCount: '$conversationsCount',
 						},
 					},
-				},
-				{
-					$project: {
-						_id: 0,
-						contactsCount: '$totalContactsCount',
-						conversationsCount: '$totalConversationsCount',
-						sources: 1,
+					totalContactsCount: {
+						$sum: {
+							$size: '$contactsCount',
+						},
+					},
+					totalConversationsCount: {
+						$sum: '$conversationsCount',
 					},
 				},
-			])
-			.toArray();
+			},
+			{
+				$project: {
+					_id: 0,
+					contactsCount: '$totalContactsCount',
+					conversationsCount: '$totalConversationsCount',
+					sources: 1,
+				},
+			},
+		]).toArray();
 	}
 
 	async getMACStatisticsBetweenDates(start: Date, end: Date): Promise<MACStats[]> {
-		return this.col
-			.aggregate<MACStats>([
-				{
-					$match: {
-						't': 'l',
-						'v.activity': { $exists: true },
-						'ts': {
-							$gte: start,
-							$lt: end,
-						},
+		return this.aggregate<MACStats>([
+			{
+				$match: {
+					't': 'l',
+					'v.activity': { $exists: true },
+					'ts': {
+						$gte: start,
+						$lt: end,
 					},
 				},
-				{
-					$group: {
-						_id: {
-							source: {
-								$ifNull: ['$source.alias', '$source.type'],
-							},
-						},
-						contactsCount: {
-							$addToSet: '$v._id',
-						},
-						conversationsCount: {
-							$sum: 1,
+			},
+			{
+				$group: {
+					_id: {
+						source: {
+							$ifNull: ['$source.alias', '$source.type'],
 						},
 					},
+					contactsCount: {
+						$addToSet: '$v._id',
+					},
+					conversationsCount: {
+						$sum: 1,
+					},
 				},
-				{
-					$group: {
-						_id: null,
-						sources: {
-							$push: {
-								source: '$_id.source',
-								contactsCount: {
-									$size: '$contactsCount',
-								},
-								conversationsCount: '$conversationsCount',
-							},
-						},
-						totalContactsCount: {
-							$sum: {
+			},
+			{
+				$group: {
+					_id: null,
+					sources: {
+						$push: {
+							source: '$_id.source',
+							contactsCount: {
 								$size: '$contactsCount',
 							},
-						},
-						totalConversationsCount: {
-							$sum: '$conversationsCount',
+							conversationsCount: '$conversationsCount',
 						},
 					},
-				},
-				{
-					$project: {
-						_id: 0,
-						contactsCount: '$totalContactsCount',
-						conversationsCount: '$totalConversationsCount',
-						sources: 1,
+					totalContactsCount: {
+						$sum: {
+							$size: '$contactsCount',
+						},
+					},
+					totalConversationsCount: {
+						$sum: '$conversationsCount',
 					},
 				},
-			])
-			.toArray();
+			},
+			{
+				$project: {
+					_id: 0,
+					contactsCount: '$totalContactsCount',
+					conversationsCount: '$totalConversationsCount',
+					sources: 1,
+				},
+			},
+		]).toArray();
 	}
 
 	countLivechatRoomsWithDepartment(): Promise<number> {

@@ -1,5 +1,5 @@
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
-import EJSON from 'ejson';
+import { ejsonStringify, ejsonParse } from '@rocket.chat/tools';
 import type Moleculer from 'moleculer';
 import { Errors, Serializers, ServiceBroker } from 'moleculer';
 import { pino } from 'pino';
@@ -35,10 +35,10 @@ const { Base } = Serializers;
 
 export class CustomRegenerator extends Errors.Regenerator {
 	override restoreCustomError(plainError: any): Error | undefined {
-		const { message, reason, details, errorType, isClientSafe } = plainError;
+		const { message, error: code, reason, details, errorType, isClientSafe } = plainError;
 
 		if (errorType === 'Meteor.Error') {
-			const error = new ClientSafeError(message, reason, details);
+			const error = new ClientSafeError(code ?? message, reason, details);
 			error.message = message;
 			if (typeof isClientSafe !== 'undefined') {
 				error.isClientSafe = isClientSafe;
@@ -55,6 +55,7 @@ export class CustomRegenerator extends Errors.Regenerator {
 			...(isClientSafeError(err) && {
 				isClientSafe: err.isClientSafe,
 				errorType: err.errorType,
+				error: err.error,
 				reason: err.reason,
 				details: err.details,
 			}),
@@ -64,11 +65,11 @@ export class CustomRegenerator extends Errors.Regenerator {
 
 class EJSONSerializer extends Base {
 	override serialize(obj: any): Buffer {
-		return Buffer.from(EJSON.stringify(obj));
+		return Buffer.from(ejsonStringify(obj));
 	}
 
 	override deserialize(buf: Buffer): any {
-		return EJSON.parse(buf.toString());
+		return ejsonParse(buf.toString());
 	}
 }
 

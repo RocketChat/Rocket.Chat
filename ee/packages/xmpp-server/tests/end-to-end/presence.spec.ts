@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { retry } from '../../../../../apps/meteor/tests/data/retry';
 import { federationPolling, uniqueSuffix } from './helper/config';
-import { isPresenceFrom } from './helper/predicates';
+import { capsOf, isPresenceFrom } from './helper/predicates';
 import type { Predicate } from './helper/predicates';
 import {
 	connectSession,
@@ -17,9 +18,8 @@ import {
 	waitForMessage,
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
+import { assertFederationReachable, registerXmppUser, serviceStats, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
 
 const SETTING_PROPAGATION_MS = 2000;
 const DELIVERY_WINDOW_MS = 4000;
@@ -30,20 +30,25 @@ const isSubscriptionReply =
 	(stanza) =>
 		isPresenceFrom(from)(stanza) && stanza.attrs.type === type;
 
+const isAvailabilityFrom =
+	(from: string): Predicate =>
+	(stanza) =>
+		isPresenceFrom(from)(stanza) && [undefined, 'unavailable'].includes(stanza.attrs.type);
+
 describe('XMPP federation: presence', () => {
 	let rc: RocketChat;
 	let alice: XmppUser;
 	let bob: XmppUser;
 	let local: LocalUser;
 
-	/** Resolves once the service answers alice's subscription request again, i.e. presence is back on. */
-	const waitForPresenceEnabled = () =>
+	/** Resolves once the service refuses a subscription request from `stranger` again, i.e. presence is back on. */
+	const waitForPresenceEnabled = (stranger: XmppUser) =>
 		retry(
 			'presence to be enabled',
 			async () => {
-				const after = alice.cursor();
-				await alice.sendPresence({ to: local.jid, type: 'subscribe' });
-				await alice.waitFor(isSubscriptionReply(local.jid, 'subscribed'), 'the subscription approval', {
+				const after = stranger.cursor();
+				await stranger.sendPresence({ to: local.jid, type: 'subscribe' });
+				await stranger.waitFor(isSubscriptionReply(local.jid, 'unsubscribed'), 'the subscription refusal', {
 					after,
 					timeoutMs: PROBE_REPLY_MS,
 				});
@@ -83,26 +88,27 @@ describe('XMPP federation: presence', () => {
 	});
 
 	it('answers no subscription request while presence is off (R5)', async () => {
+		// An XMPP server may swallow a request for a subscription it already holds, so this contact holds none
+		const carol = await registerXmppUser(rc, 'carol');
 		try {
 			await setSetting(rc, 'XMPP_Server_Presence_Enabled', false);
 			await sleep(SETTING_PROPAGATION_MS);
 
-			const after = alice.cursor();
-			await alice.sendPresence({ to: local.jid, type: 'subscribe' });
+			const after = carol.cursor();
+			await carol.sendPresence({ to: local.jid, type: 'subscribe' });
 			await sleep(DELIVERY_WINDOW_MS);
-			const answers = alice.received(
+			const answers = carol.received(
 				(stanza) => isPresenceFrom(local.jid)(stanza) && ['subscribed', 'subscribe', 'unsubscribed'].includes(stanza.attrs.type),
 				after,
 			);
 			assert.equal(answers.length, 0);
 		} finally {
 			await setSetting(rc, 'XMPP_Server_Presence_Enabled', true);
-			await waitForPresenceEnabled();
+			await waitForPresenceEnabled(carol);
 		}
 	});
 
-	// Known defect: ../../docs/specs/presence.md#d2-rocketchat-status-changes-do-not-reach-xmpp-contacts
-	it.skip('relays a Rocket.Chat status change to subscribed contacts (D2)', async () => {
+	it('relays a Rocket.Chat status change to subscribed contacts (R1)', async () => {
 		const after = alice.cursor();
 		await setStatus(local, 'away');
 		await alice.waitFor((stanza) => isPresenceFrom(local.jid)(stanza) && stanza.getChildText('show') === 'away', 'presence show=away', {
@@ -136,5 +142,43 @@ describe('XMPP federation: presence', () => {
 		const dm = await waitForDirectMessageWith(rc, local, alice.bareJid);
 		await waitForMessage(local, dm, text);
 		assert.equal((await findUser(rc, alice.bareJid))?.status, 'busy');
+	});
+
+	it("sends the user's presence with caps when the contact's server probes (R8)", async () => {
+		// The XMPP server probes only a contact the user is subscribed to, so this contact subscribes for the first time
+		const dora = await registerXmppUser(rc, 'dora');
+		const text = `hello from dora ${uniqueSuffix()}`;
+		await dora.sendChat(local.jid, text);
+		await waitForMessage(local, await waitForDirectMessageWith(rc, local, dora.bareJid), text);
+		const decodedProbes = async () => (await serviceStats())?.decoded['presence.probe'] ?? 0;
+		const probesAtSubscription = await decodedProbes();
+		const subscribed = dora.cursor();
+		await dora.sendPresence({ to: local.jid, type: 'subscribe' });
+		await dora.waitFor(isSubscriptionReply(local.jid, 'subscribed'), 'the subscription approval', { after: subscribed });
+
+		// The approval's own presences settle first, so the one after logging in again answers that login's probe: the
+		// presence that follows the approval (presence R7), and the answer to any probe the XMPP server sends on it
+		await dora.waitFor(isAvailabilityFrom(local.jid), "the local user's presence after the approval", { after: subscribed });
+		await sleep(PROBE_REPLY_MS);
+		await retry(
+			"the approval's probes to be answered",
+			async () => {
+				const probes = (await decodedProbes()) - probesAtSubscription;
+				assert.ok(dora.received(isAvailabilityFrom(local.jid), subscribed).length > probes);
+			},
+			federationPolling,
+		);
+
+		const probesBefore = await decodedProbes();
+		const loggedIn = dora.cursor();
+		await dora.logInAgain();
+
+		const presence = await dora.waitFor(isAvailabilityFrom(local.jid), "the local user's presence after logging in again", {
+			after: loggedIn,
+		});
+		const caps = capsOf(presence);
+		assert.ok(caps, `no caps on ${presence.toString()}`);
+		assert.equal(caps.node, 'https://rocket.chat');
+		assert.ok((await decodedProbes()) > probesBefore, 'the XMPP server sent no probe');
 	});
 });

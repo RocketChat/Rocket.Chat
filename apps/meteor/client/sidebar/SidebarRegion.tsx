@@ -6,7 +6,11 @@ import { memo } from 'react';
 
 import Sidebar from './Sidebar';
 
-const SidebarRegion = () => {
+type SidebarRegionProps = {
+	collapsed?: boolean;
+};
+
+const SidebarRegion = ({ collapsed = false }: SidebarRegionProps) => {
 	const { sidebar } = useLayout();
 
 	const sidebarMobileClass = css`
@@ -63,6 +67,10 @@ const SidebarRegion = () => {
 				min-width: var(--sidebar-lg-width);
 			}
 		}
+
+		&.collapsed {
+			display: none;
+		}
 	`;
 
 	const sidebarWrapStyle = css`
@@ -89,10 +97,10 @@ const SidebarRegion = () => {
 			<Box
 				id='sidebar-region'
 				className={[
-					'rcx-sidebar',
 					!sidebar.isCollapsed && sidebar.shouldToggle && 'opened',
 					sideBarStyle,
 					sidebar.shouldToggle && sidebarMobileClass,
+					collapsed && 'collapsed',
 				].filter(Boolean)}
 			>
 				<Sidebar />

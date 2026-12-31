@@ -10,9 +10,9 @@ import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { useTimeAgo } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
+import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import ThreadMetricsFollow from './ThreadMetricsFollow';
 import ThreadMetricsParticipants from './ThreadMetricsParticipants';
-import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 
 export type ThreadMetricsProps = {
 	unread: boolean;

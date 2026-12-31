@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/preact';
 import type { ComponentProps } from 'preact';
 import { action } from 'storybook/actions';
 
+import { loremIpsum } from '../../../.storybook/helpers';
 import AlertModal from './AlertModal';
 import ConfirmationModal from './ConfirmationModal';
 import Modal from './Modal';
-import { loremIpsum } from '../../../.storybook/helpers';
 
 export default {
 	decorators: [

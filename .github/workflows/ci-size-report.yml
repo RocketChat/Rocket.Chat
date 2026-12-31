@@ -58,13 +58,26 @@ jobs:
         run: yarn workspace @rocket.chat/meteor size:client --json "$RUNNER_TEMP/pr.json"
 
       # The base is built in the same workspace: its own sources and packages, measured by the pull request's script.
-      - name: Measure the merge-base
+      - name: Check out the merge-base
         if: steps.changes.outputs.affected == 'true'
         env:
           PR_SHA: ${{ github.sha }}
         run: |
           git checkout --detach HEAD^1
           git checkout "$PR_SHA" -- apps/meteor/vite/sizeReport.mjs
+
+      # A pull request that bumps Node.js would otherwise build the base with a version its engines reject.
+      - name: Setup the merge-base's NodeJS
+        if: steps.changes.outputs.affected == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - name: Measure the merge-base
+        if: steps.changes.outputs.affected == 'true'
+        env:
+          PR_SHA: ${{ github.sha }}
+        run: |
           yarn
           yarn turbo run build --filter='@rocket.chat/meteor^...'
           yarn workspace @rocket.chat/meteor size:client --json "$RUNNER_TEMP/base.json"

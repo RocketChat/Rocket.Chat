@@ -4,13 +4,13 @@ import { Logger } from '@rocket.chat/logger';
 import { Settings } from '@rocket.chat/models';
 
 import { settingsRegistry, settings } from '.';
-import { updateAuditedBySystem } from './lib/auditedSettingUpdates';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
+import { updateAuditedBySystem } from './lib/auditedSettingUpdates';
 
 const logger = new Logger('FingerPrint');
 
 const generateFingerprint = function () {
-	const siteUrl = settings.get('Site_Url');
+	const siteUrl = settings.get<string>('Site_Url');
 	const dbConnectionString = process.env.MONGO_URL;
 
 	const fingerprint = `${siteUrl}${dbConnectionString}`;

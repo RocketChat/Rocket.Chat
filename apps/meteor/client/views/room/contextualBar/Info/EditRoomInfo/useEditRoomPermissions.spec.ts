@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useEditRoomPermissions } from './useEditRoomPermissions';
 import { createFakeRoom } from '../../../../../../tests/mocks/data';
 import { useTeamInfoQuery } from '../../../../../hooks/useTeamInfoQuery';
+import { useEditRoomPermissions } from './useEditRoomPermissions';
 
 jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {

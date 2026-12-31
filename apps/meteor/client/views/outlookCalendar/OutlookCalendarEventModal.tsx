@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import OutlookEventItemContent from './OutlookEventsList/OutlookEventItemContent';
 import { useOutlookOpenCall } from './hooks/useOutlookOpenCall';
+import OutlookEventItemContent from './OutlookEventsList/OutlookEventItemContent';
 
 export type OutlookCalendarEventModalProps = ComponentProps<typeof GenericModal> & {
 	id?: string;

@@ -1,5 +1,5 @@
-import { getTargetBoundaries } from './getTargetBoundaries';
-import { withResizeObserverMock } from '../../mocks/withResizeObserverMock';
+import { withResizeObserverMock } from '../../mocks/withResizeObserverMock.js';
+import { getTargetBoundaries } from './getTargetBoundaries.js';
 
 withResizeObserverMock();
 

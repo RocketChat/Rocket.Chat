@@ -6,14 +6,14 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError, DomainNotAllowedError, InvalidJidError, QueueOverflowError } from '../errors';
 import type { ConnectionStatus, XMPPServerEventMap } from '../events';
-import { Backoff } from './backoff';
-import type { DialbackVerdict } from './dialback';
-import { verifyDialbackKey } from './dialback';
-import type { XmppDnsResolver } from './dnsResolver';
 import { isDomainAllowed, normalizeDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { InboundSession } from '../stream/InboundSession';
 import { OutboundSession } from '../stream/OutboundSession';
+import { Backoff } from './backoff';
+import type { DialbackVerdict } from './dialback';
+import { verifyDialbackKey } from './dialback';
+import type { XmppDnsResolver } from './dnsResolver';
 
 const MAX_CONSECUTIVE_FAILURES = 3;
 const IDLE_REAP_INTERVAL_MS = 60000;
@@ -54,6 +54,8 @@ export class S2SManager {
 	private readonly inboundSessions = new Set<InboundSession>();
 
 	private readonly routes = new Map<string, DomainRoute>();
+
+	private dialbackVerificationsInFlight = 0;
 
 	private reapTimer: NodeJS.Timeout | undefined;
 
@@ -106,6 +108,7 @@ export class S2SManager {
 			: Promise.resolve();
 		this.server = undefined;
 
+		const outboundClosed: Promise<void>[] = [];
 		for (const route of this.routes.values()) {
 			if (route.reconnectTimer) {
 				clearTimeout(route.reconnectTimer);
@@ -114,11 +117,13 @@ export class S2SManager {
 				queued.reject(new ConnectionFailedError('*', new Error('Server stopping')));
 			}
 			route.queue = [];
-			route.session?.destroy();
+			if (route.session) {
+				outboundClosed.push(route.session.close());
+			}
 		}
 		this.routes.clear();
 
-		await Promise.all([...this.inboundSessions].map((session) => session.close()));
+		await Promise.all([...outboundClosed, ...[...this.inboundSessions].map((session) => session.close())]);
 		this.inboundSessions.clear();
 
 		await listenerClosed;
@@ -242,6 +247,10 @@ export class S2SManager {
 			.connect()
 			.then(() => {
 				route.connecting = false;
+				if (this.stopped) {
+					void session.close();
+					return;
+				}
 				route.session = session;
 				route.status = 'connected';
 				route.backoff.reset();
@@ -273,8 +282,9 @@ export class S2SManager {
 			route.status = 'failed';
 			const failure = error ?? new ConnectionFailedError(domain);
 			this.deps.events.emit('connection.failed', { domain, attempts: route.failures, error: failure });
+			const undeliverable = failure instanceof ConnectionFailedError ? failure : new ConnectionFailedError(domain, failure);
 			for (const queued of route.queue) {
-				queued.reject(failure);
+				queued.reject(undeliverable);
 			}
 			route.queue = [];
 			route.backoff.reset();
@@ -347,6 +357,12 @@ export class S2SManager {
 		streamId: string;
 		key: string;
 	}): Promise<DialbackVerdict> {
+		const limit = this.deps.config.maxConcurrentDialbackVerifications;
+		if (this.dialbackVerificationsInFlight >= limit) {
+			this.logger.warn({ domain: req.originatingDomain, limit }, 'Too many dialback verifications running');
+			return 'error';
+		}
+
 		const session = new OutboundSession({
 			config: this.deps.config,
 			logger: this.logger,
@@ -356,7 +372,12 @@ export class S2SManager {
 			resolver: this.deps.resolver,
 		});
 
-		return session.verifyDialback({ originatingStreamId: req.streamId, key: req.key });
+		this.dialbackVerificationsInFlight += 1;
+		try {
+			return await session.verifyDialback({ originatingStreamId: req.streamId, key: req.key });
+		} finally {
+			this.dialbackVerificationsInFlight -= 1;
+		}
 	}
 
 	/** Authoritative-server side of dialback: only keys derived from our own secret are valid. */

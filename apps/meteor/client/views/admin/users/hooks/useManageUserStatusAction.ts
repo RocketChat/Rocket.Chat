@@ -1,8 +1,8 @@
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import type { AdminUserAction } from './useAdminUserInfoActions';
 import { useCanManageUserStatus } from '../../../../hooks/useCanManageUserStatus';
+import type { AdminUserAction } from './useAdminUserInfoActions';
 
 export const useManageUserStatusAction = (userId: string): AdminUserAction | undefined => {
 	const { t } = useTranslation();

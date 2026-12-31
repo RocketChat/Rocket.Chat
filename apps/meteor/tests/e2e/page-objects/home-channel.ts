@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { waitForApp } from '../utils/test';
 import {
 	HomeContent,
 	Navbar,
@@ -111,15 +112,23 @@ export class HomeChannel extends RoutedPage {
 	}
 
 	async waitForReady(): Promise<void> {
-		await this.homepageHeader.waitFor({ state: 'visible' });
+		await waitForApp(this.homepageHeader);
 	}
 
 	async gotoChannel(name: string): Promise<void> {
 		await this.navigateTo(`/channel/${name}`, () => this.content.waitForChannel());
 	}
 
+	async gotoChannelEmbedded(name: string): Promise<void> {
+		await this.navigateTo(`/channel/${name}?layout=embedded`, this.content.mainMessageList);
+	}
+
 	async gotoGroup(name: string): Promise<void> {
 		await this.navigateTo(`/group/${name}`, () => this.content.waitForChannel());
+	}
+
+	async gotoDirect(username: string): Promise<void> {
+		await this.navigateTo(`/direct/${username}`, () => this.content.waitForChannel());
 	}
 
 	/** Opens a DM by username in the embedded layout, which hides the room header. */
@@ -153,18 +162,6 @@ export class HomeChannel extends RoutedPage {
 
 	get btnContextualbarClose(): Locator {
 		return this.page.locator('[data-qa="ContextualbarActionClose"]');
-	}
-
-	getRoomHeaderFavoriteBtn(isEnterprise: boolean): Locator {
-		return isEnterprise ? this.btnCategorySelector : this.roomHeaderFavoriteBtn;
-	}
-
-	private get roomHeaderFavoriteBtn(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Favorite' });
-	}
-
-	private get btnCategorySelector(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Move to', exact: true });
 	}
 
 	// TODO: this button should name open room info or something instead of the room name

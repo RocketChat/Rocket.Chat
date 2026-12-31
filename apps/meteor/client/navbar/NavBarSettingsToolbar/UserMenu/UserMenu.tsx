@@ -5,8 +5,8 @@ import type { ComponentProps } from 'react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UserMenuButton from './UserMenuButton';
 import { useUserMenu } from './hooks/useUserMenu';
+import UserMenuButton from './UserMenuButton';
 
 export type UserMenuProps = { user: IUser } & Omit<ComponentProps<typeof GenericMenu>, 'sections' | 'items' | 'title'>;
 

@@ -3,25 +3,25 @@ import { LayoutContext, useLayout, useSearchParameter } from '@rocket.chat/ui-co
 import type { ReactNode, ContextType } from 'react';
 import { useMemo, memo, useEffect } from 'react';
 
-import ComposerPopupProvider from './ComposerPopupProvider';
-import RoomToolboxProvider from './RoomToolboxProvider';
-import UserCardProvider from './UserCardProvider';
-import { useRedirectOnSettingsChanged } from './hooks/useRedirectOnSettingsChanged';
-import { useSubscriptionFieldsOfRoom } from './hooks/useSubscriptionFieldsOfRoom';
-import { useUsersNameChanged } from './hooks/useUsersNameChanged';
 import { omit } from '../../../../lib/utils/omit';
 import { useFireGlobalEvent } from '../../../hooks/useFireGlobalEvent';
 import { useRoomRolesQuery } from '../../../hooks/useRoomRolesQuery';
 import { RoomHistoryManager } from '../../../lib/RoomHistoryManager';
 import { RoomManager } from '../../../lib/RoomManager';
-import { UserAction } from '../../../lib/UserAction';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
+import { UserAction } from '../../../lib/UserAction';
 import ImageGalleryProvider from '../../../providers/ImageGalleryProvider';
 import { Rooms, Subscriptions } from '../../../stores';
-import RoomNotFound from '../RoomNotFound';
-import RoomSkeleton from '../RoomSkeleton';
 import type { IRoomWithFederationOriginalName } from '../contexts/RoomContext';
 import { RoomContext, RoomSubscriptionContext } from '../contexts/RoomContext';
+import RoomNotFound from '../RoomNotFound';
+import RoomSkeleton from '../RoomSkeleton';
+import ComposerPopupProvider from './ComposerPopupProvider';
+import { useRedirectOnSettingsChanged } from './hooks/useRedirectOnSettingsChanged';
+import { useSubscriptionFieldsOfRoom } from './hooks/useSubscriptionFieldsOfRoom';
+import { useUsersNameChanged } from './hooks/useUsersNameChanged';
+import RoomToolboxProvider from './RoomToolboxProvider';
+import UserCardProvider from './UserCardProvider';
 
 export type RoomProviderProps = {
 	children: ReactNode;
@@ -46,11 +46,11 @@ const RoomProvider = ({ rid, children, embedded }: RoomProviderProps) => {
 	// site. A room in a panel beside a call has no use for it — `Header` reads exactly these two flags, and with
 	// the setting on the panel would have grown the full room header.
 	const embeddedLayout = useMemo(() => ({ ...layout, isEmbedded: true, showTopNavbarEmbeddedLayout: false }), [layout]);
-	const room = Rooms.use((state) => state.get(rid));
+	const room = Rooms.useStore((state) => state.get(rid));
 
 	const messageJumpParam = useSearchParameter('msg');
 
-	const subscritionFromLocal = Subscriptions.use((state) => state.find((record) => record.rid === rid));
+	const subscritionFromLocal = Subscriptions.useStore((state) => state.find((record) => record.rid === rid));
 
 	useRedirectOnSettingsChanged(subscritionFromLocal);
 

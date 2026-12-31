@@ -1,5 +1,5 @@
-import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient';
 import { ExchangeError } from '../errors';
+import { GraphTokenClient, DEFAULT_AUTHORITY_HOST, DEFAULT_GRAPH_HOST } from './GraphTokenClient';
 
 const serverFetch = jest.fn();
 
@@ -92,6 +92,35 @@ describe('GraphTokenClient', () => {
 		it('honours a custom authority host without producing a double slash', () => {
 			const client = new GraphTokenClient({ ...config, authorityHost: 'https://login.microsoftonline.us/' });
 			expect(client.tokenEndpoint).toBe('https://login.microsoftonline.us/contoso.onmicrosoft.com/oauth2/v2.0/token');
+		});
+
+		it('drops every trailing slash from the configured hosts', () => {
+			const client = new GraphTokenClient({
+				...config,
+				authorityHost: 'https://login.microsoftonline.us///',
+				graphHost: 'https://graph.microsoft.us///',
+			});
+
+			expect(client.tokenEndpoint).toBe('https://login.microsoftonline.us/contoso.onmicrosoft.com/oauth2/v2.0/token');
+			expect(client.scope).toBe('https://graph.microsoft.us/.default');
+		});
+
+		// TODO: migrate to a proper benchmark test
+		it('builds the endpoints quickly from hosts with 100k slashes followed by another character', () => {
+			const slashes = '/'.repeat(100_000);
+			const client = new GraphTokenClient({
+				...config,
+				authorityHost: `https://login.microsoftonline.us${slashes}x`,
+				graphHost: `https://graph.microsoft.us${slashes}x`,
+			});
+
+			const startedAt = performance.now();
+			const { tokenEndpoint, scope } = client;
+			const elapsedMs = performance.now() - startedAt;
+
+			expect(elapsedMs).toBeLessThan(500);
+			expect(tokenEndpoint).toBe('https://login.microsoftonline.us/contoso.onmicrosoft.com/oauth2/v2.0/token');
+			expect(scope).toBe('https://graph.microsoft.us/.default');
 		});
 
 		it('falls back to the defaults when the hosts are empty strings', () => {
@@ -215,6 +244,13 @@ describe('GraphTokenClient', () => {
 
 			const client = new GraphTokenClient(config);
 			await expect(client.getAccessToken()).rejects.toMatchObject({ code: 'authentication-failed' });
+		});
+
+		it('reports a throttled token request as rate-limited, since the token belongs to the app and not to a mailbox', async () => {
+			serverFetch.mockResolvedValue(jsonResponse(429, {}, { 'retry-after': '120' }));
+
+			const client = new GraphTokenClient(config);
+			await expect(client.getAccessToken()).rejects.toMatchObject({ code: 'rate-limited' });
 		});
 
 		it('reports a response without an access_token as unexpected', async () => {

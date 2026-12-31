@@ -12,10 +12,6 @@ const config: Partial<OAuthConfiguration> = {
 	tokenPath: '/oauth/token',
 	scope: 'read_user',
 	mergeUsers: false,
-	addAutopublishFields: {
-		forLoggedInUser: ['services.gitlab'],
-		forOtherUsers: ['services.gitlab.username'],
-	},
 	accessTokenParam: 'access_token',
 };
 

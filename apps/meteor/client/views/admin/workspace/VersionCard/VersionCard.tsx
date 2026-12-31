@@ -1,5 +1,6 @@
 import type { IWorkspaceInfo } from '@rocket.chat/core-typings';
-import { Card, CardBody, CardCol, CardControls, CardHeader, CardTitle, Icon, Text } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Card, CardBody, CardCol, CardControls, CardHeader, CardTitle, Icon, Text, useStyle } from '@rocket.chat/fuselage';
 import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import type { SupportedVersions } from '@rocket.chat/server-cloud-communication';
 import { ExternalLink, links, useLicense, useLicenseName } from '@rocket.chat/ui-client';
@@ -9,6 +10,10 @@ import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { useExternalLink } from '../../../../hooks/useExternalLink';
+import { useFormatDate } from '../../../../hooks/useFormatDate';
+import { useRegistrationStatus } from '../../../../hooks/useRegistrationStatus';
+import { isOverLicenseLimits } from '../../../../lib/utils/isOverLicenseLimits';
 import VersionCardActionButton from './components/VersionCardActionButton';
 import type { VersionActionItem } from './components/VersionCardActionItem';
 import VersionCardActionItem from './components/VersionCardActionItem';
@@ -16,10 +21,6 @@ import { VersionCardSkeleton } from './components/VersionCardSkeleton';
 import { VersionTag } from './components/VersionTag';
 import { getVersionStatus } from './getVersionStatus';
 import RegisterWorkspaceModal from './modals/RegisterWorkspaceModal';
-import { useExternalLink } from '../../../../hooks/useExternalLink';
-import { useFormatDate } from '../../../../hooks/useFormatDate';
-import { useRegistrationStatus } from '../../../../hooks/useRegistrationStatus';
-import { isOverLicenseLimits } from '../../../../lib/utils/isOverLicenseLimits';
 
 const SUPPORT_EXTERNAL_LINK = links.go.versionSupport;
 const RELEASES_EXTERNAL_LINK = links.go.updateProduct;
@@ -33,12 +34,12 @@ const VersionCard = ({ serverInfo }: VersionCardProps) => {
 	const isExtraLargeOrBigger = breakpoints.includes('xl');
 
 	const getUrl = useMediaUrl();
-	const cardBackground = {
-		backgroundImage: `url(${getUrl('images/globe.png')})`,
-		backgroundRepeat: 'no-repeat',
-		backgroundPosition: isExtraLargeOrBigger ? 'right 20px center' : 'left 450px center',
-		backgroundSize: 'auto',
-	};
+	const cardBackgroundClassName = useStyle(css`
+		background-image: url(${getUrl('images/globe.png')});
+		background-repeat: no-repeat;
+		background-position: ${isExtraLargeOrBigger ? 'right 20px center' : 'left 450px center'};
+		background-size: auto;
+	`);
 
 	const setModal = useSetModal();
 	const openExternalLink = useExternalLink();
@@ -182,14 +183,14 @@ const VersionCard = ({ serverInfo }: VersionCardProps) => {
 
 	if (isPending && !licenseData) {
 		return (
-			<Card style={{ ...cardBackground }}>
+			<Card className={cardBackgroundClassName}>
 				<VersionCardSkeleton />
 			</Card>
 		);
 	}
 
 	return (
-		<Card style={{ ...cardBackground }}>
+		<Card className={cardBackgroundClassName}>
 			<CardCol>
 				<CardHeader>
 					<CardTitle variant='h3'>{t('Version_version', { version: serverVersion })}</CardTitle>
@@ -222,5 +223,6 @@ const decodeBase64 = (b64: string): SupportedVersions | undefined => {
 		return;
 	}
 
-	return JSON.parse(atob(bodyEncoded));
+	const versions: SupportedVersions = JSON.parse(atob(bodyEncoded));
+	return versions;
 };

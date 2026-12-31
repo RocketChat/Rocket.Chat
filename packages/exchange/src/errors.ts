@@ -9,6 +9,8 @@ export type ExchangeErrorCode =
 	| 'authorization-failed'
 	/** The mailbox address does not resolve on the server. */
 	| 'mailbox-not-found'
+	/** No verified email address is available to use as the mailbox. */
+	| 'email-not-verified'
 	/** Transport level: DNS, TLS, timeout, connection refused. */
 	| 'connection-failed'
 	/** The request was refused before connecting, because the provider may not reach that host. */
@@ -17,10 +19,16 @@ export type ExchangeErrorCode =
 	| 'ntlm-unavailable'
 	/** A configured host is not one of Microsoft's own endpoints, so no credential is sent to it. */
 	| 'endpoint-not-recognized'
-	/** Rate limited and out of retries. */
+	/** Rate limited beyond one mailbox (the EWS service account, or the Graph token request) and out of retries. */
 	| 'rate-limited'
+	/** Graph throttled a request for one mailbox and retries ran out. Treated as that mailbox's own throttle. */
+	| 'mailbox-rate-limited'
+	/** Another sync of the same mailbox is running, on this instance or another. Exchange was never asked. */
+	| 'sync-in-progress'
 	/** The server answered, but not in a shape we understand. */
-	| 'unexpected-response';
+	| 'unexpected-response'
+	/** The persisted delta cursor is no longer valid. Discard it and resync from scratch. */
+	| 'sync-state-invalid';
 
 export class ExchangeError extends Error {
 	public readonly code: ExchangeErrorCode;
@@ -39,3 +47,5 @@ export class ExchangeError extends Error {
 }
 
 export const isExchangeError = (err: unknown): err is ExchangeError => err instanceof ExchangeError;
+
+export const FATAL_CODES = new Set<string>(['not-configured', 'host-not-allowed', 'authentication-failed', 'rate-limited']);

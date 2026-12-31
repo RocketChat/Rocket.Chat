@@ -16,12 +16,8 @@ The namespace **is** the contract. A caller hitting `/api/experimental/*` has op
 into instability by the URL alone. `/v1` keeps its implicit semver-stability promise,
 untouched.
 
-**Only the new typed API is allowed on experimental routes.** Endpoints must be
-registered with `.get()` / `.post()` / `.put()` / `.delete()` (with AJV `body` / `query`
-/ `response` validators). The deprecated `.addRoute()` must not be used — new surface
-area should not be born on the legacy registration path. This is a documented rule, not a
-compiler-enforced one: `API.experimental` is a plain `APIClass`, and `.addRoute()` already
-carries `@deprecated` everywhere it is reachable.
+**Experimental routes are validated.** Endpoints are registered with `.get()` / `.post()` /
+`.put()` / `.delete()` (with AJV `body` / `query` / `response` validators).
 
 ## Why this design (key findings from the current code)
 
@@ -76,11 +72,7 @@ review 1:1 onto the plan.
    ```
    Place it between `v1` and `default`.
 2. Add an `experimental` entry to the `API` type annotation so it is typed:
-   `APIClass<'/experimental'>`. Hiding `addRoute()` from that type was considered and
-   dropped: the typed methods return `this`, so a restricted surface only holds until the
-   first chained registration, and closing that hole means duplicating every typed
-   signature and widening the route-extraction types that pattern-match `APIClass`. Not
-   worth it for a rule `@deprecated` already signals.
+   `APIClass<'/experimental'>`.
 3. Refreshing experimental routes when settings change is a **required** parity
    condition, not an optional extra — the contract above promises experimental
    endpoints get rate limiting "for free", which only holds if the refresh callbacks

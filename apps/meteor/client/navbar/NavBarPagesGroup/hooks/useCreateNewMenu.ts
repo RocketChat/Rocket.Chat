@@ -2,10 +2,10 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { useCreateNewItems } from './useCreateNewItems';
 import { useCategoryModals } from '../../../sidebar/categories/hooks/useCategoryModals';
 import { useOutboundMessageAccess } from '../../../views/omnichannel/components/outboundMessage/hooks';
 import { useOutboundMessageModal } from '../../../views/omnichannel/components/outboundMessage/modals';
+import { useCreateNewItems } from './useCreateNewItems';
 
 const CREATE_ROOM_PERMISSIONS = ['create-c', 'create-p', 'create-d', 'start-discussion', 'start-discussion-other-user'];
 

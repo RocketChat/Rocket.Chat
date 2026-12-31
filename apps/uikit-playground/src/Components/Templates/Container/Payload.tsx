@@ -6,8 +6,8 @@ import { useContext, useMemo } from 'react';
 import { context, templatesToggleAction, updatePayloadAction } from '../../../Context';
 import type { ILayoutBlock } from '../../../Context/initialState';
 import getUniqueId from '../../../utils/getUniqueId';
-import SurfaceRender from '../../Preview/Display/Surface/SurfaceRender';
 import type { SurfaceOptions } from '../../Preview/Display/Surface/constant';
+import SurfaceRender from '../../Preview/Display/Surface/SurfaceRender';
 import RenderPayload from '../../RenderPayload/RenderPayload';
 
 export type PayloadProps = { surface: SurfaceOptions; blocks: LayoutBlock[] };

@@ -1,9 +1,9 @@
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { useEnablePopupPreview } from './useEnablePopupPreview';
 import { slashCommands } from '../../../../lib/slashCommand';
 import type { ComposerPopupOption } from '../../contexts/ComposerPopupContext';
+import { useEnablePopupPreview } from './useEnablePopupPreview';
 
 export const useComposerBoxPopupQueries = <T extends { _id: string; sort?: number }>(filter: unknown, popup?: ComposerPopupOption<T>) => {
 	const [counter, setCounter] = useState(0);

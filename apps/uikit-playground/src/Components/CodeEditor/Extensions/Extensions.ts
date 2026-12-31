@@ -1,8 +1,8 @@
 import { json } from '@codemirror/lang-json';
 import { EditorView } from 'codemirror';
 
-import highlightStyle from './HighlightStyle';
 import basicSetup from './basicSetup';
+import highlightStyle from './HighlightStyle';
 import jsonLinter from './jsonLinter';
 // import payloadLinter from './payloadLinter';
 import theme from './theme';

@@ -41,6 +41,7 @@ const PushGetPropsSchema = {
 	properties: {
 		id: {
 			type: 'string',
+			description: 'The message ID.',
 		},
 	},
 	required: ['id'],

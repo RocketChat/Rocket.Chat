@@ -17,14 +17,10 @@ import type { IBotUser } from '@rocket.chat/apps-engine/definition/users/IBotUse
 import type { IUser } from '@rocket.chat/apps-engine/definition/users/IUser';
 import { UserType } from '@rocket.chat/apps-engine/definition/users/UserType';
 
-import { ContactCreator } from './ContactCreator';
-import { EmailCreator } from './EmailCreator';
-import { LivechatCreator } from './LivechatCreator';
-import { UploadCreator } from './UploadCreator';
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
-import { UIHelper } from '../../UIHelper';
 import { bridgeCall } from '../../bridges/bridgeCall';
 import type * as Messenger from '../../messenger';
+import { UIHelper } from '../../UIHelper';
 import { BlockBuilder } from '../builders/BlockBuilder';
 import { DiscussionBuilder } from '../builders/DiscussionBuilder';
 import type { ILivechatMessage } from '../builders/LivechatMessageBuilder';
@@ -34,6 +30,10 @@ import { RoomBuilder } from '../builders/RoomBuilder';
 import { UserBuilder } from '../builders/UserBuilder';
 import type { AppVideoConference } from '../builders/VideoConferenceBuilder';
 import { VideoConferenceBuilder } from '../builders/VideoConferenceBuilder';
+import { ContactCreator } from './ContactCreator';
+import { EmailCreator } from './EmailCreator';
+import { LivechatCreator } from './LivechatCreator';
+import { UploadCreator } from './UploadCreator';
 
 export class ModifyCreator implements IModifyCreator {
 	constructor(private readonly senderFn: typeof Messenger.sendRequest) {}

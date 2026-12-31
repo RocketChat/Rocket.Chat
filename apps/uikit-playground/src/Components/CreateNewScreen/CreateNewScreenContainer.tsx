@@ -3,10 +3,10 @@ import { Box, Button, Icon, Scrollable, useStyle } from '@rocket.chat/fuselage';
 import { useOutsideClick, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useContext, useRef } from 'react';
 
-import ScreenThumbnail from './ScreenThumbnail';
 import { context } from '../../Context';
 import { openCreateNewScreenAction, createNewScreenAction } from '../../Context/action';
 import { useHorizontalScroll } from '../../hooks/useHorizontalScroll';
+import ScreenThumbnail from './ScreenThumbnail';
 
 const CreateNewScreenContainer = () => {
 	const {
@@ -88,7 +88,7 @@ const CreateNewScreenContainer = () => {
 									disableDelete={projects[activeProject]?.screens.map((id) => screens[id]).length <= 1}
 								/>
 							))}
-						<Icon onClick={createNewScreenhandler} size='60px' name='plus' className={plusIconClassName} />
+						<Icon onClick={createNewScreenhandler} size='x60' name='plus' className={plusIconClassName} />
 					</Box>
 				)}
 			</Box>

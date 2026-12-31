@@ -1,10 +1,9 @@
-import { useContext, useEffect, useMemo, useRef } from 'preact/hooks';
 import { route } from 'preact-router';
+import { useContext, useEffect, useMemo, useRef } from 'preact/hooks';
 import type { FieldValues, SubmitHandler } from 'react-hook-form';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import styles from './styles.module.scss';
 import { Livechat } from '../../api';
 import { Button } from '../../components/Button';
 import { Form, FormField, TextInput, SelectInput, CustomFields as CustomFieldsForm } from '../../components/Form';
@@ -17,6 +16,7 @@ import { validateEmail } from '../../lib/email';
 import { parentCall } from '../../lib/parentCall';
 import Triggers from '../../lib/triggers';
 import { StoreContext } from '../../store';
+import styles from './styles.module.scss';
 
 // Custom field as in the form payload
 type FormPayloadCustomField = { [key: string]: string };

@@ -100,6 +100,75 @@ const roleResponseSchema = ajv.compile<{ role: IRole }>({
 API.v1.post(
 	'roles.create',
 	{
+		summary: 'Create Role',
+		tags: ['Roles'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Create a new <a href='https://docs.rocket.chat/docs/roles-in-rocketchat' target='_blank'>role</a> in the workspace. See <a href='https://docs.rocket.chat/v1/docs/custom-roles' target='_blank'>Custom Roles</a> for further information.
+
+* You can't create new roles with the same name as existing roles. For example, it is not possible to create a new role with the name \`admin\`.
+* The scope can either be \`Users\`(user level) or \`Subscriptions\`(room level).
+* Permission required: \`access-permissions\`
+
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.0.0            | Moved to Enterprise plan.       |
+|3.15.0            | The endpoint is no longer used to update roles.       |
+|0.70.0            | Added       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						name: 'Test Role',
+						scope: 'Users',
+						description: 'Testing Role for API',
+						mandatory2fa: false,
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							role: {
+								_id: '646c431fa8c3a3ba32d0e1c4',
+								name: 'support1',
+								scope: 'Subscriptions',
+								description: 'Role support tier 1',
+								protected: false,
+								mandatory2fa: false,
+								_updatedAt: '2023-05-23T04:37:51.161Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Parameter': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: "must have required property 'name'",
+						},
+					},
+					'Role Already Exists': {
+						value: {
+							success: false,
+							error: 'Role name already exists [error-duplicate-role-names-not-allowed]',
+							errorType: 'error-duplicate-role-names-not-allowed',
+						},
+					},
+					'Access Permission not Allowed': {
+						value: {
+							success: false,
+							error: 'Accessing permissions is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		license: ['custom-roles'],
 		body: isRoleCreateProps,
@@ -147,6 +216,65 @@ API.v1.post(
 API.v1.post(
 	'roles.update',
 	{
+		summary: 'Update Role',
+		tags: ['Roles'],
+		description: `<div style="text-align: center; margin: 1rem 0 1rem 0;"><img src="https://raw.githubusercontent.com/RocketChat/Rocket.Chat-Open-API/main/images/premium.svg" alt="Premium tag" style="display: block; margin: auto;"></div>
+
+Update a role in the workspace.
+
+Permission required: \`access-permissions\`
+        
+### Changelog
+| Version      | Description |
+| ---------------- | ------------|
+|6.0.0            | Moved to Enterprise plan.       |`,
+		examples: {
+			body: {
+				Example: {
+					value: {
+						roleId: '646c431fa8c3a3ba32d0e1c4',
+						name: 'Test Role',
+						scope: 'Users',
+						description: 'Testing Role for API',
+						mandatory2fa: false,
+					},
+				},
+			},
+			response: {
+				200: {
+					'Success Example': {
+						value: {
+							role: {
+								_id: '646c431fa8c3a3ba32d0e1c4',
+								name: 'update role',
+								scope: 'Users',
+								description: 'Update Role support tier 1',
+								protected: false,
+								mandatory2fa: false,
+								_updatedAt: '2023-05-23T05:33:33.730Z',
+							},
+							success: true,
+						},
+					},
+				},
+				400: {
+					'Missing Parameter': {
+						value: {
+							success: false,
+							errorType: 'error-invalid-params',
+							error: "must have required property 'name'",
+						},
+					},
+					'Access Permission not Allowed': {
+						value: {
+							success: false,
+							error: 'Accessing permissions is not allowed [error-action-not-allowed]',
+							errorType: 'error-action-not-allowed',
+						},
+					},
+				},
+			},
+		},
 		authRequired: true,
 		// No route-level `license` gate: the license middleware would reject before the handler,
 		// but updating a protected role is allowed without custom-roles (handled in-action below).

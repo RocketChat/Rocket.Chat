@@ -5,10 +5,10 @@ import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContext, useEffect } from 'react';
 
-import { useInvalidateAppsCountQueryCallback } from './useAppsCountQuery';
 import { AppsContext } from '../../../contexts/AppsContext';
 import { marketplaceQueryKeys } from '../../../lib/queryKeys';
 import type { App } from '../types';
+import { useInvalidateAppsCountQueryCallback } from './useAppsCountQuery';
 
 const sortByName = (apps: App[]): App[] => apps.toSorted((a, b) => (a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1));
 

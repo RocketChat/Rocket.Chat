@@ -1,9 +1,9 @@
 import { FormSkeleton } from '@rocket.chat/ui-client';
 
-import type { PriorityEditFormProps } from './PriorityEditForm';
-import PriorityEditForm from './PriorityEditForm';
 import NotAvailableCallout from '../components/NotAvailableCallout';
 import { usePriorityInfo } from '../directory/hooks/usePriorityInfo';
+import type { PriorityEditFormProps } from './PriorityEditForm';
+import PriorityEditForm from './PriorityEditForm';
 
 export type PriorityEditFormWithDataProps = Omit<PriorityEditFormProps, 'data'> & {
 	priorityId: string;

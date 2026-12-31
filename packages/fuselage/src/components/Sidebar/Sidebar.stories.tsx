@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 
 import {
@@ -6,22 +7,21 @@ import {
 	SidebarAccordion,
 	SidebarAccordionItem,
 	SidebarBanner,
+	SidebarBannerLink,
 	SidebarCollapseGroup,
 	SidebarFooterContent,
-	SidebarItemAction,
 	SidebarLink,
 	SidebarItemBadge,
 	SidebarMedia,
 	SidebarMediaTitle,
 	SidebarMediaController,
-	SidebarListItem,
 	SidebarSection,
 	SidebarFooter,
 } from '.';
-import { IconButton, TextInput, Icon, Box } from '../..';
+import { IconButton, TextInput, Icon, Box, Tag } from '../..';
+import { GenericNoAvatarItem, MenuTemplate } from './helpers';
 import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
 import { CondensedItems as Condensed } from './SidebarItem/SidebarItem.stories';
-import { GenericNoAvatarItem, MenuTemplate } from './helpers';
 
 export default {
 	title: 'Navigation/Sidebar',
@@ -38,10 +38,6 @@ export default {
 		},
 	},
 	argTypes: {
-		collapsed: {
-			control: 'boolean',
-			description: 'Renders the sidebar in its collapsed (narrow) state.',
-		},
 		children: {
 			control: false,
 			description: 'Content of the sidebar.',
@@ -57,11 +53,10 @@ export const Default: Story = {
 			<Sidebar {...args}>
 				<SidebarBanner
 					title='You’ve reached the limit active contacts this month'
-					linkText='Learn more'
-					linkProps={{ href: '#' }}
-					onClick={action('click')}
 					addon={<Icon name='warning' color='danger' size='x24' />}
-				/>
+				>
+					<SidebarBannerLink href='#'>Learn more</SidebarBannerLink>
+				</SidebarBanner>
 				<SidebarSection>
 					<TextInput endAddon={<Icon name='magnifier' size='x20' />} small placeholder='Search' />
 					<IconButton icon='sort' title='Sort' size='medium' />
@@ -155,9 +150,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add team</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 						<SidebarCollapseGroup
 							title='Discussions'
@@ -174,9 +166,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add discussion</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 					</SidebarAccordionItem>
 				</SidebarAccordion>
@@ -197,6 +186,86 @@ export const Default: Story = {
 						</Box>
 					</SidebarFooterContent>
 				</SidebarFooter>
+			</Sidebar>
+		</Box>
+	),
+};
+
+const FilteredGroup = () => {
+	const [filtered, setFiltered] = useState(true);
+
+	return (
+		<SidebarCollapseGroup
+			title='Channels'
+			defaultExpanded
+			actions={
+				<Tag
+					is='button'
+					pill
+					variant={filtered ? 'secondary-info' : 'secondary'}
+					icon={<Icon name='clock' size='x12' />}
+					aria-label='Filter: Last 7 days'
+					aria-pressed={filtered}
+					onPress={() => setFiltered((value) => !value)}
+				>
+					7 days
+				</Tag>
+			}
+			menu={
+				<SidebarCollapseGroupMenu>
+					<MenuTemplate />
+				</SidebarCollapseGroupMenu>
+			}
+		>
+			{Array.from({ length: filtered ? 2 : 4 }).map((_, i) => (
+				<GenericNoAvatarItem key={i} i={i} />
+			))}
+		</SidebarCollapseGroup>
+	);
+};
+
+export const CollapseGroupWithActions: Story = {
+	render: () => (
+		<Box maxWidth='x300'>
+			<Sidebar>
+				<FilteredGroup />
+			</Sidebar>
+		</Box>
+	),
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'`actions` puts controls right after the group title, outside the button that collapses the group, such as a filter the user toggles. The menu keeps to the end of the header.',
+			},
+		},
+	},
+};
+
+const ControlledCollapseGroup = () => {
+	const [expanded, setExpanded] = useState(true);
+
+	return (
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={expanded}
+			onToggle={(next) => {
+				action('toggle')(next);
+				setExpanded(next);
+			}}
+		>
+			{Array.from({ length: 4 }).map((_, i) => (
+				<GenericNoAvatarItem key={i} i={i} />
+			))}
+		</SidebarCollapseGroup>
+	);
+};
+
+export const Controlled: Story = {
+	render: () => (
+		<Box width='x280'>
+			<Sidebar>
+				<ControlledCollapseGroup />
 			</Sidebar>
 		</Box>
 	),

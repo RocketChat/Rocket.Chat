@@ -1,17 +1,17 @@
 import type { CloudRegistrationIntentData } from '@rocket.chat/core-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
-import { buildWorkspaceRegistrationData } from './buildRegistrationData';
-import { assertNotOfflineLicense } from './offlineLicense';
 import { settings } from '../../settings';
 import { SystemLogger } from '../logger/system';
+import { buildWorkspaceRegistrationData } from './buildRegistrationData';
+import { assertNotOfflineLicense } from './offlineLicense';
 
 export async function startRegisterWorkspaceSetupWizard(resend = false, email: string): Promise<CloudRegistrationIntentData> {
 	assertNotOfflineLicense();
 
 	const regInfo = await buildWorkspaceRegistrationData(email);
 
-	let payload;
+	let payload: CloudRegistrationIntentData | undefined;
 	try {
 		const cloudUrl = settings.get<string>('Cloud_Url');
 		const response = await fetch(`${cloudUrl}/api/v2/register/workspace/intent`, {

@@ -2,7 +2,6 @@
 import type { ConversationData } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import type { ILivechatRoomsModel } from '@rocket.chat/model-typings';
-import type moment from 'moment';
 import type { Filter } from 'mongodb';
 
 import { secondsToHHMMSS } from '../../../lib/utils/secondsToHHMMSS';
@@ -52,7 +51,7 @@ export class AgentOverviewData {
 		].includes(action);
 	}
 
-	callAction<T extends AgentOverviewValidActions>(action: T, ...args: [moment.Moment, moment.Moment, string?, Filter<IOmnichannelRoom>?]) {
+	callAction<T extends AgentOverviewValidActions>(action: T, ...args: [Date, Date, string?, Filter<IOmnichannelRoom>?]) {
 		switch (action) {
 			case 'Total_conversations':
 				return this.Total_conversations(...args);
@@ -73,12 +72,12 @@ export class AgentOverviewData {
 		}
 	}
 
-	async Total_conversations(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Total_conversations(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		let total = 0;
 		const agentConversations = new Map(); // stores total conversations for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -125,11 +124,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Avg_chat_duration(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Avg_chat_duration(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		const agentChatDurations = new Map(); // stores total conversations for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -145,7 +144,7 @@ export class AgentOverviewData {
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics, servedBy }) => {
-			if (servedBy && metrics && metrics.chatDuration) {
+			if (servedBy && metrics?.chatDuration) {
 				if (agentChatDurations.has(servedBy.username)) {
 					agentChatDurations.set(servedBy.username, {
 						chatDuration: agentChatDurations.get(servedBy.username).chatDuration + metrics.chatDuration,
@@ -175,11 +174,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Total_messages(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Total_messages(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		const agentMessages = new Map(); // stores total conversations for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -217,11 +216,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Avg_first_response_time(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Avg_first_response_time(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		const agentAvgRespTime = new Map(); // stores avg response time for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -237,7 +236,7 @@ export class AgentOverviewData {
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics, responseBy }) => {
-			if (responseBy && metrics && metrics.response && metrics.response.ft) {
+			if (responseBy && metrics?.response?.ft) {
 				if (agentAvgRespTime.has(responseBy.username)) {
 					agentAvgRespTime.set(responseBy.username, {
 						frt: agentAvgRespTime.get(responseBy.username).frt + metrics.response.ft,
@@ -267,11 +266,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Best_first_response_time(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
-		const agentFirstRespTime = new Map(); // stores best response time for each agent
+	async Best_first_response_time(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+		const agentFirstRespTime = new Map<string, number>(); // stores best response time for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -287,12 +286,9 @@ export class AgentOverviewData {
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics, responseBy }) => {
-			if (responseBy && metrics && metrics.response && metrics.response.ft) {
-				if (agentFirstRespTime.has(responseBy.username)) {
-					agentFirstRespTime.set(responseBy.username, Math.min(agentFirstRespTime.get(responseBy.username), metrics.response.ft));
-				} else {
-					agentFirstRespTime.set(responseBy.username, metrics.response.ft);
-				}
+			if (responseBy && metrics?.response?.ft) {
+				const best = agentFirstRespTime.get(responseBy.username);
+				agentFirstRespTime.set(responseBy.username, best === undefined ? metrics.response.ft : Math.min(best, metrics.response.ft));
 			}
 		});
 
@@ -309,11 +305,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Avg_response_time(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Avg_response_time(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		const agentAvgRespTime = new Map(); // stores avg response time for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -329,7 +325,7 @@ export class AgentOverviewData {
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics, servedBy }) => {
-			if (servedBy && metrics && metrics.response && metrics.response.avg) {
+			if (servedBy && metrics?.response?.avg) {
 				if (agentAvgRespTime.has(servedBy.username)) {
 					agentAvgRespTime.set(servedBy.username, {
 						avg: agentAvgRespTime.get(servedBy.username).avg + metrics.response.avg,
@@ -359,11 +355,11 @@ export class AgentOverviewData {
 		return data;
 	}
 
-	async Avg_reaction_time(from: moment.Moment, to: moment.Moment, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
+	async Avg_reaction_time(from: Date, to: Date, departmentId?: string, extraQuery: Filter<IOmnichannelRoom> = {}) {
 		const agentAvgReactionTime = new Map(); // stores avg reaction time for each agent
 		const date = {
-			gte: from.toDate(),
-			lte: to.toDate(),
+			gte: from,
+			lte: to,
 		};
 
 		const data: ConversationData = {
@@ -379,7 +375,7 @@ export class AgentOverviewData {
 		};
 
 		await this.roomsModel.getAnalyticsMetricsBetweenDate('l', date, { departmentId }, extraQuery).forEach(({ metrics, servedBy }) => {
-			if (servedBy && metrics && metrics.reaction && metrics.reaction.ft) {
+			if (servedBy && metrics?.reaction?.ft) {
 				if (agentAvgReactionTime.has(servedBy.username)) {
 					agentAvgReactionTime.set(servedBy.username, {
 						frt: agentAvgReactionTime.get(servedBy.username).frt + metrics.reaction.ft,

@@ -1,6 +1,5 @@
 import type { ILivechatDepartment, IOmnichannelCannedResponse } from '@rocket.chat/core-typings';
 import {
-	Box,
 	Button,
 	Item as FuselageItem,
 	ItemActions,
@@ -9,12 +8,12 @@ import {
 	ItemLink,
 	ItemRow,
 	ItemTitle,
-	Tag,
 } from '@rocket.chat/fuselage';
 import type { MouseEvent } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TagList from '../../../../../components/TagList';
 import { useScopeDict } from '../../../hooks/useScopeDict';
 
 export type ItemProps = {
@@ -30,7 +29,7 @@ const Item = ({ data, allowUse, onClickItem, onClickUse }: ItemProps) => {
 	const scope = useScopeDict(data.scope, data.departmentName);
 
 	return (
-		<FuselageItem inset='lg'>
+		<FuselageItem inset='lg' interactive>
 			<ItemContent>
 				<ItemTitle>
 					<ItemLink is='button' onClick={onClickItem}>
@@ -40,11 +39,9 @@ const Item = ({ data, allowUse, onClickItem, onClickUse }: ItemProps) => {
 				<ItemDescription>{scope}</ItemDescription>
 				<ItemDescription>&quot;{data.text}&quot;</ItemDescription>
 				{data.tags && data.tags.length > 0 && (
-					<Box is={ItemRow} flexWrap='wrap'>
-						{data.tags.map((tag: string, idx: number) => (
-							<Tag key={idx}>{tag}</Tag>
-						))}
-					</Box>
+					<ItemRow>
+						<TagList tags={data.tags} />
+					</ItemRow>
 				)}
 			</ItemContent>
 			{allowUse && (

@@ -13,6 +13,12 @@
 			"rules": {
 				"jest/expect-expect": "off"
 			}
+		},
+		{
+			"files": ["src/models/**"],
+			"rules": {
+				"no-restricted-imports": ["error", { "paths": [{ "name": "../proxies", "message": "Models never call other models: read in the caller and pass the result in. See docs/database-access.md." }] }]
+			}
 		}
 	]
 }

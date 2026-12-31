@@ -5,8 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import EditDepartment from './EditDepartment';
 import EnterpriseDepartmentsModal from '../modals/EnterpriseDepartmentsModal';
+import EditDepartment from './EditDepartment';
 
 export type NewDepartmentProps = {
 	id?: string;

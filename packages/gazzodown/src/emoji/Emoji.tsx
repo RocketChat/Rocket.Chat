@@ -1,9 +1,9 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
-import { useMemo, useContext, memo } from 'react';
+import { useContext, memo } from 'react';
 
+import PlainSpan from '../elements/PlainSpan';
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
 import EmojiRenderer from './EmojiRenderer';
-import PlainSpan from '../elements/PlainSpan';
 
 export type EmojiProps = MessageParser.Emoji & {
 	big?: boolean;
@@ -13,10 +13,7 @@ export type EmojiProps = MessageParser.Emoji & {
 const Emoji = ({ big = false, preview = false, ...emoji }: EmojiProps) => {
 	const { convertAsciiToEmoji, useEmoji } = useContext(MarkupInteractionContext);
 
-	const asciiEmoji = useMemo(
-		() => ('shortCode' in emoji && emoji.value.value !== emoji.shortCode ? emoji.value.value : undefined),
-		[emoji],
-	);
+	const asciiEmoji = 'shortCode' in emoji && emoji.value.value !== emoji.shortCode ? emoji.value.value : undefined;
 
 	if (!useEmoji && 'shortCode' in emoji) {
 		return <PlainSpan text={emoji.shortCode === emoji.value.value ? `:${emoji.shortCode}:` : emoji.value.value} />;

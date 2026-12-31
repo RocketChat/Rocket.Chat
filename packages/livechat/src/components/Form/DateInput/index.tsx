@@ -1,8 +1,8 @@
 import type { Ref, JSX as JSXInternal } from 'preact';
 import { memo, type TargetedEvent } from 'preact/compat';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type DateInputProps = {
 	name?: string;

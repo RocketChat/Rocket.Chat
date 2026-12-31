@@ -1,8 +1,8 @@
-import colors from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import colors from '@rocket.chat/fuselage-tokens/dist/colors.json' with { type: 'json' };
 import type { HTMLAttributes } from 'react';
 
-import RocketChatLogo from '../RocketChatLogo';
-import { LogoContainer, LogoTag } from './TaggedRocketChatLogo.styles';
+import RocketChatLogo from '../RocketChatLogo/index.js';
+import { LogoContainer, LogoTag } from './TaggedRocketChatLogo.styles.js';
 
 type TaggedRocketChatLogoProps = {
 	tagTitle?: string;

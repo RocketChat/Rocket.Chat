@@ -1,4 +1,4 @@
-import { Box, Text } from '@rocket.chat/fuselage';
+import { Text } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericModal } from '@rocket.chat/ui-client';
@@ -6,9 +6,9 @@ import { useRouter, useSetModal, useEndpoint, useToastMessageDispatch } from '@r
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import { useIsABACAvailable } from './useIsABACAvailable';
 import { useViewRoomsAction } from './useViewRoomsAction';
-import { ABACQueryKeys } from '../../../../lib/queryKeys';
 
 export const useAttributeOptions = (attribute: { _id: string; key: string }): GenericMenuItemProps[] => {
 	const { t } = useTranslation();
@@ -67,7 +67,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 					<Trans
 						i18nKey='ABAC_Cannot_delete_attribute_content'
 						values={{ attributeName: attribute.key }}
-						components={{ bold: <Box is='span' fontWeight='bold' /> }}
+						components={{ bold: <strong /> }}
 					/>
 				</GenericModal>,
 			);
@@ -83,11 +83,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 				}}
 				onCancel={() => setModal(null)}
 			>
-				<Trans
-					i18nKey='ABAC_Delete_room_attribute_content'
-					values={{ attributeName: attribute.key }}
-					components={{ bold: <Box is='span' fontWeight='bold' /> }}
-				/>
+				<Trans i18nKey='ABAC_Delete_room_attribute_content' values={{ attributeName: attribute.key }} components={{ bold: <strong /> }} />
 			</GenericModal>,
 		);
 	});
@@ -99,7 +95,9 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 			iconColor: 'danger',
 			icon: 'trash' as const,
 			content: <Text color='danger'>{t('Delete')}</Text>,
-			onClick: () => deleteAction(),
+			onClick: () => {
+				void deleteAction();
+			},
 		},
 	];
 };

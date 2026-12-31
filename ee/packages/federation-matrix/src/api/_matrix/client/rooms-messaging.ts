@@ -6,6 +6,8 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Rooms, Users } from '@rocket.chat/models';
 import { ajv, ajvQuery } from '@rocket.chat/rest-typings';
 
+import { getActivityDisplayName } from '../../../helpers/getActivityDisplayName';
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 import type { ClientRouter } from './_shared';
 import {
 	MATRIX_ROOM_ID_PATTERN,
@@ -19,8 +21,6 @@ import {
 	license,
 	tags,
 } from './_shared';
-import { getActivityDisplayName } from '../../../helpers/getActivityDisplayName';
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
 
 const SendEventParamsSchema = {
 	type: 'object',

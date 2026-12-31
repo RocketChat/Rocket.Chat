@@ -12,6 +12,13 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { PeerInfo } from '../context/definitions';
+import { useMediaCallInstance } from '../context/MediaCallInstanceContext';
+import MediaCallViewContext from '../context/MediaCallViewContext';
+import { isValidTone, useTonePlayer } from '../hooks/useTonePlayer';
+import { isExternalPeer } from '../utils/isExternalPeer';
+import { isInternalPeer } from '../utils/isInternalPeer';
+import TransferModal from '../views/TransferModal';
 import { useAllowedFeatures } from './useAllowedFeatures';
 import { useCallSounds } from './useCallSounds';
 import { useDesktopNotifications } from './useDesktopNotifications';
@@ -19,13 +26,6 @@ import { useMediaSession } from './useMediaSession';
 import { useMediaSessionControls } from './useMediaSessionControls';
 import { useScreenShareStreams } from './useScreenShareStreams';
 import useWidgetPositionTracker from './useWidgetPositionTracker';
-import { useMediaCallInstance } from '../context/MediaCallInstanceContext';
-import MediaCallViewContext from '../context/MediaCallViewContext';
-import type { PeerInfo } from '../context/definitions';
-import { isValidTone, useTonePlayer } from '../hooks/useTonePlayer';
-import { isExternalPeer } from '../utils/isExternalPeer';
-import { isInternalPeer } from '../utils/isInternalPeer';
-import TransferModal from '../views/TransferModal';
 
 export type MediaCallViewProviderProps = {
 	children?: ReactNode;

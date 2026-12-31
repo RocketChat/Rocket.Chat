@@ -4,10 +4,10 @@ import { usePermission } from '@rocket.chat/ui-contexts';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import WorkspacePage from './WorkspacePage';
 import { useWorkspaceInfo } from '../../../hooks/useWorkspaceInfo';
 import { downloadJsonAs } from '../../../lib/download';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import WorkspacePage from './WorkspacePage';
 
 const WorkspaceRoute = () => {
 	const { t } = useTranslation();

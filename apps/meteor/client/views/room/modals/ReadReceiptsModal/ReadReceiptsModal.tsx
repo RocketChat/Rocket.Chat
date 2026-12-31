@@ -1,4 +1,5 @@
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
+import { Stack } from '@rocket.chat/fuselage';
 import { GenericModal, GenericModalSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint, useStream, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,8 +7,8 @@ import type { ReactElement } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ReadReceiptRow from './ReadReceiptRow';
 import { mapReadReceiptFromApi } from '../../../../lib/utils/mapReadReceiptFromApi';
+import ReadReceiptRow from './ReadReceiptRow';
 
 type ReadReceiptsModalProps = {
 	messageId: IMessage['_id'];
@@ -56,11 +57,11 @@ const ReadReceiptsModal = ({ messageId, rid, onClose }: ReadReceiptsModalProps):
 		<GenericModal title={t('Read_by')} onConfirm={onClose} onClose={onClose}>
 			{readReceipts && readReceipts.length < 1 && t('No_results_found')}
 			{readReceipts && readReceipts.length > 0 && (
-				<div role='list'>
+				<Stack is='ul' gap='x8'>
 					{readReceipts.map((receipt) => (
 						<ReadReceiptRow key={receipt._id} {...receipt} />
 					))}
-				</div>
+				</Stack>
 			)}
 		</GenericModal>
 	);
