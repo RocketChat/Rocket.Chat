@@ -22,7 +22,7 @@ const ReportUserModal = ({ username, displayName, onConfirm, onClose }: ReportUs
 			reasonForReport: '',
 		},
 	});
-	const { errors } = useFormState({ control });
+	const { errors, isSubmitSuccessful } = useFormState({ control });
 
 	const { t } = useTranslation();
 
@@ -36,6 +36,7 @@ const ReportUserModal = ({ username, displayName, onConfirm, onClose }: ReportUs
 			onClose={onClose}
 			onCancel={onClose}
 			confirmText={t('Report')}
+			confirmLoading={isSubmitSuccessful}
 		>
 			<Stack gap='x16'>
 				<Stack direction='row' align='center' gap='x8'>
