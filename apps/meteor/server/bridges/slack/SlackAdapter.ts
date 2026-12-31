@@ -623,7 +623,7 @@ export default class SlackAdapter {
 					await this.processChannelJoin(slackMessage);
 					break;
 				default:
-					// Keeping backwards compatability for now, refactor later
+					// Keeping backwards compatibility for now, refactor later
 					await this.processNewMessage(slackMessage, isImporting);
 			}
 		} else {

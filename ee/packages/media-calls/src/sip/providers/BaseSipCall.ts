@@ -94,7 +94,7 @@ export abstract class BaseSipCall extends BaseCallProvider {
 				callId: this.call._id,
 			});
 		} catch (err) {
-			logger.error({ msg: 'An unexpected error occured while processing a modify event on a SIP call dialog', err });
+			logger.error({ msg: 'An unexpected error occurred while processing a modify event on a SIP call dialog', err });
 
 			try {
 				res.send(SipErrorCodes.INTERNAL_SERVER_ERROR);

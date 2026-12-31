@@ -143,7 +143,7 @@ test.each([
 	expect(parse(input)).toEqual(output);
 });
 
-describe('autoLink with custom hosts settings comming from Rocket.Chat', () => {
+describe('autoLink with custom hosts settings coming from Rocket.Chat', () => {
 	test.each([
 		['http://gitlab.local', [paragraph([link('http://gitlab.local', [plain('http://gitlab.local')])])]],
 		['gitlab.local', [paragraph([link('//gitlab.local', [plain('gitlab.local')])])]],
@@ -153,7 +153,7 @@ describe('autoLink with custom hosts settings comming from Rocket.Chat', () => {
 	});
 });
 
-describe('autoLink WITHOUT custom hosts settings comming from Rocket.Chat', () => {
+describe('autoLink WITHOUT custom hosts settings coming from Rocket.Chat', () => {
 	test.each([['https://internaltool.testt', [paragraph([plain('https://internaltool.testt')])]]])('parses %p', (input, output) => {
 		expect(parse(input, { customDomains: ['local'] })).toEqual(output);
 	});

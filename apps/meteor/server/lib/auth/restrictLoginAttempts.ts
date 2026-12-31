@@ -123,7 +123,7 @@ export const isValidAttemptByUser = async (login: ILoginAttempt): Promise<boolea
 	const lockoutTimeStart = addMinutesToADate(new Date(), minutesUntilUnblock * -1);
 	const lastSuccessfulAttemptAt = (await ServerEvents.findLastSuccessfulAttemptByUsername(loginUsername))?.ts;
 
-	// succesful logins should reset the counter
+	// successful logins should reset the counter
 	const startTime = lastSuccessfulAttemptAt
 		? new Date(Math.max(lockoutTimeStart.getTime(), lastSuccessfulAttemptAt.getTime()))
 		: lockoutTimeStart;

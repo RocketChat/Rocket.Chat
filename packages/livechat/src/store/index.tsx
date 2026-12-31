@@ -16,7 +16,7 @@ export type LivechatHiddenSytemMessageType =
 	| 'ul' // User left
 	| 'livechat-close' // Chat closed
 	| 'livechat-started' // Chat started
-	| 'livechat_transfer_history'; // Chat transfered
+	| 'livechat_transfer_history'; // Chat transferred
 
 export type StoreState = {
 	token: string;
