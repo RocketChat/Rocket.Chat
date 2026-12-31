@@ -316,7 +316,7 @@ export const searchIntelligentPipeline = async ({
 	mode = 'semantic',
 }: IntelligentSearchPipelineRequest): Promise<unknown> => {
 	const minimumSimilarity = normalizeSimilarityPercent(config.minimumSimilarityPercent);
-	const formattedQuery = config.queryTemplate ? config.queryTemplate.replace('{query}', query) : query;
+    const formattedQuery = config.queryTemplate ? config.queryTemplate.replace('{query}', () => query) : query;
 	const url = buildEndpointUrl(config.baseUrl, `pipelines/${encodeURIComponent(config.pipelineId)}/search`);
 	const searchType = mode === 'keyword' ? 'search' : 'similarity';
 	const shouldApplyThreshold = mode !== 'keyword';
