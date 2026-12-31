@@ -39,6 +39,7 @@ export interface ITeamMemberModel extends IBaseModel<ITeamMember> {
 	): FindCursor<P> | FindCursor<ITeamMember>;
 
 	countByTeamId(teamId: string): Promise<number>;
+	countGroupedByTeamId(teamIds: string[]): Promise<{ _id: string; count: number }[]>;
 	findByTeamIds(teamIds: Array<string>): FindCursor<ITeamMember>;
 
 	findByTeamIds(teamIds: Array<string>, options: FindOptions<ITeamMember>): FindCursor<ITeamMember>;
