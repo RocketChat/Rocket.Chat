@@ -70,7 +70,7 @@ const messageMediaTilePress = {
 		'focus-visible': -2,
 	},
 	boxShadow: {
-		'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+		'focus-visible': 'inset 0 0 0 2px rcx-stroke-highlight',
 	},
 } as const;
 

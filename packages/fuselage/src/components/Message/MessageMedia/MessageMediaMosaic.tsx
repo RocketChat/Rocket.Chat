@@ -16,7 +16,7 @@ export type MessageMediaMosaicProps = WebDivProps<MessageMediaMosaicContract>;
 
 const messageMediaMosaicFrame = {
 	flexDirection: 'row',
-	alignItems: 'normal',
+	alignItems: 'unset',
 	flexShrink: 1,
 	minWidth: 0,
 	minHeight: 'auto',
