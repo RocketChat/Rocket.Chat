@@ -60,9 +60,8 @@ export const canDeleteMessageAsync = async (
 	if (!bypassBlockTimeLimit) {
 		const blockDeleteInMinutes = await getValue('Message_AllowDeleting_BlockDeleteInMinutes');
 
-		if (blockDeleteInMinutes) {
-			const timeElapsedForMessage = elapsedTime(ts);
-			return timeElapsedForMessage <= blockDeleteInMinutes;
+		if (blockDeleteInMinutes && elapsedTime(ts) > blockDeleteInMinutes) {
+			return false;
 		}
 	}
 
