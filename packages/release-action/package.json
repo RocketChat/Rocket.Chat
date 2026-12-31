@@ -20,7 +20,7 @@
 		"mdast-util-to-string": "2.0.0",
 		"remark-parse": "9.0.0",
 		"remark-stringify": "9.0.1",
-		"semver": "^7.6.3",
+		"semver": "^6.3.2",
 		"unified": "9.2.2"
 	},
 	"devDependencies": {

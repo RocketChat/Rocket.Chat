@@ -43,7 +43,7 @@
 		"jose": "^4.15.9",
 		"lodash.clonedeep": "^4.5.0",
 		"mem": "^8.1.1",
-		"semver": "^7.6.3",
+		"semver": "^6.3.2",
 		"stack-trace": "0.0.10",
 		"uuid": "~11.1.1"
 	},
