@@ -3,6 +3,7 @@ import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 const MongoErrorCode = {
 	CursorNotFound: 43,
 	DuplicateKey: 11000,
+	IndexNotFound: 27,
 } as const;
 
 const isObjectWithCode = (error: unknown, code: number): boolean =>
@@ -22,3 +23,6 @@ export const isDuplicateKeyMongoError = (error: unknown): error is MongoServerEr
 
 export const isCursorNotFoundMongoError = (error: unknown): error is MongoServerError =>
 	error instanceof MongoServerError && error.code === MongoErrorCode.CursorNotFound;
+
+export const isIndexNotFoundMongoError = (error: unknown): error is MongoServerError =>
+	error instanceof MongoServerError && error.code === MongoErrorCode.IndexNotFound;

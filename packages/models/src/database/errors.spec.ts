@@ -1,12 +1,13 @@
 import type { BulkWriteResult, WriteError } from 'mongodb';
 import { MongoBulkWriteError, MongoServerError } from 'mongodb';
 
-import { isCursorNotFoundMongoError, isDuplicateKeyMongoError } from './errors';
+import { isCursorNotFoundMongoError, isDuplicateKeyMongoError, isIndexNotFoundMongoError } from './errors';
 
 const MongoErrorCode = {
 	CursorNotFound: 43,
 	DocumentValidationFailure: 121,
 	DuplicateKey: 11000,
+	IndexNotFound: 27,
 } as const;
 
 const mongoError = (code: unknown) => new MongoServerError({ message: 'mongo error', code });
@@ -58,5 +59,16 @@ describe('isDuplicateKeyMongoError', () => {
 		['null', null, false],
 	])('%s', (_case, error, expected) => {
 		expect(isDuplicateKeyMongoError(error)).toBe(expected);
+	});
+});
+
+describe('isIndexNotFoundMongoError', () => {
+	test.each([
+		['matching code', mongoError(MongoErrorCode.IndexNotFound), true],
+		['plain object with matching code', { code: MongoErrorCode.IndexNotFound, codeName: 'IndexNotFound' }, false],
+		['different code', mongoError(MongoErrorCode.DuplicateKey), false],
+		['null', null, false],
+	])('%s', (_case, error, expected) => {
+		expect(isIndexNotFoundMongoError(error)).toBe(expected);
 	});
 });

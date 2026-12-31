@@ -1,15 +1,12 @@
-import { Users } from '@rocket.chat/models';
-import { MongoServerError } from 'mongodb';
+import { Users, isIndexNotFoundMongoError } from '@rocket.chat/models';
 
 import { logger } from './logger';
-
-const isIndexNotFound = (err: unknown): boolean => err instanceof MongoServerError && err.codeName === 'IndexNotFound';
 
 export const removeServiceIdIndex = async (serviceName: string): Promise<void> => {
 	try {
 		await Users.dropServiceIdIndex(serviceName);
 	} catch (err) {
-		if (isIndexNotFound(err)) {
+		if (isIndexNotFoundMongoError(err)) {
 			return;
 		}
 
