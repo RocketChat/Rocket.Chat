@@ -22,7 +22,7 @@ const parentMessage: IMessage = {
 };
 
 jest.mock('../../../views/room/MessageList/hooks/useParentMessage', () => ({
-	useParentMessage: () => ({ isSuccess: true, isLoading: false, data: parentMessage }),
+	useParentMessage: () => ({ isLoading: false, data: parentMessage }),
 }));
 
 const message: IThreadMessage = {

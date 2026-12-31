@@ -1,5 +1,4 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 
 import { withDebouncing } from '../../../../../lib/utils/highOrderFunctions';
@@ -38,7 +37,11 @@ const findParentMessage = (() => {
 		});
 	});
 
-	const get = async (tmid: IMessage['_id']) => {
+	return async (tmid: IMessage['_id']) => {
+		if (waiting.indexOf(tmid) === -1) {
+			waiting.push(tmid);
+		}
+
 		void getMessages();
 		const messages = await pending;
 		const message = messages.find(({ _id }) => _id === tmid);
@@ -49,23 +52,16 @@ const findParentMessage = (() => {
 
 		return message;
 	};
-
-	return async (tmid: IMessage['_id']) => {
-		const message = Messages.state.get(tmid);
-
-		if (message) {
-			return message;
-		}
-
-		if (waiting.indexOf(tmid) === -1) {
-			waiting.push(tmid);
-		}
-		return get(tmid);
-	};
 })();
 
-export const useParentMessage = (mid: IMessage['_id']): UseQueryResult<IMessage> =>
-	useQuery({
+/** Follows the parent while the room has it loaded, and asks the server for it otherwise. */
+export const useParentMessage = (mid: IMessage['_id']): { data: IMessage | undefined; isLoading: boolean } => {
+	const loaded = Messages.useStore((state) => state.get(mid));
+	const { data, isLoading } = useQuery({
 		queryKey: ['parent-message', { mid }],
 		queryFn: async () => findParentMessage(mid),
+		enabled: !loaded,
 	});
+
+	return loaded ? { data: loaded, isLoading: false } : { data, isLoading };
+};

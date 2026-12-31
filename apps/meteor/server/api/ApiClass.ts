@@ -101,7 +101,12 @@ const logoutResponse = ajv.compile<void>({});
 const logoutOptions = {
 	summary: 'Logout',
 	tags: ['Authentication'] as const,
-	description: 'Invalidate your REST API authentication token.',
+	description: `Invalidate your REST API authentication token.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Accepts users who have not chosen a username yet. |`,
 	examples: {
 		response: {
 			200: {
@@ -117,6 +122,7 @@ const logoutOptions = {
 		},
 	},
 	authRequired: true as const,
+	userWithoutUsername: true as const,
 	responseContentType: { 200: null },
 	responseDescriptions: { 200: 'Session invalidated; no response body.' },
 	response: { 200: logoutResponse, 401: validateUnauthorizedErrorResponse, ...authErrors },

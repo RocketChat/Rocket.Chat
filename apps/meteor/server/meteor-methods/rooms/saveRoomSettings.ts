@@ -1,6 +1,6 @@
 import { Team, ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom, IRoomWithRetentionPolicy, IUser, MessageTypesValues, ITeam, RequiredField } from '@rocket.chat/core-typings';
-import { TeamType } from '@rocket.chat/core-typings';
+import { TeamType, isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { RoomSettingsEnum } from '../../../definition/IRoomTypeConfig';
@@ -169,6 +169,13 @@ const validators: RoomSettingsValidators = {
 		if (value !== room.encrypted) {
 			if (!roomCoordinator.getRoomDirectives(room.t).allowRoomSettingChange(room, RoomSettingsEnum.E2E)) {
 				throw new ClientSafeError('error-action-not-allowed', 'Only groups or direct channels can enable encryption', {
+					method: 'saveRoomSettings',
+					action: 'Change_Room_Encrypted',
+				});
+			}
+
+			if (value && (isRoomFederated(room) || isRoomXMPPFederated(room))) {
+				throw new ClientSafeError('error-action-not-allowed', 'Federated rooms can not be encrypted', {
 					method: 'saveRoomSettings',
 					action: 'Change_Room_Encrypted',
 				});

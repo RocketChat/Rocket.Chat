@@ -99,6 +99,13 @@ describe('APIClass login and logout', () => {
 		});
 	});
 
+	it('ends the session of a user who has not chosen a username yet', async () => {
+		logoutSession.resetHistory();
+		(api.authenticatedRoute as sinon.SinonStub).onCall((api.authenticatedRoute as sinon.SinonStub).callCount).resolves({ _id: 'new-user' });
+		await request(app).post('/auth-test/logout').set('x-auth-token', 'new-user-token').expect(200);
+		expect(logoutSession.calledOnceWithExactly({ userId: 'new-user', loginToken: hashLoginToken('new-user-token') })).to.be.true;
+	});
+
 	it('requires a verification code before looking up a two-factor challenge', async () => {
 		const response = await request(app).post('/v1/twoFactorChallenges.verifyChallenge').send({ challengeId: 'challenge' }).expect(400);
 		expect(response.body.errorType).to.equal('error-invalid-params');

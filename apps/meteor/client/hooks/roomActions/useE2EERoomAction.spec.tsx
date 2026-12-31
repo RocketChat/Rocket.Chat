@@ -57,3 +57,11 @@ it.each(['READY', 'SAVE_PASSWORD'] as const)('can encrypt the room when the sess
 it('cannot encrypt the room while the keys of the user are missing', () => {
 	expect(setupAction('ENTER_PASSWORD', undefined, { encrypted: false }).current).toBeUndefined();
 });
+
+it.each([
+	['Matrix', { federated: true }],
+	['XMPP', { xmppFederation: { version: 1, role: 'host-muc', muc: 'room@muc.local.test' } }],
+] as const)('can turn encryption off but not on in a room federated over %s', (_name, federation) => {
+	expect(setupAction('READY', undefined, { ...federation, encrypted: false } as Partial<IRoom>).current?.disabled).toBe(true);
+	expect(setupAction('READY', undefined, { ...federation, encrypted: true } as Partial<IRoom>).current?.disabled).toBeFalsy();
+});

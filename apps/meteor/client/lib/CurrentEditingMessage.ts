@@ -57,6 +57,21 @@ export class CurrentEditingMessage {
 		});
 	};
 
+	/** Ends the edit of a message that was saved. An edit of another message started meanwhile stays open. */
+	public finish = async (mid: string) => {
+		await this.runExclusive(async () => {
+			await this.chat.data.discardDraft(mid);
+
+			if (this.mid !== mid) {
+				return;
+			}
+
+			this.chat.composer?.setEditingMode(false);
+			this.mid = undefined;
+			clearHighlightMessage();
+		});
+	};
+
 	public cancel = async () => {
 		await this.runExclusive(async () => {
 			if (!this.mid) {

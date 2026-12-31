@@ -1,4 +1,4 @@
-import { isRoomFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { imperativeModal } from '@rocket.chat/ui-client';
@@ -24,7 +24,7 @@ export const useE2EERoomAction = () => {
 	const permittedToToggleEncryption = usePermission('toggle-room-e2e-encryption', room._id);
 	const permittedToEditRoom = usePermission('edit-room', room._id);
 	const permitted = (room.t === 'd' || (permittedToEditRoom && permittedToToggleEncryption)) && readyToEncrypt;
-	const federated = isRoomFederated(room);
+	const federated = isRoomFederated(room) || isRoomXMPPFederated(room);
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 
@@ -99,10 +99,12 @@ export const useE2EERoomAction = () => {
 			order: 14,
 			action,
 			type: 'organization',
-			...(federated && {
-				tooltip: t('core.E2E_unavailable_for_federation'),
-				disabled: true,
-			}),
+			// A room that is already encrypted can still be fixed.
+			...(federated &&
+				!enabledOnRoom && {
+					tooltip: t('core.E2E_unavailable_for_federation'),
+					disabled: true,
+				}),
 		};
 	}, [enabled, permitted, federated, t, enabledOnRoom, action]);
 };

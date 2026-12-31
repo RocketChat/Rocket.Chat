@@ -9,7 +9,7 @@ const createChat = (assertCanSend: () => void) => {
 	const clear = jest.fn();
 	const chat = {
 		composer: { clear },
-		currentEditingMessage: { getMID: () => message._id, stop: jest.fn() },
+		currentEditingMessage: { getMID: () => message._id, finish: jest.fn() },
 		data: { updateMessage },
 		delivery: { assertCanSend },
 	} as unknown as ChatAPI;

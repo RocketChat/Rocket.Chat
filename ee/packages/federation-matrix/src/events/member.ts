@@ -278,20 +278,13 @@ async function handleLeave({
 	room_id: roomId,
 	state_key: userId,
 	sender,
-	unsigned: { prev_content: prevContent },
+	unsigned,
 }: HomeserverEventSignatures['homeserver.matrix.membership']['event']): Promise<void> {
 	const serverName = federationSDK.getConfig('serverName');
 	const [username] = getUsernameServername(userId, serverName);
 
 	const leavingUser = await Users.findOneByUsername(username);
 	if (!leavingUser) {
-		return;
-	}
-
-	const [senderUsername] = getUsernameServername(sender, serverName);
-
-	const senderUser = await Users.findOneByUsername(senderUsername);
-	if (!senderUser) {
 		return;
 	}
 
@@ -304,14 +297,14 @@ async function handleLeave({
 	// Check local subscription state to distinguish leave from unban.
 	const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, leavingUser._id);
 	if (subscription && isBannedSubscription(subscription)) {
-		await Room.performUserUnban(room, leavingUser, senderUser);
+		await Room.performUserUnban(room, leavingUser, await getOrCreateFederatedUser(sender));
 		logger.info({ msg: 'Unbanned user via federation leave event', userId: leavingUser._id, roomId: room._id });
 		return;
 	}
 
 	// this means the leave event is actually an unban
-	if (prevContent?.membership === 'ban') {
-		await Room.performUserUnban(room, leavingUser, senderUser);
+	if (unsigned?.prev_content?.membership === 'ban') {
+		await Room.performUserUnban(room, leavingUser, await getOrCreateFederatedUser(sender));
 	} else {
 		await Room.performUserRemoval(room, leavingUser);
 	}
@@ -342,13 +335,7 @@ async function handleBan({
 		throw new Error(`Room not found while banning user ${userId} from room ${roomId}`);
 	}
 
-	const [senderUsername] = getUsernameServername(senderId, serverName);
-	const senderUser = await Users.findOneByUsername(senderUsername);
-	if (!senderUser) {
-		throw new Error(`Ban sender not found locally: ${senderUsername} (Matrix id ${senderId})`);
-	}
-
-	await Room.performUserBan(room, bannedUser, senderUser);
+	await Room.performUserBan(room, bannedUser, await getOrCreateFederatedUser(senderId));
 }
 
 async function handleMembershipRejected({

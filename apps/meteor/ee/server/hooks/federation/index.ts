@@ -243,6 +243,11 @@ afterBanFromRoomCallback.add(
 
 afterUnbanFromRoomCallback.add(
 	async (data: { unbannedUser: IUser; userWhoUnbanned: IUser }, room: IRoom): Promise<void> => {
+		// unbanned by a remote user -> the unban came from federation, don't echo
+		if (isUserNativeFederated(data.userWhoUnbanned)) {
+			return;
+		}
+
 		if (FederationActions.shouldPerformFederationAction(room)) {
 			await FederationMatrix.unbanUser(room, data.unbannedUser, data.userWhoUnbanned);
 		}
