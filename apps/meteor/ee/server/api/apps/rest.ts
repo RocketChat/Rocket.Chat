@@ -35,7 +35,6 @@ import { getWorkspaceAccessToken, getWorkspaceAccessTokenWithScope } from '../..
 import { i18n } from '../../../../server/lib/i18n';
 import { metrics } from '../../../../server/lib/metrics';
 import { sendMessagesToAdmins } from '../../../../server/lib/sendMessagesToAdmins';
-import { AppsEngineNoNodesFoundError } from '../../../../server/services/apps-engine/service';
 import { settings } from '../../../../server/settings';
 import { fetchAppsStatusFromCluster } from '../../../lib/misc/fetchAppsStatusFromCluster';
 import { formatAppInstanceForRest } from '../../../lib/misc/formatAppInstanceForRest';
@@ -56,6 +55,7 @@ import { registerAppLogsDistinctInstanceHandler } from './endpoints/appLogsDisti
 import { registerAppLogsExportHandler } from './endpoints/appLogsExportHandler';
 import { registerAppLogsHandler } from './endpoints/appLogsHandler';
 import { registerAppsCountHandler } from './endpoints/appsCountHandler';
+import { getClusterStatusSafely } from './getClusterStatusSafely';
 
 const rocketChatVersion = Info.version;
 const appsEngineVersionForMarketplace = Info.marketplaceApiVersion.replace(/-.*/g, '');
@@ -620,18 +620,7 @@ export class AppsRestApi {
 				let clusterStatus: AppStatusReport | undefined;
 
 				if (this.queryParams.includeClusterStatus === 'true') {
-					try {
-						clusterStatus = await fetchAppsStatusFromCluster();
-					} catch (error) {
-						if (!(error instanceof AppsEngineNoNodesFoundError)) {						
-						orchestrator
-							.getRocketChatLogger()
-							.debug('Request to /apps/installed with includeClusterStatus=true, but no cluster nodes found');
-					}	else{
-						orchestrator
-							.getRocketChatLogger()
-							.warn({ msg: 'Failed to fetch apps status from cluster, returning apps without it', err: error });							
-					}
+					clusterStatus = await getClusterStatusSafely(fetchAppsStatusFromCluster, orchestrator.getRocketChatLogger());
 				}
 
 				const formatted = await Promise.all(apps.map((app) => formatAppInstanceForRest(app, clusterStatus)));
