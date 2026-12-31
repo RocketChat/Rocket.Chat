@@ -17,10 +17,16 @@ import { useChat } from '../contexts/ChatContext';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
+import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useKeepMountedGroupedMessages } from './hooks/useKeepMountedMessages';
+import { useMessages } from './hooks/useMessages';
+import { usePrependShift } from './hooks/usePrependShift';
+import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
+import { getMessageRows } from './lib/getMessageRows';
 import { getMessageIndexById, groupFileMessages } from './lib/groupFileMessages';
-import { isMessageNewDay } from './lib/isMessageNewDay';
+import { MessageListItem } from './MessageListItem';
+import MessageListProvider from './providers/MessageListProvider';
 
 const AT_BOTTOM_THRESHOLD_PX = 60;
 
@@ -95,7 +101,8 @@ export const MessageList = function MessageList({
 		})(),
 	);
 
-	const messagesLength = canPreview ? groupedMessages.length + 1 : groupedMessages.length;
+	const leadingRows = canPreview ? 1 : 0;
+	const rowsLength = leadingRows + groupedMessages.length;
 
 	useEffect(() => {
 		setKeepAtBottom(() => {
@@ -107,9 +114,9 @@ export const MessageList = function MessageList({
 		});
 	}, [rowsLength, setKeepAtBottom]);
 
-	const keepMountedMessages = useKeepMountedGroupedMessages(groupedMessages, canPreview ? 1 : 0);
+	const keepMountedMessages = useKeepMountedGroupedMessages(groupedMessages, leadingRows, isThreadMessage);
 
-	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messageIndexById, leadingRows: canPreview ? 1 : 0 });
+	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messageIndexById, leadingRows });
 
 	const updateIsAtBottom = useCallback(
 		(offset: number) => {
@@ -225,9 +232,17 @@ export const MessageList = function MessageList({
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
 	const { t } = useTranslation();
 
+	// The unread divider goes on the row that shows the first unread message, which may be a file of a group.
+	const firstUnreadRowMessageId = firstUnreadMessageId
+		? groupedMessages[messageIndexById.get(firstUnreadMessageId) ?? -1]?.message._id
+		: undefined;
 	const rows = useMemo(
-		() => getMessageRows(messages, { groupingPeriod: messageGroupingPeriod, firstUnreadMessageId }),
-		[messages, messageGroupingPeriod, firstUnreadMessageId],
+		() =>
+			getMessageRows(
+				groupedMessages.map(({ message }) => message),
+				{ groupingPeriod: messageGroupingPeriod, firstUnreadMessageId: firstUnreadRowMessageId },
+			),
+		[groupedMessages, messageGroupingPeriod, firstUnreadRowMessageId],
 	);
 	const unreadMarkIndex = rows.findIndex(({ showUnreadDivider }) => showUnreadDivider);
 	const chat = useChat();
@@ -261,8 +276,8 @@ export const MessageList = function MessageList({
 			return undefined;
 		}
 		const viewportTopPadding = 21; // TODO: we should derive this value from somewhere else.
-		return groupedMessages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - (canPreview ? 1 : 0)]?.message;
-	}, [groupedMessages, canPreview]);
+		return groupedMessages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - leadingRows]?.message;
+	}, [groupedMessages, leadingRows]);
 
 	const updateTopVisibleMessage = useDebouncedCallback(
 		() => {
@@ -319,35 +334,24 @@ export const MessageList = function MessageList({
 							)}
 						</>
 					) : null}
-					{groupedMessages.map(({ message, previous, files }, index) => {
-						const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
-						const showUnreadDivider = !!firstUnreadMessageId && messageIndexById.get(firstUnreadMessageId) === index;
-						const system = MessageTypes.isSystemMessage(message);
-						const visible = !isThreadMessage(message) && !system;
-
-						if (showUnreadDivider) {
-							unreadMarkIndex.current = index;
-						}
-
-						return (
-							<Fragment key={message._id}>
-								<MessageListItem
-									message={message}
-									files={message.mediaGroupType ? files : undefined}
-									newDay={isMessageNewDay(message, previous)}
-									showUnreadDivider={showUnreadDivider}
-									showUserAvatar={showUserAvatar}
-									sequential={sequential}
-									visible={visible}
-									unread={!!subscription?.tunread?.includes(message._id)}
-									mention={!!subscription?.tunreadUser?.includes(message._id)}
-									all={!!subscription?.tunreadGroup?.includes(message._id)}
-									ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
-									system={system}
-								/>
-							</Fragment>
-						);
-					})}
+					{rows.map(({ message, sequential, newDay, showUnreadDivider, system, visible }, index) => (
+						<Fragment key={message._id}>
+							<MessageListItem
+								message={message}
+								files={message.mediaGroupType ? groupedMessages[index].files : undefined}
+								newDay={newDay}
+								showUnreadDivider={showUnreadDivider}
+								showUserAvatar={showUserAvatar}
+								sequential={sequential}
+								visible={visible}
+								unread={!!subscription?.tunread?.includes(message._id)}
+								mention={!!subscription?.tunreadUser?.includes(message._id)}
+								all={!!subscription?.tunreadGroup?.includes(message._id)}
+								ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
+								system={system}
+							/>
+						</Fragment>
+					))}
 					{hasMoreNextMessages ? (
 						<div className='load-more' role='presentation'>
 							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}

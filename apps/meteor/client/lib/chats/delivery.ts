@@ -28,4 +28,8 @@ export const messageDelivery: MessageDelivery = {
 	async confirmFile(rid, fileId, message) {
 		await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileId}`, message);
 	},
+	async confirmFileGroup(rid, group) {
+		const { files } = await sdk.rest.post(`/v1/rooms.mediaConfirmGroup/${rid}`, group);
+		return files;
+	},
 };

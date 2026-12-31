@@ -1,26 +1,14 @@
-import { isE2EEMessage, type IRoom, type IMessage } from '@rocket.chat/core-typings';
+import type { IRoom, IMessage } from '@rocket.chat/core-typings';
 import { useSetModal } from '@rocket.chat/ui-contexts';
-import { useTranslation } from 'react-i18next';
 
 import { getPermaLink } from '../../../lib/getPermaLink';
 import type { MessageActionConfig } from '../../../lib/MessageAction';
 import ForwardMessageModal from '../../../views/room/modals/ForwardMessageModal';
+import { useUnavailableActionReason } from './useUnavailableActionReason';
 
 export const useForwardMessageAction = (message: IMessage, { room }: { room: IRoom }): MessageActionConfig => {
 	const setModal = useSetModal();
-	const { t } = useTranslation();
-
-	const encrypted = isE2EEMessage(message);
-	const isABACEnabled = !!room.abacAttributes;
-
-	const getTooltip = () => {
-		if (encrypted) {
-			return t('Action_not_available_encrypted_content', { action: t('Forward_message') });
-		}
-		if (isABACEnabled) {
-			return t('Not_available_for_ABAC_enabled_rooms');
-		}
-	};
+	const unavailableReason = useUnavailableActionReason('forward', message, room);
 
 	return {
 		id: 'forward-message',
@@ -28,8 +16,8 @@ export const useForwardMessageAction = (message: IMessage, { room }: { room: IRo
 		label: 'Forward_message',
 		context: ['message', 'message-mobile', 'threads'],
 		type: 'communication',
-		tooltip: getTooltip(),
-		disabled: encrypted || isABACEnabled,
+		tooltip: unavailableReason,
+		disabled: !!unavailableReason,
 		async action() {
 			const permalink = await getPermaLink(message._id);
 			setModal(<ForwardMessageModal message={message} permalink={permalink} onClose={() => setModal(null)} />);

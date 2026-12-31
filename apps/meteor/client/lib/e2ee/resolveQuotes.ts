@@ -3,6 +3,7 @@ import type { E2EDependencies } from '@rocket.chat/ddp-client/e2ee';
 
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
+import { includeLoadedMediaGroupAttachments } from '../chats/includeLoadedMediaGroupAttachments';
 import { getUserAvatarURL } from '../getUserAvatarURL';
 import { limitQuoteChain } from '../limitQuoteChain';
 import { sdk } from '../SDKClient';
@@ -63,7 +64,7 @@ export const resolveQuotes: NonNullable<E2EDependencies['resolveQuotes']> = asyn
 			message.attachments = message.attachments || [];
 			const useRealName = settings.peek('UI_Use_Real_Name');
 			const quoteAttachment = createQuoteAttachment(
-				decryptedQuoteMessage,
+				includeLoadedMediaGroupAttachments(decryptedQuoteMessage),
 				url,
 				useRealName,
 				getUserAvatarURL(decryptedQuoteMessage.u.username || '') as string,
