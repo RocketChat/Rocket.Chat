@@ -1,58 +1,44 @@
-export type FileCoverage = {
-	hash?: string;
-	path: string;
-	statementMap: unknown;
-	fnMap: unknown;
-	branchMap: unknown;
-	inputSourceMap?: unknown;
+import { randomUUID } from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+
+import type { BrowserContext, CDPSession, Page } from '@playwright/test';
+
+const RAW_COVERAGE_DIR = path.join(process.cwd(), '.v8_coverage');
+
+const sessions = new WeakMap<Page, Promise<CDPSession>>();
+
+const openSession = async (page: Page): Promise<CDPSession> => {
+	const session = await page.context().newCDPSession(page);
+	await session.send('Profiler.enable');
+	await session.send('Profiler.startPreciseCoverage', { callCount: false, detailed: true });
+	return session;
 };
 
-declare global {
-	interface Window {
-		__coverage__?: Record<string, FileCoverage>;
-		collectIstanbulCoverage: (coverageJSON: string) => Promise<void>;
-		flushIstanbulCoverage: () => Promise<void> | undefined;
-	}
-}
+/** Resolves once the browser records which code the page runs. A page already being recorded is left as it is. */
+export const startPageCoverage = (page: Page): Promise<CDPSession> => {
+	const session = sessions.get(page) ?? openSession(page);
+	sessions.set(page, session);
+	return session;
+};
 
-// Istanbul's file hash covers the source maps and counter layout, but not the hits for this page.
-export function installCoverage(knownHashes: string[]) {
-	const known = new Set(knownHashes);
-	window.flushIstanbulCoverage = () => {
-		if (!window.__coverage__) {
-			return;
-		}
+/** Records the pages the context has and the ones it opens later. */
+export const startContextCoverage = async (context: BrowserContext): Promise<void> => {
+	// A page can close before its recording starts; one still open reports the failure when its coverage is written.
+	context.on('page', (page) => void startPageCoverage(page).catch(() => undefined));
+	await Promise.all(context.pages().map(startPageCoverage));
+};
 
-		const snapshot = Object.fromEntries(
-			Object.entries(window.__coverage__).map(([path, file]) => {
-				if (!file.hash || !known.has(file.hash)) {
-					return [path, file];
-				}
-				const { statementMap, fnMap, branchMap, inputSourceMap, ...counters } = file;
-				return [path, counters];
-			}),
-		);
-		return window.collectIstanbulCoverage(JSON.stringify(snapshot));
-	};
-	window.addEventListener('beforeunload', window.flushIstanbulCoverage);
-}
-
-export function restoreCoverage(json: string, files: Map<string, FileCoverage>): string {
-	const snapshot: Record<string, FileCoverage> = JSON.parse(json);
-	for (const [path, file] of Object.entries(snapshot)) {
-		if (!file.hash) {
-			continue;
-		}
-		if (file.statementMap) {
-			const { hash, path: source, statementMap, fnMap, branchMap, inputSourceMap } = file;
-			files.set(hash, { hash, path: source, statementMap, fnMap, branchMap, inputSourceMap });
-			continue;
-		}
-		const cached = files.get(file.hash);
-		if (!cached || cached.path !== file.path) {
-			throw new Error(`Missing Istanbul metadata for ${path}`);
-		}
-		snapshot[path] = { ...cached, ...file };
-	}
-	return JSON.stringify(snapshot);
-}
+/** Writes what the open pages of the context ran, for `vite/clientCoverage.mjs` to report, and closes them. */
+export const writeContextCoverage = async (context: BrowserContext): Promise<void> => {
+	await fs.promises.mkdir(RAW_COVERAGE_DIR, { recursive: true });
+	await Promise.all(
+		context.pages().map(async (page) => {
+			const session = await startPageCoverage(page);
+			const { result } = await session.send('Profiler.takePreciseCoverage');
+			const bundle = result.filter(({ url }) => url.includes('/bundle/'));
+			await fs.promises.writeFile(path.join(RAW_COVERAGE_DIR, `${randomUUID()}.json`), JSON.stringify({ result: bundle }));
+			await page.close();
+		}),
+	);
+};

@@ -2332,6 +2332,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@bcoe/v8-coverage@npm:^1.0.2":
+  version: 1.0.2
+  resolution: "@bcoe/v8-coverage@npm:1.0.2"
+  checksum: 10/46600b2dde460269b07a8e4f12b72e418eae1337b85c979f43af3336c9a1c65b04e42508ab6b245f1e0e3c64328e1c38d8cd733e4a7cebc4fbf9cf65c6e59937
+  languageName: node
+  linkType: hard
+
 "@blakek/curry@npm:^2.0.2":
   version: 2.0.2
   resolution: "@blakek/curry@npm:2.0.2"
@@ -11243,6 +11250,7 @@ __metadata:
     "@aws-sdk/lib-storage": "npm:^3.862.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.862.0"
     "@axe-core/playwright": "npm:^4.10.2"
+    "@bcoe/v8-coverage": "npm:^1.0.2"
     "@bugsnag/js": "npm:~7.20.2"
     "@bugsnag/plugin-react": "npm:~7.19.0"
     "@datastructures-js/priority-queue": "npm:^6.3.5"
@@ -11452,6 +11460,7 @@ __metadata:
     ajv: "npm:^8.20.0"
     ajv-formats: "npm:~3.0.1"
     archiver: "npm:^7.0.1"
+    ast-v8-to-istanbul: "npm:^1.1.1"
     autoprefixer: "npm:^10.5.4"
     bad-words: "npm:^3.0.4"
     bcrypt: "npm:^6.0.0"
@@ -11516,6 +11525,7 @@ __metadata:
     ip-range-check: "npm:^0.2.1"
     is-svg: "npm:^6.0.0"
     isolated-vm: "npm:7.0.3"
+    istanbul-lib-coverage: "npm:^3.2.0"
     istanbul-lib-instrument: "npm:^6.0.3"
     jest: "npm:~30.5.2"
     jest-axe: "npm:~11.0.0"
@@ -20472,6 +20482,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ast-v8-to-istanbul@npm:^1.1.1":
+  version: 1.1.1
+  resolution: "ast-v8-to-istanbul@npm:1.1.1"
+  dependencies:
+    "@jridgewell/trace-mapping": "npm:^0.3.31"
+    estree-walker: "npm:^3.0.3"
+    js-tokens: "npm:^10.0.2"
+  checksum: 10/f7cf310c573baa53fffc3383bba05321e79a2d47662f2e69daeb82ce07f17db568c468c86c883041e4d58f81769778be310455f69bdea598e062ccda84b6db81
+  languageName: node
+  linkType: hard
+
 "astral-regex@npm:^2.0.0":
   version: 2.0.0
   resolution: "astral-regex@npm:2.0.0"
@@ -24965,6 +24986,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"estree-walker@npm:^3.0.3":
+  version: 3.0.3
+  resolution: "estree-walker@npm:3.0.3"
+  dependencies:
+    "@types/estree": "npm:^1.0.0"
+  checksum: 10/a65728d5727b71de172c5df323385755a16c0fdab8234dc756c3854cfee343261ddfbb72a809a5660fac8c75d960bb3e21aa898c2d7e9b19bb298482ca58a3af
+  languageName: node
+  linkType: hard
+
 "esutils@npm:^2.0.2":
   version: 2.0.3
   resolution: "esutils@npm:2.0.3"
@@ -29056,6 +29086,13 @@ __metadata:
   version: 0.8.3
   resolution: "js-md5@npm:0.8.3"
   checksum: 10/2f74961bb21293cc4e023685985b531748da88c5e57fd4ef96d1d292e0918c09a4b192c425520c0aea6988190e9694c2e38ed34f7907a908614e6b133095f882
+  languageName: node
+  linkType: hard
+
+"js-tokens@npm:^10.0.2":
+  version: 10.0.3
+  resolution: "js-tokens@npm:10.0.3"
+  checksum: 10/46efb71dc0021856e9391b2dc387e1611aadad60ab905274b9f8c714ca00378ae4badfc9ad57ffb785ab067c39ae3a4d5b88e089296f4af7495393c216fd4cac
   languageName: node
   linkType: hard
 

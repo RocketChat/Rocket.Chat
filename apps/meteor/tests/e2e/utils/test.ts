@@ -1,18 +1,11 @@
 /* oxlint-disable react-hooks/rules-of-hooks */
-import { randomUUID } from 'crypto';
-import * as fs from 'fs';
-import * as path from 'path';
-
 import AxeBuilder from '@axe-core/playwright';
-import type { Locator, APIResponse, APIRequestContext, BrowserContext, ExpectMatcherState, Page } from '@playwright/test';
+import type { Locator, APIResponse, APIRequestContext, ExpectMatcherState, Page } from '@playwright/test';
 import { test as baseTest, request as baseRequest } from '@playwright/test';
 
 import { BASE_API_URL, API_PREFIX, ADMIN_CREDENTIALS } from '../config/constants';
 import { Users } from '../fixtures/userStates';
-import type { FileCoverage } from './coverage';
-import { installCoverage, restoreCoverage } from './coverage';
-
-const PATH_NYC_OUTPUT = path.join(process.cwd(), '.nyc_output');
+import { startContextCoverage, startPageCoverage, writeContextCoverage } from './coverage';
 
 export type AnyObj = { [key: string]: any };
 
@@ -27,35 +20,10 @@ export type BaseTest = {
 	};
 	makeAxeBuilder: () => AxeBuilder;
 };
-const coverageFiles = new Map<string, FileCoverage>();
 
 let apiContext: APIRequestContext;
 
 const cacheFromCredentials = new Map<string, string>();
-
-async function installContextCoverage(context: BrowserContext) {
-	await context.addInitScript(installCoverage, [...coverageFiles.keys()]);
-
-	await fs.promises.mkdir(PATH_NYC_OUTPUT, { recursive: true });
-
-	await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
-		if (coverageJSON) {
-			fs.writeFileSync(
-				path.join(PATH_NYC_OUTPUT, `playwright_coverage_${randomUUID()}.json`),
-				restoreCoverage(coverageJSON, coverageFiles),
-			);
-		}
-	});
-}
-
-async function flushContextCoverage(context: BrowserContext) {
-	await Promise.all(
-		context.pages().map(async (page) => {
-			await page.evaluate(() => window.flushIstanbulCoverage());
-			await page.close();
-		}),
-	);
-}
 
 export const test = baseTest.extend<BaseTest>({
 	context: async ({ context }, use) => {
@@ -65,9 +33,16 @@ export const test = baseTest.extend<BaseTest>({
 			return;
 		}
 
-		await installContextCoverage(context);
+		await startContextCoverage(context);
 		await use(context);
-		await flushContextCoverage(context);
+		await writeContextCoverage(context);
+	},
+
+	page: async ({ page }, use) => {
+		if (process.env.E2E_COVERAGE) {
+			await startPageCoverage(page);
+		}
+		await use(page);
 	},
 
 	api: async ({ request }, use) => {
@@ -140,7 +115,7 @@ export function useSerialPage(open: (page: Page) => Promise<void>) {
 	test.beforeAll(async ({ browser, storageState }) => {
 		page = await browser.newPage({ storageState });
 		if (process.env.E2E_COVERAGE) {
-			await installContextCoverage(page.context());
+			await startContextCoverage(page.context());
 		}
 		await open(page);
 	});
@@ -158,7 +133,7 @@ export function useSerialPage(open: (page: Page) => Promise<void>) {
 		}
 		try {
 			if (process.env.E2E_COVERAGE) {
-				await flushContextCoverage(page.context());
+				await writeContextCoverage(page.context());
 			}
 		} finally {
 			await page.context().close();

@@ -76,6 +76,7 @@ tests/end-to-end/temporary_staged_test
 /tests/e2e/.playwright
 coverage
 .nyc_output
+.v8_coverage
 /data
 tests/e2e/test-failures/
 out.txt
