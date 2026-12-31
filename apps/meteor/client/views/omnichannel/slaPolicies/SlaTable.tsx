@@ -20,8 +20,8 @@ import type { MutableRefObject } from 'react';
 import { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import RemoveSlaButton from './RemoveSlaButton';
 import FilterByText from '../../../components/FilterByText';
+import RemoveSlaButton from './RemoveSlaButton';
 
 const SlaTable = ({ reload }: { reload: MutableRefObject<() => void> }) => {
 	const { t } = useTranslation();
@@ -64,7 +64,9 @@ const SlaTable = ({ reload }: { reload: MutableRefObject<() => void> }) => {
 	const queryHasChanged = defaultQuery !== hashKey([query, current, itemsPerPage]);
 
 	useEffect(() => {
-		reload.current = refetch;
+		reload.current = () => {
+			void refetch();
+		};
 	}, [reload, refetch]);
 
 	const handleAddNew = useStableCallback(() => router.navigate('/omnichannel/sla-policies/new'));

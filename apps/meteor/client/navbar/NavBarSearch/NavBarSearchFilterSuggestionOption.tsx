@@ -2,8 +2,8 @@ import type { SearchFilterSuggestion } from '@rocket.chat/ai-search';
 import { ItemMeta, SidebarItem, SidebarItemIcon, SidebarItemTitle } from '@rocket.chat/fuselage';
 import type { SyntheticEvent } from 'react';
 
-import NavBarSearchFilterSuggestionIcon from './NavBarSearchFilterSuggestionIcon';
 import { useSearchOptionProps } from './hooks/useSearchActiveOption';
+import NavBarSearchFilterSuggestionIcon from './NavBarSearchFilterSuggestionIcon';
 
 type NavBarSearchFilterSuggestionOptionProps = {
 	item: SearchFilterSuggestion;

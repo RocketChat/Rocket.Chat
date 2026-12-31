@@ -1,7 +1,6 @@
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { isThreadMessage } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
-import { MessageTypes } from '@rocket.chat/message-types';
 import { useSearchParameter, useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from 'react';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -9,24 +8,24 @@ import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 import { VList } from 'virtua';
 
-import { MessageListItem } from './MessageListItem';
-import { useRoomSubscription } from '../contexts/RoomContext';
-import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
-import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
-import { useMessages } from './hooks/useMessages';
-import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
-import { isMessageSequential } from './lib/isMessageSequential';
-import MessageListProvider from './providers/MessageListProvider';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import LoadingMessagesIndicator from '../body/LoadingMessagesIndicator';
 import RetentionPolicyWarning from '../body/RetentionPolicyWarning';
 import RoomForeword from '../body/RoomForeword/RoomForeword';
-import { useStoreScrollPosition } from '../body/hooks/useStoreScrollPosition';
 import { useChat } from '../contexts/ChatContext';
+import { useRoomSubscription } from '../contexts/RoomContext';
+import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
+import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
+import { useMessages } from './hooks/useMessages';
+import { usePrependShift } from './hooks/usePrependShift';
+import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
-import { isMessageNewDay } from './lib/isMessageNewDay';
+import { getMessageRows } from './lib/getMessageRows';
+import { MessageListItem } from './MessageListItem';
+import MessageListProvider from './providers/MessageListProvider';
 
 const AT_BOTTOM_THRESHOLD_PX = 60;
 
@@ -75,11 +74,7 @@ export const MessageList = function MessageList({
 	debouncedMessageRead,
 	setKeepAtBottom,
 }: MessageListProps) {
-	// Prepend ref needed for adjusting the message list shift
-	// https://inokawa.github.io/virtua/?path=/story/advanced-chat--default
-	const isPrepend = useRef<boolean>(false);
 	useLayoutEffect(() => {
-		isPrepend.current = false;
 		// FIXME: isAtBottom should be better calculated, as it does no alwas represent the correct value
 		if (hasMoreNextMessages) {
 			isAtBottom.current = false;
@@ -90,6 +85,7 @@ export const MessageList = function MessageList({
 	const lastScrollSizeRef = useRef(0);
 
 	const messages = useMessages({ rid });
+	const shift = usePrependShift(messages);
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
@@ -99,32 +95,27 @@ export const MessageList = function MessageList({
 		})(),
 	);
 
-	const messagesLength = canPreview ? messages.length + 1 : messages.length;
+	const leadingRows = canPreview ? 1 : 0;
+	const rowsLength = leadingRows + messages.length;
 
 	useEffect(() => {
 		setKeepAtBottom(() => {
 			if (virtualizerRef.current) {
-				virtualizerRef.current.scrollToIndex(messagesLength, {
+				virtualizerRef.current.scrollToIndex(rowsLength, {
 					align: 'end',
 				});
 			}
 		});
-	}, [messagesLength, setKeepAtBottom]);
+	}, [rowsLength, setKeepAtBottom]);
 
-	const keepMountedMessages = useKeepMountedMessages(messages, canPreview);
+	const keepMountedMessages = useKeepMountedMessages(messages, leadingRows, isThreadMessage);
 
-	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages });
+	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows });
 
-	const handlePrepend = useCallback(
+	const updateIsAtBottom = useCallback(
 		(offset: number) => {
 			if (!isRoomInitialized.current) {
 				return;
-			}
-			// If the offset is less than 200, it means the user is reaching the top of the list,
-			// so the prepend need to be enabled for smooth scrolling,
-			// if the prepend is enabled when a new message is added, the list will misalign.
-			if (offset < 200) {
-				isPrepend.current = true;
 			}
 
 			if (hasMoreNextMessages) {
@@ -238,26 +229,29 @@ export const MessageList = function MessageList({
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
 	const { t } = useTranslation();
 
-	const unreadMarkIndex = useRef<number | null>(null);
+	const rows = useMemo(
+		() => getMessageRows(messages, { groupingPeriod: messageGroupingPeriod, firstUnreadMessageId }),
+		[messages, messageGroupingPeriod, firstUnreadMessageId],
+	);
+	const unreadMarkIndex = rows.findIndex(({ showUnreadDivider }) => showUnreadDivider);
 	const chat = useChat();
 
 	const isUnreadMarkVisible = useCallback(() => {
-		if (unreadMarkIndex.current === null) {
+		if (unreadMarkIndex < 0) {
 			return false;
 		}
 		const handle = virtualizerRef.current;
 		if (!handle) {
 			return false;
 		}
-		const listIndexOffset = canPreview ? 1 : 0;
-		const markListIndex = listIndexOffset + unreadMarkIndex.current;
+		const markListIndex = leadingRows + unreadMarkIndex;
 		const viewStartIndex = handle.findItemIndex(handle.scrollOffset);
 		const viewEndIndex = handle.findItemIndex(handle.scrollOffset + handle.viewportSize);
 		const minIndex = Math.min(viewStartIndex, viewEndIndex);
 		const maxIndex = Math.max(viewStartIndex, viewEndIndex);
 		const isVisible = markListIndex >= minIndex && markListIndex <= maxIndex;
 		return isVisible;
-	}, [canPreview]);
+	}, [leadingRows, unreadMarkIndex]);
 
 	useEffect(() => {
 		if (chat) {
@@ -271,8 +265,8 @@ export const MessageList = function MessageList({
 			return undefined;
 		}
 		const viewportTopPadding = 21; // TODO: we should derive this value from somewhere else.
-		return messages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - (canPreview ? 1 : 0)];
-	}, [messages, canPreview]);
+		return messages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - leadingRows];
+	}, [messages, leadingRows]);
 
 	const updateTopVisibleMessage = useDebouncedCallback(
 		() => {
@@ -292,14 +286,12 @@ export const MessageList = function MessageList({
 		updateTopVisibleMessage();
 	}, [messages, firstUnreadMessageId, updateTopVisibleMessage]);
 
-	unreadMarkIndex.current = null;
-
 	return (
 		<MessageListProvider>
 			<SelectedMessagesProvider>
 				<VList
 					ref={virtualizerRef}
-					shift={isPrepend.current === true}
+					shift={shift}
 					style={{ height: '100%' }}
 					aria-label={t('Message_list')}
 					aria-busy={isLoadingMoreMessages}
@@ -308,7 +300,7 @@ export const MessageList = function MessageList({
 					keepMounted={keepMountedMessages}
 					cache={initialCacheRef.current}
 					onScroll={(offset: number) => {
-						handlePrepend(offset);
+						updateIsAtBottom(offset);
 						storeScrollPosition();
 						debouncedClearNewMessagesOnScroll();
 
@@ -331,34 +323,23 @@ export const MessageList = function MessageList({
 							)}
 						</>
 					) : null}
-					{messages.map((message, index, { [index - 1]: previous }) => {
-						const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
-						const showUnreadDivider = firstUnreadMessageId === message._id;
-						const system = MessageTypes.isSystemMessage(message);
-						const visible = !isThreadMessage(message) && !system;
-
-						if (showUnreadDivider) {
-							unreadMarkIndex.current = index;
-						}
-
-						return (
-							<Fragment key={message._id}>
-								<MessageListItem
-									message={message}
-									newDay={isMessageNewDay(message, previous)}
-									showUnreadDivider={showUnreadDivider}
-									showUserAvatar={showUserAvatar}
-									sequential={sequential}
-									visible={visible}
-									unread={!!subscription?.tunread?.includes(message._id)}
-									mention={!!subscription?.tunreadUser?.includes(message._id)}
-									all={!!subscription?.tunreadGroup?.includes(message._id)}
-									ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
-									system={system}
-								/>
-							</Fragment>
-						);
-					})}
+					{rows.map(({ message, sequential, newDay, showUnreadDivider, system, visible }) => (
+						<Fragment key={message._id}>
+							<MessageListItem
+								message={message}
+								newDay={newDay}
+								showUnreadDivider={showUnreadDivider}
+								showUserAvatar={showUserAvatar}
+								sequential={sequential}
+								visible={visible}
+								unread={!!subscription?.tunread?.includes(message._id)}
+								mention={!!subscription?.tunreadUser?.includes(message._id)}
+								all={!!subscription?.tunreadGroup?.includes(message._id)}
+								ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
+								system={system}
+							/>
+						</Fragment>
+					))}
 					{hasMoreNextMessages ? (
 						<div className='load-more' role='presentation'>
 							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}

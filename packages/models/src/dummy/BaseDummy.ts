@@ -10,9 +10,11 @@ import type {
 	FindOneAndUpdateOptionsWithProjection,
 } from '@rocket.chat/model-typings';
 import type {
+	AggregationCursor,
+	BulkWriteResult,
+	IndexDescriptionInfo,
 	BulkWriteOptions,
 	ChangeStream,
-	Collection,
 	DeleteOptions,
 	DeleteResult,
 	Document,
@@ -28,7 +30,8 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { getCollectionName, UpdaterImpl } from '../index';
+import { getCollectionName } from '../getCollectionName';
+import { UpdaterImpl } from '../updater';
 import type { Updater } from '../updater';
 
 export class BaseDummy<
@@ -36,17 +39,38 @@ export class BaseDummy<
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
 > implements IBaseModel<T, C, TDeleted> {
-	public readonly col: Collection<T>;
-
 	private collectionName: string;
 
 	constructor(protected name: string) {
 		this.collectionName = getCollectionName(name);
-		this.col = undefined as any;
 	}
 
 	public async createIndexes(): Promise<string[] | void> {
 		// nothing to do
+	}
+
+	aggregate<P extends Document = Document>(): AggregationCursor<P> {
+		throw new Error('Aggregation is unavailable on a dummy model');
+	}
+
+	bulkWrite(): Promise<BulkWriteResult> {
+		throw new Error('Bulk writes are unavailable on a dummy model');
+	}
+
+	indexes(): Promise<IndexDescriptionInfo[]> {
+		return Promise.resolve([]);
+	}
+
+	createIndex(): Promise<string> {
+		return Promise.resolve('');
+	}
+
+	dropIndex(): Promise<Document> {
+		return Promise.resolve({});
+	}
+
+	async updateManyWithoutTimestamp(_filter: Filter<T>, _update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
+		return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0, upsertedId: null };
 	}
 
 	public getUpdater(): Updater<T> {

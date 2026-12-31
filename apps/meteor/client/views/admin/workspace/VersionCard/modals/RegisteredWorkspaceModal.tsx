@@ -14,13 +14,13 @@ import { useEndpoint, useSetModal, useToastMessageDispatch } from '@rocket.chat/
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RichContent from '../../../../../components/RichContent';
 import useFeatureBullets from '../hooks/useFeatureBullets';
 import FeatureBullet from './layout/FeatureBullet';
-import RichContent from '../../../../../components/RichContent';
 
 export type RegisteredWorkspaceModalProps = {
 	onClose: () => void;
-	onStatusChange?: () => void;
+	onStatusChange?: () => void | Promise<unknown>;
 };
 
 const RegisteredWorkspaceModal = ({ onClose, onStatusChange, ...props }: RegisteredWorkspaceModalProps) => {

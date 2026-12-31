@@ -4,10 +4,10 @@ import { callFeatureList } from '@rocket.chat/media-signaling';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 
+import type { State, PeerInfo, SessionState, ConnectionState } from '../context/definitions';
+import MediaCallViewContext from '../context/MediaCallViewContext';
 import type { MockedInstanceProviderProps } from './MockedInstanceProvider';
 import MockedInstanceProvider, { avatarUrl, mockedPeers } from './MockedInstanceProvider';
-import MediaCallViewContext from '../context/MediaCallViewContext';
-import type { State, PeerInfo, SessionState, ConnectionState } from '../context/definitions';
 
 export type MockedMediaCallProviderProps = {
 	children: ReactNode;

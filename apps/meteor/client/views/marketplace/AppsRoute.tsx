@@ -2,12 +2,12 @@ import { PageSkeleton } from '@rocket.chat/ui-client';
 import { useRouteParameter, useRoute, usePermission } from '@rocket.chat/ui-contexts';
 import { useState, useEffect } from 'react';
 
+import AppsProvider from '../../providers/AppsProvider';
+import NotAuthorizedPage from '../notAuthorized/NotAuthorizedPage';
 import AppDetailsPage from './AppDetailsPage';
 import AppInstallPage from './AppInstallPage';
 import AppsPage from './AppsPage';
 import BannerEnterpriseTrialEnded from './components/BannerEnterpriseTrialEnded';
-import AppsProvider from '../../providers/AppsProvider';
-import NotAuthorizedPage from '../notAuthorized/NotAuthorizedPage';
 
 const AppsRoute = () => {
 	const [isLoading, setLoading] = useState(true);

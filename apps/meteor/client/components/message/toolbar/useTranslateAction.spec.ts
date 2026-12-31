@@ -2,11 +2,11 @@ import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { useTranslateAction } from './useTranslateAction';
-import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../tests/mocks/data';
 import { AutoTranslate } from '../../../lib/autotranslate';
 import { Messages } from '../../../stores';
+import { useTranslateAction } from './useTranslateAction';
+import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
 
 jest.mock('../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { isLivechatRoom: (type: string) => type === 'l' },
@@ -73,12 +73,12 @@ describe('message translation actions', () => {
 		});
 
 		it('should offer the action in a livechat room with no auto-translate on the subscription', () => {
-			const action = renderTranslate(messageFrom(), {
-				room: createFakeRoom({ t: 'l' }),
-				subscription: createFakeSubscription({ autoTranslate: false }),
-			});
-
-			expect(action).not.toBeNull();
+			expect(
+				renderTranslate(messageFrom(), {
+					room: createFakeRoom({ t: 'l' }),
+					subscription: createFakeSubscription({ autoTranslate: false }),
+				}),
+			).not.toBeNull();
 		});
 
 		it('should not offer the action when the message is already translated to the language of the user', () => {

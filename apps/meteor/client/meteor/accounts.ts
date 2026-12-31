@@ -1,11 +1,12 @@
 // The login lifecycle on top of DDPSDK, with no accounts-base underneath.
 import { create } from 'zustand';
 
-import { callMethod } from './connection';
-import { isLoginTokenRefused } from '../lib/isLoginTokenRefused';
+import { REFUSED_LOGIN_STATUS, isLoginTokenRefused } from '../lib/isLoginTokenRefused';
+import { APIClient } from '../lib/RestApiClient';
 import { adoptAccountFromMeteorLoginResult, getDdpSdk } from '../lib/sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem, removeStoredItem, setStoredItem } from '../lib/sdk/storage';
-import { userIdStore } from '../lib/user';
+import { useUserIdStore } from '../lib/user';
+import { isRefusal } from '../lib/utils/isRefusal';
 
 type LoginResult = { id: string; token: string; tokenExpires?: Date | { $date: number } };
 
@@ -70,7 +71,7 @@ const makeClientLoggedIn = (result: LoginResult): void => {
 	resumeRetryDelay = MIN_RESUME_RETRY_DELAY;
 
 	// The app's user is set first so onLogin listeners already read it.
-	userIdStore.setState(result.id);
+	useUserIdStore.setState(result.id);
 	adoptAccountFromMeteorLoginResult(result);
 };
 
@@ -83,7 +84,7 @@ const makeClientLoggedOut = (): void => {
 
 	const sdk = getDdpSdk();
 	sdk.account.clearCredentials();
-	userIdStore.setState(undefined);
+	useUserIdStore.setState(undefined);
 
 	// Clearing the user tears the authenticated socket down; the logged-out UI still needs one.
 	if (sdk.connection.status !== 'connected' && sdk.connection.status !== 'connecting') {
@@ -91,28 +92,40 @@ const makeClientLoggedOut = (): void => {
 	}
 };
 
-export const callLoginMethod = async ({
-	methodName = 'login',
-	methodArguments = [{}],
-}: {
-	methodName?: string;
-	methodArguments?: unknown[];
-}): Promise<void> => {
+// The login form and the two-factor prompts read refused logins in the DDP error shape.
+const toLoginError = (error: unknown): unknown => {
+	if (!isRefusal(error)) {
+		return error;
+	}
+	const { error: code, message, details } = error as { error?: unknown; message?: string; details?: unknown };
+	return {
+		error: code === 'Unauthorized' ? REFUSED_LOGIN_STATUS : code,
+		reason: message ?? (typeof code === 'string' ? code : undefined),
+		details,
+	};
+};
+
+const logInOverRest = async (credentials: Record<string, unknown>): Promise<string> => {
+	try {
+		const { data } = await APIClient.post('/v1/login', credentials);
+		return data.authToken;
+	} catch (error) {
+		throw toLoginError(error);
+	}
+};
+
+export const callLoginMethod = async (credentials: { resume?: string } & Record<string, unknown>): Promise<void> => {
 	pendingLogins++;
 	loggingIn.setState(true);
 	try {
-		const [credentials] = methodArguments as [{ resume?: string } | undefined];
-		// ddp-streamer only accepts resume logins on the socket, so credentials go through the REST method bridge and
-		// the token it returns authenticates the socket.
-		const resumeToken = credentials?.resume ?? ((await callMethod(methodName, ...methodArguments)) as LoginResult | undefined)?.token;
-		if (!resumeToken) {
-			throw new Error(`No result from call to ${methodName}`);
-		}
+		// ddp-streamer only accepts resume logins on the socket, so credentials log in over REST and the token they get
+		// authenticates the socket.
+		const resumeToken = credentials.resume ?? (await logInOverRest(credentials));
 
 		await waitForConnection();
 		const result = (await getDdpSdk().client.callAsyncWithOptions('login', { wait: true }, { resume: resumeToken })) as LoginResult;
 		if (!result?.id || !result.token) {
-			throw new Error(`No result from call to ${methodName}`);
+			throw new Error('No result from call to login');
 		}
 		makeClientLoggedIn(result);
 	} finally {
@@ -121,7 +134,7 @@ export const callLoginMethod = async ({
 	}
 };
 
-export const loginWithToken = (token: string) => callLoginMethod({ methodArguments: [{ resume: token }] });
+export const loginWithToken = (token: string) => callLoginMethod({ resume: token });
 
 /**
  * Logs in with a stored token. The session only ends when the server refuses the token; after any other failure the
@@ -177,7 +190,7 @@ export const setConnectionUserId = (userId: string | null): void => {
 	if (!userId) {
 		getDdpSdk().account.clearCredentials();
 	}
-	userIdStore.setState(userId ?? undefined);
+	useUserIdStore.setState(userId ?? undefined);
 };
 
 export const subscribeLoggingIn = (cb: () => void): (() => void) => loggingIn.subscribe(cb);
@@ -251,5 +264,5 @@ queueMicrotask(() => {
 		(error) => settlePageLoadLogin({ type: 'resume', allowed: false, error, methodName: 'login', methodArguments }),
 	);
 	// The stored user stays until the server refuses the token, as accounts-base did, so a failed resume does not look like a logout.
-	userIdStore.setState(getStoredItem(STORAGE_KEYS.USER_ID) ?? undefined);
+	useUserIdStore.setState(getStoredItem(STORAGE_KEYS.USER_ID) ?? undefined);
 });

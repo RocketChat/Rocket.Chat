@@ -3,10 +3,10 @@ import type { IMessage, Reaction } from '@rocket.chat/apps-engine/definition/mes
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 
-import { BaseBridge } from './BaseBridge';
 import { PermissionDeniedError } from '../errors/PermissionDeniedError';
 import { AppPermissionManager } from '../managers/AppPermissionManager';
 import { AppPermissions } from '../permissions/AppPermissions';
+import { BaseBridge } from './BaseBridge';
 
 export interface ITypingDescriptor extends ITypingOptions {
 	isTyping: boolean;

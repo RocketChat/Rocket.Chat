@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
+import { render } from '../../testing';
 import MessageBlock from './MessageBlock';
 import MessageContainer from './MessageContainer';
 import MessageContainerFixed from './MessageContainerFixed';
@@ -35,7 +36,6 @@ import ThreadMessageBody from './ThreadMessage/ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessage/ThreadMessageContainer';
 import ThreadMessageOrigin from './ThreadMessage/ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessage/ThreadMessageRow';
-import { render } from '../../testing';
 
 const cases: [string, () => ReactElement, string][] = [
 	['MessageBlock', () => <MessageBlock data-testid='part' className='custom' />, 'rcx-message-block'],
@@ -64,7 +64,15 @@ const cases: [string, () => ReactElement, string][] = [
 	['MessageMetrics', () => <MessageMetrics data-testid='part' className='custom' />, 'rcx-message-metrics__content-wrapper'],
 	['MessageMetricsItemLabel', () => <MessageMetricsItemLabel data-testid='part' className='custom' />, 'rcx-message-metrics__item-label'],
 	['MessageReactions', () => <MessageReactions data-testid='part' className='custom' />, 'rcx-message-reactions__container'],
-	['MessageStatusIndicator', () => <MessageStatusIndicator data-testid='part' className='custom' />, 'rcx-message-status-indicator'],
+	[
+		'MessageStatusIndicator',
+		() => (
+			<MessageStatusIndicator data-testid='part' className='custom'>
+				<MessageStatusIndicatorItem name='star' />
+			</MessageStatusIndicator>
+		),
+		'rcx-message-status-indicator',
+	],
 	[
 		'MessageStatusIndicatorItem',
 		() => <MessageStatusIndicatorItem data-testid='part' className='custom' name='star' />,

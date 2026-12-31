@@ -39,7 +39,7 @@ export type TypedOptions = {
 	};
 	query?: ValidateFunction;
 	body?: ValidateFunction;
-	tags?: string[];
+	tags?: readonly string[];
 	typed?: boolean;
 	license?: LicenseModule[];
 	licenseRequired?: boolean;

@@ -1,8 +1,7 @@
 import i18next from 'i18next';
-import moment from 'moment-timezone';
 
-import { ChatTranscript } from './ChatTranscript';
 import { invalidData, validData, newDayData, sameDayData } from '../templates/ChatTranscript/ChatTranscript.fixtures';
+import { ChatTranscript } from './ChatTranscript';
 
 jest.mock('../templates/ChatTranscript', () => {
 	return {
@@ -50,7 +49,7 @@ describe('Strategies/ChatTranscript', () => {
 		expect(result.messages[0]).toHaveProperty('divider');
 		expect(result.messages[1]).toHaveProperty(
 			'divider',
-			moment(newDayData.messages[1].ts).tz(newDayData.timezone).format(newDayData.dateFormat),
+			new Intl.DateTimeFormat('en-US', { timeZone: newDayData.timezone, dateStyle: 'medium' }).format(new Date(newDayData.messages[1].ts)),
 		);
 	});
 
@@ -58,6 +57,11 @@ describe('Strategies/ChatTranscript', () => {
 		const result = chatTranscript.parseTemplateData(sameDayData, i18next);
 		expect(result.messages[0]).toHaveProperty('divider');
 		expect(result.messages[1]).not.toHaveProperty('divider');
+	});
+
+	it('should use the ISO 8601 format when the workspace has no date format', () => {
+		const result = chatTranscript.parseTemplateData({ ...newDayData, dateFormat: '', timeAndDateFormat: '' }, i18next);
+		expect(result.messages[1].divider).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
 	});
 
 	it('should returns the correct translation value for a given key', () => {

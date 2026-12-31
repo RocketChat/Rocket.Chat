@@ -1,12 +1,12 @@
-import { Box, Select } from '@rocket.chat/fuselage';
+import { Select } from '@rocket.chat/fuselage';
 import { PageScrollableContent, Page, PageHeader } from '@rocket.chat/ui-client';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PageTabs } from '../../../components/PageTabs';
 import ChannelsTab from './channels/ChannelsTab';
 import MessagesTab from './messages/MessagesTab';
 import UsersTab from './users/UsersTab';
-import { PageTabs } from '../../../components/PageTabs';
 
 export type EngagementDashboardPageProps = {
 	tab: 'users' | 'messages' | 'channels';
@@ -46,12 +46,10 @@ const EngagementDashboardPage = ({ tab = 'users', onSelectTab }: EngagementDashb
 				selected={tab}
 				onSelect={(tab) => onSelectTab?.(tab)}
 			/>
-			<PageScrollableContent padding={0}>
-				<Box margin={24}>
-					{(tab === 'users' && <UsersTab timezone={timezoneId} />) ||
-						(tab === 'messages' && <MessagesTab timezone={timezoneId} />) ||
-						(tab === 'channels' && <ChannelsTab />)}
-				</Box>
+			<PageScrollableContent paddingInline='x24' paddingBlock='x40'>
+				{(tab === 'users' && <UsersTab timezone={timezoneId} />) ||
+					(tab === 'messages' && <MessagesTab timezone={timezoneId} />) ||
+					(tab === 'channels' && <ChannelsTab />)}
 			</PageScrollableContent>
 		</Page>
 	);

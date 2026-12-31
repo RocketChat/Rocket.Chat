@@ -1,13 +1,13 @@
-import { Message } from '@rocket.chat/core-services';
+import { Message, Room } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { Subscriptions } from '@rocket.chat/models';
 
-import { filterDefaultChannelsForUser } from './filterDefaultChannelsForUser';
-import { getDefaultChannels } from './getDefaultChannels';
 import { callbacks } from '../callbacks';
 import { getSubscriptionAutotranslateDefaultConfig } from '../getSubscriptionAutotranslateDefaultConfig';
 import { notifyOnSubscriptionChangedById } from '../notifyListener';
 import { getDefaultSubscriptionPref } from '../utils/lib/getDefaultSubscriptionPref';
+import { filterDefaultChannelsForUser } from './filterDefaultChannelsForUser';
+import { getDefaultChannels } from './getDefaultChannels';
 
 export const addUserToDefaultChannels = async function (user: IUser, silenced?: boolean): Promise<void> {
 	await callbacks.run('beforeJoinDefaultChannels', user);
@@ -18,7 +18,7 @@ export const addUserToDefaultChannels = async function (user: IUser, silenced?: 
 			const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(user);
 
 			// Add a subscription to this user
-			const { insertedId } = await Subscriptions.createWithRoomAndUser(room, user, {
+			const { insertedId } = await Room.addSubscription(room, user, {
 				ts: new Date(),
 				open: true,
 				alert: true,

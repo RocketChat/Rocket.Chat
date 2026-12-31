@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import MessageRoles from './MessageRoles';
 import { useUserRolesByScope } from '../../../hooks/useUserRolesByScope';
+import MessageRoles from './MessageRoles';
 
 type MessageHeaderRolesByScopeProps = {
 	message: IMessage;

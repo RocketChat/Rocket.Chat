@@ -4,19 +4,20 @@ import {
 	registerAccountMethods,
 	registerAutoupdatePublication,
 	registerLoginServiceConfigurationPublication,
+	registerPresenceMethods,
 } from '@rocket.chat/ddp-server';
 import { Users } from '@rocket.chat/models';
 
-import { announceConnection } from './meteorConnection';
-import { callMeteorMethod } from './meteorMethods';
-import { sessionAccounts } from './sessionAccounts';
-import { lifecycle } from './sessions';
 import { SystemLogger } from '../logger/system';
+import { limitMethodPerUser } from '../rateLimiting/ddpRateLimiter';
 import { checkDdpRateLimit } from '../utils/checkDdpRateLimit';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
+import { callMeteorMethod } from './meteorMethods';
+import { sessionAccounts } from './sessionAccounts';
+import { connectionTokens, lifecycle } from './sessions';
 
 /**
- * The DDP server behind this process's websocket. Methods it doesn't implement run through Meteor's method registry,
+ * The DDP server behind this process's websocket. Methods it doesn't implement run through the app's method registry,
  * and every method call and subscription to a publication it serves counts against the DDP rate limits.
  */
 export const ddpServer = new Server(callMeteorMethod, (session, type, name) =>
@@ -35,8 +36,14 @@ export const meteorCollections = {
 };
 
 registerAccountMethods(ddpServer, lifecycle, sessionAccounts);
+registerPresenceMethods(ddpServer);
 
-lifecycle.on('connected', announceConnection);
+if (process.env.TEST_MODE !== 'true' && process.env.TEST_MODE !== 'api') {
+	limitMethodPerUser('setUserStatus', 1, 1000);
+}
+
+lifecycle.on('connected', ({ connection }) => connectionTokens.register(connection));
+lifecycle.on('disconnected', ({ connection }) => connectionTokens.release(connection.id));
 
 // a status read at login may predate it, so it is left out as Meteor's publication does
 const { status: _status, ...userProjection } = getBaseUserFields(true);

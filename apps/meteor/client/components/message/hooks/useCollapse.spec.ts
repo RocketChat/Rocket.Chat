@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, renderHook } from '@testing-library/react';
 
-import { useCollapse } from './useCollapse';
 import { RoomManager } from '../../../lib/RoomManager';
+import { useCollapse } from './useCollapse';
 
 jest.mock('../../../../client/lib/RoomHistoryManager', () => ({
 	RoomHistoryManager: {},

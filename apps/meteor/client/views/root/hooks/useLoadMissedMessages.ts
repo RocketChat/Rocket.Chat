@@ -20,7 +20,7 @@ import { Subscriptions } from '../../../stores/Subscriptions';
  *
  * @param rid - Room ID
  */
-const loadMissedMessages = async (rid: IRoom['_id']): Promise<void> => {
+const loadMissedMessages = async (rid: IRoom['_id'], isStillOpen: () => boolean): Promise<void> => {
 	const isLoaded = (record: IMessage & { temp?: boolean }) => record.rid === rid && record._hidden !== true && !record.temp;
 
 	const newestLoaded = Messages.state.findFirst(isLoaded, (a, b) => b.ts.getTime() - a.ts.getTime());
@@ -39,7 +39,7 @@ const loadMissedMessages = async (rid: IRoom['_id']): Promise<void> => {
 
 		const subscription = Subscriptions.state.find((record) => record.rid === rid);
 
-		await upsertMessageBulk({ msgs: result.updated.map((msg) => mapMessageFromApi(msg)), subscription });
+		await upsertMessageBulk({ msgs: result.updated.map((msg) => mapMessageFromApi(msg)), subscription, shouldStore: isStillOpen });
 
 		const deletedIds = new Set<IMessage['_id']>();
 
@@ -72,7 +72,7 @@ export const useLoadMissedMessages = (): void => {
 			Object.keys(LegacyRoomManager.openedRooms).forEach((key) => {
 				const value = LegacyRoomManager.openedRooms[key];
 				if (value.rid) {
-					loadMissedMessages(value.rid);
+					loadMissedMessages(value.rid, () => LegacyRoomManager.openedRooms[key] === value);
 				}
 			});
 		}

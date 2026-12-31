@@ -1,7 +1,7 @@
 import type Stream from 'node:stream';
 
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
-import type { IMessage, IUpload, IUser, FilesAndAttachments, AtLeast } from '@rocket.chat/core-typings';
+import type { IAvatar, IContact, IMessage, IUpload, IUser, FilesAndAttachments, AtLeast } from '@rocket.chat/core-typings';
 
 export interface IUploadFileParams {
 	userId: string;
@@ -23,10 +23,19 @@ export interface ISendFileLivechatMessageParams {
 	message?: Partial<IMessage>;
 }
 
+export interface IInsertContactAvatarParams {
+	userId: IUser['_id'];
+	contactId: IContact['_id'];
+	contentType: string;
+	buffer: Buffer;
+}
+
 export interface IUploadService {
 	uploadFile(params: IUploadFileParams): Promise<IUpload>;
 	sendFileMessage(params: ISendFileMessageParams): Promise<boolean | undefined>;
-	sendFileLivechatMessage(params: ISendFileLivechatMessageParams): Promise<boolean | undefined>;
+	sendFileLivechatMessage(
+		params: ISendFileLivechatMessageParams,
+	): Promise<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>;
 	getFileBuffer({ file }: { file: IUpload }): Promise<Buffer>;
 	extractMetadata(file: IUpload): Promise<{ height?: number; width?: number; format?: string }>;
 	parseFileIntoMessageAttachments(file: Partial<IUpload>, roomId: string, user: IUser): Promise<FilesAndAttachments>;
@@ -46,4 +55,6 @@ export interface IUploadService {
 	uploadFileFromStream({ streamParam, details }: { streamParam: Stream.Readable; details: Omit<IUploadDetails, 'size'> }): Promise<IUpload>;
 	setUserAvatar(user: Pick<IUser, '_id' | 'username'>, buffer: Buffer, contentType: string, service: 'rest'): Promise<void>;
 	resetUserAvatar(user: AtLeast<IUser, '_id' | 'username'>): Promise<void>;
+	insertContactAvatar(params: IInsertContactAvatarParams): Promise<IAvatar>;
+	deleteContactAvatar(avatar: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void>;
 }

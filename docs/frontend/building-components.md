@@ -13,6 +13,8 @@ A component that starts in one application and turns out useful in others (as `V
 
 How screens use components, and why they compose named containers instead of `Box`, is in [Layout in the app](layout.md).
 
+Moving a Fuselage component to Tamagui follows [Fuselage components on Tamagui](fuselage-tamagui-components.md).
+
 ## Layout containers
 
 A layout container arranges other components: `Page`, `FieldGroup`, `Stack`, `ChatsFilterBar`. It is the one place where `Box` and raw layout belong, so screens don't need them.
@@ -87,6 +89,9 @@ Simple components are atomic elements such as buttons or inputs.
   ```
 
 - Document every variation in Storybook, with a note on the non-obvious ones.
+- Look at every variation in the light, dark and high-contrast themes. The Theme menu of the Storybook toolbar switches
+  them, and `globals=theme:dark` (or `light`, `high-contrast`) in the URL opens a story in one, so a link reproduces
+  what you saw; Fuselage's Storybook also takes `direction:rtl`. The visual regression captures the light theme only.
 - Unit test every behavior: rendering, interactions, keyboard, and accessible names.
 
 ## Complex components

@@ -1,5 +1,5 @@
-import { bold, link, paragraph, plain, italic, strike, emoji, emojiUnicode, mentionChannel, mentionUser } from './helpers.js';
 import { parse } from '../src/index.js';
+import { bold, link, paragraph, plain, italic, strike, emoji, emojiUnicode, mentionChannel, mentionUser } from './helpers.js';
 
 test.each([
 	['*:smile:*', [paragraph([bold([emoji('smile')])])]],

@@ -1,18 +1,19 @@
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { registerLoginHandler } from '@rocket.chat/accounts';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
 
-Accounts.registerLoginHandler('iframe', async (result) => {
-	if (!result.iframe) {
+export const iframeLoginHandler: LoginHandler = async (options) => {
+	if (!options.iframe) {
 		return;
 	}
 
-	if (typeof result.token !== 'string') {
+	if (typeof options.token !== 'string') {
 		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments');
 	}
 
 	const user = await Users.findOne({
-		'services.iframe.token': result.token,
+		'services.iframe.token': options.token,
 	});
 
 	if (user) {
@@ -20,4 +21,6 @@ Accounts.registerLoginHandler('iframe', async (result) => {
 			userId: user._id,
 		};
 	}
-});
+};
+
+registerLoginHandler('iframe', iframeLoginHandler);

@@ -3,8 +3,8 @@ import { useSetModal, useUserSubscription } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRoomName } from './useRoomName';
 import type { IRoomWithFederationOriginalName } from '../contexts/RoomContext';
+import { useRoomName } from './useRoomName';
 
 type RoomRejectInvitationModalResult = {
 	open: () => Promise<boolean>;

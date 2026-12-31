@@ -6,10 +6,10 @@ import { useId, useCallback } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import IncomingWebhookForm from './IncomingWebhookForm';
 import { useCreateIntegration } from '../hooks/useCreateIntegration';
 import { useDeleteIntegration } from '../hooks/useDeleteIntegration';
 import { useUpdateIntegration } from '../hooks/useUpdateIntegration';
+import IncomingWebhookForm from './IncomingWebhookForm';
 
 export type EditIncomingWebhookFormData = {
 	enabled: boolean;

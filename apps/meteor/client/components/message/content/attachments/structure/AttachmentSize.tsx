@@ -1,8 +1,8 @@
 import type { Box } from '@rocket.chat/fuselage';
 import type { ComponentPropsWithoutRef } from 'react';
 
-import Title from './AttachmentTitle';
 import { useFormatMemorySize } from '../../../../../hooks/useFormatMemorySize';
+import Title from './AttachmentTitle';
 
 export type AttachmentSizeProps = ComponentPropsWithoutRef<typeof Box> & { size: number; wrapper?: boolean };
 

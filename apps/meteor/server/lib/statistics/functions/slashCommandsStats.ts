@@ -1,5 +1,5 @@
-import { updateCounter } from './updateStatsCounter';
 import telemetryEvent from '../lib/telemetryEvents';
+import { updateCounter } from './updateStatsCounter';
 
 type slashCommandsDataType = { command: string };
 

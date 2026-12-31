@@ -1,6 +1,5 @@
 import katex from 'katex';
 import { useMemo } from 'react';
-
 import 'katex/dist/katex.css';
 
 export type KatexElementProps = {

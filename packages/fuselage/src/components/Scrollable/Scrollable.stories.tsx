@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
 import { Box } from '../Box';
-import { Tile } from '../Tile';
+import { Tile, type TileProps } from '../Tile';
 import Scrollable from './Scrollable';
 
 export default {
@@ -39,12 +39,15 @@ export default {
 
 type Story = StoryObj<typeof Scrollable>;
 
+// A tile sized by the Box styling props it is handed, as the content that scrolls
+const FlushTile = (props: Omit<TileProps, 'flush'>) => <Tile flush {...props} />;
+
 export const Default: Story = {
 	render: () => (
 		<Scrollable>
-			<Tile flush style={{ maxWidth: '100%', height: 100 }}>
+			<Box is={FlushTile} maxWidth='100%' height={100}>
 				<Box width='200%' height='1000%' />
-			</Tile>
+			</Box>
 		</Scrollable>
 	),
 };
@@ -52,9 +55,9 @@ export const Default: Story = {
 export const HorizontalScrolling: Story = {
 	render: () => (
 		<Scrollable horizontal>
-			<Tile flush style={{ maxWidth: '100%' }}>
+			<Box is={FlushTile} maxWidth='100%'>
 				<Box width='200%' height={100} />
-			</Tile>
+			</Box>
 		</Scrollable>
 	),
 };
@@ -62,9 +65,9 @@ export const HorizontalScrolling: Story = {
 export const VerticalScrolling: Story = {
 	render: () => (
 		<Scrollable vertical>
-			<Tile flush style={{ height: 100 }}>
+			<Box is={FlushTile} height={100}>
 				<Box height='1000%' />
-			</Tile>
+			</Box>
 		</Scrollable>
 	),
 };
@@ -72,9 +75,9 @@ export const VerticalScrolling: Story = {
 export const SmoothScrolling: Story = {
 	render: () => (
 		<Scrollable smooth>
-			<Tile flush style={{ height: 100 }}>
+			<Box is={FlushTile} height={100}>
 				<Box height='1000%' />
-			</Tile>
+			</Box>
 		</Scrollable>
 	),
 };
@@ -82,9 +85,9 @@ export const SmoothScrolling: Story = {
 export const OnScrollContentEvent: Story = {
 	render: () => (
 		<Scrollable onScrollContent={action('scrollContent')}>
-			<Tile flush style={{ height: 100 }}>
+			<Box is={FlushTile} height={100}>
 				<Box height='1000%' />
-			</Tile>
+			</Box>
 		</Scrollable>
 	),
 };

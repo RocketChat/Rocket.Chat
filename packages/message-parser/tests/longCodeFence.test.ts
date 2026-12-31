@@ -1,5 +1,5 @@
-import { code, codeLine, lineBreak, paragraph, plain } from './helpers.js';
 import { parse } from '../src/index.js';
+import { code, codeLine, lineBreak, paragraph, plain } from './helpers.js';
 
 test.each([
 	[

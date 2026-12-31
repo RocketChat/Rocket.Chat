@@ -3,9 +3,9 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentType } from 'react';
 
+import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import SelectFiltered from './SelectFiltered';
 import SelectLegacy, { type SelectOption } from './SelectLegacy';
-import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 
 withResizeObserverMock();
 
@@ -34,6 +34,14 @@ describe.each<[string, ComponentType<any>, string]>([
 		const control = screen.getByRole(role, { name: 'Fruit' });
 		expect(control).toHaveAccessibleDescription('Required field');
 		expect(control).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('should focus its control on mount only when asked to', () => {
+		const { rerender } = render(<Component placeholder='Pick one' options={options} onChange={jest.fn()} />);
+		expect(screen.getByRole(role)).not.toHaveFocus();
+
+		rerender(<Component key='focused' autoFocus placeholder='Pick one' options={options} onChange={jest.fn()} />);
+		expect(screen.getByRole(role)).toHaveFocus();
 	});
 
 	it('should focus its control when the label pointing to its id is clicked', async () => {
@@ -77,7 +85,7 @@ describe('[SelectLegacy Component] keyboard', () => {
 		render(<SelectLegacy placeholder='Pick one' options={options} onChange={jest.fn()} />);
 		const isOpen = () => screen.queryByText(nameToCharacterMapping['chevron-up']) !== null;
 
-		screen.getByRole('button').focus();
+		act(() => screen.getByRole('button').focus());
 		await user.keyboard('[Space>]');
 		act(() => jest.advanceTimersByTime(20));
 		expect(isOpen()).toBe(true);

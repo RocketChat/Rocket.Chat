@@ -1,13 +1,15 @@
+import type { Selection } from '@react-types/shared';
 import type { StoryFn, Meta } from '@storybook/react';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { forwardRef, useState } from 'react';
 import { action } from 'storybook/actions';
+import { userEvent, within } from 'storybook/test';
 
 import type { MenuItemIconProps } from '.';
 import { Menu, MenuItem, MenuSection, MenuSubmenuTrigger, MenuItemColumn, MenuItemContent, MenuItemIcon, MenuItemInput } from '.';
 import { Box } from '../Box';
 import type { IconButtonProps } from '../Button';
-import { IconButton } from '../Button';
+import { Button, IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
 import { CheckBox } from '../CheckBox';
 import { Icon } from '../Icon';
@@ -398,6 +400,26 @@ export const WithCustomButton = () => (
 	</ButtonGroup>
 );
 
+const TextTrigger = forwardRef<HTMLButtonElement, Omit<ComponentProps<typeof Button>, 'icon'> & { icon?: unknown; pressed?: boolean }>(
+	function TextTrigger({ icon: _icon, pressed: _pressed, ...props }, ref) {
+		return (
+			<Button ref={ref} size='small' {...props}>
+				Insert placeholder
+			</Button>
+		);
+	},
+);
+
+export const WithWideTrigger: StoryFn<typeof Menu> = () => (
+	<Menu title='Insert placeholder' button={<TextTrigger />}>
+		<MenuItem key='name'>Name</MenuItem>
+		<MenuItem key='email'>Email</MenuItem>
+	</Menu>
+);
+WithWideTrigger.play = async ({ canvasElement }) => {
+	await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Insert placeholder' }));
+};
+
 export const Scrollable = () => {
 	const items = Array.from({ length: 30 }, (_, i) => <MenuItem key={i}>Item {i + 1}</MenuItem>);
 	return <Menu title='Scrollable Menu'>{items}</Menu>;
@@ -444,6 +466,52 @@ export const WithRichSubmenuTrigger: StoryFn<typeof Menu> = (args) => (
 );
 WithRichSubmenuTrigger.args = {
 	onAction: action('click'),
+};
+
+export const WithRadioSubmenu: StoryFn<typeof Menu> = (args) => {
+	const [sortBy, setSortBy] = useState<Selection>(new Set(['name']));
+
+	return (
+		<Menu title='Menu with a radio submenu' {...args}>
+			<MenuItem key='rename'>Rename</MenuItem>
+			<MenuSubmenuTrigger
+				key='sort'
+				textValue='Sort by'
+				selectionMode='single'
+				selectedKeys={sortBy}
+				onSelectionChange={setSortBy}
+				disabledKeys={['size']}
+			>
+				<MenuItem aria-label='Sort by'>
+					<MenuItemIcon name='sort' />
+					<MenuItemContent>Sort by</MenuItemContent>
+				</MenuItem>
+				{[
+					{ key: 'name', label: 'Name' },
+					{ key: 'activity', label: 'Activity' },
+					{ key: 'size', label: 'Size', disabled: true },
+				].map(({ key, label, disabled }) => (
+					<MenuItem key={key} textValue={label}>
+						<MenuItemContent>{label}</MenuItemContent>
+						<MenuItemInput>
+							<RadioButton checked={sortBy !== 'all' && sortBy.has(key)} disabled={disabled} onChange={() => setSortBy(new Set([key]))} />
+						</MenuItemInput>
+					</MenuItem>
+				))}
+			</MenuSubmenuTrigger>
+		</Menu>
+	);
+};
+WithRadioSubmenu.args = {
+	onAction: action('click'),
+};
+WithRadioSubmenu.parameters = {
+	docs: {
+		description: {
+			story:
+				'A submenu declares its own selection on its trigger. With `selectionMode="single"` its items are radio items that announce which one is checked from `selectedKeys`. Its `disabledKeys` are declared there too.',
+		},
+	},
 };
 
 export const WithItemParts: StoryFn<typeof Menu> = (args) => (

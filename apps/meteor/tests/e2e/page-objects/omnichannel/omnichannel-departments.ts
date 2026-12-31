@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 import { expect } from '../../utils/test';
 import { MenuOptions } from '../fragments';
 import { Listbox } from '../fragments/listbox';
 import { OmnichannelUpsellDepartmentsModal, ConfirmDeleteDepartmentModal } from '../fragments/modals';
 import { Table } from '../fragments/table';
+import { OmnichannelAdmin, OmnichannelSectionsHref } from './omnichannel-admin';
 
 export class OmnichannelDepartments extends OmnichannelAdmin {
 	protected readonly route = OmnichannelSectionsHref.departments;
@@ -114,11 +114,6 @@ export class OmnichannelDepartments extends OmnichannelAdmin {
 
 	findOption(optionText: string) {
 		return this.listbox.getOption(optionText);
-	}
-
-	async selectUnit(unitName: string) {
-		await this.inputUnit.click();
-		await this.listbox.selectOption(unitName);
 	}
 
 	get inputAgents() {

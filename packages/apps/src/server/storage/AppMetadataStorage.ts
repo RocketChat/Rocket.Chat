@@ -2,8 +2,8 @@ import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata/IAppInfo';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
 
-import type { IAppStorageItem } from './IAppStorageItem';
 import type { IMarketplaceInfo } from '../marketplace';
+import type { IAppStorageItem } from './IAppStorageItem';
 
 export abstract class AppMetadataStorage {
 	constructor(private readonly engine: string) {}

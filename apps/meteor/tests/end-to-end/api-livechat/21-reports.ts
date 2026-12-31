@@ -6,7 +6,7 @@ import { expect } from 'chai';
 
 import { api, request, credentials, getCredentials } from '../../data/api-data';
 import { createDepartment, addOrRemoveAgentFromDepartment } from '../../data/livechat/department';
-import { startANewLivechatRoomAndTakeIt, createAgent } from '../../data/livechat/rooms';
+import { startANewLivechatRoomAndTakeIt, createAgent, makeAgentAvailable } from '../../data/livechat/rooms';
 import { createMonitor, createUnit } from '../../data/livechat/units';
 import { restorePermissionToRoles, updateEESetting, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { password } from '../../data/user';
@@ -39,6 +39,7 @@ import { IS_EE } from '../../e2e/config/constants';
 		const user = await createUser();
 		const userCredentials = await login(user.username, password);
 		await createAgent();
+		await makeAgentAvailable();
 		if (!user.username) {
 			throw new Error('user not created');
 		}

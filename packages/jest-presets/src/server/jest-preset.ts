@@ -29,7 +29,7 @@ export default {
 	transformIgnorePatterns: [
 		'<rootDir>/node_modules/@babel',
 		'<rootDir>/node_modules/@jest',
-		'/node_modules/(?!@testing-library/|@faker-js/)',
+		'/node_modules/(?!@testing-library/|@faker-js/|query-string/|decode-uri-component/|filter-obj/|split-on-first/)',
 	],
 	moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node', 'mjs'],
 

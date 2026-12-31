@@ -3,8 +3,8 @@
  */
 
 import { MinimalDDPClient } from './MinimalDDPClient';
-import type { OutgoingPayload } from './types/OutgoingPayload';
 import type { MethodPayload } from './types/methodsPayloads';
+import type { OutgoingPayload } from './types/OutgoingPayload';
 
 type Blocks = {
 	wait: boolean;

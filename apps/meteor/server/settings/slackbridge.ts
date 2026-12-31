@@ -170,13 +170,17 @@ export const createSlackBridgeSettings = () =>
 			i18nLabel: 'Reactions',
 		});
 
-		await this.add('SlackBridge_Remove_Channel_Links', 'removeSlackBridgeChannelLinks', {
-			type: 'action',
-			actionText: 'Remove_Channel_Links',
-			i18nDescription: 'SlackBridge_Remove_Channel_Links_Description',
-			enableQuery: {
-				_id: 'SlackBridge_Enabled',
-				value: true,
+		await this.add(
+			'SlackBridge_Remove_Channel_Links',
+			{ method: 'POST', path: '/v1/slackbridgeChannelLinks.remove' },
+			{
+				type: 'action',
+				actionText: 'Remove_Channel_Links',
+				i18nDescription: 'SlackBridge_Remove_Channel_Links_Description',
+				enableQuery: {
+					_id: 'SlackBridge_Enabled',
+					value: true,
+				},
 			},
-		});
+		);
 	});

@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 
 import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/videoConfProviders';
 
-import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import { AppVideoConfProvider } from '../../../src/server/managers/AppVideoConfProvider';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 
 describe('AppVideoConfProvider', () => {
 	it('ensureAppVideoConfManager', () => {

@@ -1,11 +1,11 @@
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
 
+import { settings } from '../settings';
 import { i18n } from './i18n';
 import { isUserIdFederated } from './isUserIdFederated';
 import * as Mailer from './notifications/email/api';
 import { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } from './notifyListener';
-import { settings } from '../settings';
 
 const sendResetNotification = async function (uid: string): Promise<void> {
 	const user = await Users.findOneById(uid, {});
@@ -33,7 +33,7 @@ const sendResetNotification = async function (uid: string): Promise<void> {
 	const from = settings.get('From_Email');
 	const subject = t('E2E_key_reset_email');
 
-	for await (const address of addresses) {
+	for (const address of addresses) {
 		try {
 			await Mailer.send({
 				to: address,
@@ -65,17 +65,15 @@ export async function resetUserE2EEncriptionKey(uid: string, notifyUser: boolean
 		throw new ClientSafeError('error-not-allowed', 'Federated Users cant have TOTP', { function: 'resetTOTP' });
 	}
 
-	// force logout the live sessions
-	await api.broadcast('user.forceLogout', uid);
-
 	const responses = await Promise.all([Users.resetE2EKey(uid), Subscriptions.resetUserE2EKey(uid), Rooms.removeUserFromE2EEQueue(uid)]);
+
+	// Prevent disconnected clients from resuming with their old tokens.
+	await Users.unsetLoginTokens(uid);
+	void api.broadcast('user.forceLogout', uid);
 
 	if (responses[1]?.modifiedCount) {
 		void notifyOnSubscriptionChangedByUserId(uid);
 	}
-
-	// Force the user to logout, so that the keys can be generated again
-	await Users.unsetLoginTokens(uid);
 
 	void notifyOnUserChange({ clientAction: 'updated', id: uid, diff: { 'services.resume.loginTokens': [] } });
 

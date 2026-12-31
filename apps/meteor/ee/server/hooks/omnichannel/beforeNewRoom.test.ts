@@ -1,19 +1,25 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const findStub = sinon.stub();
 
-const { beforeNewRoomPatched } = proxyquire.noCallThru().load('./beforeNewRoom.ts', {
-	'../../../../server/lib/omnichannel/hooks': {
-		beforeNewRoom: { patch: sinon.stub() },
-	},
-});
+let beforeNewRoomPatched: any;
 
 describe('beforeRoom', () => {
+	before(async () => {
+		mock.module('../../../../server/lib/omnichannel/hooks', {
+			exports: {
+				beforeNewRoom: { patch: sinon.stub() },
+			},
+		});
+		({ beforeNewRoomPatched } = await import('./beforeNewRoom'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('OmnichannelServiceLevelAgreements', {
 			findOneByIdOrName: findStub,

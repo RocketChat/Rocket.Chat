@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useLiveKitTransport } from './useLiveKitTransport';
+import { useLiveKitTransport } from './useLiveKitTransport.js';
 
 const getCallConfig = jest.fn();
 
@@ -50,4 +50,14 @@ it('asks nothing before the join', () => {
 	renderTransport(false);
 
 	expect(getCallConfig).not.toHaveBeenCalled();
+});
+
+// Without it, a federated call is set up as a local one: on one SFU, with the member's user id as their identity.
+it('hands on what this member publishes as in a federated call', async () => {
+	const federation = { serverName: 'rc1', transport: 'https://rc1/matrixrtc/livekit-jwt', livekitIdentity: '@alice:rc1:DEV' };
+	getCallConfig.mockResolvedValue({ livekit: { serverUrl: 'wss://lk', token: 'token', roomName: 'alias' }, federation });
+
+	const { result } = renderTransport(true);
+
+	await waitFor(() => expect(result.current.data).toEqual({ serverUrl: 'wss://lk', token: 'token', roomName: 'alias', federation }));
 });

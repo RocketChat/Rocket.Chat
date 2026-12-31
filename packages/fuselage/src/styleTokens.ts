@@ -4,6 +4,8 @@ import tokenTypography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import { memoize } from '@rocket.chat/memo';
 import invariant from 'invariant';
 
+import { getPaletteColor } from './getPaletteColor';
+import { toCSSColorValue, toCSSFontValue, toCSSValue } from './helpers/toCSSValue';
 import {
 	isStatusBackgroundColor,
 	isStatusColor,
@@ -21,8 +23,6 @@ import {
 	badgeBackgroundColors,
 } from './Theme';
 import type { BadgeBackgroundColors, StatusBackgroundColors, StatusColors, StrokeColor, SurfaceColors, TextIconColors } from './Theme';
-import { getPaletteColor } from './getPaletteColor';
-import { toCSSColorValue, toCSSFontValue, toCSSValue } from './helpers/toCSSValue';
 
 export type BorderWidth = keyof typeof tokenBorder.width;
 export type BorderRadius = keyof typeof tokenBorder.radius;

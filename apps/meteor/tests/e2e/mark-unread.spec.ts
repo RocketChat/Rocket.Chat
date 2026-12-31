@@ -17,7 +17,6 @@ test.describe.serial('mark-unread', () => {
 		targetChannel = result.channel as Required<IRoom>;
 
 		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await poHomeChannel.goto();
 	});
 
 	test.afterEach(async ({ api }) => {
@@ -26,6 +25,7 @@ test.describe.serial('mark-unread', () => {
 
 	test.describe('Mark Unread - Sidebar Action', () => {
 		test('should not mark empty room as unread', async () => {
+			await poHomeChannel.goto();
 			const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel.name);
 			await poHomeChannel.sidebar.markItemAsUnread(item);
 
@@ -33,7 +33,7 @@ test.describe.serial('mark-unread', () => {
 		});
 
 		test('should mark a populated room as unread', async () => {
-			await poHomeChannel.navbar.openChat(targetChannel.name);
+			await poHomeChannel.gotoChannel(targetChannel.name);
 			await poHomeChannel.content.sendMessage('this is a message for reply');
 			const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel.name);
 			await poHomeChannel.sidebar.markItemAsUnread(item);
@@ -42,7 +42,7 @@ test.describe.serial('mark-unread', () => {
 		});
 
 		test('should mark a populated room as unread - search', async () => {
-			await poHomeChannel.navbar.openChat(targetChannel.name);
+			await poHomeChannel.gotoChannel(targetChannel.name);
 			await poHomeChannel.content.sendMessage('this is a message for reply');
 			const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel.name);
 			await poHomeChannel.sidebar.markItemAsUnread(item);
@@ -64,7 +64,7 @@ test.describe.serial('mark-unread', () => {
 			});
 
 			await expect(async () => {
-				await poHomeChannel.navbar.openChat(targetChannel.name);
+				await poHomeChannel.gotoChannel(targetChannel.name);
 				await poHomeChannel.content.openLastMessageMenu();
 				await poHomeChannel.markUnread.click();
 				const item = poHomeChannel.sidebar.getSidebarItemByName(targetChannel.name);

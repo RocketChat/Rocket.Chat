@@ -2,8 +2,8 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render } from '@testing-library/react';
 import type { TFunction } from 'i18next';
 
-import RoomListRow from './RoomListRow';
 import type { RingingCallActions } from '../hooks/useRingingCalls';
+import RoomListRow from './RoomListRow';
 
 let renders = 0;
 

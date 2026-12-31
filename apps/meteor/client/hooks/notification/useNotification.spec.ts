@@ -2,13 +2,13 @@ import type { INotificationDesktop } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { useNotification } from './useNotification';
-import { useNotificationAllowed } from './useNotificationAllowed';
 import { createFakeSubscription } from '../../../tests/mocks/data';
-import { sdk } from '../../lib/SDKClient';
 import { onClientMessageReceived } from '../../lib/onClientMessageReceived';
 import { openNotifications } from '../../lib/openNotifications';
+import { sdk } from '../../lib/SDKClient';
 import { Subscriptions } from '../../stores';
+import { useNotification } from './useNotification';
+import { useNotificationAllowed } from './useNotificationAllowed';
 
 jest.mock('./useNotificationAllowed', () => ({
 	useNotificationAllowed: jest.fn(),
@@ -293,6 +293,47 @@ describe('useNotification', () => {
 			await result.current(buildPayload());
 
 			expect(MockNotification.instances).toHaveLength(0);
+		});
+	});
+
+	describe('replacing notifications', () => {
+		const getTags = async (...payloads: Partial<INotificationDesktop['payload']>[]) => {
+			const { result } = renderHook(() => useNotification(), { wrapper: mockAppRoot().build() });
+			const notification = buildPayload();
+
+			for await (const payload of payloads) {
+				await result.current({ ...notification, payload: { ...notification.payload, ...payload } });
+			}
+
+			return MockNotification.instances.map(({ options }) => options?.tag);
+		};
+
+		const userB = { _id: 'userB', username: 'user.b' };
+		const userC = { _id: 'userC', username: 'user.c' };
+
+		it('keeps notifications from different users about the same message apart', async () => {
+			const [first, second] = await getTags({ sender: userB }, { sender: userC });
+
+			expect(first).toBeTruthy();
+			expect(second).toBeTruthy();
+			expect(first).not.toBe(second);
+		});
+
+		it('replaces the notification when the same user triggers another one for the same message', async () => {
+			const [first, second] = await getTags({ sender: userB }, { sender: userB });
+
+			expect(first).toBeTruthy();
+			expect(second).toBe(first);
+		});
+
+		it('keeps a single notification per conference, whoever rings', async () => {
+			const call = { _id: 'callId', conferenceId: 'callId' };
+
+			expect(await getTags({ ...call, sender: userB }, { ...call, sender: userC })).toEqual(['callId', 'callId']);
+		});
+
+		it('does not group notifications that have no message id', async () => {
+			expect(await getTags({ _id: '', sender: userB })).toEqual(['']);
 		});
 	});
 

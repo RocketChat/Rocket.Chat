@@ -17,9 +17,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TeamsTableRow from './TeamsTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
+import TeamsTableRow from './TeamsTableRow';
 
 const TeamsTable = () => {
 	const { t } = useTranslation();
@@ -80,7 +80,11 @@ const TeamsTable = () => {
 	const onClick = useMemo(
 		() => (name: IRoom['name'], type: IRoom['t']) => (e: KeyboardEvent | MouseEvent) => {
 			if (name && (e.type === 'click' || (e as KeyboardEvent).key === 'Enter')) {
-				type === 'c' ? channelsRoute.push({ name }) : groupsRoute.push({ name });
+				if (type === 'c') {
+					channelsRoute.push({ name });
+				} else {
+					groupsRoute.push({ name });
+				}
 			}
 		},
 		[channelsRoute, groupsRoute],

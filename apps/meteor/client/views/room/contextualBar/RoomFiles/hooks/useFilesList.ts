@@ -1,13 +1,12 @@
-import { Base64 } from '@rocket.chat/base64';
 import type { IUpload } from '@rocket.chat/core-typings';
-import { useUserRoom, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useE2EE, useUserRoom, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
-import { e2e } from '../../../../../lib/e2ee/rocketchat.e2e';
 import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { getConfig } from '../../../../../lib/utils/getConfig';
 
 export const useFilesList = ({ rid, type, text }: { rid: Required<IUpload>['rid']; type: string; text: string }) => {
+	const { decryptFile } = useE2EE();
 	const room = useUserRoom(rid);
 
 	const roomTypes = {
@@ -45,22 +44,8 @@ export const useFilesList = ({ rid, type, text }: { rid: Required<IUpload>['rid'
 				_updatedAt: new Date(file._updatedAt),
 			}));
 
-			for await (const file of items) {
-				if (file.rid && file.content) {
-					const e2eRoom = await e2e.getInstanceByRoomId(file.rid);
-					if (e2eRoom?.shouldConvertReceivedMessages()) {
-						const decrypted = await e2e.decryptFileContent(file);
-						const key = Base64.encode(
-							JSON.stringify({
-								...decrypted.encryption,
-								name: String.fromCharCode(...new TextEncoder().encode(decrypted.name)),
-								type: decrypted.type,
-							}),
-						);
-						decrypted.path = `/file-decrypt${decrypted.path}?key=${encodeURIComponent(key)}`;
-						Object.assign(file, decrypted);
-					}
-				}
+			for (const file of items) {
+				Object.assign(file, await decryptFile(file));
 			}
 
 			return {

@@ -170,6 +170,22 @@ declare module '@rocket.chat/ddp-client' {
 }
 ```
 
+### End-to-end encryption
+
+`@rocket.chat/ddp-client/e2ee` reads and writes Rocket.Chat's encrypted formats: the password-protected backup of the user's private key (`Keychain`), room keys (`Rsa`, `PrefixedBase64`) and messages (`Aes`, `decodeEncryptedContent`).
+
+`createE2EE(sdk, { storage, records, describeFailure })` returns the encryption session of an account: it loads or creates the user's keys, exchanges room keys with the other members, and encrypts and decrypts messages. `storage` keeps the user's keys on the device and has to be private to the app, `records` gives the rooms and subscriptions (`E2EMemoryRecords` holds them for a client without a store), and `describeFailure` gives the text of a message that cannot be decrypted, whose reason `getDecryptFailure(message)` returns. The optional `resolveQuotes` adds the quoted messages to a decrypted one. Call `startClient(userId)` after the login, and `unlock(password)` when the state is `ENTER_PASSWORD`. To send, get the room with `getInstanceToSend(rid)`: it is `null` when the room is not encrypted, and also when there is no session, so start the session before sending. It rejects when the session ended meanwhile.
+
+A client with more than one kind of encryption puts them behind `createE2EEEngines({ standard, others, getRoomAlgorithm })`, where `standard` is the session above. It sends with the engine of the room's algorithm and reads with the engine of the content's. Without an engine for the algorithm of a room, it rejects instead of sending unencrypted.
+
+It uses the global `crypto`. Where there is none, or it lacks `subtle`, such as in React Native, pass a Web Crypto implementation once, before anything else:
+
+```ts
+import { setCrypto } from '@rocket.chat/ddp-client/e2ee';
+
+setCrypto(webCrypto);
+```
+
 ### Livechat
 
 `LivechatClientImpl` extends `DDPSDK` with the visitor-side Livechat endpoints (`config`, `room`, `sendMessage`, `closeChat`, `uploadFile`, ...) and room listeners (`onRoomMessage`, `onAgentChange`, `onQueuePositionChange`, ...).
