@@ -31,7 +31,8 @@ export default {
 		},
 		portalContainer: {
 			control: false,
-			description: 'Element the popover portal renders into; defaults to the owner document body.',
+			description:
+				'Element the popover portal renders into; defaults to the element shown fullscreen, if any, else the owner document body.',
 			table: { category: 'Positioning' },
 		},
 		placement: {
