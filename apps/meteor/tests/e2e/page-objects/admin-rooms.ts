@@ -23,6 +23,14 @@ export class AdminRooms extends Admin {
 		return this.pageContent.getByRole('link', { name });
 	}
 
+	getRoomUsersCount(name: string): Locator {
+		return this.getRoomRow(name).locator('td').nth(2);
+	}
+
+	getRoomMessagesCount(name: string): Locator {
+		return this.getRoomRow(name).locator('td').nth(3);
+	}
+
 	get btnEdit(): Locator {
 		return this.pageContent.getByRole('button', { name: 'Edit' });
 	}
