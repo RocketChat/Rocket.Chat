@@ -109,6 +109,23 @@ describe('AudioAttachment waveform', () => {
 		await waitFor(() => expect(mockOfflineAudioContext).toHaveBeenCalledWith(1, 1, 8000));
 	});
 
+	it('waits for the length of a clip that replaces a short one', async () => {
+		const { rerender } = render(
+			<AudioAttachment audio_url='/file-upload/old.mp3' audio_type='audio/mpeg' audio_size={1024} title='clip.mp3' />,
+			{
+				wrapper: mockAppRoot().build(),
+			},
+		);
+		// oxlint-disable-next-line testing-library/no-node-access
+		loadMetadata(document.querySelector('audio') as HTMLAudioElement, 30);
+		await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+
+		rerender(<AudioAttachment audio_url='/file-upload/new.mp3' audio_type='audio/mpeg' audio_size={1024} title='clip.mp3' />);
+		await act(async () => undefined);
+
+		expect(mockFetch).not.toHaveBeenCalledWith('/file-upload/new.mp3', expect.anything());
+	});
+
 	// A small file can still be hours of low-bitrate audio, which would decode to hundreds of MiB.
 	it('skips a clip too long to decode, however small the file', async () => {
 		const audio = showClip('/file-upload/long.mp3');
