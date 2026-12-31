@@ -12,7 +12,14 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { getSupportedKeyTypes, getWrappingKeyType, isKeyTypeSupported, keyAlgorithms, type PrivateKeys } from './algoRouter';
+import {
+	getRoomKeyType,
+	getSupportedKeyTypes,
+	getWrappingKeyType,
+	isKeyTypeSupported,
+	keyAlgorithms,
+	type PrivateKeys,
+} from './algoRouter';
 import * as Rsa from './crypto/rsa';
 import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
 import { generatePassphrase } from './helper';
@@ -532,12 +539,22 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return key;
 	}
 
+	private needsKeyType(type: string): boolean {
+		const { records } = this.dependencies;
+		return (
+			type === this.roomKeyType ||
+			records
+				.filterSubscriptions(({ encrypted }) => Boolean(encrypted))
+				.some(({ rid }) => getRoomKeyType(records.getRoom(rid)?.e2eKeyId ?? '') === type)
+		);
+	}
+
 	private async loadUserKeys(password: string, generation: number): Promise<void> {
 		const span = this.log.span('loadUserKeys');
 		const encryptedKeys = this.db_keys?.filter(({ type }) => type !== Rsa.KEY_TYPE) ?? [];
 
-		const newestType = this.db_keys ? getSupportedKeyTypes()[0] : this.roomKeyType;
-		if (!encryptedKeys.some(({ type }) => type === newestType)) {
+		const [newestType] = getSupportedKeyTypes();
+		if (this.needsKeyType(newestType) && !encryptedKeys.some(({ type }) => type === newestType)) {
 			try {
 				const createdKey = await this.createUserKey(newestType, password, generation);
 				encryptedKeys.push(...(createdKey ? [createdKey] : []));

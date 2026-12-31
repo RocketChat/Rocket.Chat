@@ -311,13 +311,25 @@ describe('E2ESession and the keys of the user', () => {
 		expect(keysWhenReady).toEqual([storedPostQuantumKey()?.public_key]);
 	});
 
-	it('creates the key when the setting is off too, to open the rooms that already use it, and keeps RSA for new room keys', async () => {
+	it('creates the key when the setting is off if a room already uses it, and keeps RSA for new room keys', async () => {
 		postQuantumEnabled = false;
+		records.setRooms({ _id: 'room-1', t: 'p', encrypted: true, e2eKeyId: `${POST_QUANTUM_KEY_TYPE}.key-id` } as IRoom);
+		records.setSubscriptions({ _id: 'subscription-1', rid: 'room-1', t: 'p' } as E2ESubscription);
 
 		const session = await startWithPassword();
 
 		expect(session.isUserKeyMissing(POST_QUANTUM_KEY_TYPE)).toBe(false);
 		expect(session.getOwnKeys()).toEqual([{ type: Rsa.KEY_TYPE, publicKey }]);
+	});
+
+	it('creates no key when the setting is off and no room uses it', async () => {
+		postQuantumEnabled = false;
+		records.setRooms({ _id: 'room-1', t: 'p', encrypted: true, e2eKeyId: 'key-id' } as IRoom);
+		records.setSubscriptions({ _id: 'subscription-1', rid: 'room-1', t: 'p' } as E2ESubscription);
+
+		await startWithPassword();
+
+		expect(requestsTo('/v1/e2e.addUserKey')).toHaveLength(0);
 	});
 
 	it('creates no key when the setting is off with a server that has no list of keys', async () => {
