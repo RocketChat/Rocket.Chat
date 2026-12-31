@@ -4,21 +4,18 @@ const MongoErrorCode = {
 } as const;
 
 // by code rather than `instanceof` since the driver that raises the error is not the copy of `mongodb` callers can import.
-const hasCode = (error: object, code: number): boolean => 'code' in error && error.code === code;
+const isObjectWithCode = (error: unknown, code: number): boolean =>
+	typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+
+const isObjectWithWriteErrors = (error: unknown): error is { writeErrors: unknown[] } =>
+	typeof error === 'object' && error !== null && 'writeErrors' in error && Array.isArray(error.writeErrors) && !!error.writeErrors.length;
 
 export const isDuplicateKeyMongoError = (error: unknown): boolean => {
-	if (typeof error !== 'object' || error === null) {
-		return false;
+	if (isObjectWithWriteErrors(error)) {
+		return error.writeErrors.every((writeError) => isObjectWithCode(writeError, MongoErrorCode.DuplicateKey));
 	}
 
-	if ('writeErrors' in error && Array.isArray(error.writeErrors) && error.writeErrors.length) {
-		return error.writeErrors.every(
-			(writeError) => typeof writeError === 'object' && writeError !== null && hasCode(writeError, MongoErrorCode.DuplicateKey),
-		);
-	}
-
-	return hasCode(error, MongoErrorCode.DuplicateKey);
+	return isObjectWithCode(error, MongoErrorCode.DuplicateKey);
 };
 
-export const isCursorNotFoundMongoError = (error: unknown): boolean =>
-	typeof error === 'object' && error !== null && hasCode(error, MongoErrorCode.CursorNotFound);
+export const isCursorNotFoundMongoError = (error: unknown): boolean => isObjectWithCode(error, MongoErrorCode.CursorNotFound);
