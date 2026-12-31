@@ -56,7 +56,7 @@ import {
 } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
-import { wrapExceptions } from '@rocket.chat/tools';
+import { isDuplicateKeyMongoError, wrapExceptions } from '@rocket.chat/tools';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
@@ -97,8 +97,6 @@ const FEDERATED_CALL_PROVIDER = 'livekit';
 const holdsPresenceLease = (member: IVideoConferenceUser): boolean => member.federation?.local !== false;
 
 const FEDERATED_SESSION_CREATE_ATTEMPTS = 3;
-
-const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
@@ -2031,7 +2029,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			try {
 				return await create();
 			} catch (err) {
-				if (!isDuplicateKeyError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
+				if (!isDuplicateKeyMongoError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
 					throw err;
 				}
 			}

@@ -13,6 +13,7 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import type { EventID, RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
+import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
 
 import { isMatrixRTCEnabled } from './config';
 import { liveKitRoomAliasFor } from './derive';
@@ -61,8 +62,6 @@ const perMember = createKeyedQueue();
 
 /** A room's version never changes, and the state it is read from is costly to build. */
 const roomVersions = new Map<string, string>();
-
-const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -166,7 +165,7 @@ async function claimMembership(call: IVideoConference, user: IUser, now: Date): 
 	try {
 		return await MatrixRTCMemberships.claimLocal(claim, now);
 	} catch (err) {
-		if (isDuplicateKeyError(err)) {
+		if (isDuplicateKeyMongoError(err)) {
 			return null;
 		}
 		throw err;

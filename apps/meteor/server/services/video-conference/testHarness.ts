@@ -9,6 +9,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { mockModel, type ModelName } from '@rocket.chat/models/testing';
+import { isDuplicateKeyMongoError } from '@rocket.chat/tools';
 import sinon from 'sinon';
 
 /**
@@ -57,7 +58,7 @@ export const commonServiceStubs = {
 	},
 	'@rocket.chat/federation-matrix': { MATRIXRTC_ROOM_CALL_SLOT_ID: 'm.call#ROOM' },
 	'@rocket.chat/random': { Random: { id: () => 'randomId' } },
-	'@rocket.chat/tools': { wrapExceptions: (fn: () => unknown) => fn() },
+	'@rocket.chat/tools': { wrapExceptions: (fn: () => unknown) => fn(), isDuplicateKeyMongoError },
 	'../../../definition/IRoomTypeConfig': { RoomMemberActions: {} },
 	'../../../lib/videoConference/chatAccess': { resolveChatAccessMode: () => undefined },
 	'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: async () => true },

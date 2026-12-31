@@ -31,6 +31,7 @@
 		"@rocket.chat/models": "workspace:^",
 		"@rocket.chat/network-broker": "workspace:^",
 		"@rocket.chat/rest-typings": "workspace:^",
+		"@rocket.chat/tools": "workspace:^",
 		"emojibase": "^17.0.0",
 		"emojibase-data": "^17.0.0",
 		"hono": "4.13.26",
