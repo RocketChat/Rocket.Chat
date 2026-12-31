@@ -1,9 +1,13 @@
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
+
+import * as coreServices from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import { beforeEach, describe, it } from 'mocha';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
-const modelsMock = {
+import { createFakeMessage, createFakeRoom, createFakeUser } from '../../../tests/mocks/data';
+
+const models = {
 	Messages: {
 		findOneById: sinon.stub(),
 		decreaseReplyCountById: sinon.stub(),
@@ -19,96 +23,100 @@ const modelsMock = {
 		resetLastMessageById: sinon.stub(),
 		decreaseMessageCountById: sinon.stub(),
 	},
-	Subscriptions: {
-		removeUnreadThreadsByRoomId: sinon.stub(),
-	},
-	ReadReceipts: {
-		removeByMessageId: sinon.stub(),
-	},
-	ReadReceiptsArchive: {
-		removeByMessageId: sinon.stub(),
-	},
-	Uploads: {},
-	Users: {},
+	Subscriptions: { removeUnreadThreadsByRoomId: sinon.stub() },
+	ReadReceipts: { removeByMessageId: sinon.stub() },
+	ReadReceiptsArchive: { removeByMessageId: sinon.stub() },
 };
 
-const notifyOnMessageChangeMock = sinon.stub();
+const notifyOnMessageChange = sinon.stub();
 
-const { deleteMessage } = proxyquire.noCallThru().load('./deleteMessage', {
-	'@rocket.chat/apps': {
-		AppEvents: {},
-		Apps: {},
-	},
-	'@rocket.chat/core-services': {
-		api: { broadcast: sinon.stub() },
-		Message: { beforeDelete: sinon.stub() },
-	},
-	'@rocket.chat/models': modelsMock,
-	'meteor/meteor': {
-		Meteor: {},
-	},
-	'../../settings': {
-		settings: { get: sinon.stub().returns(false) },
-	},
-	'../authorization/canDeleteMessage': {
-		canDeleteMessageAsync: sinon.stub(),
-	},
-	'../callbacks': {
-		callbacks: { run: sinon.stub() },
-	},
-	'../media/file-upload': {
-		FileUpload: {},
-	},
-	'../notifyListener': {
-		notifyOnRoomChangedById: sinon.stub(),
-		notifyOnMessageChange: notifyOnMessageChangeMock,
-		notifyOnSubscriptionChangedByRoomIdAndUserIds: sinon.stub(),
-	},
-});
+let deleteMessage: typeof import('./deleteMessage').deleteMessage;
 
 describe('deleteMessage', () => {
-	const user = { _id: 'userId', username: 'user', name: 'User' };
-	const room = { _id: 'roomId' };
-	const reply = { _id: 'replyId', rid: 'roomId', tmid: 'parentId', msg: 'reply', ts: new Date(), u: user };
+	const user = createFakeUser();
+	const room = createFakeRoom();
+	const reply = createFakeMessage({ rid: room._id, tmid: 'parentId' });
+
+	before(async () => {
+		mock.module('@rocket.chat/apps', { exports: { AppEvents: {}, Apps: {} } });
+		mock.module('@rocket.chat/core-services', {
+			exports: { ...coreServices, api: { broadcast: sinon.stub() }, Message: { beforeDelete: sinon.stub() } },
+		});
+		mock.module('../../settings', { exports: { settings: { get: sinon.stub().returns(false) } } });
+		mock.module('../authorization/canDeleteMessage', { exports: { canDeleteMessageAsync: sinon.stub() } });
+		mock.module('../callbacks', { exports: { callbacks: { run: sinon.stub() } } });
+		mock.module('../media/file-upload', { exports: { FileUpload: {} } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnRoomChangedById: sinon.stub(),
+				notifyOnMessageChange,
+				notifyOnSubscriptionChangedByRoomIdAndUserIds: sinon.stub(),
+			},
+		});
+		mockModel('Messages', models.Messages);
+		mockModel('Rooms', models.Rooms);
+		mockModel('Subscriptions', models.Subscriptions);
+		mockModel('ReadReceipts', models.ReadReceipts);
+		mockModel('ReadReceiptsArchive', models.ReadReceiptsArchive);
+
+		({ deleteMessage } = await import('./deleteMessage'));
+	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		Object.values(modelsMock).forEach((model) => Object.values(model).forEach((stub: sinon.SinonStub) => stub.reset()));
-		notifyOnMessageChangeMock.reset();
+		Object.values(models).forEach((model) => Object.values(model).forEach((stub: sinon.SinonStub) => stub.reset()));
+		notifyOnMessageChange.reset();
 
-		modelsMock.Messages.findOneById.resolves(reply);
-		modelsMock.Rooms.findOneById.resolves(room);
-		modelsMock.Subscriptions.removeUnreadThreadsByRoomId.resolves({ modifiedCount: 0 });
+		models.Messages.findOneById.resolves(reply);
+		models.Rooms.findOneById.resolves(room);
+		models.Subscriptions.removeUnreadThreadsByRoomId.resolves({ modifiedCount: 0 });
 	});
 
 	describe('when deleting a thread reply', () => {
 		it('should unset the thread fields on the parent message when its last reply is deleted', async () => {
-			modelsMock.Messages.decreaseReplyCountById.resolves({ _id: 'parentId', tcount: 0 });
+			models.Messages.decreaseReplyCountById.resolves({ _id: 'parentId', tcount: 0 });
 
 			await deleteMessage(reply, user);
 
-			expect(modelsMock.Messages.decreaseReplyCountById.calledOnceWith('parentId', -1)).to.be.true;
-			expect(modelsMock.Messages.unsetThreadByIdIfEmpty.calledOnceWith('parentId')).to.be.true;
-			expect(notifyOnMessageChangeMock.calledWith({ id: 'parentId' })).to.be.true;
+			sinon.assert.calledOnceWithExactly(models.Messages.decreaseReplyCountById, 'parentId', -1);
+			sinon.assert.calledOnceWithExactly(models.Messages.unsetThreadByIdIfEmpty, 'parentId');
+			sinon.assert.calledWith(notifyOnMessageChange, { id: 'parentId' });
 		});
 
 		it('should keep the thread on the parent message while it still has replies', async () => {
-			modelsMock.Messages.decreaseReplyCountById.resolves({ _id: 'parentId', tcount: 1 });
+			models.Messages.decreaseReplyCountById.resolves({ _id: 'parentId', tcount: 1 });
 
 			await deleteMessage(reply, user);
 
-			expect(modelsMock.Messages.decreaseReplyCountById.calledOnceWith('parentId', -1)).to.be.true;
-			expect(modelsMock.Messages.unsetThreadByIdIfEmpty.called).to.be.false;
-			expect(notifyOnMessageChangeMock.calledWith({ id: 'parentId' })).to.be.false;
+			sinon.assert.calledOnceWithExactly(models.Messages.decreaseReplyCountById, 'parentId', -1);
+			sinon.assert.notCalled(models.Messages.unsetThreadByIdIfEmpty);
+			sinon.assert.neverCalledWith(notifyOnMessageChange, { id: 'parentId' });
+		});
+
+		[
+			{ description: 'shown as deleted', deleted: { t: 'rm' as const } },
+			{ description: 'hidden for the history', deleted: { _hidden: true } },
+		].forEach(({ description, deleted }) => {
+			it(`should not count a reply already ${description} again`, async () => {
+				models.Messages.findOneById.resolves({ ...reply, ...deleted });
+
+				await deleteMessage(reply, user);
+
+				sinon.assert.notCalled(models.Messages.decreaseReplyCountById);
+				sinon.assert.notCalled(models.Messages.unsetThreadByIdIfEmpty);
+			});
 		});
 	});
 
 	it('should not touch any thread when deleting a message outside of a thread', async () => {
-		const message = { _id: 'messageId', rid: 'roomId', msg: 'message', ts: new Date(), u: user };
-		modelsMock.Messages.findOneById.resolves(message);
+		const message = createFakeMessage({ rid: room._id, tmid: undefined });
+		models.Messages.findOneById.resolves(message);
 
 		await deleteMessage(message, user);
 
-		expect(modelsMock.Messages.decreaseReplyCountById.called).to.be.false;
-		expect(modelsMock.Messages.unsetThreadByIdIfEmpty.called).to.be.false;
+		expect(models.Messages.removeById.calledOnceWith(message._id)).to.be.true;
+		sinon.assert.notCalled(models.Messages.decreaseReplyCountById);
+		sinon.assert.notCalled(models.Messages.unsetThreadByIdIfEmpty);
 	});
 });

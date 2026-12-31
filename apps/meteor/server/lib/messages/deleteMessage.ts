@@ -110,6 +110,11 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 }
 
 async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: IRoom | null): Promise<void> {
+	// A deleted reply that was kept still has its `tmid`, but the parent no longer counts it
+	if (message.t === 'rm' || message._hidden) {
+		return;
+	}
+
 	const updatedParentMessage = await Messages.decreaseReplyCountById(message.tmid, -1);
 
 	if (room) {
