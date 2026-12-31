@@ -52,7 +52,6 @@ const getBlocks = (mentions: IMessage['mentions'], messageId: string, lng: strin
 callbacks.add(
 	'afterSaveMessage',
 	async (message, { room }) => {
-		// TODO: check if I need to test this 60 second rule.
 		// If the message was edited, or is older than 60 seconds (imported)
 		// the notifications will be skipped, so we can also skip this validation
 		if (isEditedMessage(message) || (message.ts && Math.abs(new Date(message.ts).getTime() - Date.now()) > 60000) || !message.mentions) {
