@@ -25,6 +25,8 @@ const models = {
 	},
 };
 
+const assertRoomKeyType = sinon.stub();
+
 let resetRoomKey: any;
 let pushToLimit: any;
 let replicateMongoSlice: any;
@@ -37,6 +39,7 @@ describe('resetRoomKey', () => {
 				notifyOnSubscriptionChanged: sinon.stub(),
 			},
 		});
+		mock.module('./assertRoomKeyType', { exports: { assertRoomKeyType } });
 		({ resetRoomKey, pushToLimit, replicateMongoSlice } = await import('./resetRoomKey'));
 	});
 
@@ -151,6 +154,17 @@ describe('resetRoomKey', () => {
 			models.Rooms.findOneById.resolves({ e2eKeyId: 'current-key-id' });
 
 			await expect(resetRoomKey('1', '2', '3', 'new-key-id', 'old-key-id')).to.be.rejectedWith('error-room-key-already-reset');
+
+			expect(models.Subscriptions.bulkWrite.called).to.equal(false);
+			expect(models.Subscriptions.setE2EKeyByUserIdAndRoomId.called).to.equal(false);
+		});
+
+		it('should change no key when the room cannot use the type of the new key', async () => {
+			models.Users.findOneById.resolves({ e2e: { private_key: 'a', public_key: 'b' } });
+			models.Rooms.findOneById.resolves({ e2eKeyId: 'current-key-id' });
+			assertRoomKeyType.withArgs('1', 'refused-key-id', 'current-key-id').rejects(new Error('error-room-key-type-not-allowed'));
+
+			await expect(resetRoomKey('1', '2', '3', 'refused-key-id')).to.be.rejectedWith('error-room-key-type-not-allowed');
 
 			expect(models.Subscriptions.bulkWrite.called).to.equal(false);
 			expect(models.Subscriptions.setE2EKeyByUserIdAndRoomId.called).to.equal(false);

@@ -212,6 +212,17 @@ describe('[E2E]', () => {
 	});
 
 	describe('[/e2e.setRoomKeyID]', () => {
+		it('should refuse a type of key that a member does not have', async () => {
+			const res = await request
+				.post(api('e2e.setRoomKeyID'))
+				.set(memberCredentials)
+				.send({ rid: room._id, keyID: 'mlkem1024.refused-key-id' })
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-room-key-type-not-allowed');
+			expect((await getRoomInfo(room._id)).room).to.not.have.property('e2eKeyId');
+		});
+
 		it('should store the key ID on the room when a member sets it', async () => {
 			await request.post(api('e2e.setRoomKeyID')).set(ownerCredentials).send({ rid: room._id, keyID: 'first-key-id' }).expect(200);
 
@@ -343,26 +354,6 @@ describe('[E2E]', () => {
 			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.not.have.property('E2ESuggestedKey');
 			expect(await queuedUsers()).to.include(member._id);
 		});
-
-		it('should keep a post-quantum suggestion that an older client refuses when the member has a post-quantum key', async () => {
-			const e2eKeyId = 'mlkem1024.key-id-refused';
-			const key = `${e2eKeyId}.mlkem1024.${run}.AAAA`;
-			await request
-				.post(api('e2e.resetRoomKey'))
-				.set(ownerCredentials)
-				.send({ rid: room._id, e2eKey: `${e2eKeyId}.mlkem1024.${run}.BBBB`, e2eKeyId })
-				.expect(200);
-			await request
-				.post(api('e2e.provideUsersSuggestedGroupKeys'))
-				.set(ownerCredentials)
-				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key }] } })
-				.expect(200);
-
-			await request.post(api('e2e.rejectSuggestedGroupKey')).set(memberCredentials).send({ rid: room._id }).expect(200);
-
-			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.have.property('E2ESuggestedKey', key);
-			expect(await queuedUsers()).to.not.include(member._id);
-		});
 	});
 
 	describe('[/e2e.fetchUsersWaitingForGroupKey]', () => {
@@ -493,6 +484,45 @@ describe('[E2E]', () => {
 				expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'key-id-4');
 				expect(await getSubscriptionByRoomId(room._id, ownerCredentials)).to.have.property('E2EKey', `owner-key-4-${run}`);
 			});
+		});
+
+		it('should change the type of the key only when every member has the new type, and never back', async () => {
+			const reset = (e2eKeyId: string) =>
+				request
+					.post(api('e2e.resetRoomKey'))
+					.set(ownerCredentials)
+					.send({ rid: room._id, e2eKey: `owner-${e2eKeyId}-${run}`, e2eKeyId });
+
+			const refused = await reset('mlkem1024.key-id-5').expect(400);
+			expect(refused.body).to.have.property('errorType', 'error-room-key-type-not-allowed');
+			expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'key-id-4');
+
+			await request
+				.post(api('e2e.addUserKey'))
+				.set(ownerCredentials)
+				.send({ type: 'mlkem1024', public_key: 'owner-post-quantum-public-key', private_key: 'owner-post-quantum-private-key' })
+				.expect(200);
+			await reset('mlkem1024.key-id-5').expect(200);
+
+			const refusedBack = await reset('key-id-6').expect(400);
+			expect(refusedBack.body).to.have.property('errorType', 'error-room-key-type-not-allowed');
+			expect((await getRoomInfo(room._id)).room).to.have.property('e2eKeyId', 'mlkem1024.key-id-5');
+		});
+	});
+
+	describe('a post-quantum key suggested to a member who has a post-quantum key', () => {
+		it('should be kept when an older client refuses it', async () => {
+			const key = `mlkem1024.key-id-5.mlkem1024.${run}.AAAA`;
+			await request
+				.post(api('e2e.provideUsersSuggestedGroupKeys'))
+				.set(ownerCredentials)
+				.send({ usersSuggestedGroupKeys: { [room._id]: [{ _id: member._id, key }] } })
+				.expect(200);
+
+			await request.post(api('e2e.rejectSuggestedGroupKey')).set(memberCredentials).send({ rid: room._id }).expect(200);
+
+			expect(await getSubscriptionByRoomId(room._id, memberCredentials)).to.have.property('E2ESuggestedKey', key);
+			expect(await queuedUsers()).to.not.include(member._id);
 		});
 	});
 });

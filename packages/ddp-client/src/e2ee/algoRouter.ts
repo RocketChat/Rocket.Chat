@@ -35,7 +35,8 @@ const getAlgorithm = (type: string): KeyAlgorithm => {
 
 export const isKeyTypeSupported = (type: string): boolean => keyAlgorithms.get(type)?.isSupported() ?? false;
 
-export const getNewestKeyType = (): string => [...keyAlgorithms.keys()].filter(isKeyTypeSupported).at(-1) ?? rsa.type;
+/** The newest first. */
+export const getSupportedKeyTypes = (): string[] => [...keyAlgorithms.keys()].filter(isKeyTypeSupported).reverse();
 
 export const createRoomKeyID = (type: string): string => (type === rsa.type ? randomUUID() : `${type}.${randomUUID()}`);
 

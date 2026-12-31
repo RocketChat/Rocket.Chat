@@ -43,6 +43,7 @@ const createUserKey = async () => {
 };
 
 const keyAlreadyExists = { success: false, errorType: 'error-room-e2e-key-already-exists' };
+const keyTypeNotAllowed = { success: false, errorType: 'error-room-key-type-not-allowed' };
 
 const member = (_id: string, ...keys: { type: string; public_key: string }[]) => ({ _id, keys });
 const postQuantumKey = { type: POST_QUANTUM_KEY_TYPE, public_key: mlkem1024.publicKey };
@@ -64,7 +65,10 @@ const setup = async (subscription: Partial<E2ESubscription> = {}) => {
 		isReady: jest.fn(() => false),
 		isUserKeyMissing: () => false,
 		privateKeys: { rsa: privateKey, ...postQuantumPrivateKeys },
-		getOwnKey: (): ReturnType<E2ESession['getOwnKey']> => ({ type: POST_QUANTUM_KEY_TYPE, publicKey: postQuantumKey.public_key }),
+		getOwnKeys: (): ReturnType<E2ESession['getOwnKeys']> => [
+			{ type: POST_QUANTUM_KEY_TYPE, publicKey: postQuantumKey.public_key },
+			{ type: Rsa.KEY_TYPE, publicKey },
+		],
 		requestSubscriptionKeys: jest.fn(async () => undefined),
 		roomLog: createSilentLogger(),
 		startDecrypt: () => () => undefined,
@@ -104,7 +108,7 @@ describe('E2ERoom.createGroupKey', () => {
 
 	it('gives an RSA room key to everyone when the setting is off, even with a post-quantum key', async () => {
 		const { room, cipher, session, rsaKey, openRsa } = await setup();
-		session.getOwnKey = () => ({ type: Rsa.KEY_TYPE, publicKey: rsaKey.public_key });
+		session.getOwnKeys = () => [{ type: Rsa.KEY_TYPE, publicKey: rsaKey.public_key }];
 		membersWithoutKey(member('with-both-keys', rsaKey, postQuantumKey), member('with-rsa-key', rsaKey));
 
 		await room.createGroupKey();
@@ -113,6 +117,30 @@ describe('E2ERoom.createGroupKey', () => {
 		for (const { key } of [postedBody('/v1/e2e.updateGroupKey'), ...suggestedKeys()]) {
 			expect(await openRsa(key)).toBe(cipher.exportedKey);
 		}
+	});
+
+	it('gives an RSA room key to everyone when the server refuses the post-quantum one', async () => {
+		const { room, cipher, rsaKey, openRsa } = await setup();
+		membersWithoutKey(member('with-both-keys', rsaKey, postQuantumKey), member('with-rsa-key', rsaKey));
+		rest.post.mockRejectedValueOnce(keyTypeNotAllowed);
+
+		await expect(room.createGroupKey()).resolves.toBe(true);
+
+		expect(rest.post).toHaveBeenNthCalledWith(2, '/v1/e2e.setRoomKeyID', { rid: 'room-1', keyID: room.keyID });
+		expect(cipher.wrappingKeyType).toBe(Rsa.KEY_TYPE);
+		expect(suggestedKeys()).toHaveLength(2);
+		for (const { key } of [postedBody('/v1/e2e.updateGroupKey'), ...suggestedKeys()]) {
+			expect(await openRsa(key)).toBe(cipher.exportedKey);
+		}
+	});
+
+	it('fails when the server refuses the oldest type too', async () => {
+		const { room } = await setup();
+		rest.post.mockRejectedValue(keyTypeNotAllowed);
+
+		await expect(room.createGroupKey()).rejects.toBe(keyTypeNotAllowed);
+
+		expect(rest.post).toHaveBeenCalledTimes(2);
 	});
 });
 
@@ -232,6 +260,17 @@ describe('E2ERoom.resetRoomKey', () => {
 		expect(cipher.oldKeys).toBeUndefined();
 	});
 
+	it('gives an RSA room key when the server refuses the post-quantum one', async () => {
+		const { room, cipher, openRsa } = await openRoomWithoutKey();
+		rest.post.mockRejectedValueOnce(keyTypeNotAllowed);
+
+		await room.resetRoomKey();
+
+		const { e2eKey, e2eKeyId } = rest.post.mock.calls[1][1];
+		expect(room.keyID).toBe(e2eKeyId);
+		expect(await openRsa(e2eKey)).toBe(cipher.exportedKey);
+	});
+
 	it('opens the room when the new key arrives before the answer of the server', async () => {
 		const { room, cipher, session, records } = await openRoomWithoutKey();
 		session.isReady.mockReturnValue(true);
@@ -274,7 +313,7 @@ describe('E2ERoom.resetRoomKey', () => {
 
 	it('fails when the user has no public key', async () => {
 		const { room, session } = await openRoomWithoutKey();
-		session.getOwnKey = () => ({ type: Rsa.KEY_TYPE, publicKey: undefined });
+		session.getOwnKeys = () => [{ type: Rsa.KEY_TYPE, publicKey: undefined }];
 
 		await expect(room.resetRoomKey()).rejects.toThrow('No public key found');
 
@@ -320,7 +359,7 @@ describe('E2ERoom.resetRoomKey of a room with a key', () => {
 		room.setState('ESTABLISHING');
 		room.setState('READY');
 
-		session.getOwnKey = () => ({ type: otherType, publicKey: userKey.public_key });
+		session.getOwnKeys = () => [{ type: otherType, publicKey: userKey.public_key }];
 		await room.resetRoomKey();
 
 		await expect(unwrapRoomKey(postedBody('/v1/e2e.resetRoomKey').e2eKey, { keys: [userKey] })).resolves.toBe(cipher.exportedKey);

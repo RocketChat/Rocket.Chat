@@ -1,3 +1,4 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom, ISubscription, IUser, IUserE2EKey, IUserE2EPublicKey } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import {
@@ -209,6 +210,12 @@ const e2eEndpoints = API.v1
 		{
 			summary: 'Set Room E2E Key',
 			tags: ['E2E'],
+			description: `Sets the ID of the E2E key of a room that has no key. The prefix of \`keyID\` is the type of the key, for example \`mlkem1024.<uuid>\`. A \`keyID\` with no prefix is of an RSA key. The request fails with \`error-room-key-type-not-allowed\` when an active member has E2E keys but none of that type.
+
+### Changelog
+| Version | Description |
+| ------- | ------------|
+| 9.3.0   | Added the check of the key type. |`,
 			examples: {
 				body: {
 					Example: {
@@ -799,12 +806,14 @@ The authenticated user must have E2E keys, and the room must already be encrypte
 
 With \`currentE2eKeyId\`, the reset applies only while that value is the key ID of the room. A second reset with the same value fails.
 
+The prefix of \`e2eKeyId\` is the type of the key. The request fails with \`error-room-key-type-not-allowed\` when an active member has E2E keys but none of that type. It also fails when the type is older than the current one and \`E2E_Enable_Post_Quantum\` is on.
+
 Permission required: \`toggle-room-e2e-encryption\`.
 
 ### Changelog
 | Version | Description |
 | ------- | ------------|
-| 9.3.0   | Added \`currentE2eKeyId\`. |
+| 9.3.0   | Added \`currentE2eKeyId\` and the check of the key type. |
 |9.0.0            | Returns \`403\` with \`errorType: error-forbidden\` instead of \`400\` when the request is refused.       |
 | 8.3.0   | The \`403\` response returns \`error-not-allowed\` instead of \`unauthorized\` |
 | 7.0.0   | Added       |`,
@@ -889,6 +898,9 @@ Permission required: \`toggle-room-e2e-encryption\`.
 				await resetRoomKey(rid, this.userId, e2eKey, e2eKeyId, currentE2eKeyId);
 				return API.v1.success();
 			} catch (e) {
+				if (e instanceof ClientSafeError) {
+					throw e;
+				}
 				console.error(e);
 				return API.v1.failure('error-e2e-key-reset-failed');
 			} finally {

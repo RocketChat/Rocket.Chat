@@ -2495,6 +2495,15 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	countActiveByIdsWithoutE2EKeyType(ids: IUser['_id'][], type: IUserE2EKey['type']) {
+		return this.countDocuments({
+			'_id': { $in: ids },
+			'active': true,
+			'e2e.public_key': { $exists: true },
+			'e2e.keys.type': { $ne: type },
+		});
+	}
+
 	async rocketMailUnsubscribe(_id: IUser['_id'], createdAt: string) {
 		const query = {
 			_id,

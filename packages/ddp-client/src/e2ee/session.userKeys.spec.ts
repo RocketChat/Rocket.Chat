@@ -116,7 +116,7 @@ describe('E2ESession and the keys of the user', () => {
 		const key = keyOfType(POST_QUANTUM_KEY_TYPE, server.keys);
 		const secretKey = await keychain.decryptKey(key?.private_key ?? '', password);
 		expect(storedPostQuantumKey()).toEqual({ ...key, private_key: secretKey });
-		expect(session.getOwnKey()).toEqual({ type: POST_QUANTUM_KEY_TYPE, publicKey: key?.public_key });
+		expect(session.getOwnKeys()[0]).toEqual({ type: POST_QUANTUM_KEY_TYPE, publicKey: key?.public_key });
 		expect(session.privateKeys.keys).toEqual([{ ...key, private_key: secretKey }]);
 		expect(session.getState()).toBe('READY');
 	});
@@ -177,7 +177,7 @@ describe('E2ESession and the keys of the user', () => {
 
 		const session = await startWithPassword();
 
-		expect(session.getOwnKey()).toEqual({ type: Rsa.KEY_TYPE, publicKey: session.publicKey });
+		expect(session.getOwnKeys()[0]).toEqual({ type: Rsa.KEY_TYPE, publicKey: session.publicKey });
 		expect(stored.get('privateKey')).toBe(privateKey);
 		expect(session.getState()).toBe('READY');
 	});
@@ -188,7 +188,7 @@ describe('E2ESession and the keys of the user', () => {
 		const session = await startWithPassword();
 
 		expect(session.getState()).toBe('READY');
-		expect(session.getOwnKey()).toEqual({ type: Rsa.KEY_TYPE, publicKey });
+		expect(session.getOwnKeys()[0]).toEqual({ type: Rsa.KEY_TYPE, publicKey });
 	});
 
 	it('protects both keys with the new password on a password change', async () => {
@@ -319,7 +319,7 @@ describe('E2ESession and the keys of the user', () => {
 		await session.changePassword('the new password');
 
 		expect(session.getState()).toBe('READY');
-		expect(session.getOwnKey()).toEqual({ type: Rsa.KEY_TYPE, publicKey });
+		expect(session.getOwnKeys()[0]).toEqual({ type: Rsa.KEY_TYPE, publicKey });
 		expect(requestsTo('/v1/e2e.addUserKey')).toHaveLength(0);
 		expect(requestsTo('/v1/e2e.setUserPublicAndPrivateKeys')).toEqual([
 			[expect.any(String), { public_key: publicKey, private_key: expect.any(String), force: true }],
@@ -340,7 +340,11 @@ describe('E2ESession and the keys of the user', () => {
 			const session = await startWithPassword();
 
 			expect(server.keys?.map(({ type }) => type)).toEqual([Rsa.KEY_TYPE, POST_QUANTUM_KEY_TYPE, otherType]);
-			expect(session.getOwnKey()).toEqual({ type: otherType, publicKey: keyOfType(otherType, server.keys)?.public_key });
+			expect(session.getOwnKeys()).toEqual([
+				{ type: otherType, publicKey: keyOfType(otherType, server.keys)?.public_key },
+				{ type: POST_QUANTUM_KEY_TYPE, publicKey: key.public_key },
+				{ type: Rsa.KEY_TYPE, publicKey: session.publicKey },
+			]);
 			expect(keyOfType(POST_QUANTUM_KEY_TYPE, JSON.parse(stored.get('keys') ?? '[]'))?.private_key).toBe(secretKey);
 		});
 
@@ -371,7 +375,7 @@ describe('E2ESession and the keys of the user', () => {
 			const session = await startWithPassword();
 
 			expect(session.getPublicKey(POST_QUANTUM_KEY_TYPE)).toBeUndefined();
-			expect(session.getOwnKey().type).toBe(otherType);
+			expect(session.getOwnKeys()[0].type).toBe(otherType);
 		});
 	});
 

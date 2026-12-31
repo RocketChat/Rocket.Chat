@@ -15,17 +15,17 @@ import { createRoomKeyID, getRoomKeyType, getWrappedKeyId, isKeyTypeSupported } 
 import * as Rsa from './crypto/rsa';
 import type { ContentKind, DecryptedContent } from './messageContent';
 import { RoomCipher, type ExportedOldKey, type WithDecryptFailure } from './roomCipher';
-import type { E2ESession } from './session';
+import type { E2ESession, OwnKey } from './session';
 import type { E2ERoomState } from './states';
 
 const PAUSED = Symbol('PAUSED');
 
 type Participant = { _id: IUser['_id']; public_key?: string; keys?: IUserE2EPublicKey[] };
 
-const isRoomKeyAlreadyExistsError = async (error: unknown): Promise<boolean> => {
+const hasErrorType = async (error: unknown, errorType: string): Promise<boolean> => {
 	try {
 		const body = error instanceof Response ? await error.clone().json() : error;
-		return body?.errorType === 'error-room-e2e-key-already-exists';
+		return body?.errorType === errorType;
 	} catch {
 		return false;
 	}
@@ -64,7 +64,7 @@ const filterMutation = (currentState: E2ERoomState | undefined, nextState: E2ERo
 
 type RoomSession = Pick<
 	E2ESession,
-	'dependencies' | 'getOwnKey' | 'isReady' | 'isUserKeyMissing' | 'privateKeys' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
+	'dependencies' | 'getOwnKeys' | 'isReady' | 'isUserKeyMissing' | 'privateKeys' | 'requestSubscriptionKeys' | 'roomLog' | 'startDecrypt'
 >;
 
 export class E2ERoom extends Emitter {
@@ -365,15 +365,30 @@ export class E2ERoom extends Emitter {
 		});
 	}
 
+	/** Runs `send` with the user's newest key, and with an older one while the server refuses the type for this room. */
+	private async withOwnKey<T>(send: (key: OwnKey) => Promise<T>, [key, ...olderKeys] = this.session.getOwnKeys()): Promise<T> {
+		try {
+			return await send(key);
+		} catch (error) {
+			if (!olderKeys.length || !(await hasErrorType(error, 'error-room-key-type-not-allowed'))) {
+				throw error;
+			}
+			return this.withOwnKey(send, olderKeys);
+		}
+	}
+
 	async createGroupKey(): Promise<boolean> {
 		const span = this.session.roomLog.span('createGroupKey');
-		const { type, publicKey } = this.session.getOwnKey();
-		const keyID = await this.cipher.createKey(type);
+		let publicKey: string | undefined;
 
 		try {
-			await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
+			publicKey = await this.withOwnKey(async (key) => {
+				const keyID = await this.cipher.createKey(key.type);
+				await this.session.dependencies.rest.post('/v1/e2e.setRoomKeyID', { rid: this.roomId, keyID });
+				return key.publicKey;
+			});
 		} catch (error) {
-			if (await isRoomKeyAlreadyExistsError(error)) {
+			if (await hasErrorType(error, 'error-room-e2e-key-already-exists')) {
 				span.info('Room key already established by another member; discarding local key');
 				this.cipher.discardKey();
 				return false;
@@ -398,27 +413,28 @@ export class E2ERoom extends Emitter {
 
 	async resetRoomKey(): Promise<void> {
 		const span = this.session.roomLog.span('resetRoomKey');
-		const { type, publicKey } = this.session.getOwnKey();
-		if (!publicKey) {
-			throw new Error('No public key found');
-		}
-
 		const { keyID: currentE2eKeyId, exportedKey: currentKey } = this.cipher;
-		const keyID = createRoomKeyID(type);
-		this.pendingKeyId = keyID;
 
 		try {
 			await this.whenOldRoomKeysLoaded();
-			const roomKey = await this.cipher.generateKey(keyID);
-			await this.session.dependencies.rest.post('/v1/e2e.resetRoomKey', {
-				rid: this.roomId,
-				e2eKeyId: keyID,
-				e2eKey: await this.cipher.wrapKeyFor(publicKey, roomKey),
-				currentE2eKeyId,
+			const roomKey = await this.withOwnKey(async ({ type, publicKey }) => {
+				if (!publicKey) {
+					throw new Error('No public key found');
+				}
+				const keyID = createRoomKeyID(type);
+				this.pendingKeyId = keyID;
+				const newKey = await this.cipher.generateKey(keyID);
+				await this.session.dependencies.rest.post('/v1/e2e.resetRoomKey', {
+					rid: this.roomId,
+					e2eKeyId: keyID,
+					e2eKey: await this.cipher.wrapKeyFor(publicKey, newKey),
+					currentE2eKeyId,
+				});
+				return newKey;
 			});
 			this.cipher.replaceKey(roomKey);
 			this.enable();
-			span.set('kid', keyID).info('Room key reset successfully');
+			span.set('kid', roomKey.keyID).info('Room key reset successfully');
 		} catch (error) {
 			span.set('error', error).error('Error resetting room key');
 			throw error;

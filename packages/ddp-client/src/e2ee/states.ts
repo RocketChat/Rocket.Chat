@@ -39,13 +39,7 @@ export const getE2EEBlockReason = (state: E2EEState, roomState: E2ERoomState | u
 export const isE2ERoomKeyPending = (roomState: E2ERoomState | undefined): boolean =>
 	roomState !== undefined && roomState !== 'READY' && roomState !== 'DISABLED';
 
-const STATES_WITHOUT_ROOM_KEY: readonly (E2ERoomState | undefined)[] = [
-	'NOT_STARTED',
-	'DISABLED',
-	'ERROR',
-	'WAITING_KEYS',
-	'WAITING_USER_KEY',
-];
+const STATES_WITHOUT_ROOM_KEY: readonly (E2ERoomState | undefined)[] = ['NOT_STARTED', 'DISABLED', 'ERROR', 'WAITING_KEYS'];
 
 export const canResetE2ERoomKey = (state: E2EEState, roomState: E2ERoomState | undefined): boolean =>
 	isE2EEReady(state) && STATES_WITHOUT_ROOM_KEY.includes(roomState);

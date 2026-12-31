@@ -12,7 +12,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { getNewestKeyType, getWrappingKeyType, isKeyTypeSupported, keyAlgorithms, type PrivateKeys } from './algoRouter';
+import { getSupportedKeyTypes, getWrappingKeyType, isKeyTypeSupported, keyAlgorithms, type PrivateKeys } from './algoRouter';
 import * as Rsa from './crypto/rsa';
 import type { E2EDependencies, E2EStorage, E2EStorageKey, E2ESubscription } from './dependencies';
 import { generatePassphrase } from './helper';
@@ -31,6 +31,8 @@ const isKeyPair = (privateKey: string, publicKey: string): boolean => {
 		return false;
 	}
 };
+
+export type OwnKey = { type: string; publicKey: string | undefined };
 
 type KeyPair = {
 	public_key: string | null;
@@ -143,18 +145,23 @@ export class E2ESession extends Emitter<E2ESessionEvents> {
 		return isE2EEReady(this.state);
 	}
 
+	private get roomKeyTypes(): string[] {
+		return this.dependencies.isPostQuantumEnabled?.() ? getSupportedKeyTypes() : [Rsa.KEY_TYPE];
+	}
+
 	get roomKeyType(): string {
-		return this.dependencies.isPostQuantumEnabled?.() ? getNewestKeyType() : Rsa.KEY_TYPE;
+		return this.roomKeyTypes[0];
 	}
 
 	get privateKeys(): PrivateKeys {
 		return { rsa: this.privateKey, keys: this.userKeys };
 	}
 
-	getOwnKey(): { type: string; publicKey: string | undefined } {
-		const { roomKeyType: type } = this;
-		const publicKey = this.getPublicKey(type);
-		return publicKey ? { type, publicKey } : { type: Rsa.KEY_TYPE, publicKey: this.publicKey };
+	/** The keys that a new room key can be for, the newest first. */
+	getOwnKeys(): OwnKey[] {
+		return this.roomKeyTypes
+			.map((type) => ({ type, publicKey: this.getPublicKey(type) }))
+			.filter(({ type, publicKey }) => publicKey || type === Rsa.KEY_TYPE);
 	}
 
 	getPublicKey(type: string): string | undefined {

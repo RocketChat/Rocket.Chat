@@ -32,9 +32,9 @@ describe('getE2EEBlockReason', () => {
 		expect(canResetE2ERoomKey('READY', 'UNSUPPORTED_KEY')).toBe(false);
 	});
 
-	it('asks for the password, or lets the user reset the room key, when the user misses the key that opens it', () => {
+	it('asks for the password, and does not reset the room key, when the user misses the key that opens it', () => {
 		expect(getE2EEBlockReason('READY', 'WAITING_USER_KEY')).toBe('enter-password');
-		expect(canResetE2ERoomKey('READY', 'WAITING_USER_KEY')).toBe(true);
+		expect(canResetE2ERoomKey('READY', 'WAITING_USER_KEY')).toBe(false);
 	});
 });
 

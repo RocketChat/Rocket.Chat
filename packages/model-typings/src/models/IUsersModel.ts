@@ -504,6 +504,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	): Promise<Pick<ILivechatAgent, '_id' | 'name' | 'username' | 'phones' | 'customFields' | 'status' | 'livechat' | 'emails'> | null>;
 	setE2EPublicAndPrivateKeysByUserId(userId: string, e2e: Required<NonNullable<IUser['e2e']>>): Promise<UpdateResult>;
 	addE2EKeyByUserId(userId: string, key: IUserE2EKey): Promise<UpdateResult>;
+	countActiveByIdsWithoutE2EKeyType(ids: string[], type: string): Promise<number>;
 	rocketMailUnsubscribe(userId: string, createdAt: string): Promise<number>;
 	fetchKeysByUserId(userId: string): Promise<Partial<NonNullable<IUser['e2e']>>>;
 	disable2FAAndSetTempSecretByUserId(userId: string, tempSecret: string): Promise<UpdateResult>;

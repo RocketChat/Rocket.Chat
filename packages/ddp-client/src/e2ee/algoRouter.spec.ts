@@ -1,6 +1,6 @@
 import { mlkem1024 } from '../../__vectors__/vectors.json';
 import {
-	getNewestKeyType,
+	getSupportedKeyTypes,
 	getWrappedKeyId,
 	getWrappingKeyType,
 	isKeyTypeSupported,
@@ -44,10 +44,10 @@ it('uses RSA for new room keys when the device has no native ML-KEM', () => {
 	setCrypto({ ...crypto, subtle: {} as SubtleCrypto });
 
 	expect(isKeyTypeSupported('mlkem1024')).toBe(false);
-	expect(getNewestKeyType()).toBe(Rsa.KEY_TYPE);
+	expect(getSupportedKeyTypes()).toEqual([Rsa.KEY_TYPE]);
 
 	setCrypto(undefined);
-	expect(getNewestKeyType()).toBe('mlkem1024');
+	expect(getSupportedKeyTypes()).toEqual(['mlkem1024', Rsa.KEY_TYPE]);
 });
 
 describe('with one more algorithm in the list', () => {
