@@ -18,14 +18,12 @@ export type AutoCompleteUnitProps = Omit<
 };
 
 const AutoCompleteUnit = ({
-	id,
 	value,
-	disabled = false,
-	error,
 	placeholder,
 	haveNone,
 	onChange,
 	onLoadItems = () => undefined,
+	...props
 }: AutoCompleteUnitProps) => {
 	const { t } = useTranslation();
 	const [unitsFilter, setUnitsFilter] = useState<string>('');
@@ -42,11 +40,8 @@ const AutoCompleteUnit = ({
 
 	return (
 		<PaginatedSelectFiltered
-			id={id}
-			aria-label={t('Unit')} // FIXME: remove this when PaginatedSelectFiltered properly associates the input with the label htmlFor
-			error={error}
+			{...props}
 			filter={unitsFilter}
-			disabled={disabled}
 			onChange={onChange}
 			options={unitsList}
 			placeholder={placeholder || t('Select_an_option')}
