@@ -20,9 +20,9 @@ const updateFName = async (rid: string, displayName: string): Promise<(UpdateRes
 	return responses;
 };
 
-const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string) => {
-	// Check if the name is available
-	if (!(await checkUsernameAvailability(slugifiedRoomName, 'room'))) {
+const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string, currentName?: string) => {
+	const keepsHandle = slugifiedRoomName.toLowerCase() === currentName?.toLowerCase();
+	if (!keepsHandle && !(await checkUsernameAvailability(slugifiedRoomName, 'room'))) {
 		throw new ClientSafeError('error-duplicate-handle', `A room, team or user with name '${slugifiedRoomName}' already exists`, {
 			function: 'RocketChat.updateRoomName',
 			handle: slugifiedRoomName,
@@ -66,7 +66,7 @@ export async function saveRoomName(
 		displayName = `${displayName}:${room.federation.origin}`;
 	}
 
-	if (displayName === room.name) {
+	if (displayName === room.name || displayName === room.fname) {
 		return;
 	}
 
@@ -83,7 +83,7 @@ export async function saveRoomName(
 	if (isDiscussion || isRoomNativeFederated(room)) {
 		update = await updateFName(rid, displayName);
 	} else {
-		update = await updateRoomName(rid, displayName, slugifiedRoomName);
+		update = await updateRoomName(rid, displayName, slugifiedRoomName, room.name);
 	}
 
 	if (!update) {
