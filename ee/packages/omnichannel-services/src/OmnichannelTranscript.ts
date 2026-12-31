@@ -345,13 +345,15 @@ export class OmnichannelTranscript extends ServiceClass implements IOmnichannelT
 		}
 		this.currentJobNumber++;
 
-		const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(details.userId, { projection: { _id: 1, language: 1 } });
-		if (!user) return;
-
-		const language = user.language ?? this.serverLanguage;
-		const i18n = this.translator.cloneInstance({ lng: language });
+		let i18n = this.translator;
 
 		try {
+			const user = await Users.findOneById<Pick<IUser, '_id' | 'language'>>(details.userId, { projection: { _id: 1, language: 1 } });
+			if (!user) return;
+
+			const language = user.language ?? this.serverLanguage;
+			i18n = this.translator.cloneInstance({ lng: language });
+
 			const room = await LivechatRooms.findOneById<Pick<IOmnichannelRoom, '_id' | 'v' | 'pdfTranscriptFileId' | 'closedAt' | 'servedBy'>>(
 				details.rid,
 				{

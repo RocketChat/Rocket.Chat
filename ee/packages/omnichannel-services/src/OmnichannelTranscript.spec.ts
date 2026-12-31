@@ -309,6 +309,7 @@ describe('OmnichannelTranscript', () => {
 				.mockImplementation(async ({ details }) => ({ _id: `pdf-in-${details.rid}`, rid: details.rid }) as any);
 			jest.mocked(Upload.sendFileMessage).mockClear();
 			jest.mocked(Room.createDirectMessage).mockClear();
+			jest.mocked(Message.sendMessage).mockClear();
 		});
 
 		it.each([
@@ -353,6 +354,30 @@ describe('OmnichannelTranscript', () => {
 				fromId: 'rocket.cat',
 				rid: 'roomId',
 				msg: 'Error generating PDF Transcript: font missing',
+			});
+			expect(omnichannelTranscript.currentJobNumber).toBe(0);
+		});
+
+		it('frees the job slot when the requesting user is not found', async () => {
+			findRequester.mockResolvedValue(null);
+
+			await omnichannelTranscript.workOnPdf({ details });
+
+			expect(mockRenderToStream).not.toHaveBeenCalled();
+			expect(Message.sendMessage).not.toHaveBeenCalled();
+			expect(omnichannelTranscript.currentJobNumber).toBe(0);
+		});
+
+		it('frees the job slot when looking up the requesting user fails', async () => {
+			findRequester.mockRejectedValue(new Error('db timeout'));
+
+			await omnichannelTranscript.workOnPdf({ details });
+
+			expect(mockRenderToStream).not.toHaveBeenCalled();
+			expect(Message.sendMessage).toHaveBeenCalledWith({
+				fromId: 'rocket.cat',
+				rid: 'roomId',
+				msg: 'Error generating PDF Transcript: db timeout',
 			});
 			expect(omnichannelTranscript.currentJobNumber).toBe(0);
 		});
