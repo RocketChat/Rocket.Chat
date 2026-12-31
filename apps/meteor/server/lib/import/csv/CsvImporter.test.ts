@@ -263,6 +263,17 @@ describe('CsvImporter', () => {
 			});
 			expect(updateRecord.calledWithExactly({ 'count.contacts': 1 })).to.be.true;
 		});
+
+		// Excel starts the files it saves as "CSV UTF-8" with a byte order mark
+		it('should read files that start with a byte order mark', async () => {
+			await runImport([
+				{ name: 'users.csv', content: '\uFEFF"alice","alice@example.com","Alice Smith"' },
+				{ name: 'contacts.csv', content: '\uFEFFemails,name\njane@example.com,Jane Doe' },
+			]);
+
+			expect(converter.addUser.firstCall.args[0]).to.deep.include({ username: 'alice', emails: ['alice@example.com'] });
+			expect(converter.addContact.firstCall.args[0]).to.deep.include({ name: 'Jane Doe', emails: ['jane@example.com'], customFields: {} });
+		});
 	});
 
 	describe('message parsing', () => {
