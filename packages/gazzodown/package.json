@@ -43,7 +43,6 @@
 		"@rocket.chat/tsconfig": "workspace:*",
 		"@rocket.chat/ui-client": "workspace:^",
 		"@rocket.chat/ui-contexts": "workspace:^",
-		"@storybook/addon-links": "~10.6.10",
 		"@storybook/react": "~10.6.10",
 		"@storybook/react-webpack5": "~10.6.10",
 		"@testing-library/dom": "~10.4.2",

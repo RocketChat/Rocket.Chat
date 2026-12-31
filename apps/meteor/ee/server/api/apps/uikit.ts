@@ -3,7 +3,6 @@ import { UiKitCoreApp } from '@rocket.chat/core-services';
 import { nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import type { OperationParams, OperationResult, UrlParams } from '@rocket.chat/rest-typings';
-import bodyParser from 'body-parser';
 import cors from 'cors';
 import type { Request, Response } from 'express';
 import express from 'express';
@@ -97,7 +96,7 @@ const corsOptions: cors.CorsOptions = {
 	},
 };
 
-apiServer.use('/api/apps/ui.interaction/', bodyParser.json(), cors(corsOptions), router); // didn't have the rateLimiter option
+apiServer.use('/api/apps/ui.interaction/', express.json(), cors(corsOptions), router); // didn't have the rateLimiter option
 
 type UiKitUserInteractionRequest = Request<
 	UrlParams<'/apps/ui.interaction/:id'>,

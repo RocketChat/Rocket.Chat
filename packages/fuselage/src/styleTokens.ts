@@ -2,7 +2,6 @@ import tokenBorder from '@rocket.chat/fuselage-tokens/dist/border.json';
 import tokenSpacing from '@rocket.chat/fuselage-tokens/dist/spacing.json';
 import tokenTypography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import { memoize } from '@rocket.chat/memo';
-import invariant from 'invariant';
 
 import { getPaletteColor } from './getPaletteColor';
 import { toCSSColorValue, toCSSFontValue, toCSSValue } from './helpers/toCSSValue';
@@ -199,9 +198,15 @@ export const color = memoize((value) => {
 		const grade = parseInt(gradeString, 10);
 		const alpha = alphaString !== undefined ? parseInt(alphaString, 10) / 100 : undefined;
 
-		invariant(isPaletteColorType(type), 'invalid color type');
-		invariant(isPaletteColorGrade(grade), 'invalid color grade');
-		invariant(isPaletteColorAlpha(alpha), 'invalid color alpha');
+		if (!isPaletteColorType(type)) {
+			throw new Error('invalid color type');
+		}
+		if (!isPaletteColorGrade(grade)) {
+			throw new Error('invalid color grade');
+		}
+		if (!isPaletteColorAlpha(alpha)) {
+			throw new Error('invalid color alpha');
+		}
 
 		const [customProperty, color] = getPaletteColor(type, grade, alpha);
 

@@ -1,6 +1,5 @@
 import fs from 'node:fs';
-
-import mkdirp from 'mkdirp';
+import { mkdir } from 'node:fs/promises';
 
 import { UploadFS } from './ufs';
 
@@ -11,7 +10,7 @@ export const ensureUploadTempDirectory = (): void => {
 	fs.stat(path, (err) => {
 		if (err) {
 			// Create the temp directory
-			mkdirp(path, { mode })
+			mkdir(path, { mode, recursive: true })
 				.then(() => {
 					console.log(`ufs: temp directory created at "${path}"`);
 				})

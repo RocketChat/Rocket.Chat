@@ -22,16 +22,12 @@
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/jwt": "workspace:^",
-		"@rocket.chat/logger": "workspace:^",
-		"bcrypt": "^6.0.0"
+		"@rocket.chat/logger": "workspace:^"
 	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
-		"@types/bcrypt": "^6.0.0",
-		"@types/ws": "^8.18.2",
 		"jest": "~30.5.2",
-		"jest-websocket-mock": "~2.5.0",
 		"typescript": "~7.1.2"
 	},
 	"volta": {

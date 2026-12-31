@@ -1,9 +1,9 @@
+import { randomUUID } from 'crypto';
 import { EventEmitter } from 'events';
 import type { IncomingMessage } from 'http';
 
 import type { ISocketConnection } from '@rocket.chat/core-typings';
 import { throttle } from 'underscore';
-import { v1 as uuidv1 } from 'uuid';
 import type WebSocket from 'ws';
 
 import { getClientAddress } from './clientAddress';
@@ -22,7 +22,7 @@ export class Session extends EventEmitter {
 
 	protected timeout: NodeJS.Timeout;
 
-	public readonly session = uuidv1();
+	public readonly session = randomUUID();
 
 	public subscriptions = new Map<string, Publication>();
 

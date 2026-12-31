@@ -2,7 +2,6 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { mountNodeHandler } from '@rocket.chat/http-router';
 import { License } from '@rocket.chat/license';
-import bodyParser from 'body-parser';
 import express from 'express';
 
 import { httpApp } from '../../../../server/lib/http/httpServer';
@@ -81,7 +80,7 @@ samlApp.disable('x-powered-by');
 samlApp.set('query parser', 'simple');
 samlApp.use(
 	(_req, res, next) => (License.hasModule('saml-enterprise') ? next() : res.status(404).end()),
-	bodyParser.json(),
+	express.json(),
 	express.urlencoded({
 		extended: true,
 		limit: '50mb',

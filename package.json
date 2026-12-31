@@ -188,7 +188,6 @@
 		"multimatch/minimatch": "3.1.5",
 		"npm-run-all/minimatch": "3.1.5",
 		"postcss-bem-linter/minimatch": "3.1.5",
-		"postcss-url/minimatch": "3.1.5",
 		"readdir-glob/minimatch": "5.1.9",
 		"test-exclude@npm:^6.0.0/minimatch": "3.1.5",
 		"webdav/minimatch": "5.1.9",

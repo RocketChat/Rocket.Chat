@@ -1,7 +1,6 @@
 import { nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { getMongoClient, Users } from '@rocket.chat/models';
-import bodyParser from 'body-parser';
 import MongoStore from 'connect-mongo';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -53,7 +52,7 @@ export const configurePassport = (settings: ICachedSettings) => {
 
 	oAuthApp.use(oAuthPaths, passport.initialize());
 	oAuthApp.use(oAuthPaths, passport.session());
-	oAuthApp.use(oAuthPaths, bodyParser.urlencoded({ extended: true }));
+	oAuthApp.use(oAuthPaths, express.urlencoded({ extended: true }));
 
 	const createOAuthRateLimiter = () =>
 		rateLimit({
