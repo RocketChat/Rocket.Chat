@@ -179,3 +179,17 @@ test.describe.serial('imports', () => {
 		}
 	});
 });
+
+test('should keep every character typed into the file URL', async ({ page }) => {
+	const poAdminImports = new AdminImports(page);
+	await poAdminImports.goto();
+
+	await poAdminImports.btnImportNewFile.click();
+	await (await poAdminImports.getOptionFileType('CSV')).click();
+	await poAdminImports.selectFileType.click();
+	await page.getByRole('option', { name: 'Public URL', exact: true }).click();
+
+	await poAdminImports.inputFileURL.pressSequentially('https://example.com/users.csv');
+
+	await expect(poAdminImports.inputFileURL).toHaveValue('https://example.com/users.csv');
+});

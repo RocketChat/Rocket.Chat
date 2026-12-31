@@ -24,6 +24,14 @@ export class AdminImports extends Admin {
 		return this.page.locator('input[type=file]');
 	}
 
+	get selectFileType(): Locator {
+		return this.page.getByLabel('File type', { exact: true });
+	}
+
+	get inputFileURL(): Locator {
+		return this.page.getByRole('textbox', { name: 'File URL', exact: true });
+	}
+
 	get btnImport(): Locator {
 		return this.page.locator('.rcx-button--primary.rcx-button >> text="Import"');
 	}
