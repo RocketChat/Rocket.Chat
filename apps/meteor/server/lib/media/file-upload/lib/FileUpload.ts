@@ -30,7 +30,7 @@ import { MultipartUploadHandler } from '../../../../api/lib/MultipartUploadHandl
 import { settings } from '../../../../settings';
 import { UploadFS } from '../../../../ufs';
 import { ufsComplete } from '../../../../ufs/ufs-methods';
-import type { Store, StoreOptions } from '../../../../ufs/ufs-store';
+import type { Store, StoreOptions, UploadWriteOptions } from '../../../../ufs/ufs-store';
 import { canAccessRoomAsync, canAccessRoomIdAsync } from '../../../authorization/canAccessRoom';
 import { i18n } from '../../../i18n';
 import { SystemLogger } from '../../../logger/system';
@@ -932,7 +932,7 @@ export class FileUploadClass {
 	async _doInsert(
 		fileData: Omit<OptionalId<IUpload>, '_updatedAt'>,
 		content: stream.Readable | Buffer | string,
-		options?: { session?: ClientSession },
+		options?: UploadWriteOptions,
 	): Promise<IUpload> {
 		const fileId = await this.store.create(fileData, { session: options?.session });
 		const tmpFile = UploadFS.getTempFilePath(fileId);
@@ -947,7 +947,7 @@ export class FileUploadClass {
 			throw new Error('Invalid file type');
 		}
 
-		const file = await ufsComplete(fileId, this.name, { session: options?.session });
+		const file = await ufsComplete(fileId, this.name, options);
 
 		// `/ufs` used to serve every store generically; it was replaced by per-store routes.
 		// Persist the store-aware public path/url so anything reading `IUpload.url`/`.path`
