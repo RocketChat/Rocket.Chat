@@ -1,10 +1,10 @@
 import { InputBox } from '@rocket.chat/fuselage';
 import * as UiKit from '@rocket.chat/ui-kit';
 
-import FieldInputBox from './FieldInputBox';
 import { useStringFromTextObject } from '../hooks/useStringFromTextObject';
 import { useUiKitState } from '../hooks/useUiKitState';
 import type { BlockProps } from '../utils/BlockProps';
+import FieldInputBox from './FieldInputBox';
 
 export type TimePickerElementProps = BlockProps<UiKit.TimePickerElement>;
 
