@@ -6,12 +6,12 @@ const getUnreadTitle = (
 		mentions,
 		threads,
 		groupMentions,
-		total,
+		plainUnread,
 	}: {
 		mentions: number;
 		threads: number;
 		groupMentions: number;
-		total: number;
+		plainUnread: number;
 	},
 	t: TFunction,
 ) => {
@@ -25,9 +25,8 @@ const getUnreadTitle = (
 	if (groupMentions) {
 		title.push(t('group_mentions_counter', { count: groupMentions }));
 	}
-	const count = total - mentions - groupMentions - threads;
-	if (count > 0) {
-		title.push(t('unread_messages_counter', { count }));
+	if (plainUnread > 0) {
+		title.push(t('unread_messages_counter', { count: plainUnread }));
 	}
 
 	return title.join(', ');
@@ -47,6 +46,11 @@ export const getSubscriptionUnreadData = (
 		threads: tunread?.length || 0,
 		groupMentions,
 		total: unread + (tunread?.length || 0),
+		// `unread` never includes thread-origin messages, and in the common case it's incremented
+		// alongside userMentions/groupMentions. Some notification settings (e.g. group_mentions_only
+		// on a channel) can bump userMentions without bumping unread — that only pushes this value
+		// to <= 0, which the `> 0` check below already handles safely.
+		plainUnread: unread - userMentions - groupMentions,
 	};
 
 	const unreadTitle = getUnreadTitle(unreadCount, t);
