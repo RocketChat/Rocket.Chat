@@ -21,5 +21,5 @@ export const getUserMentionsByChannel = async (
 		});
 	}
 
-	return Messages.findVisibleByMentionAndRoomId(user.username, roomId, options).toArray();
+	return Messages.findPaginatedVisibleByMentionAndRoomId(user.username, roomId, options);
 };
