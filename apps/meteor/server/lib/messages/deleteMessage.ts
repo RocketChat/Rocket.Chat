@@ -44,6 +44,8 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		if (room) {
 			await Message.beforeDelete(deletedMsg, room);
 		}
+
+		await clearPinNotices(deletedMsg);
 	}
 
 	if (deletedMsg && isThreadMessage(deletedMsg)) {
@@ -106,6 +108,26 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 
 	if (deletedMsg) {
 		void Apps.self?.triggerEvent(AppEvents.IPostMessageDeleted, deletedMsg, user);
+	}
+}
+
+/**
+ * Removes the deleted message's content from the notices that say it was pinned, keeping the notices themselves.
+ */
+async function clearPinNotices(message: IMessage): Promise<void> {
+	if (!message.pinnedBy) {
+		return;
+	}
+
+	const notices = await Messages.findPinNoticesByRoomIdAndPinnedMessageId(message.rid, message._id, { projection: { _id: 1 } }).toArray();
+	if (!notices.length) {
+		return;
+	}
+
+	await Messages.clearPinNoticesAttachmentsByRoomIdAndPinnedMessageId(message.rid, message._id);
+
+	for (const { _id } of notices) {
+		void notifyOnMessageChange({ id: _id });
 	}
 }
 
