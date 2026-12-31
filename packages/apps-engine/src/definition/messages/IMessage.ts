@@ -28,6 +28,12 @@ export interface IMessage {
 	reactions?: IMessageReactions;
 	groupable?: boolean;
 	parseUrls?: boolean;
+	/**
+	 * URLs that must not get a link preview, while the other URLs in the
+	 * message still do. Each entry is compared exactly against the URL
+	 * Rocket.Chat extracts from the message text. Not stored with the message.
+	 */
+	ignoredPreviewUrls?: Array<string>;
 	customFields?: { [key: string]: any };
 	blocks?: Array<IBlock | LayoutBlock>;
 	starred?: Array<{ _id: string }>;

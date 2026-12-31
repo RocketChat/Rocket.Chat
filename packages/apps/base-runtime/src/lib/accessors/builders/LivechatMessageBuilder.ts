@@ -158,6 +158,15 @@ export class LivechatMessageBuilder implements ILivechatMessageBuilder {
 		return this.msg.parseUrls;
 	}
 
+	public setIgnoredPreviewUrls(urls: Array<string>): ILivechatMessageBuilder {
+		this.msg.ignoredPreviewUrls = urls;
+		return this;
+	}
+
+	public getIgnoredPreviewUrls(): Array<string> | undefined {
+		return this.msg.ignoredPreviewUrls;
+	}
+
 	public setToken(token: string): ILivechatMessageBuilder {
 		this.msg.token = token;
 		return this;

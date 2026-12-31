@@ -173,6 +173,22 @@ export interface ILivechatMessageBuilder {
 	getParseUrls(): boolean;
 
 	/**
+	 * Sets the URLs in this message that must not get a link preview, leaving
+	 * the preview of every other URL in the message untouched.
+	 *
+	 * Each entry must match exactly the URL Rocket.Chat extracts from the
+	 * message text (e.g. `https://github.com/org/repo/pull/1`).
+	 *
+	 * @param urls the URLs whose preview should be skipped
+	 */
+	setIgnoredPreviewUrls(urls: Array<string>): ILivechatMessageBuilder;
+
+	/**
+	 * Gets the URLs in this message that must not get a link preview
+	 */
+	getIgnoredPreviewUrls(): Array<string> | undefined;
+
+	/**
 	 * Set the token of the livechat visitor that
 	 * sent the message
 	 *

@@ -196,6 +196,17 @@ export class MessageBuilder implements IMessageBuilder {
 		return this.msg.parseUrls;
 	}
 
+	public setIgnoredPreviewUrls(urls: Array<string>): IMessageBuilder {
+		this.msg.ignoredPreviewUrls = urls;
+		this.changes.ignoredPreviewUrls = urls;
+
+		return this as IMessageBuilder;
+	}
+
+	public getIgnoredPreviewUrls(): Array<string> | undefined {
+		return this.msg.ignoredPreviewUrls;
+	}
+
 	public getMessage(): IMessage {
 		if (!this.msg.room) {
 			throw new Error('The "room" property is required.');

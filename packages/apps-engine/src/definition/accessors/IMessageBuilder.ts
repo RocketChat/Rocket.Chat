@@ -200,6 +200,22 @@ export interface IMessageBuilder {
 	getParseUrls(): boolean;
 
 	/**
+	 * Sets the URLs in this message that must not get a link preview, leaving
+	 * the preview of every other URL in the message untouched.
+	 *
+	 * Each entry must match exactly the URL Rocket.Chat extracts from the
+	 * message text (e.g. `https://github.com/org/repo/pull/1`).
+	 *
+	 * @param urls the URLs whose preview should be skipped
+	 */
+	setIgnoredPreviewUrls(urls: Array<string>): IMessageBuilder;
+
+	/**
+	 * Gets the URLs in this message that must not get a link preview
+	 */
+	getIgnoredPreviewUrls(): Array<string> | undefined;
+
+	/**
 	 * Gets the resulting message that has been built up to the point of calling it.
 	 *
 	 * *Note:* This will error out if the Room has not been defined.

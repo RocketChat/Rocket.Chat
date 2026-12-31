@@ -5,15 +5,16 @@ import { settings } from '../../settings';
 import { Markdown } from '../messaging/markdown';
 import { extractUrlsFromMessageAST } from './extractUrlsFromMessageAST';
 
-const prepareUrl = (url: string, previewUrls: string[] | undefined, siteUrl: string) => ({
-	url,
-	meta: {},
-	...(previewUrls && !previewUrls.includes(url) && !url.includes(siteUrl) && { ignoreParse: true }),
-});
+const isIgnored = (url: string, previewUrls: string[] | undefined, ignoredPreviewUrls: string[] | undefined, siteUrl: string) =>
+	ignoredPreviewUrls?.includes(url) || (previewUrls && !previewUrls.includes(url) && !url.includes(siteUrl));
 
-const prepareUrls = (urls: string[], previewUrls?: string[]) => {
+const prepareUrls = (urls: string[], previewUrls?: string[], ignoredPreviewUrls?: string[]) => {
 	const siteUrl = settings.get<string>('Site_Url');
-	return [...new Set(urls)].map((url) => prepareUrl(url, previewUrls, siteUrl));
+	return [...new Set(urls)].map((url) => ({
+		url,
+		meta: {},
+		...(isIgnored(url, previewUrls, ignoredPreviewUrls, siteUrl) && { ignoreParse: true }),
+	}));
 };
 
 export const parseUrlsInMessage = (
@@ -21,11 +22,12 @@ export const parseUrlsInMessage = (
 		parseUrls?: boolean;
 	},
 	previewUrls?: string[],
+	ignoredPreviewUrls?: string[],
 ) => {
 	// Also extract URLs from message blocks if they exist
 	if (message.md) {
 		const astUrls = extractUrlsFromMessageAST(message.md);
-		return prepareUrls(astUrls, previewUrls);
+		return prepareUrls(astUrls, previewUrls, ignoredPreviewUrls);
 	}
 
 	// TODO: remove this after make the parser official
@@ -36,5 +38,5 @@ export const parseUrlsInMessage = (
 		msg: message.msg,
 	});
 	const htmlUrls = result.html?.match(getMessageUrlRegex()) || [];
-	return prepareUrls(htmlUrls, previewUrls);
+	return prepareUrls(htmlUrls, previewUrls, ignoredPreviewUrls);
 };
