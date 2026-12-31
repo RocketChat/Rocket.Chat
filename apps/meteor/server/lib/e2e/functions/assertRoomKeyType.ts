@@ -1,6 +1,6 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Subscriptions, Users } from '@rocket.chat/models';
+import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { e2eKeyTypes } from '@rocket.chat/rest-typings';
 
 import { settings } from '../../../settings';
@@ -8,11 +8,17 @@ import { RSA_KEY_TYPE } from './listE2EKeys';
 
 const getRoomKeyType = (roomKeyId: string) => (roomKeyId.includes('.') ? roomKeyId.split('.')[0] : RSA_KEY_TYPE);
 
-const isMissingToAMember = async (rid: IRoom['_id'], type: string) => {
-	const subscriptions = await Subscriptions.findByRoomId(rid, { projection: { 'u._id': 1 } }).toArray();
-	const userIds = subscriptions.map(({ u }) => u._id);
-	return (await Users.countActiveByIdsWithoutE2EKeyType(userIds, type)) > 0;
+const getMemberIds = async (rid: IRoom['_id']) => {
+	const room = await Rooms.findOneById<Pick<IRoom, '_id' | 'uids'>>(rid, { projection: { uids: 1 } });
+	if (room?.uids) {
+		return room.uids;
+	}
+	const subscriptions = await Subscriptions.findByRoomIdExceptBanned(rid, { projection: { 'u._id': 1 } }).toArray();
+	return subscriptions.map(({ u }) => u._id);
 };
+
+const isMissingToAMember = async (rid: IRoom['_id'], type: string) =>
+	(await Users.countActiveByIdsWithoutE2EKeyType(await getMemberIds(rid), type)) > 0;
 
 export const assertRoomKeyType = async (rid: IRoom['_id'], newRoomKeyId: string, currentRoomKeyId?: string): Promise<void> => {
 	const type = getRoomKeyType(newRoomKeyId);

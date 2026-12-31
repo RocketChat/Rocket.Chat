@@ -6,7 +6,8 @@ import sinon from 'sinon';
 
 type Case = { name: string; newKey: string; currentKey?: string; missing?: number; enabled?: boolean };
 
-const findByRoomId = sinon.stub();
+const findOneById = sinon.stub();
+const findByRoomIdExceptBanned = sinon.stub();
 const countActiveByIdsWithoutE2EKeyType = sinon.stub();
 const getSetting = sinon.stub();
 
@@ -16,15 +17,16 @@ describe('assertRoomKeyType', () => {
 	before(async () => {
 		mock.module('../../../settings', { exports: { settings: { get: getSetting } } });
 		({ assertRoomKeyType } = await import('./assertRoomKeyType'));
-		mockModel('Subscriptions', { findByRoomId });
+		mockModel('Rooms', { findOneById });
+		mockModel('Subscriptions', { findByRoomIdExceptBanned });
 		mockModel('Users', { countActiveByIdsWithoutE2EKeyType });
 	});
 
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		[findByRoomId, countActiveByIdsWithoutE2EKeyType, getSetting].forEach((stub) => stub.reset());
-		findByRoomId.returns({ toArray: async () => [{ u: { _id: 'ana' } }, { u: { _id: 'carla' } }] });
+		[findOneById, findByRoomIdExceptBanned, countActiveByIdsWithoutE2EKeyType, getSetting].forEach((stub) => stub.reset());
+		findByRoomIdExceptBanned.returns({ toArray: async () => [{ u: { _id: 'ana' } }, { u: { _id: 'carla' } }] });
 	});
 
 	const RSA = 'key-id';
@@ -59,4 +61,11 @@ describe('assertRoomKeyType', () => {
 			await expect(check(testCase)).to.be.rejected.and.eventually.have.property('error', 'error-room-key-type-not-allowed');
 		}),
 	);
+
+	it('counts the members of a direct room whose subscriptions are not created yet', async () => {
+		findOneById.withArgs('room').resolves({ _id: 'room', uids: ['ana', 'carla'] });
+		findByRoomIdExceptBanned.returns({ toArray: async () => [{ u: { _id: 'ana' } }] });
+
+		await expect(check({ name: '', newKey: ML_KEM, missing: 1 })).to.be.rejected;
+	});
 });
