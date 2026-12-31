@@ -48,6 +48,10 @@ const UserAutoCompleteMultiple = forwardRef<HTMLInputElement, UserAutoCompleteMu
 				const users = await getUsers({ selector: JSON.stringify({ term: debouncedFilter, ...(exceptions?.length && { exceptions }) }) });
 				const options = users.items.map((item): [string, UserAutoCompleteOptionType] => [item.username, item]);
 
+				if (options.some(([username]) => username === debouncedFilter)) {
+					return options;
+				}
+
 				// Add extra option if filter text matches `username:server`
 				// Used to add federated users that do not exist yet
 				if (federated && matrixRegex.test(debouncedFilter)) {
