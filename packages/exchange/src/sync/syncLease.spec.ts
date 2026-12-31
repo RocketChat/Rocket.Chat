@@ -1,3 +1,4 @@
+import { mockModel } from '@rocket.chat/models/testing';
 import { MongoServerError } from 'mongodb';
 
 import { acquireSyncLease, whenSyncsIdle } from './syncLease';
@@ -8,18 +9,14 @@ const releaseLease = jest.fn();
 const countActiveLeases = jest.fn();
 const sleep = jest.fn();
 
-jest.mock('@rocket.chat/models', () => ({
-	ExchangeSyncLease: {
-		acquireLease: (...args: unknown[]) => acquireLease(...args),
-		renewLease: (...args: unknown[]) => renewLease(...args),
-		releaseLease: (...args: unknown[]) => releaseLease(...args),
-		countActiveLeases: (...args: unknown[]) => countActiveLeases(...args),
-	},
-}));
 jest.mock('../sleep', () => ({ sleep: (...args: unknown[]) => sleep(...args) }));
 jest.mock('../logger', () => ({ logger: { warn: jest.fn() } }));
 
 describe('acquireSyncLease', () => {
+	beforeAll(() => {
+		mockModel('ExchangeSyncLease', { acquireLease, renewLease, releaseLease });
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		jest.useFakeTimers();
@@ -87,6 +84,10 @@ describe('acquireSyncLease', () => {
 });
 
 describe('whenSyncsIdle', () => {
+	beforeAll(() => {
+		mockModel('ExchangeSyncLease', { countActiveLeases });
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		sleep.mockResolvedValue(undefined);
