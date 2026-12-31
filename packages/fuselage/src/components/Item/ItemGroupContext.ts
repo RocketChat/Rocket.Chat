@@ -3,6 +3,10 @@ import { createContext, useContext } from 'react';
 import type { ItemDensity } from './types';
 
 export type ItemGroupContextValue = {
+	/**
+	 * Gives the first title that asks the id the group already points to. Any other title gets nothing and keeps its own.
+	 */
+	claimTitleId: (claimant: string) => string | undefined;
 	registerTitle: (id: string) => () => void;
 	registerDisclosure: (id: string) => () => void;
 	/**
@@ -17,6 +21,7 @@ export type ItemGroupContextValue = {
 };
 
 export const ItemGroupContext = createContext<ItemGroupContextValue>({
+	claimTitleId: () => undefined,
 	registerTitle: () => () => undefined,
 	registerDisclosure: () => () => undefined,
 	disclosures: false,
