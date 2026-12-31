@@ -1,6 +1,4 @@
 import type { MessageQuoteAttachment } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Palette } from '@rocket.chat/fuselage';
 import { useTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference } from '@rocket.chat/ui-contexts';
 
@@ -18,17 +16,6 @@ import AttachmentDetails from './structure/AttachmentDetails';
 import AttachmentInner from './structure/AttachmentInner';
 import AttachmentMessageLink from './structure/AttachmentMessageLink';
 
-// TODO: remove this team collaboration
-const quoteStyles = css`
-	&:hover {
-		.rcx-attachment__details {
-			background: ${Palette.surface['surface-hover']};
-			border-color: ${Palette.stroke['stroke-light']};
-			border-inline-start-color: ${Palette.stroke['stroke-medium']};
-		}
-	}
-`;
-
 export type QuoteAttachmentProps = {
 	attachment: MessageQuoteAttachment;
 	source?: AudioAttachmentSource;
@@ -44,7 +31,7 @@ export const QuoteAttachment = ({ attachment, source, path }: QuoteAttachmentPro
 
 	return (
 		<>
-			<AttachmentContent className={quoteStyles} width='full'>
+			<AttachmentContent width='full'>
 				<AttachmentDetails
 					is='blockquote'
 					borderRadius='medium'
