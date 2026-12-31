@@ -8,4 +8,10 @@ export const createThreadSettings = () =>
 			type: 'boolean',
 			public: true,
 		});
+		await this.add('Threads_Mark_Room_Unread_For_Non_Followers', false, {
+			group: 'Threads',
+			type: 'boolean',
+			public: false,
+			enableQuery: { _id: 'Threads_enabled', value: true },
+		});
 	});
