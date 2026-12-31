@@ -111,7 +111,9 @@ export const useCursor = <
 					e.stopPropagation();
 				}
 				hide();
-				onChange(options[cursor], visibilityHandler);
+				if (options[cursor]) {
+					onChange(options[cursor], visibilityHandler);
+				}
 				return;
 
 			case keyCodes.ESC:
