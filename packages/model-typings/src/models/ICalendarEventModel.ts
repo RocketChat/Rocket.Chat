@@ -17,7 +17,7 @@ export interface ICalendarEventModel extends IBaseModel<ICalendarEvent> {
 	updateEvent(eventId: ICalendarEvent['_id'], eventData: Partial<ICalendarEvent>): Promise<UpdateResult>;
 	findNextNotificationDate(): Promise<Date | null>;
 	findEventsToNotify(notificationTime: Date, minutes: number): FindCursor<ICalendarEvent>;
-	flagNotificationSent(eventId: ICalendarEvent['_id']): Promise<UpdateResult>;
+	flagNotificationSent(eventId: ICalendarEvent['_id'], reminderTime: Date): Promise<UpdateResult>;
 	findOneByExternalIdAndUserId(
 		externalId: Required<ICalendarEvent>['externalId'],
 		uid: ICalendarEvent['uid'],

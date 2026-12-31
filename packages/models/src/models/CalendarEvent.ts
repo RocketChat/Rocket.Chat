@@ -69,7 +69,17 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 
 	public async updateEvent(
 		eventId: ICalendarEvent['_id'],
-		{ subject, description, startTime, endTime, meetingUrl, reminderMinutesBeforeStart, reminderTime, busy }: Partial<ICalendarEvent>,
+		{
+			subject,
+			description,
+			startTime,
+			endTime,
+			meetingUrl,
+			reminderMinutesBeforeStart,
+			reminderTime,
+			notificationSent,
+			busy,
+		}: Partial<ICalendarEvent>,
 	): Promise<UpdateResult> {
 		return this.updateOne(
 			{ _id: eventId },
@@ -82,6 +92,7 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 					...(meetingUrl !== undefined ? { meetingUrl } : {}),
 					...(reminderMinutesBeforeStart ? { reminderMinutesBeforeStart } : {}),
 					...(reminderTime ? { reminderTime } : {}),
+					...(typeof notificationSent === 'boolean' && { notificationSent }),
 					...(typeof busy === 'boolean' && { busy }),
 				},
 			},
@@ -130,10 +141,11 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 		);
 	}
 
-	public async flagNotificationSent(eventId: ICalendarEvent['_id']): Promise<UpdateResult> {
+	public async flagNotificationSent(eventId: ICalendarEvent['_id'], reminderTime: Date): Promise<UpdateResult> {
 		return this.updateOne(
 			{
 				_id: eventId,
+				reminderTime,
 			},
 			{
 				$set: {
