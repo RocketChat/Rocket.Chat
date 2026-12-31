@@ -388,7 +388,14 @@ export class Importer {
 
 		const selectionUsers = users.map(
 			(u) =>
-				new SelectionUser(u.data.importIds[0], u.data.username, u.data.emails[0], Boolean(u.data.deleted), u.data.type === 'bot', true),
+				new SelectionUser(
+					u.data.importIds[0],
+					u.data.username,
+					u.data.emails[0] ?? '',
+					Boolean(u.data.deleted),
+					u.data.type === 'bot',
+					true,
+				),
 		);
 		const selectionChannels = channels.map(
 			(c) => new SelectionChannel(c.data.importIds[0], c.data.name, Boolean(c.data.archived), true, c.data.t === 'p', c.data.t === 'd'),

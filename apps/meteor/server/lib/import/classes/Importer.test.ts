@@ -91,7 +91,7 @@ describe('Importer', () => {
 			findOne: async () => importRecord,
 		});
 		mockModel('ImportData', {
-			getAllUsersForSelection: async () => [],
+			getAllUsersForSelection: async () => [{ data: user('alice') }],
 			getAllChannelsForSelection: async () => [{ data: channel('general') }],
 			getAllContactsForSelection: async () => [],
 			checkIfDirectMessagesExists,
@@ -194,5 +194,12 @@ describe('Importer', () => {
 
 			expect(selection.channels.map(({ channel_id }: SelectionChannel) => channel_id)).to.deep.equal(expected);
 		});
+	});
+
+	it('should list a user that has no email with an empty email', async () => {
+		const importer = await createImporter({});
+		const selection = await importer.buildSelection();
+
+		expect(selection.users.map(({ email }: SelectionUser) => email)).to.deep.equal(['']);
 	});
 });
