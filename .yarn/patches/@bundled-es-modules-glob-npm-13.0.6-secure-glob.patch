@@ -11295,7 +11295,7 @@ diff --git a/browser.js b/browser.js
        if (hit) {
          if (options.flipNegate) {
            return true;
-@@ -9380,605 +2800,14619 @@
+@@ -9380,605 +2800,14620 @@
      return minimatch.defaults(def).Minimatch;
    }
  };
@@ -24555,7 +24555,7 @@ diff --git a/browser.js b/browser.js
 +      } = fromAsyncGen(body);
 +      if (isIterable(value)) {
 +        return from(Duplexify, value, {
-+          // TODO (ronag): highWaterMark?
++          highWaterMark: 1,
 +          objectMode: true,
 +          write,
 +          final,
@@ -24573,7 +24573,6 @@ diff --git a/browser.js b/browser.js
 +          destroyer(d, err);
 +        });
 +        return d = new Duplexify({
-+          // TODO (ronag): highWaterMark?
 +          objectMode: true,
 +          readable: false,
 +          write,
@@ -24597,7 +24596,7 @@ diff --git a/browser.js b/browser.js
 +    }
 +    if (isIterable(body)) {
 +      return from(Duplexify, body, {
-+        // TODO (ronag): highWaterMark?
++        highWaterMark: 1,
 +        objectMode: true,
 +        writable: false
 +      });
@@ -24708,9 +24707,10 @@ diff --git a/browser.js b/browser.js
 +      }
 +    }
 +    d = new Duplexify({
-+      // TODO (ronag): highWaterMark?
 +      readableObjectMode: !!(r !== null && r !== void 0 && r.readableObjectMode),
 +      writableObjectMode: !!(w !== null && w !== void 0 && w.writableObjectMode),
++      readableHighWaterMark: r !== null && r !== void 0 ? r.readableHighWaterMark : void 0,
++      writableHighWaterMark: w !== null && w !== void 0 ? w.writableHighWaterMark : void 0,
 +      readable,
 +      writable
 +    });
@@ -25541,9 +25541,10 @@ diff --git a/browser.js b/browser.js
 +    const writable = !!(isWritable2(head) || isWritableStream(head) || isTransformStream(head));
 +    const readable = !!(isReadable2(tail) || isReadableStream(tail) || isTransformStream(tail));
 +    d = new Duplex2({
-+      // TODO (ronag): highWaterMark?
 +      writableObjectMode: !!(head !== null && head !== void 0 && head.writableObjectMode),
 +      readableObjectMode: !!(tail !== null && tail !== void 0 && tail.readableObjectMode),
++      writableHighWaterMark: head !== null && head !== void 0 ? head.writableHighWaterMark : void 0,
++      readableHighWaterMark: tail !== null && tail !== void 0 ? tail.readableHighWaterMark : void 0,
 +      writable,
 +      readable
 +    });
@@ -26428,7 +26429,7 @@ diff --git a/browser.js b/browser.js
  var defer = (fn) => Promise.resolve().then(fn);
  var nodefer = (fn) => fn();
  var isEndish = (ev) => ev === "end" || ev === "finish" || ev === "prefinish";
-@@ -10023,7 +17457,7 @@
+@@ -10023,7 +17458,7 @@
  };
  var isObjectModeOptions = (o) => !!o.objectMode;
  var isEncodingOptions = (o) => !o.objectMode && !!o.encoding && o.encoding !== "buffer";
@@ -26437,7 +26438,7 @@ diff --git a/browser.js b/browser.js
    [FLOWING] = false;
    [PAUSED] = false;
    [PIPES] = [];
-@@ -10074,7 +17508,7 @@
+@@ -10074,7 +17509,7 @@
        this[ENCODING] = null;
      }
      this[ASYNC] = !!options.async;
@@ -26446,7 +26447,7 @@ diff --git a/browser.js b/browser.js
      if (options && options.debugExposeBuffer === true) {
        Object.defineProperty(this, "buffer", { get: () => this[BUFFER] });
      }
-@@ -10146,8 +17580,8 @@
+@@ -10146,8 +17581,8 @@
     * behavior.  Ie, a sync stream can be made async, but an async stream
     * cannot be safely made sync.
     */
@@ -26457,7 +26458,7 @@ diff --git a/browser.js b/browser.js
    }
    // drop everything and get out of the flow completely
    [ABORT]() {
-@@ -10665,10 +18099,10 @@
+@@ -10665,10 +18100,10 @@
     * Return a void Promise that resolves once the stream ends.
     */
    async promise() {
@@ -26470,7 +26471,7 @@ diff --git a/browser.js b/browser.js
      });
    }
    /**
-@@ -10692,7 +18126,7 @@
+@@ -10692,7 +18127,7 @@
          return Promise.resolve({ done: false, value: res });
        if (this[EOF])
          return stop();
@@ -26479,7 +26480,7 @@ diff --git a/browser.js b/browser.js
        let reject;
        const onerr = (er) => {
          this.off("data", ondata);
-@@ -10706,19 +18140,19 @@
+@@ -10706,19 +18141,19 @@
          this.off("end", onend);
          this.off(DESTROYED, ondestroy);
          this.pause();
@@ -26502,7 +26503,7 @@ diff --git a/browser.js b/browser.js
          this.once(DESTROYED, ondestroy);
          this.once("error", onerr);
          this.once("end", onend);
-@@ -10818,11 +18252,16 @@
+@@ -10818,11 +18253,16 @@
    }
  };
  
@@ -26522,7 +26523,7 @@ diff --git a/browser.js b/browser.js
  var UNKNOWN = 0;
  var IFIFO = 1;
  var IFCHR = 2;
-@@ -10842,8 +18281,8 @@
+@@ -10842,8 +18282,8 @@
  var ENOCHILD = ENOTDIR | ENOENT | ENOREALPATH;
  var TYPEMASK = 1023;
  var entToType = (s) => s.isFile() ? IFREG : s.isDirectory() ? IFDIR : s.isSymbolicLink() ? IFLNK : s.isCharacterDevice() ? IFCHR : s.isBlockDevice() ? IFBLK : s.isSocket() ? IFSOCK : s.isFIFO() ? IFIFO : UNKNOWN;
@@ -26533,7 +26534,7 @@ diff --git a/browser.js b/browser.js
    const c = normalizeCache.get(s);
    if (c)
      return c;
-@@ -10851,30 +18290,30 @@
+@@ -10851,30 +18291,30 @@
    normalizeCache.set(s, n);
    return n;
  };
@@ -26570,7 +26571,7 @@ diff --git a/browser.js b/browser.js
  var PathBase = class {
    /**
     * the basename of this path
-@@ -11025,9 +18464,9 @@
+@@ -11025,9 +18465,9 @@
     *
     * @internal
     */
@@ -26583,7 +26584,7 @@ diff --git a/browser.js b/browser.js
      this.#type = type & TYPEMASK;
      this.nocase = nocase;
      this.roots = roots;
-@@ -11042,6 +18481,15 @@
+@@ -11042,6 +18482,15 @@
      } else {
        this.#fs = fsFromOption(opts.fs);
      }
@@ -26599,7 +26600,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * Returns the depth of the Path object from its root.
-@@ -11120,9 +18568,9 @@
+@@ -11120,9 +18569,9 @@
        return this.parent || this;
      }
      const children = this.children();
@@ -26611,7 +26612,7 @@ diff --git a/browser.js b/browser.js
          return p;
        }
      }
-@@ -11149,13 +18597,13 @@
+@@ -11149,13 +18598,13 @@
      if (this.#relative !== void 0) {
        return this.#relative;
      }
@@ -26627,7 +26628,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * The relative path from the cwd, using / as the path separator.
-@@ -11170,13 +18618,13 @@
+@@ -11170,13 +18619,13 @@
        return "";
      if (this.#relativePosix !== void 0)
        return this.#relativePosix;
@@ -26643,7 +26644,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * The fully resolved path string for this Path entry
-@@ -11185,13 +18633,13 @@
+@@ -11185,13 +18634,13 @@
      if (this.#fullpath !== void 0) {
        return this.#fullpath;
      }
@@ -26659,7 +26660,7 @@ diff --git a/browser.js b/browser.js
      return this.#fullpath = fp;
    }
    /**
-@@ -11365,7 +18813,7 @@
+@@ -11365,7 +18814,7 @@
     * directly.
     */
    isNamed(n) {
@@ -26668,7 +26669,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * Return the Path object corresponding to the target of a symbolic link.
-@@ -11504,8 +18952,8 @@
+@@ -11504,8 +18953,8 @@
    #readdirMaybePromoteChild(e, c) {
      for (let p = c.provisional; p < c.length; p++) {
        const pchild = c[p];
@@ -26679,7 +26680,7 @@ diff --git a/browser.js b/browser.js
          continue;
        }
        return this.#readdirPromoteChild(e, pchild, p, c);
-@@ -11673,9 +19121,9 @@
+@@ -11673,9 +19122,9 @@
      if (this.#asyncReaddirInFlight) {
        await this.#asyncReaddirInFlight;
      } else {
@@ -26691,7 +26692,7 @@ diff --git a/browser.js b/browser.js
        try {
          for (const e of await this.#fs.promises.readdir(fullpath, {
            withFileTypes: true
-@@ -11688,7 +19136,7 @@
+@@ -11688,7 +19137,7 @@
          children.provisional = 0;
        }
        this.#asyncReaddirInFlight = void 0;
@@ -26700,7 +26701,7 @@ diff --git a/browser.js b/browser.js
      }
      return children.slice(0, children.provisional);
    }
-@@ -11746,7 +19194,7 @@
+@@ -11746,7 +19195,7 @@
      try {
        const rp = await this.#fs.promises.realpath(this.fullpath());
        return this.#realpath = this.resolve(rp);
@@ -26709,7 +26710,7 @@ diff --git a/browser.js b/browser.js
        this.#markENOREALPATH();
      }
    }
-@@ -11761,7 +19209,7 @@
+@@ -11761,7 +19210,7 @@
      try {
        const rp = this.#fs.realpathSync(this.fullpath());
        return this.#realpath = this.resolve(rp);
@@ -26718,7 +26719,7 @@ diff --git a/browser.js b/browser.js
        this.#markENOREALPATH();
      }
    }
-@@ -11809,27 +19257,27 @@
+@@ -11809,27 +19258,27 @@
     *
     * @internal
     */
@@ -26752,7 +26753,7 @@ diff --git a/browser.js b/browser.js
        return this.root;
      }
      for (const [compare, root] of Object.entries(this.roots)) {
-@@ -11837,14 +19285,16 @@
+@@ -11837,14 +19286,16 @@
          return this.roots[rootPath] = root;
        }
      }
@@ -26772,7 +26773,7 @@ diff --git a/browser.js b/browser.js
    }
  };
  var PathPosix = class _PathPosix extends PathBase {
-@@ -11862,8 +19312,8 @@
+@@ -11862,8 +19313,8 @@
     *
     * @internal
     */
@@ -26783,7 +26784,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * @internal
-@@ -11880,8 +19330,8 @@
+@@ -11880,8 +19331,8 @@
    /**
     * @internal
     */
@@ -26794,7 +26795,7 @@ diff --git a/browser.js b/browser.js
    }
  };
  var PathScurryBase = class {
-@@ -11918,18 +19368,18 @@
+@@ -11918,18 +19369,18 @@
     *
     * @internal
     */
@@ -26819,7 +26820,7 @@ diff --git a/browser.js b/browser.js
      if (split.length === 1 && !split[0]) {
        split.pop();
      }
-@@ -12339,12 +19789,12 @@
+@@ -12339,12 +19790,12 @@
        results.write(withFileTypes ? entry : entry.fullpath());
      }
      const dirs = /* @__PURE__ */ new Set();
@@ -26835,7 +26836,7 @@ diff --git a/browser.js b/browser.js
          if (!dir) {
            if (processing === 0)
              results.end();
-@@ -12356,14 +19806,14 @@
+@@ -12356,14 +19807,14 @@
            if (er)
              return results.emit("error", er);
            if (follow && !didRealpaths) {
@@ -26854,7 +26855,7 @@ diff --git a/browser.js b/browser.js
                return;
              }
            }
-@@ -12378,13 +19828,13 @@
+@@ -12378,13 +19829,13 @@
            for (const e of entries) {
              const r = e.realpathCached() || e;
              if (r.shouldWalk(dirs, walkFilter)) {
@@ -26871,7 +26872,7 @@ diff --git a/browser.js b/browser.js
            }
          };
          let sync2 = true;
-@@ -12392,7 +19842,7 @@
+@@ -12392,7 +19843,7 @@
          sync2 = false;
        }
      };
@@ -26880,7 +26881,7 @@ diff --git a/browser.js b/browser.js
      return results;
    }
    streamSync(entry = this.cwd, opts = {}) {
-@@ -12408,12 +19858,12 @@
+@@ -12408,12 +19859,12 @@
      if (!filter2 || filter2(entry)) {
        results.write(withFileTypes ? entry : entry.fullpath());
      }
@@ -26896,7 +26897,7 @@ diff --git a/browser.js b/browser.js
          if (!dir) {
            if (processing === 0)
              results.end();
-@@ -12439,14 +19889,14 @@
+@@ -12439,14 +19890,14 @@
                r.lstatSync();
            }
            if (r.shouldWalk(dirs, walkFilter)) {
@@ -26914,7 +26915,7 @@ diff --git a/browser.js b/browser.js
      return results;
    }
    chdir(path2 = this.cwd) {
-@@ -12460,9 +19910,12 @@
+@@ -12460,9 +19911,12 @@
     * separator for generating path strings
     */
    sep = "\\";
@@ -26929,7 +26930,7 @@ diff --git a/browser.js b/browser.js
      this.nocase = nocase;
      for (let p = this.cwd; p; p = p.parent) {
        p.nocase = this.nocase;
-@@ -12472,7 +19925,7 @@
+@@ -12472,7 +19926,7 @@
     * @internal
     */
    parseRootPath(dir) {
@@ -26938,7 +26939,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * @internal
-@@ -12492,9 +19945,9 @@
+@@ -12492,9 +19946,9 @@
     * separator for generating path strings
     */
    sep = "/";
@@ -26950,7 +26951,7 @@ diff --git a/browser.js b/browser.js
      this.nocase = nocase;
    }
    /**
-@@ -12517,18 +19970,18 @@
+@@ -12517,18 +19971,18 @@
    }
  };
  var PathScurryDarwin = class extends PathScurryPosix {
@@ -26973,7 +26974,7 @@ diff --git a/browser.js b/browser.js
  var Pattern = class _Pattern {
    #patternList;
    #globList;
-@@ -12541,7 +19994,7 @@
+@@ -12541,7 +19995,7 @@
    #isUNC;
    #isAbsolute;
    #followGlobstar = true;
@@ -26982,7 +26983,7 @@ diff --git a/browser.js b/browser.js
      if (!isPatternList(patternList)) {
        throw new TypeError("empty pattern list");
      }
-@@ -12558,17 +20011,20 @@
+@@ -12558,17 +20012,20 @@
      this.#patternList = patternList;
      this.#globList = globList;
      this.#index = index;
@@ -27008,7 +27009,7 @@ diff --git a/browser.js b/browser.js
          this.#patternList = [p, ...prest];
          this.#globList = [g, ...grest];
          this.length = this.#patternList.length;
-@@ -12579,8 +20035,8 @@
+@@ -12579,8 +20036,8 @@
            prest.shift();
            grest.shift();
          }
@@ -27019,7 +27020,7 @@ diff --git a/browser.js b/browser.js
          this.#patternList = [p, ...prest];
          this.#globList = [g, ...grest];
          this.length = this.#patternList.length;
-@@ -12588,7 +20044,7 @@
+@@ -12588,7 +20045,7 @@
      }
    }
    [customInspect]() {
@@ -27028,7 +27029,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * The first entry in the parsed list of patterns
-@@ -12609,10 +20065,10 @@
+@@ -12609,10 +20066,10 @@
      return this.#patternList[this.#index] === GLOBSTAR;
    }
    /**
@@ -27042,7 +27043,7 @@ diff --git a/browser.js b/browser.js
    }
    /**
     * The /-joined set of glob parts that make up this pattern
-@@ -12640,12 +20096,18 @@
+@@ -12640,12 +20097,18 @@
      this.#rest.#isDrive = this.#isDrive;
      return this.#rest;
    }
@@ -27062,7 +27063,7 @@ diff --git a/browser.js b/browser.js
    }
    // pattern like C:/...
    // split = ['C:', ...]
-@@ -12694,7 +20156,7 @@
+@@ -12694,7 +20157,7 @@
    }
  };
  
@@ -27071,7 +27072,7 @@ diff --git a/browser.js b/browser.js
  var defaultPlatform2 = typeof process === "object" && process && typeof process.platform === "string" ? process.platform : "linux";
  var Ignore = class {
    relative;
-@@ -12703,23 +20165,40 @@
+@@ -12703,23 +20166,40 @@
    absoluteChildren;
    platform;
    mmopts;
@@ -27116,7 +27117,7 @@ diff --git a/browser.js b/browser.js
      for (const ign of ignored)
        this.add(ign);
    }
-@@ -12736,7 +20215,8 @@
+@@ -12736,7 +20216,8 @@
          globParts.shift();
        }
        const p = new Pattern(parsed, globParts, 0, this.platform);
@@ -27126,7 +27127,7 @@ diff --git a/browser.js b/browser.js
        const children = globParts[globParts.length - 1] === "**";
        const absolute = p.isAbsolute();
        if (absolute)
-@@ -12754,10 +20234,10 @@
+@@ -12754,10 +20235,10 @@
    ignored(p) {
      const fullpath = p.fullpath();
      const fullpaths = `${fullpath}/`;
@@ -27140,7 +27141,7 @@ diff --git a/browser.js b/browser.js
          return true;
      }
      for (const m of this.absolute) {
-@@ -12767,10 +20247,10 @@
+@@ -12767,10 +20248,10 @@
      return false;
    }
    childrenIgnored(p) {
@@ -27154,7 +27155,7 @@ diff --git a/browser.js b/browser.js
          return true;
      }
      for (const m of this.absoluteChildren) {
-@@ -12781,41 +20261,41 @@
+@@ -12781,41 +20262,41 @@
    }
  };
  
@@ -27213,7 +27214,7 @@ diff --git a/browser.js b/browser.js
    }
  };
  var SubWalks = class {
-@@ -12917,7 +20397,7 @@
+@@ -12917,7 +20398,7 @@
              }
            }
          }
@@ -27222,7 +27223,7 @@ diff --git a/browser.js b/browser.js
          this.subwalks.add(t, pattern);
        }
      }
-@@ -12943,8 +20423,8 @@
+@@ -12943,8 +20424,8 @@
          const rest = pattern.rest();
          if (p === GLOBSTAR) {
            results.testGlobstar(e, pattern, rest, absolute);
@@ -27233,7 +27234,7 @@ diff --git a/browser.js b/browser.js
          } else {
            results.testString(e, p, rest, absolute);
          }
-@@ -12977,13 +20457,13 @@
+@@ -12977,13 +20458,13 @@
        } else if (rp === "..") {
          const ep = e.parent || e;
          this.subwalks.add(ep, rest);
@@ -27254,7 +27255,7 @@ diff --git a/browser.js b/browser.js
        return;
      if (!rest) {
        this.matches.add(e, absolute, false);
-@@ -13002,8 +20482,9 @@
+@@ -13002,8 +20483,9 @@
    }
  };
  
@@ -27266,7 +27267,7 @@ diff --git a/browser.js b/browser.js
  var GlobUtil = class {
    path;
    patterns;
-@@ -13024,7 +20505,7 @@
+@@ -13024,7 +20506,7 @@
      this.#sep = !opts.posix && opts.platform === "win32" ? "\\" : "/";
      this.includeChildMatches = opts.includeChildMatches !== false;
      if (opts.ignore || !this.includeChildMatches) {
@@ -27275,7 +27276,7 @@ diff --git a/browser.js b/browser.js
        if (!this.includeChildMatches && typeof this.#ignore.add !== "function") {
          const m = "cannot ignore child matches, ignore lacks add() method.";
          throw new Error(m);
-@@ -13058,8 +20539,6 @@
+@@ -13058,8 +20540,6 @@
      }
    }
    onResume(fn) {
@@ -27284,7 +27285,7 @@ diff --git a/browser.js b/browser.js
      if (!this.paused) {
        fn();
      } else {
-@@ -13068,15 +20547,18 @@
+@@ -13068,15 +20548,18 @@
    }
    // do the requisite realpath/stat checking, and return the path
    // to add or undefined to filter it out.
@@ -27305,7 +27306,7 @@ diff --git a/browser.js b/browser.js
      }
      const needStat = e.isUnknown() || this.opts.stat;
      const s = needStat ? await e.lstat() : e;
-@@ -13091,15 +20573,18 @@
+@@ -13091,15 +20574,18 @@
    matchCheckTest(e, ifDir) {
      return e && (this.maxDepth === Infinity || e.depth() <= this.maxDepth) && (!ifDir || e.canReaddir()) && (!this.opts.nodir || !e.isDirectory()) && (!this.opts.nodir || !this.opts.follow || !e.isSymbolicLink() || !e.realpathCached()?.isDirectory()) && !this.#ignored(e) ? e : void 0;
    }
@@ -27326,7 +27327,7 @@ diff --git a/browser.js b/browser.js
      }
      const needStat = e.isUnknown() || this.opts.stat;
      const s = needStat ? e.lstatSync() : e;
-@@ -13114,6 +20599,10 @@
+@@ -13114,6 +20600,10 @@
    matchFinish(e, absolute) {
      if (this.#ignored(e))
        return;
@@ -27337,7 +27338,7 @@ diff --git a/browser.js b/browser.js
      if (!this.includeChildMatches && this.#ignore?.add) {
        const ign = `${e.relativePosix()}/**`;
        this.#ignore.add(ign);
-@@ -13128,8 +20617,8 @@
+@@ -13128,8 +20618,8 @@
        this.matchEmit(abs2 + mark);
      } else {
        const rel = this.opts.posix ? e.relativePosix() : e.relative();
@@ -27348,7 +27349,7 @@ diff --git a/browser.js b/browser.js
      }
    }
    async match(e, absolute, ifDir) {
-@@ -13140,18 +20629,18 @@
+@@ -13140,18 +20630,18 @@
    matchSync(e, absolute, ifDir) {
      const p = this.matchCheckSync(e, ifDir);
      if (p)
@@ -27370,7 +27371,7 @@ diff --git a/browser.js b/browser.js
      if (this.paused) {
        this.onResume(() => this.walkCB2(target, patterns, processor, cb));
        return;
-@@ -13162,11 +20651,11 @@
+@@ -13162,11 +20652,11 @@
        if (--tasks === 0)
          cb();
      };
@@ -27384,7 +27385,7 @@ diff --git a/browser.js b/browser.js
      }
      for (const t of processor.subwalkTargets()) {
        if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) {
-@@ -13182,35 +20671,35 @@
+@@ -13182,35 +20672,35 @@
      }
      next();
    }
@@ -27429,7 +27430,7 @@ diff --git a/browser.js b/browser.js
      if (this.paused) {
        this.onResume(() => this.walkCB2Sync(target, patterns, processor, cb));
        return;
-@@ -13221,10 +20710,10 @@
+@@ -13221,10 +20711,10 @@
        if (--tasks === 0)
          cb();
      };
@@ -27442,7 +27443,7 @@ diff --git a/browser.js b/browser.js
      }
      for (const t of processor.subwalkTargets()) {
        if (this.maxDepth !== Infinity && t.depth() >= this.maxDepth) {
-@@ -13237,31 +20726,33 @@
+@@ -13237,31 +20727,33 @@
      next();
    }
    walkCB3Sync(target, entries, processor, cb) {
@@ -27484,7 +27485,7 @@ diff --git a/browser.js b/browser.js
    }
    async walk() {
      if (this.signal?.aborted)
-@@ -13312,7 +20803,7 @@
+@@ -13312,7 +20804,7 @@
    stream() {
      const target = this.path;
      if (target.isUnknown()) {
@@ -27493,7 +27494,7 @@ diff --git a/browser.js b/browser.js
          this.walkCB(target, this.patterns, () => this.results.end());
        });
      } else {
-@@ -13329,7 +20820,7 @@
+@@ -13329,7 +20821,7 @@
    }
  };
  
@@ -27502,7 +27503,7 @@ diff --git a/browser.js b/browser.js
  var defaultPlatform3 = typeof process === "object" && process && typeof process.platform === "string" ? process.platform : "linux";
  var Glob = class {
    absolute;
-@@ -13390,7 +20881,7 @@
+@@ -13390,7 +20882,7 @@
      if (!opts.cwd) {
        this.cwd = "";
      } else if (opts.cwd instanceof URL || opts.cwd.startsWith("file://")) {
@@ -27511,7 +27512,7 @@ diff --git a/browser.js b/browser.js
      }
      this.cwd = opts.cwd || "";
      this.root = opts.root;
-@@ -13408,20 +20899,18 @@
+@@ -13408,20 +20900,18 @@
      if (this.withFileTypes && this.absolute !== void 0) {
        throw new Error("cannot set absolute and withFileTypes:true");
      }
@@ -27537,7 +27538,7 @@ diff --git a/browser.js b/browser.js
      this.platform = opts.platform || defaultPlatform3;
      this.opts = { ...opts, platform: this.platform };
      if (opts.scurry) {
-@@ -13452,10 +20941,9 @@
+@@ -13452,10 +20942,9 @@
        nonegate: true,
        optimizationLevel: 2,
        platform: this.platform,
@@ -27550,7 +27551,7 @@ diff --git a/browser.js b/browser.js
      const [matchSet, globParts] = mms.reduce((set, m) => {
        set[0].push(...m.set);
        set[1].push(...m.globParts);
-@@ -13469,26 +20957,22 @@
+@@ -13469,26 +20958,22 @@
      });
    }
    async walk() {
@@ -27591,7 +27592,7 @@ diff --git a/browser.js b/browser.js
    }
    stream() {
      return new GlobStream(this.patterns, this.scurry.cwd, {
-@@ -13530,19 +21014,16 @@
+@@ -13530,19 +21015,16 @@
    }
  };
  
@@ -27614,7 +27615,7 @@ diff --git a/browser.js b/browser.js
  function globStreamSync(pattern, options = {}) {
    return new Glob(pattern, options).streamSync();
  }
-@@ -13607,22 +21088,3 @@
+@@ -13607,22 +21089,3 @@
    sync,
    unescape2 as unescape
  };
