@@ -50,6 +50,14 @@ const mapOmnichannelAndFederationRoomFields = (room: IRoom | undefined, subscrip
 	xmppFederation: room?.xmppFederation,
 });
 
+export const toValidDate = (value?: Date | string | number): Date | undefined => {
+	if (value === undefined || value === null || value === '') {
+		return undefined;
+	}
+	const date = value instanceof Date ? value : new Date(value);
+	return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
 class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, ISubscription> {
 	constructor() {
 		super({
@@ -62,7 +70,8 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 	protected override mapRecord(subscription: ISubscription): SubscriptionWithRoom {
 		const room = Rooms.useStore.getState().find((r) => r._id === subscription.rid);
 
-		const lastRoomUpdate = room?.lm || subscription.ts || room?.ts;
+		const lastRoomUpdate = toValidDate(room?.lm) ?? toValidDate(subscription.ts) ?? toValidDate(room?.ts);
+		const lastRead = toValidDate(subscription.lr);
 
 		return {
 			...subscription,
@@ -82,7 +91,7 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 					federation: room.federation,
 				}),
 
-			lm: subscription.lr ? new Date(Math.max(subscription.lr.getTime(), lastRoomUpdate?.getTime() || 0)) : lastRoomUpdate,
+			lm: lastRead ? new Date(Math.max(lastRead.getTime(), lastRoomUpdate?.getTime() ?? 0)) : lastRoomUpdate,
 		};
 	}
 
@@ -121,7 +130,23 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 			deserialized.lastMessage._updatedAt = new Date(deserialized.lastMessage._updatedAt);
 		}
 
-		return deserialized && Rooms.useStore.getState().has(deserialized.rid) ? this.mapRecord(deserialized) : deserialized;
+		if (!deserialized) {
+			return deserialized;
+		}
+
+		if (Rooms.useStore.getState().has(deserialized.rid)) {
+			return this.mapRecord(deserialized);
+		}
+
+		const normalizedLm = toValidDate(deserialized.lm);
+		const normalizedLr = toValidDate(deserialized.lr);
+		const normalizedTs = toValidDate(deserialized.ts);
+		return {
+			...deserialized,
+			...(deserialized.lm !== undefined && { lm: normalizedLm }),
+			...(deserialized.lr !== undefined && { lr: normalizedLr }),
+			...(deserialized.ts !== undefined && { ts: normalizedTs }),
+		};
 	}
 }
 

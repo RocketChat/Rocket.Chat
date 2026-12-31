@@ -285,6 +285,48 @@ describe('SubscriptionsCachedStore mapRecord', () => {
 
 		expect(mapped?.lm).toEqual(new Date('2026-03-01T00:00:00Z'));
 	});
+
+	it('handles string and numeric timestamps for lr and lastRoomUpdate without throwing', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: '2026-02-01T00:00:00Z' } as unknown as IRoom);
+
+		const withStringLr = await mapThroughStore(buildSubscription({ lr: '2026-03-01T00:00:00Z' as unknown as Date }));
+		expect(withStringLr?.lm).toEqual(new Date('2026-03-01T00:00:00Z'));
+
+		const withNumericLr = await mapThroughStore(buildSubscription({ lr: Date.parse('2026-01-15T00:00:00Z') as unknown as Date }));
+		expect(withNumericLr?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+	});
+
+	it('ignores an invalid lr date when lastRoomUpdate is valid', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: new Date('2026-02-01T00:00:00Z') } as unknown as IRoom);
+
+		const mapped = await mapThroughStore(buildSubscription({ lr: 'not-a-date' as unknown as Date }));
+
+		expect(mapped?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+	});
+
+	it('normalizes string and numeric room.lm to a Date when subscription.lr is absent', async () => {
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: '2026-02-01T00:00:00Z' } as unknown as IRoom);
+		const withStringLm = await mapThroughStore(buildSubscription({ lr: undefined }));
+		expect(withStringLm?.lm).toBeInstanceOf(Date);
+		expect(withStringLm?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: Date.parse('2026-02-02T00:00:00Z') } as unknown as IRoom);
+		const withNumericLm = await mapThroughStore(buildSubscription({ lr: undefined }));
+		expect(withNumericLm?.lm).toBeInstanceOf(Date);
+		expect(withNumericLm?.lm).toEqual(new Date('2026-02-02T00:00:00Z'));
+	});
+
+	it('falls back to subscription.ts or room.ts when room.lm is invalid', async () => {
+		const subTs = new Date('2026-01-20T00:00:00Z');
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: 'not-a-date' } as unknown as IRoom);
+		const fromSubTs = await mapThroughStore(buildSubscription({ lr: undefined, ts: subTs }));
+		expect(fromSubTs?.lm).toEqual(subTs);
+
+		const roomTs = new Date('2025-06-01T00:00:00Z');
+		Rooms.useStore.getState().store({ _id: 'room-id', t: 'c', lm: 'not-a-date', ts: roomTs } as unknown as IRoom);
+		const fromRoomTs = await mapThroughStore(buildSubscription({ lr: undefined, ts: undefined }));
+		expect(fromRoomTs?.lm).toEqual(roomTs);
+	});
 });
 
 describe('SubscriptionsCachedStore', () => {
@@ -307,6 +349,29 @@ describe('SubscriptionsCachedStore', () => {
 		await SubscriptionsCachedStore.init();
 
 		expect(Subscriptions.useStore.getState().get('subscription-id')).toMatchObject({ uids: ['me', 'other'] });
+	});
+
+	it('normalizes serialized lm, lr, and ts when restoring from cache before rooms are loaded', async () => {
+		const { getItem } = jest.requireMock('localforage');
+		Rooms.useStore.getState().replaceAll([]);
+		const subscription = {
+			...createFakeSubscription({ _id: 'early-sub', rid: 'missing-room', t: 'c' }),
+			lm: '2026-02-01T00:00:00Z',
+			lr: '2026-03-01T00:00:00Z',
+			ts: '2026-01-01T00:00:00Z',
+		};
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		getItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [subscription], updatedAt: new Date() });
+
+		await SubscriptionsCachedStore.init();
+
+		const restored = Subscriptions.useStore.getState().get('early-sub');
+		expect(restored?.lm).toBeInstanceOf(Date);
+		expect(restored?.lm).toEqual(new Date('2026-02-01T00:00:00Z'));
+		expect(restored?.lr).toBeInstanceOf(Date);
+		expect(restored?.lr).toEqual(new Date('2026-03-01T00:00:00Z'));
+		expect(restored?.ts).toBeInstanceOf(Date);
+		expect(restored?.ts).toEqual(new Date('2026-01-01T00:00:00Z'));
 	});
 
 	const cacheWithDrafts = (records: unknown[]) => {
