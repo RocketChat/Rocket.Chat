@@ -1,14 +1,24 @@
+import { TZDate } from '@date-fns/tz';
+import { momentFormatToDateFns } from '@rocket.chat/tools';
+import { format, isSameDay } from 'date-fns';
 import type { i18n } from 'i18next';
-import moment from 'moment-timezone';
 
 import exportChatTranscript from '../templates/ChatTranscript';
 import type { ChatTranscriptData, PDFMessage } from '../types/ChatTranscriptData';
 import type { IStrategy } from '../types/IStrategy';
 import type { MessageData, WorkerData } from '../types/WorkerData';
 
+const toZone = (date: Date | string | undefined, timezone: string): TZDate => new TZDate(new Date(date ?? Date.now()), timezone);
+
+const formatInZone = (date: Date | string | undefined, momentFormat: string, timezone: string): string =>
+	format(toZone(date, timezone), momentFormatToDateFns(momentFormat) || "yyyy-MM-dd'T'HH:mm:ssxxx", {
+		useAdditionalWeekYearTokens: true,
+		useAdditionalDayOfYearTokens: true,
+	});
+
 export class ChatTranscript implements IStrategy {
 	private isNewDay(current: MessageData, previous: MessageData | undefined, timezone: string): boolean {
-		return !previous || !moment(current.ts).tz(timezone).isSame(previous.ts, 'day');
+		return !previous || !isSameDay(toZone(current.ts, timezone), toZone(previous.ts, timezone));
 	}
 
 	private parserMessages(messages: MessageData[], dateFormat: string, timeAndDateFormat: string, timezone: string): PDFMessage[] {
@@ -17,10 +27,10 @@ export class ChatTranscript implements IStrategy {
 			const { ts, quotes, requestData, webRtcCallEndTs, ...rest } = message;
 			const isDivider = this.isNewDay(message, previousMessage, timezone);
 
-			const formattedTs = moment(ts).tz(timezone).format(timeAndDateFormat);
+			const formattedTs = formatInZone(ts, timeAndDateFormat, timezone);
 			const formattedQuotes = quotes?.map((quote) => ({
 				...quote,
-				ts: moment(quote.ts).tz(timezone).format(timeAndDateFormat),
+				ts: formatInZone(quote.ts, timeAndDateFormat, timezone),
 			}));
 			const formattedRequestData = requestData
 				? {
@@ -28,17 +38,17 @@ export class ChatTranscript implements IStrategy {
 						visitor: requestData.visitor
 							? {
 									...requestData.visitor,
-									ts: moment(requestData.visitor.ts).tz(timezone).format(timeAndDateFormat),
+									ts: formatInZone(requestData.visitor.ts, timeAndDateFormat, timezone),
 									lastChat: requestData.visitor.lastChat
 										? {
 												...requestData.visitor.lastChat,
-												ts: moment(requestData.visitor.lastChat.ts).tz(timezone).format(timeAndDateFormat),
+												ts: formatInZone(requestData.visitor.lastChat.ts, timeAndDateFormat, timezone),
 											}
 										: undefined,
 									lastAgent: requestData.visitor.lastAgent
 										? {
 												...requestData.visitor.lastAgent,
-												ts: moment(requestData.visitor.lastAgent.ts).tz(timezone).format(timeAndDateFormat),
+												ts: formatInZone(requestData.visitor.lastAgent.ts, timeAndDateFormat, timezone),
 											}
 										: undefined,
 									externalIds: requestData.visitor.externalIds?.map((ext) => ({
@@ -49,13 +59,13 @@ export class ChatTranscript implements IStrategy {
 										? Object.fromEntries(Object.entries(requestData.visitor.livechatData).map(([key]) => [key, null]))
 										: undefined,
 									_updatedAt: requestData.visitor._updatedAt
-										? moment(requestData.visitor._updatedAt).tz(timezone).format(timeAndDateFormat)
+										? formatInZone(requestData.visitor._updatedAt, timeAndDateFormat, timezone)
 										: '',
 								}
 							: undefined,
 					}
 				: undefined;
-			const formattedWebRtcCallEndTs = webRtcCallEndTs ? moment(webRtcCallEndTs).tz(timezone).format(timeAndDateFormat) : undefined;
+			const formattedWebRtcCallEndTs = webRtcCallEndTs ? formatInZone(webRtcCallEndTs, timeAndDateFormat, timezone) : undefined;
 
 			return {
 				...rest,
@@ -63,7 +73,7 @@ export class ChatTranscript implements IStrategy {
 				quotes: formattedQuotes,
 				requestData: formattedRequestData,
 				webRtcCallEndTs: formattedWebRtcCallEndTs,
-				...(isDivider && { divider: moment(ts).tz(timezone).format(dateFormat) }),
+				...(isDivider && { divider: formatInZone(ts, dateFormat, timezone) }),
 			};
 		});
 	}
@@ -98,8 +108,8 @@ export class ChatTranscript implements IStrategy {
 				visitor: data.visitor,
 				agent: data.agent,
 				siteName: data.siteName,
-				date: `${moment(data.closedAt).tz(data.timezone).format(String(data.dateFormat))}`,
-				time: `${moment(data.closedAt).tz(data.timezone).format('H:mm:ss')} ${data.timezone}`,
+				date: `${formatInZone(data.closedAt, String(data.dateFormat), data.timezone)}`,
+				time: `${formatInZone(data.closedAt, 'H:mm:ss', data.timezone)} ${data.timezone}`,
 			},
 			messages: this.parserMessages(data.messages, data.dateFormat, data.timeAndDateFormat, data.timezone),
 			i18n,

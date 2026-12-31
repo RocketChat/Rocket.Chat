@@ -1,10 +1,12 @@
 {
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
-		"target": "es6",
+		"target": "es2021",
 		"module": "commonjs",
 		"esModuleInterop": true,
 		"sourceMap": true,
 	},
-	"include": ["./src/**/*", "__examples__/**/*", "__mocks__/**/*"],
+	"include": ["./src/**/*", "__examples__/**/*", "__mocks__/**/*", "__tests__/**/*", "__vectors__/**/*"],
+	// The shared client config excludes specs; these are typechecked too.
+	"exclude": ["node_modules"],
 }

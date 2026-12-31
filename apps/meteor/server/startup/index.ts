@@ -1,17 +1,13 @@
-import './appcache';
 import './callbacks';
-import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
-import './initialData';
-import './serverRunning';
+import { isRunningMs } from '../lib/isRunningMs';
 import './coreApps';
-import { generateFederationKeys } from './generateKeys';
+import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
 import './presenceTroubleshoot';
-import './httpSocketTimeout';
 import '../hooks';
 import '../lib/rooms/roomTypes';
 import '../lib/settingsRegenerator';
+import { generateFederationKeys } from './generateKeys';
 import { performMigrationProcedure } from './migrations';
-import { isRunningMs } from '../lib/isRunningMs';
 
 export const startup = async () => {
 	await performMigrationProcedure();
@@ -24,6 +20,6 @@ export const startup = async () => {
 	setImmediate(() => ensureMessagesTextIndex());
 	// only starts network broker if running in micro services mode
 	if (!isRunningMs()) {
-		require('./localServices');
+		await import('./localServices');
 	}
 };

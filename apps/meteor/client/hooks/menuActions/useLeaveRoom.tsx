@@ -1,12 +1,12 @@
 import type { RoomType } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useEndpoint, useRouter, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { UiTextContext } from '../../../definition/IRoomTypeConfig';
 import WarningModal from '../../components/WarningModal';
 import { LegacyRoomManager } from '../../lib/LegacyRoomManager';
+import { RoomManager } from '../../lib/RoomManager';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 
 const leaveEndpoints = {
@@ -37,10 +37,11 @@ export const useLeaveRoomAction = ({ rid, type, name, roomOpen }: LeaveRoomProps
 		const leave = async (): Promise<void> => {
 			try {
 				await leaveRoom({ roomId: rid });
-				if (roomOpen) {
+				// The room may have been opened while the confirmation was up.
+				if (roomOpen || RoomManager.opened === rid) {
 					router.navigate('/home');
 				}
-				LegacyRoomManager.close(rid);
+				LegacyRoomManager.closeByRid(rid);
 			} catch (error) {
 				dispatchToastMessage({ type: 'error', message: error });
 			} finally {
@@ -52,7 +53,7 @@ export const useLeaveRoomAction = ({ rid, type, name, roomOpen }: LeaveRoomProps
 
 		setModal(
 			<WarningModal
-				text={t(warnText as TranslationKey, { roomName: name })}
+				text={t(warnText, { roomName: name })}
 				confirmText={t('Leave_room')}
 				close={() => setModal(null)}
 				cancelText={t('Cancel')}

@@ -1,4 +1,5 @@
-import { clampCellToAspectBand, gridBox, pickTileGridLayout, tileGridLayout } from './tileGrid';
+import { flipOffset } from './tileFlip.js';
+import { clampCellToAspectBand, gridBox, pickTileGridLayout, tileGridLayout } from './tileGrid.js';
 
 describe('pickTileGridLayout', () => {
 	it('puts a single tile, or an unmeasured container, on one row', () => {
@@ -48,5 +49,12 @@ describe('tileGridLayout and gridBox', () => {
 
 	it('has no size until the cells have been measured', () => {
 		expect(gridBox({ rows: 1, cols: 1, cellWidth: 0, cellHeight: 0 })).toEqual({ width: undefined, height: undefined });
+	});
+});
+
+describe('flipOffset', () => {
+	it('says how far a tile moved, and nothing for a move too small to see', () => {
+		expect(flipOffset({ left: 100, top: 50 }, { left: 20, top: 50 })).toEqual({ dx: 80, dy: 0 });
+		expect(flipOffset({ left: 100, top: 50 }, { left: 99.5, top: 50.5 })).toBeNull();
 	});
 });

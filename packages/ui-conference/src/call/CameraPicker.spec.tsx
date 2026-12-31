@@ -1,11 +1,13 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import CameraPicker from './CameraPicker';
-import { CallStateProvider } from './context';
-import { DeviceSelectionProvider } from '../devices/DeviceSelectionContext';
-import { buildCallState, buildDeviceSelection, fakeDevices } from '../fixtures/callFixtures';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
+import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import { buildCallState, buildDeviceSelection, buildVideoQuality, fakeDevices } from '../fixtures/callFixtures.js';
+import CameraPicker from './CameraPicker.js';
+import { CallStateProvider } from './context.js';
 
 const getUserMedia = jest.fn();
 
@@ -25,7 +27,11 @@ const renderPicker = (devices: MediaDeviceInfo[]) =>
 	render(
 		<CallStateProvider value={buildCallState()}>
 			<DeviceSelectionProvider value={buildDeviceSelection({ devices })}>
-				<CameraPicker />
+				<VideoQualityProvider value={buildVideoQuality()}>
+					<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+						<CameraPicker onOpenBackgrounds={() => undefined} />
+					</BackgroundEffectProvider>
+				</VideoQualityProvider>
 			</DeviceSelectionProvider>
 		</CallStateProvider>,
 		{ wrapper: mockAppRoot().build() },

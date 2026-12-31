@@ -1,15 +1,61 @@
-import { MeteorError } from '@rocket.chat/core-services';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IOmnichannelBusinessUnit, IOmnichannelServiceLevelAgreements, IUser, ILivechatTag } from '@rocket.chat/core-typings';
-import { Users, OmnichannelServiceLevelAgreements, LivechatTag, LivechatUnitMonitors, LivechatUnit } from '@rocket.chat/models';
+import {
+	Users,
+	OmnichannelServiceLevelAgreements,
+	LivechatTag,
+	LivechatUnitMonitors,
+	LivechatUnit,
+	LivechatDepartment,
+	LivechatRooms,
+} from '@rocket.chat/models';
 import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
-import { Match, check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
 
-import { updateSLAInquiries } from './Helper';
-import { removeSLAFromRooms } from './SlaHelper';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { addUserRolesAsync } from '../../../../server/lib/roles/addUserRoles';
 import { removeUserFromRolesAsync } from '../../../../server/lib/roles/removeUserFromRoles';
+import { updateSLAInquiries } from './Helper';
+import { removeSLAFromRooms } from './SlaHelper';
+
+async function linkUnitMonitorsAndDepartments(
+	unitId: IOmnichannelBusinessUnit['_id'],
+	ancestors: string[],
+	monitors: { monitorId: string; username: string }[],
+	departments: { departmentId: string }[],
+) {
+	const savedMonitors = await LivechatUnitMonitors.findByUnitId(unitId)
+		.map(({ monitorId }) => monitorId)
+		.toArray();
+	const monitorsToSave = monitors.map(({ monitorId }) => monitorId);
+
+	for (const monitorId of savedMonitors) {
+		if (!monitorsToSave.includes(monitorId)) {
+			await LivechatUnitMonitors.removeByUnitIdAndMonitorId(unitId, monitorId);
+		}
+	}
+
+	for (const { monitorId, username } of monitors) {
+		await LivechatUnitMonitors.saveMonitor({ monitorId, unitId, username });
+	}
+
+	const savedDepartments = await LivechatDepartment.findByParentId(unitId, { projection: { _id: 1 } })
+		.map(({ _id }) => _id)
+		.toArray();
+	const departmentsToSave = departments.map(({ departmentId }) => departmentId);
+
+	for (const departmentId of savedDepartments) {
+		if (!departmentsToSave.includes(departmentId)) {
+			await LivechatDepartment.removeDepartmentFromUnit(departmentId);
+		}
+	}
+
+	const unitAncestors = [unitId, ...ancestors];
+	for (const departmentId of departmentsToSave) {
+		await LivechatDepartment.addDepartmentToUnit(departmentId, unitId, unitAncestors);
+	}
+
+	await LivechatRooms.associateRoomsWithDepartmentToUnit(departmentsToSave, unitId);
+}
 
 export const LivechatEnterprise = {
 	async addMonitor(username: string) {
@@ -18,13 +64,13 @@ export const LivechatEnterprise = {
 		});
 
 		if (!user) {
-			throw new MeteorError('error-invalid-user', 'Invalid user', {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user', {
 				method: 'livechat:addMonitor',
 			});
 		}
 
 		if (!(await addUserRolesAsync(user._id, ['livechat-monitor']))) {
-			throw new MeteorError('error-adding-monitor-role', 'Error adding monitor role', {
+			throw new ClientSafeError('error-adding-monitor-role', 'Error adding monitor role', {
 				method: 'livechat:addMonitor',
 			});
 		}
@@ -38,7 +84,7 @@ export const LivechatEnterprise = {
 		});
 
 		if (!user) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user', {
 				method: 'livechat:removeMonitor',
 			});
 		}
@@ -54,14 +100,16 @@ export const LivechatEnterprise = {
 	},
 
 	async removeUnit(_id: string, userId: string) {
-		check(_id, String);
-
 		const unitsFromUser = await getUnitsFromUser(userId);
 
 		const result = await LivechatUnit.removeByIdAndUnit(_id, unitsFromUser);
 		if (!result.deletedCount) {
-			throw new Meteor.Error('unit-not-found', 'Unit not found', { method: 'livechat:removeUnit' });
+			throw new ClientSafeError('unit-not-found', 'Unit not found', { method: 'livechat:removeUnit' });
 		}
+
+		await LivechatUnitMonitors.removeByUnitId(_id);
+		await LivechatUnit.removeParentAndAncestorById(_id);
+		await LivechatRooms.removeUnitAssociationFromRooms(_id);
 
 		return result;
 	},
@@ -69,34 +117,10 @@ export const LivechatEnterprise = {
 	async saveUnit(
 		_id: string | null,
 		unitData: Omit<IOmnichannelBusinessUnit, '_id'>,
-		unitMonitors: { monitorId: string; username: string },
+		unitMonitors: { monitorId: string; username: string }[],
 		unitDepartments: { departmentId: string }[],
 		userId: string,
 	) {
-		check(_id, Match.Maybe(String));
-
-		check(unitData, {
-			name: String,
-			visibility: String,
-			enabled: Match.Optional(Boolean),
-			description: Match.Optional(String),
-			email: Match.Optional(String),
-			showOnOfflineForm: Match.Optional(Boolean),
-		});
-
-		check(unitMonitors, [
-			Match.ObjectIncluding({
-				monitorId: String,
-				username: String,
-			}),
-		]);
-
-		check(unitDepartments, [
-			Match.ObjectIncluding({
-				departmentId: String,
-			}),
-		]);
-
 		let ancestors: string[] = [];
 		if (_id) {
 			const unitsFromUser = await getUnitsFromUser(userId);
@@ -108,7 +132,7 @@ export const LivechatEnterprise = {
 				{ unitsFromUser },
 			);
 			if (!unit) {
-				throw new Meteor.Error('error-unit-not-found', 'Unit not found', {
+				throw new ClientSafeError('error-unit-not-found', 'Unit not found', {
 					method: 'livechat:saveUnit',
 				});
 			}
@@ -122,19 +146,20 @@ export const LivechatEnterprise = {
 			{ projection: { _id: 1, username: 1 } },
 		).toArray();
 
-		const monitors = validUserMonitors.map(({ _id: monitorId, username }) => ({
-			monitorId,
-			username: username!,
-		}));
+		const monitors = validUserMonitors.flatMap(({ _id: monitorId, username }) => (username ? [{ monitorId, username }] : []));
 
-		return LivechatUnit.createOrUpdateUnit(_id, unitData, ancestors, monitors, unitDepartments);
+		const unit = await LivechatUnit.createOrUpdateUnit(_id, unitData, monitors, unitDepartments);
+
+		await linkUnitMonitorsAndDepartments(unit._id, ancestors, monitors, unitDepartments);
+
+		return unit;
 	},
 
 	async removeTag(_id: string) {
 		const tag = await LivechatTag.findOneById<Pick<ILivechatTag, '_id' | 'name'>>(_id, { projection: { _id: 1, name: 1 } });
 
 		if (!tag) {
-			throw new Meteor.Error('tag-not-found', 'Tag not found', { method: 'livechat:removeTag' });
+			throw new ClientSafeError('tag-not-found', 'Tag not found', { method: 'livechat:removeTag' });
 		}
 
 		await callbacks.run('livechat.afterTagRemoved', tag);
@@ -177,7 +202,7 @@ export const LivechatEnterprise = {
 
 	async removeSLA(executedBy: string, _id: string) {
 		const removedResult = await OmnichannelServiceLevelAgreements.removeById(_id);
-		if (!removedResult || removedResult.deletedCount !== 1) {
+		if (removedResult?.deletedCount !== 1) {
 			throw new Error(`SLA with id ${_id} not found`);
 		}
 

@@ -1,5 +1,6 @@
+import { ajvQuery } from '@rocket.chat/rest-typings';
+import { differenceInDays, format, parse } from 'date-fns';
 import mem from 'mem';
-import moment from 'moment';
 
 export const isDateISOString = mem(
 	(input: string): input is string => {
@@ -9,6 +10,34 @@ export const isDateISOString = mem(
 	{ maxAge: 10000 },
 );
 
+/**
+ * JSON schema for the only date form `mapDateForAPI` accepts: the output of `Date.prototype.toISOString`.
+ * A value that is not a date at all fails as `date-time`; a date written in another form fails the pattern.
+ */
+export const isoDateStringSchema = {
+	type: 'string',
+	format: 'date-time',
+	if: { format: 'date-time' },
+	then: { pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$' },
+} as const;
+
+/** Query validator for the engagement dashboard endpoints that take a `start`/`end` date range. */
+export const isDateRangeParams = ajvQuery.compile<{ start: string; end: string }>({
+	type: 'object',
+	properties: {
+		start: {
+			...isoDateStringSchema,
+			description: 'The start date as an ISO 8601 date-time string, for example `2023-10-29T14:48:00.000Z`. Required.',
+		},
+		end: {
+			...isoDateStringSchema,
+			description: 'The end date as an ISO 8601 date-time string, for example `2023-11-05T14:48:00.000Z`. Required.',
+		},
+	},
+	required: ['start', 'end'],
+	additionalProperties: false,
+});
+
 export const mapDateForAPI = (input: string): Date => {
 	if (!isDateISOString(input)) {
 		throw new Error('invalid ISO 8601 date');
@@ -17,10 +46,10 @@ export const mapDateForAPI = (input: string): Date => {
 	return new Date(Date.parse(input));
 };
 
-export const convertDateToInt = (date: Date): number => parseInt(moment(date).clone().format('YYYYMMDD'), 10);
-export const convertIntToDate = (intValue: number): Date => moment(intValue, 'YYYYMMDD').clone().toDate();
+export const convertDateToInt = (date: Date): number => parseInt(format(date, 'yyyyMMdd'), 10);
+export const convertIntToDate = (intValue: number): Date => parse(String(intValue), 'yyyyMMdd', new Date());
 const diffBetweenDays = (start: string | number | Date, end: string | number | Date): number =>
-	moment(new Date(start)).clone().diff(new Date(end), 'days');
+	differenceInDays(new Date(start), new Date(end));
 export const diffBetweenDaysInclusive = (start: string | number | Date, end: string | number | Date): number =>
 	diffBetweenDays(start, end) + 1;
 

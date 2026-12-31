@@ -8,9 +8,8 @@ import type {
 	ServerMediaSignal,
 } from '@rocket.chat/media-signaling';
 
-import { mediaCallDirector } from './CallDirector';
-import { getDefaultSettings } from './getDefaultSettings';
-import { stripSensitiveDataFromSignal } from './stripSensitiveData';
+import { CallRejectedError } from '../definition/common';
+import type { SignalProcessingOptions, GetActorContactOptions, InternalCallParams } from '../definition/common';
 import type {
 	IMediaCallServer,
 	IMediaCallServerSettings,
@@ -20,12 +19,14 @@ import type {
 	PreCallCreatedHookResult,
 	VoipPushNotificationEventType,
 } from '../definition/IMediaCallServer';
-import { CallRejectedError } from '../definition/common';
-import type { SignalProcessingOptions, GetActorContactOptions, InternalCallParams } from '../definition/common';
 import { InternalCallProvider } from '../internal/InternalCallProvider';
 import { GlobalSignalProcessor } from '../internal/SignalProcessor';
 import { logger } from '../logger';
 import { SipServerSession } from '../sip/Session';
+import { mediaCallDirector } from './CallDirector';
+import { getDefaultSettings } from './getDefaultSettings';
+import { getIceServer } from './getIceServer';
+import { stripSensitiveDataFromSignal } from './stripSensitiveData';
 
 /**
  * Class used as gateway to send and receive signals to/from clients
@@ -168,6 +169,14 @@ export class MediaCallServer implements IMediaCallServer {
 		return this.settings.isFeatureAvailableForUser(uid, feature);
 	}
 
+	public getIceServersForUser(uid: IUser['_id']): RTCIceServer[] {
+		return this.settings.iceServers.map((server) => getIceServer(server, uid));
+	}
+
+	public async resolveCallerName(uid: IUser['_id'], number: string): Promise<string | undefined> {
+		return this.settings.resolveCallerName(uid, number);
+	}
+
 	/**
 	 * Receives params for a call a client wishes to do, with actors needing only their basic identification
 	 * Returns params for a call that should actually be done, according to server routing rules
@@ -203,7 +212,13 @@ export class MediaCallServer implements IMediaCallServer {
 		}
 
 		// The callee contact type will determine if the call is going to go through SIP or directly to another rocket.chat user
-		const callee = await mediaCallDirector.cast.getContactForActor(params.callee, this.getCalleeContactOptions());
+		const contactName =
+			params.callee.type === 'sip' && caller.type === 'user' ? await this.resolveCalleeContactName(caller.id, params.callee.id) : undefined;
+		const callee = await mediaCallDirector.cast.getContactForActor(
+			params.callee,
+			this.getCalleeContactOptions(),
+			contactName ? { displayName: contactName } : undefined,
+		);
 		if (!callee) {
 			logger.debug('Failed to load callee contact information');
 			throw new CallRejectedError('invalid-call-params');
@@ -250,6 +265,17 @@ export class MediaCallServer implements IMediaCallServer {
 			callee,
 			...(requestedBy && { requestedBy }),
 		};
+	}
+
+	private async resolveCalleeContactName(uid: IUser['_id'], number: string): Promise<string | undefined> {
+		if (!number) {
+			return undefined;
+		}
+
+		return this.settings.resolveCallerName(uid, number).catch((err) => {
+			logger.warn({ msg: 'Failed to resolve a callee name from the contacts of the calling user', err });
+			return undefined;
+		});
 	}
 
 	private async parseRequesterContact(requestedBy: MediaCallSignedContact, caller: MediaCallContact): Promise<MediaCallSignedContact> {

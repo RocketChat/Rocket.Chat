@@ -10,9 +10,9 @@ import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { useTimeAgo } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
+import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 import ThreadMetricsFollow from './ThreadMetricsFollow';
 import ThreadMetricsParticipants from './ThreadMetricsParticipants';
-import { useGoToThread } from '../../../views/room/hooks/useGoToThread';
 
 export type ThreadMetricsProps = {
 	unread: boolean;
@@ -44,9 +44,7 @@ const ThreadMetrics = ({ unread, mention, all, rid, mid, counter, participants, 
 					data-rid={rid}
 					data-mid={mid}
 					onClick={() => goToThread({ rid, tmid: mid })}
-					primary={!!unread}
-					position='relative'
-					overflow='visible'
+					variant={unread ? 'primary' : 'secondary'}
 				>
 					{t('View_thread')}
 				</MessageMetricsReply>

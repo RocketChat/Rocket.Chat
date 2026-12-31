@@ -1,9 +1,9 @@
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import type { Response } from '@rocket.chat/server-fetch';
 
-import { webhooksLogger } from './logger';
 import { settings } from '../../settings';
 import { metrics } from '../metrics';
+import { webhooksLogger } from './logger';
 
 const isRetryable = (status: number): boolean => status >= 500 || status === 429;
 

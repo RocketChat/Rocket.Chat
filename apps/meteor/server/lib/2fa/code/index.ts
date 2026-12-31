@@ -1,21 +1,22 @@
 import crypto from 'node:crypto';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, IMethodConnection } from '@rocket.chat/core-typings';
-import { Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
+import { TwoFactorChallenges, Users } from '@rocket.chat/models';
 
+import { settings } from '../../../settings';
+import { connectionTokens } from '../../realtime/sessions';
+import { normalizeHeaders } from '../../shared/getModifiedHttpHeaders';
 import { EmailCheck } from './EmailCheck';
 import type { ICodeCheck, TwoFactorUser } from './ICodeCheck';
 import { PasswordCheckFallback } from './PasswordCheckFallback';
 import { TOTPCheck } from './TOTPCheck';
-import { settings } from '../../../settings';
-import { normalizeHeaders } from '../../shared/getModifiedHttpHeaders';
 
 export interface ITwoFactorOptions {
 	disablePasswordFallback?: boolean;
 	disableRememberMe?: boolean;
 	requireSecondFactor?: boolean; // whether any two factor should be required
+	issueResendChallenge?: boolean;
 }
 
 const totpCheck = new TOTPCheck();
@@ -78,11 +79,8 @@ export function getRememberDate(from: Date = new Date()): Date | undefined {
 }
 
 function isAuthorizedForToken(connection: IMethodConnection, user: TwoFactorUser, options: ITwoFactorOptions): boolean {
-	// Resolve the current login token from both transports:
-	// - DDP: the login flow registers it in `Accounts._accountData`, read via `_getLoginToken`.
-	// - REST: it is not registered in account data, so it is carried on `connection.token`.
-	// Both are needed; REST is the fallback that fixes `bypassTwoFactor` PATs (SUP-1064).
-	const currentToken = Accounts._getLoginToken(connection.id) || connection.token;
+	// The `connection.token` fallback covers REST, which `bypassTwoFactor` PATs depend on (SUP-1064)
+	const currentToken = connectionTokens.get(connection.id) || connection.token;
 	const tokenObject = user.services?.resume?.loginTokens?.find((i) => i.hashedToken === currentToken);
 
 	if (!tokenObject) {
@@ -130,7 +128,7 @@ function isAuthorizedForToken(connection: IMethodConnection, user: TwoFactorUser
 export async function rememberAuthorizationByToken(token: string, userId: IUser['_id'], connection: IMethodConnection): Promise<void> {
 	const user = await Users.findOneByIdAndLoginHashedToken(userId, token, { projection: { _id: 1, services: 1 } });
 	if (!user) {
-		throw new Meteor.Error('error-user-not-found', 'user not found');
+		throw new ClientSafeError('error-user-not-found', 'user not found');
 	}
 
 	const expires = getRememberDate();
@@ -142,9 +140,7 @@ export async function rememberAuthorizationByToken(token: string, userId: IUser[
 }
 
 async function rememberAuthorization(connection: IMethodConnection, user: TwoFactorUser): Promise<void> {
-	// Same dual-transport resolution as `isAuthorizedForToken`: DDP reads from `Accounts._accountData`
-	// via `_getLoginToken`, REST falls back to the token carried on `connection.token`.
-	const currentToken = Accounts._getLoginToken(connection.id) || connection.token;
+	const currentToken = connectionTokens.get(connection.id) || connection.token;
 
 	const expires = getRememberDate();
 	if (!expires) {
@@ -210,7 +206,7 @@ export async function checkCodeForUser({ user, code, method, options = {}, conne
 	}
 
 	if (!existingUser) {
-		throw new Meteor.Error('totp-user-not-found', 'TOTP User not found');
+		throw new ClientSafeError('totp-user-not-found', 'TOTP User not found');
 	}
 
 	const headers = normalizeHeaders(connection?.httpHeaders);
@@ -235,10 +231,14 @@ export async function checkCodeForUser({ user, code, method, options = {}, conne
 	const availableMethods = getAvailableMethodNames(existingUser);
 
 	if (!code) {
-		throw new Meteor.Error('totp-required', 'TOTP Required', {
+		throw new ClientSafeError('totp-required', 'TOTP Required', {
 			method: selectedMethod.name,
 			...data,
 			availableMethods,
+			...(options.issueResendChallenge &&
+				selectedMethod === emailCheck && {
+					challengeId: await TwoFactorChallenges.createTwoFactorChallenge(existingUser._id, 'email', 'resend'),
+				}),
 		});
 	}
 
@@ -246,14 +246,14 @@ export async function checkCodeForUser({ user, code, method, options = {}, conne
 	if (!valid) {
 		const tooManyFailedAttempts = await selectedMethod.maxFaildedAttemtpsReached(existingUser);
 		if (tooManyFailedAttempts) {
-			throw new Meteor.Error('totp-max-attempts', 'TOTP Maximun Failed Attempts Reached', {
+			throw new ClientSafeError('totp-max-attempts', 'TOTP Maximun Failed Attempts Reached', {
 				method: selectedMethod.name,
 				...data,
 				availableMethods,
 			});
 		}
 
-		throw new Meteor.Error('totp-invalid', 'TOTP Invalid', {
+		throw new ClientSafeError('totp-invalid', 'TOTP Invalid', {
 			method: selectedMethod.name,
 			...data,
 			availableMethods,

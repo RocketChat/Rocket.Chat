@@ -1,0 +1,8 @@
+@use '../../styles/lengths.scss';
+
+// Web only. The group does not render its children, so a frame cannot give them the box of a column item.
+.rcx-field-group > .rcx-field-group__item {
+	flex: 0 0 auto;
+
+	width: lengths.size(full);
+}

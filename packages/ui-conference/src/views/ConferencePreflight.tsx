@@ -3,19 +3,19 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box, Button, ButtonGroup, CheckBox } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, TextInput } from '@rocket.chat/fuselage-forms';
 import { useBreakpoints, useMediaQuery } from '@rocket.chat/fuselage-hooks';
+import { ToggleButton } from '@rocket.chat/ui-media';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import CallDeviceToggle from '../components/CallDeviceToggle';
-import CallParticipants from '../components/CallParticipants';
-import PreflightCameraPlaceholder from '../components/PreflightCameraPlaceholder';
-import type { PreflightMedia } from '../context/definitions';
-import type { CallPreferences } from '../hooks/useCallDevicesInitialState';
-import { useCallDevicesInitialState } from '../hooks/useCallDevicesInitialState';
-import PreflightDevices from '../preflight/PreflightDevices';
-import PreflightPreview from '../preflight/PreflightPreview';
-import PreviewMediaProvider from '../preflight/PreviewMediaProvider';
+import CallParticipants from '../components/CallParticipants.js';
+import PreflightCameraPlaceholder from '../components/PreflightCameraPlaceholder.js';
+import type { PreflightMedia } from '../context/definitions.js';
+import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
+import { useCallDevicesInitialState } from '../hooks/useCallDevicesInitialState.js';
+import PreflightDevices from '../preflight/PreflightDevices.js';
+import PreflightPreview from '../preflight/PreflightPreview.js';
+import PreviewMediaProvider from '../preflight/PreviewMediaProvider.js';
 
 /**
  * The camera tile: 16:9, and black, because that is what a camera with nothing to show looks like. Width leads
@@ -114,18 +114,27 @@ const ConferencePreflight = ({
 				<Box position='absolute' insetBlockEnd={12} display='flex' justifyContent='center'>
 					<ButtonGroup>
 						{capabilities.mic && (
-							<CallDeviceToggle
-								device='mic'
-								on={preferences.mic}
-								label={preferences.mic ? t('Mic_on') : t('Mic_off')}
+							<ToggleButton
+								label={t('Microphone')}
+								icons={['mic', 'mic-off']}
+								titles={[t('Microphone'), t('Microphone')]}
+								pressed={!preferences.mic}
+								// Pressed while the device is on, whichever way it is drawn: a screen reader must not hear a live mic as idle.
+								aria-pressed={preferences.mic}
+								dangerWhenPressed
+								size='large'
 								onToggle={() => toggle('mic')}
 							/>
 						)}
 						{capabilities.cam && (
-							<CallDeviceToggle
-								device='cam'
-								on={preferences.cam}
-								label={preferences.cam ? t('Cam_on') : t('Cam_off')}
+							<ToggleButton
+								label={t('Camera')}
+								icons={['video', 'video-off']}
+								titles={[t('Camera'), t('Camera')]}
+								pressed={!preferences.cam}
+								aria-pressed={preferences.cam}
+								dangerWhenPressed
+								size='large'
 								onToggle={() => toggle('cam')}
 							/>
 						)}
@@ -221,10 +230,12 @@ const ConferencePreflight = ({
 					{action === 'start' && canChooseRinging && (
 						<Box marginBlockStart={16} width='100%'>
 							<Field>
-								<FieldRow justifyContent='center'>
-									<CheckBox id='conference-preflight-ring' checked={ring} onChange={toggleRing} />
-									<Box is='label' htmlFor='conference-preflight-ring' fontScale='p2' color='default' marginInlineStart={8}>
-										{t('Ring_people')}
+								<FieldRow>
+									<Box display='flex' alignItems='center' justifyContent='center' flexGrow={1}>
+										<CheckBox id='conference-preflight-ring' checked={ring} onChange={toggleRing} />
+										<Box is='label' htmlFor='conference-preflight-ring' fontScale='p2' color='default' marginInlineStart={8}>
+											{t('Ring_people')}
+										</Box>
 									</Box>
 								</FieldRow>
 							</Field>

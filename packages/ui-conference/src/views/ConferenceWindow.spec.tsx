@@ -1,33 +1,50 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { render, screen } from '@testing-library/react';
+import { shortcutRegistry } from '@rocket.chat/ui-client';
+import type { DeviceSelection } from '@rocket.chat/ui-media';
+import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import ConferenceWindow from './ConferenceWindow';
-import type { CallState } from '../call/context';
-import { CallActionsProvider, CallStateProvider } from '../call/context';
-import type { ConferenceContextValue, ConferencePanel } from '../context/ConferenceContext';
-import { ConferenceContext } from '../context/ConferenceContext';
-import type { DeviceSelection } from '../devices/DeviceSelectionContext';
-import { DeviceSelectionProvider } from '../devices/DeviceSelectionContext';
-import { buildConferenceContext } from '../fixtures/storyFixtures';
+import type { CallState, ScreenInk } from '../call/context.js';
+import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider, ScreenInkProvider } from '../call/context.js';
+import type { ConferenceContextValue, ConferencePanel } from '../context/ConferenceContext.js';
+import { ConferenceContext } from '../context/ConferenceContext.js';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
+import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
+import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js';
+import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
+import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import { buildConferenceContext } from '../fixtures/storyFixtures.js';
+import ConferenceWindow from './ConferenceWindow.js';
 
-const callState: CallState = {
+const buildCallState = (overrides: Partial<CallState> = {}): CallState => ({
 	self: {
 		id: 'john.doe',
 		displayName: 'John Doe',
 		muted: false,
 		cameraOn: false,
 		screenSharing: false,
+		handRaised: false,
+		speakingWhileMuted: false,
 	},
 	remoteParticipants: [],
+	raisedHands: [],
+	activeReactions: [],
 	startedAt: new Date(),
 	connectionState: 'connected',
-};
+	...overrides,
+});
 
 const actions = {
 	toggleMic: jest.fn(),
+	pushToTalk: jest.fn(),
 	toggleCamera: jest.fn(),
 	toggleScreenShare: jest.fn(),
+	toggleScreenAudio: jest.fn(),
+	toggleHand: jest.fn(),
+	sendReaction: jest.fn(),
+	muteParticipant: jest.fn(),
 	leave: jest.fn(),
 };
 
@@ -37,11 +54,27 @@ const deviceSelection: DeviceSelection = {
 	select: jest.fn(),
 };
 
+const videoQuality: VideoQualitySelection = { quality: 'auto', qualities: [], pending: false, select: jest.fn() };
+
+const noiseSuppression: NoiseSuppressionSelection = { method: 'browser', methods: ['none', 'browser'], pending: false, select: jest.fn() };
+
+const screenInk: ScreenInk = { shapes: {}, draw: jest.fn(), erase: jest.fn(), clear: jest.fn() };
+
 /** What a provider running the call in this window provides around it. */
-const CallContexts = ({ children }: { children: ReactNode }) => (
-	<CallStateProvider value={callState}>
+const CallContexts = ({ state = buildCallState(), children }: { state?: CallState; children: ReactNode }) => (
+	<CallStateProvider value={state}>
 		<CallActionsProvider value={actions}>
-			<DeviceSelectionProvider value={deviceSelection}>{children}</DeviceSelectionProvider>
+			<DeviceSelectionProvider value={deviceSelection}>
+				<VideoQualityProvider value={videoQuality}>
+					<NoiseSuppressionProvider value={noiseSuppression}>
+						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+							<CallDiagnosticsProvider value={null}>
+								<ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>
+							</CallDiagnosticsProvider>
+						</BackgroundEffectProvider>
+					</NoiseSuppressionProvider>
+				</VideoQualityProvider>
+			</DeviceSelectionProvider>
 		</CallActionsProvider>
 	</CallStateProvider>
 );
@@ -101,17 +134,24 @@ it('closes the thread when every panel is shut', () => {
 });
 
 describe('a call that runs in this window', () => {
-	const renderNative = () => {
-		const AppRoot = mockAppRoot().withJohnDoe().build();
+	const renderNative = ({ state, ...overrides }: Partial<ConferenceContextValue> & { state?: CallState } = {}) => {
+		const AppRoot = mockAppRoot()
+			.withJohnDoe()
+			.withTranslations('en', 'core', {
+				__name__raised_their_hand: '{{name}} raised their hand',
+				Chat_message_from_name: '{{name}}: {{message}}',
+			})
+			.build();
 
 		const value = buildConferenceContext({
 			session: { joined: true, embedded: true, loading: false },
 			room: { rid: 'room-id', loading: false },
+			...overrides,
 		});
 
 		const wrapper = ({ children }: { children: ReactNode }) => (
 			<AppRoot>
-				<CallContexts>
+				<CallContexts state={state}>
 					<ConferenceContext.Provider value={value}>{children}</ConferenceContext.Provider>
 				</CallContexts>
 			</AppRoot>
@@ -126,6 +166,43 @@ describe('a call that runs in this window', () => {
 
 		expect(screen.getByRole('region', { name: 'Video_Conference' })).toBeInTheDocument();
 		expect(screen.getByRole('contentinfo')).toContainElement(screen.getByRole('button', { name: 'Leave_call' }));
+	});
+
+	describe('the panel shortcuts', () => {
+		let leaveScope: () => void;
+
+		beforeEach(() => {
+			leaveScope = shortcutRegistry.pushScope('conference');
+		});
+
+		afterEach(() => {
+			leaveScope();
+		});
+
+		// The key bindings are applied a microtask after they are registered.
+		const pressChatShortcut = async () => {
+			await act(async () => undefined);
+			fireEvent(window, new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true, altKey: true, bubbles: true }));
+		};
+
+		it('open the chat of a call that has been joined', async () => {
+			const set = jest.fn();
+			renderNative({ panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).toHaveBeenCalledWith('chat');
+		});
+
+		// A panel opened from a screen that shows none would be there, unasked for, once the call is joined.
+		it('do nothing before the call is joined', async () => {
+			const set = jest.fn();
+			renderNative({ session: { joined: false, embedded: true, loading: true, retry: jest.fn() }, panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).not.toHaveBeenCalled();
+		});
 	});
 
 	// A provider at an address of its own draws its call inside the frame, controls and all, and provides no call
@@ -146,6 +223,72 @@ describe('a call that runs in this window', () => {
 		);
 
 		expect(screen.queryByRole('button', { name: 'Leave_call' })).not.toBeInTheDocument();
+	});
+
+	it('opens the connection panel', () => {
+		renderNative({ panel: { active: 'diagnostics', set: jest.fn() } });
+
+		expect(screen.getByRole('heading', { name: 'Connection_info' })).toBeInTheDocument();
+	});
+
+	// The call reports a hand by participant id; the window is what knows who that is.
+	it('names the raised hands from the membership', () => {
+		renderNative({
+			call: { ...buildConferenceContext().call, members: [{ _id: 'ada', username: 'ada', name: 'Ada Lovelace' }] },
+			state: buildCallState({ raisedHands: [{ id: 'ada', raisedAt: 1 }] }),
+		});
+
+		expect(screen.getByRole('button', { name: 'Ada Lovelace raised their hand' })).toBeInTheDocument();
+	});
+
+	it('opens the chat at a previewed message', async () => {
+		const set = jest.fn();
+		const jumpToMessage = jest.fn();
+
+		renderNative({
+			room: {
+				...buildConferenceContext().room,
+				rid: 'room-id',
+				onNewMessage: (listener) => {
+					listener({ _id: 'message-id', username: 'ada', text: 'Can everyone see my screen?' });
+					return () => undefined;
+				},
+				jumpToMessage,
+			},
+			panel: { set },
+		});
+
+		await userEvent.click(screen.getByRole('button', { name: /Can everyone see my screen\?/ }));
+
+		expect(set).toHaveBeenCalledWith('chat');
+		expect(jumpToMessage).toHaveBeenCalledWith('message-id');
+		expect(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
+	});
+
+	it('clears the previews when the chat is opened', async () => {
+		let sent = false;
+
+		renderNative({
+			room: {
+				...buildConferenceContext().room,
+				rid: 'room-id',
+				onNewMessage: (listener) => {
+					if (!sent) {
+						sent = true;
+						listener({ _id: 'message-id', username: 'ada', text: 'Can everyone see my screen?' });
+					}
+					return () => undefined;
+				},
+			},
+		});
+
+		expect(screen.getByRole('button', { name: /Can everyone see my screen\?/ })).toBeInTheDocument();
+
+		// Closed again, so the preview would be back had opening the chat not cleared it.
+		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+		expect(screen.queryByRole('button', { name: /Can everyone see my screen\?/ })).not.toBeInTheDocument();
 	});
 });
 

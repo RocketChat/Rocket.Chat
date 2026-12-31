@@ -1,6 +1,6 @@
-import type { LameInternalFlags } from './LameInternalFlags';
-import { copyArray, fillArray } from './arrays';
-import { SHORT_TYPE } from './constants';
+import { copyArray, fillArray } from './arrays.js';
+import { SHORT_TYPE } from './constants.js';
+import type { LameInternalFlags } from './LameInternalFlags.js';
 
 export class NewMDCT {
 	private readonly enwindow = [

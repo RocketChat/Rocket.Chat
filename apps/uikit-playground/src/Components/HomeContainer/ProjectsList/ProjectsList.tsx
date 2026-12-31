@@ -2,8 +2,8 @@ import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
 import { useContext } from 'react';
 
-import ProjectsThumbnail from './ProjectsThumbnail';
 import { context } from '../../../Context';
+import ProjectsThumbnail from './ProjectsThumbnail';
 
 const ProjectsList = () => {
 	const {
@@ -17,7 +17,7 @@ const ProjectsList = () => {
 				grid-template-columns: repeat(auto-fill, 200px);
 				gap: 30px;
 			`}
-			paddingBlockEnd='30px'
+			paddingBlockEnd='x32'
 		>
 			{Object.values(projects).map((project) => (
 				<ProjectsThumbnail

@@ -79,12 +79,6 @@ export class LivenessManager {
 			this.lastHeartbeatTimestamp = Date.now();
 			this.pingTimeoutConsecutiveCount = 0;
 		});
-
-		this.controller.on('error', async (reason) => {
-			if (reason instanceof Error && reason.message.startsWith('DECODE_ERROR')) {
-				await this.restartProcess('Decode error', 'controller');
-			}
-		});
 	}
 
 	public getRuntimeData() {
@@ -165,24 +159,24 @@ export class LivenessManager {
 				this.debug('Ping failed in %d ms (consecutive failure #%d)', Date.now() - start, this.pingTimeoutConsecutiveCount);
 				this.controller.off('pong', onceCallback);
 				this.pingTimeoutConsecutiveCount++;
-				reject('timeout');
+				reject(new Error('timeout'));
 			};
 
 			this.pingAbortController.once('abort', () => {
 				this.debug('Ping aborted');
-				reject('abort');
+				reject(new Error('abort'));
 			});
 
 			const timeoutId = setTimeout(timeoutCallback, this.options.pingTimeoutInMS);
 
 			this.controller.once('pong', onceCallback);
 		})
-			.catch((reason) => {
-				if (reason === 'abort') {
+			.catch((reason: Error) => {
+				if (reason.message === 'abort') {
 					return false;
 				}
 
-				if (reason === 'timeout' && this.pingTimeoutConsecutiveCount >= this.options.consecutiveTimeoutLimit) {
+				if (reason.message === 'timeout' && this.pingTimeoutConsecutiveCount >= this.options.consecutiveTimeoutLimit) {
 					this.debug(
 						'Subprocess failed to respond to pings %d consecutive times. Attempting restart...',
 						this.options.consecutiveTimeoutLimit,
@@ -197,7 +191,8 @@ export class LivenessManager {
 				this.pingAbortController.removeAllListeners('abort');
 			});
 
-		this.messenger.send(COMMAND_PING);
+		// A ping that fails to send counts as a ping without a response
+		this.messenger.send(COMMAND_PING).catch((error) => this.debug('Failed to send ping: %s', error.message));
 	}
 
 	private handleError(err: Error) {

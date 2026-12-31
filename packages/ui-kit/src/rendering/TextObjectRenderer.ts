@@ -1,5 +1,5 @@
-import type { BlockContext } from './BlockContext';
-import type { TextObject } from '../blocks/TextObject';
+import type { TextObject } from '../blocks/TextObject.js';
+import type { BlockContext } from './BlockContext.js';
 
 export type TextObjectRenderer<OutputElement, Block extends TextObject = TextObject> = (
 	textObject: Block,

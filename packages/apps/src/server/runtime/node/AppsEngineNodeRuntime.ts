@@ -2,6 +2,8 @@ import * as path from 'node:path';
 
 import type { AppManager } from '../../AppManager';
 import type { IParseAppPackageResult } from '../../compiler';
+import { AppPermissions } from '../../permissions/AppPermissions';
+import { getGrantedPermissions } from '../../permissions/getGrantedPermissions';
 import type { IAppStorageItem } from '../../storage';
 import { BaseRuntimeSubprocessController, type ProcessConfiguration } from '../base/BaseRuntimeSubprocessController';
 
@@ -22,6 +24,7 @@ export class NodeRuntimeSubprocessController extends BaseRuntimeSubprocessContro
 		const args = [
 			'--permission',
 			...allowedDirs.map((dir) => `--allow-fs-read=${dir}`),
+			...(this.hasNetworkingPermission() ? ['--allow-net'] : []),
 			this.scriptRuntimePath,
 			'--subprocess',
 			this.appPackage.info.id,
@@ -39,5 +42,9 @@ export class NodeRuntimeSubprocessController extends BaseRuntimeSubprocessContro
 				},
 			},
 		};
+	}
+
+	private hasNetworkingPermission(): boolean {
+		return getGrantedPermissions(this.storageItem).some((p) => p.name === AppPermissions.networking.default.name);
 	}
 }

@@ -1,27 +1,18 @@
-import { Accounts } from 'meteor/accounts-base';
-import { check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
-import { OAuth } from 'meteor/oauth';
+import type { LoginHandler } from '@rocket.chat/accounts';
+import { getLoginOptions, registerLoginHandler, runLoginHandlers } from '@rocket.chat/accounts';
 
-import { checkCodeForUser } from './code';
 import { callbacks } from '../callbacks';
+import { checkCodeForUser } from './code';
 
-const isMeteorError = (error: any): error is Meteor.Error => {
-	return error?.meteorError !== undefined;
-};
-
-const isCredentialWithError = (credential: any): credential is { error: Error } => {
-	return credential?.error !== undefined;
-};
-
-Accounts.registerLoginHandler('totp', function (options) {
+export const totpLoginHandler: LoginHandler = function (options, context) {
 	if (!options.totp?.code) {
 		return;
 	}
 
-	// @ts-expect-error - not sure how to type this yet
-	return Accounts._runLoginHandlers(this, options.totp.login);
-});
+	return runLoginHandlers(this, options.totp.login, context);
+};
+
+registerLoginHandler('totp', totpLoginHandler);
 
 callbacks.add(
 	'onValidateLogin',
@@ -37,13 +28,13 @@ callbacks.add(
 			return login;
 		}
 
-		const [loginArgs] = login.methodArguments;
-		const { totp } = loginArgs;
+		const options = getLoginOptions(login);
+		const totp = options && 'totp' in options ? options.totp : undefined;
 
 		await checkCodeForUser({
 			user: login.user,
 			code: totp?.code,
-			options: { disablePasswordFallback: true },
+			options: { disablePasswordFallback: true, issueResendChallenge: true },
 		});
 
 		return login;
@@ -51,60 +42,3 @@ callbacks.add(
 	callbacks.priority.MEDIUM,
 	'2fa',
 );
-
-const copyTo = <T extends Error>(from: T, to: T): T => {
-	Object.getOwnPropertyNames(to).forEach((key) => {
-		const idx: keyof T = key as keyof T;
-		to[idx] = from[idx];
-	});
-
-	return to;
-};
-
-const recreateError = (errorDoc: Error | Meteor.Error): Error | Meteor.Error => {
-	if (isMeteorError(errorDoc)) {
-		const error = new Meteor.Error('');
-		return copyTo(errorDoc, error);
-	}
-
-	const error = new Error();
-	return copyTo(errorDoc, error);
-};
-
-OAuth._retrievePendingCredential = async function (key, ...args): Promise<string | Error | void> {
-	const credentialSecret = args.length > 0 && args[0] !== undefined ? args[0] : undefined;
-	check(key, String);
-
-	const pendingCredential = await OAuth._pendingCredentials.findOneAsync({
-		key,
-		credentialSecret,
-	});
-
-	if (!pendingCredential) {
-		return;
-	}
-
-	if (isCredentialWithError(pendingCredential.credential)) {
-		await OAuth._pendingCredentials.removeAsync({
-			_id: pendingCredential._id,
-		});
-		return recreateError(pendingCredential.credential.error);
-	}
-
-	// Work-around to make the credentials reusable for 2FA
-	const future = new Date();
-	future.setMinutes(future.getMinutes() + 2);
-
-	await OAuth._pendingCredentials.updateAsync(
-		{
-			_id: pendingCredential._id,
-		},
-		{
-			$set: {
-				createdAt: future,
-			},
-		},
-	);
-
-	return OAuth.openSecret(pendingCredential.credential);
-};

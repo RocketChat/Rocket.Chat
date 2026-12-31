@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import useTryToJumpToThreadMessage from './useTryToJumpToThreadMessage';
 import { RoomManager } from '../../../../lib/RoomManager';
 import { useGoToRoom } from '../../hooks/useGoToRoom';
+import useTryToJumpToThreadMessage from './useTryToJumpToThreadMessage';
 
 jest.mock('../../hooks/useGoToRoom', () => ({
 	useGoToRoom: jest.fn(),
@@ -78,7 +78,6 @@ describe('useTryToJumpToThreadMessage', () => {
 				wrapper: mockAppRoot()
 					.withRouter({ getSearchParameters: () => ({ msg: 'msg-1', jumpContext: 'jumpToUnread' }) })
 					.withEndpoint('GET', '/v1/chat.getMessage', endpointSpy)
-					.withMethod('getRoomById', () => ({ _id: 'room-1', t: 'c', name: 'general' }) as any)
 					.build(),
 			});
 
@@ -111,7 +110,6 @@ describe('useTryToJumpToThreadMessage', () => {
 				wrapper: mockAppRoot()
 					.withRouter({ getSearchParameters: () => ({ msg: 'msg-1' }) })
 					.withEndpoint('GET', '/v1/chat.getMessage', endpointSpy)
-					.withMethod('getRoomById', () => ({ _id: 'room-1', t: 'c', name: 'general' }) as any)
 					.build(),
 			});
 

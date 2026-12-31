@@ -6,7 +6,7 @@ import type { FieldPathValue, SubmitHandler, Validate } from 'react-hook-form';
 import { Controller, useForm, FormProvider } from 'react-hook-form';
 import { useTranslation, Trans } from 'react-i18next';
 
-import AgreeTermsField from '../../common/AgreeTermsField';
+import AgreeTermsField from '../../common/AgreeTermsField.js';
 
 export type RegisterServerPayload = {
 	email: string;
@@ -87,7 +87,7 @@ const RegisterServerForm = ({
 				<FormContainer>
 					<FieldGroup>
 						<Field>
-							<FieldLabel required display='flex' alignItems='center' htmlFor={emailField}>
+							<FieldLabel required htmlFor={emailField}>
 								{t('form.registeredServerForm.fields.accountEmail.inputLabel')}
 							</FieldLabel>
 							<FieldRow>
@@ -129,7 +129,7 @@ const RegisterServerForm = ({
 				<FormFooter>
 					<Box display='flex' flexDirection='column' alignItems='flex-start'>
 						<ButtonGroup vertical={isMobile}>
-							<Button type='submit' primary loading={isSubmitting || isValidating} disabled={offline}>
+							<Button type='submit' variant='primary' loading={isSubmitting || isValidating} disabled={offline}>
 								{t('component.form.action.registerWorkspace')}
 							</Button>
 							{offline && (

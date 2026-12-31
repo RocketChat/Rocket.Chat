@@ -44,7 +44,6 @@ const AutoCompleteAgent = ({
 		<PaginatedSelectFiltered
 			{...props}
 			value={value}
-			flexShrink={0}
 			filter={agentsFilter}
 			setFilter={setAgentsFilter as (value: string | number | undefined) => void}
 			options={agentsItems}

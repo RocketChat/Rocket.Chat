@@ -1,48 +1,52 @@
 import { Box } from '@rocket.chat/fuselage';
-import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo, useRef } from 'react';
 
-import MainTile from './MainTile';
-import OverflowTile from './OverflowTile';
-import ScreenViewer from './ScreenViewer';
-import { gridMeasureStyles, gridStyles } from './stageStyles';
-import { useTileGridLayout } from '../hooks/useTileGridLayout';
-import type { ScreenShare } from '../lib/screenShares';
-import type { StageTile } from '../lib/stageTiles';
-import { MAX_VISIBLE_TILES, absorbLonelyTile, gridColumnStartFor, splitByPriority } from '../lib/stageTiles';
-import { gridBox } from '../lib/tileGrid';
+import { useTileFlip } from '../hooks/useTileFlip.js';
+import { useTileGridLayout } from '../hooks/useTileGridLayout.js';
+import type { ScreenShare } from '../lib/screenShares.js';
+import type { StageTile } from '../lib/stageTiles.js';
+import { MAX_VISIBLE_TILES, absorbLonelyTile, gridCellKeys, gridColumnStartFor, splitByPriority } from '../lib/stageTiles.js';
+import { gridBox } from '../lib/tileGrid.js';
+import GridCell from './GridCell.js';
+import MainTile from './MainTile.js';
+import OverflowTile from './OverflowTile.js';
+import ScreenShareThumb from './ScreenShareThumb.js';
+import { gridMeasureStyles, gridStyles } from './stageStyles.js';
 
 export type GridLayoutProps = {
-	screens: ScreenShare[];
 	tiles: StageTile[];
+	activeSpeakerId: string | null;
 	selfId: string;
+	/** Live shares that are not on the stage. */
+	screens?: ScreenShare[];
 };
 
-/** The shared screens, then everyone in equal tiles, as many as fit, and one saying how many more there are. */
-const GridLayout = ({ screens, tiles, selfId }: GridLayoutProps) => {
-	const { t } = useTranslation();
-
-	// A screen always gets a cell: it is what its sharer wants everyone to see.
+/** Everyone in equal tiles, as many as fit, and one saying how many more there are. */
+const GridLayout = ({ tiles, activeSpeakerId, selfId, screens = [] }: GridLayoutProps) => {
 	const split = useMemo(
-		() => splitByPriority(tiles, Math.max(1, MAX_VISIBLE_TILES - screens.length), selfId),
-		[tiles, screens.length, selfId],
+		() => splitByPriority(tiles, Math.max(1, MAX_VISIBLE_TILES - screens.length), activeSpeakerId, selfId),
+		[tiles, screens.length, activeSpeakerId, selfId],
 	);
 
 	const [measureRef, layoutFor] = useTileGridLayout();
 	const { cols: measuredCols } = layoutFor(screens.length + split.visible.length + (split.hidden.length > 0 ? 1 : 0));
 
-	const { visible, hidden } = absorbLonelyTile(split.visible, split.hidden, measuredCols, selfId, screens.length);
+	const { visible, hidden } = absorbLonelyTile(split.visible, split.hidden, measuredCols, activeSpeakerId, selfId, screens.length);
 	const cellCount = screens.length + visible.length + (hidden.length > 0 ? 1 : 0);
 
 	// Laid out again for the cells actually drawn, in the same columns: an absorbed tile takes its row with it.
 	const layout = layoutFor(cellCount, measuredCols);
 	const { cols, rows, cellWidth, cellHeight } = layout;
 
+	const gridRef = useRef<HTMLDivElement | null>(null);
+	useTileFlip(gridRef, [...screens.map(({ id }) => `screen-${id}`), ...gridCellKeys(visible, hidden)], cols);
+
 	const { width, height } = gridBox(layout);
 
 	return (
 		<Box ref={measureRef} className={gridMeasureStyles}>
 			<Box
+				ref={gridRef}
 				className={gridStyles}
 				style={{
 					width,
@@ -52,38 +56,19 @@ const GridLayout = ({ screens, tiles, selfId }: GridLayoutProps) => {
 				}}
 			>
 				{screens.map((screen, i) => (
-					<Box
-						key={`screen-${screen.id}`}
-						display='flex'
-						style={{ gridColumnStart: gridColumnStartFor(i, cellCount, cols) }}
-						minWidth={0}
-						minHeight={0}
-					>
-						<ScreenViewer
-							stream={screen.stream}
-							label={screen.isLocal || !screen.name ? t('Your_screen') : t('__name__screen', { name: screen.name })}
-						/>
-					</Box>
+					<GridCell key={`screen-${screen.id}`} columnStart={gridColumnStartFor(i, cellCount, cols)}>
+						<ScreenShareThumb share={screen} />
+					</GridCell>
 				))}
-				{visible.map((tile, i) => (
-					<Box
-						key={tile.id}
-						style={{ gridColumnStart: gridColumnStartFor(screens.length + i, cellCount, cols) }}
-						minWidth={0}
-						minHeight={0}
-					>
-						<MainTile tile={tile} />
-					</Box>
+				{visible.map((t, i) => (
+					<GridCell key={t.id} columnStart={gridColumnStartFor(screens.length + i, cellCount, cols)}>
+						<MainTile tile={t} />
+					</GridCell>
 				))}
 				{hidden.length > 0 && (
-					<Box
-						key='overflow'
-						style={{ gridColumnStart: gridColumnStartFor(screens.length + visible.length, cellCount, cols) }}
-						minWidth={0}
-						minHeight={0}
-					>
+					<GridCell key='overflow' columnStart={gridColumnStartFor(screens.length + visible.length, cellCount, cols)}>
 						<OverflowTile hidden={hidden} />
-					</Box>
+					</GridCell>
 				)}
 			</Box>
 		</Box>

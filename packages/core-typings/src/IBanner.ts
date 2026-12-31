@@ -1,4 +1,4 @@
-import type * as UiKit from '@rocket.chat/ui-kit';
+import { BannerViewSchema } from '@rocket.chat/ui-kit';
 import * as z from 'zod';
 
 import { IRocketChatRecordSchema, type IRocketChatRecord } from './IRocketChatRecord';
@@ -24,7 +24,7 @@ export const IBannerSchema = IRocketChatRecordSchema.extend({
 		z.enum(['cloud', 'system']),
 	]),
 	createdAt: TimestampSchema,
-	view: z.custom<UiKit.BannerView>(),
+	view: BannerViewSchema,
 	active: z.boolean().optional(),
 	inactivedAt: TimestampSchema.optional(),
 	snapshot: z.string().optional(),

@@ -1,8 +1,8 @@
-import type { IncomingPayload } from './IncomingPayload';
-import type { RemoveListener } from './RemoveListener';
 import type { ConnectedPayload, FailedPayload } from './connectionPayloads';
+import type { IncomingPayload } from './IncomingPayload';
 import type { MethodPayload, ResultPayload, UpdatedPayload } from './methodsPayloads';
 import type { NosubPayload, PublicationPayloads, ServerPublicationPayloads } from './publicationPayloads';
+import type { RemoveListener } from './RemoveListener';
 
 export interface DDPDispatchOptions {
 	wait?: boolean;
@@ -60,8 +60,8 @@ export interface DDPClient {
 	connect(): void;
 
 	/**
-	 * Registers a callback to be called once after the subscription is ready or rejected.
-	 * @param id The id of the subscription.
+	 * Registers a callback to be called every time the server reports the subscription ready or stopped.
+	 * @param name The id of the subscription.
 	 * @param callback The callback to be called.
 	 * @returns A function to unregister the callback.
 	 */

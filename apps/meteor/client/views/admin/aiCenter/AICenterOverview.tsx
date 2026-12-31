@@ -1,13 +1,11 @@
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
-import { Box, Button, Callout, CardGrid, Tag } from '@rocket.chat/fuselage';
-import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
+import { Button, Callout, CardGrid, Stack, Tag, Text } from '@rocket.chat/fuselage';
+import { Page, PageHeader, PageScrollableContentWithShadow, PageSkeleton, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AICenterCapabilityCard from './AICenterCapabilityCard';
-import PageSkeleton from '../../../components/PageSkeleton';
-import { useHasLicenseModule } from '../../../hooks/useHasLicenseModule';
+import AICenterCapabilityCard from './layout/AICenterCapabilityCard';
 
 const AICenterOverview = (): ReactElement => {
 	const { t } = useTranslation();
@@ -41,45 +39,49 @@ const AICenterOverview = (): ReactElement => {
 		<Page background='tint'>
 			<PageHeader title={t('AI_Center')} />
 			<PageScrollableContentWithShadow padding={24}>
-				<Box marginInline='auto' width='full'>
+				<Stack gap='x24'>
 					{hasAILicense === false && (
-						<Callout type='info' icon='stars' title={t('AI_Center_license_required_title')} marginBlockEnd={24}>
-							<Box>{t('AI_Center_license_required_description')}</Box>
-							<Button is='a' href={subscriptionHref} small marginBlockStart={12}>
-								{t('View_options')}
-							</Button>
+						<Callout type='info' icon='stars' title={t('AI_Center_license_required_title')}>
+							<Stack gap='x12' align='start'>
+								<Text is='p'>{t('AI_Center_license_required_description')}</Text>
+								<Button is='a' href={subscriptionHref} size='small'>
+									{t('View_options')}
+								</Button>
+							</Stack>
 						</Callout>
 					)}
-					<Box is='h2' fontScale='h3' marginBlockEnd={16}>
-						{t('Capabilities')}
-					</Box>
-					<CardGrid breakpoints={{ xs: 4, sm: 4, md: 6, lg: 6, xl: 6 }}>
-						<AICenterCapabilityCard
-							icon='stars'
-							title={t('Intelligent_Search')}
-							description={t('AI_Center_Intelligent_Search_card_description')}
-							status={aiSearchStatus}
-							actionLabel={t('Configure')}
-							href={searchSettingsHref}
-						/>
-						<AICenterCapabilityCard
-							icon='smart'
-							title={t('AI_Center_LLM_Providers')}
-							description={t('AI_Center_LLM_Providers_card_description')}
-							status={llmProviderStatus}
-							actionLabel={t('Manage')}
-							href={llmSettingsHref}
-						/>
-						<AICenterCapabilityCard
-							icon='link'
-							title={t('MCP')}
-							description={t('AI_Center_MCP_card_description')}
-							status={mcpStatus}
-							actionLabel={t('Configure')}
-							href={mcpSettingsHref}
-						/>
-					</CardGrid>
-				</Box>
+					<Stack gap='x16'>
+						<Text is='h2' fontScale='h3'>
+							{t('Capabilities')}
+						</Text>
+						<CardGrid breakpoints={{ xs: 4, sm: 4, md: 6, lg: 6, xl: 6 }}>
+							<AICenterCapabilityCard
+								icon='stars'
+								title={t('Intelligent_Search')}
+								description={t('AI_Center_Intelligent_Search_card_description')}
+								status={aiSearchStatus}
+								actionLabel={t('Configure')}
+								href={searchSettingsHref}
+							/>
+							<AICenterCapabilityCard
+								icon='smart'
+								title={t('AI_Center_LLM_Providers')}
+								description={t('AI_Center_LLM_Providers_card_description')}
+								status={llmProviderStatus}
+								actionLabel={t('Manage')}
+								href={llmSettingsHref}
+							/>
+							<AICenterCapabilityCard
+								icon='link'
+								title={t('MCP')}
+								description={t('AI_Center_MCP_card_description')}
+								status={mcpStatus}
+								actionLabel={t('Configure')}
+								href={mcpSettingsHref}
+							/>
+						</CardGrid>
+					</Stack>
+				</Stack>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

@@ -1,13 +1,13 @@
 {
     "compilerOptions": {
         "sourceMap": true,
-        "target": "es6",
+        "target": "es2021",
         "module": "commonjs",
         "declaration": true,
         "noImplicitAny": true,
         "noUnusedLocals": true,
         "removeComments": false,
-        "moduleResolution": "node",
+        "moduleResolution": "bundler",
         "resolveJsonModule": true,
         "types": ["node"],
         "lib": ["es2017", "dom"],

@@ -3,8 +3,8 @@ import { GenericMenu } from '@rocket.chat/ui-client';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import { canOfferControl } from '../../lib/callParticipants';
-import type { PluginFeature, PluginParticipant, PluginSelf, ProviderPluginActions } from '../../lib/providerPlugin';
+import { canOfferControl } from '../../lib/callParticipants.js';
+import type { PluginFeature, PluginParticipant, PluginSelf, ProviderPluginActions } from '../../lib/providerPlugin.js';
 
 export type CallParticipantControlsProps = {
 	/** Whoever this row is about, named as the row names them — the menu and its buttons are announced with it. */
@@ -34,13 +34,19 @@ const CallParticipantControls = ({ name, participant, isSelf = false, features, 
 		return (
 			<>
 				{offers('admit') && (
-					<IconButton small icon='check' title={t('Admit')} aria-label={t('Admit')} onClick={() => actions.admit(participant.uuid)} />
+					<IconButton
+						size='small'
+						icon='check'
+						title={t('Admit')}
+						aria-label={t('Admit')}
+						onClick={() => actions.admit(participant.uuid)}
+					/>
 				)}
 				{/* Turning someone away at the door is the same request as hanging up on them once they are in. */}
 				{offers('disconnect') && (
 					<IconButton
-						small
-						danger
+						size='small'
+						variant='danger'
 						icon='cross'
 						title={t('Reject')}
 						aria-label={t('Reject')}

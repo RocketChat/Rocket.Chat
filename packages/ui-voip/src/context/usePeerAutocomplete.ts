@@ -3,10 +3,10 @@ import { useUserPresence } from '@rocket.chat/ui-contexts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import type { PeerInfo } from './definitions';
 import type { PeerAutocompleteOptions } from '../components';
-import { useMediaCallInstance } from './MediaCallInstanceContext';
 import { mediaCallQueryKeys } from '../utils/queryKeys';
+import type { PeerInfo } from './definitions';
+import { useMediaCallInstance } from './MediaCallInstanceContext';
 
 const PREFIX_FIRST_OPTION = 'rcx-first-option-';
 
@@ -66,7 +66,7 @@ export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, 
 			}
 
 			if (isFirstPeerAutocompleteOption(value)) {
-				onSelectPeer({ number: value.replace(PREFIX_FIRST_OPTION, '') });
+				onSelectPeer({ type: 'sip', number: value.replace(PREFIX_FIRST_OPTION, '') });
 				return;
 			}
 
@@ -77,6 +77,7 @@ export const usePeerAutocomplete = (onSelectPeer: (peerInfo: PeerInfo) => void, 
 			}
 
 			onSelectPeer({
+				type: 'user',
 				userId: localInfo.value,
 				displayName: localInfo.label,
 				avatarUrl: localInfo.avatarUrl,

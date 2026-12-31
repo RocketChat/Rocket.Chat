@@ -1,7 +1,7 @@
 import type { StoryObj, Meta } from '@storybook/react';
 
-import ForwardChatModal from './ForwardChatModal';
 import { createFakeOmnichannelRoom } from '../../../../tests/mocks/data';
+import ForwardChatModal from './ForwardChatModal';
 
 const mockedRoom = createFakeOmnichannelRoom();
 
@@ -13,6 +13,7 @@ export default {
 	},
 	args: {
 		room: mockedRoom,
+		showIdleAgents: true,
 	},
 } satisfies Meta<typeof ForwardChatModal>;
 

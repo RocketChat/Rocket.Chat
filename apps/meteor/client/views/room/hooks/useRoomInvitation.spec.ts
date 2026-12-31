@@ -1,9 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
-import { useRoomInvitation } from './useRoomInvitation';
 import { createFakeRoom } from '../../../../tests/mocks/data';
 import { createDeferredPromise } from '../../../../tests/mocks/utils/createDeferredMockFn';
+import { useRoomInvitation } from './useRoomInvitation';
 
 const mockOpenConfirmationModal = jest.fn().mockResolvedValue(true);
 jest.mock('./useRoomRejectInvitationModal', () => ({

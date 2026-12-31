@@ -1,5 +1,7 @@
 import { isAppLogsProps, ajv } from '@rocket.chat/rest-typings';
+import * as z from 'zod';
 
+import { documentedParameters } from '../../../../../server/api/lib/documentedParameters';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import type { AppsRestApi } from '../rest';
 import { makeAppLogsQuery } from './lib/makeAppLogsQuery';
@@ -23,6 +25,9 @@ export const registerAppLogsHandler = ({ api, _manager, _orch }: AppsRestApi) =>
 	void api.get(
 		':id/logs',
 		{
+			summary: 'Get App Logs',
+			tags: ['Apps'],
+			params: documentedParameters({ id: z.string().describe('ID of the app whose logs are returned.') }),
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,
@@ -31,7 +36,7 @@ export const registerAppLogsHandler = ({ api, _manager, _orch }: AppsRestApi) =>
 					type: 'object',
 					properties: {
 						offset: { type: 'number' },
-						logs: { type: 'array' },
+						logs: { type: 'array', items: {} },
 						count: { type: 'number' },
 						total: { type: 'number' },
 						success: { type: 'boolean' },

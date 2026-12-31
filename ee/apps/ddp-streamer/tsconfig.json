@@ -2,9 +2,10 @@
 	"extends": "@rocket.chat/tsconfig/server.json",
 	"compilerOptions": {
 		"strictPropertyInitialization": false, // TODO: Remove this line
-		"outDir": "./dist/ee/apps/ddp-streamer/src",
+		"rootDir": "../../..",
+		"outDir": "./dist",
 		"types": ["jest", "node"]
 	},
-	"include": ["./src/**/*", "./definition"],
+	"include": ["./src/**/*"],
 	"exclude": ["./dist", "./ecosystem.config.js"]
 }

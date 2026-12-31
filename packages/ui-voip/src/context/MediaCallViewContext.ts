@@ -1,9 +1,9 @@
-import { type IMediaStreamWrapper } from '@rocket.chat/media-signaling';
+import { type IMediaStreamWrapper, type CallFeature } from '@rocket.chat/media-signaling';
 import type { Device } from '@rocket.chat/ui-contexts';
 import { createContext, useContext } from 'react';
 
-import type { SessionState, PeerInfo } from './definitions';
 import { type LastKnownPosition } from '../providers/useWidgetPositionTracker';
+import type { SessionState, PeerInfo } from './definitions';
 
 export type MediaCallStreams = {
 	remoteScreen?: IMediaStreamWrapper;
@@ -12,6 +12,7 @@ export type MediaCallStreams = {
 
 type MediaCallViewContextValue = {
 	sessionState: SessionState;
+	allowedFeatures: readonly CallFeature[];
 	targetPeer?: PeerInfo;
 	onClickDirectMessage?: () => void;
 	onMute: () => void;
@@ -51,6 +52,7 @@ export const defaultSessionState: SessionState = {
 
 export const defaultMediaCallContextValue: MediaCallViewContextValue = {
 	sessionState: defaultSessionState,
+	allowedFeatures: [],
 	targetPeer: undefined,
 	onMute: () => undefined,
 	onHold: () => undefined,

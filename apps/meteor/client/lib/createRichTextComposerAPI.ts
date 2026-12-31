@@ -6,7 +6,7 @@ import type { ComposerAPI } from './chats/ChatAPI';
 import { createComposerAPICore, triggerEvent, type SetText } from './createComposerAPICore';
 import { limitQuoteChain } from './limitQuoteChain';
 import { createComposerRenderer, renderComposerContent } from './messageStateHandler';
-import { getSelectionRange, setSelectionRange } from './selectionRange';
+import { getContentEndOffset, getSelectionRange, setSelectionRange } from './selectionRange';
 import { bareLinePrefixRange, continueLinePrefix } from './toggleLinePrefix';
 
 export const createRichTextComposerAPI = (
@@ -26,7 +26,9 @@ export const createRichTextComposerAPI = (
 	const getText = (): string => input.innerText.replace(/\n$/, '');
 
 	const setText: SetText = (text, { selection, skipFocus } = {}) => {
-		!skipFocus && focus();
+		if (!skipFocus) {
+			focus();
+		}
 
 		const { selectionStart, selectionEnd } = getSelectionRange(input);
 
@@ -48,7 +50,9 @@ export const createRichTextComposerAPI = (
 			document.execCommand?.('insertText', false, text);
 			if (input.innerText !== expected) {
 				input.innerText = expected;
-				!skipFocus && focus();
+				if (!skipFocus) {
+					focus();
+				}
 			}
 			setSelectionRange(input, selection.start ?? 0, selection.end ?? text.length);
 		}
@@ -68,7 +72,9 @@ export const createRichTextComposerAPI = (
 		triggerEvent(input, 'input');
 		triggerEvent(input, 'change');
 
-		!skipFocus && focus();
+		if (!skipFocus) {
+			focus();
+		}
 	};
 
 	const renderer = createComposerRenderer(input, parseOptions);
@@ -83,7 +89,6 @@ export const createRichTextComposerAPI = (
 		setText,
 		focus,
 		prepareQuotedMessage: (message) => limitQuoteChain(message, quoteChainLimit),
-		richText: true,
 	});
 
 	const wrapSelection = (pattern: string): { selectionStart: number; selectionEnd: number; value: string } => {
@@ -201,7 +206,7 @@ export const createRichTextComposerAPI = (
 
 	const replyWith = async (text: string): Promise<void> => {
 		setText(text);
-		const end = input.innerText.length;
+		const end = getContentEndOffset(input);
 		renderComposerContent(input, parseOptions, { selectionStart: end, selectionEnd: end });
 	};
 
@@ -223,7 +228,7 @@ export const createRichTextComposerAPI = (
 			return getSelectionRange(input).selectionStart;
 		},
 		setCursorToEnd: () => {
-			const end = input.innerText.length;
+			const end = getContentEndOffset(input);
 			focus();
 			setSelectionRange(input, end, end);
 		},

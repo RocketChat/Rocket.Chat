@@ -1,4 +1,5 @@
 import { isRoomFederated } from '@rocket.chat/core-typings';
+import { isE2EEReady } from '@rocket.chat/ddp-client/e2ee';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { imperativeModal } from '@rocket.chat/ui-client';
 import { useSetting, usePermission, useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -8,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { getRoomTypeTranslation } from '../../lib/getRoomTypeTranslation';
 import { useRoom, useRoomSubscription } from '../../views/room/contexts/RoomContext';
-import { useE2EERoomState } from '../../views/room/hooks/useE2EERoomState';
+import { useE2EERoomStatus } from '../../views/room/hooks/useE2EERoomStatus';
 import { useE2EEState } from '../../views/room/hooks/useE2EEState';
 import BaseDisableE2EEModal from '../../views/room/modals/E2EEModals/BaseDisableE2EEModal';
 import EnableE2EEModal from '../../views/room/modals/E2EEModals/EnableE2EEModal';
@@ -17,24 +18,15 @@ export const useE2EERoomAction = () => {
 	const enabled = useSetting('E2E_Enable', false);
 	const room = useRoom();
 	const subscription = useRoomSubscription();
-	const e2eeState = useE2EEState();
-	const e2eeRoomState = useE2EERoomState(room._id);
-	const isE2EEReady = e2eeState === 'READY' || e2eeState === 'SAVE_PASSWORD';
-	const readyToEncrypt = isE2EEReady || room.encrypted;
+	const ready = isE2EEReady(useE2EEState());
+	const { canResetKey } = useE2EERoomStatus(room._id);
+	const readyToEncrypt = ready || room.encrypted;
 	const permittedToToggleEncryption = usePermission('toggle-room-e2e-encryption', room._id);
 	const permittedToEditRoom = usePermission('edit-room', room._id);
 	const permitted = (room.t === 'd' || (permittedToEditRoom && permittedToToggleEncryption)) && readyToEncrypt;
 	const federated = isRoomFederated(room);
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-
-	const isE2EERoomNotReady = () => {
-		if (e2eeRoomState === 'NOT_STARTED' || e2eeRoomState === 'DISABLED' || e2eeRoomState === 'ERROR' || e2eeRoomState === 'WAITING_KEYS') {
-			return true;
-		}
-
-		return false;
-	};
 
 	const enabledOnRoom = !!room.encrypted;
 
@@ -44,31 +36,7 @@ export const useE2EERoomAction = () => {
 
 	const toggleE2E = useEndpoint('POST', '/v1/rooms.saveRoomSettings');
 
-	const canResetRoomKey = enabled && isE2EEReady && (room.t === 'd' || permittedToToggleEncryption) && isE2EERoomNotReady();
-
-	const action = useStableCallback(async () => {
-		if (enabledOnRoom) {
-			imperativeModal.open({
-				component: BaseDisableE2EEModal,
-				props: {
-					onClose: imperativeModal.close,
-					onConfirm: handleToogleE2E,
-					roomType,
-					roomId,
-					canResetRoomKey,
-				},
-			});
-		} else {
-			imperativeModal.open({
-				component: EnableE2EEModal,
-				props: {
-					onClose: imperativeModal.close,
-					onConfirm: handleToogleE2E,
-					roomType,
-				},
-			});
-		}
-	});
+	const canResetRoomKey = enabled && canResetKey && (room.t === 'd' || permittedToToggleEncryption);
 
 	const handleToogleE2E = async () => {
 		const { success } = await toggleE2E({ rid: room._id, encrypted: !room.encrypted });
@@ -90,6 +58,34 @@ export const useE2EERoomAction = () => {
 		}
 	};
 
+	const action = useStableCallback(() => {
+		if (enabledOnRoom) {
+			imperativeModal.open({
+				component: BaseDisableE2EEModal,
+				props: {
+					onClose: imperativeModal.close,
+					onConfirm: () => {
+						void handleToogleE2E();
+					},
+					roomType,
+					roomId,
+					canResetRoomKey,
+				},
+			});
+		} else {
+			imperativeModal.open({
+				component: EnableE2EEModal,
+				props: {
+					onClose: imperativeModal.close,
+					onConfirm: () => {
+						void handleToogleE2E();
+					},
+					roomType,
+				},
+			});
+		}
+	});
+
 	return useMemo((): RoomToolboxActionConfig | undefined => {
 		if (!enabled || !permitted) {
 			return undefined;
@@ -100,7 +96,7 @@ export const useE2EERoomAction = () => {
 			groups: ['direct', 'direct_multiple', 'group', 'team'],
 			title: enabledOnRoom ? 'Disable_E2E_encryption' : 'Enable_E2E_encryption',
 			icon: 'key',
-			order: 13,
+			order: 14,
 			action,
 			type: 'organization',
 			...(federated && {

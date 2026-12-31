@@ -1,5 +1,5 @@
-import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IApiEndpointMetadata } from '@rocket.chat/apps-engine/definition/api';
+import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IExternalComponent } from '@rocket.chat/apps-engine/definition/externalComponent';
 import type { IPermission } from '@rocket.chat/apps-engine/definition/permissions/IPermission';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
@@ -15,9 +15,9 @@ import type {
 } from '@rocket.chat/core-typings';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
+import type { PaginatedResult } from '../helpers/PaginatedResult';
 import type { AppLogsExportProps } from './appLogsExportProps';
 import type { AppLogsProps } from './appLogsProps';
-import type { PaginatedResult } from '../helpers/PaginatedResult';
 
 export * from './appLogsExportProps';
 export * from './appLogsProps';
@@ -257,6 +257,6 @@ export type AppsEndpoints = {
 	};
 
 	'/apps/ui.interaction/:id': {
-		POST: (params: UiKit.UserInteraction) => UiKit.ServerInteraction | Record<string, never>;
+		POST: (params: UiKit.UserInteraction) => UiKit.ServerInteraction | UiKit.BlockSuggestionResponse | Record<string, never>;
 	};
 };

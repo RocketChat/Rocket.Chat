@@ -1,10 +1,9 @@
 import { LivechatContacts, Statistics, Users } from '@rocket.chat/models';
-import moment from 'moment';
 
-import { LICENSE_VERSION } from './license';
-import { Info } from '../../../app/utils/rocketchat.info';
+import { Info } from '../../../rocketchat.info';
 import { settings } from '../../settings';
 import { statistics } from '../statistics';
+import { LICENSE_VERSION } from './license';
 
 export type WorkspaceRegistrationData<T> = {
 	uniqueId: string;
@@ -69,7 +68,7 @@ export async function buildWorkspaceRegistrationData<T extends string | undefine
 	const workspaceType = settings.get<string>('Server_Type');
 
 	const seats = await Users.getActiveLocalUserCount();
-	const MAC = await LivechatContacts.countContactsOnPeriod(moment.utc().format('YYYY-MM'));
+	const MAC = await LivechatContacts.countContactsOnPeriod(new Date().toISOString().slice(0, 7));
 
 	const license = settings.get<string>('Enterprise_License');
 

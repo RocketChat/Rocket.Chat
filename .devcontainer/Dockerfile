@@ -19,13 +19,4 @@ RUN mkdir -p $NVM_DIR && \
 RUN echo "export NVM_DIR=$NVM_DIR" >> /etc/bash.bashrc && \
     echo "[ -s \"$NVM_DIR/nvm.sh\" ] && \. \"$NVM_DIR/nvm.sh\"" >> /etc/bash.bashrc
 
-ENV METEOR_INSTALL="/usr/local/meteor"
-ENV PATH="$METEOR_INSTALL/bin:$PATH"
-
-RUN curl https://install.meteor.com/ | sh && \
-    mv ~/.meteor $METEOR_INSTALL
-
-RUN echo 'export METEOR_INSTALL="/usr/local/meteor"' >> /etc/bash.bashrc && \
-    echo 'export PATH="$METEOR_INSTALL/bin:$PATH"' >> /etc/bash.bashrc
-
 CMD ["bash"]

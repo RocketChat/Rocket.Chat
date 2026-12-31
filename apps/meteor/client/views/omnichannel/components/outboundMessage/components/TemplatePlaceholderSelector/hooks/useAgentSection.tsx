@@ -19,7 +19,7 @@ export const useAgentSection = ({ onSelect }: UseAgentSectionProps) => {
 
 		const renderItem = (label: string, value: string, index?: number) => (
 			<p>
-				{index ? `${label} (${index})` : label} <span>{value}</span>
+				{index ? `${label} (${index})` : label} {value}
 			</p>
 		);
 
@@ -29,10 +29,12 @@ export const useAgentSection = ({ onSelect }: UseAgentSectionProps) => {
 			onClick: () => onSelect(user.name || user._id),
 		};
 
+		const primaryPhone = user.phones?.[0]?.number ?? '';
+
 		const phoneItem = {
 			id: `${user._id}.phone`,
-			content: renderItem(t('Phone_number'), user.phone ? formatPhoneNumber(user.phone) : t('None')),
-			onClick: () => onSelect(user.phone || ''),
+			content: renderItem(t('Phone_number'), primaryPhone ? formatPhoneNumber(primaryPhone) : t('None')),
+			onClick: () => onSelect(primaryPhone),
 		};
 
 		const emails =

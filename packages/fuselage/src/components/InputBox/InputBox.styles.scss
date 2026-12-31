@@ -1,0 +1,60 @@
+@use '../../styles/colors.scss';
+@use '../../styles/primitives/traits.scss';
+
+// What the frames of the input box cannot state: the browser's own parts of a field
+
+.rcx-input-box--type-textarea,
+.rcx-input-box--type-select {
+	@extend %with-scrollbars;
+}
+
+.rcx-input-box::placeholder {
+	color: colors.font(hint);
+}
+
+*:disabled .rcx-input-box::placeholder,
+.rcx-input-box:disabled::placeholder {
+	color: colors.font(disabled);
+}
+
+.rcx-input-box--type-date,
+.rcx-input-box--type-time {
+	-webkit-text-fill-color: colors.font(titles-labels);
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-calendar-picker-indicator {
+		position: absolute;
+		inset: 0;
+
+		width: auto;
+		height: auto;
+
+		cursor: pointer;
+
+		color: transparent;
+		background: transparent;
+	}
+
+	*:disabled &,
+	&:disabled {
+		-webkit-text-fill-color: colors.font(disabled);
+	}
+}
+
+// Browsers pad the date and time fields vertically, which makes the input taller than its line height.
+.rcx-input-box--type-date,
+.rcx-input-box--type-time,
+.rcx-input-box--type-datetime-local {
+	&::-webkit-datetime-edit,
+	&::-webkit-datetime-edit-fields-wrapper,
+	&::-webkit-datetime-edit-year-field,
+	&::-webkit-datetime-edit-month-field,
+	&::-webkit-datetime-edit-day-field,
+	&::-webkit-datetime-edit-hour-field,
+	&::-webkit-datetime-edit-minute-field,
+	&::-webkit-datetime-edit-second-field,
+	&::-webkit-datetime-edit-millisecond-field,
+	&::-webkit-datetime-edit-meridiem-field {
+		padding-block: 0;
+	}
+}

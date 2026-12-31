@@ -1,10 +1,12 @@
-import { Box, Card, CardTitle, CardBody, CardCol, CardRow } from '@rocket.chat/fuselage';
+import { Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactNode } from 'react';
 import { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ReportCardContent } from './ReportCardContent';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
+import ReportCardFrame from '../layout/ReportCardFrame';
+import { ReportCardContent } from './ReportCardContent';
 
 export type ReportCardProps = {
 	id: string;
@@ -26,37 +28,25 @@ export const ReportCard = forwardRef<HTMLElement, ReportCardProps>(function Repo
 	{ id, title, children, periodSelectorProps, downloadProps, isPending, isDataFound, subtitle, emptyStateSubtitle, isError, onRetry },
 	ref,
 ) {
+	const { t } = useTranslation();
+
 	return (
-		<Box height='full' ref={ref}>
-			<Card height='full' aria-busy={isPending} data-qa={id}>
-				<Box rcx-card__header justifyContent='space-between'>
-					<CardCol>
-						<CardTitle>{title}</CardTitle>
-						<Box is='span' color='hint' fontScale='c1' data-qa='report-summary'>
-							{subtitle}
-						</Box>
-					</CardCol>
-					<CardCol>
-						<CardRow>
-							<PeriodSelector name='periodSelector' {...periodSelectorProps} />
-							<DownloadDataButton {...downloadProps} title='Download CSV' size={32} />
-						</CardRow>
-					</CardCol>
-				</Box>
-				<CardBody flexDirection='column' height='full'>
-					<Box height='full' display='flex' flexDirection='column' justifyContent='center'>
-						<ReportCardContent
-							isPending={isPending}
-							isDataFound={isDataFound}
-							isError={isError}
-							onRetry={onRetry}
-							subtitle={emptyStateSubtitle}
-						>
-							{children}
-						</ReportCardContent>
-					</Box>
-				</CardBody>
-			</Card>
-		</Box>
+		<ReportCardFrame
+			ref={ref}
+			id={id}
+			title={title}
+			subtitle={subtitle}
+			isPending={isPending}
+			actions={
+				<>
+					<PeriodSelector name='periodSelector' {...periodSelectorProps} />
+					<DownloadDataButton {...downloadProps} title={t('Download_CSV')} size='medium' icon={<Icon name='download' size='x20' />} />
+				</>
+			}
+		>
+			<ReportCardContent isPending={isPending} isDataFound={isDataFound} isError={isError} onRetry={onRetry} subtitle={emptyStateSubtitle}>
+				{children}
+			</ReportCardContent>
+		</ReportCardFrame>
 	);
 });

@@ -1,0 +1,50 @@
+// Web only. A keyframe animation, which a frame cannot state; the component patches one of these classes onto its child,
+// which it does not render.
+@mixin timing {
+	animation-duration: 230ms;
+	animation-fill-mode: both;
+}
+
+.rcx-animated-visibility--visible {
+	@include timing;
+}
+
+.rcx-animated-visibility--unhiding {
+	@include timing;
+
+	animation-name: rcx-animated-visibility-unhide;
+}
+
+.rcx-animated-visibility--hiding {
+	@include timing;
+
+	animation-name: rcx-animated-visibility-hide;
+}
+
+@keyframes rcx-animated-visibility-unhide {
+	from {
+		transform: translate3d(0, 1rem, 0);
+
+		opacity: 0;
+	}
+
+	to {
+		transform: translate3d(0, 0, 0);
+
+		opacity: 1;
+	}
+}
+
+@keyframes rcx-animated-visibility-hide {
+	from {
+		transform: translate3d(0, 0, 0);
+
+		opacity: 1;
+	}
+
+	to {
+		transform: translate3d(0, 1rem, 0);
+
+		opacity: 0;
+	}
+}

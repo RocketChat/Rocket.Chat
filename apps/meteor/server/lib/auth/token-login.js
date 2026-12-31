@@ -1,16 +1,18 @@
+import { registerLoginHandler } from '@rocket.chat/accounts';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
-import { check } from 'meteor/check';
 
-Accounts.registerLoginHandler('login-token', async (result) => {
-	if (!result.loginToken) {
+export const loginTokenLoginHandler = async (options) => {
+	if (!options.loginToken) {
 		return;
 	}
 
-	check(result.loginToken, String);
+	if (typeof options.loginToken !== 'string') {
+		throw new ClientSafeError('error-invalid-arguments', 'Invalid arguments');
+	}
 
 	const user = await Users.findOne({
-		'services.loginToken.token': result.loginToken,
+		'services.loginToken.token': options.loginToken,
 	});
 
 	if (user) {
@@ -20,4 +22,6 @@ Accounts.registerLoginHandler('login-token', async (result) => {
 			userId: user._id,
 		};
 	}
-});
+};
+
+registerLoginHandler('login-token', loginTokenLoginHandler);

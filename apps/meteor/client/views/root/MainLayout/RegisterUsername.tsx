@@ -1,6 +1,15 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { TextInput, ButtonGroup, Button, FieldGroup, Field, FieldLabel, FieldRow, FieldError, Box } from '@rocket.chat/fuselage';
-import { VerticalWizardLayout, Form, FormContainer, FormFooter, FormHeader, FormSubtitle, FormTitle } from '@rocket.chat/layout';
+import { TextInput, ButtonGroup, Button, FieldGroup, Field, FieldLabel, FieldRow, FieldError } from '@rocket.chat/fuselage';
+import {
+	LayoutLogoImage,
+	VerticalWizardLayout,
+	Form,
+	FormContainer,
+	FormFooter,
+	FormHeader,
+	FormSubtitle,
+	FormTitle,
+} from '@rocket.chat/layout';
 import { CustomFieldsForm } from '@rocket.chat/ui-client';
 import {
 	useSetting,
@@ -20,7 +29,8 @@ import MarkdownText from '../../../components/MarkdownText';
 
 type RegisterUsernamePayload = {
 	username: Exclude<IUser['username'], undefined>;
-} & IUser['customFields'];
+	customFields?: IUser['customFields'];
+};
 
 const RegisterUsername = () => {
 	const t = useTranslation();
@@ -31,7 +41,7 @@ const RegisterUsername = () => {
 	const customLogo = useAssetWithDarkModePath('logo');
 	const customBackground = useAssetWithDarkModePath('background');
 	const dispatchToastMessage = useToastMessageDispatch();
-	const customFields = useAccountsCustomFields();
+	const customFieldsMetadata = useAccountsCustomFields();
 
 	if (!uid) {
 		throw new Error('Invalid user');
@@ -64,10 +74,7 @@ const RegisterUsername = () => {
 	const queryClient = useQueryClient();
 
 	const registerUsernameMutation = useMutation({
-		mutationFn: async (data: RegisterUsernamePayload) => {
-			const { username, ...customFields } = data;
-			return Promise.all([setBasicInfo({ data: { username }, customFields })]);
-		},
+		mutationFn: ({ username, customFields }: RegisterUsernamePayload) => setBasicInfo({ data: { username }, customFields }),
 		onSuccess: () => {
 			dispatchToastMessage({ type: 'success', message: t('Username_has_been_updated') });
 			queryClient.invalidateQueries({ queryKey: ['users.info'] });
@@ -94,7 +101,7 @@ const RegisterUsername = () => {
 	return (
 		<VerticalWizardLayout
 			background={customBackground}
-			logo={!hideLogo && customLogo ? <Box is='img' maxHeight='x40' marginInline='neg-x8' src={customLogo} alt='Logo' /> : <></>}
+			logo={!hideLogo && customLogo ? <LayoutLogoImage src={customLogo} alt='Logo' /> : <></>}
 		>
 			<Form aria-labelledby={formLabelId} onSubmit={handleSubmit((data) => registerUsernameMutation.mutate(data))}>
 				<FormHeader>
@@ -121,11 +128,11 @@ const RegisterUsername = () => {
 						</FieldGroup>
 					)}
 					{isLoading && t('Loading_suggestion')}
-					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFields} />
+					<CustomFieldsForm formName='customFields' formControl={control} metadata={customFieldsMetadata} />
 				</FormContainer>
 				<FormFooter>
 					<ButtonGroup stretch vertical>
-						<Button disabled={isLoading} type='submit' primary>
+						<Button disabled={isLoading} type='submit' variant='primary'>
 							{t('Use_this_username')}
 						</Button>
 						<Button onClick={logout}>{t('Logout')}</Button>

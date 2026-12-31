@@ -15,7 +15,7 @@ export class InstanceStatusRaw extends BaseRaw<IInstanceStatus> implements IInst
 	}
 
 	watchActiveInstances(): ChangeStream<IInstanceStatus> {
-		return this.col.watch();
+		return this.watch();
 	}
 
 	async removeInstanceById(_id: IInstanceStatus['_id']): Promise<DeleteResult> {

@@ -4,7 +4,7 @@
  */
 import { isE2EEMessage, type IMessage, type IRoom, type IUser } from '@rocket.chat/core-typings';
 
-import { type MentionsParserArgs, MentionsParser } from '../../../../app/mentions/lib/MentionsParser';
+import { type MentionsParserArgs, MentionsParser } from '../../../../lib/MentionsParser';
 import { extractMentionsFromMessageAST } from '../../messages/extractMentionsFromMessageAST';
 
 type MentionsServerArgs = MentionsParserArgs & {
@@ -14,6 +14,12 @@ type MentionsServerArgs = MentionsParserArgs & {
 	getUser: (u: string) => Promise<IUser | null>;
 	getTotalChannelMembers: (rid: string) => Promise<number>;
 	onMaxRoomMembersExceeded: ({ sender, rid }: { sender: IMessage['u']; rid: string }) => Promise<void>;
+};
+
+const toStoredUsername = (mention: string): string => {
+	const bare = mention.trim().replace(/^@+/, '');
+	const isFederatedUserId = bare.includes(':');
+	return isFederatedUserId ? `@${bare}` : bare;
 };
 
 export class MentionsServer extends MentionsParser {
@@ -64,14 +70,7 @@ export class MentionsServer extends MentionsParser {
 		let totalChannelMembers: number | undefined;
 
 		for (const m of mentions) {
-			let mention: string;
-			if (m.includes(':')) {
-				mention = m.trim();
-			} else if (m.startsWith('@')) {
-				mention = m.substring(1);
-			} else {
-				mention = m;
-			}
+			const mention = toStoredUsername(m);
 			if (mention !== 'all' && mention !== 'here') {
 				userMentions.add(mention);
 				continue;

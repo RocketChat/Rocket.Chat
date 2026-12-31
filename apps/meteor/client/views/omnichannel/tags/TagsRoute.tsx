@@ -1,7 +1,7 @@
 import { usePermission } from '@rocket.chat/ui-contexts';
 
-import TagsPage from './TagsPage';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
+import TagsPage from './TagsPage';
 
 const TagsRoute = () => {
 	const canViewTags = usePermission('manage-livechat-tags');

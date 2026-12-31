@@ -1,11 +1,9 @@
 import { faker } from '@faker-js/faker';
 
-import { resetOwnE2EKey } from './resetOwnE2EKey';
 import { ADMIN_CREDENTIALS } from '../config/constants';
 import injectInitialData from '../fixtures/inject-initial-data';
 import { Users, storeState, restoreState } from '../fixtures/userStates';
 import { AccountSecurity, HomeChannel } from '../page-objects';
-import { setupE2EEPassword } from './setupE2EEPassword';
 import { Authenticated } from '../page-objects/auth';
 import { Navbar } from '../page-objects/fragments';
 import { CreateE2EEChannel, E2EEKeyDecodeFailureBanner, EnterE2EEPasswordBanner } from '../page-objects/fragments/e2ee';
@@ -14,6 +12,8 @@ import { LoginPage } from '../page-objects/login';
 import { deletePrivateRoomsByName } from '../utils';
 import { preserveSettings } from '../utils/preserveSettings';
 import { test, expect } from '../utils/test';
+import { resetOwnE2EKey } from './resetOwnE2EKey';
+import { setupE2EEPassword } from './setupE2EEPassword';
 
 const settingsList = [
 	'E2E_Enable',
@@ -81,6 +81,7 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 			// Reset the E2EE key to start the flow from the beginning
 			await accountSecurityPage.goto();
 			await accountSecurityPage.resetE2EEPassword();
+			await loginPage.waitForIt();
 
 			await loginPage.loginByUserState(Users.admin);
 		});
@@ -104,6 +105,7 @@ test.describe('E2EE Passphrase Management - Initial Setup', () => {
 			await enterE2EEPasswordBanner.click();
 			await enterE2EEPasswordModal.forgotPassword();
 			await resetE2EEPasswordModal.confirmReset();
+			await loginPage.waitForIt();
 
 			// restore login
 			await loginPage.loginByUserState(Users.admin);

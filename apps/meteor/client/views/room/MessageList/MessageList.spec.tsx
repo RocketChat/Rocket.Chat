@@ -4,11 +4,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { axe } from 'jest-axe';
 import type { ReactNode } from 'react';
 
+import { RoomManager } from '../../../lib/RoomManager';
+import { useChat } from '../contexts/ChatContext';
+import { useRoomSubscription } from '../contexts/RoomContext';
+import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
+import { useMessages } from './hooks/useMessages';
 import type { MessageListProps } from './MessageList';
 import { MessageList } from './MessageList';
-import { useMessages } from './hooks/useMessages';
-import { RoomManager } from '../../../lib/RoomManager';
-import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 
 const mockVirtualizerHandle: {
 	scrollToIndex: jest.Mock;
@@ -143,6 +145,7 @@ const defaultProps = {
 	shouldJumpToBottom: false,
 	setShouldJumpToBottom: jest.fn(),
 	isAtBottom: { current: false },
+	scrollerRef: { current: null },
 	isJumpingToMessage: false,
 	setIsJumpingToMessage: jest.fn(),
 	setUnreadCount: jest.fn(),
@@ -168,6 +171,7 @@ describe('MessageList scroll position', () => {
 		lastVListCacheProp = undefined;
 		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1'), createMessage('message-2')]);
 		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(undefined);
+		(useRoomSubscription as jest.Mock).mockReturnValue(undefined);
 		root = mockAppRoot().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true);
 	});
 
@@ -213,6 +217,56 @@ describe('MessageList scroll position', () => {
 		expect(defaultProps.setShouldJumpToBottom).toHaveBeenCalledWith(true);
 	});
 
+	it('should jump to bottom if a listed message is unread before the first unread message is known', () => {
+		const store = {
+			scroll: 123,
+			atBottom: false,
+			update: jest.fn(),
+		};
+		const unreadMessage = { ...createMessage('message-2', new Date('2026-01-02')), u: { _id: 'other-user-id', username: 'other' } };
+		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1', new Date('2026-01-01')), unreadMessage]);
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'room-id', unread: 1, alert: true, ls: new Date('2026-01-01T12:00:00Z') });
+		(RoomManager.getStore as jest.Mock).mockReturnValue(store);
+
+		render(<MessageList {...defaultProps} />, { wrapper: root.build() });
+
+		expect(defaultProps.setShouldJumpToBottom).toHaveBeenCalledWith(true);
+		expect(mockVirtualizerHandle.scrollTo).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['only a thread reply is unread', { tmid: 'thread-id', u: { _id: 'other-user-id', username: 'other' } }],
+		['the only newer message was sent by the user', {}],
+	])('should restore the scroll position if %s', (_, overrides) => {
+		const store = {
+			scroll: 123,
+			atBottom: false,
+			update: jest.fn(),
+		};
+		const newerMessage = { ...createMessage('message-2', new Date('2026-01-02')), ...overrides };
+		(useMessages as jest.Mock).mockReturnValue([createMessage('message-1', new Date('2026-01-01')), newerMessage]);
+		// The subscription still flags the room, as a thread reply or an unread count of hidden messages would
+		(useRoomSubscription as jest.Mock).mockReturnValue({ rid: 'room-id', unread: 1, alert: true, ls: new Date('2026-01-01T12:00:00Z') });
+		(RoomManager.getStore as jest.Mock).mockReturnValue(store);
+
+		render(<MessageList {...defaultProps} />, { wrapper: root.build() });
+
+		expect(mockVirtualizerHandle.scrollTo).toHaveBeenCalledWith(123);
+		expect(defaultProps.setShouldJumpToBottom).not.toHaveBeenCalledWith(true);
+	});
+
+	it('should report the top visible message without waiting for a scroll', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		// the top padding offset lands on the first message, right after the foreword
+		mockVirtualizerHandle.scrollOffset = 22;
+		const messages = [createMessage('message-1', new Date('2026-01-01')), createMessage('message-2', new Date('2026-01-02'))];
+		(useMessages as jest.Mock).mockReturnValue(messages);
+
+		render(<MessageList {...defaultProps} />, { wrapper: root.build() });
+
+		expect(defaultProps.setLastMessageDate).toHaveBeenCalledWith(messages[0].ts);
+	});
+
 	it('should do nothing if no previous scroll position is stored', () => {
 		const store = {
 			scroll: undefined,
@@ -244,6 +298,26 @@ describe('MessageList scroll position', () => {
 		await waitFor(() => {
 			expect(store.update).toHaveBeenCalledWith({ scroll: 50, atBottom: false, cache: undefined, cacheMessageCount: 2 });
 		});
+	});
+
+	it('should stay at the bottom when the window grows before the virtualizer has measured it', () => {
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		mockVirtualizerHandle.scrollOffset = 2760;
+		mockVirtualizerHandle.scrollSize = 3609;
+		mockVirtualizerHandle.viewportSize = 493;
+		const scroller = document.createElement('div');
+		Object.defineProperties(scroller, {
+			scrollHeight: { value: 3640 },
+			clientHeight: { value: 880 },
+			scrollTop: { value: 2760 },
+		});
+		const isAtBottom = { current: false };
+
+		render(<MessageList {...defaultProps} isAtBottom={isAtBottom} scrollerRef={{ current: scroller }} />, { wrapper: root.build() });
+
+		fireEvent.scroll(screen.getByTestId('message-list'));
+
+		expect(isAtBottom.current).toBe(true);
 	});
 
 	it('should persist the virtualizer cache snapshot alongside the scroll position and the message count it was measured against', async () => {
@@ -335,5 +409,43 @@ describe('MessageList accessibility', () => {
 		const { container } = render(<MessageList {...defaultProps} {...props} />, { wrapper: root.build() });
 
 		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe('MessageList unread mark', () => {
+	const setIsUnreadMarkVisibleCallback = jest.fn();
+	const isUnreadMarkVisible = () => setIsUnreadMarkVisibleCallback.mock.lastCall?.[0]();
+
+	beforeEach(() => {
+		setIsUnreadMarkVisibleCallback.mockClear();
+		(useChat as jest.Mock).mockReturnValue({ readStateManager: { setIsUnreadMarkVisibleCallback } });
+		(RoomManager.getStore as jest.Mock).mockReturnValue({ scroll: undefined, atBottom: true, update: jest.fn() });
+		(useMessages as jest.Mock).mockReturnValue(['a', 'b', 'c', 'd'].map((id) => createMessage(id)));
+		(useRoomSubscription as jest.Mock).mockReturnValue(undefined);
+		// One row per pixel: the viewport shows the rows from `scrollOffset` to `scrollOffset + viewportSize`.
+		mockVirtualizerHandle.findItemIndex.mockImplementation((offset: number) => offset);
+		mockVirtualizerHandle.scrollOffset = 2;
+		mockVirtualizerHandle.viewportSize = 0;
+	});
+
+	it.each([
+		[true, 'b'],
+		[false, 'c'],
+	])('is visible only on the row of the first unread message (canPreview: %s)', (canPreview, visibleId) => {
+		const wrapper = mockAppRoot().build();
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue('a');
+		const { rerender } = render(<MessageList {...defaultProps} canPreview={canPreview} />, { wrapper });
+		expect(isUnreadMarkVisible()).toBe(false);
+
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(visibleId);
+		rerender(<MessageList {...defaultProps} canPreview={canPreview} />);
+		expect(isUnreadMarkVisible()).toBe(true);
+	});
+
+	it('is not visible when nothing is unread', () => {
+		(useFirstUnreadMessageId as jest.Mock).mockReturnValue(undefined);
+		render(<MessageList {...defaultProps} />, { wrapper: mockAppRoot().build() });
+
+		expect(isUnreadMarkVisible()).toBe(false);
 	});
 });

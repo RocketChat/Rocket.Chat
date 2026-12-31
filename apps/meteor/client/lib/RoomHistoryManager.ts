@@ -4,14 +4,16 @@ import { Random } from '@rocket.chat/random';
 import { differenceInMilliseconds } from 'date-fns/differenceInMilliseconds';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { sdk } from './SDKClient';
+import { Messages, PublicSettings, Subscriptions } from '../stores';
 import { getUserPreference } from './getUserPreference';
 import { onClientMessageReceived } from './onClientMessageReceived';
+import { sdk } from './SDKClient';
 import { dispatchToastMessage } from './toast';
-import { Messages, Subscriptions } from '../stores';
 import { getUserId } from './user';
 import { getConfig } from './utils/getConfig';
 import { mapMessageFromApi } from './utils/mapMessageFromApi';
+
+const canReadHistory = () => Boolean(getUserId()) || PublicSettings.state.get('Accounts_AllowAnonymousRead')?.value === true;
 
 const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscription }: { subscription?: ISubscription }) => {
 	const userId = msg.u?._id;
@@ -27,19 +29,38 @@ const processMessage = async (msg: IMessage & { ignored?: boolean }, { subscript
 	return (await onClientMessageReceived(msg)) || msg;
 };
 
-export async function upsertMessage({ msg, subscription }: { msg: IMessage & { ignored?: boolean }; subscription?: ISubscription }) {
-	Messages.state.store(await processMessage(msg, { subscription }));
+export const messagesBeingUpserted = new Set<IMessage['_id']>();
+
+type UpsertOptions = {
+	subscription?: ISubscription;
+	shouldStore?: () => boolean;
+};
+
+export async function upsertMessage({
+	msg,
+	subscription,
+	shouldStore = () => true,
+}: UpsertOptions & { msg: IMessage & { ignored?: boolean } }) {
+	messagesBeingUpserted.add(msg._id);
+	try {
+		const processedMsg = await processMessage(msg, { subscription });
+		if (shouldStore()) {
+			Messages.state.store(processedMsg);
+		}
+	} finally {
+		messagesBeingUpserted.delete(msg._id);
+	}
 }
 
 export async function upsertMessageBulk({
 	msgs,
 	subscription,
-}: {
-	msgs: (IMessage & { ignored?: boolean })[];
-	subscription?: ISubscription;
-}) {
+	shouldStore = () => true,
+}: UpsertOptions & { msgs: (IMessage & { ignored?: boolean })[] }) {
 	const processedMsgs = await Promise.all(msgs.map(async (msg) => processMessage(msg, { subscription })));
-	Messages.state.storeMany(processedMsgs);
+	if (shouldStore()) {
+		Messages.state.storeMany(processedMsgs);
+	}
 }
 
 const defaultLimit = parseInt(getConfig('roomListLimit') ?? '50') || 50;
@@ -53,10 +74,6 @@ export type RoomHistoryState = {
 	loaded: number | undefined;
 	cursorPrevious?: string | null;
 	cursorNext?: string | null;
-	scroll?: {
-		scrollHeight: number;
-		scrollTop: number;
-	};
 };
 
 const roomStateEvent = (rid: IRoom['_id']) => `state:${rid}` as const;
@@ -144,7 +161,7 @@ class RoomHistoryManagerClass extends Emitter {
 	public async getMore(rid: IRoom['_id'], { limit = defaultLimit }: { limit?: number } = {}): Promise<void> {
 		const room = this.getRoom(rid);
 
-		if (room.hasMore !== true) {
+		if (room.hasMore !== true || !canReadHistory()) {
 			return;
 		}
 
@@ -194,17 +211,10 @@ class RoomHistoryManagerClass extends Emitter {
 				hasMore: result.cursor.previous !== null,
 			});
 
-			const wrapper = document.querySelector<HTMLElement>('.messages-box .wrapper [data-overlayscrollbars-viewport]');
-			if (wrapper) {
-				room.scroll = {
-					scrollHeight: wrapper.scrollHeight,
-					scrollTop: wrapper.scrollTop,
-				};
-			}
-
 			await upsertMessageBulk({
 				msgs: messages.filter((msg) => msg.t !== 'command'),
 				subscription,
+				shouldStore: () => generation === this.generation(rid),
 			});
 
 			if (generation !== this.generation(rid)) {
@@ -235,26 +245,9 @@ class RoomHistoryManagerClass extends Emitter {
 		}
 	}
 
-	public restoreScroll(rid: IRoom['_id']) {
-		const room = this.getRoom(rid);
-		const wrapper = document.querySelector('.messages-box .wrapper [data-overlayscrollbars-viewport]');
-
-		if (room.scroll === undefined) {
-			return;
-		}
-
-		if (!wrapper) {
-			return;
-		}
-
-		const heightDiff = wrapper.scrollHeight - (room.scroll.scrollHeight ?? NaN);
-		wrapper.scrollTop = room.scroll.scrollTop + heightDiff;
-		room.scroll = undefined;
-	}
-
 	public async getMoreNext(rid: IRoom['_id']) {
 		const room = this.getRoom(rid);
-		if (room.hasMoreNext !== true) {
+		if (room.hasMoreNext !== true || !canReadHistory()) {
 			return;
 		}
 
@@ -296,6 +289,7 @@ class RoomHistoryManagerClass extends Emitter {
 			await upsertMessageBulk({
 				msgs: messages.filter((msg) => msg.t !== 'command'),
 				subscription,
+				shouldStore: () => generation === this.generation(rid),
 			});
 
 			if (generation !== this.generation(rid)) {
@@ -358,9 +352,6 @@ class RoomHistoryManagerClass extends Emitter {
 			hasMoreNext: false,
 			cursorPrevious: undefined,
 			cursorNext: undefined,
-			// The snapshot describes the DOM of the window being discarded; a stale restoreScroll
-			// resuming after this clear must no-op instead of applying it to the rebuilt window.
-			scroll: undefined,
 		});
 		this.emit('room-cleared', rid);
 	}
@@ -370,11 +361,11 @@ class RoomHistoryManagerClass extends Emitter {
 	}
 
 	public async getSurroundingChannelMessages(message?: Pick<IMessage, '_id' | 'rid'> & { ts?: Date }) {
-		return this.loadSurroundingMessages(message, false);
+		return this.loadSurroundingMessages(message, getUserPreference(getUserId(), 'showThreadsInMainChannel', false));
 	}
 
 	private async loadSurroundingMessages(message: (Pick<IMessage, '_id' | 'rid'> & { ts?: Date }) | undefined, showThreadMessages: boolean) {
-		if (!message?.rid) {
+		if (!message?.rid || !canReadHistory()) {
 			return;
 		}
 
@@ -423,7 +414,11 @@ class RoomHistoryManagerClass extends Emitter {
 
 			const messages = result.messages.map((msg) => mapMessageFromApi(msg));
 
-			await upsertMessageBulk({ msgs: messages.filter((msg) => msg.t !== 'command'), subscription });
+			await upsertMessageBulk({
+				msgs: messages.filter((msg) => msg.t !== 'command'),
+				subscription,
+				shouldStore: () => generation === this.generation(message.rid),
+			});
 
 			if (generation !== this.generation(message.rid)) {
 				return;

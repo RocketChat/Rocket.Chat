@@ -1,22 +1,19 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
-import { Meteor } from 'meteor/meteor';
 import type { ClientSession } from 'mongodb';
 
-import { checkEmailAvailability } from './checkEmailAvailability';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { sendConfirmationEmail } from '../../meteor-methods/auth/sendConfirmationEmail';
 import { settings } from '../../settings';
 import * as Mailer from '../notifications/email/api';
 import { validateEmailDomain } from '../validateEmailDomain';
+import { checkEmailAvailability } from './checkEmailAvailability';
 
 let html = '';
-Meteor.startup(() => {
-	Mailer.getTemplate('Email_Changed_Email', (template) => {
-		html = template;
-	});
+Mailer.getTemplate('Email_Changed_Email', (template) => {
+	html = template;
 });
 
 const _sendEmailChangeNotification = async function (to: string, newEmail: string) {
@@ -34,7 +31,7 @@ const _sendEmailChangeNotification = async function (to: string, newEmail: strin
 	try {
 		await Mailer.send(email);
 	} catch (error: any) {
-		throw new Meteor.Error('error-email-send-failed', `Error trying to send email: ${error.message}`, {
+		throw new ClientSafeError('error-email-send-failed', `Error trying to send email: ${error.message}`, {
 			function: 'setEmail',
 			message: error.message,
 		});
@@ -51,18 +48,18 @@ export const setEmail = async function (
 ) {
 	email = email.trim();
 	if (!userId) {
-		throw new Meteor.Error('error-invalid-user', 'Invalid user', { function: '_setEmail' });
+		throw new ClientSafeError('error-invalid-user', 'Invalid user', { function: '_setEmail' });
 	}
 
 	if (!email) {
-		throw new Meteor.Error('error-invalid-email', 'Invalid email', { function: '_setEmail' });
+		throw new ClientSafeError('error-invalid-email', 'Invalid email', { function: '_setEmail' });
 	}
 
 	await validateEmailDomain(email);
 
 	const user = await Users.findOneById(userId, { session });
 	if (!user) {
-		throw new Meteor.Error('error-invalid-user', 'Invalid user', { function: '_setEmail' });
+		throw new ClientSafeError('error-invalid-user', 'Invalid user', { function: '_setEmail' });
 	}
 
 	// User already has desired username, return
@@ -72,7 +69,7 @@ export const setEmail = async function (
 
 	// Check email availability
 	if (!(await checkEmailAvailability(email))) {
-		throw new Meteor.Error('error-field-unavailable', `${email} is already in use :(`, {
+		throw new ClientSafeError('error-field-unavailable', `${email} is already in use :(`, {
 			function: '_setEmail',
 			field: email,
 		});

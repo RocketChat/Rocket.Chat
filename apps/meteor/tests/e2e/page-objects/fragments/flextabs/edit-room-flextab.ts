@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
+import { FlexTab } from './flextab';
 
 export class EditRoomFlexTab extends FlexTab {
 	constructor(locator: Locator) {
@@ -88,7 +88,7 @@ export class OmnichannelEditRoomFlexTab extends EditRoomFlexTab {
 	}
 
 	get inputSLAPolicy(): Locator {
-		return this.root.getByRole('button', { name: 'SLA policy', exact: true });
+		return this.root.getByRole('combobox', { name: 'SLA policy', exact: true });
 	}
 
 	optionTag(name: string): Locator {
@@ -105,7 +105,7 @@ export class OmnichannelEditRoomFlexTab extends EditRoomFlexTab {
 	}
 
 	get inputTags(): Locator {
-		return this.root.getByRole('textbox', { name: 'Select an option' });
+		return this.root.getByRole('textbox', { name: 'Tags' });
 	}
 
 	getRoomCustomField(label: string): Locator {

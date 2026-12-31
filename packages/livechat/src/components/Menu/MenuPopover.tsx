@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact';
 
-import PopoverMenuWrapper from './PopoverMenuWrapper';
-import styles from './styles.scss';
 import { createClassName } from '../../helpers/createClassName';
 import { PopoverTrigger } from '../Popover';
+import PopoverMenuWrapper from './PopoverMenuWrapper';
+import styles from './styles.module.scss';
 
 type PopoverMenuProps = {
 	children?: ComponentChildren;

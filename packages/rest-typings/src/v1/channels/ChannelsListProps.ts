@@ -1,10 +1,9 @@
 import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 import { ajvQuery } from '../Ajv';
+import { paginationQueryProperties } from '../pagination';
 
 export type ChannelsListProps = PaginatedRequest<{
 	_id?: string;
-	/* deprecated */
-	fields?: string;
 }>;
 
 const channelsListPropsSchema = {
@@ -12,21 +11,15 @@ const channelsListPropsSchema = {
 	properties: {
 		_id: {
 			type: 'string',
+			description: 'Only returns the channel with this room ID.',
 		},
-		query: {
-			type: 'string',
-		},
-		count: {
-			type: 'number',
-		},
-		offset: {
-			type: 'number',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
-		},
-		fields: {
-			type: 'string',
+			description: `Sort the channels in ascending (\`1\`) or descending (\`-1\`) order. The value must be entered as a JSON object. The options are as follows:
+ * \`name\`: Sort by the channel name. For example, \`sort={"name":1}\` (this is the default sorting mechanism).
+ * \`ts\`: Sort by channel creation timestamp. For example, \`sort={"ts":-1}\`
+ * \`usersCount\`: Sort by the number of users in the channel. For example, \`sort={"usersCount":1}\``,
 		},
 	},
 	required: [],

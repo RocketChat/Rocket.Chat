@@ -1,6 +1,6 @@
-import type { StageTile } from '../lib/stageTiles';
-import ParticipantTile from '../tile/ParticipantTile';
-import SelfTile from '../tile/SelfTile';
+import type { StageTile } from '../lib/stageTiles.js';
+import ParticipantTile from '../tile/ParticipantTile.js';
+import SelfTile from '../tile/SelfTile.js';
 
 export type MainTileProps = {
 	tile: StageTile;
@@ -15,6 +15,12 @@ const MainTile = ({ tile }: MainTileProps) =>
 			muted={tile.muted}
 			held={tile.held}
 			cameraStream={tile.cameraStream}
+			audioStream={tile.audioStream}
+			handPosition={tile.handPosition}
+			reaction={tile.reaction}
+			participantId={tile.id}
+			sendHeight={tile.sendHeight}
+			cameraStarting={tile.cameraStarting}
 		/>
 	) : (
 		<ParticipantTile
@@ -23,6 +29,10 @@ const MainTile = ({ tile }: MainTileProps) =>
 			muted={tile.muted}
 			held={tile.held}
 			cameraStream={tile.cameraStream}
+			audioStream={tile.audioStream}
+			handPosition={tile.handPosition}
+			reaction={tile.reaction}
+			participantId={tile.id}
 		/>
 	);
 

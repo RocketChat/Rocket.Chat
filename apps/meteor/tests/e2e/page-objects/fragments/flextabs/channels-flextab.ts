@@ -1,9 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FlexTab } from './flextab';
 import { Listbox } from '../listbox';
 import { ConfirmDeleteRoomModal, ConfirmRemoveModal } from '../modals';
 import { Modal } from '../modals/modal';
+import { FlexTab } from './flextab';
 
 class AddExistingChannelModal extends Modal {
 	constructor(page: Page) {
@@ -58,7 +58,7 @@ export class ChannelsFlexTab extends FlexTab {
 	}
 
 	channelOption(name: string) {
-		return this.root.locator('li', { hasText: name });
+		return this.channelsList.getByRole('listitem').filter({ hasText: name });
 	}
 
 	async openChannelOptionMoreActions(name: string) {

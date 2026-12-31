@@ -1,7 +1,9 @@
 import { css } from '@rocket.chat/css-in-js';
 import { Palette, borderRadius } from '@rocket.chat/fuselage';
 
-import { TILE_GAP_PX } from '../lib/tileGrid';
+import type { SpotlightOrientation } from '../lib/stageTiles.js';
+import { COLUMN_THUMB_WIDTH } from '../lib/stageTiles.js';
+import { TILE_GAP_PX } from '../lib/tileGrid.js';
 
 export const stageStyles = css`
 	position: relative;
@@ -12,6 +14,27 @@ export const stageStyles = css`
 	padding-inline: 0.5rem;
 	gap: 0.5rem;
 	overflow: hidden;
+`;
+
+// Screen on top with thumbs in a row under it, or screen on the left with thumbs in a column beside it.
+const spotlightStackedStyles = css`
+	display: flex;
+	flex-direction: column;
+	gap: ${TILE_GAP_PX}px;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+`;
+
+const spotlightSideBySideStyles = css`
+	display: flex;
+	flex-direction: row;
+	gap: ${TILE_GAP_PX}px;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
 `;
 
 // Fills the stage whatever size the grid inside ends up, so the size it reports never shrinks with the grid.
@@ -30,8 +53,8 @@ export const gridStyles = css`
 	gap: ${TILE_GAP_PX}px;
 `;
 
-// Grows into whatever room its container has: without the zero minimums flexbox would not shrink it in a small
-// cell, and the screen would spill out of it.
+// Grows into whatever the thumbs leave: without the zero minimums flexbox would not shrink it on a short stage,
+// and the screen would sit letterboxed in a viewer too small for it.
 export const mainStreamStyles = css`
 	position: relative;
 	display: flex;
@@ -43,6 +66,93 @@ export const mainStreamStyles = css`
 	background-color: ${Palette.surface['surface-neutral'].toString()};
 	border-radius: ${borderRadius('large')};
 	overflow: hidden;
+
+	&:fullscreen {
+		border-radius: 0;
+	}
+`;
+
+// Lets the pointer through to the screen under it, except on the controls.
+export const screenOverlayBarStyles = css`
+	position: absolute;
+	inset-block-end: 0.5rem;
+	inset-inline: 0.5rem;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.5rem;
+	pointer-events: none;
+`;
+
+export const screenLabelStyles = css`
+	min-width: 0;
+	padding: 0.25rem 0.5rem;
+	border-radius: ${borderRadius('medium')};
+	background-color: ${Palette.surface['surface-overlay'].toString()};
+	color: ${Palette.text['font-pure-white'].toString()};
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+`;
+
+export const screenControlsStyles = css`
+	flex-shrink: 0;
+	pointer-events: auto;
+`;
+
+const thumbStripStyles = css`
+	display: flex;
+	gap: ${TILE_GAP_PX}px;
+	height: 6rem;
+	flex-shrink: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding-block: 0.125rem;
+	scrollbar-width: thin;
+`;
+
+const thumbColumnStyles = css`
+	display: flex;
+	flex-direction: column;
+	gap: ${TILE_GAP_PX}px;
+	width: ${COLUMN_THUMB_WIDTH}px;
+	height: 100%;
+	flex-shrink: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-inline: 0.125rem;
+	scrollbar-width: thin;
+`;
+
+/** The classes for a spotlight arrangement in either orientation. */
+export const spotlightClasses = (orientation: SpotlightOrientation) =>
+	orientation === 'side-by-side'
+		? { container: spotlightSideBySideStyles, thumbs: thumbColumnStyles }
+		: { container: spotlightStackedStyles, thumbs: thumbStripStyles };
+
+export const screenThumbStyles = css`
+	position: relative;
+	width: 100%;
+	height: 100%;
+	border-radius: ${borderRadius('large')};
+	overflow: hidden;
+	/* Fixed, not themed: the letterbox around a video frame is black in every theme. */
+	background-color: black;
+	border: 1px solid ${Palette.stroke['stroke-medium'].toString()};
+
+	& .rcx-screen-thumb-overlay {
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 150ms ease;
+	}
+	&:hover .rcx-screen-thumb-overlay {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	&:focus-within .rcx-screen-thumb-overlay {
+		opacity: 1;
+		pointer-events: auto;
+	}
 `;
 
 export const ownBadgeStyles = css`
@@ -54,6 +164,19 @@ export const ownBadgeStyles = css`
 	background-color: ${Palette.surface['surface-overlay'].toString()};
 	color: ${Palette.text['font-pure-white'].toString()};
 	pointer-events: none;
+`;
+
+export const spotlightSelfPipStyles = css`
+	position: absolute;
+	bottom: 1rem;
+	right: 1rem;
+	width: 11.25rem;
+	aspect-ratio: 16 / 9;
+	border-radius: ${borderRadius('large')};
+	overflow: hidden;
+	/* Fixed, not themed: it lifts the picture-in-picture off camera frames, which are the same colours in every theme. */
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+	z-index: 2;
 `;
 
 export const overflowTileStyles = css`

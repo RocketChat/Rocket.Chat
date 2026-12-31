@@ -3,7 +3,7 @@
 	"compilerOptions": {
 		"rootDir": "./src",
 		"outDir": "./dist",
-		"target": "es6",
+		"target": "es2021",
 		"module": "commonjs",
 		"esModuleInterop": true,
 		"sourceMap": true

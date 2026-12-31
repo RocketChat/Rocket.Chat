@@ -3,6 +3,8 @@ import type { PlaywrightTestConfig } from '@playwright/test';
 import * as constants from './tests/e2e/config/constants';
 
 export default {
+	// Keep commit metadata without fetching the base branch in every PR shard.
+	captureGitInfo: process.env.GITHUB_EVENT_NAME === 'pull_request' ? { diff: false } : undefined,
 	globalSetup: require.resolve('./tests/e2e/config/global-setup.ts'),
 	use: {
 		channel: 'chromium',
@@ -48,6 +50,7 @@ export default {
 				draft: process.env.REPORTER_ROCKETCHAT_DRAFT === 'true',
 			},
 		],
+		process.env.FLAKINESS_PROJECT && ['@flakiness/playwright', { flakinessProject: process.env.FLAKINESS_PROJECT }],
 		[
 			'playwright-qase-reporter',
 			{
@@ -63,7 +66,6 @@ export default {
 		],
 	].filter(Boolean) as unknown as PlaywrightTestConfig['reporter'],
 	testDir: 'tests/e2e',
-	testIgnore: 'tests/e2e/federation/**',
 	workers: 1,
 	timeout: 60 * 1000,
 	globalTimeout: (process.env.IS_EE === 'true' ? 50 : 40) * 60 * 1000,

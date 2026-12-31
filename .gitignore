@@ -16,6 +16,7 @@ dist
 # misc
 .DS_Store
 *.pem
+!ee/packages/xmpp-server/tests/fixtures/*.pem
 
 # debug
 npm-debug.log*
@@ -28,6 +29,11 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+
+# local Claude Code files
+CLAUDE.local.md
+**/.claude/settings.local.json
+**/.claude/worktrees/
 
 storybook-static
 # turbo

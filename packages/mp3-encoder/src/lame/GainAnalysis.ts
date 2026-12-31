@@ -1,6 +1,6 @@
-import type { ReplayGain } from './ReplayGain';
-import { copyArray, fillArray } from './arrays';
-import { fsqr } from './math';
+import { copyArray, fillArray } from './arrays.js';
+import { fsqr } from './math.js';
+import type { ReplayGain } from './ReplayGain.js';
 
 export class GainAnalysis {
 	static readonly STEPS_per_dB = 100;

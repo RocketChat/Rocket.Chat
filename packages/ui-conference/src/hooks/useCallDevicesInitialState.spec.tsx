@@ -1,8 +1,13 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook } from '@testing-library/react';
 
-import { callPreferencesStorageKey, useCallDevicesInitialState } from './useCallDevicesInitialState';
-import { embeddedCapabilities } from '../fixtures/storyFixtures';
+import { embeddedCapabilities } from '../fixtures/storyFixtures.js';
+import {
+	callPreferencesStorageKey,
+	useCallDevicesInitialState,
+	useNoiseSuppressionPreference,
+	useVideoQualityPreference,
+} from './useCallDevicesInitialState.js';
 
 const preferencesKey = callPreferencesStorageKey('john.doe');
 
@@ -17,4 +22,23 @@ it('drops stored device ids that are not ids', () => {
 	const { result } = renderHook(() => useCallDevicesInitialState(embeddedCapabilities), { wrapper: mockAppRoot().withJohnDoe().build() });
 
 	expect(result.current.devices).toEqual({ micId: undefined, camId: 'brio', speakerId: undefined });
+});
+
+// A quality this version does not offer would leave the picker with nothing selected.
+it('falls back to auto for a stored quality that is not one', () => {
+	localStorage.setItem(preferencesKey, JSON.stringify({ videoQuality: 'h4320' }));
+
+	const { result } = renderHook(() => useVideoQualityPreference(), { wrapper: mockAppRoot().withJohnDoe().build() });
+
+	expect(result.current.videoQuality).toBe('auto');
+});
+
+// What every call had before there was a choice, so nobody's voice changes until they ask; and the same for a value
+// that is not a method.
+it.each([undefined, 'krisp'])('falls back to the browser filter for a stored noise method of %p', (noiseMethod) => {
+	localStorage.setItem(preferencesKey, JSON.stringify({ noiseMethod }));
+
+	const { result } = renderHook(() => useNoiseSuppressionPreference(), { wrapper: mockAppRoot().withJohnDoe().build() });
+
+	expect(result.current.noiseMethod).toBe('browser');
 });

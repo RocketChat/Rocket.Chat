@@ -1,10 +1,13 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { LayoutContext } from '@rocket.chat/ui-contexts';
 import { renderHook, waitFor } from '@testing-library/react';
+import { createElement, useContext, type ReactNode } from 'react';
 
-import { useOpenRoom } from './useOpenRoom';
 import { createFakeRoom, createFakeSubscription } from '../../../../tests/mocks/data';
 import { RoomNotFoundError } from '../../../lib/errors/RoomNotFoundError';
+import { LegacyRoomManager } from '../../../lib/LegacyRoomManager';
 import { Rooms, Subscriptions } from '../../../stores';
+import { useOpenRoom } from './useOpenRoom';
 
 jest.mock('../../../lib/LegacyRoomManager', () => ({
 	LegacyRoomManager: { open: jest.fn(), close: jest.fn() },
@@ -17,6 +20,9 @@ jest.mock('../../../lib/RoomManager', () => ({
 jest.mock('./useOpenRoomMutation', () => ({
 	useOpenRoomMutation: () => ({ mutateAsync: jest.fn() }),
 }));
+
+const EmbeddedLayout = ({ children }: { children: ReactNode }) =>
+	createElement(LayoutContext.Provider, { value: { ...useContext(LayoutContext), isEmbedded: true } }, children);
 
 afterEach(() => {
 	Subscriptions.state.replaceAll([]);
@@ -40,7 +46,7 @@ describe('useOpenRoom', () => {
 				wrapper: mockAppRoot()
 					.withJohnDoe()
 					.withPermission('preview-c-room')
-					.withMethod('getRoomByTypeAndName', () => channelRoom as any)
+					.withEndpoint('GET', '/v1/rooms.getByTypeAndName', () => ({ room: channelRoom }) as any)
 					.build(),
 			});
 
@@ -78,14 +84,38 @@ describe('useOpenRoom', () => {
 		});
 	});
 
+	it('stores a missing subscription before opening the room', async () => {
+		const dmRid = 'dm-rid-embedded';
+		const subscribedWhenOpened = jest.fn();
+		(LegacyRoomManager.open as jest.Mock).mockImplementationOnce(({ rid }) =>
+			subscribedWhenOpened(!!Subscriptions.state.find((record) => record.rid === rid)),
+		);
+
+		const { result } = renderHook(() => useOpenRoom({ type: 'd', reference: dmRid }), {
+			wrapper: mockAppRoot()
+				.withJohnDoe()
+				.withEndpoint('GET', '/v1/rooms.getByTypeAndName', () => ({ room: createFakeRoom({ _id: dmRid, t: 'd' }) }) as any)
+				.withEndpoint(
+					'GET',
+					'/v1/subscriptions.getOne',
+					() => ({ subscription: { _id: 'sub-id', rid: dmRid, t: 'd', name: 'bob', u: { _id: 'john.doe' }, open: true } }) as any,
+				)
+				.wrap((children) => createElement(EmbeddedLayout, null, children))
+				.build(),
+		});
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(subscribedWhenOpened).toHaveBeenCalledWith(true);
+	});
+
 	describe('error classification', () => {
 		it('maps error-no-permission to RoomNotFoundError without retrying (regression for #40991)', async () => {
 			const getRoomByTypeAndName = jest.fn().mockImplementation(() => {
-				throw Object.assign(new Error('No permission'), { error: 'error-no-permission' });
+				throw Object.assign(new Error('No permission'), { errorType: 'error-no-permission' });
 			});
 
 			const { result } = renderHook(() => useOpenRoom({ type: 'p', reference: 'private-channel' }), {
-				wrapper: mockAppRoot().withJohnDoe().withMethod('getRoomByTypeAndName', getRoomByTypeAndName).build(),
+				wrapper: mockAppRoot().withJohnDoe().withEndpoint('GET', '/v1/rooms.getByTypeAndName', getRoomByTypeAndName).build(),
 			});
 
 			await waitFor(() => expect(result.current.isError).toBe(true));
@@ -95,11 +125,11 @@ describe('useOpenRoom', () => {
 
 		it('maps error-invalid-room to RoomNotFoundError without retrying for non-DM rooms', async () => {
 			const getRoomByTypeAndName = jest.fn().mockImplementation(() => {
-				throw Object.assign(new Error('Invalid room'), { error: 'error-invalid-room' });
+				throw Object.assign(new Error('Invalid room'), { errorType: 'error-invalid-room' });
 			});
 
 			const { result } = renderHook(() => useOpenRoom({ type: 'c', reference: 'missing-channel' }), {
-				wrapper: mockAppRoot().withJohnDoe().withMethod('getRoomByTypeAndName', getRoomByTypeAndName).build(),
+				wrapper: mockAppRoot().withJohnDoe().withEndpoint('GET', '/v1/rooms.getByTypeAndName', getRoomByTypeAndName).build(),
 			});
 
 			await waitFor(() => expect(result.current.isError).toBe(true));
@@ -117,13 +147,13 @@ describe('useOpenRoom', () => {
 				.mockImplementationOnce(() => {
 					throw new Error('network down');
 				})
-				.mockImplementation(() => channelRoom);
+				.mockImplementation(() => ({ room: channelRoom }));
 
 			const { result } = renderHook(() => useOpenRoom({ type: 'c', reference: channelName }), {
 				wrapper: mockAppRoot()
 					.withJohnDoe()
 					.withPermission('preview-c-room')
-					.withMethod('getRoomByTypeAndName', getRoomByTypeAndName)
+					.withEndpoint('GET', '/v1/rooms.getByTypeAndName', getRoomByTypeAndName)
 					.build(),
 			});
 

@@ -24,6 +24,8 @@ export const registerAppGeneralLogsHandler = ({ api, _orch }: AppsRestApi) =>
 	void api.get(
 		'logs',
 		{
+			summary: 'Get Logs of All Apps',
+			tags: ['Apps'],
 			authRequired: true,
 			permissionsRequired: ['manage-apps'],
 			query: isAppLogsProps,
@@ -33,7 +35,7 @@ export const registerAppGeneralLogsHandler = ({ api, _orch }: AppsRestApi) =>
 					properties: {
 						offset: { type: 'number' },
 						// TODO: reference a schema for the array items
-						logs: { type: 'array' },
+						logs: { type: 'array', items: {} },
 						count: { type: 'number' },
 						total: { type: 'number' },
 						success: { type: 'boolean' },

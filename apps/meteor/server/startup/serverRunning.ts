@@ -1,13 +1,11 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 
 import { License } from '@rocket.chat/license';
 // import { Users } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 import semver from 'semver';
 
-import { Info } from '../../app/utils/rocketchat.info';
+import { Info } from '../../rocketchat.info';
+import { describeMongoServer } from '../database/connection';
 import { showErrorBox, showSuccessBox, showWarningBox } from '../lib/logger/showBox';
 import { getMongoInfo } from '../lib/utils/functions/getMongoInfo';
 // import { i18n } from '../lib/i18n';
@@ -30,24 +28,25 @@ const skipMongoDbDeprecationCheck =
 	process.env.NODE_ENV === 'development';
 // const skipMongoDbDeprecationBanner = ['yes', 'true'].includes(String(process.env.SKIP_MONGODEPRECATION_BANNER).toLowerCase());
 
-Meteor.startup(async () => {
+export const reportServerRunning = async (): Promise<void> => {
 	const { mongoVersion, mongoStorageEngine } = await getMongoInfo();
 
-	const desiredNodeVersion = semver.clean(fs.readFileSync(path.join(process.cwd(), '../../.node_version.txt')).toString());
+	const desiredNodeVersion = semver.clean(Info.build.nodeVersion);
 	const parsedSemVer = semver.parse(desiredNodeVersion);
 	if (!parsedSemVer) {
-		console.error('Failed to parse desired Node.js version from .node_version.txt');
+		console.error('Failed to parse the Node.js version the server was built with');
 		process.exit(1);
 	}
 
 	const desiredNodeVersionMajor = String(parsedSemVer.major);
 
-	return setTimeout(async () => {
+	setTimeout(async () => {
 		let msg: string | string[] = [
 			`Rocket.Chat Version: ${Info.version}`,
 			`     NodeJS Version: ${process.versions.node} - ${process.arch}`,
 			`    MongoDB Version: ${mongoVersion}`,
 			`     MongoDB Engine: ${mongoStorageEngine}`,
+			...(process.env.NODE_ENV === 'development' ? [`     MongoDB Server: ${describeMongoServer()}`] : []),
 			`           Platform: ${process.platform}`,
 			`       Process Port: ${process.env.PORT}`,
 			`           Site URL: ${settings.get<string>('Site_Url')}`,
@@ -90,7 +89,7 @@ Meteor.startup(async () => {
 		showSuccessBox('SERVER RUNNING', msg);
 
 		// Deprecation
-		if (!skipMongoDbDeprecationCheck && semver.satisfies(semver.coerce(mongoVersion)!, '<8.0.0')) {
+		if (!skipMongoDbDeprecationCheck && mongoSemver && semver.satisfies(mongoSemver, '<8.0.0')) {
 			msg = [
 				`DEPRECATED: MONGODB VERSION ${mongoVersion}.`,
 				'SUPPORT FOR MONGODB <8.0 WILL BE REMOVED IN ROCKET.CHAT 9.0.0',
@@ -128,4 +127,4 @@ Meteor.startup(async () => {
 			// }
 		}
 	}, 100);
-});
+};

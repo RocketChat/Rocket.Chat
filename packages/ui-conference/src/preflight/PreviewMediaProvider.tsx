@@ -1,13 +1,28 @@
 import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
+import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
+import type { DeviceSelection } from '@rocket.chat/ui-media';
+import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { ReactNode } from 'react';
 import { Suspense, useMemo } from 'react';
 
-import { PreviewMediaContextProvider } from './PreviewMediaContext';
-import { useCallDevicePreview } from './useCallDevicePreview';
-import type { PreflightMedia } from '../context/definitions';
-import type { DeviceSelection } from '../devices/DeviceSelectionContext';
-import { DeviceSelectionProvider } from '../devices/DeviceSelectionContext';
-import { useCallDevicesInitialState } from '../hooks/useCallDevicesInitialState';
+import { NOISE_METHOD_LABELS, VIDEO_QUALITY_LABELS, choicesOf } from '../call/lib/mediaChoiceLabels.js';
+import type { PreflightMedia } from '../context/definitions.js';
+import { BACKGROUND_EFFECTS_UNAVAILABLE, BackgroundEffectProvider } from '../devices/BackgroundEffectContext.js';
+import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
+import { NoiseSuppressionProvider, supportsRnnoise } from '../devices/NoiseSuppressionContext.js';
+import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
+import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
+import {
+	useCallDevicesInitialState,
+	useNoiseSuppressionPreference,
+	useVideoQualityPreference,
+} from '../hooks/useCallDevicesInitialState.js';
+import { PreviewMediaContextProvider } from './PreviewMediaContext.js';
+import { useCallDevicePreview } from './useCallDevicePreview.js';
+
+const QUALITIES = choicesOf(VIDEO_QUALITY_LABELS);
+
+const NOISE_METHODS = choicesOf(NOISE_METHOD_LABELS).filter((method) => method !== 'rnnoise' || supportsRnnoise());
 
 export type PreviewMediaProviderProps = {
 	capabilities: VideoConferenceCapabilities;
@@ -22,6 +37,8 @@ export type PreviewMediaProviderProps = {
  */
 const PreviewMediaProvider = ({ capabilities, media, children }: PreviewMediaProviderProps) => {
 	const { preferences, devices, selectDevice } = useCallDevicesInitialState(capabilities);
+	const { videoQuality, selectVideoQuality } = useVideoQualityPreference();
+	const { noiseMethod, selectNoiseMethod } = useNoiseSuppressionPreference();
 
 	const preview = useCallDevicePreview(preferences, devices);
 
@@ -36,15 +53,39 @@ const PreviewMediaProvider = ({ capabilities, media, children }: PreviewMediaPro
 		[preview.devices, devices, selectDevice],
 	);
 
+	const videoQualitySelection = useMemo(
+		(): VideoQualitySelection => ({ quality: videoQuality, qualities: QUALITIES, pending: false, select: selectVideoQuality }),
+		[videoQuality, selectVideoQuality],
+	);
+
+	// Only recorded here: the preview's microphone is not sent anywhere, so the call is where the choice is applied.
+	const noiseSuppression = useMemo(
+		(): NoiseSuppressionSelection => ({
+			// A remembered method this browser cannot run is what the call will fall back to.
+			method: NOISE_METHODS.includes(noiseMethod) ? noiseMethod : 'browser',
+			methods: NOISE_METHODS,
+			pending: false,
+			select: selectNoiseMethod,
+		}),
+		[noiseMethod, selectNoiseMethod],
+	);
+
 	return (
 		<PreviewMediaContextProvider value={value}>
 			<DeviceSelectionProvider value={deviceSelection}>
-				{/* The preflight is shown without a camera while a lazy provider loads, rather than held back for it. */}
-				<Suspense fallback={children}>
-					<media.PreviewVideoProvider enabled={preferences.cam} deviceId={devices.camId}>
-						{children}
-					</media.PreviewVideoProvider>
-				</Suspense>
+				<VideoQualityProvider value={videoQualitySelection}>
+					<NoiseSuppressionProvider value={noiseSuppression}>
+						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
+							{/* The preflight is shown without a camera while a lazy provider loads, rather than held back for it. */}
+							<Suspense fallback={children}>
+								<media.PreviewVideoProvider enabled={preferences.cam} deviceId={devices.camId} quality={videoQuality}>
+									{/* Below the media providers, so a modal opened from the preflight reads the preview and its effect. */}
+									<ModalProviderWithRegion>{children}</ModalProviderWithRegion>
+								</media.PreviewVideoProvider>
+							</Suspense>
+						</BackgroundEffectProvider>
+					</NoiseSuppressionProvider>
+				</VideoQualityProvider>
 			</DeviceSelectionProvider>
 		</PreviewMediaContextProvider>
 	);

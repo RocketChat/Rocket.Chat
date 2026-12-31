@@ -1,11 +1,12 @@
 {
 	"extends": "@rocket.chat/tsconfig/server.json",
 	"compilerOptions": {
-		"lib": ["dom", "dom.iterable"],
+		"lib": ["es2023", "dom", "dom.iterable"],
 		"declaration": true,
 		"rootDir": "./src",
 		"outDir": "./dist",
-		"plugins": [{ "transform": "typia/lib/transform" }]
-	},
-	"include": ["./src/**/*"]
+		"moduleResolution": "bundler",
+		"types": ["node"]	},
+	"include": ["./src/**/*"],
+	"exclude": ["./src/**/*.test.ts"]
 }

@@ -28,23 +28,22 @@ import {
 	Users,
 	LivechatRooms,
 	AbacAttributes,
+	readSecondaryPreferred,
 } from '@rocket.chat/models';
-import { MongoInternals } from 'meteor/mongo';
-import moment from 'moment';
+import { subHours } from 'date-fns';
 
-import { getAppsStatistics } from './getAppsStatistics';
-import { getContactVerificationStatistics } from './getContactVerificationStatistics';
-import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
-import { getImporterStatistics } from './getImporterStatistics';
-import { getServicesStatistics } from './getServicesStatistics';
-import { Info } from '../../../../app/utils/rocketchat.info';
-import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
+import { Info } from '../../../../rocketchat.info';
 import { getMatrixFederationStatistics } from '../../../services/federation/infrastructure/rocket-chat/adapters/Statistics';
 import { settings } from '../../../settings';
 import { isRunningMs } from '../../isRunningMs';
 import { getControl } from '../../migrations';
 import { getMongoInfo } from '../../utils/functions/getMongoInfo';
 import { getSettingsStatistics } from '../getSettingsStatistics';
+import { getAppsStatistics } from './getAppsStatistics';
+import { getContactVerificationStatistics } from './getContactVerificationStatistics';
+import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
+import { getImporterStatistics } from './getImporterStatistics';
+import { getServicesStatistics } from './getServicesStatistics';
 
 const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: number }> => {
 	const result = await Users.getUserLanguages();
@@ -64,17 +63,15 @@ const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: nu
 	return languages;
 };
 
-const { db } = MongoInternals.defaultRemoteCollectionDriver().mongo;
-
 export const statistics = {
 	get: async (): Promise<IStats> => {
-		const readPreference = readSecondaryPreferred(db);
+		const readPreference = readSecondaryPreferred();
 
 		const statistics = {} as IStats;
 		const statsPms = [];
 
 		// Setup Wizard
-		const [organizationType, industry, size, country, language, serverType, registerServer] = await Promise.all([
+		const [organizationType, industry, size, country, language, serverType, registerServer] = [
 			settings.get<string>('Organization_Type'),
 			settings.get<string>('Industry'),
 			settings.get<string>('Size'),
@@ -82,7 +79,7 @@ export const statistics = {
 			settings.get<string>('Language'),
 			settings.get<string>('Server_Type'),
 			settings.get<boolean>('Register_Server'),
-		]);
+		];
 
 		statistics.wizard = {
 			organizationType,
@@ -192,10 +189,10 @@ export const statistics = {
 		);
 
 		// Number of custom fields
-		statsPms.push((statistics.totalCustomFields = await LivechatCustomField.estimatedDocumentCount()));
+		statistics.totalCustomFields = await LivechatCustomField.estimatedDocumentCount();
 
 		// Number of public custom fields
-		statsPms.push((statistics.totalLivechatPublicCustomFields = await LivechatCustomField.countDocuments({ public: true })));
+		statistics.totalLivechatPublicCustomFields = await LivechatCustomField.countDocuments({ public: true });
 
 		// Livechat Automatic forwarding feature enabled
 		statistics.livechatAutomaticForwardingUnansweredChats = settings.get<number>('Livechat_auto_transfer_chat_timeout') !== 0;
@@ -247,29 +244,29 @@ export const statistics = {
 		);
 
 		const defaultValue = { contactsCount: 0, conversationsCount: 0, sources: [] };
-		const billablePeriod = moment.utc().format('YYYY-MM');
+		const billablePeriod = new Date().toISOString().slice(0, 7);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsForPeriod(billablePeriod).then(([result]) => {
 				statistics.omnichannelContactsBySource = result || defaultValue;
 			}),
 		);
 
-		const monthAgo = moment.utc().subtract(30, 'days').toDate();
-		const today = moment.utc().toDate();
+		const today = new Date();
+		const monthAgo = subHours(today, 30 * 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(monthAgo, today).then(([result]) => {
 				statistics.uniqueContactsOfLastMonth = result || defaultValue;
 			}),
 		);
 
-		const weekAgo = moment.utc().subtract(7, 'days').toDate();
+		const weekAgo = subHours(today, 7 * 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(weekAgo, today).then(([result]) => {
 				statistics.uniqueContactsOfLastWeek = result || defaultValue;
 			}),
 		);
 
-		const yesterday = moment.utc().subtract(1, 'days').toDate();
+		const yesterday = subHours(today, 24);
 		statsPms.push(
 			LivechatRooms.getMACStatisticsBetweenDates(yesterday, today).then(([result]) => {
 				statistics.uniqueContactsOfYesterday = result || defaultValue;
@@ -355,20 +352,9 @@ export const statistics = {
 			}),
 		);
 		statsPms.push(
-			Uploads.col
-				.aggregate(
-					[
-						{
-							$group: { _id: 'total', total: { $sum: '$size' } },
-						},
-					],
-					{ readPreference },
-				)
-				.toArray()
-				.then((agg) => {
-					const [result] = agg;
-					statistics.uploadsTotalSize = result ? (result as any).total : 0;
-				}),
+			Uploads.getTotalSize(readPreference).then((total) => {
+				statistics.uploadsTotalSize = total;
+			}),
 		);
 
 		statistics.fileStoreType = settings.get('FileUpload_Storage_Type');
@@ -560,8 +546,6 @@ export const statistics = {
 				}),
 			);
 		}
-
-		statistics.allowUnsafeQueryAndFieldsApiParamsEnabled = process.env.ALLOW_UNSAFE_QUERY_AND_FIELDS_API_PARAMS?.toUpperCase() === 'TRUE';
 
 		await Promise.all(statsPms).catch(log);
 

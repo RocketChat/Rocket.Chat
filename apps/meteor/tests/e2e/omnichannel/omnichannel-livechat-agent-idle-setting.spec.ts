@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { createFakeVisitor } from '../../mocks/data';
 import { IS_EE } from '../config/constants';
-import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
 import { HomeOmnichannel } from '../page-objects';
 import { OmnichannelLiveChat } from '../page-objects/omnichannel';
@@ -47,7 +46,7 @@ test.describe('OC - Routing to Idle Agents', () => {
 		await poHomeOmnichannel.goto();
 		await expect(poHomeOmnichannel.navbar.getUserStatusBadge('online')).toBeVisible();
 
-		({ page: livechatPage } = await createAuxContext(browser, Users.user1, '/livechat', false));
+		livechatPage = await browser.newPage({ storageState: Users.user1.state });
 		poLivechat = new OmnichannelLiveChat(livechatPage, api);
 	});
 
@@ -81,6 +80,7 @@ test.describe('OC - Routing to Idle Agents', () => {
 				});
 
 				await test.step('Visitor tries to initiate a conversation with the away agent', async () => {
+					await poLivechat.gotoRegistration();
 					await poLivechat.openAnyLiveChat();
 					await poLivechat.sendMessage(visitor, false);
 					await poLivechat.onlineAgentMessage.fill('Hello from visitor');
@@ -113,6 +113,7 @@ test.describe('OC - Routing to Idle Agents', () => {
 				});
 
 				await test.step('Visitor initiates chat', async () => {
+					await poLivechat.gotoRegistration();
 					await poLivechat.openAnyLiveChatAndSendMessage({
 						liveChatUser: visitor,
 						message: 'test message',

@@ -27,20 +27,19 @@ import type { IProcessor } from '@rocket.chat/apps-engine/definition/scheduler/I
 import type { ISlashCommand } from '@rocket.chat/apps-engine/definition/slashcommands/ISlashCommand';
 import type { IVideoConfProvider } from '@rocket.chat/apps-engine/definition/videoConfProviders/IVideoConfProvider';
 
-import { Persistence } from './Persistence';
-import { HttpExtend } from './extenders/HttpExtender';
-import { Http } from './http';
 import { AppObjectRegistry } from '../../AppObjectRegistry';
 import { bridgeCall } from '../bridges/bridgeCall';
 import * as Messenger from '../messenger';
+import { EnvironmentalVariableRead } from './environment/EnvironmentalVariableRead';
 import { EnvironmentRead } from './environment/EnvironmentRead';
 import { EnvironmentWrite } from './environment/EnvironmentWrite';
-import { EnvironmentalVariableRead } from './environment/EnvironmentalVariableRead';
 import { ServerSettingRead } from './environment/ServerSettingRead';
-import { ServerSettingUpdater } from './environment/ServerSettingUpdater';
 import { ServerSettingsModify } from './environment/ServerSettingsModify';
+import { ServerSettingUpdater } from './environment/ServerSettingUpdater';
 import { SettingRead } from './environment/SettingRead';
 import { SettingUpdater } from './environment/SettingUpdater';
+import { HttpExtend } from './extenders/HttpExtender';
+import { Http } from './http';
 import { ModerationModify } from './modify/ModerationModify';
 import { ModifyCreator } from './modify/ModifyCreator';
 import { ModifyDeleter } from './modify/ModifyDeleter';
@@ -50,6 +49,7 @@ import { OAuthAppsModify } from './modify/OAuthAppsModify';
 import { SchedulerModify } from './modify/SchedulerModify';
 import { UIController } from './modify/UIController';
 import { Notifier } from './notifier';
+import { Persistence } from './Persistence';
 import { CallHistoryRead } from './read/CallHistoryRead';
 import { CloudWorkspaceRead } from './read/CloudWorkspaceRead';
 import { ContactRead } from './read/ContactRead';
@@ -169,7 +169,7 @@ export class AppAccessors {
 
 			const apiExtend: IApiExtend = {
 				async provideApi(api: IApi) {
-					const apiEndpoints = AppObjectRegistry.get<IApiEndpointMetadata[]>('apiEndpoints')!;
+					const apiEndpoints = AppObjectRegistry.get<IApiEndpointMetadata[]>('apiEndpoints');
 
 					api.endpoints.forEach((endpoint) => {
 						endpoint._availableMethods = httpMethods.filter((method) => typeof endpoint[method] === 'function');

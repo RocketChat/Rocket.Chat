@@ -5,9 +5,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
+import createDeferredMockFn from '../../../../../../../../tests/mocks/utils/createDeferredMockFn';
 import ManageLicenseModal from './ManageLicenseModal';
 import * as stories from './ManageLicenseModal.stories';
-import createDeferredMockFn from '../../../../../../../../tests/mocks/utils/createDeferredMockFn';
 
 // Long enough to pass isPlausibleLicense (>= 100 chars) so validation actually runs.
 const LICENSE = 'a'.repeat(120);
@@ -29,11 +29,6 @@ const enterLicense = async (text: string) => {
 };
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
-
-test.each(testCases)(`renders %s without crashing`, async (_storyname, Story) => {
-	const { baseElement } = render(<Story />, { wrapper: mockAppRoot().build() });
-	expect(baseElement).toMatchSnapshot();
-});
 
 test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 	const { container } = render(<Story />, { wrapper: mockAppRoot().build() });

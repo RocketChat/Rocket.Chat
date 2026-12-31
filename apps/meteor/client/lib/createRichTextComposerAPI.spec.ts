@@ -301,6 +301,15 @@ describe('RichText Composer API - insertText', () => {
 		expect(getSelectionRange(input)).toEqual({ selectionStart: 2, selectionEnd: 2 });
 	});
 
+	it('replaces the selected text and leaves a collapsed caret after the inserted text', () => {
+		const { composer, input } = setupComposer('this is a test message', { start: 10, end: 14 });
+
+		composer.insertText('hello');
+
+		expect(stripLineEnd(input.textContent)).toBe('this is a hello message');
+		expect(getSelectionRange(input)).toEqual({ selectionStart: 15, selectionEnd: 15 });
+	});
+
 	it('renders the markup instead of leaving it raw until the next keystroke', () => {
 		const { composer, input } = setupComposer('', { start: 0, end: 0 });
 
@@ -317,6 +326,18 @@ describe('RichText Composer API - insertText', () => {
 
 		expect(input.querySelector('strong')).not.toBeNull();
 		expect(input.textContent).toBe('*bold* 😄\n');
+	});
+
+	it('appends on the same line when the composer is blurred by the emoji picker', () => {
+		const { composer, input } = setupComposer('', { start: 0, end: 0 });
+
+		composer.setText('sd');
+		composer.setCursorToEnd();
+		window.getSelection()?.removeAllRanges();
+
+		composer.insertText(' 😃 ');
+
+		expect(stripLineEnd(input.textContent)).toBe('sd 😃 ');
 	});
 
 	it('still inserts when execCommand reports success but changes nothing', () => {
@@ -336,7 +357,43 @@ describe('RichText Composer API - insertText', () => {
 	});
 });
 
+describe('RichText Composer API - setCursorToEnd', () => {
+	it('parks the caret before the newline the paragraph renderer appends', () => {
+		const { composer, input } = setupComposer('', { start: 0, end: 0 });
+
+		composer.setText('sd');
+		composer.setCursorToEnd();
+
+		expect(getSelectionRange(input)).toEqual({ selectionStart: 2, selectionEnd: 2 });
+	});
+
+	it('keeps typing after opening an edit on the original line', () => {
+		const { composer, input } = setupComposer('', { start: 0, end: 0 });
+
+		composer.setText('sd');
+		composer.setCursorToEnd();
+		composer.insertText('x');
+
+		expect(stripLineEnd(input.textContent)).toBe('sdx');
+	});
+});
+
 describe('RichText Composer API - draft restore', () => {
+	it('keeps a cleared draft until switching threads', () => {
+		const { composer, input } = setupComposer('Room draft', { start: 0, end: 0 });
+		composer.clear();
+		composer.release();
+
+		const attach = (draft: string, tmid?: string) =>
+			makeComposer(input, jest.fn(), jest.fn(), draft, Number.MAX_SAFE_INTEGER, {}, { current: null }, { rid: 'GENERAL', tmid });
+
+		const refreshed = attach('Room draft');
+		expect(refreshed.text).toBe('');
+		refreshed.release();
+
+		expect(attach('Thread draft', 'thread').text).toBe('Thread draft');
+	});
+
 	it('renders the restored draft markup without waiting for a keystroke', () => {
 		const input = document.createElement('div');
 		input.contentEditable = 'true';
