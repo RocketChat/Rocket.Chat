@@ -58,8 +58,9 @@ const AudioAttachment = ({
 	);
 
 	const active = activeTrackId === track.id;
-	const [previewDuration, setPreviewDuration] = useState(0);
-	const waveform = useAudioWaveform(src, size);
+	const [preview, setPreview] = useState<{ src: string; duration: number }>();
+	const previewDuration = preview?.src === src ? preview.duration : 0;
+	const waveform = useAudioWaveform(src, size, previewDuration);
 	const [inactiveSeek, setInactiveSeek] = useState<{ trackId: string; time: number }>();
 	const inactiveSeekTime = inactiveSeek?.trackId === track.id ? inactiveSeek.time : 0;
 
@@ -105,7 +106,9 @@ const AudioAttachment = ({
 						hidden
 						preload='metadata'
 						src={src}
-						onLoadedMetadata={(e) => setPreviewDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+						onLoadedMetadata={(e) =>
+							setPreview({ src, duration: Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0 })
+						}
 					>
 						<track kind='captions' />
 					</audio>
