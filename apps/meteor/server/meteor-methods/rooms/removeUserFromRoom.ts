@@ -52,15 +52,13 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 
 	await Room.beforeUserRemoved(room);
 
-	if (!canKickAnyUser) {
-		const subscription = await Subscriptions.findOneByRoomIdAndUserId(data.rid, removedUser._id, {
-			projection: { _id: 1 },
+	const subscription = await Subscriptions.findOneByRoomIdAndUserId(data.rid, removedUser._id, {
+		projection: { _id: 1 },
+	});
+	if (!subscription) {
+		throw new ClientSafeError('error-user-not-in-room', 'User is not in this room', {
+			method: 'removeUserFromRoom',
 		});
-		if (!subscription) {
-			throw new ClientSafeError('error-user-not-in-room', 'User is not in this room', {
-				method: 'removeUserFromRoom',
-			});
-		}
 	}
 
 	if (await Authorization.hasAnyRole(removedUser._id, ['owner'], room._id)) {
@@ -86,9 +84,12 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 	await callbacks.run('beforeRemoveFromRoom', { removedUser, userWhoRemoved: fromUser }, room);
 
 	const deletedSubscription = await Room.removeSubscription(data.rid, removedUser._id);
-	if (deletedSubscription) {
-		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
+	if (!deletedSubscription) {
+		throw new ClientSafeError('error-user-not-in-room', 'User is not in this room', {
+			method: 'removeUserFromRoom',
+		});
 	}
+	void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 
 	if (['c', 'p'].includes(room.t) === true) {
 		await removeUserFromRolesAsync(removedUser._id, ['moderator', 'owner'], data.rid);
