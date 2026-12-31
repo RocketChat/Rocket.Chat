@@ -2,6 +2,7 @@ import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:t
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
+import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
 const settings = {
@@ -193,10 +194,7 @@ describe('Read Receipts Archive', () => {
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		// Simulate duplicate key error
-		const duplicateError = Object.assign(new Error('Duplicate key'), {
-			code: 11000,
-			result: { insertedCount: 0 },
-		});
+		const duplicateError = new MongoServerError({ message: 'Duplicate key', code: 11000, result: { insertedCount: 0 } });
 		readReceiptsArchiveModel.insertMany.rejects(duplicateError);
 		messagesModel.setReceiptsArchivedById.resolves({ modifiedCount: 1 });
 		readReceiptsModel.removeByIds.resolves({ deletedCount: 1 });

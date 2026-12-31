@@ -3,6 +3,7 @@ import { afterEach, before, beforeEach, describe, it } from 'node:test';
 import type { IMatrixRTCMembership, IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
+import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
 import { EMPTY_CALL_GRACE_MS } from '../../../lib/videoConference/constants';
@@ -372,7 +373,7 @@ describe('VideoConfService: conferences in federated rooms', () => {
 	});
 
 	describe('another instance starting the session conference at the same time', () => {
-		const duplicateKey = () => Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
+		const duplicateKey = () => new MongoServerError({ message: 'E11000 duplicate key error', code: 11000 });
 
 		/** The other instance's conference lands just before this one's, which the database then refuses. */
 		const losingTheRace = async () => {

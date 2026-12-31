@@ -1,7 +1,6 @@
 import type { IExchangeSyncLease, IUser } from '@rocket.chat/core-typings';
-import { ExchangeSyncLease } from '@rocket.chat/models';
+import { ExchangeSyncLease, isDuplicateKeyMongoError } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { MongoServerError } from 'mongodb';
 
 import { logger } from '../logger';
 import { sleep } from '../sleep';
@@ -12,8 +11,6 @@ const LEASE_MS = 15 * 60 * 1000;
 const LEASE_RENEWAL_MS = LEASE_MS / 5;
 
 const IDLE_POLL_MS = 5000;
-
-const DUPLICATE_KEY = 11000;
 
 export const acquireSyncLease = async (
 	scope: IExchangeSyncLease['scope'],
@@ -35,7 +32,7 @@ export const acquireSyncLease = async (
 			return undefined;
 		}
 	} catch (err) {
-		if (err instanceof MongoServerError && err.code === DUPLICATE_KEY) {
+		if (isDuplicateKeyMongoError(err)) {
 			return undefined;
 		}
 

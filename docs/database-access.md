@@ -81,6 +81,31 @@ async create(banner: IBanner) {
 }
 ```
 
+## Recognizing driver errors
+
+To tell which error a database operation threw, call a helper from `@rocket.chat/models`:
+`isDuplicateKeyMongoError`, `isCursorNotFoundMongoError` or `isIndexNotFoundMongoError`. Don't
+write a check of your own on the message, `code`, `codeName`, `name` or `instanceof MongoServerError`.
+
+```ts
+// No: each caller decides what a duplicate looks like
+const duplicate = e instanceof Error && e.message.includes('E11000');
+const duplicate = err instanceof MongoServerError && err.code === 11000;
+
+// Yes
+const duplicate = isDuplicateKeyMongoError(err);
+```
+
+- What counts as each error is decided in one place, with its tests.
+- The helpers check the driver's error class and its numeric `code`, so the type they narrow to
+  is true. A message check misreads bulk errors, which carry the message of their first write
+  error only.
+- An error that comes back from another service through the broker is rebuilt as a plain
+  `Error` and doesn't match. Check the error where the model call happens.
+- A bulk write counts as a duplicate only when every write error is one.
+- For an error the helpers don't cover, add one to `packages/models/src/database/errors.ts`,
+  with its tests, named after what the error means.
+
 ## Existing code
 
 Many inline queries, models that import other models from `../index`, and models that

@@ -2,6 +2,7 @@ import { VideoConf } from '@rocket.chat/core-services';
 import type { IMatrixRTCMembership, IUser, IVideoConference, MatrixRTCMembershipClaim } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { mockModel } from '@rocket.chat/models/testing';
+import { MongoServerError } from 'mongodb';
 
 import { configureMatrixRTC } from './config';
 import { liveKitRoomAliasFor } from './derive';
@@ -85,7 +86,7 @@ const remember = (membership: IMatrixRTCMembership): void => {
 };
 const onRecord = (): IMatrixRTCMembership[] => [...store.values()];
 
-const duplicateKey = () => Object.assign(new Error('E11000 duplicate key error'), { code: 11000 });
+const duplicateKey = () => new MongoServerError({ message: 'E11000 duplicate key error', code: 11000 });
 
 /** The collection as the unique index on this server's members keeps it: one membership per user and conference. */
 const memberships = {

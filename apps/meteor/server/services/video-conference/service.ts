@@ -46,6 +46,7 @@ import { MATRIXRTC_ROOM_CALL_SLOT_ID } from '@rocket.chat/federation-matrix';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import {
+	isDuplicateKeyMongoError,
 	MatrixRTCMemberships,
 	Messages,
 	readSecondaryPreferred,
@@ -97,8 +98,6 @@ const FEDERATED_CALL_PROVIDER = 'livekit';
 const holdsPresenceLease = (member: IVideoConferenceUser): boolean => member.federation?.local !== false;
 
 const FEDERATED_SESSION_CREATE_ATTEMPTS = 3;
-
-const isDuplicateKeyError = (err: unknown): boolean => (err as { code?: unknown } | null)?.code === 11000;
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
@@ -2031,7 +2030,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			try {
 				return await create();
 			} catch (err) {
-				if (!isDuplicateKeyError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
+				if (!isDuplicateKeyMongoError(err) || attempt >= FEDERATED_SESSION_CREATE_ATTEMPTS) {
 					throw err;
 				}
 			}
