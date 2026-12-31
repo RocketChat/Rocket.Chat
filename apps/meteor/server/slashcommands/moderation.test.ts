@@ -91,9 +91,8 @@ cases.forEach(({ command, path, dependency, method, permission, sanitizes }) => 
 			sinon.assert.notCalled(slashCommand.broadcast);
 		});
 
-		// TODO: Fix /mute to return after unknown-user feedback, then enable these tests.
 		['pt', undefined].forEach((language) => {
-			(command === 'mute' ? it.skip : it)(
+			it(
 				`reports an unknown target with ${language || 'English fallback'} and performs no mutation`,
 				async () => {
 					findTarget.resolves(null);
