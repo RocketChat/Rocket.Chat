@@ -178,7 +178,7 @@ export const exportMessageObject = (type: 'json' | 'html', messageObject: Messag
 
 	const italicTypes: IMessage['t'][] = ['uj', 'ul', 'au', 'r', 'ru', 'wm', 'livechat-close'];
 
-	const safeMsg = escapeHTML(messageObject.msg ?? '');
+	const safeMsg = escapeHTML(messageObject.msg ?? '').replace(/\r\n?|\n/g, '<br/>');
 	const message = italicTypes.includes(messageType) ? `<i>${safeMsg}</i>` : safeMsg;
 
 	file.push(`<p><strong>${escapeHTML(messageObject.username ?? '')}</strong> (${timestamp}):<br/>`);
