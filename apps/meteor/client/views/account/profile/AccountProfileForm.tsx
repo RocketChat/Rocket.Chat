@@ -69,7 +69,7 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 		namesRegex,
 	} = useAccountProfileSettings();
 
-	const { control, handleSubmit, reset, setValue } = useFormContext<AccountProfileFormValues>();
+	const { control, handleSubmit, reset, resetField, setValue } = useFormContext<AccountProfileFormValues>();
 	const { errors, dirtyFields } = useFormState({ control });
 
 	const [email, avatar, username, userFullName, statusType, statusText] = useWatch({
@@ -129,6 +129,18 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 	const setUserStatus = useEndpoint('POST', '/v1/users.setStatus');
 
 	const updateAvatar = useUpdateAvatar(avatar, user?._id || '');
+
+	const hasDefaultAvatar = !user?.avatarOrigin || user.avatarOrigin === 'none';
+
+	// Choosing the default avatar when the user already has it is not a change.
+	const handleAvatarChange = (onChange: (avatarObj: AvatarObject) => void) => (avatarObj: AvatarObject) => {
+		if (avatarObj === 'reset' && hasDefaultAvatar) {
+			resetField('avatar');
+			return;
+		}
+
+		onChange(avatarObj);
+	};
 
 	// Refresh the user card, full profile and admin panel views of this user.
 	const refreshUserViews = async () => {
@@ -229,7 +241,7 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 								currentUsername={user?.username}
 								name={userFullName}
 								username={username}
-								setAvatarObj={onChange}
+								setAvatarObj={handleAvatarChange(onChange)}
 								disabled={!allowUserAvatarChange}
 							/>
 						)}
