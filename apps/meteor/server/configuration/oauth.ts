@@ -1,4 +1,4 @@
-import debounce from 'lodash.debounce';
+import { debounce } from '@rocket.chat/tools';
 
 import { initCustomOAuthServices } from '../../ee/server/lib/oauth/initCustomOAuthServices';
 import { removeOAuthService } from '../lib/oauth/removeOAuthService';

@@ -1,6 +1,6 @@
 import { registerLoginHandler } from '@rocket.chat/accounts';
 import { mountNodeHandler } from '@rocket.chat/http-router';
-import debounce from 'lodash.debounce';
+import { debounce } from '@rocket.chat/tools';
 
 import { casLoginHandler } from '../lib/cas/loginHandler';
 import { middlewareCAS } from '../lib/cas/middleware';
@@ -22,8 +22,8 @@ mountNodeHandler(
 export async function configureCAS(settings: ICachedSettings) {
 	const _updateCasServices = debounce(updateCasServices, 2000);
 
-	settings.watchByRegex(/^CAS_.+/, async () => {
-		await _updateCasServices();
+	settings.watchByRegex(/^CAS_.+/, () => {
+		_updateCasServices();
 	});
 
 	registerLoginHandler('cas', casLoginHandler);

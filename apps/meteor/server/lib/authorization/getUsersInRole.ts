@@ -2,7 +2,7 @@ import { Authorization } from '@rocket.chat/core-services';
 import type { IRole, IUser } from '@rocket.chat/core-typings';
 import type { FindPaginated } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
-import { compact } from 'lodash';
+import { isTruthy } from '@rocket.chat/tools';
 import type { Document, FindCursor, FindOptions } from 'mongodb';
 
 export function getUsersInRole(roleId: IRole['_id'], scope?: string): Promise<FindCursor<IUser>>;
@@ -30,7 +30,7 @@ export async function getUsersInRole<P extends Document = IUser>(
 			.map((subscription) => subscription.u?._id)
 			.toArray();
 
-		return Users.findByIds<IUser | P>(compact(userIds), options);
+		return Users.findByIds<IUser | P>(userIds.filter(isTruthy), options);
 	}
 
 	return Users.findUsersInRoles<IUser | P>([roleId], null, options);
@@ -56,7 +56,7 @@ export async function getUsersInRolePaginated(
 				.map((subscription) => subscription.u?._id)
 				.toArray();
 
-			return Users.findPaginated({ _id: { $in: compact(subscriptions) } }, options || {});
+			return Users.findPaginated({ _id: { $in: subscriptions.filter(isTruthy) } }, options || {});
 		}
 		case 'Users':
 		default:
