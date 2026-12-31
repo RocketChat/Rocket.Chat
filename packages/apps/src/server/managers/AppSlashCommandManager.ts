@@ -111,8 +111,10 @@ export class AppSlashCommandManager {
 			throw new CommandHasAlreadyBeenTouchedError(command.command);
 		}
 
+		const isProvidedAgain = this.providedCommands.get(appId)?.get(command.command)?.isFromFinishedInitialization;
+
 		// Verify the command doesn't exist already
-		if ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command)) {
+		if (!isProvidedAgain && ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command))) {
 			throw new CommandAlreadyExistsError(command.command);
 		}
 
@@ -267,6 +269,7 @@ export class AppSlashCommandManager {
 
 		const commands = this.providedCommands.get(appId);
 		for (const [, appSlashCommand] of commands) {
+			appSlashCommand.isFromFinishedInitialization = true;
 			if (appSlashCommand.isDisabled) {
 				continue;
 			}
