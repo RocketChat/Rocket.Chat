@@ -1,6 +1,5 @@
+# syntax=docker/dockerfile:1.20
 FROM node:26.15.1-alpine3.24 AS builder
-
-ARG SERVICE
 
 RUN apk update && \
     apk --no-cache add g++ python3 make py3-setuptools
@@ -12,21 +11,27 @@ WORKDIR /app
 # It already contains exactly this service's dependency closure: every in-scope
 # workspace's package.json + built dist (+ generated files like apps-engine/definition),
 # a pruned yarn.lock, and the workspace plumbing (.yarnrc.yml, .yarn/*).
-COPY . .
+# The manifests alone, so a change to the sources reuses the installed dependencies from the cache.
+COPY --parents package.json yarn.lock .yarnrc.yml .yarn ./**/package.json ./
 
 ENV NODE_ENV=production
+
+# Declared below the system packages, which every service shares: an ARG is part of the cache key of the steps after it.
+ARG SERVICE
+
+WORKDIR /app/ee/apps/${SERVICE}
+
+# The Node.js 26 images ship without yarn or corepack, so run the repo's pinned yarn release directly.
+RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus --production
+
+COPY . /app
 
 # The service's own compiled output is emitted monorepo-mirrored inside its dist
 # (e.g. dist/ee/apps/<service>/src/service.js, dist/apps/meteor/... for cross-imports).
 # Overlay it onto /app so the compiled entrypoint lands at its real path, matching
 # `CMD node src/service.js` from the service workdir. Library packages keep their own
 # (flat) packages/*/dist, resolved via each package.json "main".
-RUN cp -a ee/apps/${SERVICE}/dist/. ./ && rm -rf ee/apps/${SERVICE}/dist
-
-WORKDIR /app/ee/apps/${SERVICE}
-
-# The Node.js 26 images ship without yarn or corepack, so run the repo's pinned yarn release directly.
-RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus --production
+RUN cd /app && cp -a ee/apps/${SERVICE}/dist/. ./ && rm -rf ee/apps/${SERVICE}/dist
 
 # `turbo prune` derives the closure from the *whole* workspace graph (incl. devDependencies)
 # and copies each in-scope package's full tree (TS sources, sourcemaps, type decls). None of
@@ -53,8 +58,6 @@ RUN set -eu; cd /app; \
 
 FROM node:26.15.1-alpine3.24 AS release-standard
 
-ARG SERVICE
-
 ENV NODE_ENV=production \
     PORT=3000
 
@@ -67,6 +70,8 @@ RUN apk update && \
     groupmod -n rocketchat nogroup && \
     useradd -u 65533 -r -g rocketchat rocketchat && \
     apk del deps
+
+ARG SERVICE
 
 COPY --chown=rocketchat:rocketchat --from=builder /app /app
 

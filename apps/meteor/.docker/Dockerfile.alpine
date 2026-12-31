@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.20
 FROM node:26.15.1-alpine3.24 AS builder
 
 ENV LANG=C.UTF-8
@@ -8,7 +9,8 @@ WORKDIR /app
 
 # The build context is the one apps/meteor/.docker/stage-context.sh stages: the workspace closure of the app with its
 # build output, a pruned yarn.lock and the yarn release, without node_modules.
-COPY . .
+# The manifests alone, so a change to the sources reuses the installed dependencies from the cache.
+COPY --parents package.json yarn.lock .yarnrc.yml .yarn ./**/package.json ./
 
 ENV NODE_ENV=production
 
@@ -17,6 +19,8 @@ WORKDIR /app/apps/meteor
 # The Node.js 26 images ship without yarn or corepack, so run the repo's pinned yarn release directly.
 # The root workspace provides node-gyp to the native packages without a prebuilt binary for the image's platform.
 RUN node /app/.yarn/releases/yarn-*.cjs workspaces focus rocket.chat @rocket.chat/meteor --production
+
+COPY . /app
 
 RUN node /app/apps/meteor/.docker/prune-node-modules.mjs /app/apps/meteor && sh /app/apps/meteor/.docker/trim.sh /app && find /app/apps/meteor/dist/_public -name '*.map' -type f -delete
 
