@@ -14,7 +14,7 @@ const getUserSingleOwnedRooms = sinon.stub();
 const getSubscribedRoomsForUserWithDetails = sinon.stub();
 const shouldRemoveOrChangeOwner = sinon.stub();
 const relinquishRoomOwnerships = sinon.stub();
-const updateGroupDMsName = sinon.stub();
+const updateGroupDMsNameByRoomIds = sinon.stub();
 const notifyOnRoomChangedById = sinon.stub();
 const notifyOnIntegrationChangedByUserId = sinon.stub();
 const notifyOnIntegrationChangedByChannels = sinon.stub();
@@ -48,7 +48,7 @@ describe('deleteUser', () => {
 		});
 		mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
 		mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
-		mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
+		mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsNameByRoomIds } });
 		({ deleteUser } = await import('./deleteUser'));
 	});
 
@@ -82,7 +82,11 @@ describe('deleteUser', () => {
 		ReadReceipts = { removeByUserId: sinon.stub() };
 		ReadReceiptsArchive = { removeByUserId: sinon.stub() };
 		ModerationReports = { hideMessageReportsByUserId: sinon.stub() };
-		Rooms = { updateGroupDMsRemovingUsernamesByUsername: sinon.stub(), removeDirectRoomContainingUsername: sinon.stub() };
+		Rooms = {
+			findGroupDMsByUids: sinon.stub().returns({ toArray: async () => [] }),
+			updateGroupDMsRemovingUsernamesByUsername: sinon.stub(),
+			removeDirectRoomContainingUsername: sinon.stub(),
+		};
 		LivechatDepartmentAgents = {
 			findByAgentId: sinon.stub().returns({
 				toArray: async () => [
@@ -124,7 +128,7 @@ describe('deleteUser', () => {
 			getSubscribedRoomsForUserWithDetails,
 			shouldRemoveOrChangeOwner,
 			relinquishRoomOwnerships,
-			updateGroupDMsName,
+			updateGroupDMsNameByRoomIds,
 			notifyOnRoomChangedById,
 			notifyOnIntegrationChangedByUserId,
 			notifyOnIntegrationChangedByChannels,
@@ -194,7 +198,7 @@ describe('deleteUser', () => {
 		expect(Integrations.disableByUserId.called).to.be.false;
 		expect(Integrations.disableByUsername.called).to.be.false;
 		expect(Users.removeById.calledOnceWith('uid')).to.be.true;
-		expect(updateGroupDMsName.calledOnceWith({ _id: 'uid', roles: ['livechat-agent'] })).to.be.true;
+		expect(updateGroupDMsNameByRoomIds.called).to.be.false;
 		expect(notifyOnUserChange.calledOnceWith({ clientAction: 'removed', id: 'uid' })).to.be.true;
 		expect(callbacksRun.calledOnceWith('afterDeleteUser', { _id: 'uid', roles: ['livechat-agent'] })).to.be.true;
 	});
@@ -295,8 +299,10 @@ describe('deleteUser', () => {
 	});
 
 	it('removes direct rooms, subscriptions, contact manager and integrations, notifying the affected rooms', async () => {
+		Rooms.findGroupDMsByUids.returns({ toArray: async () => [{ _id: 'gdm1' }] });
 		await deleteUser('uid');
 
+		expect(Rooms.findGroupDMsByUids.calledOnceWith(['uid'], { projection: { _id: 1 } })).to.be.true;
 		expect(Rooms.updateGroupDMsRemovingUsernamesByUsername.calledOnceWith('jane', 'uid')).to.be.true;
 		expect(Rooms.removeDirectRoomContainingUsername.calledOnceWith('jane')).to.be.true;
 		expect(notifyOnRoomChangedById.calledOnceWith(['r1', 'r2'])).to.be.true;
@@ -309,15 +315,17 @@ describe('deleteUser', () => {
 		expect(LivechatDepartmentAgents.removeByAgentId.called).to.be.false;
 		expect(LivechatUnitMonitors.removeByMonitorId.called).to.be.false;
 		expect(avatarsStore.deleteByName.called).to.be.false;
+		expect(updateGroupDMsNameByRoomIds.calledOnceWith(['gdm1'])).to.be.true;
 		sinon.assert.callOrder(
 			relinquishRoomOwnerships,
+			Rooms.findGroupDMsByUids,
 			Rooms.updateGroupDMsRemovingUsernamesByUsername,
 			Rooms.removeDirectRoomContainingUsername,
 			removeUserSubscriptions,
 			LivechatVisitors.removeContactManagerByUsername,
 			Integrations.disableByUserId,
 			Users.removeById,
-			updateGroupDMsName,
+			updateGroupDMsNameByRoomIds,
 			callbacksRun,
 		);
 	});
