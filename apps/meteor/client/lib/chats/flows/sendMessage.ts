@@ -60,31 +60,107 @@ const runOptimisticSendMessage = async (message: Partial<IMessage> & { rid: IMes
 	}
 };
 
-const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[], isSlashCommandAllowed?: boolean): Promise<void> => {
-	// Commands and long texts leave through their own flows, so the room is checked before all of them.
-	chat.delivery.assertCanSend(message.rid);
+type ResolvedCancelledEdit = {
+	message: IMessage;
+	quoteIds: string[];
+	recoveryText: string;
+};
 
-	if (await processSetReaction(chat, message)) {
+const dismissQuotes = (chat: ChatAPI, quoteIds: string[]): void => {
+	if (quoteIds.length === 0) {
 		return;
+	}
+
+	if (chat.composer?.dismissQuotedMessage) {
+		quoteIds.forEach((quoteId) => {
+			chat.composer?.dismissQuotedMessage(quoteId);
+		});
+		return;
+	}
+
+	chat.composer?.dismissAllQuotedMessages();
+};
+
+const abortIfTooLong = async (chat: ChatAPI, { message, quoteIds, recoveryText }: ResolvedCancelledEdit): Promise<boolean> => {
+	if (quoteIds.length === 0 || !(await processTooLongMessage(chat, message))) {
+		return false;
+	}
+
+	if (chat.composer?.text !== '' && chat.composer?.text !== recoveryText) {
+		chat.composer?.setText(recoveryText);
+	}
+
+	return true;
+};
+
+const syncCancelledEditQuotes = async (
+	chat: ChatAPI,
+	current: IMessage,
+	resolveCancelledEdit?: () => Promise<ResolvedCancelledEdit | undefined>,
+): Promise<{ message: IMessage; aborted: boolean }> => {
+	const resolved = await resolveCancelledEdit?.();
+	if (!resolved) {
+		return { message: current, aborted: false };
+	}
+
+	if (await abortIfTooLong(chat, resolved)) {
+		return { message: resolved.message, aborted: true };
+	}
+
+	dismissQuotes(chat, resolved.quoteIds);
+	return { message: resolved.message, aborted: false };
+};
+
+const process = async (
+	chat: ChatAPI,
+	message: IMessage,
+	previewUrls?: string[],
+	isSlashCommandAllowed?: boolean,
+	resolveCancelledEdit?: () => Promise<ResolvedCancelledEdit | undefined>,
+): Promise<IMessage> => {
+	if (await processSetReaction(chat, message)) {
+		return message;
 	}
 
 	if (await processTooLongMessage(chat, message)) {
-		return;
+		return message;
 	}
 
-	if (isSlashCommandAllowed && (await processSlashCommand(chat, message))) {
-		return;
+	const preUploadSync = await syncCancelledEditQuotes(chat, message, resolveCancelledEdit);
+	message = preUploadSync.message;
+	if (preUploadSync.aborted) {
+		return message;
+	}
+
+	if (isSlashCommandAllowed && !chat.currentEditingMessage.getMID() && (await processSlashCommand(chat, message))) {
+		return message;
 	}
 
 	if (await processMessageUploads(chat, message)) {
 		chat.composer?.clear();
-		return;
+		return message;
+	}
+
+	const preSendSync = await syncCancelledEditQuotes(chat, message, resolveCancelledEdit);
+	message = preSendSync.message;
+	if (preSendSync.aborted) {
+		return message;
 	}
 
 	message = await chat.delivery.prepare(message);
 
 	if (await processMessageEditing(chat, message, previewUrls)) {
-		return;
+		return message;
+	}
+
+	const fallback = await resolveCancelledEdit?.();
+	if (fallback) {
+		if (await abortIfTooLong(chat, fallback)) {
+			return fallback.message;
+		}
+
+		message = await chat.delivery.prepare(fallback.message);
+		dismissQuotes(chat, fallback.quoteIds);
 	}
 
 	chat.composer?.clear();
@@ -106,6 +182,8 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 	if (isStillPending && !messagesBeingUpserted.has(message._id)) {
 		void clientCallbacks.run('streamNewMessage', mapMessageFromApi(sentMessage));
 	}
+
+	return message;
 };
 
 export const sendMessage = async (
@@ -142,31 +220,63 @@ export const sendMessage = async (
 	}
 
 	if (text || hasFiles) {
-		const message = await chat.data.composeMessage(text, {
+		const recoveryText = text;
+		let editResolvedAsNewMessage = !mid;
+		let message = await chat.data.composeMessage(text, {
 			sendToChannel: tshow,
-			quotedMessages: chat.composer?.quotedMessages.get() ?? [],
+			quotedMessages: mid ? [] : (chat.composer?.quotedMessages.get() ?? []),
 			originalMessage: mid ? await chat.data.findMessageByID(mid) : null,
 		});
 
 		// When editing an encrypted message with files, preserve the original attachments/files
 		// This ensures they're included in the re-encryption process
-		if (mid) {
+		if (mid && chat.currentEditingMessage.getMID()) {
 			const originalMessage = await chat.data.findMessageByID(mid);
 
-			if (originalMessage?.t === 'e2e' && originalMessage.attachments && originalMessage.attachments.length > 0) {
+			if (
+				originalMessage?.t === 'e2e' &&
+				originalMessage.attachments &&
+				originalMessage.attachments.length > 0 &&
+				chat.currentEditingMessage.getMID()
+			) {
 				message.attachments = originalMessage.attachments;
 				message.file = originalMessage.file;
 			}
 		}
 
+		const resolveCancelledEdit = async (): Promise<ResolvedCancelledEdit | undefined> => {
+			if (editResolvedAsNewMessage || chat.currentEditingMessage.getMID()) {
+				return undefined;
+			}
+			editResolvedAsNewMessage = true;
+
+			const pendingQuotes = chat.composer?.quotedMessages.get() ?? [];
+			const recomposed = await chat.data.composeMessage(text, {
+				sendToChannel: tshow,
+				quotedMessages: pendingQuotes,
+				originalMessage: null,
+			});
+
+			return {
+				message: recomposed,
+				quoteIds: pendingQuotes.map(({ _id }) => _id),
+				recoveryText,
+			};
+		};
+
 		try {
-			// Dismiss quoted messages optimistically — they are already baked into
-			// `message` by composeMessage above, so the composer preview must unmount
-			// regardless of whether the send request resolves. Keeping it coupled to a
-			// resolved request leaves the quote stuck in the composer when the REST call
-			// rejects even though the message was already broadcast over the stream.
-			chat.composer?.dismissAllQuotedMessages();
-			await process(chat, message, previewUrls, isSlashCommandAllowed);
+			// Commands, long texts, and optimistic quote dismissal must wait until the room can accept messages.
+			chat.delivery.assertCanSend(message.rid);
+
+			if (editResolvedAsNewMessage) {
+				// Dismiss quoted messages optimistically — they are already baked into
+				// `message` by composeMessage above, so the composer preview must unmount
+				// regardless of whether the send request resolves. Keeping it coupled to a
+				// resolved request leaves the quote stuck in the composer when the REST call
+				// rejects even though the message was already broadcast over the stream.
+				chat.composer?.dismissAllQuotedMessages();
+			}
+			message = await process(chat, message, previewUrls, isSlashCommandAllowed, resolveCancelledEdit);
 			await afterSendMessageCallback(message, message.rid);
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
