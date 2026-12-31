@@ -111,6 +111,7 @@ function followRedirect(response: fetch.Response, redirectCount = 0) {
 
 export async function serverFetch(input: string, options?: ExtendedFetchOptions, allowSelfSignedCerts?: boolean): Promise<Response> {
 	let currentUrl = input;
+	let credentialsAllowed = true;
 	let controller = new AbortController();
 	const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? 20000);
 
@@ -152,8 +153,22 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 				}
 			}
 
+			if (!credentialsAllowed) {
+				for (const key of Object.keys(headers)) {
+					if (['authorization', 'cookie', 'cookie2', 'proxy-authorization'].includes(key.toLowerCase())) {
+						delete headers[key];
+					}
+				}
+			}
+
 			if (originalHostname && resolvedIp) {
 				if (!checkDirectIp(originalHostname)) {
+					for (const key of Object.keys(headers)) {
+						if (key.toLowerCase() === 'host') {
+							delete headers[key];
+						}
+					}
+
 					try {
 						const originalUrl = new URL(currentUrl);
 						headers.Host = originalUrl.port ? `${originalHostname}:${originalUrl.port}` : originalHostname;
@@ -180,7 +195,13 @@ export async function serverFetch(input: string, options?: ExtendedFetchOptions,
 			controller.abort();
 			controller = new AbortController();
 
-			currentUrl = new URL(followRedirect(response, redirectCount), currentUrl).toString();
+			const nextUrl = new URL(followRedirect(response, redirectCount), currentUrl);
+
+			if (nextUrl.origin !== new URL(currentUrl).origin) {
+				credentialsAllowed = false;
+			}
+
+			currentUrl = nextUrl.toString();
 		}
 	} finally {
 		clearTimeout(timeoutId);
