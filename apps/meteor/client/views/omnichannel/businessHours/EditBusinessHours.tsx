@@ -15,6 +15,7 @@ import BusinessHoursForm from './BusinessHoursForm';
 import { defaultWorkHours } from './mapBusinessHoursForm';
 import { useIsSingleBusinessHours } from './useIsSingleBusinessHours';
 import { useRemoveBusinessHour } from './useRemoveBusinessHour';
+import { useToggleBusinessHours } from './useToggleBusinessHours';
 
 const getInitialData = (businessHourData: Serialized<ILivechatBusinessHour> | undefined) => ({
 	name: businessHourData?.name || '',
@@ -45,6 +46,7 @@ const EditBusinessHours = ({ businessHourData, type }: EditBusinessHoursProps) =
 
 	const saveBusinessHour = useEndpoint('POST', '/v1/livechat/business-hours.save');
 	const handleRemove = useRemoveBusinessHour();
+	const { canToggleBusinessHours, setBusinessHoursEnabled, isPending } = useToggleBusinessHours();
 
 	const router = useRouter();
 
@@ -87,6 +89,11 @@ const EditBusinessHours = ({ businessHourData, type }: EditBusinessHoursProps) =
 		<Page>
 			<PageHeader title={t('Business_Hours')}>
 				<ButtonGroup>
+					{isSingleBH && canToggleBusinessHours && (
+						<Button disabled={isPending || isDirty} onClick={() => setBusinessHoursEnabled(false)}>
+							{t('Disable_business_hours')}
+						</Button>
+					)}
 					{!isSingleBH && <Button onClick={() => router.navigate('/omnichannel/businessHours')}>{t('Back')}</Button>}
 					{type === LivechatBusinessHourTypes.CUSTOM && businessHourData?._id && (
 						<Button variant='danger' onClick={() => handleRemove(businessHourData?._id, type)}>

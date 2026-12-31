@@ -4,17 +4,19 @@ import {
 	isGETBusinessHourParams,
 	isPOSTLivechatBusinessHoursSaveParams,
 	isPOSTLivechatBusinessHoursRemoveParams,
+	isPOSTLivechatBusinessHoursStatusParams,
 	POSTLivechatBusinessHoursRemoveSuccessResponse,
 	POSTLivechatBusinessHoursSaveSuccessResponse,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateSuccessResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { businessHourManager } from '../../../lib/omnichannel/business-hour';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
-import { findLivechatBusinessHour } from './lib/businessHours';
+import { findLivechatBusinessHour, setLivechatBusinessHoursEnabled } from './lib/businessHours';
 
 const livechatBusinessHoursEndpoints = API.v1
 	.get(
@@ -368,6 +370,70 @@ Permission required: \`view-livechat-business-hours\``,
 			const { _id, type } = this.bodyParams;
 
 			await businessHourManager.removeBusinessHourByIdAndType(_id, type);
+
+			return API.v1.success();
+		},
+	)
+	.post(
+		'livechat/business-hours.status',
+		{
+			summary: 'Enable or Disable Business Hours',
+			tags: ['Omnichannel Business Hours'],
+			description: `Enables or disables Omnichannel business hours for the workspace.
+Permission required: \`edit-privileged-setting\` or \`manage-livechat-managers\``,
+			examples: {
+				body: {
+					Enable: {
+						value: {
+							enabled: true,
+						},
+					},
+				},
+				response: {
+					400: {
+						'Invalid Parameter': {
+							value: {
+								success: false,
+								errorType: 'error-invalid-params',
+								error: "must have required property 'enabled'",
+							},
+						},
+					},
+				},
+			},
+			response: {
+				200: validateSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+			authRequired: true,
+			twoFactorRequired: true,
+			twoFactorOptions: { disableRememberMe: true },
+			permissionsRequired: {
+				POST: {
+					permissions: ['edit-privileged-setting', 'manage-livechat-managers'],
+					operation: 'hasAny',
+				},
+			},
+			body: isPOSTLivechatBusinessHoursStatusParams,
+		},
+		async function action() {
+			const { enabled } = this.bodyParams;
+
+			const status = await setLivechatBusinessHoursEnabled(enabled, {
+				_id: this.userId,
+				username: this.user.username,
+				ip: this.requestIp as string,
+				useragent: this.request.headers.get('user-agent') || '',
+			});
+
+			if (status === 'not-found') {
+				return API.v1.failure('Setting not found', 'error-invalid-setting');
+			}
+			if (status === 'blocked') {
+				return API.v1.failure('Setting is blocked', 'error-setting-blocked');
+			}
 
 			return API.v1.success();
 		},
