@@ -33,7 +33,7 @@ describe('[AnimatedVisibility Component]', () => {
 		);
 
 		const content = screen.getByText('Content');
-		expect(content).toHaveCssInJsClass();
+		expect(content).toHaveClass('rcx-animated-visibility--hiding');
 
 		fireEvent.animationEnd(content);
 
