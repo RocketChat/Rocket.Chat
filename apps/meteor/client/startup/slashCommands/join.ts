@@ -8,7 +8,7 @@ slashCommands.add({
 		permission: 'view-c-room',
 	},
 	result(err, _result, params) {
-		if ((err as { error?: string } | undefined)?.error === 'error-user-already-in-room' && params.userId) {
+		if ((err as { errorType?: string } | undefined)?.errorType === 'error-user-already-in-room' && params.userId) {
 			params.cmd = 'open';
 			params.msg.msg = params.msg.msg.replace('join', 'open');
 			return void slashCommands.run({ command: 'open', params: params.params, message: params.msg, triggerId: '', userId: params.userId });
