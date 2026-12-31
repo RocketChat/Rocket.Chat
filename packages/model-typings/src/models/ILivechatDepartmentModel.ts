@@ -104,4 +104,11 @@ export interface ILivechatDepartmentModel extends IBaseModel<ILivechatDepartment
 	findOneEnabledWithAgentsAndRegistration<T extends Document = ILivechatDepartment>(
 		projection?: FindOptions<T>['projection'],
 	): Promise<T | null>;
+	findOneEnabledAndNotArchivedById<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		_id: ILivechatDepartment['_id'],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 }
