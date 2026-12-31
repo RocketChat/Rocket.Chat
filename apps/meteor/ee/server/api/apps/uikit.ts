@@ -386,10 +386,10 @@ export class AppUIKitInteractionApi {
 			);
 
 			if (reportInvalidInteractionBlocks(result, { where: 'ui.interaction', appId, userId: reqUser?._id })) {
-				res.send({});
+				const answer = viewSubmitAnswer(false, result);
+				res.status(answer.status).send(answer.body);
 				return;
 			}
-
 			if (typeof view.id === 'string') {
 				await withDefaultCloseTarget(result, { type: 'view', id: view.id }, appId, reqUser?._id);
 			}
