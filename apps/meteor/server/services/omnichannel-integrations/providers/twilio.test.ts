@@ -1,8 +1,7 @@
 import crypto from 'crypto';
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const settingsStub = {
@@ -14,12 +13,7 @@ const twilioStub = {
 	isRequestFromTwilio: sinon.stub(),
 };
 
-const { Twilio } = proxyquire.noCallThru().load('./twilio.ts', {
-	'../../../settings': { settings: settingsStub },
-	'../../../lib/utils/restrictions': { fileUploadIsValidContentType: sinon.stub() },
-	'../../../lib/i18n': { i18n: sinon.stub() },
-	'../../../lib/logger/system': { SystemLogger: { error: sinon.stub() } },
-});
+let Twilio: any;
 
 /**
  * Get a valid Twilio signature for a request
@@ -48,6 +42,16 @@ function getSignature(authToken: string, url: string, params: Record<string, any
 }
 
 describe('Twilio Request Validation', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings: settingsStub } });
+		mock.module('../../../lib/utils/restrictions', { exports: { fileUploadIsValidContentType: sinon.stub() } });
+		mock.module('../../../lib/i18n', { exports: { i18n: sinon.stub() } });
+		mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		({ Twilio } = await import('./twilio'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsStub.get.reset();
 		twilioStub.validateRequest.reset();

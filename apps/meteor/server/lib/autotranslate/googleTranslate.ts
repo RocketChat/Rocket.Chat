@@ -6,10 +6,10 @@ import type { IMessage, IProviderMetadata, ISupportedLanguage, ITranslationResul
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import _ from 'underscore';
 
-import { AutoTranslate, TranslationProviderRegistry } from './autotranslate';
 import { settings } from '../../settings';
 import { i18n } from '../i18n';
 import { SystemLogger } from '../logger/system';
+import { AutoTranslate, TranslationProviderRegistry } from './autotranslate';
 
 interface IGoogleTranslation {
 	translatedText: string;
@@ -153,7 +153,7 @@ class GoogleAutoTranslate extends AutoTranslate {
 				if (!result.ok) {
 					throw new Error(result.statusText);
 				}
-				const body = await result.json();
+				const body: { data?: { translations?: IGoogleTranslation[] } } = await result.json();
 
 				if (
 					result.status === 200 &&
@@ -201,7 +201,7 @@ class GoogleAutoTranslate extends AutoTranslate {
 				if (!result.ok) {
 					throw new Error(result.statusText);
 				}
-				const body = await result.json();
+				const body: { data?: { translations?: IGoogleTranslation[] } } = await result.json();
 
 				if (
 					result.status === 200 &&

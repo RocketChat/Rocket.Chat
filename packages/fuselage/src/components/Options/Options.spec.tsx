@@ -4,6 +4,7 @@ import { axe } from 'jest-axe';
 
 import { render } from '../../testing';
 import { Item, ItemContent, ItemTitle } from '../Item';
+import OptionContainer from './OptionContainer';
 import Options from './Options';
 import * as stories from './Options.stories';
 
@@ -130,5 +131,21 @@ describe('[Options]', () => {
 
 		offsetTop.mockRestore();
 		clientHeight.mockRestore();
+	});
+});
+
+describe('[OptionContainer Component]', () => {
+	it('places the popup where the style Position writes says', () => {
+		render(
+			<OptionContainer role='listbox' aria-label='placed' style={{ position: 'fixed', top: 12, left: 34 }}>
+				<li>Option</li>
+			</OptionContainer>,
+		);
+
+		const list = screen.getByRole('listbox', { name: 'placed' });
+		// oxlint-disable-next-line testing-library/no-node-access -- the popup has no role, label or text of its own
+		const popup = list.closest('.rcx-options');
+		expect(popup).toHaveStyle({ position: 'fixed', top: '12px', left: '34px' });
+		expect(list).not.toHaveStyle({ position: 'fixed' });
 	});
 });

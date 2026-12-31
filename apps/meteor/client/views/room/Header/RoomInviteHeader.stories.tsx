@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import RoomInviteHeader from './RoomInviteHeader';
 import FakeRoomProvider from '../../../../tests/mocks/client/FakeRoomProvider';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import RoomInviteHeader from './RoomInviteHeader';
 
 const mockedRoom = createFakeRoom({ name: 'rocket.cat', federated: true });
 

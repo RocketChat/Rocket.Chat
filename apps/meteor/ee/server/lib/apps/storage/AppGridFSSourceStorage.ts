@@ -1,10 +1,9 @@
 import { AppSourceStorage } from '@rocket.chat/apps/dist/server/storage/AppSourceStorage';
 import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
+import { getDb } from '@rocket.chat/models';
 import { streamToBuffer } from '@rocket.chat/tools';
-import { ObjectId } from 'mongodb';
+import { GridFSBucket, ObjectId } from 'mongodb';
 import type { GridFSBucketWriteStream } from 'mongodb';
-
-import { db, GridFSBucket } from '../../../../../server/database/utils';
 
 export class AppGridFSSourceStorage extends AppSourceStorage {
 	private pathPrefix = 'GridFS:/';
@@ -14,7 +13,7 @@ export class AppGridFSSourceStorage extends AppSourceStorage {
 	constructor() {
 		super();
 
-		this.bucket = new GridFSBucket(db, {
+		this.bucket = new GridFSBucket(getDb(), {
 			bucketName: 'rocketchat_apps_packages',
 			chunkSizeBytes: 1024 * 255,
 		});
@@ -59,8 +58,8 @@ export class AppGridFSSourceStorage extends AppSourceStorage {
 	public async remove(item: IAppStorageItem): Promise<void> {
 		try {
 			await this.bucket.delete(this.itemToObjectId(item));
-		} catch (error: any) {
-			if (error.message.includes('File not found for id')) {
+		} catch (error) {
+			if ((error as Error).message.includes('File not found for id')) {
 				console.warn(
 					`This instance could not remove the ${item.info.name} app package. If you are running Rocket.Chat in a cluster with multiple instances, possibly other instance removed the package. If this is not the case, it is possible that the file in the database got renamed or removed manually.`,
 				);

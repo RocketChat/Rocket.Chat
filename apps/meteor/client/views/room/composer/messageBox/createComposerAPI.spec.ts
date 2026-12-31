@@ -1,6 +1,6 @@
-import { createComposerAPI } from './createComposerAPI';
 import { isLinePrefixButton } from '../../../../lib/messageBoxFormatting';
 import { ORDERED_LINE_PREFIX, UNORDERED_LINE_PREFIX, toggleLinePrefix } from '../../../../lib/toggleLinePrefix';
+import { createComposerAPI } from './createComposerAPI';
 
 jest.mock('../../../../lib/chats/uploads', () => ({
 	createUploadsAPI: () => ({}),

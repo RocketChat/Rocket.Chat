@@ -3,12 +3,10 @@
 	"compilerOptions": {
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
-		"target": "es2024",
 		"lib": ["ES2023"],
 		"declaration": true,
 		"declarationMap": true,
 		"sourceMap": true,
-		"plugins": [{ "transform": "typia/lib/transform" }],
 	},
 	"include": ["./src/**/*.ts"],
 	"exclude": [],

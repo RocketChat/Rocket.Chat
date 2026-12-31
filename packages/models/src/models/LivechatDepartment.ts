@@ -1,13 +1,12 @@
 import type { ILivechatDepartment, LivechatDepartmentDTO, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
-import type { Collection, FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
+import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../proxies';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartment>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartment>>) {
 		super(db, 'livechat_department', trash);
 	}
 
@@ -199,8 +198,6 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 	}
 
 	async createOrUpdateDepartment(_id: string | null, data: LivechatDepartmentDTO & { type?: string }): Promise<ILivechatDepartment> {
-		const current = _id ? await this.findOneById(_id) : null;
-
 		const record = {
 			...data,
 		} as ILivechatDepartment;
@@ -209,10 +206,6 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			await this.updateOne({ _id }, { $set: record });
 		} else {
 			_id = (await this.insertOne(record)).insertedId;
-		}
-
-		if (current?.enabled !== data.enabled) {
-			await LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId(_id, data.enabled);
 		}
 
 		const latestDept = await this.findOneById(_id);
@@ -285,6 +278,7 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
+			type: { $ne: 'u' },
 			$or: [
 				{
 					_id: _idOrName,
@@ -338,92 +332,56 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			invalidDepartments: string[];
 		}[]
 	> {
-		return this.col
-			.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
-				{
-					$match: {
-						businessHourId: {
-							$exists: true,
-						},
+		return this.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
+			{
+				$match: {
+					businessHourId: {
+						$exists: true,
 					},
 				},
-				{
-					$group: {
-						_id: '$businessHourId',
-						validDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [
-											{
-												$eq: ['$enabled', true],
-											},
-											{
-												$ne: ['$archived', true],
-											},
-										],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
+			},
+			{
+				$group: {
+					_id: '$businessHourId',
+					validDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [
+										{
+											$eq: ['$enabled', true],
+										},
+										{
+											$ne: ['$archived', true],
+										},
+									],
 								},
-							},
-						},
-						invalidDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
-								},
+								then: '$_id',
+								else: '$$REMOVE',
 							},
 						},
 					},
+					invalidDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
+								},
+								then: '$_id',
+								else: '$$REMOVE',
+							},
+						},
+					},
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 	}
 
-	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean> {
-		const aggregation = [
-			{
-				$match: {
-					enabled: true,
-					_id: departmentId,
-				},
-			},
-			{
-				$lookup: {
-					from: LivechatUnitMonitors.getCollectionName(),
-					localField: 'parentId',
-					foreignField: 'unitId',
-					as: 'monitors',
-					pipeline: [
-						{
-							$match: {
-								monitorId,
-							},
-						},
-					],
-				},
-			},
-			{
-				$match: {
-					monitors: {
-						$exists: true,
-						$ne: [],
-					},
-				},
-			},
-			{
-				$project: {
-					_id: 1,
-				},
-			},
-		];
-
-		return this.col.aggregate(aggregation).hasNext();
+	findOneEnabledByIdAndParentIds<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(departmentId: ILivechatDepartment['_id'], parentIds: string[], options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ _id: departmentId, enabled: true, parentId: { $in: parentIds } }, options);
 	}
 
 	countArchived(): Promise<number> {

@@ -1,12 +1,30 @@
 import type { IUpload, RocketChatRecordDeleted, IRoom } from '@rocket.chat/core-typings';
 import type { FindPaginated, IUploadsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { Collection, FindCursor, Db, IndexDescription, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
+import type {
+	Collection,
+	ReadPreferenceLike,
+	FindCursor,
+	Db,
+	IndexDescription,
+	WithId,
+	Filter,
+	FindOptions,
+	UpdateResult,
+	Document,
+} from 'mongodb';
 
 import { BaseUploadModelRaw } from './BaseUploadModel';
 
 export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUpload>>) {
 		super(db, 'uploads', trash);
+	}
+
+	async getTotalSize(readPreference: ReadPreferenceLike): Promise<number> {
+		const [result] = await this.aggregate<{ total: number }>([{ $group: { _id: null, total: { $sum: '$size' } } }], {
+			readPreference,
+		}).toArray();
+		return result?.total ?? 0;
 	}
 
 	protected override modelIndexes(): IndexDescription[] {
@@ -74,7 +92,25 @@ export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 			},
 			{
 				...options,
-				sort: { uploadedAt: -1 },
+				sort: { uploadedAt: -1, _id: -1 },
+			},
+		);
+	}
+
+	findConfirmedImagesByRoomIdUploadedAfter(
+		rid: IRoom['_id'],
+		uploadedAt: Date,
+		options: Omit<FindOptions<IUpload>, 'sort'> = {},
+	): FindPaginated<FindCursor<WithId<IUpload>>> {
+		return this.findPaginated(
+			{
+				...this.confirmedUploadsInRoomQuery(rid),
+				typeGroup: 'image',
+				uploadedAt: { $gt: uploadedAt },
+			},
+			{
+				...options,
+				sort: { uploadedAt: 1, _id: 1 },
 			},
 		);
 	}

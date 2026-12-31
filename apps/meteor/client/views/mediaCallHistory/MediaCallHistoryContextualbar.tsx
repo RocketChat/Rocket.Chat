@@ -11,9 +11,9 @@ import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import { callHistoryQueryKeys } from '../../lib/queryKeys';
 import MediaCallHistoryExternal, { isExternalCallHistoryItem } from './MediaCallHistoryExternal';
 import MediaCallHistoryInternal, { isInternalCallHistoryItem } from './MediaCallHistoryInternal';
-import { callHistoryQueryKeys } from '../../lib/queryKeys';
 
 export type MediaCallHistoryContextualbarProps = {
 	openRoomId?: string;

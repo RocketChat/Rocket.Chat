@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { action } from 'storybook/actions';
 import { userEvent, within } from 'storybook/test';
 
-import RoomFormAutocomplete from './RoomFormAutocomplete';
 import { createFakeRoom } from '../../../../../tests/mocks/data';
+import RoomFormAutocomplete from './RoomFormAutocomplete';
 
 const mockRoom1 = createFakeRoom({ t: 'p', name: 'Room 1' });
 const mockRoom2 = createFakeRoom({ t: 'p', name: 'Room 2' });

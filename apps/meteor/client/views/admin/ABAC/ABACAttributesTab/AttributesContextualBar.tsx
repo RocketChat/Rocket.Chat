@@ -4,9 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import type { AttributesFormFormData } from './AttributesForm';
 import AttributesForm from './AttributesForm';
-import { ABACQueryKeys } from '../../../../lib/queryKeys';
 
 export type AttributesContextualBarProps = {
 	attributeId?: string;

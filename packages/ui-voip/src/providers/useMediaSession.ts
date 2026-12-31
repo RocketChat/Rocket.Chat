@@ -3,8 +3,8 @@ import type { MediaSignalingSession, CallState, CallContact } from '@rocket.chat
 import { useUserAvatarPath, useUserPresence } from '@rocket.chat/ui-contexts';
 import { useEffect, useReducer } from 'react';
 
-import { defaultSessionState } from '../context/MediaCallViewContext';
 import type { ConnectionState, SessionState } from '../context/definitions';
+import { defaultSessionState } from '../context/MediaCallViewContext';
 import { derivePeerInfoFromInstanceContact } from '../utils/derivePeerInfoFromInstanceContact';
 import { deriveWidgetStateFromCallState } from '../utils/deriveWidgetStateFromCallState';
 

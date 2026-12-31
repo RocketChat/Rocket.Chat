@@ -2,7 +2,8 @@
     "extends": "../tsconfig.json",
     "compilerOptions": {
         "useDefineForClassFields": false,
+        "alwaysStrict": true,
         "rootDir": "../"
     },
-    "include": ["./**/*"]
+    "include": ["./**/*", "../src/**/*"]
 }

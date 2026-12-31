@@ -1,6 +1,6 @@
 import type { JoinableVideoConference } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { buildJoinableCall } from '@rocket.chat/ui-conference';
+import { buildJoinableCall } from '@rocket.chat/ui-conference/window';
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { useOngoingCallsList } from './OngoingCallsProvider';

@@ -4,6 +4,12 @@ import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import MarketplaceHeader from '../components/MarketplaceHeader';
+import type { RadioDropDownGroup } from '../definitions/RadioDropDownDefinitions';
+import { useAppsReload } from '../hooks/useAppsReload';
+import { useCategories } from '../hooks/useCategories';
+import { useFilteredApps } from '../hooks/useFilteredApps';
+import { useRadioToggle } from '../hooks/useRadioToggle';
 import AppsFilters from './AppsFilters';
 import AppsPageConnectionError from './AppsPageConnectionError';
 import AppsPageContentBody from './AppsPageContentBody';
@@ -14,12 +20,6 @@ import NoInstalledAppsEmptyState from './NoInstalledAppsEmptyState';
 import NoMarketplaceOrInstalledAppMatchesEmptyState from './NoMarketplaceOrInstalledAppMatchesEmptyState';
 import PrivateEmptyState from './PrivateEmptyState';
 import UnsupportedEmptyState from './UnsupportedEmptyState';
-import MarketplaceHeader from '../components/MarketplaceHeader';
-import type { RadioDropDownGroup } from '../definitions/RadioDropDownDefinitions';
-import { useAppsReload } from '../hooks/useAppsReload';
-import { useCategories } from '../hooks/useCategories';
-import { useFilteredApps } from '../hooks/useFilteredApps';
-import { useRadioToggle } from '../hooks/useRadioToggle';
 
 type AppsContext = 'explore' | 'installed' | 'premium' | 'private' | 'requested';
 
@@ -137,23 +137,12 @@ const AppsPageContent = () => {
 	};
 
 	const toggleInitialSortOption = useCallback((isRequested: boolean) => {
-		setSortFilterStructure((prevState) => {
-			prevState.items.forEach((currentItem) => {
-				if (isRequested && currentItem.id === 'urf') {
-					currentItem.checked = true;
-					return;
-				}
+		const initialSortId = isRequested ? 'urf' : 'mru';
 
-				if (!isRequested && currentItem.id === 'mru') {
-					currentItem.checked = true;
-					return;
-				}
-
-				currentItem.checked = false;
-			});
-
-			return { ...prevState };
-		});
+		setSortFilterStructure((prevState) => ({
+			...prevState,
+			items: prevState.items.map((currentItem) => ({ ...currentItem, checked: currentItem.id === initialSortId })),
+		}));
 	}, []);
 
 	useEffect(() => {

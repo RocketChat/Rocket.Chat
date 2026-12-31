@@ -1,8 +1,9 @@
+import { Messages, PublicSettings } from '../stores';
+import { getUserPreference } from './getUserPreference';
+import { onClientMessageReceived } from './onClientMessageReceived';
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
-import { getUserPreference } from './getUserPreference';
 import { getUserId } from './user';
-import { Messages, PublicSettings } from '../stores';
 
 jest.mock('./SDKClient', () => ({
 	sdk: {
@@ -92,6 +93,17 @@ describe('RoomHistoryManager', () => {
 		expect(mockedGet).toHaveBeenCalledWith('/v1/rooms.history', { roomId: 'room-a', count: 50, showThreadMessages: false });
 		expect(Messages.state.storeMany).toHaveBeenCalledWith([expect.objectContaining({ _id: 'room-a-message', rid: 'room-a' })]);
 		expect(RoomHistoryManager.isLoading('room-a')).toBe(false);
+	});
+
+	it('does not store the messages of a room closed while they were processed', async () => {
+		jest.mocked(onClientMessageReceived).mockImplementationOnce(async (message) => {
+			RoomHistoryManager.close('room-a');
+			return message;
+		});
+
+		await RoomHistoryManager.getMore('room-a');
+
+		expect(Messages.state.storeMany).not.toHaveBeenCalled();
 	});
 
 	it('completes concurrent requests when crypto.randomUUID is unavailable', async () => {

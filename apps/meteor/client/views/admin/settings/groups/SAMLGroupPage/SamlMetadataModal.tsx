@@ -1,4 +1,4 @@
-import { Box, Callout, Field, FieldLabel, FieldRow, TextAreaInput, TextInput, Stack } from '@rocket.chat/fuselage';
+import { Callout, Field, FieldLabel, FieldRow, Stack, Text, TextAreaInput, TextInput } from '@rocket.chat/fuselage';
 import { GenericModal } from '@rocket.chat/ui-client';
 import type { ChangeEvent } from 'react';
 import { useId, useState } from 'react';
@@ -91,8 +91,8 @@ const SamlMetadataModal = ({ onClose, onFetch, onApply, showIdentifierFormat = f
 			confirmDisabled={fetching || (!values && url.trim() === '')}
 			confirmLoading={fetching}
 		>
-			<Stack gap={16}>
-				<Box>{t('SAML_Metadata_modal_description')}</Box>
+			<Stack gap='x16'>
+				<Text is='p'>{t('SAML_Metadata_modal_description')}</Text>
 				<Field>
 					<FieldLabel htmlFor={urlFieldId}>{t('SAML_Metadata_url')}</FieldLabel>
 					<FieldRow>

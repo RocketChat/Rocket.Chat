@@ -2,9 +2,9 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import TimedVideoConfPopup from './TimedVideoConfPopup';
 import { createFakeRoom } from '../../../../../../../tests/mocks/data';
 import { createFakeVideoConfCall, createFakeIncomingCall } from '../../../../../../../tests/mocks/utils/video-conference';
+import TimedVideoConfPopup from './TimedVideoConfPopup';
 
 const startCall = jest.fn();
 const dismissOutgoing = jest.fn();

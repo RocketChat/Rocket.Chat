@@ -1,5 +1,5 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { Box, Callout } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ContextualbarContent, FormSkeleton, UserCardRole, UserInfo } from '@rocket.chat/ui-client';
 import { useSetting, useRolesDescription, useEndpoint } from '@rocket.chat/ui-contexts';
@@ -7,13 +7,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AdminUserInfoActions from './AdminUserInfoActions';
-import type { AdminUsersTab } from './AdminUsersPage';
 import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
 import UserInfoPhoneNumberList from '../../../components/UserInfoPhoneNumberList';
 import { UserStatus } from '../../../components/UserStatus';
 import { UserStatusText } from '../../../components/UserStatusText';
 import { getUserEmailVerified } from '../../../lib/utils/getUserEmailVerified';
+import AdminUserInfoActions from './AdminUserInfoActions';
+import type { AdminUsersTab } from './AdminUsersPage';
 
 export type AdminUserInfoWithDataProps = {
 	uid: IUser['_id'];
@@ -107,10 +107,8 @@ const AdminUserInfoWithData = ({ uid, onReload, tab }: AdminUserInfoWithDataProp
 
 	if (error || !user || !data?.user) {
 		return (
-			<ContextualbarContent>
-				<Box paddingBlock={16}>
-					<Callout type='danger'>{t('User_not_found')}</Callout>
-				</Box>
+			<ContextualbarContent spaced>
+				<Callout type='danger'>{t('User_not_found')}</Callout>
 			</ContextualbarContent>
 		);
 	}

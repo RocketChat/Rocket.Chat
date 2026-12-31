@@ -1,5 +1,5 @@
-import { bold, inlineCode, italic, paragraph, plain, strike } from './helpers.js';
 import { parse } from '../src/index.js';
+import { bold, inlineCode, italic, paragraph, plain, strike } from './helpers.js';
 
 test.each([
 	['~~`Striking Inline Code`~~', [paragraph([strike([inlineCode(plain('Striking Inline Code'))])])]],

@@ -7,14 +7,14 @@ import { useCallback, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import semver from 'semver';
 
-import AppStatusPriceDisplay from './AppStatusPriceDisplay';
-import AppAcquireAction from './layout/AppAcquireAction';
 import AddonRequiredModal from '../../../AppsList/AddonRequiredModal';
 import type { appStatusSpanResponseProps } from '../../../helpers';
 import { appButtonProps, appMultiStatusProps } from '../../../helpers';
 import type { AppInstallationHandlerParams } from '../../../hooks/useAppInstallationHandler';
 import { useAppInstallationHandler } from '../../../hooks/useAppInstallationHandler';
 import { useMarketplaceActions } from '../../../hooks/useMarketplaceActions';
+import AppStatusPriceDisplay from './AppStatusPriceDisplay';
+import AppAcquireAction from './layout/AppAcquireAction';
 
 export type AppStatusProps = {
 	app: App;
@@ -128,7 +128,7 @@ const AppStatus = ({ app, showStatus = true, isAppDetailsPage, installed }: AppS
 	};
 
 	return (
-		<Stack direction='row' align='center'>
+		<Stack direction='row' align='center' gap='x8'>
 			{button && isAppDetailsPage && (!installed || canUpdate) && (
 				<AppAcquireAction withPrice={!!shouldShowPriceDisplay} hidden={!showStatus && !loading}>
 					<Button

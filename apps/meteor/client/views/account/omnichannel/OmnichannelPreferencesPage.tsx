@@ -4,9 +4,9 @@ import { useToastMessageDispatch, useEndpoint, useUserPreference, useSetting } f
 import { useForm, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../components/ContentColumn';
 import PreferencesConversationTranscript from './PreferencesConversationTranscript';
 import { PreferencesGeneral } from './PreferencesGeneral';
-import ContentColumn from '../../../components/ContentColumn';
 
 type FormData = {
 	omnichannelTranscriptPDF: boolean;

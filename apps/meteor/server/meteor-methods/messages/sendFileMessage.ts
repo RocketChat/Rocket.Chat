@@ -12,13 +12,13 @@ import type {
 import { Rooms, Uploads, Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
-import { executeSendMessage } from './sendMessage';
 import { getFileExtension } from '../../../lib/utils/getFileExtension';
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 import { callbacks } from '../../lib/callbacks';
 import { SystemLogger } from '../../lib/logger/system';
 import { isImagePreviewSupported } from '../../lib/media/file-upload/isImagePreviewSupported';
 import { FileUpload } from '../../lib/media/file-upload/lib/FileUpload';
+import { executeSendMessage } from './sendMessage';
 
 function validateFileRequiredFields(file: Partial<IUpload>): asserts file is AtLeast<IUpload, '_id' | 'name' | 'type' | 'size'> {
 	const requiredFields = ['_id', 'name', 'type', 'size'];
@@ -161,7 +161,7 @@ export const parseFileIntoMessageAttachments = async (
 	return { files, attachments };
 };
 
-const isFileMessageData = ajv.compile({
+export const fileMessageDataSchema = {
 	type: 'object',
 	properties: {
 		avatar: { type: 'string' },
@@ -179,7 +179,9 @@ const isFileMessageData = ajv.compile({
 		},
 	},
 	additionalProperties: false,
-});
+};
+
+const isFileMessageData = ajv.compile(fileMessageDataSchema);
 
 export const sendFileMessage = async (
 	userId: string,
@@ -234,5 +236,6 @@ export const sendFileMessage = async (
 
 	callbacks.runAsync('afterFileUpload', { user, room, message: msg });
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 	return msg;
 };

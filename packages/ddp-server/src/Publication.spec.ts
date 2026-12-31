@@ -1,5 +1,5 @@
-import { Publication } from './Publication';
 import { makeSession, makeSubscription, sentPackets } from './__tests__/helpers';
+import { Publication } from './Publication';
 
 describe('Publication', () => {
 	let session: ReturnType<typeof makeSession>;

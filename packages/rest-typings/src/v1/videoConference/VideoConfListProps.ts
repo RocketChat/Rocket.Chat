@@ -15,6 +15,8 @@ const videoConfListPropsSchema: JSONSchemaType<VideoConfListProps> = {
 		roomId: {
 			type: 'string',
 			nullable: false,
+			description:
+				'Enter the room ID for which you want to view the list of video conferences. Make sure that you have access to the room.',
 		},
 		...paginationQueryProperties,
 	},

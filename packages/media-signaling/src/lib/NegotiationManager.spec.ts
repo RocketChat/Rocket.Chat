@@ -1,7 +1,7 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import { NegotiationManager } from './NegotiationManager.js';
 import type { IClientMediaCall, IWebRTCProcessor, NegotiationManagerEvents, WebRTCProcessorEvents } from '../definition/index.js';
+import { NegotiationManager } from './NegotiationManager.js';
 import { SDP } from './services/webrtc/sdp.js';
 
 const localSdp = [

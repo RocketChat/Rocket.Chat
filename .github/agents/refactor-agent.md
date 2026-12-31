@@ -96,12 +96,11 @@ Add a TODO comment in the code near where the problem was found.
 
 ```typescript
 // TODO: chore [breaking] Deprecated API usage in notification service
-// Problem: The notifyUser() function uses the deprecated Meteor.defer() API
-//          which will be removed in the next major version.
+// Problem: The notifyUser() function uses the deprecated url.parse() API
+//          which Node.js may remove in a future major version.
 // Location: apps/meteor/server/services/notifications/notifyUser.ts:45
-// Impact: High - Will break notifications after Meteor upgrade
-// Suggested fix: Replace with Promise-based async/await pattern using
-//                the new queueMicrotask() or setImmediate() alternatives.
+// Impact: High - Will break notifications after a Node.js upgrade
+// Suggested fix: Replace with the WHATWG URL API (new URL()).
 // Discovered while: Refactoring notification module structure
 ```
 

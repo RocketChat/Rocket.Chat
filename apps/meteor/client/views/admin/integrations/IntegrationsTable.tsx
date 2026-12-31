@@ -16,8 +16,8 @@ import { useEndpoint, useRoute, useLayout } from '@rocket.chat/ui-contexts';
 import { useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import IntegrationRow from './IntegrationRow';
 import FilterByText from '../../../components/FilterByText';
+import IntegrationRow from './IntegrationRow';
 
 export type IntegrationsTableProps = { type?: string };
 

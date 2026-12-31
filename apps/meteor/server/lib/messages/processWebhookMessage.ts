@@ -3,13 +3,13 @@ import type { IMessage, IUser, RequiredField, MessageAttachment, IRoom } from '@
 import { removeEmpty } from '@rocket.chat/tools';
 import _ from 'underscore';
 
-import { sendMessage, validateMessage } from './sendMessage';
 import { ensureArray } from '../../../lib/utils/arrayUtils';
 import { trim } from '../../../lib/utils/stringUtils';
 import { settings } from '../../settings';
 import { validateRoomMessagePermissionsAsync } from '../authorization/canSendMessage';
 import { SystemLogger } from '../logger/system';
 import { getRoomByNameOrIdWithOptionToJoin } from '../rooms/getRoomByNameOrIdWithOptionToJoin';
+import { sendMessage, validateMessage } from './sendMessage';
 
 type Payload = {
 	channel?: string | string[];
@@ -64,7 +64,7 @@ const getRoomWithOptionToJoin = async (channelType: string, channelValue: string
 				nameOrId: channelValue,
 				type: 'd',
 			});
-		default:
+		default: {
 			const _channelValue = channelType + channelValue;
 
 			// Try to find the room by id or name if they didn't include the prefix.
@@ -91,6 +91,7 @@ const getRoomWithOptionToJoin = async (channelType: string, channelValue: string
 
 			// No room, so throw an error
 			throw new ClientSafeError('invalid-channel');
+		}
 	}
 };
 

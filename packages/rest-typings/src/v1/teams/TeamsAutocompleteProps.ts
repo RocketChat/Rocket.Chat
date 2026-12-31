@@ -5,7 +5,7 @@ export type TeamsAutocompleteProps = { name: string };
 const teamsAutocompletePropsSchema = {
 	type: 'object',
 	properties: {
-		name: { type: 'string' },
+		name: { type: 'string', description: 'The pattern (search filter for team names).' },
 	},
 	required: ['name'],
 	additionalProperties: false,

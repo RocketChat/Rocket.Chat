@@ -3,17 +3,18 @@ import { Pagination, Stack } from '@rocket.chat/fuselage';
 import { CustomScrollbars, usePagination, GenericNoResults, GenericError } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo, useReducer } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AppLogsItem from './AppLogsItem';
-import { AppLogsFilter } from './Filters/AppLogsFilter';
-import { CollapsiblePanel } from './layout/CollapsiblePanel';
-import { useAppLogsFilterFormContext } from './useAppLogsFilterForm';
 import ListViewport from '../../../../../components/ListViewport';
 import { marketplaceQueryKeys } from '../../../../../lib/queryKeys';
 import AccordionLoading from '../../../components/AccordionLoading';
 import { useLogs } from '../../../hooks/useLogs';
 import AppDetailsTabContent from '../../layout/AppDetailsTabContent';
+import AppLogsItem from './AppLogsItem';
+import { AppLogsFilter } from './Filters/AppLogsFilter';
+import { CollapsiblePanel } from './layout/CollapsiblePanel';
+import { useAppLogsFilterFormContext } from './useAppLogsFilterForm';
 
 function expandedReducer(
 	expandedStates: { id: string; expanded: boolean }[],
@@ -50,15 +51,15 @@ const AppLogs = ({ id }: AppLogsProps) => {
 
 	const { instanceId: instanceLogsFilter } = router.getSearchParameters();
 
-	const { watch, setValue } = useAppLogsFilterFormContext();
+	const { control, setValue } = useAppLogsFilterFormContext();
+
+	const { startTime, endTime, startDate, endDate, event, severity, instance } = useWatch({ control });
 
 	useEffect(() => {
 		if (instanceLogsFilter) {
 			setValue('instance', instanceLogsFilter);
 		}
 	}, [instanceLogsFilter, setValue]);
-
-	const { startTime, endTime, startDate, endDate, event, severity, instance } = watch();
 
 	const query = {
 		...(instance !== 'all' && { instanceId: instance }),

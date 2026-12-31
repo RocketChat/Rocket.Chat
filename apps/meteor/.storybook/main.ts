@@ -32,7 +32,7 @@ export default baseConfig({
 				'swiper/modules/zoom.css$': join(swiperRoot, 'modules/zoom.css'),
 			},
 			// This is only needed because of Rocket.Chat's icon font.
-			roots: [...(config.resolve?.roots ?? []), resolve(import.meta.dirname, '../../../apps/meteor/public')],
+			roots: [...(config.resolve?.roots ?? []), resolve(import.meta.dirname, '../../../apps/meteor/_public')],
 		};
 
 		// Strip the `env` option that addon-webpack5-compiler-swc injects on swc-loader;
@@ -44,8 +44,6 @@ export default baseConfig({
 		}
 
 		config.plugins?.push(
-			new webpack.NormalModuleReplacementPlugin(/^meteor/, require.resolve('./mocks/meteor.ts')),
-			new webpack.NormalModuleReplacementPlugin(/(app)\/*.*\/(server)\/*/, require.resolve('./mocks/empty.ts')),
 			new webpack.NormalModuleReplacementPlugin(/rocketchat\.info$/, require.resolve('./mocks/rocketchat.info.ts')),
 			// The MIME database, which `lib/mimeTypes` loads and every story that reaches the message
 			// composer therefore loads too. Its own dependencies are written for Node — see the mock for why that

@@ -25,9 +25,9 @@ import {
 	useIsSelectedMessage,
 	useCountSelected,
 } from '../../../views/room/MessageList/contexts/SelectedMessagesContext';
-import MessageContentFallback from '../MessageContentFallback';
 import { getCheckboxLabel } from '../helpers/getCheckboxLabel';
 import { useMessageListAuthorUsername, useMessageListFormatDateAndTime, useMessageListFormatTime } from '../list/MessageListContext';
+import MessageContentFallback from '../MessageContentFallback';
 import SystemMessageBody from './system/SystemMessageBody';
 import SystemMessageContent from './system/SystemMessageContent';
 
@@ -80,7 +80,6 @@ const SystemMessage = ({ message, showUserAvatar, ...props }: SystemMessageProps
 					<UserAvatar
 						username={message.u.username}
 						size='x18'
-						style={{ cursor: 'pointer' }}
 						onMouseEnter={openUserCardOnHover}
 						onClick={() => openUserInfo(user.username)}
 						// a pointer-only shortcut for the name button next to it

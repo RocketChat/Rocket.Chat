@@ -3,8 +3,8 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import ConferenceUserPicker from './ConferenceUserPicker';
 import { createFakeRoom } from '../../../../tests/mocks/data';
+import ConferenceUserPicker from './ConferenceUserPicker';
 
 /**
  * Which names this picker offers, and which it leaves out, is the whole of what it adds to the product's

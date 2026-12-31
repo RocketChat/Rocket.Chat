@@ -1,8 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import moment from 'moment';
-import proxyquire from 'proxyquire';
+import { addMinutes } from 'date-fns';
 import sinon from 'sinon';
 
 const settingStub = {
@@ -14,19 +13,30 @@ const queueMonitorStub = {
 	scheduleInquiry: sinon.stub(),
 };
 
-const { afterInquiryQueuedFunc: afterInquiryQueued } = proxyquire.noCallThru().load('./afterInquiryQueued.ts', {
-	'../../../../server/settings': {
-		settings: settingStub,
-	},
-	'../../lib/omnichannel/QueueInactivityMonitor': {
-		OmnichannelQueueInactivityMonitor: queueMonitorStub,
-	},
-	'../../../../server/lib/omnichannel/hooks': {
-		afterInquiryQueued: { patch: sinon.stub() },
-	},
-});
+let afterInquiryQueued: any;
 
 describe('hooks/afterInquiryQueued', () => {
+	before(async () => {
+		mock.module('../../../../server/settings', {
+			exports: {
+				settings: settingStub,
+			},
+		});
+		mock.module('../../lib/omnichannel/QueueInactivityMonitor', {
+			exports: {
+				OmnichannelQueueInactivityMonitor: queueMonitorStub,
+			},
+		});
+		mock.module('../../../../server/lib/omnichannel/hooks', {
+			exports: {
+				afterInquiryQueued: { patch: sinon.stub() },
+			},
+		});
+		({ afterInquiryQueuedFunc: afterInquiryQueued } = await import('./afterInquiryQueued'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		queueMonitorStub.scheduleInquiry.resetHistory();
 		settingStub.get.resetHistory();
@@ -64,9 +74,9 @@ describe('hooks/afterInquiryQueued', () => {
 		settingStub.get.returns(1);
 		await afterInquiryQueued(inquiry);
 
-		const newQueueTime = moment(inquiry._updatedAt).add(1, 'minutes');
+		const newQueueTime = addMinutes(inquiry._updatedAt, 1);
 
-		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, new Date(newQueueTime.format()))).to.be.true;
+		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, newQueueTime)).to.be.true;
 	});
 
 	it('should call .scheduleInquiry with proper data when more than 1 min is passed as param', async () => {
@@ -78,8 +88,8 @@ describe('hooks/afterInquiryQueued', () => {
 		settingStub.get.returns(3);
 		await afterInquiryQueued(inquiry);
 
-		const newQueueTime = moment(inquiry._updatedAt).add(3, 'minutes');
+		const newQueueTime = addMinutes(inquiry._updatedAt, 3);
 
-		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, new Date(newQueueTime.format()))).to.be.true;
+		expect(queueMonitorStub.scheduleInquiry.calledWith(inquiry._id, newQueueTime)).to.be.true;
 	});
 });

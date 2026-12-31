@@ -1,7 +1,7 @@
 import type { IAppServerOrchestrator } from '@rocket.chat/apps';
+import type { IHttpResponse } from '@rocket.chat/apps-engine/definition/accessors';
 import type { IHttpBridgeRequestInfo } from '@rocket.chat/apps/dist/server/bridges/HttpBridge';
 import { HttpBridge } from '@rocket.chat/apps/dist/server/bridges/HttpBridge';
-import type { IHttpResponse } from '@rocket.chat/apps-engine/definition/accessors';
 import { serverFetch as fetch, type ExtendedFetchOptions } from '@rocket.chat/server-fetch';
 import { censorUrl } from '@rocket.chat/tools';
 
@@ -89,8 +89,8 @@ export class AppHttpBridge extends HttpBridge {
 		const response = await fetch(
 			url.href,
 			fetchOptions,
-			(request.hasOwnProperty('strictSSL') && !request.strictSSL) ||
-				(request.hasOwnProperty('rejectUnauthorized') && request.rejectUnauthorized),
+			(Object.hasOwn(request, 'strictSSL') && !request.strictSSL) ||
+				(Object.hasOwn(request, 'rejectUnauthorized') && request.rejectUnauthorized),
 		);
 
 		const result: IHttpResponse = {

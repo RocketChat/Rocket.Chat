@@ -17,9 +17,9 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import UsersTableRow from './UsersTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
+import UsersTableRow from './UsersTableRow';
 
 export type UsersTableProps = {
 	workspace?: 'external' | 'local';

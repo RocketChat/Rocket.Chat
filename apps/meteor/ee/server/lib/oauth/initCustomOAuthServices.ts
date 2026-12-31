@@ -16,6 +16,7 @@ export async function initCustomOAuthServices(): Promise<void> {
 			const serviceKey = `Accounts_OAuth_Custom_${name}`;
 
 			if (key === serviceKey) {
+				const showButton = process.env[`${serviceKey}_show_button`];
 				const values = {
 					enabled: process.env[`${serviceKey}`] === 'true',
 					clientId: process.env[`${serviceKey}_id`],
@@ -45,7 +46,7 @@ export async function initCustomOAuthServices(): Promise<void> {
 					mapChannels: process.env[`${serviceKey}_map_channels`],
 					mergeRoles: process.env[`${serviceKey}_merge_roles`] === 'true',
 					rolesToSync: process.env[`${serviceKey}_roles_to_sync`],
-					showButton: process.env[`${serviceKey}_show_button`] === 'true',
+					showButton: showButton === undefined ? undefined : showButton === 'true',
 					avatarField: process.env[`${serviceKey}_avatar_field`],
 				};
 

@@ -2,12 +2,12 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 import type { RefObject } from 'react';
 
+import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createUploadsAPI } from './chats/uploads';
 import type { FormattingButton } from './messageBoxFormatting';
 import { formattingButtons } from './messageBoxFormatting';
 import { settings } from './settings';
-import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 
 export type SetText = (
 	text: string,
@@ -22,7 +22,7 @@ export type SetText = (
 export const triggerEvent = (input: HTMLElement, evt: string): void => {
 	const event = new Event(evt, { bubbles: true });
 	// TODO: Remove this hack for react to trigger onChange
-	const tracker = (input as any)._valueTracker;
+	const tracker = (input as HTMLElement & { _valueTracker?: { setValue(value: string): void } })._valueTracker;
 	if (tracker) {
 		tracker.setValue(new Date().toString());
 	}
@@ -66,6 +66,8 @@ type ComposerAPICore = Pick<
 	| 'uploads'
 >;
 
+const initializedInputs = new WeakMap<HTMLElement, ComposerAPICoreParams['room']>();
+
 export const createComposerAPICore = ({
 	input,
 	composerRef,
@@ -94,9 +96,9 @@ export const createComposerAPICore = ({
 
 	const insertText = (text: string): void => {
 		setText(text, {
-			selection: ({ start, end }) => ({
+			selection: ({ start }) => ({
 				start: start + text.length,
-				end: end + text.length,
+				end: start + text.length,
 			}),
 		});
 	};
@@ -230,9 +232,12 @@ export const createComposerAPICore = ({
 		stopFormatterSubscription();
 	};
 
-	setText(initialValue, {
-		skipFocus: true,
-	});
+	// A room key refresh can reattach the composer to an input the user is already editing.
+	const previousRoom = initializedInputs.get(input);
+	if (previousRoom?.rid !== rid || previousRoom.tmid !== tmid) {
+		setText(initialValue, { skipFocus: true });
+		initializedInputs.set(input, { rid, tmid });
+	}
 
 	input.addEventListener('input', persist);
 

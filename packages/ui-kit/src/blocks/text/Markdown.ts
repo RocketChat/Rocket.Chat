@@ -1,7 +1,12 @@
-import type { WithTranslations } from '../WithTranslations.js';
+import * as z from 'zod';
 
-export type Markdown = WithTranslations<{
-	type: 'mrkdwn';
-	text: string;
-	verbatim?: boolean;
-}>;
+import { withTranslationsShape } from '../WithTranslations.js';
+
+export const MarkdownSchema = z.object({
+	type: z.literal('mrkdwn'),
+	text: z.string(),
+	verbatim: z.boolean().optional(),
+	...withTranslationsShape,
+});
+
+export type Markdown = z.infer<typeof MarkdownSchema>;

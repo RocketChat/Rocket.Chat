@@ -3,7 +3,6 @@ import { action } from 'storybook/actions';
 
 import { exampleAvatar, blankAvatar } from '../../../.storybook/helpers';
 import { Box } from '../Box';
-import { Margins } from '../Margins';
 import Chip from './Chip';
 
 export default {
@@ -50,6 +49,11 @@ export default {
 		label: {
 			control: 'boolean',
 			description: 'Renders the text in uppercase, for chips that categorize rather than select.',
+			table: { category: 'Appearance' },
+		},
+		capped: {
+			control: 'boolean',
+			description: 'Truncates the chip past 150px, for a row of chips whose labels can be long.',
 			table: { category: 'Appearance' },
 		},
 		disabled: {
@@ -110,15 +114,21 @@ export const Label: Story = {
 	},
 };
 
+export const Capped: Story = {
+	args: {
+		children: 'A selected option whose label runs long',
+		capped: true,
+		onClick: action('click'),
+	},
+};
+
 export const WithThumb: Story = {
 	render: () => (
-		<Box display='flex' margin='-x4'>
-			<Margins all='x4'>
-				<Chip thumbUrl={blankAvatar}>Chip</Chip>
-				<Chip thumbUrl={blankAvatar} onClick={action('click')}>
-					Chip
-				</Chip>
-			</Margins>
+		<Box display='flex' gap='x8'>
+			<Chip thumbUrl={blankAvatar}>Chip</Chip>
+			<Chip thumbUrl={blankAvatar} onClick={action('click')}>
+				Chip
+			</Chip>
 		</Box>
 	),
 };

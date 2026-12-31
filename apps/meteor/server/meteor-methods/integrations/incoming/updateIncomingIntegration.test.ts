@@ -1,9 +1,8 @@
-import { afterEach, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const permissions: Record<string, string[]> = {};
@@ -23,19 +22,28 @@ const usersFindOne = sinon.stub();
 const usersFindOneByUsername = sinon.stub();
 const subscriptionsFindOneByRoomIdAndUserId = sinon.stub();
 
-const { updateIncomingIntegration } = proxyquire.noCallThru().load('./updateIncomingIntegration', {
-	'@rocket.chat/core-services': { ClientSafeError },
-	'../../../lib/authorization/hasPermission': { hasAllPermissionAsync, hasPermissionAsync },
-	'../../../lib/integrations/lib/validateScriptEngine': { isScriptEngineFrozen, validateScriptEngine },
-	'../../../lib/integrations/lib/validateScriptSyntax': { validateScriptSyntax },
-	'../../../lib/notifyListener': { notifyOnIntegrationChanged },
-});
+// oxlint-disable-next-line @typescript-eslint/no-require-imports
+const loadUpdateIncomingIntegration = () => require('./updateIncomingIntegration');
+
+let updateIncomingIntegration: ReturnType<typeof loadUpdateIncomingIntegration>['updateIncomingIntegration'];
 
 const NOW = new Date('2026-01-01T12:00:00.000Z');
 const updatedBy = { _id: 'user-id', username: 'admin' };
 const postAsUser = { _id: 'bot-id', username: 'bot' };
 
 describe('updateIncomingIntegration', () => {
+	before(() => {
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError } });
+		mock.module('../../../lib/authorization/hasPermission', { exports: { hasAllPermissionAsync, hasPermissionAsync } });
+		mock.module('../../../lib/integrations/lib/validateScriptEngine', { exports: { isScriptEngineFrozen, validateScriptEngine } });
+		mock.module('../../../lib/integrations/lib/validateScriptSyntax', { exports: { validateScriptSyntax } });
+		mock.module('../../../lib/notifyListener', { exports: { notifyOnIntegrationChanged } });
+		delete require.cache[require.resolve('./updateIncomingIntegration')];
+		({ updateIncomingIntegration } = loadUpdateIncomingIntegration());
+	});
+
+	after(() => mock.restoreAll());
+
 	let clock: sinon.SinonFakeTimers;
 	let currentIntegration: any;
 
@@ -89,7 +97,7 @@ describe('updateIncomingIntegration', () => {
 		clock.restore();
 	});
 
-	for (const channel of [undefined, '', '   ']) {
+	[undefined, '', '   '].forEach((channel) => {
 		it(`should reject the channel ${JSON.stringify(channel)} before checking permissions`, async () => {
 			await expect(updateIncomingIntegration('user-id', 'integration-id', { channel })).to.be.rejectedWith(
 				ClientSafeError,
@@ -97,7 +105,7 @@ describe('updateIncomingIntegration', () => {
 			);
 			expect(hasPermissionAsync.called).to.equal(false);
 		});
-	}
+	});
 
 	it('should reject a channel that does not start with @ or #', async () => {
 		await expect(updateIncomingIntegration('user-id', 'integration-id', { channel: '#general, random' })).to.be.rejectedWith(
@@ -226,18 +234,16 @@ describe('updateIncomingIntegration', () => {
 		expect(integrationsUpdateOne.called).to.equal(false);
 	});
 
-	for (const integration of [
-		{ script: 'return 2;', scriptEnabled: false },
-		{ script: '   ', scriptEnabled: true },
-		{ scriptEnabled: true },
-	]) {
-		it(`should not compile the script for ${JSON.stringify(integration)}`, async () => {
-			await updateIncomingIntegration('user-id', 'integration-id', { channel: '#general', ...integration });
+	[{ script: 'return 2;', scriptEnabled: false }, { script: '   ', scriptEnabled: true }, { scriptEnabled: true }].forEach(
+		(integration) => {
+			it(`should not compile the script for ${JSON.stringify(integration)}`, async () => {
+				await updateIncomingIntegration('user-id', 'integration-id', { channel: '#general', ...integration });
 
-			expect(validateScriptSyntax.called).to.equal(false);
-			expect(integrationsUpdateOne.called).to.equal(false);
-		});
-	}
+				expect(validateScriptSyntax.called).to.equal(false);
+				expect(integrationsUpdateOne.called).to.equal(false);
+			});
+		},
+	);
 
 	it('should look up each trimmed channel as a room or a user', async () => {
 		await updateIncomingIntegration('user-id', 'integration-id', { channel: ' #general , @john ' });

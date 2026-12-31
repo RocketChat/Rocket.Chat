@@ -2,7 +2,6 @@ import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Users, Rooms } from '@rocket.chat/models';
 import { isTruthy } from '@rocket.chat/tools';
 import mem from 'mem';
-import { Meteor } from 'meteor/meteor';
 
 import { canAccessRoomAsync } from '../../authorization';
 import { keepPublicAuthorFields } from '../../messages/keepPublicAuthorFields';
@@ -35,9 +34,7 @@ export class SearchResultValidationService {
 		return Users.findOneById(uid, { projection: { username: 1 } });
 	});
 
-	async validateSearchResult(result: IRawSearchResult): Promise<ISearchResult> {
-		const uid = Meteor.userId() ?? undefined;
-
+	async validateSearchResult(result: IRawSearchResult, uid: string): Promise<ISearchResult> {
 		const validatedResult: ISearchResult = {};
 
 		// get subscription for message

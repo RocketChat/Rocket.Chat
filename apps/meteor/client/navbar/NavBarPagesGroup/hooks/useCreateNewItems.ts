@@ -2,11 +2,11 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { useSetting, useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { useCreateRoomModal } from './useCreateRoomModal';
 import CreateDiscussion from '../../../components/CreateDiscussion';
 import CreateChannelModal from '../actions/CreateChannelModalWithData';
 import CreateDirectMessage from '../actions/CreateDirectMessage';
 import CreateTeamModal from '../actions/CreateTeamModalWithData';
+import { useCreateRoomModal } from './useCreateRoomModal';
 
 const CREATE_CHANNEL_PERMISSIONS = ['create-c', 'create-p'];
 const CREATE_TEAM_PERMISSIONS = ['create-team'];

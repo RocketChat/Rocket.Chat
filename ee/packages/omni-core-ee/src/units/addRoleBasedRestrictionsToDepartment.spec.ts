@@ -1,9 +1,9 @@
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
 import type { FilterOperators } from 'mongodb';
 
+import { defaultLogger } from '../utils/logger';
 import { addQueryRestrictionsToDepartmentsModel } from './addRoleBasedRestrictionsToDepartment';
 import { getUnitsFromUser } from './getUnitsFromUser';
-import { defaultLogger } from '../utils/logger';
 
 // Mock dependencies
 jest.mock('./getUnitsFromUser');

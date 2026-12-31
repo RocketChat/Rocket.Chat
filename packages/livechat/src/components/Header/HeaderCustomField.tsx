@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 
-import styles from './styles.module.scss';
 import { createClassName } from '../../helpers/createClassName';
+import styles from './styles.module.scss';
 
 export type HeaderCustomFieldProps = {
 	children?: ComponentChildren;

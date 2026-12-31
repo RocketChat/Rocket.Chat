@@ -1,6 +1,7 @@
-import type { CSSProperties } from 'react';
+import { useMergedRefsV2 } from '@rocket.chat/ui-client';
+import type { CSSProperties, Ref } from 'react';
 
-import { usePlayMediaStream } from './usePlayMediaStream';
+import { usePlayMediaStream } from './usePlayMediaStream.js';
 
 export type StreamVideoProps = {
 	stream: MediaStream | null | undefined;
@@ -9,11 +10,13 @@ export type StreamVideoProps = {
 	/** Flipped, as a self-view is, so it reads as a mirror rather than as someone else's camera. */
 	mirrored?: boolean;
 	style?: CSSProperties;
+	ref?: Ref<HTMLVideoElement>;
 };
 
 /** A stream's picture, filling its box. Muted: the call's audio is played elsewhere. */
-const StreamVideo = ({ stream, fit = 'contain', mirrored = false, style }: StreamVideoProps) => {
-	const [videoRef] = usePlayMediaStream(stream ?? null);
+const StreamVideo = ({ stream, fit = 'contain', mirrored = false, style, ref }: StreamVideoProps) => {
+	const [playRef] = usePlayMediaStream(stream ?? null);
+	const videoRef = useMergedRefsV2(playRef, ref);
 
 	return (
 		<video

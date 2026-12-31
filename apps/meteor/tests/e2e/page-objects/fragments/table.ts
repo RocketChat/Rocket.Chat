@@ -16,6 +16,7 @@ export class Table {
 	findRowByName(name: string): Locator {
 		return this.root.getByRole('row').filter({
 			has: this.root.page().getByText(name, { exact: true }),
+			hasNot: this.root.page().locator('th'),
 		});
 	}
 
