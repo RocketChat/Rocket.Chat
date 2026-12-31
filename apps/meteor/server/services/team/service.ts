@@ -1158,7 +1158,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			throw new Error('error-invalid-team-not-a-member');
 		}
 
-		const [{ totalCount: [{ count: total }] = [], paginatedResults: data = [] }] =
+		const [{ totalCount: [{ count: total } = { count: 0 }] = [], paginatedResults: data = [] }] =
 			(await Rooms.findChildrenOfTeam(team._id, mainRoom._id, userId, filter, type, { skip, limit, sort }).toArray()) || [];
 
 		return {

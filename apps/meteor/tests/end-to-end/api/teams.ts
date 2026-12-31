@@ -2389,6 +2389,28 @@ describe('/teams.listRooms', () => {
 			expect(res.body.data).to.have.lengthOf(1);
 		});
 
+		it('should return an empty list when no children match the filter', async () => {
+			const res = await request
+				.get(api('teams.listChildren'))
+				.query({ teamId: testTeam._id, filter: 'non-existent-room-name-xyz' })
+				.set(credentials)
+				.expect(200);
+
+			expect(res.body).to.have.property('total', 0);
+			expect(res.body).to.have.property('data').to.be.an('array').that.is.empty;
+		});
+
+		it('should return an empty list when a team has no discussions', async () => {
+			const res = await request
+				.get(api('teams.listChildren'))
+				.query({ teamId: testPrivateTeam._id, type: 'discussions' })
+				.set(testUserCredentials)
+				.expect(200);
+
+			expect(res.body).to.have.property('total', 0);
+			expect(res.body).to.have.property('data').to.be.an('array').that.is.empty;
+		});
+
 		it('should throw an error when a non member user tries to fetch info for team', async () => {
 			await request.get(api('teams.listChildren')).query({ teamId: testPrivateTeam._id }).set(credentials).expect(400);
 		});
