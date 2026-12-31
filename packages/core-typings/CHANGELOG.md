@@ -1,5 +1,7 @@
 # @rocket.chat/core-typings
 
+## 9.1.3
+
 ## 9.1.2
 
 ## 9.1.1

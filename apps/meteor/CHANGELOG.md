@@ -1,5 +1,19 @@
 # @rocket.chat/meteor
 
+## 9.1.3
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.1.3
+  - @rocket.chat/rest-typings@9.1.3
+
+  </details>
+
 ## 9.1.2
 
 ### Patch Changes
