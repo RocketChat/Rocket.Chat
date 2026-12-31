@@ -126,16 +126,8 @@ export class AppPersistenceBridge extends PersistenceBridge {
 			throw new Error('Attempted to store an invalid data type, it must be an object.');
 		}
 
-		const query = {
-			appId,
-			associations,
-		};
+		const { upsertedId } = await this.orch.getPersistenceModel().updateDataByAppIdAndAssociations(appId, associations, data, { upsert });
 
-		/* oxlint-disable typescript/no-unsafe-return -- the persistence model is typed IBaseModel<any>, so update() resolves to an untyped Document */
-		return this.orch
-			.getPersistenceModel()
-			.update(query, { $set: { data } }, { upsert })
-			.then(({ upsertedId }: any) => upsertedId || '');
-		/* oxlint-enable typescript/no-unsafe-return */
+		return (upsertedId as unknown as string) || '';
 	}
 }
