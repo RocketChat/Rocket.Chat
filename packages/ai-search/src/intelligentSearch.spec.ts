@@ -369,6 +369,37 @@ describe('AI Search intelligent search helpers', () => {
 			});
 		});
 
+		// `$$`, `$&`, `$'` and `` $` `` are special in String.prototype.replace replacements.
+		it('keeps `$` sequences in the query when applying the query template', async () => {
+			let requestBody = '';
+			const fetch: AIServiceFetch = async (_url, options) => {
+				requestBody = String(options.body);
+				return {
+					ok: true,
+					status: 200,
+					json: async () => ({ results: [] }),
+					text: async () => '',
+				};
+			};
+
+			await searchIntelligentPipeline({
+				query: "price $$5 for A$&B, then $` and $'",
+				config: {
+					baseUrl: 'https://pipeline.example.com/',
+					pipelineId: 'pipeline',
+					apiKey: 'key',
+					apiKeySecret: 'secret',
+					queryTemplate: 'semantic: {query} (chat)',
+				},
+				classifications: [],
+				pipelineFilters: {},
+				limit: 8,
+				fetch,
+			});
+
+			expect(JSON.parse(requestBody).query).toBe("semantic: price $$5 for A$&B, then $` and $' (chat)");
+		});
+
 		it('requests keyword mode and omits threshold when semantic filtering is not applicable', async () => {
 			let requestBody = '';
 			const fetch: AIServiceFetch = async (_url, options) => {
