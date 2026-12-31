@@ -34,6 +34,9 @@ describe('AI Search client helpers', () => {
 		it('accepts the supported filter keys only', () => {
 			expect(['in', 'from', 'after', 'before'].every(isSearchFilterKey)).toBe(true);
 			expect(isSearchFilterKey('on')).toBe(false);
+			expect(isSearchFilterKey('constructor')).toBe(false);
+			expect(isSearchFilterKey('toString')).toBe(false);
+			expect(isSearchFilterKey('__proto__')).toBe(false);
 		});
 	});
 
