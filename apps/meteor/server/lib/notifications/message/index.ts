@@ -40,9 +40,9 @@ export async function parseMessageTextPerUser(
  * @returns {string}
  */
 export function replaceMentionedUsernamesWithFullNames(message: string, mentions: NonNullable<IMessage['mentions']>): string {
-	mentions.forEach((mention) => {
-		if (mention.name) {
-			message = message.replace(new RegExp(escapeRegExp(`@${mention.username}`), 'g'), mention.name);
+	mentions.forEach(({ username, name }) => {
+		if (name) {
+			message = message.replace(new RegExp(escapeRegExp(`@${username}`), 'g'), () => name);
 		}
 	});
 	return message;
