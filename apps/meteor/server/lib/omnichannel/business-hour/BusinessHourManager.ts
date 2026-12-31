@@ -7,6 +7,7 @@ import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
+import { notifyLivechatAvailabilityChanged } from '../notifyLivechatAvailabilityChanged';
 import type { IBusinessHourBehavior, IBusinessHourType } from './AbstractBusinessHour';
 import { closeBusinessHour } from './closeBusinessHour';
 import { getUtcOffset, getWeekDayIndex } from './weekDayTime';
@@ -124,10 +125,17 @@ export class BusinessHourManager {
 
 	async onLogin(agentId: string): Promise<any> {
 		if (!settings.get('Livechat_enable_business_hours')) {
-			return this.behavior.changeAgentActiveStatus(agentId, 'available');
+			const result = await this.behavior.changeAgentActiveStatus(agentId, 'available');
+			if (result?.modifiedCount > 0) {
+				void notifyLivechatAvailabilityChanged('agent-status', agentId);
+			}
+			return result;
 		}
 
 		const result = await Users.setLivechatStatusActiveBasedOnBusinessHours(agentId);
+		if (result.modifiedCount > 0) {
+			void notifyLivechatAvailabilityChanged('agent-status', agentId);
+		}
 		if (result.updatedCount > 0) {
 			void notifyOnUserChange({ clientAction: 'updated', id: agentId, diff: { statusLivechat: 'available ' } });
 		}

@@ -7,6 +7,7 @@ import { callbacks } from '../callbacks';
 import { notifyOnUserChange } from '../notifyListener';
 import { businessHourManager } from './business-hour';
 import type { AKeyOf } from './localTypes';
+import { notifyLivechatAvailabilityChanged } from './notifyLivechatAvailabilityChanged';
 import { RoutingManager } from './RoutingManager';
 
 export function showConnecting() {
@@ -19,6 +20,7 @@ export async function setUserStatusLivechat(userId: string, status: ILivechatAge
 	callbacks.runAsync('livechat.setUserStatusLivechat', { userId, status });
 
 	if (user.modifiedCount > 0) {
+		void notifyLivechatAvailabilityChanged('agent-status', userId);
 		void notifyOnUserChange({
 			id: userId,
 			clientAction: 'updated',
@@ -41,6 +43,7 @@ export async function setUserStatusLivechatIf(
 	const result = await Users.setLivechatStatusIf(userId, status, condition, fields);
 
 	if (result.modifiedCount > 0) {
+		void notifyLivechatAvailabilityChanged('agent-status', userId);
 		void notifyOnUserChange({
 			id: userId,
 			clientAction: 'updated',

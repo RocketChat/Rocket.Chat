@@ -37,6 +37,7 @@ export enum AppInterface {
 	IUIKitInteractionHandler = 'IUIKitInteractionHandler',
 	IUIKitLivechatInteractionHandler = 'IUIKitLivechatInteractionHandler',
 	// Livechat
+	IPostLivechatAvailabilityChanged = 'IPostLivechatAvailabilityChanged',
 	IPostLivechatRoomStarted = 'IPostLivechatRoomStarted',
 	IPostLivechatRoomClosed = 'IPostLivechatRoomClosed',
 	/**

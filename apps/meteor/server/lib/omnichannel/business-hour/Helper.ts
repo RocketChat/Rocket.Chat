@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 
 import { notifyOnUserChangeAsync } from '../../notifyListener';
 import { businessHourLogger } from '../logger';
+import { notifyLivechatAvailabilityChanged } from '../notifyLivechatAvailabilityChanged';
 import { filterBusinessHoursThatMustBeOpened } from './filterBusinessHoursThatMustBeOpened';
 import { createDefaultBusinessHourRow } from './LivechatBusinessHours';
 
@@ -64,6 +65,7 @@ export async function makeAgentsUnavailableBasedOnBusinessHour(agentIds?: string
 		return;
 	}
 
+	void notifyLivechatAvailabilityChanged('business-hours');
 	void notifyOnUserChangeAsync(async () =>
 		results.map(({ _id, openBusinessHours }) => {
 			return {
@@ -90,6 +92,7 @@ export async function makeOnlineAgentsAvailable(agentIds?: string[]) {
 		return;
 	}
 
+	void notifyLivechatAvailabilityChanged('business-hours');
 	void notifyOnUserChangeAsync(async () =>
 		results.map(({ _id, openBusinessHours }) => {
 			return {

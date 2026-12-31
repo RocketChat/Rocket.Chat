@@ -9,6 +9,7 @@ import type { ILivechatTransferEventContext } from './ILivechatTransferEventCont
 import { LivechatTransferEventType } from './ILivechatTransferEventContext';
 import type { IPostLivechatAgentAssigned } from './IPostLivechatAgentAssigned';
 import type { IPostLivechatAgentUnassigned } from './IPostLivechatAgentUnassigned';
+import type { ILivechatAvailabilityChangedContext, IPostLivechatAvailabilityChanged } from './IPostLivechatAvailabilityChanged';
 import type { IPostLivechatDepartmentDisabled } from './IPostLivechatDepartmentDisabled';
 import type { IPostLivechatDepartmentRemoved } from './IPostLivechatDepartmentRemoved';
 import type { IPostLivechatGuestSaved } from './IPostLivechatGuestSaved';
@@ -23,9 +24,11 @@ import type { IVisitorPhone } from './IVisitorPhone';
 
 export type {
 	IVisitorExternalIdentifier,
+	ILivechatAvailabilityChangedContext,
 	ILivechatEventContext,
 	ILivechatMessage,
 	ILivechatRoom,
+	IPostLivechatAvailabilityChanged,
 	IPostLivechatAgentAssigned,
 	IPreLivechatRoomCreatePrevent,
 	ILivechatContact,
