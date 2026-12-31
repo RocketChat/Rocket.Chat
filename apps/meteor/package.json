@@ -310,7 +310,7 @@
 		"react-virtuoso": "~4.18.26",
 		"reflect-metadata": "^0.2.2",
 		"sanitize-html": "~2.18.2",
-		"semver": "^7.6.3",
+		"semver": "^6.3.2",
 		"serve-static": "^2.2.1",
 		"sharp": "^0.35.6",
 		"speakeasy": "^2.0.0",

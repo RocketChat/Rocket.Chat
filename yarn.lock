@@ -10126,7 +10126,7 @@ __metadata:
     lodash.clonedeep: "npm:^4.5.0"
     mem: "npm:^8.1.1"
     npm-run-all: "npm:^4.1.5"
-    semver: "npm:^7.6.3"
+    semver: "npm:^6.3.2"
     stack-trace: "npm:0.0.10"
     tsx: "npm:~4.22.5"
     typescript: "npm:~7.1.2"
@@ -11601,7 +11601,7 @@ __metadata:
     rolldown: "npm:~1.2.18"
     sanitize-html: "npm:~2.18.2"
     sass: "npm:~1.102.0"
-    semver: "npm:^7.6.3"
+    semver: "npm:^6.3.2"
     serve-static: "npm:^2.2.1"
     sharp: "npm:^0.35.6"
     sinon: "npm:^19.0.5"
@@ -12120,7 +12120,7 @@ __metadata:
     mdast-util-to-string: "npm:2.0.0"
     remark-parse: "npm:9.0.0"
     remark-stringify: "npm:9.0.1"
-    semver: "npm:^7.6.3"
+    semver: "npm:^6.3.2"
     typescript: "npm:~7.1.2"
     unified: "npm:9.2.2"
   languageName: unknown
@@ -36691,6 +36691,15 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10/1ef3a85bd02a760c6ef76a45b8c1ce18226de40831e02a00bad78485390b98b6ccaa31046245fc63bba4a47a6a592b6c7eedc65cc47126e60489f9cc1ce3ed7e
+  languageName: node
+  linkType: hard
+
+"semver@npm:^6.3.2":
+  version: 6.3.2
+  resolution: "semver@npm:6.3.2"
+  bin:
+    semver: bin/semver.js
+  checksum: 10/57f6808743a77f209a9a53bd3eac1c4e83f4be00f83798bffd3af4d383511da3a9dd06cc29a0284c944136d5d90a7a25a175e8e587c75d62b2bb57794e98f8a0
   languageName: node
   linkType: hard
 
