@@ -6,6 +6,7 @@ import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
 import type { GetMessagesOptions, GetRoomsFilters, GetRoomsOptions } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
 import { RoomBridge, suppliesAbacAttributes } from '@rocket.chat/apps/dist/server/bridges/RoomBridge';
+import { Room } from '@rocket.chat/core-services';
 import type {
 	IAbacAttributeDefinition,
 	ISubscription,
@@ -14,10 +15,17 @@ import type {
 	IMessage as ICoreMessage,
 	MinimalApp,
 } from '@rocket.chat/core-typings';
-import { Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
+import { isRoomNativeFederated } from '@rocket.chat/core-typings';
+import { Integrations, Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort } from 'mongodb';
 
+import { callbacks } from '../../../lib/callbacks';
+import {
+	notifyOnIntegrationChangedByChannels,
+	notifyOnRoomChangedById,
+	notifyOnSubscriptionChangedByRoomId,
+} from '../../../lib/notifyListener';
 import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { deleteRoom } from '../../../lib/rooms/deleteRoom';
 import { removeUserFromRoom } from '../../../lib/rooms/removeUserFromRoom';
@@ -287,16 +295,68 @@ export class AppRoomBridge extends RoomBridge {
 		return this.orch.getConverters()?.get('rooms').convertRoom(room);
 	}
 
+	private async handleRoomRename(previousRoom: ICoreRoom, updatedFields: Partial<ICoreRoom>): Promise<void> {
+		const updatedName = updatedFields.name ?? previousRoom.name;
+		const updatedDisplayName = updatedFields.fname ?? previousRoom.fname ?? updatedName;
+		const hasNameChanged = Boolean(updatedFields.name && updatedFields.name !== previousRoom.name);
+
+		if (previousRoom.prid || isRoomNativeFederated(previousRoom)) {
+			if (updatedDisplayName) {
+				await Subscriptions.updateFnameByRoomId(previousRoom._id, updatedDisplayName);
+			}
+		} else if (updatedName) {
+			await Subscriptions.updateNameAndAlertByRoomId(previousRoom._id, updatedName, updatedDisplayName ?? updatedName);
+		}
+
+		void notifyOnSubscriptionChangedByRoomId(previousRoom._id);
+
+		if (previousRoom.name && !previousRoom.prid && !isRoomNativeFederated(previousRoom) && hasNameChanged && updatedFields.name) {
+			await Integrations.updateRoomName(previousRoom.name, updatedFields.name);
+			void notifyOnIntegrationChangedByChannels([updatedFields.name]);
+		}
+
+		const actorId = previousRoom.u?._id ?? updatedFields.u?._id;
+		const user = actorId ? await Users.findOneById(actorId) : null;
+
+		if (user && updatedDisplayName) {
+			await callbacks.run('afterRoomNameChange', {
+				room: previousRoom,
+				name: updatedDisplayName,
+				oldName: previousRoom.name ?? '',
+				user,
+			});
+		}
+	}
+
 	protected async update(room: IRoom, members: Array<string> = [], appId: string): Promise<void> {
 		this.orch.debugLog(`The App ${appId} is updating a room.`);
 
+		const previousRoom = await Rooms.findOneById(room.id);
+		if (!previousRoom) {
+			throw new Error('Room id not found');
+		}
+
 		const rm = await this.orch.getConverters()?.get('rooms').convertAppRoom(room, true);
+
+		const isRename =
+			previousRoom.t !== 'd' &&
+			Boolean((rm.name && rm.name !== previousRoom.name) || (rm.fname && rm.fname !== previousRoom.fname));
+
+		if (isRename) {
+			await Room.beforeNameChange(previousRoom);
+		}
 
 		const updateResult = await Rooms.updateOne({ _id: room.id }, { $set: rm });
 
 		if (!updateResult.matchedCount) {
 			throw new Error('Room id not found');
 		}
+
+		if (isRename) {
+			await this.handleRoomRename(previousRoom, rm);
+		}
+
+		void notifyOnRoomChangedById(room.id);
 
 		for (const username of members) {
 			const member = await Users.findOneByUsername(username, {});

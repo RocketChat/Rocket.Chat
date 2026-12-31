@@ -11,6 +11,19 @@ const createPrivateGroupMethod = sinon.stub();
 const createChannelMethod = sinon.stub();
 const createDirectMessage = sinon.stub();
 const getSetting = sinon.stub();
+const beforeNameChange = sinon.stub();
+const callbacksRun = sinon.stub();
+const notifyOnRoomChangedById = sinon.stub();
+const notifyOnSubscriptionChangedByRoomId = sinon.stub();
+const notifyOnIntegrationChangedByChannels = sinon.stub();
+const addUserToRoom = sinon.stub();
+const findRoomById = sinon.stub();
+const updateOneRoom = sinon.stub();
+const updateNameAndAlertByRoomId = sinon.stub();
+const updateFnameByRoomId = sinon.stub();
+const updateIntegrationRoomName = sinon.stub();
+const findUserById = sinon.stub();
+const findUserByUsername = sinon.stub();
 
 let AppRoomBridge: any;
 
@@ -35,7 +48,16 @@ const buildRoom = (type: RoomType, attributes?: IRoom['abacAttributes']): IRoom 
 describe('AppRoomBridge.create', () => {
 	before(async () => {
 		mock.module('@rocket.chat/apps/dist/server/bridges/RoomBridge', { exports: { RoomBridge: class {}, suppliesAbacAttributes } });
-		mock.module('../../../lib/rooms/addUserToRoom', { exports: {} });
+		mock.module('@rocket.chat/core-services', { exports: { Room: { beforeNameChange } } });
+		mock.module('../../../lib/callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../../../lib/notifyListener', {
+			exports: {
+				notifyOnRoomChangedById,
+				notifyOnSubscriptionChangedByRoomId,
+				notifyOnIntegrationChangedByChannels,
+			},
+		});
+		mock.module('../../../lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
 		mock.module('../../../lib/rooms/deleteRoom', { exports: {} });
 		mock.module('../../../lib/rooms/removeUserFromRoom', { exports: {} });
 		mock.module('../../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
@@ -51,7 +73,10 @@ describe('AppRoomBridge.create', () => {
 	let bridge: any;
 
 	before(() => {
-		mockModel('Users', { findOneById: async (_id: string) => ({ _id, username: 'creator' }) });
+		mockModel('Users', { findOneById: findUserById, findOneByUsername: findUserByUsername });
+		mockModel('Rooms', { findOneById: findRoomById, updateOne: updateOneRoom });
+		mockModel('Subscriptions', { updateNameAndAlertByRoomId, updateFnameByRoomId });
+		mockModel('Integrations', { updateRoomName: updateIntegrationRoomName });
 	});
 
 	beforeEach(() => {
@@ -59,6 +84,20 @@ describe('AppRoomBridge.create', () => {
 			stub.reset();
 			stub.resolves({ rid: 'room-id' });
 		}
+		findUserById.reset();
+		findUserById.callsFake(async (_id: string) => ({ _id, username: 'creator' }));
+		findUserByUsername.reset();
+		findRoomById.reset();
+		updateOneRoom.reset();
+		updateNameAndAlertByRoomId.reset();
+		updateFnameByRoomId.reset();
+		updateIntegrationRoomName.reset();
+		beforeNameChange.reset();
+		callbacksRun.reset();
+		notifyOnRoomChangedById.reset();
+		notifyOnSubscriptionChangedByRoomId.reset();
+		notifyOnIntegrationChangedByChannels.reset();
+		addUserToRoom.reset();
 		getSetting.reset();
 		getSetting.withArgs('ABAC_Enabled').returns(true);
 		bridge = new AppRoomBridge(orchestrator);
@@ -136,5 +175,141 @@ describe('AppRoomBridge.create', () => {
 			expect(createChannelMethod.called).to.be.false;
 			expect(createDirectMessage.called).to.be.false;
 		});
+	});
+});
+
+describe('AppRoomBridge.update', () => {
+	const makeBridge = (convertedRoom: Record<string, unknown>) =>
+		new AppRoomBridge({
+			debugLog: () => undefined,
+			getConverters: () => ({
+				get: () => ({ convertAppRoom: async () => convertedRoom }),
+			}),
+		});
+
+	beforeEach(() => {
+		findUserById.reset();
+		findUserById.resolves({ _id: 'owner-id', username: 'owner' });
+		findUserByUsername.reset();
+		findRoomById.reset();
+		updateOneRoom.reset();
+		updateOneRoom.resolves({ matchedCount: 1 });
+		updateNameAndAlertByRoomId.reset();
+		updateNameAndAlertByRoomId.resolves({ modifiedCount: 1 });
+		updateFnameByRoomId.reset();
+		updateFnameByRoomId.resolves({ modifiedCount: 1 });
+		updateIntegrationRoomName.reset();
+		updateIntegrationRoomName.resolves({ modifiedCount: 1 });
+		beforeNameChange.reset();
+		beforeNameChange.resolves(undefined);
+		callbacksRun.reset();
+		callbacksRun.resolves(undefined);
+		notifyOnRoomChangedById.reset();
+		notifyOnSubscriptionChangedByRoomId.reset();
+		notifyOnIntegrationChangedByChannels.reset();
+		addUserToRoom.reset();
+	});
+
+	it('throws when the room does not exist', async () => {
+		findRoomById.resolves(null);
+		const bridge = makeBridge({ name: 'new-name' });
+
+		await expect(bridge.update({ id: 'missing-id' } as IRoom, [], 'app-id')).to.be.rejectedWith('Room id not found');
+		expect(updateOneRoom.called).to.be.false;
+		expect(notifyOnRoomChangedById.called).to.be.false;
+	});
+
+	it('updates subscriptions, integrations, notifications, and runs callbacks when renaming a channel', async () => {
+		const previousRoom = { _id: 'room-id', t: 'c', name: 'old-name', fname: 'Old Name', u: { _id: 'owner-id' } };
+		findRoomById.resolves(previousRoom);
+		const bridge = makeBridge({ name: 'new-name', fname: 'New Name' });
+
+		await bridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+
+		expect(beforeNameChange.calledOnceWithExactly(previousRoom)).to.be.true;
+		expect(updateOneRoom.calledOnceWithExactly({ _id: 'room-id' }, { $set: { name: 'new-name', fname: 'New Name' } })).to.be.true;
+		expect(updateNameAndAlertByRoomId.calledOnceWithExactly('room-id', 'new-name', 'New Name')).to.be.true;
+		expect(notifyOnSubscriptionChangedByRoomId.calledOnceWithExactly('room-id')).to.be.true;
+		expect(updateIntegrationRoomName.calledOnceWithExactly('old-name', 'new-name')).to.be.true;
+		expect(notifyOnIntegrationChangedByChannels.calledOnceWithExactly(['new-name'])).to.be.true;
+		expect(
+			callbacksRun.calledOnceWithExactly('afterRoomNameChange', {
+				room: previousRoom,
+				name: 'New Name',
+				oldName: 'old-name',
+				user: { _id: 'owner-id', username: 'owner' },
+			}),
+		).to.be.true;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('room-id')).to.be.true;
+	});
+
+	it('updates only fname on subscriptions and skips integrations when renaming a discussion', async () => {
+		const previousRoom = { _id: 'disc-id', t: 'p', prid: 'parent-id', name: 'disc-slug', fname: 'Old Topic', u: { _id: 'owner-id' } };
+		findRoomById.resolves(previousRoom);
+		const bridge = makeBridge({ fname: 'New Topic' });
+
+		await bridge.update({ id: 'disc-id' } as IRoom, [], 'app-id');
+
+		expect(updateFnameByRoomId.calledOnceWithExactly('disc-id', 'New Topic')).to.be.true;
+		expect(updateNameAndAlertByRoomId.called).to.be.false;
+		expect(updateIntegrationRoomName.called).to.be.false;
+		expect(notifyOnSubscriptionChangedByRoomId.calledOnceWithExactly('disc-id')).to.be.true;
+		expect(callbacksRun.calledOnce).to.be.true;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('disc-id')).to.be.true;
+	});
+
+	it('skips integration rename when only the display name changes', async () => {
+		const previousRoom = { _id: 'room-id', t: 'c', name: 'same-slug', fname: 'Old Display', u: { _id: 'owner-id' } };
+		findRoomById.resolves(previousRoom);
+		const bridge = makeBridge({ name: 'same-slug', fname: 'New Display' });
+
+		await bridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+
+		expect(updateNameAndAlertByRoomId.calledOnceWithExactly('room-id', 'same-slug', 'New Display')).to.be.true;
+		expect(updateIntegrationRoomName.called).to.be.false;
+		expect(callbacksRun.calledOnce).to.be.true;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('room-id')).to.be.true;
+	});
+
+	it('notifies room changes without running rename hooks for non-name updates', async () => {
+		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'general', fname: 'General', u: { _id: 'owner-id' } });
+		const bridge = makeBridge({ ro: true });
+
+		await bridge.update({ id: 'room-id' } as IRoom, [], 'app-id');
+
+		expect(beforeNameChange.called).to.be.false;
+		expect(updateNameAndAlertByRoomId.called).to.be.false;
+		expect(updateFnameByRoomId.called).to.be.false;
+		expect(updateIntegrationRoomName.called).to.be.false;
+		expect(callbacksRun.called).to.be.false;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('room-id')).to.be.true;
+	});
+
+	it('does not trigger rename hooks for direct messages', async () => {
+		findRoomById.resolves({ _id: 'dm-id', t: 'd', fname: 'Alice', u: { _id: 'owner-id' } });
+		const bridge = makeBridge({ fname: 'Alice Updated' });
+
+		await bridge.update({ id: 'dm-id' } as IRoom, [], 'app-id');
+
+		expect(beforeNameChange.called).to.be.false;
+		expect(updateNameAndAlertByRoomId.called).to.be.false;
+		expect(updateFnameByRoomId.called).to.be.false;
+		expect(callbacksRun.called).to.be.false;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('dm-id')).to.be.true;
+	});
+
+	it('adds provided members and skips callbacks if room creator cannot be found', async () => {
+		findRoomById.resolves({ _id: 'room-id', t: 'c', name: 'old-name', fname: 'Old Name', u: { _id: 'missing-id' } });
+		findUserById.resolves(null);
+		findUserByUsername.withArgs('alice').resolves({ _id: 'alice-id', username: 'alice' });
+		findUserByUsername.withArgs('ghost').resolves(null);
+		const bridge = makeBridge({ name: 'new-name', fname: 'New Name' });
+
+		await bridge.update({ id: 'room-id' } as IRoom, ['alice', 'ghost'], 'app-id');
+
+		expect(callbacksRun.called).to.be.false;
+		expect(updateNameAndAlertByRoomId.calledOnce).to.be.true;
+		expect(notifyOnRoomChangedById.calledOnceWithExactly('room-id')).to.be.true;
+		expect(addUserToRoom.calledOnceWithExactly('room-id', { _id: 'alice-id', username: 'alice' })).to.be.true;
 	});
 });
