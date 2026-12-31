@@ -312,6 +312,42 @@ describe('executeSaveUserProfile', () => {
 			.true;
 	});
 
+	(
+		[
+			['name', { realname: '' }],
+			['bio', { bio: '' }],
+			['nickname', { nickname: '' }],
+		] as const
+	).forEach(([field, settings]) => {
+		it(`notifies a cleared ${field} as unset`, async () => {
+			await executeSaveUserProfile.call(context, user, settings);
+
+			expect(
+				notifyOnUserChange.calledOnceWithExactly({ clientAction: 'updated', id: 'uid', diff: { info: 'uid' }, unset: { [field]: true } }),
+			).to.be.true;
+		});
+	});
+
+	it('notifies a bio and nickname of only spaces as unset', async () => {
+		await executeSaveUserProfile.call(context, user, { bio: '  ', nickname: '  ' });
+
+		expect(notifyOnUserChange.firstCall.args[0].unset).to.deep.equal({ bio: true, nickname: true });
+	});
+
+	it('does not notify when a required name cannot be cleared', async () => {
+		// saveUserIdentity returns false when Accounts_RequireNameForSignUp is on and the name is empty
+		saveUserIdentity.resolves(false);
+
+		await expect(executeSaveUserProfile.call(context, user, { realname: '' })).to.be.rejectedWith('[error-could-not-save-identity]');
+		expect(notifyOnUserChange.called).to.be.false;
+	});
+
+	it('does not notify saved or untouched fields as unset', async () => {
+		await executeSaveUserProfile.call(context, user, { bio: 'hi' });
+
+		expect(notifyOnUserChange.firstCall.args[0]).to.not.have.property('unset');
+	});
+
 	it('saves the email', async () => {
 		await executeSaveUserProfile.call(context, { _id: 'uid' }, { email: 'new@b.c' });
 
