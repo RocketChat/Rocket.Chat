@@ -291,3 +291,255 @@ describe('MessageBox draft that arrives after it mounted', () => {
 		outside.remove();
 	});
 });
+
+describe('MessageBox composer popup Escape', () => {
+	const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+	beforeAll(() => {
+		Element.prototype.scrollIntoView = jest.fn();
+	});
+
+	afterAll(() => {
+		Element.prototype.scrollIntoView = originalScrollIntoView;
+	});
+
+	const createMentionPopupOption = () => ({
+		title: 'People',
+		trigger: '@',
+		triggerAnywhere: true,
+		closeOnEsc: true,
+		prefix: '@',
+		suffix: ' ',
+		getValue: (item: { _id: string }) => item._id,
+		getItemsFromLocal: jest.fn(async () => [
+			{ _id: 'alice', sort: 0 },
+			{ _id: 'bob', sort: 1 },
+		]),
+		renderItem: ({ item }: { item: { _id: string } }) => <span>{item._id}</span>,
+	});
+
+	const createSuspendedPreviewOption = () => ({
+		title: 'Preview',
+		matchSelectorRegex: /(?:^)(\/[\w\d\S]+ )[^]*$/,
+		closeOnEsc: true,
+		preview: true,
+		getValue: (item: { _id: string }) => item._id,
+		getItemsFromLocal: jest.fn(async () => []),
+		renderItem: ({ item }: { item: { _id: string } }) => <span>{item._id}</span>,
+	});
+
+	const createSuspendedEmojiPopupOption = () => ({
+		title: 'Emoji',
+		trigger: ':',
+		triggerAnywhere: true,
+		triggerLength: 2,
+		closeOnEsc: true,
+		prefix: '',
+		getValue: (item: { _id: string }) => item._id,
+		getItemsFromLocal: jest.fn(async () => [{ _id: ':smile:', sort: 0 }]),
+		renderItem: ({ item }: { item: { _id: string } }) => <span>{item._id}</span>,
+	});
+
+	const renderEditingMessageBox = ({
+		editing = true,
+		resetResult = true,
+		onEscape = jest.fn(),
+	}: { editing?: boolean; resetResult?: boolean; onEscape?: jest.Mock } = {}) => {
+		const reset = jest.fn(async () => resetResult);
+		const cancel = jest.fn(async () => undefined);
+		const stop = jest.fn(async () => undefined);
+		const chat = {
+			composer: undefined as ReturnType<typeof createComposerAPI> | undefined,
+			setComposerAPI: (composer?: ReturnType<typeof createComposerAPI>) => {
+				chat.composer?.release();
+				chat.composer = composer;
+			},
+			currentEditingMessage: {
+				getMID: jest.fn(() => (editing ? 'mid-1' : undefined)),
+				reset,
+				cancel,
+				stop,
+			},
+			action: { start: jest.fn(), stop: jest.fn(), performContinuously: jest.fn() },
+			emojiPicker: { open: jest.fn(), close: jest.fn() },
+			flows: {},
+		} as unknown as ChatAPI & { composer?: ReturnType<typeof createComposerAPI> };
+
+		(useChat as jest.Mock).mockReturnValue(chat);
+
+		const view = render(<MessageBox showFormattingTips={false} onSend={jest.fn()} onEscape={onEscape} />, {
+			wrapper: mockAppRoot()
+				.withUserPreference('sendOnEnter', 'normal')
+				.withEndpoint('POST', '/v1/rooms.saveDraft', () => null)
+				.build(),
+		});
+
+		return { chat, reset, cancel, stop, onEscape, ...view };
+	};
+
+	const pressEscape = (element: HTMLElement) => {
+		// The popup and composer listeners inspect `which: 27`, which userEvent does not always populate.
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(element, { key: 'Escape', code: 'Escape', which: 27, keyCode: 27 });
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyUp(element, { key: 'Escape', code: 'Escape', which: 27, keyCode: 27 });
+	};
+
+	it('should close only the popup on the first Escape while editing and not reopen on keyup', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
+		const { chat, reset, cancel, stop } = renderEditingMessageBox({ resetResult: true });
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.type(composer, 'Original @');
+		expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+		pressEscape(composer);
+
+		await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+		expect(composer).toHaveValue('Original @');
+		expect(chat.composer?.editing.get()).toBe(true);
+		expect(reset).not.toHaveBeenCalled();
+		expect(cancel).not.toHaveBeenCalled();
+		expect(stop).not.toHaveBeenCalled();
+	});
+
+	it('should preserve the three-Escape edit sequence: close popup, reset, then exit editing', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
+		const { chat, reset, cancel, stop } = renderEditingMessageBox({ resetResult: true });
+		reset.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.type(composer, 'Original @');
+		expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+		pressEscape(composer);
+		await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+		expect(composer).toHaveValue('Original @');
+		expect(chat.composer?.editing.get()).toBe(true);
+		expect(reset).not.toHaveBeenCalled();
+
+		pressEscape(composer);
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+		expect(cancel).not.toHaveBeenCalled();
+		expect(stop).not.toHaveBeenCalled();
+
+		pressEscape(composer);
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+	});
+
+	it('should cancel and stop editing on Escape when reset returns false', async () => {
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
+		const { chat, reset, cancel, stop } = renderEditingMessageBox({ resetResult: false });
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		pressEscape(composer);
+
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+	});
+
+	it('should close the popup, stop Escape propagation, and not call onEscape when not editing', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
+		const { chat, onEscape } = renderEditingMessageBox({ editing: false });
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, '@');
+		expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+		const downstreamKeyDown = jest.fn();
+		composer.addEventListener('keydown', downstreamKeyDown);
+
+		try {
+			pressEscape(composer);
+
+			await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+			expect(composer).toHaveValue('@');
+			expect(downstreamKeyDown).not.toHaveBeenCalled();
+			expect(onEscape).not.toHaveBeenCalled();
+		} finally {
+			composer.removeEventListener('keydown', downstreamKeyDown);
+		}
+	});
+
+	it('should preserve ArrowDown, ArrowUp, Enter, and Tab popup keyboard navigation', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createMentionPopupOption()]);
+		const { chat } = renderEditingMessageBox({ editing: false });
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		await user.type(composer, '@');
+		expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
+		await waitFor(() => expect(composer).toHaveAttribute('aria-activedescendant', 'popup-item-alice'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'ArrowDown', which: 40, keyCode: 40 });
+		await waitFor(() => expect(composer).toHaveAttribute('aria-activedescendant', 'popup-item-bob'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'ArrowUp', which: 38, keyCode: 38 });
+		await waitFor(() => expect(composer).toHaveAttribute('aria-activedescendant', 'popup-item-alice'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Enter', which: 13, keyCode: 13 });
+		await waitFor(() => expect(composer).toHaveValue('@alice '));
+		await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+
+		await user.type(composer, '@');
+		expect(await screen.findByRole('listbox')).toBeInTheDocument();
+		await waitFor(() => expect(composer).toHaveAttribute('aria-activedescendant', 'popup-item-alice'));
+
+		// oxlint-disable-next-line testing-library/prefer-user-event
+		fireEvent.keyDown(composer, { key: 'Tab', which: 9, keyCode: 9 });
+		await waitFor(() => expect(composer).toHaveValue('@alice @alice '));
+		await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+	});
+
+	it('should not consume Escape when a preview popup is suspended', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createSuspendedPreviewOption()]);
+		const { chat, reset } = renderEditingMessageBox({ resetResult: true });
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.type(composer, '/unknown arg');
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+		expect(composer).not.toHaveAttribute('aria-controls');
+
+		pressEscape(composer);
+
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+	});
+
+	it('should not consume Escape when a non-preview emoji popup is suspended', async () => {
+		const user = userEvent.setup();
+		(useComposerPopupOptions as jest.Mock).mockReturnValue([createSuspendedEmojiPopupOption()]);
+		const { chat, reset } = renderEditingMessageBox({ resetResult: true });
+
+		const composer = screen.getByRole('textbox', { name: 'Message #general' });
+		act(() => chat.composer?.setEditingMode(true));
+
+		await user.type(composer, 'Hello :)');
+		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+		expect(composer).not.toHaveAttribute('aria-controls');
+
+		pressEscape(composer);
+
+		await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+	});
+});
