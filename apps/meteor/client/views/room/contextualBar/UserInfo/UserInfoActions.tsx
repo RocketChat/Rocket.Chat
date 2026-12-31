@@ -66,11 +66,9 @@ const UserInfoActions = ({ user, rid, isInvited, backToList }: UserInfoActionsPr
 	if (isPending) {
 		return <Skeleton width='full' />;
 	}
-	return (
-		<ButtonGroup stretch wrap>
-			{actions}
-		</ButtonGroup>
-	);
+
+	return <ButtonGroup align='start' wrap>{actions}</ButtonGroup>;
+
 };
 
 export default UserInfoActions;
